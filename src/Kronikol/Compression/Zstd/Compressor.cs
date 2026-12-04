@@ -64,7 +64,22 @@ namespace Kronikol.Compression.Zstd
             using var cctx = handle.Acquire();
             fixed (byte* dictPtr = dict)
                 Methods.ZSTD_CCtx_loadDictionary(cctx, dictPtr, (nuint)dict.Length).EnsureZstdSuccess();
+            handle.FreePinnedPrefix();
         }
+
+        /// <summary>
+        /// References a prefix for the next compressed frame (ZSTD_CCtx_refPrefix), enabling
+        /// delta compression ("patch-from"). Native semantics: the prefix applies to the next
+        /// frame only and is referenced, not copied — re-reference before each frame. The
+        /// supplied array stays pinned until a successful RefPrefix or LoadDictionary call
+        /// replaces it, or until the context is released. Keep its contents unchanged while in use.
+        /// Decompression must reference the same prefix (<see cref="Decompressor.RefPrefix(byte[])"/>).
+        /// Pass null or an empty array to clear.
+        /// </summary>
+        /// <param name="prefix">Reference content (for delta compression, the previous version of the data), or null to clear.</param>
+#nullable enable
+        public void RefPrefix(byte[]? prefix) => handle.RefPrefix(prefix);
+#nullable restore
 
         public Compressor(int level = DefaultCompressionLevel)
         {

@@ -1,6 +1,9 @@
 namespace Kronikol.Compression.Zstd.Unsafe
 {
-    /* ====   Serial State   ==== */
+    /* ========================================================
+     * ===  Private interface, for use by ZSTD_compress.c   ===
+     * ===  Not exposed in libzstd. Never invoke directly   ===
+     * ======================================================== */
     internal unsafe struct Range
     {
         public void* start;

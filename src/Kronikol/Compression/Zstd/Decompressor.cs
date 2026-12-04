@@ -38,7 +38,23 @@ namespace Kronikol.Compression.Zstd
             using var dctx = handle.Acquire();
             fixed (byte* dictPtr = dict)
                 Methods.ZSTD_DCtx_loadDictionary(dctx, dictPtr, (nuint)dict.Length).EnsureZstdSuccess();
+            handle.FreePinnedPrefix();
         }
+
+        /// <summary>
+        /// References the same prefix used by <see cref="Compressor.RefPrefix(byte[])"/>
+        /// during compression. With Unwrap or TryUnwrap it applies to one call, including
+        /// concatenated frames. With streaming decompression it applies to the next frame.
+        /// The array stays pinned until a successful RefPrefix or LoadDictionary call replaces
+        /// it, or until the context is released. Keep its contents unchanged while in use.
+        /// Pass null or an empty array to clear. Remember to raise
+        /// <see cref="ZSTD_dParameter.ZSTD_d_windowLogMax"/> to the windowLog used during
+        /// compression when large windows are involved.
+        /// </summary>
+        /// <param name="prefix">Reference content used during compression, or null to clear.</param>
+#nullable enable
+        public void RefPrefix(byte[]? prefix) => handle.RefPrefix(prefix);
+#nullable restore
 
         public static ulong GetDecompressedSize(ReadOnlySpan<byte> src)
         {

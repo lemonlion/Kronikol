@@ -1,5 +1,6 @@
 namespace Kronikol.Compression.Zstd.Unsafe
 {
+    /* misc */
     internal enum ZSTD_nextInputType_e
     {
         ZSTDnit_frameHeader,
