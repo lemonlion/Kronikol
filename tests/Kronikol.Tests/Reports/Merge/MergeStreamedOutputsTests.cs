@@ -55,6 +55,7 @@ public class MergeStreamedOutputsTests : IDisposable
         var data = Path.ChangeExtension(output, ".json");
         File.WriteAllText(data, "kept");
         File.SetAttributes(data, FileAttributes.ReadOnly);
+        Assert.SkipWhen(WritesThroughReadOnly(data), "this user writes through a read-only attribute (root), so the merge may write the file");
         var error = new StringWriter();
 
         var exit = MergeCommand.Run([Shard("a", "Orders"), "-o", output], new StringWriter(), error, _ => null);
@@ -115,5 +116,20 @@ public class MergeStreamedOutputsTests : IDisposable
              "background":{"interactions":[{"type":"Request","method":"GET","uri":"http://h/health","content":"ok"}]}}
             """.Replace("FEATURE", feature).Replace("NAME", name).Replace("DIGIT", name == "a" ? "1" : "2"));
         return path;
+    }
+
+    // Root opens a file whose write bits are off, so on Linux as root a read-only data file can be written, as 5.35.0
+    // wrote it, and the fact does not apply. Opening for writing changes no byte.
+    private static bool WritesThroughReadOnly(string path)
+    {
+        try
+        {
+            using (new FileStream(path, FileMode.Open, FileAccess.Write)) { }
+            return true;
+        }
+        catch (UnauthorizedAccessException)
+        {
+            return false;
+        }
     }
 }
