@@ -1,0 +1,41 @@
+diff --git a/src/Kronikol.Tool/MergeCommand.cs b/src/Kronikol.Tool/MergeCommand.cs
+index 8cc2cea6..abd10fae 100644
+--- a/src/Kronikol.Tool/MergeCommand.cs
++++ b/src/Kronikol.Tool/MergeCommand.cs
+@@ -135,7 +135,11 @@ public static int Run(IReadOnlyList<string> args, TextWriter @out, TextWriter er
+             }
+             // A default report, as a run writes: what --history read is on the labs page beside it, with the
+             // shards' diagnostics (plans/HISTORY_AND_DIAGNOSTICS_MOVE_PLAN.md).
+-            written = MergeableReportRenderer.RenderCarried(merged, output, title, options: new ReportConfigurationOptions(), history: history);
++            // PROTOTYPE (#244 measurement, never committed): KRONIKOL_PROTO_NO_SEARCH_INDEX set turns the full search index off,
++            // to see how much of the render's memory it takes. Unset, the options are the defaults, as before.
++            written = MergeableReportRenderer.RenderCarried(merged, output, title,
++                options: new ReportConfigurationOptions { FullSearchIndex = Environment.GetEnvironmentVariable("KRONIKOL_PROTO_NO_SEARCH_INDEX") is null },
++                history: history);
+             @out.WriteLine($"Wrote combined report to {written}");
+         }
+         catch (FormatException ex)
+@@ -151,6 +155,9 @@ public static int Run(IReadOnlyList<string> args, TextWriter @out, TextWriter er
+         catch (Exception ex) when (QueryWriter.IsAWriteFailure(ex))
+         {
+             error.WriteLine($"Could not write {output}: {ex.Message}");
++            // PROTOTYPE (#244 measurement, never committed): where the "write failure" came from.
++            if (Environment.GetEnvironmentVariable("KRONIKOL_PROTO_DIAG") is not null)
++                error.WriteLine("PROTOTYPE: " + ex);
+             return 1;
+         }
+ 
+diff --git a/src/Kronikol/InternalFlow/InternalFlowHtmlGenerator.cs b/src/Kronikol/InternalFlow/InternalFlowHtmlGenerator.cs
+index 0b2b7119..d99e505c 100644
+--- a/src/Kronikol/InternalFlow/InternalFlowHtmlGenerator.cs
++++ b/src/Kronikol/InternalFlow/InternalFlowHtmlGenerator.cs
+@@ -60,6 +60,9 @@ internal static string WrapSegmentData(Dictionary<string, object> data, IEnumera
+             return "";
+ 
+         var json = JsonSerializer.Serialize(data, new JsonSerializerOptions { WriteIndented = false });
++        // PROTOTYPE (#244 measurement, never committed): the length of the one string the whole segment map becomes.
++        if (Environment.GetEnvironmentVariable("KRONIKOL_PROTO_DIAG") is not null)
++            Console.Error.WriteLine($"PROTOTYPE: WrapSegmentData serialized {data.Count:N0} segment entries to one JSON string of {json.Length:N0} chars");
+         var (list, ids) = MembershipList(data, linkSources);
+ 
+         // The ids go through the serializer, which escapes anything HTML-sensitive; the base64 needs no escape at

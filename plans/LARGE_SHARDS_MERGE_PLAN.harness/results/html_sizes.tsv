@@ -1,0 +1,7 @@
+run	scenarios	json_total	frames
+base-p1	256	90029558	html_file_bytes=5725294	page_plain_bytes=3891501	page/json=0.043	diagram_pieces=3	diagram_plain_bytes=43126416	diagrams/json=0.479	largest_piece=16639394
+base-p2	853	300072272	html_file_bytes=15383263	page_plain_bytes=9764484	page/json=0.033	diagram_pieces=9	diagram_plain_bytes=143083680	diagrams/json=0.477	largest_piece=16771016
+base-p3	1817	649955533	html_file_bytes=31776857	page_plain_bytes=19245448	page/json=0.030	diagram_pieces=19	diagram_plain_bytes=310879291	diagrams/json=0.478	largest_piece=16750751
+proto-p4	4355	1569404882	html_file_bytes=74565479	page_plain_bytes=44257204	page/json=0.028	diagram_pieces=46	diagram_plain_bytes=751429482	diagrams/json=0.479	largest_piece=16774125
+cmp2-bp-alone-krkl-baseline	214	7530760	html_file_bytes=1140982	page_plain_bytes=5965951	page/json=0.792	diagram_pieces=1	diagram_plain_bytes=1789003	diagrams/json=0.238	largest_piece=1789003
+cmp-baseline	30	2999926	html_file_bytes=842162	page_plain_bytes=1657052	page/json=0.552	diagram_pieces=1	diagram_plain_bytes=1410566	diagrams/json=0.470	largest_piece=1410566

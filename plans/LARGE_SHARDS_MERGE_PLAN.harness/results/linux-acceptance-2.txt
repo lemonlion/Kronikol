@@ -1,0 +1,88 @@
+Linux acceptance, round 2 (#244), 2026-12-07
+============================================
+Same container setup as results/linux-acceptance.txt: WSL2 distro podman-machine-default, podman 5.8.2, cgroup v2,
+mcr.microsoft.com/dotnet/sdk:10.0 (Ubuntu 24.04.5; Microsoft.NETCore.App 10.0.12, Microsoft.AspNetCore.App 10.0.12), the
+Windows-built tools run with the container's dotnet, one container at a time, no DOTNET_ GC setting (so the GC heap is capped
+at 75% of the limit: 5,775 MiB at 7700m, 6 GiB at 8g).
+Command per run (container script m244/linux/run2.sh: merge the given inputs to /w/<out>/merged.krkl, then EXIT, wall time,
+/sys/fs/cgroup/memory.peak, memory.events, the tails of stdout and stderr, the files written):
+  wsl -d podman-machine-default -u root -- sh -c "podman run --rm --memory <L> --memory-swap <L> -e DOTNET_CLI_TELEMETRY_OPTOUT=1
+    -e DOTNET_NOLOGO=1 -v <scratch>:/w -w /w
+    mcr.microsoft.com/dotnet/sdk:10.0 sh /w/linux/run2.sh <tool> <out> <input>..."
+Full logs: m244/linux/r2-*.log; stderr of each run: m244/out/linux2-*/stderr.txt.
+
+Shards (deterministic generators; the .json deleted once its .krkl was written and its characters counted):
+  p4  (a), the pair of round 1:  gen_shards.py --bytes 1102690554 --scenarios 2426 --tag A  -> 1,102,696,085 B = 1,102,694,725 chars
+                                  gen_shards.py --bytes 466701985 --scenarios 1929 --tag B   ->   466,708,797 B
+  p5  (b), shard 2 at 520 MB:    gen_shards.py --bytes 520000000 --scenarios 2150 --tag B   ->   519,996,784 B =   519,995,618 chars
+       with p4's shard 1: 1,622,690,343 characters of JSON, 22,690,343 over 1.6 billion
+  p6  (c), three shards:          gen_shards.py --bytes 523130000 --scenarios 1452 --tag X/Y/Z -> 523,158,261 / 523,098,529 / 523,153,090 B
+  bp  (d), BreakfastProvider-based (gen_shards_bp.py, template inputs/BreakfastProvider.ReqNRoll.compact.json = the decode of
+       inputs/bp/TestRunReport.json): --bytes 1102690554 --scenarios 2426 --tag A -> 1,102,544,623 B = 1,102,521,901 chars;
+       --bytes 466701985 --scenarios 1929 --tag B -> 466,735,794 B. Composition: results/composition-bp-shards.txt
+       (segments 17.7%, wholeTestFlow 3.2%, diagrams 40.9% / 39.9%, content 35.4% / 34.0%).
+
+run  tool          inputs (JSON)                         limit   exit  wall s  memory.peak               oom/oom_kill  output
+a    5.35.0        p4: 1,102,696,085 + 466,708,797 B     7700m   134   10.5    2,303,418,368 (2.15 GiB)  0 / 0         nothing
+b    prototype     p4 shard 1 + p5: 1,622,690,343 chars  7700m   0     93.5    6,107,340,800 (5.69 GiB)  0 / 0         merged.html 77,333,164 B, merged.krkl 118,558,618 B
+c    5.35.0        p6: 3 x ~523,130,000 B                7700m   0     95.0    6,159,458,304 (5.74 GiB)  0 / 0         merged.html 76,238,041 B, merged.krkl 115,774,797 B
+d    prototype     bp: 1,102,544,623 + 466,735,794 B     7700m   99    29.2    5,890,895,872 (5.49 GiB)  0 / 0         nothing
+d    prototype     bp, same                              8g      99    28.7    6,270,283,776 (5.84 GiB)  0 / 0         nothing
+d'   prototype     bp, same, Windows, no limit           none    1     27.0    peak WS 14.21 GiB (polled) -           nothing
+d''  prototype+diag bp, same, Windows, no limit          none    1     26.6    peak WS 14.18 GiB          -           nothing
+("memory.max" in memory.events was 0 in every container run: none of them reached the cgroup limit. Exit 99 is the
+prototype's top-level catch, which prints the exception; 5.35.0 would abort there with "Out of memory." and 134.)
+
+stderr tails, verbatim:
+  a:   "Out of memory." / "Aborted (core dumped)"
+  b:   "PROTOTYPE: exit 0; peak working set 6,043,430,912 B; GC heap now 3,642,028,136 B"
+  c:   (empty)
+  d 7700m: "PROTOTYPE: unhandled System.OutOfMemoryException after peak working set 5,823,565,824 B"
+           "System.OutOfMemoryException: Exception of type 'System.OutOfMemoryException' was thrown."
+           "   at System.Text.StringBuilder.ToString()"
+           "   at Kronikol.Reports.ReportGenerator.GenerateHtmlReportCore(...) in ...\ReportGenerator.cs:line 2777"
+           "   at Kronikol.Reports.Merge.MergeableReportRenderer.RenderCarried(...) in ...\MergeableReportRenderer.cs:line 93"
+           "   at Kronikol.Tool.MergeCommand.Run(...) in ...\MergeCommand.cs:line 138"
+  d 8g:    the same, after peak working set 6,204,665,856 B
+  d':  "Could not write ...\out\win-d-proto-bp\merged.html: The JSON value of length 281740065 is too large and not supported."
+       "PROTOTYPE: exit 1; peak working set 15,544,655,872 B; GC heap now 7,766,324,536 B"
+  d'': tool-proto-diag = tool-proto + results/prototype-diag-switch.diff (with KRONIKOL_PROTO_DIAG set: print the length of
+       the string InternalFlowHtmlGenerator.WrapSegmentData builds, and the stack of a write failure MergeCommand catches):
+       "PROTOTYPE: WrapSegmentData serialized 25,053 segment entries to one JSON string of 281,740,065 chars"
+       "PROTOTYPE: System.ArgumentException: The JSON value of length 281740065 is too large and not supported."
+       "   at System.Text.Json.Serialization.Converters.StringConverter.Write(...)"  ... "JsonSerializer.Serialize[TValue](...)"
+       "   at Kronikol.Reports.CompressedPage.<>c.<Raw>b__39_0(Match m) in ...\CompressedPage.cs:line 424"
+       "   at Kronikol.Reports.CompressedPage.Raw(String page) in ...\CompressedPage.cs:line 417"
+       "   at Kronikol.Reports.ReportGenerator.GenerateHtmlReportCore(...) in ...\ReportGenerator.cs:line 2812"
+       "   at Kronikol.Reports.Merge.MergeableReportRenderer.RenderCarried(...) in ...\MergeableReportRenderer.cs:line 93"
+       "   at Kronikol.Tool.MergeCommand.Run(...) in ...\MergeCommand.cs:line 140"   (140 in this build: the switch added 2 lines)
+
+Readings:
+  - The internal-flow segment map the render serializes as ONE string (InternalFlowHtmlGenerator.cs:62) is 281,740,065
+    chars at the issue's sizes with BreakfastProvider's share of segments: 26.2% of 1,073,741,791. It is not that string
+    that fails: CompressedPage.Raw (CompressedPage.cs:424) inflates the page's segment element and writes it back with
+    JsonSerializer.Serialize(string), one JSON string value of 281,740,065 chars, and System.Text.Json refuses a value that
+    long (its limit for one value, 1,000,000,000 / 6 = 166,666,666 by its source, is not measured here; the value is 1.69x
+    that). MergeCommand's write-failure catch reports it as "Could not write ...merged.html", exit 1.
+  - Under 7700m and 8g the render runs out of heap first, at ReportGenerator.cs:2777 (StringBuilder.ToString), 29 s in.
+  - Segment JSON per stored segment byte: 281,740,065 / (195,302,265 + 82,560,345) = 1.014, so a merged report with
+    BreakfastProvider's share reaches 166,666,666 chars at about 164 MB of stored segments, about 930 MB of merged JSON
+    (derived, not run).
+
+Checks of the generator variant (gen_shards_bp.py), small pair (30 MB / 214 scen + 15 MB / 107 scen), merged with tool-proto on
+Windows (exit 0); python -I iflow_check.py data|html, blob_check.py:
+  template:      links 1,290 (distinct), with a segment 1,229, without 61; segment keys 1,229 all linked; 1 table; holders 803
+                 all resolving their table; sameAs 423 all resolving
+  shard A (1 copy): the same counts; shard B (half a copy): links 827, with a segment 801, without 26; keys 808 (801 linked,
+                 7 holders brought by sameAs); 1 table; holders 521 / sameAs 286 all resolving
+  merged data file:  links 2,117, with a segment 2,030, without 87; keys 2,037; 2 tables; holders 1,324 / sameAs 709 all resolve
+  merged HTML page:  the same counts from the diagram pieces and the iflow-segments element; its list is "hidden" with 87 ids
+                 (the links without a segment); its segment JSON is 8,320,625 chars
+  whole-test flow: every blob inflates (0 bad of 4,762 + 3,786 at full size); inflated/stored 1.6-1.7 (BreakfastProvider 1.5)
+  full-size shards: A links 14,606 / with a segment 13,921 / without 685, keys 13,932, 12 tables, holders 9,107 and sameAs 4,791
+                 all resolve; B links 11,644 / 11,095 / 549, keys 11,099, 10 tables, holders 7,253 and sameAs 3,819 all resolve
+  A generator fault found on the way and fixed before any run of (d): the per-copy remap rewrote a 16-hex run inside one
+  whole-test-flow gzip blob (1 of 4,762) and broke it; the remap now never touches data-*-z values.
+
+Crash dumps: run (a) left <user-path>
+(2,336,989,184 B), deleted; no other run left one (the folder was empty before each run and is empty now).

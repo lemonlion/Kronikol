@@ -1,0 +1,50 @@
+Linux acceptance of the full-size merge (#244), 2026-12-07
+==========================================================
+Host: WSL2 distro podman-machine-default (kernel 6.18.58.1-microsoft-standard-WSL2, 20 CPUs, 31,939 MB RAM in the VM), podman 5.8.2,
+cgroup v2 (cgroupfs). Image mcr.microsoft.com/dotnet/sdk:10.0 (4df5db956df7, Ubuntu 24.04.5), already present, not pulled.
+Container runtime (dotnet --list-runtimes in the container): Microsoft.NETCore.App 10.0.12, Microsoft.AspNetCore.App 10.0.12.
+(The Windows runs used Microsoft.NETCore.App 10.0.14.) No DOTNET_ GC setting was given: in a container .NET caps its GC heap at
+75% of the memory limit by default (6 GiB at 8g, 5,775 MiB at 7700m).
+
+Inputs: the full-size pair regenerated with the same parameters as before (deterministic: same bytes as the Windows runs):
+  python -I gen_shards.py --template inputs/ReqNRoll.xUnit3.json --bytes 1102690554 --scenarios 2426 --tag A -o shards/p4/a.json --krkl
+  python -I gen_shards.py --template inputs/ReqNRoll.xUnit3.json --bytes 466701985 --scenarios 1929 --tag B -o shards/p4/b.json --krkl
+  -> a.krkl 82,821,893 B (JSON 1,102,696,085 B, 2,426 scenarios), b.krkl 34,892,003 B (JSON 466,708,797 B, 1,929 scenarios)
+Tools: the same Windows-built IL as before (m244/tool-baseline, m244/tool-proto), run with the container's dotnet.
+
+Command per run (from Windows; the container script is m244/linux/run.sh, which runs
+  dotnet /w/<tool>/Kronikol.Tool.dll merge /w/shards/p4/a.krkl /w/shards/p4/b.krkl -o /w/<out>/merged.krkl
+then prints EXIT, the wall time, /sys/fs/cgroup/memory.peak and memory.events, and the tails of stdout and stderr):
+  wsl -d podman-machine-default -u root -- sh -c "podman run --rm --memory <L> --memory-swap <L> -e DOTNET_CLI_TELEMETRY_OPTOUT=1
+    -e DOTNET_NOLOGO=1 -v <scratch>:/w -w /w
+    mcr.microsoft.com/dotnet/sdk:10.0 sh /w/linux/run.sh <tool> <out>"
+Full logs: m244/linux/a-baseline-8g.log, b-proto-8g.log, c-proto-7700m.log
+
+run                     limit (memory.max)       exit  wall s  memory.peak (cgroup)       process peak RSS*   oom / oom_kill  output
+a  tool-baseline        8g   (8,589,934,592 B)   134   9.8     2,303,053,824 B (2.14 GiB)  -                   0 / 0           nothing written (stdout.txt 70 B, stderr.txt 37 B)
+b  tool-proto           8g   (8,589,934,592 B)   0     95.5    6,836,326,400 B (6.37 GiB)  6,459,199,488 B     0 / 0           merged.html 74,565,479 B, merged.krkl 114,772,464 B
+c  tool-proto           7700m (8,074,035,200 B)  0     88.1    6,016,708,608 B (5.60 GiB)  6,043,459,584 B     0 / 0           merged.html 74,565,479 B, merged.krkl 114,772,464 B
+d  tool-proto-nosearch  not run: (b) and (c) passed.
+* the prototype's own Process.PeakWorkingSet64 at exit (VmHWM on Linux); "memory.max 0" in memory.events for every run: none
+  of them reached the limit.
+
+stderr tails, verbatim:
+  a: "Out of memory."
+     "Aborted (core dumped)"
+  b: "PROTOTYPE: exit 0; peak working set 6,459,199,488 B; GC heap now 4,637,830,360 B"
+  c: "PROTOTYPE: exit 0; peak working set 6,043,459,584 B; GC heap now 3,530,890,296 B"
+stdout of b and c ends: "Wrote combined report to /w/out/<run>/merged.html", "Wrote merged data to /w/out/<run>/merged.krkl",
+  "Kronikol: reports written to /w/out/<run>  (merged.html · merged.krkl · Failures.md)"; also written: service.json 1,404,286 B,
+  Failures.md 499 B, Failures.jsonl 192 B, CLAUDE.md and AGENTS.md 10,099 B, query.cs 6,844 B.
+
+Checks: b and c wrote byte-identical merged.krkl, merged.html, service.json, Failures.md and Failures.jsonl; service.json, Failures.md
+and Failures.jsonl are byte-identical to the Windows prototype run's (out/proto-p4), and the two data/report files have the Windows
+run's sizes. `kronikol query summary` of b's merged.krkl: "4355 scenarios · 0 failed · 20056 interactions · 11773 distinct bodies".
+
+Side effect: run (a)'s SIGABRT made WSL capture a crash dump of the container's dotnet,
+  <user-path> (2,336,997,376 B, 19:40),
+  outside m244. The kernel's core_pattern is "|/wsl-capture-crash %t %E %p %s", a pipe, so `ulimit -c 0` does not stop it.
+
+Deleted afterwards: shards/p4/a.krkl and b.krkl (the regenerated pair; their .json was deleted right after generation),
+out/linux-b-proto-8g/ and out/linux-c-proto-7700m/ merged.krkl and merged.html, and the 2,336,997,376 B WSL crash dump above.
+Kept: the logs in m244/linux/, the small files in out/linux-*/, this file.

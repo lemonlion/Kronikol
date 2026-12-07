@@ -1,0 +1,45 @@
+Provenance of every number in results/ (#244 measurement, 2026-12-07). M = <scratch>
+Machine: Windows 11 (10.0.26300), 63.7 GB RAM (about 31 GB free during the runs), .NET SDK 10.0.300; one merge at a time.
+
+Worktree: git -C C:/Code/Kronikol -c core.autocrlf=false -c core.eol=lf worktree add --detach C:/Code/Kronikol-244p 25935400
+Baseline tool: dotnet build C:/Code/Kronikol-244p/src/Kronikol.Tool/Kronikol.Tool.csproj -c Release -f net10.0  -> copied to M/tool-baseline
+Prototype tool: same build after the edit in results/prototype.diff (MergeableReportReader streaming reader + a top-level
+  catch in Program.cs that prints any escaping exception and the peak working set)  -> copied to M/tool-proto
+
+Inputs: tool-baseline/Kronikol.Tool.exe decode <examples-5.8.0>/<name>/TestRunReport.krkl -o M/inputs/<name>.json
+        tool-baseline/Kronikol.Tool.exe decode <BreakfastProvider-cmock ...>/Reports/TestRunReport.json -o M/inputs/BreakfastProvider.ReqNRoll.compact.json
+Composition: python -I composition.py inputs/ReqNRoll.xUnit3.json inputs/LightBDD.xUnit3.json inputs/xUnit3.json inputs/BreakfastProvider.ReqNRoll.compact.json  -> results/composition.txt
+
+Shards (python -I gen_shards.py --template inputs/ReqNRoll.xUnit3.json --bytes B --scenarios N --tag T -o shards/pK/x.json --krkl):
+  p1: a 60,000,000 B / 132 scen (A), b 30,000,000 B / 124 scen (B)
+  p2: a 200,000,000 / 440, b 100,000,000 / 413
+  p3: a 450,000,000 / 990, b 200,000,000 / 827
+  p4: a 1,102,690,554 / 2,426, b 466,701,985 / 1,929   (the issue's two shards: same JSON sizes and scenario counts)
+  Scenario counts keep the consumer's density (454,532 B per scenario in shard 1, 241,939 B in shard 2).
+  The .krkl is the same JSON behind Kronikol's KRKL marker, zstd level 9 with checksum (python zstandard 0.26.0).
+
+Each merge: pwsh -NoProfile -File run_merge.ps1 -Tool <tool>/Kronikol.Tool.exe -Label <label> -OutDir out/<run> -Output out/<run>/merged.krkl
+            -Tsv results/<baseline|prototype>.tsv -Inputs shards/pK/a.krkl,shards/pK/b.krkl [-Env NAME=VALUE]
+  = Kronikol.Tool.exe merge <a> <b> -o out/<run>/merged.krkl ; peak working set and peak private bytes polled every 100 ms
+  (Process.PeakWorkingSet64 / PeakPagedMemorySize64), a per-second timeline in out/<run>/timeline.csv, stdout lines with
+  the second they appeared in out/<run>/events.txt, stderr in out/<run>/stderr.txt. GiB = 1,073,741,824 B.
+  The "json->json" rows give the .json shards and -o out/<run>/merged.html, so no input is compressed and the data file
+  takes MergeCommand's uncompressed path (MergeableReportRenderer.Serialize).
+HTML sizes: python -I html_frames.py out/<run>/merged.html <json total>  (data-length of the page frame and the diagram pieces)
+Identity: both tools on the same inputs, cmp of merged.html / merged.krkl / merged.json / Failures.md / service.json, and of
+  `decode` of merged.krkl and of merged.html  -> results/identity.txt
+
+Extra prototype runs (all on the p4 pair, krkl -> krkl):
+  -Env DOTNET_GCHeapHardLimit=0x1C0000000 / 0x180000000 / 0x140000000   (7 / 6 / 5 GiB GC heap cap: an 8 GB runner, emulated)
+  tool-proto-nosearch = tool-proto + results/prototype-nosearch-switch.diff (MergeCommand passes FullSearchIndex = false when
+  KRONIKOL_PROTO_NO_SEARCH_INDEX is set; unset, the defaults as before), run with -Env KRONIKOL_PROTO_NO_SEARCH_INDEX=1
+  [;DOTNET_GCHeapHardLimit=0x140000000 / 0x100000000]
+  Stack traces of every failure: out/<run>/stderr.txt (the prototype's Program.cs prints the whole exception).
+Shard characters: results/p4_shard_chars.txt (python count of UTF-8 continuation bytes before the shards were deleted).
+Unit tests: results/tests-proto.log (515 passed, 0 failed).
+
+Deleted at the end (generated, multi-GB in all; every number above was read before deletion):
+  shards/p1..p4/{a,b}.json and {a,b}.krkl  (p4: 1,102,696,085 + 466,708,797 B JSON, 82,821,893 + 34,892,003 B krkl)
+  out/{base,proto}-p2, -p3, -p3-json, proto-p4* : merged.krkl / merged.html / merged.json (merged.json 664,588,182 B x2,
+  merged.krkl 114,772,464 B x5, merged.html 74,565,479 B x4 and 73,062,587 B x2, ...)
+Kept: everything else (tools, inputs, the small shards and the p1 outputs, every stdout/stderr/events/timeline).

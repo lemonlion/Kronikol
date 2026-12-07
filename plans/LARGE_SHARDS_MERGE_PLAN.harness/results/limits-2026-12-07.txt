@@ -1,0 +1,16 @@
+# probes/limits.cs on Windows 11, .NET SDK 10.0.300, 64 GB RAM, 2026-12-07.
+# A non-seekable stream that generates {"items":[{"id":"1","content":"<200,000 x>"},...]} as it is read,
+# to 1,103,000,000 bytes (the issue's first shard is 1,102,690,554). Command per line:
+#   dotnet run probes/limits.cs -c Release -- <mode> 1103
+
+readtoend FAILED after 2.6s: System.OutOfMemoryException: Insufficient memory to continue the execution of the program.
+   at System.Text.StringBuilder.ToString()
+
+jsondocument FAILED after 2.7s: System.OverflowException: Arithmetic operation resulted in an overflow.
+   at System.Text.Json.JsonDocument.ReadToEnd(Stream stream)
+   at System.Text.Json.JsonDocument.Parse(Stream utf8Json, JsonDocumentOptions options)
+
+utf8reader OK at 1,103,147,809 bytes in 1.2s, peak working set 37 MB (GC total 6 MB)
+
+# serializer mode did not run: a file-based app turns reflection-based System.Text.Json off
+# (JsonSerializerIsReflectionEnabledByDefault=false under PublishAot); not a finding about the reader.

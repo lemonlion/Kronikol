@@ -1,0 +1,5 @@
+# probes/strings.cs, `dotnet run probes/strings.cs`, .NET SDK 10.0.300, 2026-12-07.
+JsonDocument.Parse(string), lone surrogate: System.ArgumentException (is ArgumentException: True; is JsonException: False): Cannot transcode invalid UTF-16 string to UTF-8 JSON text.
+JsonDocument.Parse(string), leading U+FEFF: System.Text.Json.JsonReaderException (is ArgumentException: False; is JsonException: True): '0xEF' is an invalid start of a value. LineNumber: 0 | BytePositionInLine: 0.
+UTF8Encoding(false, throw: true).GetBytes, lone surrogate: System.Text.EncoderFallbackException (is ArgumentException: True; is JsonException: False): Unable to translate Unicode character \uD800 at index 1 to specified code page.
+TryGetProperty with a repeated key: 2

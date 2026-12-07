@@ -1,0 +1,6 @@
+label	tool	inputs	json_bytes_each	json_bytes_total	exit	wall_s	peak_ws_gib	peak_private_gib	html_bytes	data_file	data_file_bytes	data_json_bytes	timed_out	stderr_tail
+p1 60+30 krkl->krkl	tool-baseline	a.krkl+b.krkl	59982440+30047118	90029558	0	4.5	1.15	1.29	5725294	merged.krkl	6904622	90031392	False	
+p2 200+100 krkl->krkl	tool-baseline	a.krkl+b.krkl	200051367+100020905	300072272	0	11.9	3.17	3.61	15383263	merged.krkl	22132395	300079446	False	
+p3 450+200 krkl->krkl	tool-baseline	a.krkl+b.krkl	449953742+200001791	649955533	0	23.7	6.61	7.51	31776857	merged.krkl	48149830	649971251	False	
+p4 1103+467 krkl->krkl	tool-baseline	a.krkl+b.krkl	1102696085+466708797	1569404882	-532462766	2.0	2.07	2.06					False	Out of memory.
+p3 450+200 json->json(-o .html)	tool-baseline	a.json+b.json	449953742+200001791	649955533	0	17.1	8.61	9.93	31776857	merged.json	664588182	664588182	False	

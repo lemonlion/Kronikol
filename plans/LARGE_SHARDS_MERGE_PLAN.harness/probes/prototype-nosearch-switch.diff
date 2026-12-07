@@ -1,0 +1,17 @@
+diff --git a/src/Kronikol.Tool/MergeCommand.cs b/src/Kronikol.Tool/MergeCommand.cs
+index 8cc2cea6..3e3a0c33 100644
+--- a/src/Kronikol.Tool/MergeCommand.cs
++++ b/src/Kronikol.Tool/MergeCommand.cs
+@@ -135,7 +135,11 @@ public static int Run(IReadOnlyList<string> args, TextWriter @out, TextWriter er
+             }
+             // A default report, as a run writes: what --history read is on the labs page beside it, with the
+             // shards' diagnostics (plans/HISTORY_AND_DIAGNOSTICS_MOVE_PLAN.md).
+-            written = MergeableReportRenderer.RenderCarried(merged, output, title, options: new ReportConfigurationOptions(), history: history);
++            // PROTOTYPE (#244 measurement, never committed): KRONIKOL_PROTO_NO_SEARCH_INDEX set turns the full search index off,
++            // to see how much of the render's memory it takes. Unset, the options are the defaults, as before.
++            written = MergeableReportRenderer.RenderCarried(merged, output, title,
++                options: new ReportConfigurationOptions { FullSearchIndex = Environment.GetEnvironmentVariable("KRONIKOL_PROTO_NO_SEARCH_INDEX") is null },
++                history: history);
+             @out.WriteLine($"Wrote combined report to {written}");
+         }
+         catch (FormatException ex)

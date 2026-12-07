@@ -1,0 +1,24 @@
+Byte identity of the prototype's output against the baseline's, same inputs (#244 measurement, 2026-12-07)
+Command per case: tool-<baseline|proto>/Kronikol.Tool.exe merge <inputs> -o out/<case>-<tool>/merged.<krkl|html>, then cmp of each
+file, and of `kronikol decode` of merged.krkl (the data JSON) and of merged.html (the plain page).
+
+case                                            inputs                                           result
+small pair, -o merged.krkl                      shards/small/a.krkl + b.krkl (2.0 MB + 1.0 MB)  merged.krkl, merged.html, decoded JSON (2,999,926 B), plain HTML (2,042,767 B): IDENTICAL
+BreakfastProvider alone, -o merged.krkl         inputs/bp/TestRunReport.json (indented, formatVersion 2, Kronikol 4.26.4;
+                                                internalFlowSegments, wholeTestFlow, componentRelationships, diagnostics)
+                                                                                                 merged.html, merged.labs.html, merged.krkl, Failures.md, service.json: IDENTICAL
+BreakfastProvider + small pair, -o merged.html  three .json inputs (uncompressed data-file path)  merged.html, merged.labs.html, merged.json (9,773,014 B), Failures.md, service.json: IDENTICAL
+p1 60+30 MB, -o merged.krkl                     shards/p1                                        merged.html, merged.krkl, Failures.md, service.json: IDENTICAL
+p2 200+100 MB, -o merged.krkl                   shards/p2                                        merged.html, merged.krkl, Failures.md, service.json: IDENTICAL
+p3 450+200 MB, -o merged.krkl                   shards/p3                                        merged.html, merged.krkl, Failures.md, service.json: IDENTICAL
+p4 1103+467 MB                                  baseline cannot read it; the prototype's merged.krkl reads back with `kronikol query summary`:
+                                                "4355 scenarios · 0 failed · 20056 interactions · 11773 distinct bodies", 1,569,443,161 B of JSON
+p3 450+200 MB, .json inputs, -o merged.html     shards/p3/*.json (uncompressed data-file path)   merged.json (664,588,182 B), merged.html: IDENTICAL
+p4 under DOTNET_GCHeapHardLimit=7GiB             same inputs as p4                                merged.krkl, merged.html IDENTICAL to the unlimited p4 run
+No difference was found, so none needed explaining.
+
+Existing unit tests against the prototype (Debug build of the worktree with the streaming reader):
+  dotnet test tests/Kronikol.Tests/Kronikol.Tests.csproj --filter "FullyQualifiedName~Merge|FullyQualifiedName~KrklLookup|
+    FullyQualifiedName~AssertionMarkTests|FullyQualifiedName~ShardPartial|FullyQualifiedName~InternalFlowSegmentMapReport|
+    FullyQualifiedName~TestDoubleTests|FullyQualifiedName~AttachmentProblemTests|FullyQualifiedName~CiSummaryRunTests"
+  -> Passed! Failed: 0, Passed: 515, Skipped: 0, Total: 515 (results/tests-proto.log)

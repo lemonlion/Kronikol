@@ -1,0 +1,115 @@
+Composition of the BreakfastProvider-based shards of run (d) (#244 measurement, round 2), 2026-12-07
+================================================================================================
+composition.py is too heavy for a 1.1 GB file (it parses every value with Python's json and builds 32-char runs of every
+body), so it was run on a ONE-COPY shard made with the same generator at the same density as the full-size shard 1:
+  python -I gen_shards_bp.py --template inputs/BreakfastProvider.ReqNRoll.compact.json --bytes 97269484 --scenarios 214 --tag A -o shards/bp/one.json
+  -> 97,410,819 B, 214 scenarios (455,191 B per scenario; shard 1 of the issue: 454,530), F_seg 23.88, F_wtf 24.82
+The full-size shards' own shares, counted by the generator while writing them (key + value bytes, JSON-escaped, as
+composition.py counts; it agrees with composition.py to 0.1 point on every shard where both ran):
+  shards/bp/a.json 1,102,544,623 B, 2,426 scen: segments 17.7%  wholeTestFlow 3.2%  diagrams 40.9%  content 35.4%
+  shards/bp/b.json   466,735,794 B, 1,929 scen: segments 17.7%  wholeTestFlow 3.2%  diagrams 39.9%  content 34.0%
+  (BreakfastProvider itself: segments 17.7%, wholeTestFlow 3.2%, diagrams 26.4%, content 17.2%; steps 8.5% there, 0.7% here,
+  as steps are not enlarged.) Generator lines: linux/gen-bp-a.txt, gen-bp-b.txt, gen-bp-one.txt.
+
+composition.py on shards/bp/one.json:
+=== shards/bp/one.json
+  file bytes 97,410,819 (compact JSON as `kronikol decode` writes it); formatVersion=2 kronikolVersion=4.26.4+0a3d0 mergeableFormatVersion=1
+  features 73, scenarios 214, bytes per scenario 455,191
+  top-level keys (value bytes; keys, commas and braces = 259 B)
+    features                             77,096,302 B   79.1%
+    internalFlowSegments                 17,228,001 B   17.7%
+    wholeTestFlow                         3,081,519 B    3.2%
+    componentRelationships                    3,831 B    0.0%
+    diagnostics                                 384 B    0.0%
+    ciMetadata                                  289 B    0.0%
+    environment                                  62 B    0.0%
+    background                                   51 B    0.0%
+    kronikolVersion                              49 B    0.0%
+    startTime                                    22 B    0.0%
+    endTime                                      22 B    0.0%
+    suite                                        20 B    0.0%
+    wholeTestVisualization                        6 B    0.0%
+    formatVersion                                 1 B    0.0%
+    mergeableFormatVersion                        1 B    0.0%
+  features: non-scenario keys 15,155 B; scenario members total 77,072,746 B ( 79.1% of file)
+  scenario members, summed over all scenarios (key + value bytes; % of file)
+    diagrams                             39,782,013 B   40.8%  n=214
+    httpInteractions                     36,479,045 B   37.4%  n=214
+    steps                                   636,620 B    0.7%  n=214
+    name                                     17,293 B    0.0%  n=214
+    sourceFile                               13,433 B    0.0%  n=214
+    backgroundSteps                          12,808 B    0.0%  n=214
+    exampleValues                            11,548 B    0.0%  n=214
+    errorStackTrace                           9,676 B    0.0%  n=214
+    id                                        9,202 B    0.0%  n=214
+    outlineId                                 8,059 B    0.0%  n=214
+    endedAt                                   7,704 B    0.0%  n=214
+    examplesBlockDescription                  6,634 B    0.0%  n=214
+    stableId                                  6,206 B    0.0%  n=214
+    exampleFlatValues                         6,047 B    0.0%  n=214
+    durationSeconds                           5,756 B    0.0%  n=214
+    exampleDisplayName                        5,350 B    0.0%  n=214
+    examplesBlockIndex                        5,170 B    0.0%  n=214
+    examplesBlockName                         5,136 B    0.0%  n=214
+    rule                                      4,877 B    0.0%  n=214
+    errorMessage                              4,615 B    0.0%  n=214
+    failureCause                              4,066 B    0.0%  n=214
+    isHappyPath                               4,012 B    0.0%  n=214
+    description                               3,852 B    0.0%  n=214
+    result                                    3,638 B    0.0%  n=214
+    attachments                               3,424 B    0.0%  n=214
+    annotations                               3,424 B    0.0%  n=214
+    labels                                    3,340 B    0.0%  n=214
+    categories                                3,210 B    0.0%  n=214
+    sourceLine                                3,119 B    0.0%  n=214
+    attempt                                   2,996 B    0.0%  n=214
+    warmUpSeconds                               473 B    0.0%  n=19
+  httpInteractions members (key + value bytes; % of file; interactions total 36,405,083 B)
+    content                              34,641,439 B   35.6%  n=2,580
+    headers                                 169,345 B    0.2%  n=2,580
+    requestResponseId                       149,640 B    0.2%  n=2,580
+    traceId                                 123,840 B    0.1%  n=2,580
+    activityTraceId                         106,380 B    0.1%  n=2,580
+    uri                                     102,146 B    0.1%  n=2,580
+    timestamp                                98,040 B    0.1%  n=2,580
+    attributionSource                        88,468 B    0.1%  n=2,580
+    serviceName                              87,256 B    0.1%  n=2,580
+    callerDependencyCategory                 82,200 B    0.1%  n=2,580
+    activitySpanId                           77,336 B    0.1%  n=2,580
+    callerName                               73,942 B    0.1%  n=2,580
+    dependencyCategory                       70,344 B    0.1%  n=2,580
+    isUserAction                             51,600 B    0.1%  n=2,580
+    metaType                                 50,592 B    0.1%  n=2,580
+    durationMs                               49,524 B    0.1%  n=2,580
+    method                                   48,286 B    0.0%  n=2,580
+    statusText                               46,710 B    0.0%  n=2,580
+    expiredFrom                              46,440 B    0.0%  n=2,580
+    capturedBy                               43,860 B    0.0%  n=2,580
+    statusCode                               43,052 B    0.0%  n=2,580
+    type                                     42,570 B    0.0%  n=2,580
+    phase                                    42,472 B    0.0%  n=2,580
+    stepPath                                 36,180 B    0.0%  n=2,580
+    error                                    30,960 B    0.0%  n=2,580
+    warmUp                                    2,461 B    0.0%  n=22
+  diagrams: 214 sources over 214 scenarios (sources per scenario: 1:214); decoded text 36,013,991 B UTF-8
+  internalFlowSegments: 17,228,001 B ( 17.7%), entries 1,230; largest entry 17,037,774 B, median 118 B
+  wholeTestFlow: 3,081,519 B (  3.2%), entries 210; activityHtml 2,025,354 B, flameHtml 1,034,688 B
+  background: 51 B (  0.0%), entries 3; interactions 0, their content 0 B
+  componentRelationships: 3,831 B (  0.0%), entries 20
+  body coverage of diagram source (bodies = httpInteractions content >= 200 chars: 1,210, 31,310,306 B):
+    [secondary: with every body >= 40 chars counted, covered 39,146,091 B ( 98.4%) of the stored diagram text]
+    diagram text, decoded UTF-8: 36,013,991 B; covered by a body 35,400,026 B ( 98.3%), not 613,965 B
+    diagram text as stored (JSON-escaped): 39,776,951 B; covered 39,136,518 B ( 98.4%), not 640,433 B; =  40.2% /   0.7% of the file
+    bodies found in their scenario's diagrams (share of the body's 32-char runs): >=90% 1,205; 50-90% 5; <50% 0; none 0
+    the diagram text NOT covered by a body, by line class (JSON-escaped bytes, lines):
+      arrow (message line)                                                226,971 B    0.6% of diagram  lines=2,580
+      note open/close                                                     164,846 B    0.4% of diagram  lines=5,915
+      other (note text not matched to a body, labels, blank)              104,454 B    0.3% of diagram  lines=2,262
+      note header line ([key=value], key line)                             55,945 B    0.1% of diagram  lines=810
+      participant declaration                                              40,249 B    0.1% of diagram  lines=865
+      style block (<style> ... </style>)                                   26,924 B    0.1% of diagram  lines=1,922
+      directive (@start/@end, !pragma, skinparam, autonumber, hide)        17,120 B    0.0% of diagram  lines=1,070
+      whitespace/newlines outside bodies                                    3,924 B    0.0% of diagram  lines=0
+      e.g. directive (@start/@e: @startuml | !pragma teoz true
+      e.g. style block (<style>: <style> | .eventNote {
+

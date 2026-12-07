@@ -1,0 +1,26 @@
+TOOL=tool-baseline OUT=out/linux-a-baseline-8g
+memory.max=8589934592 memory.swap.max=0
+KRONIKOL_PROTO_NO_SEARCH_INDEX=<unset>
+Microsoft.AspNetCore.App 10.0.12 [/usr/share/dotnet/shared/Microsoft.AspNetCore.App]
+Microsoft.NETCore.App 10.0.12 [/usr/share/dotnet/shared/Microsoft.NETCore.App]
+EXIT=134
+WALL_S=9.8
+memory.peak=2303053824
+--- memory.events
+low 0
+high 0
+max 0
+oom 0
+oom_kill 0
+oom_group_kill 0
+--- stdout tail
+Merging 2 report file(s):
+  /w/shards/p4/a.krkl
+  /w/shards/p4/b.krkl
+--- stderr tail
+Out of memory.
+Aborted (core dumped)
+--- output files
+total 0
+-rwxrwxrwx 1 ubuntu ubuntu 37 Dec  7 19:40 stderr.txt
+-rwxrwxrwx 1 ubuntu ubuntu 70 Dec  7 19:40 stdout.txt

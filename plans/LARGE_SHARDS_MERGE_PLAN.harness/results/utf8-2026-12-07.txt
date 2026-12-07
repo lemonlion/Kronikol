@@ -1,0 +1,10 @@
+# probes/utf8.cs, `dotnet run probes/utf8.cs`, .NET SDK 10.0.300, 2026-12-07.
+# Each line: the invalid bytes put between "x" and "y" inside a JSON string, the UTF-16 units 5.35.0's path makes of it
+# (StreamReader(Encoding.UTF8) -> string -> JsonDocument.Parse(string)), and what a byte path makes of it
+# (Utf8JsonReader -> JsonDocument.ParseValue -> GetString).
+80       5.35.0 path: 0078 FFFD 0079           byte path: InvalidOperationException: Cannot transcode invalid UTF-8 JSON text to UTF-16 string.
+C3       5.35.0 path: 0078 FFFD 0079           byte path: InvalidOperationException: Cannot transcode invalid UTF-8 JSON text to UTF-16 string.
+C0AF     5.35.0 path: 0078 FFFD FFFD 0079      byte path: InvalidOperationException: Cannot transcode invalid UTF-8 JSON text to UTF-16 string.
+EDA080   5.35.0 path: 0078 FFFD FFFD FFFD 0079 byte path: InvalidOperationException: Cannot transcode invalid UTF-8 JSON text to UTF-16 string.
+UTF-8 BOM through StreamReader: first char U+007B
+UTF-8 BOM through Utf8JsonReader: JsonReaderException

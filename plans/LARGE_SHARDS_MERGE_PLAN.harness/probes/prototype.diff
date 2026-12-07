@@ -1,0 +1,729 @@
+diff --git a/src/Kronikol.Tool/Program.cs b/src/Kronikol.Tool/Program.cs
+index a786d7cb..5b889b04 100644
+--- a/src/Kronikol.Tool/Program.cs
++++ b/src/Kronikol.Tool/Program.cs
+@@ -22,4 +22,19 @@
+ }
+ 
+ // Everything is in Commands.Dispatch so that it is reachable from a test: top-level statements are not.
+-return Commands.Dispatch(args, Console.Out, Console.Error);
++// PROTOTYPE (#244 measurement, never committed): any exception that escapes is printed whole, with the peak working set,
++// so the wall a merge meets is named by its stack rather than by "Out of memory." alone.
++try
++{
++    var exit = Commands.Dispatch(args, Console.Out, Console.Error);
++    using var self = System.Diagnostics.Process.GetCurrentProcess();
++    Console.Error.WriteLine($"PROTOTYPE: exit {exit}; peak working set {self.PeakWorkingSet64:N0} B; GC heap now {GC.GetTotalMemory(false):N0} B");
++    return exit;
++}
++catch (Exception exception)
++{
++    using var self = System.Diagnostics.Process.GetCurrentProcess();
++    Console.Error.WriteLine($"PROTOTYPE: unhandled {exception.GetType().FullName} after peak working set {self.PeakWorkingSet64:N0} B");
++    Console.Error.WriteLine(exception.ToString());
++    return 99;
++}
+diff --git a/src/Kronikol/Reports/Merge/MergeableReportReader.cs b/src/Kronikol/Reports/Merge/MergeableReportReader.cs
+index 629631ed..bc79fee3 100644
+--- a/src/Kronikol/Reports/Merge/MergeableReportReader.cs
++++ b/src/Kronikol/Reports/Merge/MergeableReportReader.cs
+@@ -1,4 +1,5 @@
+-﻿using System.Globalization;
++﻿using System.Buffers;
++using System.Globalization;
+ using System.Net;
+ using System.Text.Json;
+ using Kronikol.ComponentDiagram;
+@@ -24,6 +25,10 @@ public static class MergeableReportReader
+     /// Reads and parses a mergeable report from a file path: JSON, or JSON compressed with zstd or gzip, told apart by its
+     /// first bytes as every reader of a report does (plans/REPORT_FORMAT_PLAN.md 4.4).
+     /// </summary>
++    /// <remarks>PROTOTYPE (#244 measurement, never committed): the decoded bytes are walked with a Utf8JsonReader over a
++    /// refilled window (<see cref="Read"/>), and only one scenario, one internal-flow segment, one whole-test-flow entry,
++    /// one background call or one small top-level value is a JsonDocument at a time. No string of the whole report, and
++    /// no JsonDocument of it, is ever built.</remarks>
+     public static MergeableReport ReadFile(string path)
+     {
+         using var file = File.OpenRead(path);
+@@ -34,29 +39,58 @@ public static MergeableReport ReadFile(string path)
+         file.Position = 0;
+ 
+         using var content = Kronikol.Compression.ReportFileFormat.Open(file);
+-        using var reader = new StreamReader(content.Stream, System.Text.Encoding.UTF8, detectEncodingFromByteOrderMarks: false);
+-        var report = Parse(reader.ReadToEnd());
++        var report = Read(content.Stream);
+         return content.Form == Kronikol.Compression.ReportForm.Json ? report : report with { FileCompressed = true };
+     }
+ 
+     /// <summary>Parses a mergeable report from a JSON string.</summary>
+     public static MergeableReport Parse(string json)
+     {
+-        using var doc = JsonDocument.Parse(json, new JsonDocumentOptions { MaxDepth = ReportGenerator.DataFileMaxDepth });
++        using var doc = JsonDocument.Parse(json, DocumentOptions);
+         var root = doc.RootElement;
+ 
+         if (root.ValueKind != JsonValueKind.Object || !root.TryGetProperty("features", out _))
+-            throw new FormatException("Not a recognised Kronikol test-run report (missing 'features').");
++            throw new FormatException(NotAReport);
+ 
+-        if (!root.TryGetProperty("mergeableFormatVersion", out var mergeableVersion) && !root.TryGetProperty("componentRelationships", out _))
++        CheckMergeable(root);
++        CheckVersions(root);
++
++        // A shard written before the data file marked its assertions (#145) is read as a reader of its version reads
++        // it: a step without a keyword is one. The merge then writes the mark, so a merged report that carries a later
++        // shard's version still lists them.
++        var state = new ParseState(InfersAssertions(root));
++        foreach (var fe in EnumerateArray(root, "features"))
++            state.AddWholeFeature(fe);
++
++        // The calls of no scenario: the run's background block, expired calls among them. Read back as the store holds
++        // them, under the unknown test id, so the merged report writes its own block from them; until 4.3.0 a merged
++        // report had none.
++        if (root.TryGetProperty("background", out var background) && background.ValueKind == JsonValueKind.Object)
++            ReadInteractions(background, TestIdentityScope.UnknownTestName, TestIdentityScope.UnknownTestId, state.BackgroundInteractions, stepPaths: null, state.Notes);
++
++        return state.Build(root, ReadObjectMap(root, "internalFlowSegments"), ReadWholeTestFlow(root));
++    }
++
++    private static readonly JsonDocumentOptions DocumentOptions = new() { MaxDepth = ReportGenerator.DataFileMaxDepth };
++
++    private const string NotAReport = "Not a recognised Kronikol test-run report (missing 'features').";
++
++    private static bool InfersAssertions(JsonElement root) => !AssertionMark.MarksAssertions(GetString(root, "kronikolVersion"));
++
++    private static void CheckMergeable(JsonElement root)
++    {
++        if (!root.TryGetProperty("mergeableFormatVersion", out _) && !root.TryGetProperty("componentRelationships", out _))
+             throw new FormatException(
+                 "This report was not produced with GenerateMergeableData enabled, so it lacks the data needed to " +
+                 "reconstruct a full combined report. Re-run the tests with ReportConfigurationOptions.GenerateMergeableData = true.");
++    }
+ 
++    private static void CheckVersions(JsonElement root)
++    {
+         // The same gate `kronikol query` applies, and it was missing here — so a shard declaring a version
+         // this build does not understand was read anyway, and the merge then re-stamped its output as
+         // version 1, laundering the unknown format past the gate for every reader downstream.
+-        if (mergeableVersion.ValueKind is not JsonValueKind.Undefined)
++        if (root.TryGetProperty("mergeableFormatVersion", out var mergeableVersion))
+         {
+             if (mergeableVersion.ValueKind != JsonValueKind.Number || !mergeableVersion.TryGetInt32(out var declared))
+                 throw new FormatException(
+@@ -82,42 +116,53 @@ public static MergeableReport Parse(string json)
+                     $"This report declares formatVersion {shape}; this build of Kronikol understands " +
+                     $"{ReportPayloads.ReadVersions}. Upgrade Kronikol to merge it.");
+         }
++    }
+ 
+-        var features = new List<Feature>();
+-        var diagrams = new List<DiagramAsCode>();
+-        var interactions = new List<RequestResponseLog>();
+-        var stepPaths = new Dictionary<string, List<string?>>(StringComparer.Ordinal);
+-        var warmUpCalls = new Dictionary<Guid, WarmUpMark>();
+-        var warmUpScenarios = new Dictionary<string, double>(StringComparer.Ordinal);
+-        var annotations = new Dictionary<string, List<ReportGenerator.ScenarioAnnotation>>(StringComparer.Ordinal);
+-        var defaultedResults = new List<string>();
+-        // A shard written before the data file marked its assertions (#145) is read as a reader of its version reads
+-        // it: a step without a keyword is one. The merge then writes the mark, so a merged report that carries a later
+-        // shard's version still lists them.
+-        var notes = new ParseNotes { InfersAssertions = !AssertionMark.MarksAssertions(GetString(root, "kronikolVersion")) };
+-
+-        foreach (var fe in EnumerateArray(root, "features"))
++    /// <summary>What a report is read into, scenario by scenario: shared by <see cref="Parse"/> and <see cref="Read"/>.</summary>
++    private sealed class ParseState(bool infersAssertions)
++    {
++        public List<Feature> Features { get; } = [];
++        public List<DiagramAsCode> Diagrams { get; } = [];
++        public List<RequestResponseLog> Interactions { get; } = [];
++        public List<RequestResponseLog> BackgroundInteractions { get; } = [];
++        public Dictionary<string, List<string?>> StepPaths { get; } = new(StringComparer.Ordinal);
++        public Dictionary<Guid, WarmUpMark> WarmUpCalls { get; } = new();
++        public Dictionary<string, double> WarmUpScenarios { get; } = new(StringComparer.Ordinal);
++        public Dictionary<string, List<ReportGenerator.ScenarioAnnotation>> Annotations { get; } = new(StringComparer.Ordinal);
++        public List<string> DefaultedResults { get; } = [];
++        public ParseNotes Notes { get; } = new() { InfersAssertions = infersAssertions };
++
++        /// <summary>A feature read whole, as <see cref="Parse"/> holds it.</summary>
++        public void AddWholeFeature(JsonElement fe)
+         {
+             var scenarios = new List<Scenario>();
+             foreach (var se in EnumerateArray(fe, "scenarios"))
+-            {
+-                var scenario = ReadScenario(se, notes);
+-                scenarios.Add(scenario);
+-                if (ReadDouble(se, "warmUpSeconds") is double warmUpSeconds and > 0)
+-                    warmUpScenarios[scenario.Id] = warmUpSeconds * 1000;
++                AddScenario(se, scenarios);
++            AddFeature(fe, scenarios);
++        }
+ 
+-                if (!DeclaresAResult(se))
+-                    defaultedResults.Add(scenario.DisplayName.Length > 0 ? scenario.DisplayName : scenario.Id);
++        public void AddScenario(JsonElement se, List<Scenario> scenarios)
++        {
++            var scenario = ReadScenario(se, Notes);
++            scenarios.Add(scenario);
++            if (ReadDouble(se, "warmUpSeconds") is double warmUpSeconds and > 0)
++                WarmUpScenarios[scenario.Id] = warmUpSeconds * 1000;
+ 
+-                if (se.TryGetProperty("diagrams", out var diags) && diags.ValueKind == JsonValueKind.Array)
+-                    foreach (var d in diags.EnumerateArray())
+-                        diagrams.Add(new DiagramAsCode(scenario.Id, "", Payload(d, notes) ?? ""));
++            if (!DeclaresAResult(se))
++                DefaultedResults.Add(scenario.DisplayName.Length > 0 ? scenario.DisplayName : scenario.Id);
+ 
+-                ReadInteractions(se, scenario.DisplayName, scenario.Id, interactions, stepPaths, notes, warmUpCalls);
+-                ReadAnnotations(se, scenario.Id, annotations, notes);
+-            }
++            if (se.TryGetProperty("diagrams", out var diags) && diags.ValueKind == JsonValueKind.Array)
++                foreach (var d in diags.EnumerateArray())
++                    Diagrams.Add(new DiagramAsCode(scenario.Id, "", Payload(d, Notes) ?? ""));
+ 
+-            features.Add(new Feature
++            ReadInteractions(se, scenario.DisplayName, scenario.Id, Interactions, StepPaths, Notes, WarmUpCalls);
++            ReadAnnotations(se, scenario.Id, Annotations, Notes);
++        }
++
++        /// <summary>A feature's own fields from <paramref name="fe"/>, its scenarios as already read.</summary>
++        public void AddFeature(JsonElement fe, List<Scenario> scenarios)
++        {
++            Features.Add(new Feature
+             {
+                 DisplayName = GetString(fe, "name") ?? "",
+                 // the name the run's ids were computed from, where it was not the name (plans/REPORT_UI_FIXES_PLAN.md N3)
+@@ -132,38 +177,362 @@ public static MergeableReport Parse(string json)
+             });
+         }
+ 
+-        // The calls of no scenario: the run's background block, expired calls among them. Read back as the store holds
+-        // them, under the unknown test id, so the merged report writes its own block from them; until 4.3.0 a merged
+-        // report had none.
+-        if (root.TryGetProperty("background", out var background) && background.ValueKind == JsonValueKind.Object)
+-            ReadInteractions(background, TestIdentityScope.UnknownTestName, TestIdentityScope.UnknownTestId, interactions, stepPaths: null, notes);
+-
+-        return new MergeableReport
++        public MergeableReport Build(JsonElement root, Dictionary<string, JsonElement> internalFlowSegments,
++            Dictionary<string, WholeTestFlowFragment> wholeTestFlow) => new()
+         {
+             KronikolVersion = GetString(root, "kronikolVersion") ?? "",
+             Suite = GetString(root, "suite"),
+             StartTime = ReadDate(root, "startTime"),
+             EndTime = ReadDate(root, "endTime"),
+-            Features = features.ToArray(),
+-            Diagrams = diagrams.ToArray(),
++            Features = Features.ToArray(),
++            Diagrams = Diagrams.ToArray(),
+             ComponentRelationships = ReadRelationships(root),
+-            InternalFlowSegments = ReadObjectMap(root, "internalFlowSegments"),
+-            WholeTestFlow = ReadWholeTestFlow(root),
++            InternalFlowSegments = internalFlowSegments,
++            WholeTestFlow = wholeTestFlow,
+             WholeTestVisualization = ReadEnum(GetString(root, "wholeTestVisualization"), WholeTestFlowVisualization.None),
+             CiMetadata = ReadCiMetadata(root),
+             Environment = ReadEnvironment(root),
+             ServiceId = GetString(root, "serviceId"),
+             Parties = ReadParties(root),
+             ShapeTemplates = ReadShapeTemplates(root),
+-            Interactions = interactions.ToArray(),
+-            StepPaths = stepPaths,
+-            WarmUp = warmUpCalls.Count == 0 && warmUpScenarios.Count == 0 ? WarmUpResult.None : new WarmUpResult(warmUpCalls, warmUpScenarios),
+-            Annotations = annotations,
+-            PayloadsCompressed = notes.CompressedPayloads,
+-            Diagnostics = [.. ReadDiagnostics(root), .. DefaultedResultDiagnostics(defaultedResults), .. notes.Diagnostics()]
++            // The background's calls after every scenario's, wherever the file put the block, as Parse has always ordered them.
++            Interactions = [.. Interactions, .. BackgroundInteractions],
++            StepPaths = StepPaths,
++            WarmUp = WarmUpCalls.Count == 0 && WarmUpScenarios.Count == 0 ? WarmUpResult.None : new WarmUpResult(WarmUpCalls, WarmUpScenarios),
++            Annotations = Annotations,
++            PayloadsCompressed = Notes.CompressedPayloads,
++            Diagnostics = [.. ReadDiagnostics(root), .. DefaultedResultDiagnostics(DefaultedResults), .. Notes.Diagnostics()]
+         };
+     }
+ 
++    // ------------------------------------------------------------------ PROTOTYPE (#244): the streaming reader
++
++    /// <summary>
++    /// PROTOTYPE (#244): reads a mergeable report from its UTF-8 JSON as it streams. The root object is walked token by
++    /// token; each scenario, internal-flow segment, whole-test-flow entry and background call is buffered whole
++    /// (<see cref="JsonWindow.ReadWholeValue"/>) and parsed alone with <see cref="JsonDocument.ParseValue"/>, then handed to
++    /// the same per-element code <see cref="Parse"/> uses. Every other top-level value is copied into a small root document
++    /// that the same helpers read. The header's gates run when <c>features</c> begins, over what came before it, and again
++    /// over the whole root at the end; a <c>kronikolVersion</c> after <c>features</c> is refused, as the assertion rule needs
++    /// it first.
++    /// </summary>
++    internal static MergeableReport Read(Stream utf8Json)
++    {
++        using var window = new JsonWindow(utf8Json);
++        var reader = window.Start(new JsonReaderOptions { MaxDepth = ReportGenerator.DataFileMaxDepth });
++        if (!window.Read(ref reader) || reader.TokenType != JsonTokenType.StartObject)
++            throw new FormatException(NotAReport);
++
++        var rootBytes = new ArrayBufferWriter<byte>();
++        using var rootWriter = new Utf8JsonWriter(rootBytes);
++        rootWriter.WriteStartObject();
++
++        ParseState? state = null;
++        var sawFeatures = false;
++        var segments = new Dictionary<string, JsonElement>();
++        var wholeTestFlow = new Dictionary<string, WholeTestFlowFragment>();
++
++        while (true)
++        {
++            if (!window.Read(ref reader))
++                throw new JsonException("The report ends inside its root object.");
++            if (reader.TokenType == JsonTokenType.EndObject)
++                break;
++
++            var name = reader.GetString()!;
++            switch (name)
++            {
++                case "features":
++                    sawFeatures = true;
++                    state ??= StartReading(rootWriter, rootBytes);
++                    ReadFeatures(window, ref reader, state);
++                    break;
++                case "internalFlowSegments":
++                    ReadEntries(window, ref reader, (key, value) => segments[key] = value.Clone());
++                    break;
++                case "wholeTestFlow":
++                    ReadEntries(window, ref reader, (key, value) => wholeTestFlow[key] = ReadWholeTestFlowEntry(value));
++                    break;
++                case "background":
++                    state ??= StartReading(rootWriter, rootBytes);
++                    ReadBackground(window, ref reader, state);
++                    break;
++                default:
++                    if (state is not null && name == "kronikolVersion")
++                        throw new FormatException("PROTOTYPE: this report names its kronikolVersion after its features; the streaming reader needs it first.");
++                    window.ReadWholeValue(ref reader);
++                    using (var value = JsonDocument.ParseValue(ref reader))
++                    {
++                        rootWriter.WritePropertyName(name);
++                        value.RootElement.WriteTo(rootWriter);
++                    }
++                    break;
++            }
++        }
++
++        // Only whitespace may follow the root object: on its final block the reader throws for anything else.
++        if (window.Read(ref reader))
++            throw new JsonException("The report holds more than one JSON value.");
++
++        rootWriter.WriteEndObject();
++        rootWriter.Flush();
++        using var rootDocument = JsonDocument.Parse(rootBytes.WrittenMemory, DocumentOptions);
++        var root = rootDocument.RootElement;
++        if (!sawFeatures)
++            throw new FormatException(NotAReport);
++        CheckMergeable(root);
++        CheckVersions(root);
++        return state!.Build(root, segments, wholeTestFlow);
++    }
++
++    /// <summary>The header read so far, gated as <see cref="Parse"/> gates it, and the state the scenarios are read into.</summary>
++    private static ParseState StartReading(Utf8JsonWriter rootWriter, ArrayBufferWriter<byte> rootBytes)
++    {
++        rootWriter.Flush();
++        var soFar = new byte[rootBytes.WrittenCount + 1];
++        rootBytes.WrittenSpan.CopyTo(soFar);
++        soFar[^1] = (byte)'}';
++        using var header = JsonDocument.Parse(soFar, DocumentOptions);
++        CheckVersions(header.RootElement);
++        return new ParseState(InfersAssertions(header.RootElement));
++    }
++
++    private static void ReadFeatures(JsonWindow window, ref Utf8JsonReader reader, ParseState state)
++    {
++        if (window.Peek(ref reader) != JsonTokenType.StartArray)
++        {
++            window.SkipValue(ref reader);
++            return;
++        }
++
++        window.Read(ref reader);
++        while (true)
++        {
++            var next = window.Peek(ref reader);
++            if (next == JsonTokenType.EndArray)
++            {
++                window.Read(ref reader);
++                return;
++            }
++
++            if (next != JsonTokenType.StartObject)
++            {
++                // What Parse does with such an element: hands it to the feature code, which refuses it as JsonElement does.
++                window.ReadWholeValue(ref reader);
++                using var odd = JsonDocument.ParseValue(ref reader);
++                state.AddWholeFeature(odd.RootElement);
++                continue;
++            }
++
++            window.Read(ref reader);
++            var scenarios = new List<Scenario>();
++            var featureBytes = new ArrayBufferWriter<byte>();
++            using (var featureWriter = new Utf8JsonWriter(featureBytes))
++            {
++                featureWriter.WriteStartObject();
++                while (true)
++                {
++                    window.Read(ref reader);
++                    if (reader.TokenType == JsonTokenType.EndObject)
++                        break;
++
++                    var member = reader.GetString()!;
++                    if (member == "scenarios" && window.Peek(ref reader) == JsonTokenType.StartArray)
++                    {
++                        window.Read(ref reader);
++                        while (window.Peek(ref reader) != JsonTokenType.EndArray)
++                        {
++                            window.ReadWholeValue(ref reader);
++                            using var scenario = JsonDocument.ParseValue(ref reader);
++                            state.AddScenario(scenario.RootElement, scenarios);
++                        }
++                        window.Read(ref reader);
++                        continue;
++                    }
++
++                    window.ReadWholeValue(ref reader);
++                    using var value = JsonDocument.ParseValue(ref reader);
++                    featureWriter.WritePropertyName(member);
++                    value.RootElement.WriteTo(featureWriter);
++                }
++                featureWriter.WriteEndObject();
++            }
++
++            using var feature = JsonDocument.Parse(featureBytes.WrittenMemory, DocumentOptions);
++            state.AddFeature(feature.RootElement, scenarios);
++        }
++    }
++
++    /// <summary>Each entry of the object the reader is before, parsed alone; anything but an object reads as no entries.</summary>
++    private static void ReadEntries(JsonWindow window, ref Utf8JsonReader reader, Action<string, JsonElement> entry)
++    {
++        if (window.Peek(ref reader) != JsonTokenType.StartObject)
++        {
++            window.SkipValue(ref reader);
++            return;
++        }
++
++        window.Read(ref reader);
++        while (true)
++        {
++            window.Read(ref reader);
++            if (reader.TokenType == JsonTokenType.EndObject)
++                return;
++            var key = reader.GetString()!;
++            window.ReadWholeValue(ref reader);
++            using var value = JsonDocument.ParseValue(ref reader);
++            entry(key, value.RootElement);
++        }
++    }
++
++    private static void ReadBackground(JsonWindow window, ref Utf8JsonReader reader, ParseState state)
++    {
++        if (window.Peek(ref reader) != JsonTokenType.StartObject)
++        {
++            window.SkipValue(ref reader);
++            return;
++        }
++
++        window.Read(ref reader);
++        while (true)
++        {
++            window.Read(ref reader);
++            if (reader.TokenType == JsonTokenType.EndObject)
++                return;
++            var member = reader.GetString()!;
++            if (member != "interactions" || window.Peek(ref reader) != JsonTokenType.StartArray)
++            {
++                window.SkipValue(ref reader);
++                continue;
++            }
++
++            window.Read(ref reader);
++            var paths = new List<string?>();
++            while (window.Peek(ref reader) != JsonTokenType.EndArray)
++            {
++                window.ReadWholeValue(ref reader);
++                using var call = JsonDocument.ParseValue(ref reader);
++                ReadInteraction(call.RootElement, TestIdentityScope.UnknownTestName, TestIdentityScope.UnknownTestId,
++                    state.BackgroundInteractions, paths, state.Notes, warmUpCalls: null);
++            }
++            window.Read(ref reader);
++        }
++    }
++
++    /// <summary>
++    /// PROTOTYPE (#244): a window over a forward-only UTF-8 stream that a <see cref="Utf8JsonReader"/> walks, refilled as the
++    /// reader uses it up and doubled when one value does not fit, as ReportScanner's window is. A reader handed to it by
++    /// <c>ref</c> may be replaced by one over the refilled window: a copy of the reader taken before a call is stale after it.
++    /// </summary>
++    private sealed class JsonWindow : IDisposable
++    {
++        private readonly Stream _stream;
++        private byte[] _buffer;
++        private int _filled;
++        private bool _eof;
++
++        public JsonWindow(Stream stream, int size = 1 << 20)
++        {
++            _stream = stream;
++            _buffer = ArrayPool<byte>.Shared.Rent(size);
++            Fill();
++            // A decoded file that starts with a UTF-8 byte order mark, which the StreamReader this replaced skipped.
++            if (_filled >= 3 && _buffer[0] == 0xEF && _buffer[1] == 0xBB && _buffer[2] == 0xBF)
++            {
++                Buffer.BlockCopy(_buffer, 3, _buffer, 0, _filled - 3);
++                _filled -= 3;
++                Fill();
++            }
++        }
++
++        /// <summary>The high-water mark of the window, for the measurement.</summary>
++        public int Capacity => _buffer.Length;
++
++        public Utf8JsonReader Start(JsonReaderOptions options) => new(_buffer.AsSpan(0, _filled), _eof, new JsonReaderState(options));
++
++        /// <summary>The next token, refilling the window as often as it takes; false at the end of the stream.</summary>
++        public bool Read(ref Utf8JsonReader reader)
++        {
++            while (!reader.Read())
++            {
++                if (_eof)
++                    return false;
++                Refill(ref reader);
++            }
++            return true;
++        }
++
++        /// <summary>The type of the next token, without moving the reader; None at the end of the stream.</summary>
++        public JsonTokenType Peek(ref Utf8JsonReader reader)
++        {
++            while (true)
++            {
++                var copy = reader;
++                if (copy.Read())
++                    return copy.TokenType;
++                if (_eof)
++                    return JsonTokenType.None;
++                Refill(ref reader);
++            }
++        }
++
++        /// <summary>Makes sure the value after the reader's token is whole in the window, then moves the reader onto its first token.</summary>
++        public void ReadWholeValue(ref Utf8JsonReader reader)
++        {
++            while (true)
++            {
++                var copy = reader;
++                if (copy.Read() && copy.TrySkip())
++                    break;
++                if (_eof)
++                    throw new JsonException("The report ends inside a value.");
++                Refill(ref reader);
++            }
++            reader.Read();
++        }
++
++        /// <summary>Steps over the value after the reader's token.</summary>
++        public void SkipValue(ref Utf8JsonReader reader)
++        {
++            ReadWholeValue(ref reader);
++            reader.TrySkip();
++        }
++
++        private void Refill(ref Utf8JsonReader reader)
++        {
++            var consumed = (int)reader.BytesConsumed;
++            var state = reader.CurrentState;
++            if (consumed > 0)
++            {
++                Buffer.BlockCopy(_buffer, consumed, _buffer, 0, _filled - consumed);
++                _filled -= consumed;
++            }
++            if (_filled == _buffer.Length)
++            {
++                var bigger = ArrayPool<byte>.Shared.Rent(checked(_buffer.Length * 2));
++                _buffer.AsSpan(0, _filled).CopyTo(bigger);
++                ArrayPool<byte>.Shared.Return(_buffer);
++                _buffer = bigger;
++            }
++            Fill();
++            reader = new Utf8JsonReader(_buffer.AsSpan(0, _filled), _eof, state);
++        }
++
++        private void Fill()
++        {
++            while (!_eof && _filled < _buffer.Length)
++            {
++                var read = _stream.Read(_buffer, _filled, _buffer.Length - _filled);
++                if (read == 0)
++                    _eof = true;
++                else
++                    _filled += read;
++            }
++        }
++
++        public void Dispose() => ArrayPool<byte>.Shared.Return(_buffer);
++    }
++
+     /// <summary>
+     /// The values a shard carried that this build could not read and had to replace with a default,
+     /// gathered so that each kind is reported once with the values that were seen.
+@@ -466,15 +835,15 @@ private static Dictionary<string, WholeTestFlowFragment> ReadWholeTestFlow(JsonE
+             return result;
+ 
+         foreach (var prop in obj.EnumerateObject())
+-        {
+-            result[prop.Name] = new WholeTestFlowFragment(
+-                GetString(prop.Value, "activityHtml") ?? "",
+-                GetString(prop.Value, "flameHtml") ?? "",
+-                prop.Value.TryGetProperty("spanCount", out var sc) && sc.ValueKind == JsonValueKind.Number ? sc.GetInt32() : 0);
+-        }
++            result[prop.Name] = ReadWholeTestFlowEntry(prop.Value);
+         return result;
+     }
+ 
++    private static WholeTestFlowFragment ReadWholeTestFlowEntry(JsonElement value) => new(
++        GetString(value, "activityHtml") ?? "",
++        GetString(value, "flameHtml") ?? "",
++        value.TryGetProperty("spanCount", out var sc) && sc.ValueKind == JsonValueKind.Number ? sc.GetInt32() : 0);
++
+     private static Dictionary<string, JsonElement> ReadObjectMap(JsonElement root, string name)
+     {
+         var result = new Dictionary<string, JsonElement>();
+@@ -559,69 +928,74 @@ private static void ReadInteractions(JsonElement se, string testName, string tes
+ 
+         var paths = new List<string?>();
+         foreach (var element in array.EnumerateArray())
+-        {
+-            var metaType = ReadEnum(GetString(element, "metaType"), RequestResponseMetaType.Default);
+-            var method = GetString(element, "method") ?? "";
+-            OneOf<HttpMethod, string> parsedMethod = ReadMethod(method);
+-
+-            // Both shapes: 3.1.0 writes a number plus a label, older shards wrote the name alone. The
+-            // enum is preferred when the number names one, so a round trip through a merge produces the
+-            // same two fields the run wrote rather than degrading them to text.
+-            OneOf<HttpStatusCode, string>? status = null;
+-            var (statusNumber, statusLabel) = InteractionStatus.Read(
+-                GetNumberOrString(element, "statusCode"), GetString(element, "statusText"));
+-            if (statusNumber is { } numeric && Enum.IsDefined(typeof(HttpStatusCode), numeric))
+-                status = (HttpStatusCode)numeric;
+-            else if (statusLabel is { } label)
+-                status = label;
+-            else if (statusNumber is { } bare)
+-                status = bare.ToString(CultureInfo.InvariantCulture);
+-
+-            var log = new RequestResponseLog(
+-                TestName: testName,
+-                TestId: testId,
+-                Method: parsedMethod,
+-                Content: element.TryGetProperty("content", out var content) ? Payload(content, notes) : null,
+-                Uri: Uri.TryCreate(EndSpacesEscaped(GetString(element, "uri")), UriKind.RelativeOrAbsolute, out var uri) ? uri : new Uri("about:blank"),
+-                Headers: ReadHeaders(element),
+-                ServiceName: GetString(element, "serviceName") ?? "",
+-                CallerName: GetString(element, "callerName") ?? "",
+-                Type: ReadInteractionType(element, notes),
+-                TraceId: ReadGuid(element, "traceId"),
+-                RequestResponseId: ReadGuid(element, "requestResponseId"),
+-                TrackingIgnore: false,
+-                StatusCode: status,
+-                MetaType: metaType,
+-                DependencyCategory: GetString(element, "dependencyCategory"),
+-                CallerDependencyCategory: GetString(element, "callerDependencyCategory"))
+-            {
+-                Timestamp = ReadTimestamp(element),
+-                Phase = ReadEnum(GetString(element, "phase"), default(TestPhase)),
+-                IsUserAction = element.TryGetProperty("isUserAction", out var ua) && ua.ValueKind == JsonValueKind.True,
+-                ActivityTraceId = GetString(element, "activityTraceId"),
+-                ActivitySpanId = GetString(element, "activitySpanId"),
+-                CapturedBy = GetString(element, "capturedBy"),
+-                DurationMs = ReadDouble(element, "durationMs"),
+-                // Read back since 4.3.0: a merged report wrote null for all three.
+-                Error = GetString(element, "error"),
+-                TestDouble = GetString(element, "testDouble"),
+-                AttributionSource = GetString(element, "attributionSource") is { } source
+-                                    && Enum.TryParse<AttributionSource>(source, ignoreCase: true, out var parsedSource)
+-                    ? parsedSource
+-                    : null,
+-                ExpiredFromTestId = GetString(element, "expiredFrom")
+-            };
+-
+-            into.Add(log);
+-            paths.Add(GetString(element, "stepPath"));
+-            if (warmUpCalls is not null && log.Type == RequestResponseType.Request && ReadWarmUp(element) is { } mark)
+-                warmUpCalls[log.RequestResponseId] = mark with { DurationMs = log.DurationMs ?? 0, ScenarioId = testId };
+-        }
++            ReadInteraction(element, testName, testId, into, paths, notes, warmUpCalls);
+ 
+         if (paths.Count > 0 && stepPaths is not null)
+             stepPaths[testId] = paths;
+     }
+ 
++    /// <summary>One call of <see cref="ReadInteractions"/>; the streaming reader hands it each background call alone.</summary>
++    private static void ReadInteraction(JsonElement element, string testName, string testId, List<RequestResponseLog> into,
++        List<string?> paths, ParseNotes notes, Dictionary<Guid, WarmUpMark>? warmUpCalls)
++    {
++        var metaType = ReadEnum(GetString(element, "metaType"), RequestResponseMetaType.Default);
++        var method = GetString(element, "method") ?? "";
++        OneOf<HttpMethod, string> parsedMethod = ReadMethod(method);
++
++        // Both shapes: 3.1.0 writes a number plus a label, older shards wrote the name alone. The
++        // enum is preferred when the number names one, so a round trip through a merge produces the
++        // same two fields the run wrote rather than degrading them to text.
++        OneOf<HttpStatusCode, string>? status = null;
++        var (statusNumber, statusLabel) = InteractionStatus.Read(
++            GetNumberOrString(element, "statusCode"), GetString(element, "statusText"));
++        if (statusNumber is { } numeric && Enum.IsDefined(typeof(HttpStatusCode), numeric))
++            status = (HttpStatusCode)numeric;
++        else if (statusLabel is { } label)
++            status = label;
++        else if (statusNumber is { } bare)
++            status = bare.ToString(CultureInfo.InvariantCulture);
++
++        var log = new RequestResponseLog(
++            TestName: testName,
++            TestId: testId,
++            Method: parsedMethod,
++            Content: element.TryGetProperty("content", out var content) ? Payload(content, notes) : null,
++            Uri: Uri.TryCreate(EndSpacesEscaped(GetString(element, "uri")), UriKind.RelativeOrAbsolute, out var uri) ? uri : new Uri("about:blank"),
++            Headers: ReadHeaders(element),
++            ServiceName: GetString(element, "serviceName") ?? "",
++            CallerName: GetString(element, "callerName") ?? "",
++            Type: ReadInteractionType(element, notes),
++            TraceId: ReadGuid(element, "traceId"),
++            RequestResponseId: ReadGuid(element, "requestResponseId"),
++            TrackingIgnore: false,
++            StatusCode: status,
++            MetaType: metaType,
++            DependencyCategory: GetString(element, "dependencyCategory"),
++            CallerDependencyCategory: GetString(element, "callerDependencyCategory"))
++        {
++            Timestamp = ReadTimestamp(element),
++            Phase = ReadEnum(GetString(element, "phase"), default(TestPhase)),
++            IsUserAction = element.TryGetProperty("isUserAction", out var ua) && ua.ValueKind == JsonValueKind.True,
++            ActivityTraceId = GetString(element, "activityTraceId"),
++            ActivitySpanId = GetString(element, "activitySpanId"),
++            CapturedBy = GetString(element, "capturedBy"),
++            DurationMs = ReadDouble(element, "durationMs"),
++            // Read back since 4.3.0: a merged report wrote null for all three.
++            Error = GetString(element, "error"),
++            TestDouble = GetString(element, "testDouble"),
++            AttributionSource = GetString(element, "attributionSource") is { } source
++                                && Enum.TryParse<AttributionSource>(source, ignoreCase: true, out var parsedSource)
++                ? parsedSource
++                : null,
++            ExpiredFromTestId = GetString(element, "expiredFrom")
++        };
++
++        into.Add(log);
++        paths.Add(GetString(element, "stepPath"));
++        if (warmUpCalls is not null && log.Type == RequestResponseType.Request && ReadWarmUp(element) is { } mark)
++            warmUpCalls[log.RequestResponseId] = mark with { DurationMs = log.DurationMs ?? 0, ScenarioId = testId };
++    }
++
+     /// <summary>A call's <c>warmUp</c> object (4.4), or null when it has none or it is not one this build reads.</summary>
+     private static WarmUpMark? ReadWarmUp(JsonElement element)
+     {

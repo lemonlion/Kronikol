@@ -1,0 +1,34 @@
+TOOL=tool-proto OUT=out/linux-c-proto-7700m
+memory.max=8074035200 memory.swap.max=0
+KRONIKOL_PROTO_NO_SEARCH_INDEX=<unset>
+Microsoft.AspNetCore.App 10.0.12 [/usr/share/dotnet/shared/Microsoft.AspNetCore.App]
+Microsoft.NETCore.App 10.0.12 [/usr/share/dotnet/shared/Microsoft.NETCore.App]
+EXIT=0
+WALL_S=88.1
+memory.peak=6016708608
+--- memory.events
+low 0
+high 0
+max 0
+oom 0
+oom_kill 0
+oom_group_kill 0
+--- stdout tail
+  /w/shards/p4/b.krkl
+Wrote combined report to /w/out/linux-c-proto-7700m/merged.html
+Wrote merged data to /w/out/linux-c-proto-7700m/merged.krkl
+Kronikol: reports written to /w/out/linux-c-proto-7700m  (merged.html · merged.krkl · Failures.md)
+--- stderr tail
+PROTOTYPE: exit 0; peak working set 6,043,459,584 B; GC heap now 3,530,890,296 B
+--- output files
+total 186308
+-rwxrwxrwx 1 ubuntu ubuntu     10099 Dec  7 19:43 AGENTS.md
+-rwxrwxrwx 1 ubuntu ubuntu     10099 Dec  7 19:43 CLAUDE.md
+-rwxrwxrwx 1 ubuntu ubuntu       192 Dec  7 19:43 Failures.jsonl
+-rwxrwxrwx 1 ubuntu ubuntu       499 Dec  7 19:43 Failures.md
+-rwxrwxrwx 1 ubuntu ubuntu  74565479 Dec  7 19:43 merged.html
+-rwxrwxrwx 1 ubuntu ubuntu 114772464 Dec  7 19:43 merged.krkl
+-rwxrwxrwx 1 ubuntu ubuntu      6844 Dec  7 19:43 query.cs
+-rwxrwxrwx 1 ubuntu ubuntu   1404286 Dec  7 19:44 service.json
+-rwxrwxrwx 1 ubuntu ubuntu        81 Dec  7 19:44 stderr.txt
+-rwxrwxrwx 1 ubuntu ubuntu       295 Dec  7 19:44 stdout.txt
