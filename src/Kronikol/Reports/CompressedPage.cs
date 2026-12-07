@@ -334,7 +334,7 @@ internal static partial class CompressedPage
             }
             return $"<script id=\"{m.Groups["id"].Value}\" type=\"application/json\">{JsonSerializer.Serialize(map)}</script>";
         });
-        return (Raw(page), sources);
+        return (Raw(page, sources), sources);
     }
 
     /// <summary>
@@ -397,7 +397,9 @@ internal static partial class CompressedPage
             using var doc = JsonDocument.Parse(m.Groups["json"].Value);
             var list = doc.RootElement.EnumerateObject().First();
             var z = doc.RootElement.GetProperty("z").GetString() ?? "";
-            return $"<script id=\"iflow-segments\" type=\"application/json\">{{\"{list.Name}\":{list.Value.GetRawText()},\"z\":\"{Gzipped(z)}\"}}</script>";
+            // A map carried in the diagram sources' pieces (R2) is named by its token, read back from its piece.
+            var gzipped = IsToken(z) ? InternalFlowHtmlGenerator.CompressToBase64(diagram(int.Parse(z.AsSpan(1), CultureInfo.InvariantCulture))) : Gzipped(z);
+            return $"<script id=\"iflow-segments\" type=\"application/json\">{{\"{list.Name}\":{list.Value.GetRawText()},\"z\":\"{gzipped}\"}}</script>";
         });
         return PlainInline(page);
     }
@@ -412,7 +414,15 @@ internal static partial class CompressedPage
     /// What the writer holds raw from the start (the diagram sources, the held sub-steps) is left as it is, and so is the
     /// search index, which its worker reads in gzip.
     /// </summary>
-    internal static string Raw(string page)
+    /// <remarks>
+    /// An internal-flow map larger than a piece of the diagram sources (<see cref="PieceBytes"/>) is not written into the
+    /// page: it is added to <paramref name="sources"/>, and <c>z</c> holds its token, which the page's loader reads from its
+    /// piece as it reads a diagram's (plans/LARGE_SHARDS_MERGE_PLAN.md R2). Written as one JSON string value, a map of
+    /// BreakfastProvider's share at #244's size was 281,740,065 characters, which System.Text.Json refuses past 166,666,666,
+    /// so the run or the merge failed; and the page string grew by all of it. A map that fits a piece stays in the page, as
+    /// it was written before.
+    /// </remarks>
+    internal static string Raw(string page, List<string> sources)
     {
         page = SegmentsElement().Replace(page, m =>
         {
@@ -421,7 +431,18 @@ internal static partial class CompressedPage
             if (!IsGzipBase64(z))
                 return m.Value;
             var list = doc.RootElement.EnumerateObject().First();
-            return $"<script id=\"iflow-segments\" type=\"application/json\">{{\"{list.Name}\":{list.Value.GetRawText()},\"z\":{JsonSerializer.Serialize(InternalFlowHtmlGenerator.DecompressFromBase64(z))}}}</script>";
+            var map = InternalFlowHtmlGenerator.DecompressFromBase64(z);
+            string value;
+            if (Encoding.UTF8.GetByteCount(map) > (PieceBytesOverride.Value ?? PieceBytes))
+            {
+                sources.Add(map);
+                value = JsonSerializer.Serialize(Token(sources.Count - 1));
+            }
+            else
+            {
+                value = JsonSerializer.Serialize(map);
+            }
+            return $"<script id=\"iflow-segments\" type=\"application/json\">{{\"{list.Name}\":{list.Value.GetRawText()},\"z\":{value}}}</script>";
         });
         return InlineItem().Replace(page, m => IsGzipBase64(m.Value) ? EscapeAttribute(InternalFlowHtmlGenerator.DecompressFromBase64(m.Value)) : m.Value);
     }

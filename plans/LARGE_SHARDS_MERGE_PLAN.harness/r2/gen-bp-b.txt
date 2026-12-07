@@ -1,0 +1,4 @@
+shards/bp/b.json	bytes=466735794	target=466701985	off=+33809	scenarios=1929	copies=10	F_seg=11.01	seg_bytes=82560345	F_wtf=12.72	wtf_bytes=15126823	bodies=10222	body_bytes=138815230	notes_matched=10222	notes_unmatched=792	largest_scenario=1626220	krkl=40006815	seconds=57.5	shares: segments=0.177 wholeTestFlow=0.032 diagrams=0.399 content=0.340
+total 129692
+-rw-r--r-- 1 <user> <group> 92793096 Dec  7 21:58 a.krkl
+-rw-r--r-- 1 <user> <group> 40006815 Dec  7 21:59 b.krkl

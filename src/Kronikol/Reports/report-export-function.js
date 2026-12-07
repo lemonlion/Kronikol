@@ -64,6 +64,17 @@ function export_data_scripts(exported, keptTokens) {
         exported[i].querySelectorAll('.sub-steps[data-steps]').forEach(function (el) { heldSteps[el.getAttribute('data-steps')] = true; });
     }
 
+    // A compressed report whose internal-flow map was too large for its page carries the map in the diagram sources'
+    // pieces, and the segment element's z is its token (plans/LARGE_SHARDS_MERGE_PLAN.md R2). The element is in the head,
+    // which the export copies whole; the export carries the map's piece too.
+    var segments = document.getElementById('iflow-segments');
+    if (segments && keptTokens) {
+        try {
+            var z = JSON.parse(segments.textContent).z;
+            if (typeof z === 'string' && z.charCodeAt(0) === 1) keptTokens.push(Number(z.slice(1)));
+        } catch (e) { }
+    }
+
     var out = '';
     document.body.querySelectorAll(':scope > script').forEach(function (s) {
         var keep = s.id === 'puml-data' ? wanted : s.id === 'step-data' ? heldSteps : null;

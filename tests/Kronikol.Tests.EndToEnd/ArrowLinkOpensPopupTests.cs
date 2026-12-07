@@ -1,3 +1,5 @@
+using Kronikol.Reports;
+
 namespace Kronikol.Tests.EndToEnd;
 
 /// <summary>
@@ -99,6 +101,29 @@ public class ArrowLinkOpensPopupTests : PlaywrightTestBase
 
         var popup = Page.Locator(".iflow-popup");
         await Expect(popup).ToBeVisibleAsync();
+        await Expect(popup.Locator("h3")).ToHaveTextAsync("Internal Flow (2 spans)");
+        await popup.Locator(".iflow-diagram svg").First.WaitForAsync(new() { Timeout = PopupFirstDrawTimeout });
+        Assert.Contains("GET /with-flow-0", await popup.Locator(".iflow-diagram svg").First.TextContentAsync());
+    }
+
+    [Fact]
+    public async Task An_arrow_opens_its_popup_when_the_map_is_carried_in_the_diagram_pieces()
+    {
+        // plans/LARGE_SHARDS_MERGE_PLAN.md R2 (T15): a map larger than a piece of the diagram sources leaves the page, and
+        // its z is a token the popup reads through the loader. A piece of 256 bytes puts this small map there.
+        string uri;
+        using (CompressedPage.WithPieceBytes(256))
+            (uri, _) = ReportTestHelper.GenerateRunReportWithFlowArrows(TempDir, OutputDir, "ArrowLink_MapInPieces.html", withFlow: 2, withoutFlow: 1);
+        await OpenAndDraw(uri);
+        Assert.Equal(1, await Page.EvaluateAsync<int>("() => JSON.parse(document.getElementById('iflow-segments').textContent).z.charCodeAt(0)"));
+
+        await Page.EvaluateAsync("""
+            () => Array.from(document.querySelectorAll('.plantuml-browser:not(.iflow-diagram) svg text'))
+                .find(t => t.textContent.includes('with-flow-0') && !t.textContent.includes('without'))
+                .dispatchEvent(new MouseEvent('click', { bubbles: true }))
+            """);
+
+        var popup = Page.Locator(".iflow-popup");
         await Expect(popup.Locator("h3")).ToHaveTextAsync("Internal Flow (2 spans)");
         await popup.Locator(".iflow-diagram svg").First.WaitForAsync(new() { Timeout = PopupFirstDrawTimeout });
         Assert.Contains("GET /with-flow-0", await popup.Locator(".iflow-diagram svg").First.TextContentAsync());

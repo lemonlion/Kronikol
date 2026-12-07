@@ -1,0 +1,1 @@
+shards/bp/a.json	bytes=1102544623	target=1102690554	off=-145931	scenarios=2426	copies=12	F_seg=22.52	seg_bytes=195302265	F_wtf=24.70	wtf_bytes=35091810	bodies=12837	body_bytes=347411079	notes_matched=12837	notes_unmatched=997	largest_scenario=2924150	krkl=92793096	seconds=97.0	shares: segments=0.177 wholeTestFlow=0.032 diagrams=0.409 content=0.354

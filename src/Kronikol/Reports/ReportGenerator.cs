@@ -2812,7 +2812,7 @@ public static class ReportGenerator
         ;
 
         return WriteFile(
-            CompressedPage.Build(CompressedPage.Raw(html), diagramSources,
+            CompressedPage.Build(CompressedPage.Raw(html, diagramSources), diagramSources,
                 new CompressedPage.LoaderParts(title, fileName, KronikolVersion, themeBootScript, faviconLink)),
             fileName);
     }

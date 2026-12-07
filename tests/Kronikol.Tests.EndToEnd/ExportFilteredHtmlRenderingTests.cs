@@ -154,6 +154,31 @@ public class ExportFilteredHtmlRenderingTests : PlaywrightTestBase
     }
 
     [Fact]
+    public async Task An_arrow_opens_its_popup_in_the_export_when_the_map_is_in_the_diagram_pieces()
+    {
+        // plans/LARGE_SHARDS_MERGE_PLAN.md R2: the export copies the pieces its tokens name, and the segment map's token
+        // is one of them when the map was too large for the page. A piece of 256 bytes puts this small map there.
+        string uri;
+        using (CompressedPage.WithPieceBytes(256))
+            (uri, _) = ReportTestHelper.GenerateRunReportWithFlowArrows(TempDir, OutputDir, "ExportRender_MapInPieces.html", withFlow: 1, withoutFlow: 1);
+        await Page.GotoReportAsync(uri);
+        await ExpandFirstScenarioWithDiagram();
+
+        var exported = await ExportFilteredHtml();
+        await OpenExport(exported);
+        await DrawAll();
+        Assert.Equal(1, await Page.EvaluateAsync<int>("() => JSON.parse(document.getElementById('iflow-segments').textContent).z.charCodeAt(0)"));
+
+        await Page.EvaluateAsync("""
+            () => Array.from(document.querySelectorAll('.plantuml-browser:not(.iflow-diagram) svg text'))
+                .find(t => t.textContent.includes('/with-flow-0'))
+                .dispatchEvent(new MouseEvent('click', { bubbles: true }))
+            """);
+        await Expect(Page.Locator(".iflow-popup h3")).ToHaveTextAsync("Internal Flow (2 spans)");
+        await Page.Locator(".iflow-popup .iflow-diagram svg").First.WaitForAsync(new() { Timeout = PopupFirstDrawTimeout });
+    }
+
+    [Fact]
     public async Task The_export_carries_the_segment_map_whole()
     {
         // §5, Q1: the export copies the head, and the segment element with it, whole: the element is small once

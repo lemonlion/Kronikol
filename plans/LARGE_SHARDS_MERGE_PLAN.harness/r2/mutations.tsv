@@ -1,0 +1,6 @@
+id	mutant	facts run	verdict	time
+R2M1	never carry the map in the pieces	InternalFlowMapPiecesTests|CompressedPageTests	CAUGHT by 2: Reports.InternalFlowMapPiecesTests.A_merged_page_whose_map_is_in_the_pieces_decodes_to_its_map_and_writes_back; Reports.InternalFlowMapPiecesTests.T15_a_map_over_the_largest_JSON_value_goes_into_the_pieces_and_the_page_is_	130s
+R2M2	always carry the map in the pieces	InternalFlowMapPiecesTests|CompressedPageTests	CAUGHT by 1: Reports.InternalFlowMapPiecesTests.A_map_that_fits_a_piece_stays_in_the_page_as_it_was_written	78s
+R2M3	the plain page ignores the token	InternalFlowMapPiecesTests|CompressedPageTests	CAUGHT by 1: Reports.InternalFlowMapPiecesTests.A_merged_page_whose_map_is_in_the_pieces_decodes_to_its_map_and_writes_back	75s
+R2M4	writing a plain page back loses the map source	InternalFlowMapPiecesTests|CompressedPageTests	CAUGHT by 1: Reports.InternalFlowMapPiecesTests.A_merged_page_whose_map_is_in_the_pieces_decodes_to_its_map_and_writes_back	79s
+R2M5	the export keeps no piece for the map (the export script's 11 new lines taken out)	ExportFilteredHtmlRenderingTests.An_arrow_opens_its_popup_in_the_export_when_the_map_is_in_the_diagram_pieces	CAUGHT by 1: the exported page's popup never shows its title (Locator expected to have text)	40s

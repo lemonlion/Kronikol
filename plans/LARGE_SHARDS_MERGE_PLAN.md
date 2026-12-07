@@ -1,8 +1,9 @@
 # Large shards merge plan: #244
 
-**Written:** 2026-12-07, at 5.35.0 (`v5.35.0`, `397fce0a`; main at `25935400`, whose `src/` is 5.35.0's). **Status: executing.**
+**Written:** 2026-12-07, at 5.35.0 (`v5.35.0`, `397fce0a`; main at `25935400`, whose `src/` is 5.35.0's). **Status: complete.**
 Green-lit 2026-12-07, the owner's words: "Go with the recommendations and implement the plan in full" (each question of §9 answered
-as recommended). R1 is 5.35.1; R2 follows as its own patch. Section 11 is the record.
+as recommended). R1 shipped as 5.35.1 and R2 as 5.35.2, both on 2026-12-07; #244 closed. Section 11 is the record, and the
+leftovers (Q2, Q3, Q5) are in ROADMAP Appendix C.
 
 Evidence labels: **RUN** (measured here, on this machine, by a probe in the harness), **READ** (in the source, `file:line` at
 `25935400`), **INFERRED** (reasoned from facts, stated by none), **ISSUE** (taken from #244, not re-measured). Wiki lines are at
@@ -671,6 +672,29 @@ build of `release.slnf`. The acceptance of §7 (`r1/linux-acceptance-r1.log`): s
 of JSON (`r1/gen-acc-*.txt`), merged in the 7,700 MiB container: exit 0, 109.5 s, `memory.peak` 6,130,376,704 B (5.71 GiB,
 the prototype's 5.69), no `max` or `oom` event; the merged `.krkl` is 118,558,618 B, the prototype's size, and
 `kronikol query summary` reads 4,576 scenarios from it.
+
+### 11.2 R2, 5.35.2 (2026-12-07)
+
+The design pass §6 asked for found the page's own machinery already fit for it: on a compressed page the popup reads the
+map through `decompressGzipBase64`, which hands any value that is not gzip to the loader's `frames.item`, and that resolves a
+token (U+0001 and a number) from the diagram sources' pieces. So `CompressedPage.Raw` now adds a map larger than a piece
+(`PieceBytes`, 16.8 MB of UTF-8) to the sources and writes its token in `z`, and the page's scripts read it unchanged.
+`Plain` (`kronikol decode`) writes such a map back as gzip, and `FromPlain` makes the same choice again, so a page decoded
+and written back is the same file. A map that fits a piece stays in the page as one JSON string, byte for byte as before.
+
+What the plan did not name: **Export Filtered HTML** copies only the pieces its diagrams' tokens name, so an export of such
+a page lost the map's piece and its popups could not open. The segment element is in the page's head, which the export
+copies whole, so the export now reads the element wherever it is and keeps its token's piece
+(`report-export-function.js`). The first version looked only at the body's scripts; the new Playwright fact caught it.
+
+Checks (harness `r2/`): `InternalFlowMapPiecesTests`, red on R1's code where the plan said (`r2/red-on-r1.txt`: the
+170,000,000-character map fails with `The JSON value of length 170000000 is too large and not supported`), the two
+Playwright facts, mutations R2M1 to R2M5 (`r2/mutations.tsv`), and the acceptance: the BreakfastProvider-shaped shards
+(`r2/gen-bp-*.txt`, internal flow at its share) merged with no memory limit, exit 0 in 64.5 s at a peak working set of
+16.27 GiB (`r2/acceptance-windows.tsv`; R1 and 5.35.0 stop there with exit 1 at the 166,666,666-character value), and in
+Playwright's Chromium the merged page opened in 26.3 s, its map of 25,053 segments loaded in 1.5 s from its piece, and a
+popup opened and drew (`r2/popup-probe.txt`, `probes/popup_probe.cs`). As §6 said, those shards still need more than an
+8 GiB runner: R2 removes the wall, not the memory (§5.5, and ROADMAP Appendix C for what would lower it).
 
 ## Appendix A. Harness
 

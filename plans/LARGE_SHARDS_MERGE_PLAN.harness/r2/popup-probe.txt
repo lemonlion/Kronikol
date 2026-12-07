@@ -1,0 +1,5 @@
+ready after 26.3 s
+segment element: {"list":"hidden","ids":1234,"first":null,"zIsToken":true}
+map loaded: {"keys":25053,"first":"iflow-2ed712d4-f618-4703-ac04-33a2de814d65","ms":1462}
+popup for iflow-2ed712d4-f618-4703-ac04-33a2de814d65: "Internal Flow (8 spans)"
+popup drawn: svg 341 chars; total 36.9 s

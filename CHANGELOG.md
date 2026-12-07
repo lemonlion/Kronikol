@@ -4,6 +4,45 @@ All notable changes to this project will be documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/), and this project adheres to [Semantic Versioning](https://semver.org/).
 
+## [5.35.2] - 2026-12-07
+
+A patch (5.35.1 to 5.35.2): a bug fix, with nothing new to call (`plans/LARGE_SHARDS_MERGE_PLAN.md` R2, found by measuring #244's sizes with internal-flow data).
+
+### Fixed
+
+- **A report whose internal-flow data is very large is written, by a run and by `kronikol merge`.** The page carried the
+  internal-flow map as one JSON string, and System.Text.Json refuses a string longer than 166,666,666 characters, so the run
+  or the merge stopped with `The JSON value of length … is too large and not supported` (`kronikol merge` said `Could not
+  write …merged.html` and exited with 1). At BreakfastProvider's share of internal flow that happens at about 930 MB of
+  merged JSON: two shards of #244's sizes made from its report carry a map of 281,740,065 characters. A map larger than a
+  piece of the diagram sources (16.8 MB of UTF-8) now travels in those pieces, compressed, as the diagram sources do, and
+  the page names it by a token, which the page's loader reads when the first popup opens. A map that fits stays in the
+  page as it was. Those two shards merged with no memory limit in 64.5 s, at a peak of 16.27 GiB (so not on an 8 GB
+  runner; the plan's section 5.5 has the figures). In Chromium their page opened in 26 s, the map of 25,053 segments
+  loaded in 1.5 s, and a popup opened and drew its diagram.
+- **Export Filtered HTML carries such a map.** An export copies only the diagram pieces its diagrams name; it now copies
+  the map's piece too, so the exported page's popups open.
+
+### Compatibility
+
+Every compressed report carries the export script's new lines, so its page bytes change, and Kronikol4J's ledger records
+it. A page whose map fits a piece is otherwise the same, byte for byte.
+
+### Tests
+
+- `InternalFlowMapPiecesTests` (3 facts): a map of 170,000,000 characters goes into the pieces and the page is written
+  (red on 5.35.1 with `The JSON value of length 170000000 is too large and not supported`); a map that fits stays in the
+  page byte for byte (passes on both); and a merged page whose map is in the pieces decodes to its map and writes back the
+  same bytes (red on 5.35.1).
+- Playwright: an arrow opens its popup when the map is in the pieces, on the report and on its filtered export
+  (`ArrowLinkOpensPopupTests`, `ExportFilteredHtmlRenderingTests`).
+- Mutations R2M1 to R2M5, each caught by a fact (`plans/LARGE_SHARDS_MERGE_PLAN.harness/r2/mutations.tsv`): the
+  map never or always in the pieces, the plain page or its write-back losing the map, and the export keeping no
+  piece for it.
+- Checks: the core suite (12,751 passed, 2 skipped), the end-to-end suite (2,198 passed, 28 skipped; one zoom-slider
+  fact failed under the core suite's load and passed alone), the Release build of `release.slnf`, and the acceptance of
+  the plan's section 11.2 (`r2/acceptance-windows.tsv`, `r2/popup-probe.txt`).
+
 ## [5.35.1] - 2026-12-07
 
 A patch (5.35.0 to 5.35.1): bug fixes and performance work, with nothing new to call. Fixes #244 (`plans/LARGE_SHARDS_MERGE_PLAN.md` R1). One fix changes what you can see, named under Changed.
