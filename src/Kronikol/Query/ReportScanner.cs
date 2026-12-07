@@ -82,6 +82,9 @@ internal static class ReportScanner
 
     private const int InitialWindow = 128 * 1024;
 
+    /// <summary>A lower cap on the window than <see cref="Array.MaxLength"/>, for the fact that refuses a value too long to read.</summary>
+    internal static readonly AsyncLocal<int?> WindowCapForTests = new();
+
     public static ReportIndex Scan(string path)
     {
         using var file = OpenShared(path);
@@ -123,8 +126,14 @@ internal static class ReportScanner
 
                 if (consumed == 0 && filled == buffer.Length)
                 {
-                    // One token is larger than the whole window — a diagram, almost always. Double and retry.
-                    var bigger = ArrayPool<byte>.Shared.Rent(buffer.Length * 2);
+                    // One token is larger than the whole window — a diagram, almost always. Double and retry, worked out in
+                    // long and capped at the largest array, so a token past 1 GiB is refused by name where the doubling went
+                    // negative and the pool threw (plans/LARGE_SHARDS_MERGE_PLAN.md 5.1, #244).
+                    var cap = WindowCapForTests.Value ?? Array.MaxLength;
+                    if (buffer.Length >= cap)
+                        throw new ReportDecodeException(
+                            string.Create(CultureInfo.InvariantCulture, $"One value in this report is more than {cap:N0} bytes of JSON, more than one value can be read at once."));
+                    var bigger = ArrayPool<byte>.Shared.Rent((int)Math.Min((long)buffer.Length * 2, cap));
                     buffer.AsSpan(0, filled).CopyTo(bigger);
                     ArrayPool<byte>.Shared.Return(buffer);
                     buffer = bigger;

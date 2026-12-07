@@ -1,3 +1,4 @@
+using System.Globalization;
 using Kronikol.Query;
 using Kronikol.Reports;
 using Kronikol.Reports.Merge;
@@ -110,11 +111,12 @@ internal static class MergeCommand
         string written;
         MergeableReport merged;
         History.HistoryVerdicts? history = null;
+        var phase = new MergePhase(files);
         try
         {
             try
             {
-                merged = MergeableReportRenderer.MergeFiles(files);
+                merged = MergeableReportRenderer.MergeFiles(files, phase.Starting);
             }
             catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
             {
@@ -125,6 +127,7 @@ internal static class MergeCommand
             // The shards' files are carried beside the merged report before anything is written, so the entry saying which
             // could not be (#148) is on the report itself: its HTML, its data file, its digest, its labs page and kronikol
             // query all read the one list. Render alone could only add it to the HTML it draws.
+            phase.Enter("carrying the shards' attachments beside the merged report", "attachments");
             if (MergeableReportRenderer.DestinationDirectory(output) is { Length: > 0 } destination)
                 merged = MergeableReportRenderer.CarryAttachments(merged, destination);
             if (historyPath is not null)
@@ -135,8 +138,14 @@ internal static class MergeCommand
             }
             // A default report, as a run writes: what --history read is on the labs page beside it, with the
             // shards' diagnostics (plans/HISTORY_AND_DIAGNOSTICS_MOVE_PLAN.md).
+            phase.Enter($"rendering the HTML report {output}", "render");
             written = MergeableReportRenderer.RenderCarried(merged, output, title, options: new ReportConfigurationOptions(), history: history);
             @out.WriteLine($"Wrote combined report to {written}");
+        }
+        catch (OutOfMemoryException)
+        {
+            error.WriteLine(phase.OutOfMemory());
+            return 1;
         }
         catch (FormatException ex)
         {
@@ -162,7 +171,17 @@ internal static class MergeCommand
         // Only after the render succeeded: a data file beside a report that was never written is worse
         // than neither, because the next command finds it and believes the merge worked.
         // Compressed when -o asked for it or any shard was, so that a merged report never loses ground against its shards.
-        var dataFile = WriteMergedData(merged, written, compressOutput || merged.FileCompressed, @out, error);
+        string? dataFile;
+        try
+        {
+            phase.Enter("writing the merged data file; the HTML report was written", "data file");
+            dataFile = WriteMergedData(merged, written, compressOutput || merged.FileCompressed, @out, error);
+        }
+        catch (OutOfMemoryException)
+        {
+            error.WriteLine(phase.OutOfMemory());
+            return 1;
+        }
         if (dataFile is null)
             return 1;
 
@@ -177,8 +196,14 @@ internal static class MergeCommand
                 WriteCiSummary = ciSummary,
                 PublishCiArtifacts = publishArtifacts
             };
+            phase.Enter("writing the files beside the merged report; the report and its data file were written", "beside");
             MergedRunOutputs.Write(merged, written, dataFile, options, @out, error, getEnvironmentVariable, history);
             return 0;
+        }
+        catch (OutOfMemoryException)
+        {
+            error.WriteLine(phase.OutOfMemory());
+            return 1;
         }
         catch (Exception ex)
         {
@@ -310,13 +335,100 @@ internal static class MergeCommand
         var destination = Path.GetFullPath(Path.ChangeExtension(writtenHtml, compress ? ".krkl" : ".json"));
 
         var wrote = compress
-            ? QueryWriter.TryWriteFile(destination, stream => MergeableReportRenderer.WriteCompressed(merged, stream), error, "-o")
-            : QueryWriter.TryWriteFile(destination, MergeableReportRenderer.Serialize(merged), error, "-o");
+            ? QueryWriter.TryWriteFile(destination, stream =>
+            {
+                PhaseHookForTests.Value?.Invoke("data");
+                MergeableReportRenderer.WriteCompressed(merged, stream);
+            }, error, "-o")
+            // Streamed as the compressed file is, the same bytes Serialize returns (plans/LARGE_SHARDS_MERGE_PLAN.md 5.6).
+            : QueryWriter.TryWriteFile(destination, stream =>
+            {
+                PhaseHookForTests.Value?.Invoke("data");
+                MergeableReportRenderer.WritePlain(merged, stream);
+            }, error, "-o");
         if (!wrote)
             return null;
 
         @out.WriteLine($"Wrote merged data to {destination}");
         return destination;
+    }
+
+    /// <summary>Called with each phase's key as it starts, for the facts that run out of memory in one (T11).</summary>
+    internal static readonly AsyncLocal<Action<string>?> PhaseHookForTests = new();
+
+    /// <summary>Where to read what a merge holds in memory, named in its out-of-memory message.</summary>
+    internal const string MemoryHelp = "https://github.com/lemonlion/Kronikol/wiki/Merging-Parallel-Reports#memory";
+
+    /// <summary>
+    /// What the merge is doing, so that running out of memory names the phase and the shard rather than letting the runtime
+    /// print "Out of memory." and abort (#244). It cannot name what it cannot catch: a process the operating system kills
+    /// for its memory (exit 137 on Linux) ends without an exception.
+    /// </summary>
+    private sealed class MergePhase(IReadOnlyList<string> files)
+    {
+        private string _doing = "reading the shards";
+        private int _shard = -1;
+
+        public void Starting(int index)
+        {
+            if (index < files.Count)
+            {
+                _shard = index;
+                _doing = $"reading shard {index + 1} of {files.Count} ({Describe(files[index])})";
+                if (index > 0 && JsonBytes(files.Take(index)) is { } before)
+                    _doing += string.Create(CultureInfo.InvariantCulture, $" after reading {before:N0} bytes of JSON from {(index == 1 ? "shard 1" : $"shards 1 to {index}")}");
+                PhaseHookForTests.Value?.Invoke($"read {index + 1}");
+            }
+            else
+            {
+                _shard = -1;
+                _doing = JsonBytes(files) is { } all
+                    ? string.Create(CultureInfo.InvariantCulture, $"merging the {files.Count} shards ({all:N0} bytes of JSON)")
+                    : $"merging the {files.Count} shards";
+                PhaseHookForTests.Value?.Invoke("merge");
+            }
+        }
+
+        public void Enter(string doing, string key)
+        {
+            _shard = -1;
+            _doing = doing;
+            PhaseHookForTests.Value?.Invoke(key);
+        }
+
+        public string OutOfMemory() =>
+            $"Ran out of memory {_doing}. The merge holds every shard's scenarios in memory at once, about what one run of the "
+            + $"whole suite holds; see {MemoryHelp} for what it needs and how to split the run.";
+
+        private static string Describe(string path) =>
+            JsonBytes([path]) is { } json ? string.Create(CultureInfo.InvariantCulture, $"{path}, {json:N0} bytes of JSON") : path;
+
+        /// <summary>The JSON the files hold, where each says: a compressed file's marker, a plain file's length.</summary>
+        private static long? JsonBytes(IEnumerable<string> paths)
+        {
+            long total = 0;
+            foreach (var path in paths)
+            {
+                try
+                {
+                    using var file = File.OpenRead(path);
+                    Span<byte> head = stackalloc byte[Kronikol.Compression.ReportFileFormat.MarkerLength];
+                    var read = file.ReadAtLeast(head, head.Length, throwOnEndOfStream: false);
+                    var form = Kronikol.Compression.ReportFileFormat.Detect(head[..read], out var declared);
+                    if (declared is { } length)
+                        total += length;
+                    else if (form == Kronikol.Compression.ReportForm.Json)
+                        total += file.Length;
+                    else
+                        return null;
+                }
+                catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+                {
+                    return null;
+                }
+            }
+            return total;
+        }
     }
 
     /// <summary>

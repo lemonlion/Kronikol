@@ -1,0 +1,7 @@
+shards/acc/b.json	bytes=519996784	target=520000000	off=-3216	scenarios=2150	features=860	bodies=5805	body_bytes=214026031	notes_matched=5805	notes_unmatched=0	largest_scenario=1442875	krkl=38311049	seconds=12.4
+total 1702964
+-rw-r--r-- 1 <user> <group> 1102696085 Dec  7 21:42 a.json
+-rw-r--r-- 1 <user> <group>   82821893 Dec  7 21:43 a.krkl
+-rw-r--r-- 1 <user> <group>  519996784 Dec  7 21:43 b.json
+-rw-r--r-- 1 <user> <group>   38311049 Dec  7 21:43 b.krkl
+done

@@ -198,12 +198,24 @@ public static class MergeableReportRenderer
     /// The format version does not move: the merged file carries the same keys a shard does, and
     /// <c>httpInteractions</c> is the key the standard report has always used - an older
     /// <c>kronikol query</c> reads it without knowing anything changed.
+    /// <para>It returns the file as one string, so it suits a report that fits one: <c>kronikol merge</c> writes its data
+    /// file as a stream since 5.35.1 (plans/LARGE_SHARDS_MERGE_PLAN.md 5.6), the same bytes without holding them.</para>
     /// </remarks>
     public static string Serialize(MergeableReport report)
     {
         ArgumentNullException.ThrowIfNull(report);
         // Compressed when any shard was (MergeableReport.PayloadsCompressed).
         return ReportGenerator.SerializeReportJson(Model(report, report.PayloadsCompressed));
+    }
+
+    /// <summary>
+    /// Writes the merged data file as plain JSON into <paramref name="destination"/>: what <see cref="Serialize"/> returns, byte
+    /// for byte, written as it is made, so a merged report larger than one string can hold is written too.
+    /// </summary>
+    internal static void WritePlain(MergeableReport report, Stream destination)
+    {
+        ArgumentNullException.ThrowIfNull(report);
+        ReportGenerator.SerializeReportJson(Model(report, report.PayloadsCompressed), destination);
     }
 
     /// <summary>
@@ -256,11 +268,19 @@ public static class MergeableReportRenderer
     /// <see cref="Render"/> and to <see cref="Serialize"/>. A shard names its attachment files relative to its own folder;
     /// each that is there is read as the absolute path of that file, which <see cref="Render"/> copies beside the report.
     /// </summary>
-    public static MergeableReport MergeFiles(IEnumerable<string> inputJsonPaths)
+    public static MergeableReport MergeFiles(IEnumerable<string> inputJsonPaths) => MergeFiles(inputJsonPaths, starting: null);
+
+    /// <summary>
+    /// <see cref="MergeFiles(IEnumerable{string})"/>, calling <paramref name="starting"/> with each file's index before it is
+    /// read and with the count of files before they are merged, so <c>kronikol merge</c> can say which phase ran out of memory
+    /// and over which shard (plans/LARGE_SHARDS_MERGE_PLAN.md 5.7).
+    /// </summary>
+    internal static MergeableReport MergeFiles(IEnumerable<string> inputJsonPaths, Action<int>? starting)
     {
         var reports = new List<MergeableReport>();
         foreach (var path in inputJsonPaths)
         {
+            starting?.Invoke(reports.Count);
             // Per file, so a failure names the file. A merge is handed N shards and the read threw from
             // whichever one was malformed, several frames away: `Failed to read a report: The format of
             // the HTTP method is invalid.` out of fifteen artifacts is not a diagnosis, it is a hunt.
@@ -270,8 +290,10 @@ public static class MergeableReportRenderer
                 PointAttachmentsAtTheirShard(report, Path.GetDirectoryName(Path.GetFullPath(path)) ?? "");
                 reports.Add(report);
             }
+            // InvalidOperationException too: a value of the wrong kind where an object belongs (a scenario that is a number)
+            // reaches the element readers as one, and until 5.35.1 it left the merge unhandled.
             catch (Exception exception) when (exception is FormatException or System.Text.Json.JsonException or ArgumentException
-                                                 or Kronikol.Compression.ReportDecodeException)
+                                                 or InvalidOperationException or Kronikol.Compression.ReportDecodeException)
             {
                 throw new FormatException($"{path}: {exception.Message}", exception);
             }
@@ -279,6 +301,7 @@ public static class MergeableReportRenderer
 
         if (reports.Count == 0)
             throw new ArgumentException("No input report files were supplied.", nameof(inputJsonPaths));
+        starting?.Invoke(reports.Count);
         return MergeableReportMerger.Merge(reports);
     }
 

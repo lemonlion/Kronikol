@@ -4,6 +4,70 @@ All notable changes to this project will be documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/), and this project adheres to [Semantic Versioning](https://semver.org/).
 
+## [5.35.1] - 2026-12-07
+
+A patch (5.35.0 to 5.35.1): bug fixes and performance work, with nothing new to call. Fixes #244 (`plans/LARGE_SHARDS_MERGE_PLAN.md` R1). One fix changes what you can see, named under Changed.
+
+### Fixed
+
+- **`kronikol merge` reads a shard of any size it can hold in memory** (#244). It read each shard's whole JSON into one
+  string, then into a `JsonDocument`, then into the report, so a shard holding more than 1,073,741,791 characters of JSON
+  (a 12 MB `.krkl` can hold that much) stopped the merge with `Out of memory.` and exit code 134 two or three seconds in,
+  writing nothing, however much memory the machine had. It now reads one scenario at a time, through a window that starts
+  at 128 KB and grows only to the largest single value. Each scenario, internal-flow segment, whole-test-flow fragment and
+  background call is read alone, by the same code as before, so every shard reads into the same report. Two generated
+  shards of 1,102,696,085 and 519,996,784 bytes of JSON (4,576 scenarios) merged in a Linux container limited to
+  7,700 MiB in 110 seconds, at a peak of 5.71 GiB; 5.35.0 exits 134 on them. What a merge holds is every shard's scenarios
+  at once, about what one run of the whole suite holds: about 3.4 GiB of heap for each GB of JSON on those shards. The
+  wiki's *Merging Parallel Reports › Memory* has the figures.
+- **A merge that runs out of memory says where, and exits with 1.** It names the phase (reading shard N of M, with its
+  path and the JSON it holds; merging; carrying the attachments; rendering the HTML report; writing the data file; writing
+  the files beside it) and points at the wiki. A process the operating system kills for its memory (exit code 137 on Linux)
+  ends without an exception, so that case still says nothing.
+- **The uncompressed data files are written as they are made.** A run with `CompressTestRunReport = false` built its data
+  file, mergeable or standard, as one string of the whole JSON before writing it, and so did `kronikol merge` when no shard
+  was compressed. At #244's size the merge's ran out of memory after the HTML was written, leaving the report without its
+  data file. All three are streamed now, as the compressed file always was, byte for byte the same.
+- **`kronikol query` refuses a value too long to read, and says so.** Its window doubled an `int`, so one token over 1 GiB
+  asked for an array of negative size and the tool stopped with an unhandled `ArgumentOutOfRangeException`. The window now
+  grows to the largest array .NET allows, and past it the query prints `Could not read <report>: One value in this report is
+  more than … bytes of JSON` and exits with 1.
+- **A shard with a feature or a scenario that is not a JSON object is named.** `kronikol merge` stopped on it with an
+  unhandled `InvalidOperationException`; it now says which file, as it does for any malformed shard, and exits with 1.
+
+### Changed
+
+- **An uncompressed data file is written to a temporary file and renamed over the old one**, the merge's and a run's with
+  `CompressTestRunReport = false`, as the compressed file already was. It was written in place. A reader never sees half a
+  file now, and a file this process may not write is left as it is, with the same message as before.
+
+### Compatibility
+
+Every shard reads as it did, and a merged report's HTML, data file, `Failures.md` and `service.json` are byte for byte what
+5.35.0 writes from the same shards. That includes a shard written as UTF-16 or UTF-32 with its byte order mark, bytes that
+are not UTF-8 (each read as U+FFFD where 5.35.0's text reader put one), a key given twice (the last one is read, and what an
+earlier one gave is dropped with any error in it), the version gates (run in the same order, with the same messages,
+wherever the keys stand in the file), and a broken shard, which reports the error reading it whole reported first.
+`MergeableReportReader.Parse(string)` keeps its signature and its exceptions, and reads through the same reader as a file.
+
+### Tests
+
+- `LargeShardReaderTests` (52 facts): a shard over the string limit and one over 2 GiB, both made as they are read; the
+  window's high-water mark; one 5 MB body across many refills; the gates, repeats, key order, cut and trailing content,
+  marked and invalid text, an item past the window's cap through the CLI, and a shard's file closed once it is read, in
+  four forms. `MergeStreamedOutputsTests` (10): the plain data file byte for byte, a read-only destination, and an
+  out-of-memory in each of the merge's seven phases. `ScannerWindowCapTests` (3). Red on 5.35.0's code, with stubs for the
+  new seams: 16 facts fail, each for the reason it tests, and the 49 parity facts pass on both
+  (`plans/LARGE_SHARDS_MERGE_PLAN.harness/r1/red-on-5.35.0.txt`, `later-facts-on-5.35.0.txt`). The file-closed facts fail
+  on the walker's first build for a gzip and a `.krkl` shard, whose decoders do not close the file under them
+  (`red-handle-before-fix.txt`).
+- Mutations M1 to M22 (23 mutants): 22 caught by a fact, and M10 (the end of the stream read as one more token) equivalent,
+  as the JSON reader itself throws when a stream ends inside a value (`r1/mutations.tsv`).
+- Checks: the core suite (12,748 passed, 2 skipped), the six projects that touch the merge, the query or the plain
+  writers (3,742 passed), the end-to-end suite (2,196 passed, 28 skipped; one WebKit back-button fact failed under the
+  core suite's load and passed alone), the Release build of `release.slnf`, and the plan's acceptance in a 7,700 MiB
+  Linux container (`r1/linux-acceptance-r1.log`).
+
 ## [5.35.0] - 2026-11-07
 
 The minor part moves (5.34.4 to 5.35.0): a sequence diagram draws why a call failed, a new diagram feature, with a new theme token, `--dg-fail-ink`, which a custom theme or `CustomCss` can set (#232, `plans/FAILED_CALLS_PLAN.md` R3, Q10). It also fixes how `kronikol query` reads a note's text.

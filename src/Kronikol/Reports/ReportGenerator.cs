@@ -594,7 +594,9 @@ public static class ReportGenerator
                     if (compressed)
                         WriteCompressedReport(model, $"{options.HtmlTestRunReportFileName}.{testRunDataExtension}");
                     else
-                        WriteFile(JsonSerializer.Serialize(model, TestRunReportJsonOptions), $"{options.HtmlTestRunReportFileName}.{testRunDataExtension}");
+                        // Streamed, as the compressed file is: one string of the whole file would cap a run's data at what a
+                        // string holds, and cost twice the file on top of the model (plans/LARGE_SHARDS_MERGE_PLAN.md 5.6).
+                        WriteFile(stream => SerializeReportJson(model, stream), $"{options.HtmlTestRunReportFileName}.{testRunDataExtension}");
                 });
             }
             else
@@ -5370,7 +5372,8 @@ public static class ReportGenerator
         {
             // Every payload as text: the file is compressed whole (plans/REPORT_FORMAT_PLAN.md 4.2, Q14).
             DataFormat.Json when compressedFile => WriteCompressedReport(BuildTestRunReportModel(features, startTime, endTime, diagramLookup, logLookup, diagnostics, fullStepDetail, durations, stepPaths, annotations, ciMetadata, suite, environment, compressPayloads: false, warmUp, parties, shapeTemplates), fileName),
-            DataFormat.Json => WriteFile(GenerateTestRunReportJson(features, startTime, endTime, diagramLookup, logLookup, diagnostics, fullStepDetail, durations, stepPaths, annotations, ciMetadata, suite, environment, compressPayloads, warmUp, parties, shapeTemplates), fileName),
+            // Streamed for the reason the mergeable file is (plans/LARGE_SHARDS_MERGE_PLAN.md 5.6).
+            DataFormat.Json => WriteFile(stream => SerializeReportJson(BuildTestRunReportModel(features, startTime, endTime, diagramLookup, logLookup, diagnostics, fullStepDetail, durations, stepPaths, annotations, ciMetadata, suite, environment, compressPayloads, warmUp, parties, shapeTemplates), stream), fileName),
             DataFormat.Xml => WriteFile(GenerateTestRunReportXml(features, startTime, endTime, diagramLookup, logLookup, diagnostics, durations, stepPaths, annotations, ciMetadata, suite, environment, warmUp, parties, shapeTemplates), fileName),
             DataFormat.Yaml => WriteFile(GenerateTestRunReportYaml(features, startTime, endTime, diagramLookup, logLookup, diagnostics, durations, stepPaths, annotations, ciMetadata, suite, environment, warmUp, parties, shapeTemplates), fileName),
             _ => throw new ArgumentOutOfRangeException(nameof(format))
@@ -5718,11 +5721,8 @@ public static class ReportGenerator
         Encoder = System.Text.Encodings.Web.JavaScriptEncoder.UnsafeRelaxedJsonEscaping
     };
 
-    private static string GenerateTestRunReportJson(Feature[] features, DateTime startTime, DateTime endTime, ILookup<string, string>? diagramLookup, ILookup<string, RequestResponseLog>? logLookup, IReadOnlyList<DiagnosticEntry>? diagnostics = null, bool fullStepDetail = true, IReadOnlyDictionary<Guid, double>? durations = null, IReadOnlyDictionary<string, List<string?>>? stepPaths = null, IReadOnlyDictionary<string, List<ScenarioAnnotation>>? annotations = null, CiMetadata? ciMetadata = null, string? suite = null, RunEnvironment? environment = null, bool compressPayloads = false, WarmUpResult? warmUp = null, PartyTable? parties = null, IReadOnlyList<HistoryShapeTemplate>? shapeTemplates = null) =>
-        JsonSerializer.Serialize(BuildTestRunReportModel(features, startTime, endTime, diagramLookup, logLookup, diagnostics, fullStepDetail, durations, stepPaths, annotations, ciMetadata, suite, environment, compressPayloads, warmUp, parties, shapeTemplates), TestRunReportJsonOptions);
-
     /// <summary>
-    /// The standard data file's model: what <see cref="GenerateTestRunReportJson"/> writes as JSON, and a compressed report
+    /// The standard data file's model: what <see cref="SerializeReportJson(Dictionary{string, object}, Stream)"/> writes as JSON, and a compressed report
     /// streams into its file (plans/REPORT_FORMAT_PLAN.md 4.5).
     /// </summary>
     private static Dictionary<string, object?> BuildTestRunReportModel(Feature[] features, DateTime startTime, DateTime endTime, ILookup<string, string>? diagramLookup, ILookup<string, RequestResponseLog>? logLookup, IReadOnlyList<DiagnosticEntry>? diagnostics = null, bool fullStepDetail = true, IReadOnlyDictionary<Guid, double>? durations = null, IReadOnlyDictionary<string, List<string?>>? stepPaths = null, IReadOnlyDictionary<string, List<ScenarioAnnotation>>? annotations = null, CiMetadata? ciMetadata = null, string? suite = null, RunEnvironment? environment = null, bool compressPayloads = false, WarmUpResult? warmUp = null, PartyTable? parties = null, IReadOnlyList<HistoryShapeTemplate>? shapeTemplates = null)
@@ -7527,6 +7527,13 @@ public static class ReportGenerator
 
     /// <summary>A data file's model as the JSON file holds it: indented, with the relaxed encoder.</summary>
     internal static string SerializeReportJson(Dictionary<string, object?> model) => JsonSerializer.Serialize(model, TestRunReportJsonOptions);
+
+    /// <summary>
+    /// The same JSON, byte for byte, written into <paramref name="destination"/> as it is made, so the file is never held whole
+    /// (plans/LARGE_SHARDS_MERGE_PLAN.md 5.6).
+    /// </summary>
+    internal static void SerializeReportJson(Dictionary<string, object?> model, Stream destination) =>
+        JsonSerializer.Serialize(destination, model, TestRunReportJsonOptions);
 
     /// <summary>The data file's options without the indentation, which the filter would only strip again.</summary>
     private static readonly JsonSerializerOptions CompactReportJsonOptions = new(TestRunReportJsonOptions) { WriteIndented = false };

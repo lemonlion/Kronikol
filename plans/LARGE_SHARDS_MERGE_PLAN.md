@@ -1,8 +1,8 @@
 # Large shards merge plan: #244
 
-**Written:** 2026-12-07, at 5.35.0 (`v5.35.0`, `397fce0a`; main at `25935400`, whose `src/` is 5.35.0's). **Status: draft, not
-green-lit.** Nothing in it is built or published. It lives on the local branch `plan/244-merge-large-shards`, in its own worktree
-(`C:/Code/Kronikol-244`), and nowhere else.
+**Written:** 2026-12-07, at 5.35.0 (`v5.35.0`, `397fce0a`; main at `25935400`, whose `src/` is 5.35.0's). **Status: executing.**
+Green-lit 2026-12-07, the owner's words: "Go with the recommendations and implement the plan in full" (each question of §9 answered
+as recommended). R1 is 5.35.1; R2 follows as its own patch. Section 11 is the record.
 
 Evidence labels: **RUN** (measured here, on this machine, by a probe in the harness), **READ** (in the source, `file:line` at
 `25935400`), **INFERRED** (reasoned from facts, stated by none), **ISSUE** (taken from #244, not re-measured). Wiki lines are at
@@ -548,7 +548,7 @@ still.
 |---|---|---|
 | T1 | the internal `Read` over a stream generated as it is read (no file), whose JSON is over 1,073,741,791 characters, most of it one unknown top-level key holding an array of many small strings, plus three scenarios: the scenarios come back, and the window's high-water mark (T3) never left 128 KB | red: `OutOfMemoryException` (the stub is `ReadToEnd` and `Parse(string)`) |
 | T1b | the same with the unknown value one string of 300 MB: read, the window grown to hold it once; with the window's cap lowered below it by a test seam, refused by name | red, as T1 |
-| T2 | over 2,147,483,648 bytes of JSON, many small tokens: read | red: the `StringBuilder` throws `ArgumentOutOfRangeException` past `int.MaxValue` characters, which `MergeFiles` names: exit 1, `Failed to read a report` |
+| T2 | over 2,147,483,648 bytes of JSON, many small tokens: read | red: `OutOfMemoryException` (RUN in R1's red proof, `r1/red-on-5.35.0.txt`; this row first predicted the `StringBuilder`'s `ArgumentOutOfRangeException` past `int.MaxValue` characters) |
 | T3 | 3,000 generated scenarios (~150 MB of JSON): the window's high-water mark never passes the larger of 128 KB and twice the largest item | red: the stub reports the document's length |
 | T4 | one 5 MB body across many refills of a 128 KB window: read whole, the same string | parity |
 | T5 | gates: a `kronikolVersion` after `features` with a keyword-less step reads as 5.35.0 reads it; and each pair of failing checks (no `features` with a bad `formatVersion`; not mergeable with `formatVersion` 99; `mergeableFormatVersion` 2 with `formatVersion` 99; a non-mergeable file with a corrupt `$z` payload) gives 5.35.0's message | parity |
@@ -599,6 +599,9 @@ call `JsonDocument.Parse` (T14).
 
 ## 9. Questions for the owner
 
+Answered 2026-12-07, every one as recommended ("Go with the recommendations"): Q1 internal; Q2, Q3 and Q5 not in this plan
+(ROADMAP Appendix C); Q4 R2 in this plan, after R1.
+
 - **Q1. Public entry points: internal (a patch) or public (a minor)?** A `Read` that takes a way to open its input, and a stream
   form of `Serialize`, would let a library caller merge without the CLI. Recommended: internal now; public when someone asks.
 - **Q2. The data file stores each body at least twice.** In BreakfastProvider's report a body is 17.2% of the JSON as the call's
@@ -633,6 +636,41 @@ Two cautions for the consumer:
 - the peak is near the container's heap cap, so a fourth shard buys room as the suite grows.
 
 Until then, the consumer's present arrangement, each shard's own results, stays safe.
+
+## 11. Execution
+
+### 11.1 R1, 5.35.1 (2026-12-07)
+
+Built as §5 designs it, with the prototype's shortfalls of §5.9 closed: `Parse(string)` reads through the walker, unknown keys
+are stepped over token by token, a gate key met after `features` is honoured (by a scan of the top level when one was not met
+before it, and by a second read when one met again would change the answer), the window starts at 128 KB and grows in `long`
+to `Array.MaxLength`, UTF-16 and UTF-32 files go through a `StreamReader` that detects the mark, and the decoded bytes go
+through the same `StreamReader` as before, so invalid UTF-8 and a leading mark read as 5.35.0's string held them.
+
+What the plan did not name, found on the way:
+- **A broken file's first error.** Reading the whole document checked its syntax before anything else, so a shard broken
+  twice reported its syntax error. The walker holds the first error a value meets (a corrupt payload, a field of the wrong
+  kind), walks the rest of the file for its syntax, and only then throws it; an error in a key given again later is dropped
+  with that key. A fact pins each case (`T5_a_syntax_error_after_a_failing_gate…`, `T6_a_key_given_twice…`).
+- **A feature or a scenario that is not a JSON object** left `kronikol merge` as an unhandled `InvalidOperationException`
+  on 5.35.0 too. `MergeFiles` names the file for it now (a fact, and M17).
+- **The culture lint** (`CultureInvariantSourceTests`) caught the new messages' `N0` formats on the first full run.
+- **T2's red reason** on 5.35.0 is `OutOfMemoryException`, not the `ArgumentOutOfRangeException` §7 predicted (fixed there).
+- **The query's refusal** names the report once: `Could not read <report>: One value in this report is more than … bytes`.
+- **A decoder leaves the file open for its owner.** 5.35.0 read a shard inside a `using` that closed the file; the walker
+  reads as it goes, and the gzip and `.krkl` decoders it reads through do not close the file they decode, so the first
+  build held a compressed shard's file open after the read. The stream the walker reads now owns the file and closes it
+  (`A_shard_once_read_is_closed`, a plain, a gzip, a `.krkl` and a UTF-16 shard).
+
+Checks (harness `r1/`): the new facts, 65 in three classes, red on 5.35.0 with stubs for the seams (16 fail, each for the
+reason it tests; the 49 parity facts pass on both, `r1/red-on-5.35.0.txt` and, for the seven added after it,
+`r1/later-facts-on-5.35.0.txt`; the file-closed facts fail on the walker's first build, `r1/red-handle-before-fix.txt`);
+mutations M1 to M22 (`r1/mutations.tsv`); the
+core suite, the six projects that touch the merge, the query or the plain writers, the end-to-end suite, and the Release
+build of `release.slnf`. The acceptance of §7 (`r1/linux-acceptance-r1.log`): shards of 1,102,696,085 and 519,996,784 bytes
+of JSON (`r1/gen-acc-*.txt`), merged in the 7,700 MiB container: exit 0, 109.5 s, `memory.peak` 6,130,376,704 B (5.71 GiB,
+the prototype's 5.69), no `max` or `oom` event; the merged `.krkl` is 118,558,618 B, the prototype's size, and
+`kronikol query summary` reads 4,576 scenarios from it.
 
 ## Appendix A. Harness
 

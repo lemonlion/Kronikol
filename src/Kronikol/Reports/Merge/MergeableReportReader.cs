@@ -11,7 +11,7 @@ namespace Kronikol.Reports.Merge;
 /// Parses an enriched "mergeable" test-run report JSON file (produced with
 /// <see cref="ReportConfigurationOptions.GenerateMergeableData"/>) back into a <see cref="MergeableReport"/>.
 /// </summary>
-public static class MergeableReportReader
+public static partial class MergeableReportReader
 {
     /// <summary>
     /// The mergeable superset's own shape version — the one <c>GenerateMergeableReportJson</c> stamps.
@@ -24,145 +24,45 @@ public static class MergeableReportReader
     /// Reads and parses a mergeable report from a file path: JSON, or JSON compressed with zstd or gzip, told apart by its
     /// first bytes as every reader of a report does (plans/REPORT_FORMAT_PLAN.md 4.4).
     /// </summary>
+    /// <remarks>
+    /// The file is read one scenario at a time, so its size is not limited by what one string or one array can hold
+    /// (plans/LARGE_SHARDS_MERGE_PLAN.md, #244): a compressed file up to the decoder's 4 GiB cap, a plain one without a cap.
+    /// Only one value larger than an array can be, one scenario of over 2 GB of JSON, is refused, by its name.
+    /// </remarks>
     public static MergeableReport ReadFile(string path)
     {
-        using var file = File.OpenRead(path);
-        // A UTF-16 or UTF-32 file, which File.ReadAllText read before 4.30.0, still reads as text.
-        Span<byte> head = stackalloc byte[2];
-        if (file.ReadAtLeast(head, 2, throwOnEndOfStream: false) == 2 && (head[0], head[1]) is (0xFF, 0xFE) or (0xFE, 0xFF))
-            return Parse(File.ReadAllText(path));
-        file.Position = 0;
+        Kronikol.Compression.ReportForm? form = null;
+        var report = Read(() =>
+        {
+            var file = File.OpenRead(path);
+            try
+            {
+                // A UTF-16 or UTF-32 file, which File.ReadAllText read before 4.30.0, still reads as text decoded by its mark.
+                Span<byte> head = stackalloc byte[2];
+                if (file.ReadAtLeast(head, 2, throwOnEndOfStream: false) == 2 && (head[0], head[1]) is (0xFF, 0xFE) or (0xFE, 0xFF))
+                {
+                    file.Position = 0;
+                    form ??= Kronikol.Compression.ReportForm.Json;
+                    return Utf8TextStreams.FromMarkedText(file);
+                }
+                file.Position = 0;
 
-        using var content = Kronikol.Compression.ReportFileFormat.Open(file);
-        using var reader = new StreamReader(content.Stream, System.Text.Encoding.UTF8, detectEncodingFromByteOrderMarks: false);
-        var report = Parse(reader.ReadToEnd());
-        return content.Form == Kronikol.Compression.ReportForm.Json ? report : report with { FileCompressed = true };
+                var content = Kronikol.Compression.ReportFileFormat.Open(file);
+                form ??= content.Form;
+                return Utf8TextStreams.Sanitize(content.Stream, file);
+            }
+            catch
+            {
+                file.Dispose();
+                throw;
+            }
+        });
+        return form == Kronikol.Compression.ReportForm.Json ? report : report with { FileCompressed = true };
     }
 
     /// <summary>Parses a mergeable report from a JSON string.</summary>
-    public static MergeableReport Parse(string json)
-    {
-        using var doc = JsonDocument.Parse(json, new JsonDocumentOptions { MaxDepth = ReportGenerator.DataFileMaxDepth });
-        var root = doc.RootElement;
-
-        if (root.ValueKind != JsonValueKind.Object || !root.TryGetProperty("features", out _))
-            throw new FormatException("Not a recognised Kronikol test-run report (missing 'features').");
-
-        if (!root.TryGetProperty("mergeableFormatVersion", out var mergeableVersion) && !root.TryGetProperty("componentRelationships", out _))
-            throw new FormatException(
-                "This report was not produced with GenerateMergeableData enabled, so it lacks the data needed to " +
-                "reconstruct a full combined report. Re-run the tests with ReportConfigurationOptions.GenerateMergeableData = true.");
-
-        // The same gate `kronikol query` applies, and it was missing here — so a shard declaring a version
-        // this build does not understand was read anyway, and the merge then re-stamped its output as
-        // version 1, laundering the unknown format past the gate for every reader downstream.
-        if (mergeableVersion.ValueKind is not JsonValueKind.Undefined)
-        {
-            if (mergeableVersion.ValueKind != JsonValueKind.Number || !mergeableVersion.TryGetInt32(out var declared))
-                throw new FormatException(
-                    "This report declares a mergeableFormatVersion that is not a number, so it is not a mergeable " +
-                    "report this build can read.");
-
-            if (declared != MergeableFormatVersion)
-                throw new FormatException(
-                    $"This report declares mergeableFormatVersion {declared}; this build of Kronikol writes and reads " +
-                    $"{MergeableFormatVersion}. Upgrade Kronikol to merge it.");
-        }
-
-        // The report's own shape version, gated for the same reason.
-        if (root.TryGetProperty("formatVersion", out var formatVersion))
-        {
-            if (formatVersion.ValueKind != JsonValueKind.Number || !formatVersion.TryGetInt32(out var shape))
-                throw new FormatException("This report declares a formatVersion that is not a number.");
-
-            // 2 is 1 with payloads that may be compressed in place (ReportPayloads), inflated below; 3 is a compressed
-            // file's JSON, whose empty keys may be left out, which every helper below reads as null or empty.
-            if (!ReportPayloads.Reads(shape))
-                throw new FormatException(
-                    $"This report declares formatVersion {shape}; this build of Kronikol understands " +
-                    $"{ReportPayloads.ReadVersions}. Upgrade Kronikol to merge it.");
-        }
-
-        var features = new List<Feature>();
-        var diagrams = new List<DiagramAsCode>();
-        var interactions = new List<RequestResponseLog>();
-        var stepPaths = new Dictionary<string, List<string?>>(StringComparer.Ordinal);
-        var warmUpCalls = new Dictionary<Guid, WarmUpMark>();
-        var warmUpScenarios = new Dictionary<string, double>(StringComparer.Ordinal);
-        var annotations = new Dictionary<string, List<ReportGenerator.ScenarioAnnotation>>(StringComparer.Ordinal);
-        var defaultedResults = new List<string>();
-        // A shard written before the data file marked its assertions (#145) is read as a reader of its version reads
-        // it: a step without a keyword is one. The merge then writes the mark, so a merged report that carries a later
-        // shard's version still lists them.
-        var notes = new ParseNotes { InfersAssertions = !AssertionMark.MarksAssertions(GetString(root, "kronikolVersion")) };
-
-        foreach (var fe in EnumerateArray(root, "features"))
-        {
-            var scenarios = new List<Scenario>();
-            foreach (var se in EnumerateArray(fe, "scenarios"))
-            {
-                var scenario = ReadScenario(se, notes);
-                scenarios.Add(scenario);
-                if (ReadDouble(se, "warmUpSeconds") is double warmUpSeconds and > 0)
-                    warmUpScenarios[scenario.Id] = warmUpSeconds * 1000;
-
-                if (!DeclaresAResult(se))
-                    defaultedResults.Add(scenario.DisplayName.Length > 0 ? scenario.DisplayName : scenario.Id);
-
-                if (se.TryGetProperty("diagrams", out var diags) && diags.ValueKind == JsonValueKind.Array)
-                    foreach (var d in diags.EnumerateArray())
-                        diagrams.Add(new DiagramAsCode(scenario.Id, "", Payload(d, notes) ?? ""));
-
-                ReadInteractions(se, scenario.DisplayName, scenario.Id, interactions, stepPaths, notes, warmUpCalls);
-                ReadAnnotations(se, scenario.Id, annotations, notes);
-            }
-
-            features.Add(new Feature
-            {
-                DisplayName = GetString(fe, "name") ?? "",
-                // the name the run's ids were computed from, where it was not the name (plans/REPORT_UI_FIXES_PLAN.md N3)
-                StableIdName = GetString(fe, "stableIdName"),
-                // a name its lane made, which the merge pairs by the name its ids key on (plans/TITLES_AS_WRITTEN_PLAN.md 4.5)
-                NameGenerated = fe.TryGetProperty("nameGenerated", out var generated) && generated.ValueKind == JsonValueKind.True,
-                Endpoint = GetString(fe, "endpoint"),
-                Description = GetString(fe, "description"),
-                SourceFile = GetString(fe, "sourceFile"),
-                Tags = ReadTags(fe, attempt: null),
-                Scenarios = scenarios.ToArray()
-            });
-        }
-
-        // The calls of no scenario: the run's background block, expired calls among them. Read back as the store holds
-        // them, under the unknown test id, so the merged report writes its own block from them; until 4.3.0 a merged
-        // report had none.
-        if (root.TryGetProperty("background", out var background) && background.ValueKind == JsonValueKind.Object)
-            ReadInteractions(background, TestIdentityScope.UnknownTestName, TestIdentityScope.UnknownTestId, interactions, stepPaths: null, notes);
-
-        return new MergeableReport
-        {
-            KronikolVersion = GetString(root, "kronikolVersion") ?? "",
-            Suite = GetString(root, "suite"),
-            StartTime = ReadDate(root, "startTime"),
-            EndTime = ReadDate(root, "endTime"),
-            Features = features.ToArray(),
-            Diagrams = diagrams.ToArray(),
-            ComponentRelationships = ReadRelationships(root),
-            InternalFlowSegments = ReadObjectMap(root, "internalFlowSegments"),
-            WholeTestFlow = ReadWholeTestFlow(root),
-            WholeTestVisualization = ReadEnum(GetString(root, "wholeTestVisualization"), WholeTestFlowVisualization.None),
-            CiMetadata = ReadCiMetadata(root),
-            Environment = ReadEnvironment(root),
-            ServiceId = GetString(root, "serviceId"),
-            Parties = ReadParties(root),
-            ShapeTemplates = ReadShapeTemplates(root),
-            Interactions = interactions.ToArray(),
-            StepPaths = stepPaths,
-            WarmUp = warmUpCalls.Count == 0 && warmUpScenarios.Count == 0 ? WarmUpResult.None : new WarmUpResult(warmUpCalls, warmUpScenarios),
-            Annotations = annotations,
-            PayloadsCompressed = notes.CompressedPayloads,
-            Diagnostics = [.. ReadDiagnostics(root), .. DefaultedResultDiagnostics(defaultedResults), .. notes.Diagnostics()]
-        };
-    }
+    /// <remarks>The string is read through the same walker as a file, a block at a time, so there is one parser.</remarks>
+    public static MergeableReport Parse(string json) => Read(() => Utf8TextStreams.Encode(new StringReader(json)));
 
     /// <summary>
     /// The values a shard carried that this build could not read and had to replace with a default,
@@ -208,6 +108,15 @@ public static class MergeableReportReader
                     DiagnosticKind.Other,
                     $"{InteractionTypes.Count} interaction(s) in a merged shard recorded a type this build does not understand and "
                     + $"were read as {RequestResponseType.Request}. Seen: {Seen(InteractionTypes)}.");
+        }
+
+        /// <summary>Another batch's notes after these.</summary>
+        public void Absorb(ParseNotes other)
+        {
+            CompressedPayloads |= other.CompressedPayloads;
+            StepStatuses.AddRange(other.StepStatuses);
+            AnnotationKinds.AddRange(other.AnnotationKinds);
+            InteractionTypes.AddRange(other.InteractionTypes);
         }
 
         private static string Seen(List<string> values) =>
@@ -466,14 +375,14 @@ public static class MergeableReportReader
             return result;
 
         foreach (var prop in obj.EnumerateObject())
-        {
-            result[prop.Name] = new WholeTestFlowFragment(
-                GetString(prop.Value, "activityHtml") ?? "",
-                GetString(prop.Value, "flameHtml") ?? "",
-                prop.Value.TryGetProperty("spanCount", out var sc) && sc.ValueKind == JsonValueKind.Number ? sc.GetInt32() : 0);
-        }
+            result[prop.Name] = ReadWholeTestFlowEntry(prop.Value);
         return result;
     }
+
+    private static WholeTestFlowFragment ReadWholeTestFlowEntry(JsonElement value) => new(
+        GetString(value, "activityHtml") ?? "",
+        GetString(value, "flameHtml") ?? "",
+        value.TryGetProperty("spanCount", out var sc) && sc.ValueKind == JsonValueKind.Number ? sc.GetInt32() : 0);
 
     private static Dictionary<string, JsonElement> ReadObjectMap(JsonElement root, string name)
     {
@@ -559,67 +468,72 @@ public static class MergeableReportReader
 
         var paths = new List<string?>();
         foreach (var element in array.EnumerateArray())
-        {
-            var metaType = ReadEnum(GetString(element, "metaType"), RequestResponseMetaType.Default);
-            var method = GetString(element, "method") ?? "";
-            OneOf<HttpMethod, string> parsedMethod = ReadMethod(method);
-
-            // Both shapes: 3.1.0 writes a number plus a label, older shards wrote the name alone. The
-            // enum is preferred when the number names one, so a round trip through a merge produces the
-            // same two fields the run wrote rather than degrading them to text.
-            OneOf<HttpStatusCode, string>? status = null;
-            var (statusNumber, statusLabel) = InteractionStatus.Read(
-                GetNumberOrString(element, "statusCode"), GetString(element, "statusText"));
-            if (statusNumber is { } numeric && Enum.IsDefined(typeof(HttpStatusCode), numeric))
-                status = (HttpStatusCode)numeric;
-            else if (statusLabel is { } label)
-                status = label;
-            else if (statusNumber is { } bare)
-                status = bare.ToString(CultureInfo.InvariantCulture);
-
-            var log = new RequestResponseLog(
-                TestName: testName,
-                TestId: testId,
-                Method: parsedMethod,
-                Content: element.TryGetProperty("content", out var content) ? Payload(content, notes) : null,
-                Uri: Uri.TryCreate(EndSpacesEscaped(GetString(element, "uri")), UriKind.RelativeOrAbsolute, out var uri) ? uri : new Uri("about:blank"),
-                Headers: ReadHeaders(element),
-                ServiceName: GetString(element, "serviceName") ?? "",
-                CallerName: GetString(element, "callerName") ?? "",
-                Type: ReadInteractionType(element, notes),
-                TraceId: ReadGuid(element, "traceId"),
-                RequestResponseId: ReadGuid(element, "requestResponseId"),
-                TrackingIgnore: false,
-                StatusCode: status,
-                MetaType: metaType,
-                DependencyCategory: GetString(element, "dependencyCategory"),
-                CallerDependencyCategory: GetString(element, "callerDependencyCategory"))
-            {
-                Timestamp = ReadTimestamp(element),
-                Phase = ReadEnum(GetString(element, "phase"), default(TestPhase)),
-                IsUserAction = element.TryGetProperty("isUserAction", out var ua) && ua.ValueKind == JsonValueKind.True,
-                ActivityTraceId = GetString(element, "activityTraceId"),
-                ActivitySpanId = GetString(element, "activitySpanId"),
-                CapturedBy = GetString(element, "capturedBy"),
-                DurationMs = ReadDouble(element, "durationMs"),
-                // Read back since 4.3.0: a merged report wrote null for all three.
-                Error = GetString(element, "error"),
-                TestDouble = GetString(element, "testDouble"),
-                AttributionSource = GetString(element, "attributionSource") is { } source
-                                    && Enum.TryParse<AttributionSource>(source, ignoreCase: true, out var parsedSource)
-                    ? parsedSource
-                    : null,
-                ExpiredFromTestId = GetString(element, "expiredFrom")
-            };
-
-            into.Add(log);
-            paths.Add(GetString(element, "stepPath"));
-            if (warmUpCalls is not null && log.Type == RequestResponseType.Request && ReadWarmUp(element) is { } mark)
-                warmUpCalls[log.RequestResponseId] = mark with { DurationMs = log.DurationMs ?? 0, ScenarioId = testId };
-        }
+            ReadInteraction(element, testName, testId, into, paths, notes, warmUpCalls);
 
         if (paths.Count > 0 && stepPaths is not null)
             stepPaths[testId] = paths;
+    }
+
+    /// <summary>One call of <see cref="ReadInteractions"/>; the walker hands it each background call alone.</summary>
+    private static void ReadInteraction(JsonElement element, string testName, string testId, List<RequestResponseLog> into,
+        List<string?> paths, ParseNotes notes, Dictionary<Guid, WarmUpMark>? warmUpCalls)
+    {
+        var metaType = ReadEnum(GetString(element, "metaType"), RequestResponseMetaType.Default);
+        var method = GetString(element, "method") ?? "";
+        OneOf<HttpMethod, string> parsedMethod = ReadMethod(method);
+
+        // Both shapes: 3.1.0 writes a number plus a label, older shards wrote the name alone. The
+        // enum is preferred when the number names one, so a round trip through a merge produces the
+        // same two fields the run wrote rather than degrading them to text.
+        OneOf<HttpStatusCode, string>? status = null;
+        var (statusNumber, statusLabel) = InteractionStatus.Read(
+            GetNumberOrString(element, "statusCode"), GetString(element, "statusText"));
+        if (statusNumber is { } numeric && Enum.IsDefined(typeof(HttpStatusCode), numeric))
+            status = (HttpStatusCode)numeric;
+        else if (statusLabel is { } label)
+            status = label;
+        else if (statusNumber is { } bare)
+            status = bare.ToString(CultureInfo.InvariantCulture);
+
+        var log = new RequestResponseLog(
+            TestName: testName,
+            TestId: testId,
+            Method: parsedMethod,
+            Content: element.TryGetProperty("content", out var content) ? Payload(content, notes) : null,
+            Uri: Uri.TryCreate(EndSpacesEscaped(GetString(element, "uri")), UriKind.RelativeOrAbsolute, out var uri) ? uri : new Uri("about:blank"),
+            Headers: ReadHeaders(element),
+            ServiceName: GetString(element, "serviceName") ?? "",
+            CallerName: GetString(element, "callerName") ?? "",
+            Type: ReadInteractionType(element, notes),
+            TraceId: ReadGuid(element, "traceId"),
+            RequestResponseId: ReadGuid(element, "requestResponseId"),
+            TrackingIgnore: false,
+            StatusCode: status,
+            MetaType: metaType,
+            DependencyCategory: GetString(element, "dependencyCategory"),
+            CallerDependencyCategory: GetString(element, "callerDependencyCategory"))
+        {
+            Timestamp = ReadTimestamp(element),
+            Phase = ReadEnum(GetString(element, "phase"), default(TestPhase)),
+            IsUserAction = element.TryGetProperty("isUserAction", out var ua) && ua.ValueKind == JsonValueKind.True,
+            ActivityTraceId = GetString(element, "activityTraceId"),
+            ActivitySpanId = GetString(element, "activitySpanId"),
+            CapturedBy = GetString(element, "capturedBy"),
+            DurationMs = ReadDouble(element, "durationMs"),
+            // Read back since 4.3.0: a merged report wrote null for all three.
+            Error = GetString(element, "error"),
+            TestDouble = GetString(element, "testDouble"),
+            AttributionSource = GetString(element, "attributionSource") is { } source
+                                && Enum.TryParse<AttributionSource>(source, ignoreCase: true, out var parsedSource)
+                ? parsedSource
+                : null,
+            ExpiredFromTestId = GetString(element, "expiredFrom")
+        };
+
+        into.Add(log);
+        paths.Add(GetString(element, "stepPath"));
+        if (warmUpCalls is not null && log.Type == RequestResponseType.Request && ReadWarmUp(element) is { } mark)
+            warmUpCalls[log.RequestResponseId] = mark with { DurationMs = log.DurationMs ?? 0, ScenarioId = testId };
     }
 
     /// <summary>A call's <c>warmUp</c> object (4.4), or null when it has none or it is not one this build reads.</summary>

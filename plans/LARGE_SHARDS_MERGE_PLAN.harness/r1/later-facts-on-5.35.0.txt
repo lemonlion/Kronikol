@@ -1,0 +1,18 @@
+The facts added after red-on-5.35.0.txt, run on 5.35.0's code with the same stubs (2026-12-07): T7's three cuts that
+M10's survival added (two of them inside a value the reader steps over), and A_shard_once_read_is_closed (four forms).
+Both are parity facts, so they pass here as they pass on R1.
+
+dotnet test tests/Kronikol.Tests/Kronikol.Tests.csproj -f net10.0 --filter "FullyQualifiedName~LargeShardReaderTests.T7_a_shard_cut_off|FullyQualifiedName~LargeShardReaderTests.A_shard_once_read_is_closed"
+
+  Passed LargeShardReaderTests.A_shard_once_read_is_closed(form: "json")
+  Passed LargeShardReaderTests.A_shard_once_read_is_closed(form: "gzip")
+  Passed LargeShardReaderTests.A_shard_once_read_is_closed(form: "utf-16")
+  Passed LargeShardReaderTests.A_shard_once_read_is_closed(form: "krkl")
+  Passed LargeShardReaderTests.T7_a_shard_cut_off_is_named_and_never_loops(cut: -2, inAValueNotRead: False)
+  Passed LargeShardReaderTests.T7_a_shard_cut_off_is_named_and_never_loops(cut: 400, inAValueNotRead: False)
+  Passed LargeShardReaderTests.T7_a_shard_cut_off_is_named_and_never_loops(cut: -1, inAValueNotRead: False)
+  Passed LargeShardReaderTests.T7_a_shard_cut_off_is_named_and_never_loops(cut: -40, inAValueNotRead: True)
+  Passed LargeShardReaderTests.T7_a_shard_cut_off_is_named_and_never_loops(cut: -30, inAValueNotRead: False)
+  Passed LargeShardReaderTests.T7_a_shard_cut_off_is_named_and_never_loops(cut: -3, inAValueNotRead: True)
+
+With red-on-5.35.0.txt: 65 new facts in three classes, 16 fail on 5.35.0, each for the reason it tests, and 49 pass on both.

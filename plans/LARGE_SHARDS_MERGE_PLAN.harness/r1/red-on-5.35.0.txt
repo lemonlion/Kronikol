@@ -1,0 +1,58 @@
+  Failed Compression.ScannerWindowCapTests.T13_a_token_longer_than_the_windows_cap_is_refused_by_name
+  Failed Compression.ScannerWindowCapTests.T13_kronikol_query_says_it_could_not_read_the_report_and_exits_1
+  Failed Reports.Merge.LargeShardReaderTests.A_feature_or_scenario_that_is_not_an_object_is_named_with_its_shard
+  Failed Reports.Merge.LargeShardReaderTests.T12_a_scenario_larger_than_the_windows_cap_is_refused_by_name_with_exit_1
+  Failed Reports.Merge.LargeShardReaderTests.T14_Parse_reads_through_the_walker
+  Failed Reports.Merge.LargeShardReaderTests.T1_a_shard_over_the_string_limit_reads_and_its_window_stays_at_128_KB
+  Failed Reports.Merge.LargeShardReaderTests.T1b_an_unknown_value_that_is_one_long_string_is_held_once_and_past_the_cap_refused_by_name
+  Failed Reports.Merge.LargeShardReaderTests.T2_a_shard_over_2_GiB_of_many_small_tokens_reads
+  Failed Reports.Merge.LargeShardReaderTests.T3_the_window_never_passes_the_larger_of_128_KB_and_twice_the_largest_item
+  Failed Reports.Merge.MergeStreamedOutputsTests.T11_running_out_of_memory_in_a_phase_names_it_and_exits_1(phase: "attachments", expected: "carrying the shards' attachments", shard: null)
+  Failed Reports.Merge.MergeStreamedOutputsTests.T11_running_out_of_memory_in_a_phase_names_it_and_exits_1(phase: "beside", expected: "writing the files beside the merged report", shard: null)
+  Failed Reports.Merge.MergeStreamedOutputsTests.T11_running_out_of_memory_in_a_phase_names_it_and_exits_1(phase: "data", expected: "writing the merged data file; the HTML report was "···, shard: null)
+  Failed Reports.Merge.MergeStreamedOutputsTests.T11_running_out_of_memory_in_a_phase_names_it_and_exits_1(phase: "merge", expected: "merging the 2 shards", shard: null)
+  Failed Reports.Merge.MergeStreamedOutputsTests.T11_running_out_of_memory_in_a_phase_names_it_and_exits_1(phase: "read 1", expected: "reading shard 1 of 2", shard: "a.json")
+  Failed Reports.Merge.MergeStreamedOutputsTests.T11_running_out_of_memory_in_a_phase_names_it_and_exits_1(phase: "read 2", expected: "reading shard 2 of 2", shard: "b.json")
+  Failed Reports.Merge.MergeStreamedOutputsTests.T11_running_out_of_memory_in_a_phase_names_it_and_exits_1(phase: "render", expected: "rendering the HTML report", shard: null)
+  Passed Compression.ScannerWindowCapTests.T13_under_the_cap_the_window_grows_to_hold_the_token
+  Passed Reports.Merge.LargeShardReaderTests.T4_a_5_MB_body_across_many_refills_reads_whole
+  Passed Reports.Merge.LargeShardReaderTests.T5_a_gate_that_fails_before_the_features_passes_when_the_key_is_met_again_after_them
+  Passed Reports.Merge.LargeShardReaderTests.T5_a_kronikolVersion_after_the_features_decides_the_assertions_as_it_did(version: "4.0.0", inferred: True)
+  Passed Reports.Merge.LargeShardReaderTests.T5_a_kronikolVersion_after_the_features_decides_the_assertions_as_it_did(version: "5.35.0", inferred: False)
+  Passed Reports.Merge.LargeShardReaderTests.T5_a_kronikolVersion_met_again_after_the_features_is_the_one_that_counts
+  Passed Reports.Merge.LargeShardReaderTests.T5_a_syntax_error_after_a_failing_gate_is_what_is_reported_as_it_was
+  Passed Reports.Merge.LargeShardReaderTests.T5_each_failing_pair_of_gates_gives_the_message_it_gave(shard: "[1,2]", expected: "missing 'features'")
+  Passed Reports.Merge.LargeShardReaderTests.T5_each_failing_pair_of_gates_gives_the_message_it_gave(shard: "{\"features\":[],\"formatVersion\":99,\"kronikolVe"···, expected: "GenerateMergeableData")
+  Passed Reports.Merge.LargeShardReaderTests.T5_each_failing_pair_of_gates_gives_the_message_it_gave(shard: "{\"features\":[],\"mergeableFormatVersion\":2,\"fo"···, expected: "mergeableFormatVersion 2")
+  Passed Reports.Merge.LargeShardReaderTests.T5_each_failing_pair_of_gates_gives_the_message_it_gave(shard: "{\"formatVersion\":99,\"kronikolVersion\":\"5.35.0"···, expected: "GenerateMergeableData")
+  Passed Reports.Merge.LargeShardReaderTests.T5_each_failing_pair_of_gates_gives_the_message_it_gave(shard: "{\"formatVersion\":\"x\",\"kronikolVersion\":\"5.3"···, expected: "missing 'features'")
+  Passed Reports.Merge.LargeShardReaderTests.T5_each_failing_pair_of_gates_gives_the_message_it_gave(shard: "{\"kronikolVersion\":\"5.35.0\",\"features\":[{\"n"···, expected: "GenerateMergeableData")
+  Passed Reports.Merge.LargeShardReaderTests.T5_each_failing_pair_of_gates_gives_the_message_it_gave(shard: "{\"mergeableFormatVersion\":1,\"features\":[],\"fo"···, expected: "formatVersion 99")
+  Passed Reports.Merge.LargeShardReaderTests.T5_each_failing_pair_of_gates_gives_the_message_it_gave(shard: "{\"mergeableFormatVersion\":1,\"formatVersion\":1,"···, expected: "mergeableFormatVersion 2")
+  Passed Reports.Merge.LargeShardReaderTests.T5_each_failing_pair_of_gates_gives_the_message_it_gave(shard: "{\"mergeableFormatVersion\":2,\"formatVersion\":99"···, expected: "mergeableFormatVersion 2")
+  Passed Reports.Merge.LargeShardReaderTests.T6_a_background_before_the_features_still_follows_every_scenarios_calls
+  Passed Reports.Merge.LargeShardReaderTests.T6_a_key_given_twice_is_read_from_its_last_and_the_first_is_dropped_with_its_errors(key: "background")
+  Passed Reports.Merge.LargeShardReaderTests.T6_a_key_given_twice_is_read_from_its_last_and_the_first_is_dropped_with_its_errors(key: "features")
+  Passed Reports.Merge.LargeShardReaderTests.T6_a_key_given_twice_is_read_from_its_last_and_the_first_is_dropped_with_its_errors(key: "internalFlowSegments")
+  Passed Reports.Merge.LargeShardReaderTests.T6_a_key_given_twice_is_read_from_its_last_and_the_first_is_dropped_with_its_errors(key: "scenarios")
+  Passed Reports.Merge.LargeShardReaderTests.T6_a_key_given_twice_is_read_from_its_last_and_the_first_is_dropped_with_its_errors(key: "wholeTestFlow")
+  Passed Reports.Merge.LargeShardReaderTests.T6_scenarios_before_a_features_name_and_tags_read_as_after_them
+  Passed Reports.Merge.LargeShardReaderTests.T7_a_shard_cut_off_is_named_and_never_loops(cut: -2)
+  Passed Reports.Merge.LargeShardReaderTests.T7_a_shard_cut_off_is_named_and_never_loops(cut: -30)
+  Passed Reports.Merge.LargeShardReaderTests.T7_a_shard_cut_off_is_named_and_never_loops(cut: 400)
+  Passed Reports.Merge.LargeShardReaderTests.T7b_a_compressed_shard_whose_marker_declares_another_length_is_refused_by_name
+  Passed Reports.Merge.LargeShardReaderTests.T7b_content_after_the_root_is_refused(tail: "}x")
+  Passed Reports.Merge.LargeShardReaderTests.T7b_content_after_the_root_is_refused(tail: "}{}")
+  Passed Reports.Merge.LargeShardReaderTests.T8_a_file_with_a_mark_reads_as_its_plain_UTF8_twin(form: "gzip-bom")
+  Passed Reports.Merge.LargeShardReaderTests.T8_a_file_with_a_mark_reads_as_its_plain_UTF8_twin(form: "utf-16")
+  Passed Reports.Merge.LargeShardReaderTests.T8_a_file_with_a_mark_reads_as_its_plain_UTF8_twin(form: "utf-16BE")
+  Passed Reports.Merge.LargeShardReaderTests.T8_a_file_with_a_mark_reads_as_its_plain_UTF8_twin(form: "utf-32")
+  Passed Reports.Merge.LargeShardReaderTests.T8b_bytes_that_are_not_UTF8_read_as_U_FFFD_where_they_did(bad: [128])
+  Passed Reports.Merge.LargeShardReaderTests.T8b_bytes_that_are_not_UTF8_read_as_U_FFFD_where_they_did(bad: [192, 175])
+  Passed Reports.Merge.LargeShardReaderTests.T8b_bytes_that_are_not_UTF8_read_as_U_FFFD_where_they_did(bad: [226, 130])
+  Passed Reports.Merge.LargeShardReaderTests.T8b_bytes_that_are_not_UTF8_read_as_U_FFFD_where_they_did(bad: [237, 160, 128])
+  Passed Reports.Merge.LargeShardReaderTests.T8b_bytes_that_are_not_UTF8_read_as_U_FFFD_where_they_did(bad: [244, 144, 128, 128])
+  Passed Reports.Merge.LargeShardReaderTests.T8c_Parse_refuses_a_lone_surrogate_and_a_leading_byte_order_mark_as_it_did
+  Passed Reports.Merge.MergeStreamedOutputsTests.T10_kronikol_merge_writes_the_plain_data_file_it_wrote_from_a_string
+  Passed Reports.Merge.MergeStreamedOutputsTests.T10_the_plain_data_file_written_as_a_stream_is_what_Serialize_returns_byte_for_byte
+  Passed Reports.Merge.MergeStreamedOutputsTests.T10b_a_read_only_plain_data_file_stays_as_it_is_and_the_merge_says_it_could_not_write

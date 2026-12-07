@@ -1,0 +1,16 @@
+A_shard_once_read_is_closed on R1's walker before the stream owned the file (2026-12-07; the commit with the
+facts and the walker, src/ as it was before the fix, the theory alone):
+
+dotnet test tests/Kronikol.Tests/Kronikol.Tests.csproj -f net10.0 --filter "FullyQualifiedName~A_shard_once_read_is_closed"
+
+  LargeShardReaderTests.A_shard_once_read_is_closed(form: "krkl") [FAIL]
+  LargeShardReaderTests.A_shard_once_read_is_closed(form: "gzip") [FAIL]
+   System.IO.IOException : The process cannot access the file '...\closed.krkl' because it is being used by another process.
+   System.IO.IOException : The process cannot access the file '...\closed.gzip' because it is being used by another process.
+  Failed!  - Failed: 2, Passed: 2, Skipped: 0, Total: 4
+
+The plain and the UTF-16 shard pass on both: a plain file is read through the FileStream itself, and the StreamReader that
+detects a mark owns the file. The gzip decoder is a GZipStream with leaveOpen: true and the .krkl decoder a zstd
+DecompressionStream, and neither closes the file under it. With the fix (Utf8TextStreams.Sanitize takes the file and
+closes it with the stream) all four pass, and so do the 541 tests matching Merge, LargeShard, ScannerWindowCap and
+CultureInvariant.
