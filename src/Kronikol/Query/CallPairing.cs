@@ -1,5 +1,6 @@
 using Kronikol.Constants;
 using Kronikol.History;
+using Kronikol.Tracking;
 
 namespace Kronikol.Query;
 
@@ -173,7 +174,7 @@ internal static class CallPairing
     /// escaped into its path, and the same report would key differently on two operating systems.
     /// </summary>
     internal static string Target(InteractionEntry entry) =>
-        entry.Uri.Contains("://", StringComparison.Ordinal) && Uri.TryCreate(entry.Uri, UriKind.Absolute, out var uri)
+        RecordedUri.TryAbsolute(entry.Uri, out var uri)
             ? uri.PathAndQuery
             : entry.Uri;
 
