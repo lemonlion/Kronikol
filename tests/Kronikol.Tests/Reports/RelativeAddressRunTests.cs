@@ -240,6 +240,20 @@ public class RelativeAddressRunTests : IDisposable
         Assert.Equal(matches, AsksWhatARelativeAddressRefuses(line, before));
     }
 
+    [Theory]
+    [InlineData("http://svc/search/foo%20", "/search/foo%20")]
+    [InlineData("http://svc/search/foo%20%20", "/search/foo%20%20")]
+    [InlineData("spanner://p/foo%20", "/foo%20")]
+    [InlineData("http://svc/q?a=foo%20", "/q?a=foo%20")]
+    [InlineData("http://svc/foo%20/bar", "/foo%20/bar")]
+    [InlineData("http://svc/search/foo", "/search/foo")]
+    public void Recorded_address_round_trips_its_path_and_query(string address, string expected)
+    {
+        var recorded = new Uri(address).ToString();
+        Assert.True(RecordedUri.TryAbsolute(recorded, out var parsed));
+        Assert.Equal(expected, parsed!.PathAndQuery);
+    }
+
     /// <summary>On Linux <see cref="Uri.TryCreate(string, UriKind, out Uri)"/> takes <c>/orders?page=1</c> for a file, and escapes its query into the path.</summary>
     [Theory]
     [InlineData("http://svc/foo?x=1", true)]
