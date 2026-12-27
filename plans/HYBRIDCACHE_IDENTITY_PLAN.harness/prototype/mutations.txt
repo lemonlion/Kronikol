@@ -1,0 +1,27 @@
+any-cache-wrapped | P4 lines that changed: 4 | P7 (172 lines): uncut 0; cut 0
+caller-not-put-back | P4 lines that changed: 8 | P7 (172 lines): uncut 0; cut 0
+fetcher-asked-here | P4 lines that changed: 4 | P7 (172 lines): uncut 0; cut 42
+l2-in-memory-wrapped | P4 lines that changed: 2 | P7 (172 lines): uncut 0; cut 0
+l2-one-string-for-all | P4 lines that changed: 2 | P7 (172 lines): uncut 0; cut 0
+l2-read-not-given | P4 lines that changed: 4 | P7 (172 lines): uncut 0; cut 0
+nested-asks-the-fetch | P4 lines that changed: 0 | P7 (172 lines): uncut 0; cut 14
+newer-overload-not-forwarded | P4 lines that changed: 4 | P7 (172 lines): uncut 0; cut 0
+no-identity-passes-through | P4 lines that changed: 8 | P7 (172 lines): uncut 0; cut 68
+request-not-given | P4 lines that changed: 0 | P7 (172 lines): uncut 0; cut 36
+request-trace-not-given | P4 lines that changed: 0 | P7 (172 lines): uncut 0; cut 30
+runner-async | P4 lines that changed: 4 | P7 (172 lines): uncut 0; cut 0
+state-type-varies-with-factory | P4 lines that changed: 2 | P7 (172 lines): uncut 0; cut 0
+step-type-asked-here | P4 lines that changed: 0 | P7 (172 lines): uncut 0; cut 3
+uncut-fetch-not-given | P4 lines that changed: 0 | P7 (172 lines): uncut 0; cut 0
+value-ambient-trace | P4 lines that changed: 0 | P7 (172 lines): uncut 0; cut 1
+value-detached-flow | P4 lines that changed: 2 | P7 (172 lines): uncut 0; cut 28
+value-from-message | P4 lines that changed: 0 | P7 (172 lines): uncut 0; cut 1
+value-identity | P4 lines that changed: 8 | P7 (172 lines): uncut 0; cut 31
+value-inbound-trace | P4 lines that changed: 0 | P7 (172 lines): uncut 0; cut 1
+value-phase | P4 lines that changed: 0 | P7 (172 lines): uncut 0; cut 8
+value-request-focus | P4 lines that changed: 0 | P7 (172 lines): uncut 0; cut 2
+value-response-focus | P4 lines that changed: 0 | P7 (172 lines): uncut 0; cut 1
+value-scope-mark | P4 lines that changed: 0 | P7 (172 lines): uncut 0; cut 4
+value-step | P4 lines that changed: 0 | P7 (172 lines): uncut 0; cut 10
+value-store | P4 lines that changed: 0 | P7 (172 lines): uncut 0; cut 10
+uncut-fetch-not-given | P1 with TrackDependenciesForDiagrams alone and the write recorded once the request has ended (p1-track-only, "on ended"): the uncut fetch's L2 write is nobody's; version three keeps it

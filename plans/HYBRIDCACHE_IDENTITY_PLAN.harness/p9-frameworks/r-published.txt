@@ -1,0 +1,3 @@
+P9 MSTest Asked_of_the_service_itself: not cancellable: this test's (TestContext); cancellable: unknown (None)
+P9 NUnit Tests: not cancellable: this test's (TestContext); cancellable: unknown (None)
+P9 TUnit Asked_of_the_service_itself: not cancellable: this test's (TestContext); cancellable: unknown (None)

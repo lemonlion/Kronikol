@@ -1,0 +1,238 @@
+Hybrid 11.1.0, Kronikol build 8df6ae7c
+
+a request in each of two steps at once: 35 lines
+  not carried, cancellable: 28 differ
+    wanted Request Orders API -> Bus Publish /ID-one | test ID by RequestHeader | phase Unknown | step both at once | step path 0.0 | trace of the request ID-one | focus 
+    got    Request Orders API -> Bus Publish /ID-one | test unknown by None | phase Unknown | step none | step path none | trace its own | focus 
+  carried, not cancellable: 0 differ
+  carried, cancellable: 0 differ
+    Request Orders API -> Bus Publish /ID-one | test ID by RequestHeader | phase Unknown | step both at once | step path 0.0 | trace of the request ID-one | focus 
+    Request Orders API -> Bus Publish /ID-two | test ID by RequestHeader | phase Unknown | step both at once | step path 0.1 | trace of the request ID-two | focus 
+    Request Orders API -> DB Select /ID-one | test ID by RequestHeader | phase Unknown | step both at once | step path 0 | trace its own | focus 
+    Request Orders API -> DB Select /ID-two | test ID by RequestHeader | phase Unknown | step both at once | step path 0 | trace its own | focus 
+    Request Orders API -> Kafka Produce  topic-ID-one /topic-ID-one | test ID by RequestHeader | phase Unknown | step both at once | step path 0.0 | trace of the request ID-one | focus 
+    Request Orders API -> Kafka Produce  topic-ID-two /topic-ID-two | test ID by RequestHeader | phase Unknown | step both at once | step path 0.1 | trace of the request ID-two | focus 
+    Request Orders API -> Price API Get /prices.Prices/Get | test ID by RequestHeader | phase Unknown | step both at once | step path 0.0 | trace of the request ID-one | focus 
+    Request Orders API -> Price API Get /prices.Prices/Get | test ID by RequestHeader | phase Unknown | step both at once | step path 0.1 | trace of the request ID-two | focus 
+    Request Orders API -> Stock API GET /http/ID-one | test ID by RequestHeader | phase Unknown | step both at once | step path 0.0 | trace of the request ID-one | focus 
+    Request Orders API -> Stock API GET /http/ID-two | test ID by RequestHeader | phase Unknown | step both at once | step path 0.1 | trace of the request ID-two | focus 
+    Response Orders API -> Bus Publish /ID-one | test ID by RequestHeader | phase Unknown | step both at once | step path 0.0 | trace of the request ID-one | focus 
+    Response Orders API -> Bus Publish /ID-two | test ID by RequestHeader | phase Unknown | step both at once | step path 0.1 | trace of the request ID-two | focus 
+    Response Orders API -> DB Select /ID-one | test ID by RequestHeader | phase Unknown | step both at once | step path 0 | trace its own | focus 
+    Response Orders API -> DB Select /ID-two | test ID by RequestHeader | phase Unknown | step both at once | step path 0 | trace its own | focus 
+    Response Orders API -> Kafka Produce  topic-ID-one /topic-ID-one | test ID by RequestHeader | phase Unknown | step both at once | step path 0.0 | trace of the request ID-one | focus 
+    Response Orders API -> Kafka Produce  topic-ID-two /topic-ID-two | test ID by RequestHeader | phase Unknown | step both at once | step path 0.1 | trace of the request ID-two | focus 
+    Response Orders API -> Price API Get /prices.Prices/Get | test ID by RequestHeader | phase Unknown | step both at once | step path 0.0 | trace of the request ID-one | focus 
+    Response Orders API -> Price API Get /prices.Prices/Get | test ID by RequestHeader | phase Unknown | step both at once | step path 0.1 | trace of the request ID-two | focus 
+    Response Orders API -> Stock API GET /http/ID-one | test ID by RequestHeader | phase Unknown | step both at once | step path 0.0 | trace of the request ID-one | focus 
+    Response Orders API -> Stock API GET /http/ID-two | test ID by RequestHeader | phase Unknown | step both at once | step path 0.1 | trace of the request ID-two | focus 
+    ambient trace none, scope's mark set
+    ambient trace none, scope's mark set
+    marker Step test ID
+    marker Step test ID
+    sent on /http/ID-one: Test ID/ID, caller Orders API, trace of the request ID-one
+    sent on /http/ID-two: Test ID/ID, caller Orders API, trace of the request ID-two
+    sent on grpc/ID-one: Test ID/ID, caller Orders API, trace of the request ID-one
+    sent on grpc/ID-two: Test ID/ID, caller Orders API, trace of the request ID-two
+    step both at once under the scenario
+    step inside ID-one under one
+    step inside ID-two under two
+    step one under both at once
+    step two under both at once
+    when the message is done with, the scope is ID
+    when the message is done with, the scope is ID
+
+the test itself, in a step, a focus pending: 17 lines
+  not carried, cancellable: 15 differ
+    wanted Request Orders API -> Bus Publish /ID-key | test ID by TestContext | phase Action | step asked (its flow's) | step path 0 | trace its own | focus 
+    got    ambient trace none, scope's mark none
+  carried, not cancellable: 0 differ
+  carried, cancellable: 0 differ
+    Request Orders API -> Bus Publish /ID-key | test ID by TestContext | phase Action | step asked (its flow's) | step path 0 | trace its own | focus 
+    Request Orders API -> DB Select /ID-key | test ID by TestContext | phase Unknown | step asked (its flow's) | step path 0 | trace its own | focus 
+    Request Orders API -> Kafka Produce  topic-ID-key /topic-ID-key | test ID by TestContext | phase Action | step asked (its flow's) | step path 0 | trace its own | focus 
+    Request Orders API -> Price API Get /prices.Prices/Get | test ID by TestContext | phase Action | step asked (its flow's) | step path 0 | trace its own | focus 
+    Request Orders API -> Stock API GET /http/ID-key | test ID by TestContext | phase Action | step asked (its flow's) | step path 0 | trace its own | focus Name
+    Response Orders API -> Bus Publish /ID-key | test ID by TestContext | phase Action | step asked (its flow's) | step path 0 | trace its own | focus 
+    Response Orders API -> DB Select /ID-key | test ID by TestContext | phase Unknown | step asked (its flow's) | step path 0 | trace its own | focus 
+    Response Orders API -> Kafka Produce  topic-ID-key /topic-ID-key | test ID by TestContext | phase Action | step asked (its flow's) | step path 0 | trace its own | focus 
+    Response Orders API -> Price API Get /prices.Prices/Get | test ID by TestContext | phase Action | step asked (its flow's) | step path 0 | trace its own | focus 
+    Response Orders API -> Stock API GET /http/ID-key | test ID by TestContext | phase Action | step asked (its flow's) | step path 0 | trace its own | focus Price
+    ambient trace the test's, scope's mark none
+    focus left pending for the test's next call: none
+    sent on /http/ID-key: Test ID/ID, caller Orders API, trace its own
+    sent on grpc/ID-key: Test ID/ID, caller Orders API, trace its own
+    step asked under the scenario
+    step inside ID-key under asked
+    when the message is done with, the scope is none
+
+the test itself, its steps told by a fetcher: 21 lines
+  not carried, cancellable: 15 differ
+    wanted Request Orders API -> Bus Publish /ID-key | test ID by TestContext | phase Unknown | step none | step path none | trace its own | focus 
+    got    Request Orders API -> Bus Publish /ID-key | test unknown by None | phase Unknown | step none | step path none | trace its own | focus 
+  carried, not cancellable: 0 differ
+  carried, cancellable: 0 differ
+    Request Orders API -> Bus Publish /ID-key | test ID by TestContext | phase Unknown | step none | step path none | trace its own | focus 
+    Request Orders API -> DB Select /ID-key | test ID by TestContext | phase Unknown | step none | step path none | trace its own | focus 
+    Request Orders API -> Kafka Produce  topic-ID-key /topic-ID-key | test ID by TestContext | phase Unknown | step none | step path none | trace its own | focus 
+    Request Orders API -> Price API Get /prices.Prices/Get | test ID by TestContext | phase Unknown | step none | step path none | trace its own | focus 
+    Request Orders API -> Stock API GET /http/ID-key | test ID by TestContext | phase Action | step none | step path none | trace its own | focus 
+    Request Orders API -> Stock API GET /http/before | test ID by TestContext | phase Unknown | step none | step path none | trace its own | focus 
+    Response Orders API -> Bus Publish /ID-key | test ID by TestContext | phase Unknown | step none | step path none | trace its own | focus 
+    Response Orders API -> DB Select /ID-key | test ID by TestContext | phase Unknown | step none | step path none | trace its own | focus 
+    Response Orders API -> Kafka Produce  topic-ID-key /topic-ID-key | test ID by TestContext | phase Unknown | step none | step path none | trace its own | focus 
+    Response Orders API -> Price API Get /prices.Prices/Get | test ID by TestContext | phase Unknown | step none | step path none | trace its own | focus 
+    Response Orders API -> Stock API GET /http/ID-key | test ID by TestContext | phase Action | step none | step path none | trace its own | focus 
+    Response Orders API -> Stock API GET /http/before | test ID by TestContext | phase Unknown | step none | step path none | trace its own | focus 
+    ambient trace none, scope's mark none
+    marker Phase test ID
+    marker Step test ID
+    marker Step test ID
+    sent on /http/ID-key: Test ID/ID, caller Orders API, trace its own
+    sent on /http/before: Test ID/ID, caller Orders API, trace its own
+    sent on grpc/ID-key: Test ID/ID, caller Orders API, trace its own
+    step inside ID-key under the scenario
+    when the message is done with, the scope is none
+
+a scope begun by hand: 17 lines
+  not carried, cancellable: 16 differ
+    wanted Request Orders API -> Bus Publish /ID-key | test ID by Scope | phase Unknown | step none | step path none | trace its own | focus 
+    got    Request Orders API -> Bus Publish /ID-key | test unknown by None | phase Unknown | step none | step path none | trace its own | focus 
+  carried, not cancellable: 0 differ
+  carried, cancellable: 0 differ
+    Request Orders API -> Bus Publish /ID-key | test ID by Scope | phase Unknown | step none | step path none | trace its own | focus 
+    Request Orders API -> DB Select /ID-key | test ID by Scope | phase Unknown | step none | step path none | trace its own | focus 
+    Request Orders API -> Kafka Produce  topic-ID-key /topic-ID-key | test ID by Scope | phase Unknown | step none | step path none | trace its own | focus 
+    Request Orders API -> Price API Get /prices.Prices/Get | test ID by Scope | phase Unknown | step none | step path none | trace its own | focus 
+    Request Orders API -> Stock API GET /http/ID-key | test ID by Scope | phase Unknown | step none | step path none | trace its own | focus 
+    Response Orders API -> Bus Publish /ID-key | test ID by Scope | phase Unknown | step none | step path none | trace its own | focus 
+    Response Orders API -> DB Select /ID-key | test ID by Scope | phase Unknown | step none | step path none | trace its own | focus 
+    Response Orders API -> Kafka Produce  topic-ID-key /topic-ID-key | test ID by Scope | phase Unknown | step none | step path none | trace its own | focus 
+    Response Orders API -> Price API Get /prices.Prices/Get | test ID by Scope | phase Unknown | step none | step path none | trace its own | focus 
+    Response Orders API -> Stock API GET /http/ID-key | test ID by Scope | phase Unknown | step none | step path none | trace its own | focus 
+    ambient trace none, scope's mark set
+    marker Step test ID
+    marker Step test ID
+    sent on /http/ID-key: Test ID/ID, caller Orders API, trace its own
+    sent on grpc/ID-key: Test ID/ID, caller Orders API, trace its own
+    step inside ID-key under the scenario
+    when the message is done with, the scope is ID
+
+a message a consumer took: 17 lines
+  not carried, cancellable: 15 differ
+    wanted Request Orders API -> Bus Publish /ID-key | test ID by Scope | phase Unknown | step none | step path none | trace its own | focus 
+    got    Request Orders API -> Bus Publish /ID-key | test unknown by None | phase Unknown | step none | step path none | trace its own | focus 
+  carried, not cancellable: 0 differ
+  carried, cancellable: 0 differ
+    Request Orders API -> Bus Publish /ID-key | test ID by Scope | phase Unknown | step none | step path none | trace its own | focus 
+    Request Orders API -> DB Select /ID-key | test ID by Scope | phase Unknown | step none | step path none | trace its own | focus 
+    Request Orders API -> Kafka Produce  topic-ID-key /topic-ID-key | test ID by Scope | phase Unknown | step none | step path none | trace its own | focus 
+    Request Orders API -> Price API Get /prices.Prices/Get | test ID by Scope | phase Unknown | step none | step path none | trace its own | focus 
+    Request Orders API -> Stock API GET /http/ID-key | test ID by Scope | phase Unknown | step none | step path none | trace its own | focus 
+    Response Orders API -> Bus Publish /ID-key | test ID by Scope | phase Unknown | step none | step path none | trace its own | focus 
+    Response Orders API -> DB Select /ID-key | test ID by Scope | phase Unknown | step none | step path none | trace its own | focus 
+    Response Orders API -> Kafka Produce  topic-ID-key /topic-ID-key | test ID by Scope | phase Unknown | step none | step path none | trace its own | focus 
+    Response Orders API -> Price API Get /prices.Prices/Get | test ID by Scope | phase Unknown | step none | step path none | trace its own | focus 
+    Response Orders API -> Stock API GET /http/ID-key | test ID by Scope | phase Unknown | step none | step path none | trace its own | focus 
+    ambient trace none, scope's mark set
+    marker Step test ID
+    marker Step test ID
+    sent on /http/ID-key: Test ID/ID, caller Orders API, trace its own
+    sent on grpc/ID-key: Test ID/ID, caller Orders API, trace its own
+    step inside ID-key under the scenario
+    when the message is done with, the scope is none
+
+a detached hosted service: 14 lines
+  not carried, cancellable: 10 differ
+    wanted Request Orders API -> Bus Publish /ID-key | test unknown by Detached | phase Unknown | step none | step path none | trace its own | focus 
+    got    Request Orders API -> Bus Publish /ID-key | test unknown by None | phase Unknown | step none | step path none | trace its own | focus 
+  carried, not cancellable: 0 differ
+  carried, cancellable: 0 differ
+    Request Orders API -> Bus Publish /ID-key | test unknown by Detached | phase Unknown | step none | step path none | trace its own | focus 
+    Request Orders API -> DB Select /ID-key | test unknown by Detached | phase Unknown | step none | step path none | trace its own | focus 
+    Request Orders API -> Kafka Produce  topic-ID-key /topic-ID-key | test unknown by Detached | phase Unknown | step none | step path none | trace its own | focus 
+    Request Orders API -> Price API Get /prices.Prices/Get | test unknown by Detached | phase Unknown | step none | step path none | trace its own | focus 
+    Request Orders API -> Stock API GET /http/ID-key | test unknown by Detached | phase Unknown | step none | step path none | trace its own | focus 
+    Response Orders API -> Bus Publish /ID-key | test unknown by Detached | phase Unknown | step none | step path none | trace its own | focus 
+    Response Orders API -> DB Select /ID-key | test unknown by Detached | phase Unknown | step none | step path none | trace its own | focus 
+    Response Orders API -> Kafka Produce  topic-ID-key /topic-ID-key | test unknown by Detached | phase Unknown | step none | step path none | trace its own | focus 
+    Response Orders API -> Price API Get /prices.Prices/Get | test unknown by Detached | phase Unknown | step none | step path none | trace its own | focus 
+    Response Orders API -> Stock API GET /http/ID-key | test unknown by Detached | phase Unknown | step none | step path none | trace its own | focus 
+    ambient trace none, scope's mark none
+    sent on /http/ID-key: Unknown/unknown, caller Orders API, trace its own
+    sent on grpc/ID-key: /, caller , trace none
+    when the message is done with, the scope is none
+
+a detached flow on a scenario's document: 17 lines
+  not carried, cancellable: 14 differ
+    wanted Request Orders API -> Bus Publish /ID-key | test ID by DocumentFlow | phase Unknown | step none | step path 0 | trace its own | focus 
+    got    Request Orders API -> Bus Publish /ID-key | test unknown by None | phase Unknown | step none | step path none | trace its own | focus 
+  carried, not cancellable: 0 differ
+  carried, cancellable: 0 differ
+    Request Orders API -> Bus Publish /ID-key | test ID by DocumentFlow | phase Unknown | step none | step path 0 | trace its own | focus 
+    Request Orders API -> DB Select /ID-key | test ID by DocumentFlow | phase Unknown | step none | step path 0 | trace its own | focus 
+    Request Orders API -> Kafka Produce  topic-ID-key /topic-ID-key | test ID by DocumentFlow | phase Unknown | step none | step path 0 | trace its own | focus 
+    Request Orders API -> Price API Get /prices.Prices/Get | test ID by DocumentFlow | phase Unknown | step none | step path 0 | trace its own | focus 
+    Request Orders API -> Stock API GET /http/ID-key | test ID by DocumentFlow | phase Unknown | step none | step path 0 | trace its own | focus 
+    Response Orders API -> Bus Publish /ID-key | test ID by DocumentFlow | phase Unknown | step none | step path 0 | trace its own | focus 
+    Response Orders API -> DB Select /ID-key | test ID by DocumentFlow | phase Unknown | step none | step path 0 | trace its own | focus 
+    Response Orders API -> Kafka Produce  topic-ID-key /topic-ID-key | test ID by DocumentFlow | phase Unknown | step none | step path 0 | trace its own | focus 
+    Response Orders API -> Price API Get /prices.Prices/Get | test ID by DocumentFlow | phase Unknown | step none | step path 0 | trace its own | focus 
+    Response Orders API -> Stock API GET /http/ID-key | test ID by DocumentFlow | phase Unknown | step none | step path 0 | trace its own | focus 
+    ambient trace none, scope's mark none
+    marker Step test ID
+    marker Step test ID
+    sent on /http/ID-key: Test ID/ID, caller Orders API, trace its own
+    sent on grpc/ID-key: Test ID/ID, caller Orders API, trace its own
+    step inside ID-key under the scenario
+    when the message is done with, the scope is none
+
+a fetch inside a fetch, for the test itself: 17 lines
+  not carried, cancellable: 14 differ
+    wanted Request Orders API -> Bus Publish /ID-key | test ID by TestContext | phase Unknown | step none | step path none | trace its own | focus 
+    got    Request Orders API -> Bus Publish /ID-key | test unknown by None | phase Unknown | step none | step path none | trace its own | focus 
+  carried, not cancellable: 0 differ
+  carried, cancellable: 0 differ
+    Request Orders API -> Bus Publish /ID-key | test ID by TestContext | phase Unknown | step none | step path none | trace its own | focus 
+    Request Orders API -> DB Select /ID-key | test ID by TestContext | phase Unknown | step none | step path none | trace its own | focus 
+    Request Orders API -> Kafka Produce  topic-ID-key /topic-ID-key | test ID by TestContext | phase Unknown | step none | step path none | trace its own | focus 
+    Request Orders API -> Price API Get /prices.Prices/Get | test ID by TestContext | phase Unknown | step none | step path none | trace its own | focus 
+    Request Orders API -> Stock API GET /http/ID-key | test ID by TestContext | phase Unknown | step none | step path none | trace its own | focus 
+    Response Orders API -> Bus Publish /ID-key | test ID by TestContext | phase Unknown | step none | step path none | trace its own | focus 
+    Response Orders API -> DB Select /ID-key | test ID by TestContext | phase Unknown | step none | step path none | trace its own | focus 
+    Response Orders API -> Kafka Produce  topic-ID-key /topic-ID-key | test ID by TestContext | phase Unknown | step none | step path none | trace its own | focus 
+    Response Orders API -> Price API Get /prices.Prices/Get | test ID by TestContext | phase Unknown | step none | step path none | trace its own | focus 
+    Response Orders API -> Stock API GET /http/ID-key | test ID by TestContext | phase Unknown | step none | step path none | trace its own | focus 
+    ambient trace none, scope's mark none
+    marker Step test ID
+    marker Step test ID
+    sent on /http/ID-key: Test ID/ID, caller Orders API, trace its own
+    sent on grpc/ID-key: Test ID/ID, caller Orders API, trace its own
+    step inside ID-key under the scenario
+    when the message is done with, the scope is none
+
+a fetch inside a fetch, for a request: 17 lines
+  not carried, cancellable: 16 differ
+    wanted Request Orders API -> Bus Publish /ID-key | test ID by RequestHeader | phase Unknown | step none | step path none | trace of the request ID-key | focus 
+    got    Request Orders API -> Bus Publish /ID-key | test unknown by None | phase Unknown | step none | step path none | trace its own | focus 
+  carried, not cancellable: 0 differ
+  carried, cancellable: 0 differ
+    Request Orders API -> Bus Publish /ID-key | test ID by RequestHeader | phase Unknown | step none | step path none | trace of the request ID-key | focus 
+    Request Orders API -> DB Select /ID-key | test ID by RequestHeader | phase Unknown | step none | step path none | trace its own | focus 
+    Request Orders API -> Kafka Produce  topic-ID-key /topic-ID-key | test ID by RequestHeader | phase Unknown | step none | step path none | trace of the request ID-key | focus 
+    Request Orders API -> Price API Get /prices.Prices/Get | test ID by RequestHeader | phase Unknown | step none | step path none | trace of the request ID-key | focus 
+    Request Orders API -> Stock API GET /http/ID-key | test ID by RequestHeader | phase Unknown | step none | step path none | trace of the request ID-key | focus 
+    Response Orders API -> Bus Publish /ID-key | test ID by RequestHeader | phase Unknown | step none | step path none | trace of the request ID-key | focus 
+    Response Orders API -> DB Select /ID-key | test ID by RequestHeader | phase Unknown | step none | step path none | trace its own | focus 
+    Response Orders API -> Kafka Produce  topic-ID-key /topic-ID-key | test ID by RequestHeader | phase Unknown | step none | step path none | trace of the request ID-key | focus 
+    Response Orders API -> Price API Get /prices.Prices/Get | test ID by RequestHeader | phase Unknown | step none | step path none | trace of the request ID-key | focus 
+    Response Orders API -> Stock API GET /http/ID-key | test ID by RequestHeader | phase Unknown | step none | step path none | trace of the request ID-key | focus 
+    ambient trace none, scope's mark set
+    marker Step test ID
+    marker Step test ID
+    sent on /http/ID-key: Test ID/ID, caller Orders API, trace of the request ID-key
+    sent on grpc/ID-key: Test ID/ID, caller Orders API, trace of the request ID-key
+    step inside ID-key under the scenario
+    when the message is done with, the scope is ID
+
+of 172 lines: not carried, cancellable 143 differ; carried, not cancellable 0; carried, cancellable 0

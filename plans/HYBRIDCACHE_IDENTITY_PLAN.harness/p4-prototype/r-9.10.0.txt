@@ -1,0 +1,33 @@
+Hybrid 9.10.0, HybridCache from 10.0.0.0, Kronikol build 8df6ae7c
+A the same script on a bare and a carried cache, with no L2, an L2, a buffer L2 and an in-memory one: 196 observations, 0 differ
+B a suite's mock is left as registered: True
+B FusionCache's is left as registered: FusionHybridCache
+B the application's options, bare: factory runs 4 (1 cached + 3 for a key past the limit = 4)
+B the application's options, carried: factory runs 4 (1 cached + 3 for a key past the limit = 4)
+B an in-memory L2, bare: left out
+B an in-memory L2, carried: left out
+B registered twice, wrapped once: True (CarryingHybridCache over DefaultHybridCache)
+C bare    called from the test itself: direct unknown (None)
+C bare    after that test ended: unknown (None)
+C bare    from a detached hosted service: hosted unknown (None)
+C bare    two scenarios at once: shared unknown (None); the caller's own flow afterwards: none
+C bare    the caller's own flow after a call with no key: after the next (TestContext)
+C bare    one string asked for by two scenarios: 0 of 400 L2 calls are the first one's
+C bare    200 fetches of 20 scenarios at once: 0 of 600 calls (L2 read, query, L2 write) are their own scenario's
+C carried called from the test itself: direct direct (TestContext)
+C carried after that test ended: unknown (Expired)
+C carried from a detached hosted service: hosted unknown (Detached)
+C carried two scenarios at once: shared first (Scope); the caller's own flow afterwards: none
+C carried the caller's own flow after a call with no key: after the next (TestContext)
+C carried one string asked for by two scenarios: 400 of 400 L2 calls are the first one's
+C carried 200 fetches of 20 scenarios at once: 600 of 600 calls (L2 read, query, L2 write) are their own scenario's
+
+#### part D alone, twice
+D a fetch, bare: 2765 ns at best
+D a fetch, carried: 2642 ns at best
+D a hit, bare: 95 ns at best
+D a hit, carried: 217 ns at best
+D a fetch, bare: 1718 ns at best
+D a fetch, carried: 2344 ns at best
+D a hit, bare: 91 ns at best
+D a hit, carried: 208 ns at best

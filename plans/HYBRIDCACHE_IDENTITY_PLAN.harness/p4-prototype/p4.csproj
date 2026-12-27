@@ -1,0 +1,10 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup><DefaultItemExcludes>$(DefaultItemExcludes);bin/**;obj/**</DefaultItemExcludes><TargetFramework>net10.0</TargetFramework><OutputType>Exe</OutputType><Nullable>enable</Nullable><ImplicitUsings>enable</ImplicitUsings><NuGetAudit>false</NuGetAudit>
+    <HybridVersion Condition="'$(HybridVersion)' == ''">10.11.1</HybridVersion>
+    <DefineConstants Condition="$(HybridVersion.StartsWith('11.'))">$(DefineConstants);HYBRID11</DefineConstants>
+    <DefineConstants Condition="!$(HybridVersion.StartsWith('9.'))">$(DefineConstants);KEYED</DefineConstants>
+    <BaseOutputPath>bin/h$(HybridVersion)/</BaseOutputPath><NoWarn>$(NoWarn);NU1603;NU1608;NU1605;MSB3277</NoWarn></PropertyGroup>
+  <ItemGroup><Compile Remove="obj/**;bin/**" /></ItemGroup>
+  <ItemGroup><FrameworkReference Include="Microsoft.AspNetCore.App" /><Reference Include="Kronikol"><HintPath>C:/Code/Kronikol-214/src/Kronikol/bin/Debug/net10.0/Kronikol.dll</HintPath></Reference>
+    <PackageReference Include="Moq" Version="4.20.72" /><PackageReference Include="Microsoft.Extensions.Caching.Hybrid" Version="$(HybridVersion)" /><PackageReference Include="ZiggyCreatures.FusionCache" Version="2.10.0" /></ItemGroup>
+</Project>

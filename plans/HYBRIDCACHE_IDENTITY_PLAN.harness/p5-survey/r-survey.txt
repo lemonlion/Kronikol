@@ -1,0 +1,91 @@
+738 assemblies read, 31 of them cut a flow somewhere
+ClickHouse.Driver.Tcp
+    ExecutionContext.SuppressFlow  in  ClickHouse.Driver.Tcp.Client.ConnectionPool..ctor
+Elastic.Transport
+    ExecutionContext.SuppressFlow  in  Elastic.Transport.NonCapturingTimer.Create
+Elasticsearch.Net
+    ExecutionContext.SuppressFlow  in  Elasticsearch.Net.NonCapturingTimer.Create
+Grpc.AspNetCore.Server
+    ExecutionContext.SuppressFlow  in  Grpc.Shared.NonCapturingTimer.Create
+Grpc.Net.Client
+    ExecutionContext.SuppressFlow  in  Grpc.Net.Client.Balancer.PollingResolver.Refresh
+    ExecutionContext.SuppressFlow  in  Grpc.Net.Client.Balancer.Subchannel.RequestConnection
+    ExecutionContext.SuppressFlow  in  Grpc.Shared.NonCapturingTimer.Create
+Microsoft.AspNetCore.Connections.Abstractions
+    ThreadPool.UnsafeQueueUserWorkItem  in  Microsoft.AspNetCore.Connections.DefaultConnectionContext.Abort
+Microsoft.AspNetCore.Http.Connections
+    ThreadPool.UnsafeQueueUserWorkItem  in  Microsoft.AspNetCore.Http.Connections.Internal.HttpConnectionContext+<WaitOnTasks>d__140.MoveNext
+    ThreadPool.UnsafeQueueUserWorkItem  in  Microsoft.AspNetCore.Http.Connections.Internal.HttpConnectionContext.Abort
+    ThreadPool.UnsafeQueueUserWorkItem  in  Microsoft.AspNetCore.Http.Connections.Internal.HttpConnectionContext.RequestClose
+    ExecutionContext.SuppressFlow  in  Microsoft.Extensions.Internal.NonCapturingTimer.Create
+Microsoft.AspNetCore.Routing
+    ExecutionContext.SuppressFlow  in  Microsoft.AspNetCore.Routing.EndpointRoutingMiddleware.InitializeCoreAsync
+Microsoft.AspNetCore.Server.HttpSys
+    ThreadPool.UnsafeQueueUserWorkItem  in  Microsoft.AspNetCore.PinnedBlockMemoryPool.TryScheduleEviction
+    ThreadPool.UnsafeQueueUserWorkItem  in  Microsoft.AspNetCore.Server.HttpSys.MessagePump+AcceptLoop+<ExecuteAsync>d__5.MoveNext
+    ThreadPool.UnsafeQueueUserWorkItem  in  Microsoft.AspNetCore.Server.HttpSys.MessagePump.ProcessRequestsWorker
+    ThreadPool.UnsafeQueueUserWorkItem  in  Microsoft.AspNetCore.Server.HttpSys.MessagePump.StartAsync
+Microsoft.AspNetCore.Server.IIS
+    ThreadPool.UnsafeQueueUserWorkItem  in  Microsoft.AspNetCore.PinnedBlockMemoryPool.TryScheduleEviction
+    ThreadPool.UnsafeQueueUserWorkItem  in  Microsoft.AspNetCore.Server.IIS.Core.IISHttpContext.CancelRequestAbortedToken
+    ThreadPool.UnsafeQueueUserWorkItem  in  Microsoft.AspNetCore.Server.IIS.Core.IISHttpServer.HandleRequest
+    ThreadPool.UnsafeQueueUserWorkItem  in  Microsoft.AspNetCore.Server.IIS.Core.IO.AsyncIOOperation+AsyncContinuation.Invoke
+Microsoft.AspNetCore.Server.Kestrel.Core
+    ThreadPool.UnsafeQueueUserWorkItem  in  Microsoft.AspNetCore.PinnedBlockMemoryPool.TryScheduleEviction
+    ThreadPool.UnsafeQueueUserWorkItem  in  Microsoft.AspNetCore.Server.Kestrel.Core.Internal.ConnectionDispatcher`1+<>c__DisplayClass10_0+<<StartAcceptingConnectionsCore>g__AcceptConnectionsAsync|0>d.MoveNext
+    ThreadPool.UnsafeQueueUserWorkItem  in  Microsoft.AspNetCore.Server.Kestrel.Core.Internal.ConnectionDispatcher`1.StartAcceptingConnections
+    ThreadPool.UnsafeQueueUserWorkItem  in  Microsoft.AspNetCore.Server.Kestrel.Core.Internal.Http2.Http2Connection.StartStream
+    ThreadPool.UnsafeQueueUserWorkItem  in  Microsoft.AspNetCore.Server.Kestrel.Core.Internal.Http3.Http3Connection+<CreateHttp3Stream>d__64`1.MoveNext
+    ThreadPool.UnsafeQueueUserWorkItem  in  Microsoft.AspNetCore.Server.Kestrel.Core.Internal.Http3.Http3Connection+<ProcessRequestsAsync>d__63`1.MoveNext
+    ThreadPool.UnsafeQueueUserWorkItem  in  Microsoft.AspNetCore.Server.Kestrel.Core.Internal.Http3.Http3Connection.HandleReadDataRateTimeout
+    ThreadPool.UnsafeQueueUserWorkItem  in  Microsoft.AspNetCore.Server.Kestrel.Core.Internal.Http3.Http3Stream+<ProcessHeadersFrameAsync>d__111`1.MoveNext
+Microsoft.AspNetCore.Server.Kestrel.Transport.NamedPipes
+    ThreadPool.UnsafeQueueUserWorkItem  in  Microsoft.AspNetCore.PinnedBlockMemoryPool.TryScheduleEviction
+Microsoft.AspNetCore.Server.Kestrel.Transport.Quic
+    ThreadPool.UnsafeQueueUserWorkItem  in  Microsoft.AspNetCore.PinnedBlockMemoryPool.TryScheduleEviction
+    ThreadPool.UnsafeQueueUserWorkItem  in  Microsoft.AspNetCore.Server.Kestrel.Transport.Quic.Internal.QuicConnectionContext+<AcceptAsync>d__18.MoveNext
+Microsoft.AspNetCore.Server.Kestrel.Transport.Sockets
+    ThreadPool.UnsafeQueueUserWorkItem  in  Microsoft.AspNetCore.Server.Kestrel.Transport.Sockets.Internal.IOQueue.Schedule
+    ThreadPool.UnsafeQueueUserWorkItem  in  Microsoft.AspNetCore.Server.Kestrel.Transport.Sockets.Internal.SocketAwaitableEventArgs.OnCompleted
+    ThreadPool.UnsafeQueueUserWorkItem  in  Microsoft.AspNetCore.Server.Kestrel.Transport.Sockets.Internal.SocketConnection.FireConnectionClosed
+Microsoft.AspNetCore.TestHost
+    ThreadPool.UnsafeQueueUserWorkItem  in  Microsoft.AspNetCore.TestHost.HttpContextBuilder.SendAsync
+Microsoft.Extensions.Caching.Hybrid
+    ThreadPool.UnsafeQueueUserWorkItem  in  Microsoft.Extensions.Caching.Hybrid.Internal.DefaultHybridCache+StampedeState`2.QueueUserWorkItem
+Microsoft.Extensions.Caching.Memory
+    ThreadPool.UnsafeQueueUserWorkItem  in  Microsoft.Extensions.Caching.Memory.MemoryCache.TriggerOvercapacityCompaction
+Microsoft.Extensions.DependencyInjection
+    ThreadPool.UnsafeQueueUserWorkItem  in  Microsoft.Extensions.DependencyInjection.ServiceLookup.DynamicServiceProviderEngine+<>c__DisplayClass2_0.<RealizeService>b__0
+Microsoft.Extensions.Diagnostics.HealthChecks
+    ExecutionContext.SuppressFlow  in  Microsoft.Extensions.Internal.NonCapturingTimer.Create
+Microsoft.Extensions.FileProviders.Physical
+    ExecutionContext.SuppressFlow  in  Microsoft.Extensions.Internal.NonCapturingTimer.Create
+Microsoft.Extensions.Http
+    ExecutionContext.SuppressFlow  in  Microsoft.Extensions.Internal.NonCapturingTimer.Create
+Npgsql
+    ExecutionContext.SuppressFlow  in  Npgsql.Internal.NpgsqlConnector+<Open>d__209.MoveNext
+    ExecutionContext.SuppressFlow  in  Npgsql.Internal.NpgsqlConnector..ctor
+    ExecutionContext.SuppressFlow  in  Npgsql.MultiplexingDataSource..ctor
+    ExecutionContext.SuppressFlow  in  Npgsql.NpgsqlDataSource..ctor
+    ExecutionContext.SuppressFlow  in  Npgsql.PoolingDataSource..ctor
+    ExecutionContext.SuppressFlow  in  Npgsql.Replication.ReplicationConnection+<StartReplicationInternal>d__67.MoveNext
+OpenTelemetry
+    ThreadPool.UnsafeQueueUserWorkItem  in  OpenTelemetry.Internal.SelfDiagnosticsLoggingEventListener.ProcessReconciliation
+Serilog
+    ExecutionContext.SuppressFlow  in  Serilog.Core.Sinks.Batching.BatchingSink..ctor
+StackExchange.Redis
+    ThreadPool.UnsafeQueueUserWorkItem  in  StackExchange.Redis.TaskResultBox`1.StackExchange.Redis.IResultBox.ActivateContinuations
+System.IO.Pipelines
+    ThreadPool.UnsafeQueueUserWorkItem  in  System.IO.Pipelines.ThreadPoolScheduler.UnsafeSchedule
+System.Runtime.Caching
+    ExecutionContext.SuppressFlow  in  System.Runtime.Caching.CacheExpires.EnableExpirationTimer
+    ExecutionContext.SuppressFlow  in  System.Runtime.Caching.MemoryCacheStatistics.InitDisposableMembers
+System.Threading.Channels
+    ThreadPool.UnsafeQueueUserWorkItem  in  System.Threading.Channels.AsyncOperation`1.UnsafeQueueSetCompletionAndInvokeContinuation
+    ThreadPool.UnsafeQueueUserWorkItem  in  System.Threading.Channels.AsyncOperation`1.UnsafeQueueUserWorkItem
+System.Threading.RateLimiting
+    ExecutionContext.SuppressFlow  in  System.Threading.RateLimiting.TimerAwaitable.Start
+TUnit.Engine
+    ThreadPool.UnsafeQueueUserWorkItem  in  TUnit.Engine.Scheduling.ThreadPoolStarvationMonitor.Sample
+Yarp.ReverseProxy
+    ExecutionContext.SuppressFlow  in  Yarp.ReverseProxy.Health.EntityActionScheduler`1+SchedulerEntry..ctor

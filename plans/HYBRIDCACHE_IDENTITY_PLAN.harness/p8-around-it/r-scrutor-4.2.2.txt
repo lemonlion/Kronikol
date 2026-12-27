@@ -1,0 +1,9 @@
+Hybrid 10.11.1, Scrutor 4.2.2, Kronikol build 8df6ae7c
+wrapped with Scrutor's Decorate: Own: query unknown (None)
+wrapped by hand: Own: query unknown (None)
+registered after the setup call: DefaultHybridCache: query unknown (None)
+the issue's wrapper registered before the setup call: Theirs: read a unknown (None); query scenario (Scope); write a unknown (None)
+the issue's wrapper registered after the setup call: Theirs: read a scenario (Scope); query scenario (Scope); write a scenario (Scope)
+tags, not cancellable: read __MSFT_HCT__red scenario (Scope); read a scenario (Scope); query scenario (Scope); write a scenario (Scope); read b scenario (Scope); query scenario (Scope); write b scenario (Scope)
+tags, cancellable: read __MSFT_HCT__red unknown (None); read a scenario (Scope); query scenario (Scope); write a scenario (Scope); read b scenario (Scope); query scenario (Scope); write b scenario (Scope)
+after 200 fetches (100 with their L2 read off, 50 hits, 50 joined): callers' contexts still held 0 of 300; flows still listed 0; entries still cached 200 of 200

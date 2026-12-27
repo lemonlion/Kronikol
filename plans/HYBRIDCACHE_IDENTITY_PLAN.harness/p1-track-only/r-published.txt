@@ -1,0 +1,46 @@
+Kronikol 5.35.2.0, Hybrid 10.11.1, HybridCache type from 10.0.0.0, CaptureBackground True
+
+token: none -> 0
+    in the factory (none): HttpContext set, Activity.Current set, TestIdentityScope null, token cancellable False
+    Test -> Orders API: GET /allowed/none/list-none | scenario-none | TestContext
+    Orders API -> Redis: Get (Miss) /__MSFT_HCT__%2A | scenario-none | RequestHeader
+    Orders API -> Redis: Get (Miss) /list-none | scenario-none | RequestHeader
+    Orders API -> Orders API DB: Select /main/Staff | scenario-none | RequestHeader
+    Orders API -> Supplier API: GET /stock | scenario-none | RequestHeader
+    Supplier API -> Supplier API DB: Select /main/Staff | scenario-none | RequestHeader
+    Orders API -> Redis: Set /list-none | scenario-none | RequestHeader
+    in the scenario: 7 calls; elsewhere: 0
+
+token: cancellable -> 0
+    in the factory (cancellable): HttpContext null, Activity.Current null, TestIdentityScope null, token cancellable True
+    Test -> Orders API: GET /allowed/cancellable/list-cancellable | scenario-cancellable | TestContext
+    Orders API -> Redis: Get (Miss) /list-cancellable | unknown | None
+    Orders API -> Orders API DB: Select /main/Staff | unknown | None
+    Orders API -> Supplier API: GET /stock | unknown | None
+    Supplier API -> Supplier API DB: Select /main/Staff | unknown | RequestHeader
+    Orders API -> Redis: Set /list-cancellable | unknown | None
+    in the scenario: 1 calls; elsewhere: 5
+
+#### the L2 write recorded once the request has ended
+Kronikol 5.35.2.0, Hybrid 10.11.1, HybridCache type from 10.0.0.0, CaptureBackground True
+
+token: none -> 0
+    in the factory (none): HttpContext set, Activity.Current set, TestIdentityScope null, token cancellable False
+    Test -> Orders API: GET /allowed/none/list-none | scenario-none | TestContext
+    Orders API -> Redis: Get (Miss) /__MSFT_HCT__%2A | scenario-none | RequestHeader
+    Orders API -> Redis: Get (Miss) /list-none | scenario-none | RequestHeader
+    Orders API -> Orders API DB: Select /main/Staff | scenario-none | RequestHeader
+    Orders API -> Supplier API: GET /stock | scenario-none | RequestHeader
+    Supplier API -> Supplier API DB: Select /main/Staff | scenario-none | RequestHeader
+    Orders API -> Redis: Set /list-none | unknown | None
+    in the scenario: 6 calls; elsewhere: 1
+
+token: cancellable -> 0
+    in the factory (cancellable): HttpContext null, Activity.Current null, TestIdentityScope null, token cancellable True
+    Test -> Orders API: GET /allowed/cancellable/list-cancellable | scenario-cancellable | TestContext
+    Orders API -> Redis: Get (Miss) /list-cancellable | unknown | None
+    Orders API -> Orders API DB: Select /main/Staff | unknown | None
+    Orders API -> Supplier API: GET /stock | unknown | None
+    Supplier API -> Supplier API DB: Select /main/Staff | unknown | RequestHeader
+    Orders API -> Redis: Set /list-cancellable | unknown | None
+    in the scenario: 1 calls; elsewhere: 5

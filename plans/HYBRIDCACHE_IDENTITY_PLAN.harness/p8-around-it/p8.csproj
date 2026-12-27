@@ -1,0 +1,14 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+  <PropertyGroup><DefaultItemExcludes>$(DefaultItemExcludes);bin/**;obj/**</DefaultItemExcludes>
+    <TargetFramework>net10.0</TargetFramework><OutputType>Exe</OutputType><Nullable>enable</Nullable><ImplicitUsings>enable</ImplicitUsings><NuGetAudit>false</NuGetAudit>
+    <!-- a name the core lets read its internals: OpenStep and the detached flow's window -->
+    <AssemblyName>formatter-probe</AssemblyName>
+    <HybridVersion Condition="'$(HybridVersion)' == ''">10.11.1</HybridVersion><ScrutorVersion Condition="'$(ScrutorVersion)' == ''">6.1.0</ScrutorVersion>
+    <Core Condition="'$(Core)' == ''">C:/Code/Kronikol-214/src</Core><Which Condition="'$(Which)' == ''">prototype</Which>
+    <BaseOutputPath>bin/s$(ScrutorVersion)-h$(HybridVersion)/</BaseOutputPath><NoWarn>$(NoWarn);NU1603;NU1608;NU1605;MSB3277;CS8785</NoWarn></PropertyGroup>
+  <ItemGroup>
+    <Reference Include="Kronikol"><HintPath>$(Core)/Kronikol/bin/Debug/net10.0/Kronikol.dll</HintPath></Reference>
+    <PackageReference Include="Scrutor" Version="$(ScrutorVersion)" />
+    <PackageReference Include="Microsoft.Extensions.Caching.Hybrid" Version="$(HybridVersion)" />
+  </ItemGroup>
+</Project>

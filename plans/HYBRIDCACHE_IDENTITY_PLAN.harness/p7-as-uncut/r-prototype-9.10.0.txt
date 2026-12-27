@@ -1,0 +1,66 @@
+Hybrid 9.10.0, Kronikol build 8df6ae7c
+
+a request in each of two steps at once: 35 lines
+  not carried, cancellable: 28 differ
+    wanted Request Orders API -> Bus Publish /ID-one | test ID by RequestHeader | phase Unknown | step both at once | step path 0.0 | trace of the request ID-one | focus 
+    got    Request Orders API -> Bus Publish /ID-one | test unknown by None | phase Unknown | step none | step path none | trace its own | focus 
+  carried, not cancellable: 0 differ
+  carried, cancellable: 0 differ
+
+the test itself, in a step, a focus pending: 17 lines
+  not carried, cancellable: 15 differ
+    wanted Request Orders API -> Bus Publish /ID-key | test ID by TestContext | phase Action | step asked (its flow's) | step path 0 | trace its own | focus 
+    got    ambient trace none, scope's mark none
+  carried, not cancellable: 0 differ
+  carried, cancellable: 0 differ
+
+the test itself, its steps told by a fetcher: 21 lines
+  not carried, cancellable: 15 differ
+    wanted Request Orders API -> Bus Publish /ID-key | test ID by TestContext | phase Unknown | step none | step path none | trace its own | focus 
+    got    Request Orders API -> Bus Publish /ID-key | test unknown by None | phase Unknown | step none | step path none | trace its own | focus 
+  carried, not cancellable: 0 differ
+  carried, cancellable: 0 differ
+
+a scope begun by hand: 17 lines
+  not carried, cancellable: 16 differ
+    wanted Request Orders API -> Bus Publish /ID-key | test ID by Scope | phase Unknown | step none | step path none | trace its own | focus 
+    got    Request Orders API -> Bus Publish /ID-key | test unknown by None | phase Unknown | step none | step path none | trace its own | focus 
+  carried, not cancellable: 0 differ
+  carried, cancellable: 0 differ
+
+a message a consumer took: 17 lines
+  not carried, cancellable: 15 differ
+    wanted Request Orders API -> Bus Publish /ID-key | test ID by Scope | phase Unknown | step none | step path none | trace its own | focus 
+    got    Request Orders API -> Bus Publish /ID-key | test unknown by None | phase Unknown | step none | step path none | trace its own | focus 
+  carried, not cancellable: 0 differ
+  carried, cancellable: 0 differ
+
+a detached hosted service: 14 lines
+  not carried, cancellable: 10 differ
+    wanted Request Orders API -> Bus Publish /ID-key | test unknown by Detached | phase Unknown | step none | step path none | trace its own | focus 
+    got    Request Orders API -> Bus Publish /ID-key | test unknown by None | phase Unknown | step none | step path none | trace its own | focus 
+  carried, not cancellable: 0 differ
+  carried, cancellable: 0 differ
+
+a detached flow on a scenario's document: 17 lines
+  not carried, cancellable: 14 differ
+    wanted Request Orders API -> Bus Publish /ID-key | test ID by DocumentFlow | phase Unknown | step none | step path 0 | trace its own | focus 
+    got    Request Orders API -> Bus Publish /ID-key | test unknown by None | phase Unknown | step none | step path none | trace its own | focus 
+  carried, not cancellable: 0 differ
+  carried, cancellable: 0 differ
+
+a fetch inside a fetch, for the test itself: 17 lines
+  not carried, cancellable: 14 differ
+    wanted Request Orders API -> Bus Publish /ID-key | test ID by TestContext | phase Unknown | step none | step path none | trace its own | focus 
+    got    Request Orders API -> Bus Publish /ID-key | test unknown by None | phase Unknown | step none | step path none | trace its own | focus 
+  carried, not cancellable: 0 differ
+  carried, cancellable: 0 differ
+
+a fetch inside a fetch, for a request: 17 lines
+  not carried, cancellable: 16 differ
+    wanted Request Orders API -> Bus Publish /ID-key | test ID by RequestHeader | phase Unknown | step none | step path none | trace of the request ID-key | focus 
+    got    Request Orders API -> Bus Publish /ID-key | test unknown by None | phase Unknown | step none | step path none | trace its own | focus 
+  carried, not cancellable: 0 differ
+  carried, cancellable: 0 differ
+
+of 172 lines: not carried, cancellable 143 differ; carried, not cancellable 0; carried, cancellable 0

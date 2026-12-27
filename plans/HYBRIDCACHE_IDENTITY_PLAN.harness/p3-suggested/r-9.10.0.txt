@@ -1,0 +1,8 @@
+Hybrid 9.10.0, HybridCache from 10.0.0.0
+T1 bare cache: factory runs 1, the second caller joined
+T1 suggested, straight through without a scenario: factory runs 1, the second caller InvalidOperationException: All calls to HybridCache with the same key should use the same data type
+T1 suggested, always wrapped: factory runs 1, the second caller joined
+T4 a call after its scenario ended, not-cached: unknown (Expired)
+T4 a call after its scenario ended, cached: s4 (Scope)
+T5 bare mock: from the mock
+T5 suggested over the mock: null

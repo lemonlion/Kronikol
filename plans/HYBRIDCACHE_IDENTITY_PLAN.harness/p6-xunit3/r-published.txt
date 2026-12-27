@@ -1,0 +1,10 @@
+xUnit.net v3 In-Process Runner v3.2.2+728c1dce01 (64-bit .NET 10.0.16)
+  Discovering: p6
+  Discovered:  p6
+  Starting:    p6
+P6 Asked_of_the_service_itself: no calls
+P6 Asked_through_the_endpoint: Test -> Orders API (TestContext)
+P6 Asked_through_the_endpoint_when_cached: Test -> Orders API (TestContext), Test -> Orders API (TestContext)
+  Finished:    p6 (ID = '279c2a663fea079312ce4db995bc1899be22b275c5fffae998766c2614535f72')
+=== TEST EXECUTION SUMMARY ===
+   p6  Total: 3, Errors: 0, Failed: 0, Skipped: 0, Not Run: 0, Time: 2.463s

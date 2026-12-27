@@ -1,0 +1,1 @@
+using Kronikol.MSTest; using Microsoft.VisualStudio.TestTools.UnitTesting; [TestClass] public class Tests : DiagrammedComponentTest { [TestMethod] public Task Asked_of_the_service_itself() => Service.Ask("MSTest", CurrentTestInfo.Fetcher); }
