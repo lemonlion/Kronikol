@@ -1,0 +1,33 @@
+482 repositories sampled; 25 track a file under bin, TestResults, .logs, artifacts
+block             repositories that lose files   files  that lose code  code files
+shipped                                      2       2               2           2
+issue                                       12     525               6          22
+plan                                         8     507               1           6
+plan-keep                                    9     523               2          22
+
+shipped: what is hidden, by extension: {'ts': 2}
+issue: what is hidden, by extension: {'dll': 437, 'cs': 16, 'xnb': 16, 'json': 12, 'xml': 10, 'cfg': 9, 'ts': 6, 'pdb': 5, 'ogg': 4, 'exe': 3, 'dylib': 2, 'config': 2}
+plan: what is hidden, by extension: {'dll': 440, 'xnb': 16, 'json': 15, 'xml': 10, 'cs': 6, 'pdb': 5, 'ogg': 4, 'exe': 3, 'dylib': 2, 'config': 2, 'yml': 1, '1': 1}
+plan-keep: what is hidden, by extension: {'dll': 440, 'cs': 22, 'xnb': 16, 'json': 15, 'xml': 10, 'pdb': 5, 'ogg': 4, 'exe': 3, 'dylib': 2, 'config': 2, 'yml': 1, '1': 1}
+
+dotnet/dotnet: 27 tracked there, 16 searchable today; code hidden by shipped 0, issue 16, plan 0, plan-keep 16
+      src/arcade/src/Microsoft.DotNet.Helix/JobMonitor/TestResults/AzureDevOpsResultPublisher.cs   [issue, plan-keep]
+      src/arcade/src/Microsoft.DotNet.Helix/JobMonitor/TestResults/IAzureDevOpsResultPublisher.cs   [issue, plan-keep]
+      src/arcade/src/Microsoft.DotNet.Helix/JobMonitor/TestResults/IAzureDevOpsResultTransport.cs   [issue, plan-keep]
+      src/arcade/src/Microsoft.DotNet.Helix/JobMonitor/TestResults/ITestResultProcessor.cs   [issue, plan-keep]
+InJeCTrL/AWS-SMSCaptcha: 1 tracked there, 1 searchable today; code hidden by shipped 0, issue 1, plan 0, plan-keep 0
+      infra/bin/cdk.ts   [issue]
+Ivan53040/seq-transit-reliability: 2 tracked there, 2 searchable today; code hidden by shipped 0, issue 2, plan 0, plan-keep 0
+      infra/bin/app.ts   [issue]
+      infra/bin/github.ts   [issue]
+jakejscott/aws-cdk-phone-verify-api: 1 tracked there, 1 searchable today; code hidden by shipped 1, issue 1, plan 0, plan-keep 0
+      bin/aws-cdk-phone-verify-api-stack.ts   [shipped, issue]
+KeveenMenezes/DuckStore.AWS: 1 tracked there, 1 searchable today; code hidden by shipped 0, issue 1, plan 0, plan-keep 0
+      infra/bin/app.ts   [issue]
+ottaway-c/aws-dotnet-todo-api: 1 tracked there, 1 searchable today; code hidden by shipped 1, issue 1, plan 0, plan-keep 0
+      bin/stack.ts   [shipped, issue]
+Unity-Technologies/UnityCsReference: 10 tracked there, 10 searchable today; code hidden by shipped 0, issue 0, plan 6, plan-keep 6
+      artifacts/MonolithicEditorDlls/InternalsVisibleTo.cs   [plan, plan-keep]
+      artifacts/generated/UnityEvent/UnityEvent_0.cs   [plan, plan-keep]
+      artifacts/generated/UnityEvent/UnityEvent_1.cs   [plan, plan-keep]
+      artifacts/generated/UnityEvent/UnityEvent_2.cs   [plan, plan-keep]

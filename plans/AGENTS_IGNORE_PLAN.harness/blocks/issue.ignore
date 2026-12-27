@@ -1,0 +1,25 @@
+# kronikol:begin
+!**/bin/
+**/bin/**
+!**/bin/**/
+!**/bin/**/Reports/**/Failures.md
+!**/bin/**/Reports/**/Failures.jsonl
+!**/bin/**/Reports/**/CLAUDE.md
+!**/bin/**/Reports/**/AGENTS.md
+!**/TestResults/
+**/TestResults/**
+!**/TestResults/**/
+!**/TestResults/**/Failures.md
+!**/TestResults/**/Failures.jsonl
+!**/TestResults/**/CLAUDE.md
+!**/TestResults/**/AGENTS.md
+!**/.logs/
+**/.logs/*
+!**/.logs/kronikol/
+**/.logs/kronikol/**
+!**/.logs/kronikol/**/
+!**/.logs/kronikol/**/Failures.md
+!**/.logs/kronikol/**/Failures.jsonl
+!**/.logs/kronikol/**/CLAUDE.md
+!**/.logs/kronikol/**/AGENTS.md
+# kronikol:end

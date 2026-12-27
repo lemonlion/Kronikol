@@ -1,0 +1,153 @@
+git gives ripgrep 16.0.0's list: yes  (visualstudio, shipped, 54 files)
+git gives ripgrep 16.0.0's list: yes  (visualstudio, issue, 79 files)
+git gives ripgrep 16.0.0's list: yes  (visualstudio, plan, 89 files)
+git gives ripgrep 16.0.0's list: yes  (visualstudio, plan-keep, 100 files)
+git gives ripgrep 16.0.0's list: yes  (visualstudio, plan-light, 89 files)
+git gives ripgrep 16.0.0's list: yes  (visualstudio, named, 67 files)
+block         .gitignore          rg       searched       reach  kept  leak  loss
+issue         visualstudio        all      root          52/64     26     0     6
+                loss  infra/bin/app.ts
+                loss  infra/bin/lib/stack.ts
+                loss  rust/src/bin/multi/main.rs
+                loss  rust/src/bin/tool.rs
+                loss  src/App/Features/TestResults/GetTestResults.cs
+                loss  web/cli/bin/cli.js
+issue         visualstudio        14.1     sub-path       4/8       2     8     0
+issue         visualstudio        16.0     sub-path       8/8       4     0     0
+named         visualstudio        all      root          40/64     20     0     0
+named         visualstudio        14.1     sub-path       0/8       0     0     0
+named         visualstudio        16.0     sub-path       4/8       2     0     0
+plan          visualstudio        all      root          56/64     28     0     2
+                loss  infra/bin/lib/stack.ts
+                loss  rust/src/bin/multi/main.rs
+plan          visualstudio        14.1     sub-path       0/8       0     0     0
+plan          visualstudio        16.0     sub-path       4/8       2     0     0
+plan-keep     visualstudio        all      root          64/64     32     0     3
+                loss  infra/bin/lib/stack.ts
+                loss  rust/src/bin/multi/main.rs
+                loss  src/App/Features/TestResults/GetTestResults.cs
+plan-keep     visualstudio        14.1     sub-path       4/8       2     8     0
+plan-keep     visualstudio        16.0     sub-path       8/8       4     0     0
+plan-light    visualstudio        all      root          56/64     28     0     2
+                loss  infra/bin/lib/stack.ts
+                loss  rust/src/bin/multi/main.rs
+plan-light    visualstudio        14.1     sub-path       0/8       0     0     0
+plan-light    visualstudio        16.0     sub-path       4/8       2     0     0
+shipped       visualstudio        all      root          20/64     10    17     0
+                leak  e2e/web/.logs/kronikol/Run.json
+                leak  e2e/web/.logs/kronikol/Specifications.md
+                leak  e2e/web/.logs/kronikol/TestRunReport.html
+                leak  e2e/web/.logs/kronikol/TestRunReport.krkl
+                leak  e2e/web/.logs/kronikol/TestRunReport.schema.json
+                leak  e2e/web/.logs/kronikol/attachments/trace.txt
+                leak  e2e/web/.logs/kronikol/query.cs
+                leak  e2e/web/.logs/kronikol/runs/r1/TestRunReport.krkl
+                leak  e2e/web/.logs/other-tool/trace.txt
+                leak  services/a/test/A.Tests/TestResults/run-1/Run.json
+                leak  services/a/test/A.Tests/TestResults/run-1/Specifications.md
+                leak  services/a/test/A.Tests/TestResults/run-1/TestRunReport.html
+                leak  services/a/test/A.Tests/TestResults/run-1/TestRunReport.krkl
+                leak  services/a/test/A.Tests/TestResults/run-1/TestRunReport.schema.json
+                leak  services/a/test/A.Tests/TestResults/run-1/attachments/trace.txt
+                leak  services/a/test/A.Tests/TestResults/run-1/query.cs
+                leak  services/a/test/A.Tests/TestResults/run-1/runs/r1/TestRunReport.krkl
+shipped       visualstudio        all      sub-path       4/8       2     8     0
+
+reach by layout, whole repository searched, newest ripgrep: files of the four listed, per .gitignore
+block         layout                          visualstudio
+shipped       root project                               4
+shipped       tests/<P>                                  0
+shipped       services/a/test/<P>                        0
+shipped       runtime identifier                         0
+shipped       platform                                   0
+shipped       no framework folder                        0
+shipped       own configuration                          0
+shipped       publish                                    0
+shipped       folder renamed                             0
+shipped       .logs under bin                            0
+shipped       TestResults, root                          4
+shipped       TestResults, nested                        4
+shipped       .logs, root                                4
+shipped       .logs, nested                              4
+shipped       artifacts output                           0
+shipped       artifacts, nested                          0
+issue         root project                               4
+issue         tests/<P>                                  4
+issue         services/a/test/<P>                        4
+issue         runtime identifier                         4
+issue         platform                                   4
+issue         no framework folder                        4
+issue         own configuration                          4
+issue         publish                                    4
+issue         folder renamed                             0
+issue         .logs under bin                            4
+issue         TestResults, root                          4
+issue         TestResults, nested                        4
+issue         .logs, root                                4
+issue         .logs, nested                              4
+issue         artifacts output                           0
+issue         artifacts, nested                          0
+plan          root project                               4
+plan          tests/<P>                                  4
+plan          services/a/test/<P>                        4
+plan          runtime identifier                         4
+plan          platform                                   4
+plan          no framework folder                        4
+plan          own configuration                          4
+plan          publish                                    4
+plan          folder renamed                             4
+plan          .logs under bin                            4
+plan          TestResults, root                          0
+plan          TestResults, nested                        0
+plan          .logs, root                                4
+plan          .logs, nested                              4
+plan          artifacts output                           4
+plan          artifacts, nested                          4
+plan-keep     root project                               4
+plan-keep     tests/<P>                                  4
+plan-keep     services/a/test/<P>                        4
+plan-keep     runtime identifier                         4
+plan-keep     platform                                   4
+plan-keep     no framework folder                        4
+plan-keep     own configuration                          4
+plan-keep     publish                                    4
+plan-keep     folder renamed                             4
+plan-keep     .logs under bin                            4
+plan-keep     TestResults, root                          4
+plan-keep     TestResults, nested                        4
+plan-keep     .logs, root                                4
+plan-keep     .logs, nested                              4
+plan-keep     artifacts output                           4
+plan-keep     artifacts, nested                          4
+plan-light    root project                               4
+plan-light    tests/<P>                                  4
+plan-light    services/a/test/<P>                        4
+plan-light    runtime identifier                         4
+plan-light    platform                                   4
+plan-light    no framework folder                        4
+plan-light    own configuration                          4
+plan-light    publish                                    4
+plan-light    folder renamed                             4
+plan-light    .logs under bin                            4
+plan-light    TestResults, root                          0
+plan-light    TestResults, nested                        0
+plan-light    .logs, root                                4
+plan-light    .logs, nested                              4
+plan-light    artifacts output                           4
+plan-light    artifacts, nested                          4
+named         root project                               4
+named         tests/<P>                                  4
+named         services/a/test/<P>                        4
+named         runtime identifier                         4
+named         platform                                   0
+named         no framework folder                        4
+named         own configuration                          0
+named         publish                                    4
+named         folder renamed                             4
+named         .logs under bin                            4
+named         TestResults, root                          0
+named         TestResults, nested                        0
+named         .logs, root                                4
+named         .logs, nested                              4
+named         artifacts output                           0
+named         artifacts, nested                          0

@@ -1,0 +1,23 @@
+the block alone  (14.1.1 and 16.0.0 agree: True)
+    infra/bin/app.ts
+    tests/A/bin/Debug/net10.0/Reports/Failures.md
+the TestResults group below it  (14.1.1 and 16.0.0 agree: True)
+    TestResults/run-1/AGENTS.md
+    TestResults/run-1/CLAUDE.md
+    TestResults/run-1/Failures.jsonl
+    TestResults/run-1/Failures.md
+    infra/bin/app.ts
+    services/a/test/A.Tests/TestResults/Failures.md
+    tests/A/bin/Debug/net10.0/Reports/Failures.md
+!/infra/bin/** below it  (14.1.1 and 16.0.0 agree: True)
+    infra/bin/app.ts
+    infra/bin/lib/stack.ts
+    tests/A/bin/Debug/net10.0/Reports/Failures.md
+!/bin/notes/ alone  (14.1.1 and 16.0.0 agree: True)
+    infra/bin/app.ts
+    tests/A/bin/Debug/net10.0/Reports/Failures.md
+!/bin/notes/ and !/bin/notes/**  (14.1.1 and 16.0.0 agree: True)
+    bin/notes/deep/more.md
+    bin/notes/plan.md
+    infra/bin/app.ts
+    tests/A/bin/Debug/net10.0/Reports/Failures.md

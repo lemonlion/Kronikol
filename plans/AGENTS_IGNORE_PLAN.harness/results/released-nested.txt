@@ -1,0 +1,29 @@
+# .gitignore: dotnet-new
+                                  14.1.1                                    15.1.0                                    15.2.0                                    16.0.0                                    
+no .ignore, whole repository      nothing                                   nothing                                   nothing                                   nothing                                   
+no .ignore, rg <project>          nothing                                   nothing                                   nothing                                   nothing                                   
+no .ignore, cd <project>          nothing                                   nothing                                   nothing                                   nothing                                   
+at the root, whole repository     CLAUDE.md Failures.md                     CLAUDE.md Failures.md                     CLAUDE.md Failures.md                     CLAUDE.md Failures.md                     
+at the root, rg <project>         nothing                                   CLAUDE.md Failures.md                     CLAUDE.md Failures.md                     CLAUDE.md Failures.md                     
+at the root, cd <project>         nothing                                   CLAUDE.md Failures.md                     CLAUDE.md Failures.md                     CLAUDE.md Failures.md                     
+in the project, whole repository  CLAUDE.md Failures.md                     CLAUDE.md Failures.md                     CLAUDE.md Failures.md                     CLAUDE.md Failures.md                     
+in the project, rg <project>      CLAUDE.md Failures.md                     CLAUDE.md Failures.md                     CLAUDE.md Failures.md                     CLAUDE.md Failures.md                     
+in the project, cd <project>      CLAUDE.md Failures.md                     CLAUDE.md Failures.md                     CLAUDE.md Failures.md                     CLAUDE.md Failures.md                     
+both, whole repository            CLAUDE.md Failures.md                     CLAUDE.md Failures.md                     CLAUDE.md Failures.md                     CLAUDE.md Failures.md                     
+both, rg <project>                CLAUDE.md Failures.md                     CLAUDE.md Failures.md                     CLAUDE.md Failures.md                     CLAUDE.md Failures.md                     
+both, cd <project>                CLAUDE.md Failures.md                     CLAUDE.md Failures.md                     CLAUDE.md Failures.md                     CLAUDE.md Failures.md                     
+
+# .gitignore: by hand (bin/, obj/, TestResults/, artifacts/)
+                                  14.1.1                                    15.1.0                                    15.2.0                                    16.0.0                                    
+no .ignore, whole repository      nothing                                   nothing                                   nothing                                   nothing                                   
+no .ignore, rg <project>          nothing                                   nothing                                   nothing                                   nothing                                   
+no .ignore, cd <project>          nothing                                   nothing                                   nothing                                   nothing                                   
+at the root, whole repository     CLAUDE.md Failures.md                     CLAUDE.md Failures.md                     CLAUDE.md Failures.md                     CLAUDE.md Failures.md                     
+at the root, rg <project>         A.deps.json CLAUDE.md Failures.md TestRunReport.krkl runs!CLAUDE.md Failures.md                     CLAUDE.md Failures.md                     CLAUDE.md Failures.md                     
+at the root, cd <project>         A.deps.json CLAUDE.md Failures.md TestRunReport.krkl runs!CLAUDE.md Failures.md                     CLAUDE.md Failures.md                     CLAUDE.md Failures.md                     
+in the project, whole repository  CLAUDE.md Failures.md                     CLAUDE.md Failures.md                     CLAUDE.md Failures.md                     CLAUDE.md Failures.md                     
+in the project, rg <project>      CLAUDE.md Failures.md                     CLAUDE.md Failures.md                     CLAUDE.md Failures.md                     CLAUDE.md Failures.md                     
+in the project, cd <project>      CLAUDE.md Failures.md                     CLAUDE.md Failures.md                     CLAUDE.md Failures.md                     CLAUDE.md Failures.md                     
+both, whole repository            CLAUDE.md Failures.md                     CLAUDE.md Failures.md                     CLAUDE.md Failures.md                     CLAUDE.md Failures.md                     
+both, rg <project>                CLAUDE.md Failures.md                     CLAUDE.md Failures.md                     CLAUDE.md Failures.md                     CLAUDE.md Failures.md                     
+both, cd <project>                CLAUDE.md Failures.md                     CLAUDE.md Failures.md                     CLAUDE.md Failures.md                     CLAUDE.md Failures.md                     

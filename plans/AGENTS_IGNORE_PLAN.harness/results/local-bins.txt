@@ -1,0 +1,21 @@
+BreakfastProvider: 1731 files, 0 under 0 bin folders; first folder below bin: {}
+   files directly in a bin folder: 0 in 0 folders  {}
+   Failures.md: 0, of them under runs/: 0
+Kronikol-240r: 27842 files, 8843 under 20 bin folders; first folder below bin: {'Debug': 7890, 'Release': 953}
+   files directly in a bin folder: 0 in 0 folders  {}
+   Failures.md: 75, of them under runs/: 0
+       plans/XUNIT2_FRAMEWORK_COMPOSITION_PLAN.harness/results/package-4.12.0/E.CollectionFixtureOnly/3/Failures.md
+       plans/XUNIT2_FRAMEWORK_COMPOSITION_PLAN.harness/results/package-4.12.0/E.CollectionFixtureOnly/2/Failures.md
+       plans/XUNIT2_FRAMEWORK_COMPOSITION_PLAN.harness/results/package-4.12.0/E.CollectionFixtureOnly/1/Failures.md
+Kronikol: 9472 files, 4 under 1 bin folders; first folder below bin: {'Release': 4}
+   files directly in a bin folder: 0 in 0 folders  {}
+   Failures.md: 42, of them under runs/: 0
+       plans/XUNIT2_FRAMEWORK_COMPOSITION_PLAN.harness/results/package-4.12.0/E.CollectionFixtureOnly/3/Failures.md
+       plans/XUNIT2_FRAMEWORK_COMPOSITION_PLAN.harness/results/package-4.12.0/E.CollectionFixtureOnly/2/Failures.md
+       plans/XUNIT2_FRAMEWORK_COMPOSITION_PLAN.harness/results/package-4.12.0/E.CollectionFixtureOnly/1/Failures.md
+Kronikol4J: 5343 files, 1329 under 39 bin folders; first folder below bin: {'main': 562, 'Release': 448, 'test': 317}
+   files directly in a bin folder: 2 in 1 folders  {'.tooling/gradle-9.6.0/bin': 2}
+   Failures.md: 0, of them under runs/: 0
+plantuml: 31634 files, 7072 under 1 bin folders; first folder below bin: {'main': 5945, 'test': 1127}
+   files directly in a bin folder: 0 in 0 folders  {}
+   Failures.md: 0, of them under runs/: 0

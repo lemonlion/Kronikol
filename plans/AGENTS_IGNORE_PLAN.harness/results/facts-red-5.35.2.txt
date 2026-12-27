@@ -1,0 +1,22 @@
+Time Elapsed 00:01:02.93
+  Failed It_brings_nothing_else_within_reach(gitIgnore: "visualstudio") [627 ms]
+  Failed It_brings_nothing_else_within_reach(gitIgnore: "dotnet-new") [511 ms]
+  Failed It_brings_nothing_else_within_reach(gitIgnore: "by-hand") [1 s]
+  Failed It_brings_nothing_else_within_reach(gitIgnore: "per-project") [490 ms]
+  Passed An_older_block_is_replaced_where_it_stands [84 ms]
+  Failed Every_rule_holds_at_any_depth [15 ms]
+  Passed It_hides_nothing_a_search_found_before(gitIgnore: "by-hand") [130 ms]
+  Passed It_hides_nothing_a_search_found_before(gitIgnore: "dotnet-new") [113 ms]
+  Passed It_hides_nothing_a_search_found_before(gitIgnore: "per-project") [134 ms]
+  Passed It_hides_nothing_a_search_found_before(gitIgnore: "visualstudio") [128 ms]
+  Failed A_repositorys_own_rules_win_over_the_block [29 ms]
+  Failed A_search_reaches_the_four_files_of_every_reports_folder(gitIgnore: "by-hand") [79 ms]
+  Failed A_search_reaches_the_four_files_of_every_reports_folder(gitIgnore: "dotnet-new") [66 ms]
+  Failed A_search_reaches_the_four_files_of_every_reports_folder(gitIgnore: "per-project") [72 ms]
+  Failed A_search_reaches_the_four_files_of_every_reports_folder(gitIgnore: "visualstudio") [59 ms]
+  Passed It_leaves_git_alone [13 ms]
+  Failed Running_it_twice_leaves_the_file_byte_identical [25 ms]
+  Failed It_cannot_tell_a_bin_git_ignores_from_one_it_keeps_and_leaves_the_files_directly_in_one_alone [166 ms]
+Total tests: 18
+     Passed: 6
+     Failed: 12

@@ -1,11 +1,13 @@
 using System.Text;
+using System.Text.RegularExpressions;
 
 namespace Kronikol.Tool;
 
 /// <summary>
 /// Implements <c>kronikol init-agents</c>: install into an existing repository what the
 /// <c>dotnet new kronikol-*</c> templates ship with a new one - the <c>kronikol-test-debugging</c> skill
-/// under <c>.claude/skills/</c>, and the instruction block in <c>CLAUDE.md</c> and <c>AGENTS.md</c>.
+/// under <c>.claude/skills/</c>, and the instruction block in <c>CLAUDE.md</c> and <c>AGENTS.md</c> - and the rules in
+/// <c>.ignore</c> that let a search find what a run wrote.
 ///
 /// <para><b>Why it exists.</b> The report is only useful to an agent that knows not to open it, and until
 /// now the only way to teach one was a paragraph of the wiki telling a human to copy three files out of
@@ -38,10 +40,8 @@ internal static class InitAgentsCommand
     /// for why the tests failed" finds nothing, and concludes there is nothing.</para>
     ///
     /// <para><c>.ignore</c> is ripgrep's own file and outranks <c>.gitignore</c>, so it can re-include what
-    /// <c>.gitignore</c> excluded. Measured both ways on a scratch repository: with <c>bin/</c> ignored and
-    /// no <c>.ignore</c>, a search for a string inside <c>bin/Debug/net10.0/Reports/Failures.md</c> returns
-    /// nothing; with this block, it returns the file. Git itself is unaffected — it does not read
-    /// <c>.ignore</c>, so nothing becomes committable that was not before.</para>
+    /// <c>.gitignore</c> excluded. Git itself is unaffected — it does not read <c>.ignore</c>, so nothing becomes
+    /// committable that was not before.</para>
     /// </summary>
     private const string IgnoreFileName = ".ignore";
 
@@ -50,40 +50,60 @@ internal static class InitAgentsCommand
     private const string IgnoreEnd = "# kronikol:end";
 
     /// <summary>
-    /// Each folder is re-included, then everything in it excluded again, then its subfolders re-included so a search
-    /// can walk them, and then only the named files: an ignore rule cannot re-include a file whose parent folder is
-    /// still excluded. Until 4.27.1 the block re-included whole folders: <c>!bin/</c> alone brought back the entire build
-    /// output, and <c>!bin/**/Reports/**</c> the report data file and page, tens of megabytes a search then read
-    /// (<c>plans/REPORT_FORMAT_PLAN.md</c> section 8).
+    /// Four files of the newest run in every reports folder back within a search's reach, and nothing else changed:
+    /// <c>.ignore</c> outranks every <c>.gitignore</c>, so a rule here that is too narrow leaves the reports hidden, and one
+    /// that is too wide hides source from everybody who searches the repository (plans/AGENTS_IGNORE_PLAN.md).
+    ///
+    /// <para>Every rule opens with <c>**/</c>. One with a slash in it otherwise holds only in this file's own folder, and a
+    /// test project sits in a folder of its own: until 5.35.3 that kept its <c>Failures.md</c> hidden (#218).</para>
+    ///
+    /// <para>A folder is walked only if no rule excludes it, so each one is re-included, what that brings in is excluded
+    /// again, and then the four files are named. For <c>bin</c> what is excluded again is what lies a folder or more
+    /// below it, <c>**/bin/*/**</c>, where a build writes. Files directly in a <c>bin</c> are left as
+    /// <c>.gitignore</c> has them: that is where a repository keeps source in one, an AWS CDK app's
+    /// <c>infra/bin/app.ts</c> or a Rust program's <c>src/bin/tool.rs</c>, and no rule can tell such a <c>bin</c> from a
+    /// build's.</para>
+    ///
+    /// <para>The runs before the newest, up to four of them in <c>runs/</c>, stay out: most of what a search found would be an
+    /// old failure, and the newest digest names the run before it when that one failed. So do a run's <c>attachments/</c>.</para>
+    ///
+    /// <para><b>What can be kept out as a folder is, and what is in it is let through again.</b> A <c>.gitignore</c>'s
+    /// <c>bin/</c> keeps a search from walking into <c>bin</c> and says nothing of one that starts inside it; a rule here
+    /// speaks about every file below this one, wherever a search starts. So <c>rg timeout …/Reports/attachments</c> has to
+    /// find what it did. That cannot be had for the files directly in the folders on the way to a report: there a search
+    /// finds the four files, and <c>-u</c> the rest.</para>
     /// </summary>
     private const string IgnoreBody = """
-        # Kronikol writes its reports under the build output, which .gitignore excludes. These lines put
-        # Failures.md, Failures.jsonl and the CLAUDE.md and AGENTS.md beside them back within reach of a content
-        # search, and nothing else: the report itself is tens of megabytes, read through kronikol query.
-        # Git does not read this file, so nothing here becomes committable.
-        !bin/
-        bin/**
-        !bin/**/
-        !bin/**/Reports/**/Failures.md
-        !bin/**/Reports/**/Failures.jsonl
-        !bin/**/Reports/**/CLAUDE.md
-        !bin/**/Reports/**/AGENTS.md
-        !TestResults/
-        TestResults/**
-        !TestResults/**/
-        !TestResults/**/Failures.md
-        !TestResults/**/Failures.jsonl
-        !TestResults/**/CLAUDE.md
-        !TestResults/**/AGENTS.md
-        !.logs/
-        .logs/*
-        !.logs/kronikol/
-        .logs/kronikol/**
-        !.logs/kronikol/**/
-        !.logs/kronikol/**/Failures.md
-        !.logs/kronikol/**/Failures.jsonl
-        !.logs/kronikol/**/CLAUDE.md
-        !.logs/kronikol/**/AGENTS.md
+        # Kronikol writes its reports under the build output, which .gitignore excludes. These lines put the newest
+        # run's Failures.md, Failures.jsonl, CLAUDE.md and AGENTS.md back within reach of a content search, in every
+        # project of the repository, and nothing else: the report itself is tens of megabytes, read through kronikol
+        # query. A search started inside a bin/ follows them too: rg -u searches everything there.
+        # A rule of your own below this block wins over it. Git does not read this file.
+        !**/artifacts/
+        **/artifacts/*/
+        !**/bin/
+        **/bin/*/**
+        !**/bin/**/
+        !**/bin/**/attachments/**
+        **/bin/**/attachments/
+        !**/bin/**/runs/**
+        **/bin/**/runs/
+        !**/bin/**/Failures.md
+        !**/bin/**/Failures.jsonl
+        !**/bin/**/CLAUDE.md
+        !**/bin/**/AGENTS.md
+        !**/.logs/
+        **/.logs/**
+        !**/.logs/kronikol/
+        !**/.logs/kronikol/**/
+        !**/.logs/**/attachments/**
+        **/.logs/**/attachments/
+        !**/.logs/**/runs/**
+        **/.logs/**/runs/
+        !**/.logs/**/Failures.md
+        !**/.logs/**/Failures.jsonl
+        !**/.logs/**/CLAUDE.md
+        !**/.logs/**/AGENTS.md
         """;
 
 
@@ -180,13 +200,18 @@ internal static class InitAgentsCommand
 
             {
                 var ignore = Path.Combine(root, IgnoreFileName);
-                var (merged, problem) = Merge(ignore, Encoding.UTF8.GetBytes(Kronikol.Reports.AgentInstructionsBlock.Wrap(IgnoreBody, IgnoreBegin, IgnoreEnd) + Environment.NewLine), IgnoreBegin, IgnoreEnd);
+                // One line ending throughout: with Environment.NewLine after LFs, a second run on Windows found a CRLF,
+                // rewrote the file in it and said "updated".
+                var rules = Kronikol.Reports.AgentInstructionsBlock.Wrap(IgnoreBody.ReplaceLineEndings("\n"), IgnoreBegin, IgnoreEnd) + "\n";
+                var (merged, problem) = Merge(ignore, Encoding.UTF8.GetBytes(rules), IgnoreBegin, IgnoreEnd, above: true);
                 if (merged is null)
                 {
                     error.WriteLine($"{ignore}: {problem}");
                     return 1;
                 }
                 Report(@out, root, ignore, WriteIfChanged(ignore, merged));
+                foreach (var rule in RulesThatHideTheReports(Encoding.UTF8.GetString(merged)))
+                    @out.WriteLine($"note      .ignore: its own rule {rule} comes after the block and wins, so a search still passes the reports in there by");
             }
         }
         catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
@@ -198,8 +223,19 @@ internal static class InitAgentsCommand
 
         @out.WriteLine();
         @out.WriteLine("Re-run this after upgrading Kronikol.Tool: the block between the markers is replaced,");
-        @out.WriteLine("everything else in CLAUDE.md and AGENTS.md is left alone.");
+        @out.WriteLine("everything else in CLAUDE.md, AGENTS.md and .ignore is left alone.");
         return 0;
+    }
+
+    /// <summary>
+    /// The rules below the block in <paramref name="ignore"/> that take a whole folder the reports are in out of a search.
+    /// They win, as a repository's own rules are meant to, and nothing about a search that finds nothing would say why.
+    /// </summary>
+    private static IEnumerable<string> RulesThatHideTheReports(string ignore)
+    {
+        var (_, end, _) = Kronikol.Reports.AgentInstructionsBlock.FindRegion(ignore, IgnoreBegin, IgnoreEnd);
+        return ignore[Math.Max(end, 0)..].Split('\n').Select(line => line.Trim())
+            .Where(line => Regex.IsMatch(line, @"^(\*\*/|/)?(bin|Bin|\[Bb\]in|artifacts|\.logs)(/|/\*{1,2})?$", RegexOptions.CultureInvariant));
     }
 
     private enum Outcome { Wrote, Updated, Unchanged }
@@ -238,7 +274,12 @@ internal static class InitAgentsCommand
     private static (byte[]? Bytes, string? Problem) Merge(string path, byte[] block) =>
         Merge(path, block, Kronikol.Reports.AgentInstructionsBlock.BeginMarker, Kronikol.Reports.AgentInstructionsBlock.EndMarker);
 
-    private static (byte[]? Bytes, string? Problem) Merge(string path, byte[] block, string begin, string end)
+    /// <summary>
+    /// The same for a block of other markers. With <paramref name="above"/> a new block goes above what the file holds
+    /// rather than below it: in a <c>.ignore</c> the last rule that matches decides, so a block below the repository's own
+    /// rules would overrule them.
+    /// </summary>
+    private static (byte[]? Bytes, string? Problem) Merge(string path, byte[] block, string begin, string end, bool above = false)
     {
         if (!File.Exists(path))
             return (block, null);
@@ -261,7 +302,20 @@ internal static class InitAgentsCommand
         }
 
         var text = Encoding.UTF8.GetString(block);
-        var merged = Kronikol.Reports.AgentInstructionsBlock.Merge(existing, text, begin, end, out var problem);
+        string? merged, problem = null;
+        if (above && existing.Trim().Length > 0 && Kronikol.Reports.AgentInstructionsBlock.FindRegion(existing, begin, end).Count == 0)
+        {
+            var newLine = existing.Contains("\r\n", StringComparison.Ordinal) ? "\r\n" : "\n";
+            merged = text.ReplaceLineEndings(newLine) + newLine + existing;
+            // As the merge below ends a file it splices into, or the next run would add it and say "updated".
+            if (!merged.EndsWith(newLine, StringComparison.Ordinal))
+                merged += newLine;
+        }
+        else
+        {
+            merged = Kronikol.Reports.AgentInstructionsBlock.Merge(existing, text, begin, end, out problem);
+        }
+
         if (merged is null)
             return (null, problem);
 
@@ -286,15 +340,18 @@ internal static class InitAgentsCommand
         w.WriteLine("  Teaches the agents working in a repository how to debug its test runs: installs the");
         w.WriteLine("  kronikol-test-debugging skill under .claude/skills/ and adds the instruction block to");
         w.WriteLine("  CLAUDE.md and AGENTS.md. This is what `dotnet new kronikol-*` ships with a new project;");
-        w.WriteLine("  init-agents is for the repositories that came first.");
+        w.WriteLine("  init-agents is for the repositories that came first. It also writes a block of rules in");
+        w.WriteLine("  .ignore, so that ripgrep and the search tools built on it find the newest run's Failures.md");
+        w.WriteLine("  under the build output .gitignore excludes. Git does not read that file.");
         w.WriteLine();
         w.WriteLine("Arguments:");
         w.WriteLine("  <dir>        Repository root (default: the current directory). It must already exist.");
         w.WriteLine("Options:");
         w.WriteLine("  -h, --help   Show this help.");
         w.WriteLine();
-        w.WriteLine("  Safe to re-run: the block between <!-- kronikol:begin --> and <!-- kronikol:end --> is");
-        w.WriteLine("  replaced in place and everything else in those files is left untouched.");
+        w.WriteLine("  Safe to re-run: the block between <!-- kronikol:begin --> and <!-- kronikol:end -->, or");
+        w.WriteLine("  # kronikol:begin and # kronikol:end in .ignore, is replaced in place and everything else in");
+        w.WriteLine("  those files is left untouched.");
         w.WriteLine();
         w.WriteLine("Example:");
         w.WriteLine("  kronikol init-agents .");

@@ -1,0 +1,19 @@
+# kronikol:begin
+!**/artifacts/
+**/artifacts/*/**
+!**/bin/
+**/bin/*/**
+!**/bin/**/
+!**/bin/**/Failures.md
+!**/bin/**/Failures.jsonl
+!**/bin/**/CLAUDE.md
+!**/bin/**/AGENTS.md
+!**/.logs/
+**/.logs/**
+!**/.logs/kronikol/
+!**/.logs/kronikol/**/
+!**/.logs/kronikol/**/Failures.md
+!**/.logs/kronikol/**/Failures.jsonl
+!**/.logs/kronikol/**/CLAUDE.md
+!**/.logs/kronikol/**/AGENTS.md
+# kronikol:end

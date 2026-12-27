@@ -1,0 +1,1171 @@
+{
+"dotnet/eShop": {
+"stars": 11082,
+"truncated": false,
+"files": 1111,
+"paths": [],
+"gitignores": [
+".gitignore",
+"src/Identity.API/.gitignore"
+],
+"csproj": 28
+},
+"dotnet/orleans": {
+"stars": 10945,
+"truncated": false,
+"files": 6655,
+"paths": [],
+"gitignores": [
+".gitignore",
+"docs/site/.gitignore",
+"docs/site/src/content/docs/.gitignore",
+"docs/site/src/content/docs/host/snippets/transport-layer-security/.gitignore",
+"samples/ShoppingCart/.gitignore",
+"src/Dashboard/Orleans.Dashboard.App/.gitignore"
+],
+"csproj": 302
+},
+"MathewSachin/Captura": {
+"stars": 10915,
+"truncated": false,
+"files": 724,
+"paths": [],
+"gitignores": [
+".gitignore"
+],
+"csproj": 18
+},
+"TechnitiumSoftware/DnsServer": {
+"stars": 10701,
+"truncated": false,
+"files": 380,
+"paths": [],
+"gitignores": [
+".gitignore"
+],
+"csproj": 33
+},
+"studyzy/imewlconverter": {
+"stars": 10699,
+"truncated": false,
+"files": 979,
+"paths": [],
+"gitignores": [
+".gitignore",
+"src/ImeWlConverterMac/.gitignore",
+"tests/integration/.gitignore"
+],
+"csproj": 10
+},
+"MudBlazor/MudBlazor": {
+"stars": 10684,
+"truncated": false,
+"files": 3743,
+"paths": [],
+"gitignores": [
+".gitignore",
+"src/MudBlazor.Docs/Pages/.gitignore",
+"src/MudBlazor.UnitTests.Viewer/TestComponents/Scratch/.gitignore",
+"tools/Icons/.gitignore"
+],
+"csproj": 17
+},
+"dotnet-architecture/eShopOnWeb": {
+"stars": 10655,
+"truncated": false,
+"files": 459,
+"paths": [],
+"gitignores": [
+".gitignore"
+],
+"csproj": 10
+},
+"0x7c13/Notepads": {
+"stars": 10421,
+"truncated": false,
+"files": 755,
+"paths": [],
+"gitignores": [
+".gitignore"
+],
+"csproj": 2
+},
+"dodyg/practical-aspnetcore": {
+"stars": 10406,
+"truncated": false,
+"files": 4812,
+"paths": [],
+"gitignores": [
+".gitignore",
+"projects/signalr/signalr-1/.gitignore"
+],
+"csproj": 683
+},
+"runcat-dev/RunCat365": {
+"stars": 10390,
+"truncated": false,
+"files": 179,
+"paths": [],
+"gitignores": [
+".gitignore"
+],
+"csproj": 1
+},
+"cefsharp/CefSharp": {
+"stars": 10261,
+"truncated": false,
+"files": 975,
+"paths": [],
+"gitignores": [
+".gitignore"
+],
+"csproj": 25
+},
+"nopSolutions/nopCommerce": {
+"stars": 10190,
+"truncated": false,
+"files": 6180,
+"paths": [],
+"gitignores": [
+".gitignore"
+],
+"csproj": 41
+},
+"HangfireIO/Hangfire": {
+"stars": 10157,
+"truncated": false,
+"files": 611,
+"paths": [],
+"gitignores": [
+".gitignore"
+],
+"csproj": 10
+},
+"LuckyPennySoftware/AutoMapper": {
+"stars": 10157,
+"truncated": false,
+"files": 599,
+"paths": [],
+"gitignores": [
+".gitignore"
+],
+"csproj": 6
+},
+"unoplatform/uno": {
+"stars": 10145,
+"truncated": false,
+"files": 25544,
+"paths": [],
+"gitignores": [
+".gitignore",
+"doc/.gitignore",
+"doc/api/.gitignore",
+"src/.gitignore",
+"src/AddIns/Uno.WinUI.Graphics3DGL/.gitignore",
+"src/PackageCache/.gitignore",
+"src/SolutionTemplate/5.3/uno53AppWithLib/.gitignore",
+"src/SolutionTemplate/5.3/uno53net9blank/.gitignore",
+"src/SolutionTemplate/5.6/uno56droidioswasmskia/.gitignore",
+"src/SolutionTemplate/5.6/uno56net9win32/.gitignore",
+"src/SolutionTemplate/5.6/uno56netcurrent/.gitignore",
+"src/Uno.UI.BindingHelper.Android/Uno/.gitignore",
+"src/Uno.UI.Runtime.MacOS/UnoNativeMac/.gitignore",
+"src/Uno.WinAppSDKSyncGenerator.References/.gitignore"
+],
+"csproj": 141
+},
+"Humanizr/Humanizer": {
+"stars": 10076,
+"truncated": false,
+"files": 2852,
+"paths": [],
+"gitignores": [
+".gitignore"
+],
+"csproj": 148
+},
+"egametang/ET": {
+"stars": 9981,
+"truncated": false,
+"files": 15872,
+"paths": [],
+"gitignores": [
+".gitignore",
+"Assets/.gitignore",
+"Packages/cn.etetet.config/.gitignore",
+"Packages/cn.etetet.loader/.gitignore",
+"Packages/cn.etetet.proto/.gitignore",
+"Packages/cn.etetet.sourcegenerator/.gitignore",
+"Packages/cn.etetet.yiuiluban/.Template/cn.etetet.yiuilubangen/.gitignore",
+"Packages/cn.etetet.yiuiluban/.gitignore",
+"Packages/cn.etetet.yiuiluban/DontNet~/luban/.gitignore",
+"Packages/cn.etetet.yiuireddot/.gitignore",
+"Packages/cn.etetet.yooassets/.gitignore",
+"Packages/com.etetet.init/.gitignore"
+],
+"csproj": 47
+},
+"AutoDarkMode/Windows-Auto-Night-Mode": {
+"stars": 9976,
+"truncated": false,
+"files": 379,
+"paths": [],
+"gitignores": [
+".gitignore",
+"adm-updater-rs/.gitignore"
+],
+"csproj": 6
+},
+"quasar/Quasar": {
+"stars": 9916,
+"truncated": false,
+"files": 666,
+"paths": [],
+"gitignores": [
+".gitignore"
+],
+"csproj": 4
+},
+"MahApps/MahApps.Metro": {
+"stars": 9845,
+"truncated": false,
+"files": 1159,
+"paths": [],
+"gitignores": [
+".gitignore"
+],
+"csproj": 9
+},
+"lepoco/wpfui": {
+"stars": 9828,
+"truncated": false,
+"files": 1247,
+"paths": [],
+"gitignores": [
+".gitignore",
+"docs/.gitignore",
+"docs/documentation/.gitignore",
+"docs/templates/.gitignore"
+],
+"csproj": 23
+},
+"restsharp/RestSharp": {
+"stars": 9800,
+"truncated": false,
+"files": 495,
+"paths": [],
+"gitignores": [
+".gitignore",
+".idea/.gitignore",
+"docs/.gitignore",
+"docs/.idea/.gitignore"
+],
+"csproj": 15
+},
+"Perfare/Il2CppDumper": {
+"stars": 9799,
+"truncated": false,
+"files": 75,
+"paths": [],
+"gitignores": [
+".gitignore"
+],
+"csproj": 1
+},
+"FluentValidation/FluentValidation": {
+"stars": 9782,
+"truncated": false,
+"files": 296,
+"paths": [],
+"gitignores": [
+".gitignore"
+],
+"csproj": 4
+},
+"bchavez/Bogus": {
+"stars": 9755,
+"truncated": false,
+"files": 423,
+"paths": [],
+"gitignores": [
+".gitignore"
+],
+"csproj": 7
+},
+"LibreHardwareMonitor/LibreHardwareMonitor": {
+"stars": 9751,
+"truncated": false,
+"files": 552,
+"paths": [],
+"gitignores": [
+".gitignore"
+],
+"csproj": 8
+},
+"dotnet/yarp": {
+"stars": 9685,
+"truncated": false,
+"files": 1055,
+"paths": [],
+"gitignores": [
+".gitignore"
+],
+"csproj": 36
+},
+"gibbed/SteamAchievementManager": {
+"stars": 9665,
+"truncated": false,
+"files": 100,
+"paths": [],
+"gitignores": [
+".gitignore"
+],
+"csproj": 3
+},
+"felixse/FluentTerminal": {
+"stars": 9596,
+"truncated": false,
+"files": 493,
+"paths": [],
+"gitignores": [
+".agents/skills/fluentassertions/.gitignore",
+".gitignore",
+"FluentTerminal.Client/.gitignore"
+],
+"csproj": 7
+},
+"reactiveui/refit": {
+"stars": 9586,
+"truncated": false,
+"files": 1849,
+"paths": [],
+"gitignores": [
+".gitignore"
+],
+"csproj": 88
+},
+"git-ecosystem/git-credential-manager": {
+"stars": 9565,
+"truncated": false,
+"files": 608,
+"paths": [],
+"gitignores": [
+".gitignore"
+],
+"csproj": 17
+},
+"litedb-org/LiteDB": {
+"stars": 9499,
+"truncated": false,
+"files": 2345,
+"paths": [],
+"gitignores": [
+".gitignore"
+],
+"csproj": 103
+},
+"SignalR/SignalR": {
+"stars": 9393,
+"truncated": false,
+"files": 1526,
+"paths": [],
+"gitignores": [
+".gitignore",
+"test/Microsoft.AspNet.SignalR.Client.JS.Tests/wwwroot/.gitignore"
+],
+"csproj": 31
+},
+"dotnet/machinelearning": {
+"stars": 9355,
+"truncated": false,
+"files": 4365,
+"paths": [],
+"gitignores": [
+".gitignore"
+],
+"csproj": 84
+},
+"BepInEx/BepInEx": {
+"stars": 9309,
+"truncated": false,
+"files": 166,
+"paths": [],
+"gitignores": [
+".gitignore"
+],
+"csproj": 10
+},
+"RayWangQvQ/BiliBiliToolPro": {
+"stars": 9283,
+"truncated": false,
+"files": 910,
+"paths": [],
+"gitignores": [
+".gitignore",
+"bruno/.gitignore",
+"platforms/krew/.gitignore"
+],
+"csproj": 29
+},
+"nilaoda/N_m3u8DL-RE": {
+"stars": 9274,
+"truncated": false,
+"files": 257,
+"paths": [],
+"gitignores": [
+".gitignore"
+],
+"csproj": 4
+},
+"XINCGer/Unity3DTraining": {
+"stars": 9238,
+"truncated": false,
+"files": 7670,
+"paths": [],
+"gitignores": [
+".gitignore"
+],
+"csproj": 95
+},
+"AssetRipper/AssetRipper": {
+"stars": 9224,
+"truncated": false,
+"files": 1438,
+"paths": [],
+"gitignores": [
+".gitignore"
+],
+"csproj": 54
+},
+"LykosAI/StabilityMatrix": {
+"stars": 9189,
+"truncated": false,
+"files": 2038,
+"paths": [],
+"gitignores": [
+".gitignore",
+"docs/.gitignore"
+],
+"csproj": 14
+},
+"BornToBeRoot/NETworkManager": {
+"stars": 9103,
+"truncated": false,
+"files": 1817,
+"paths": [],
+"gitignores": [
+".gitignore",
+"Website/.gitignore"
+],
+"csproj": 5
+},
+"STranslate/STranslate": {
+"stars": 9030,
+"truncated": false,
+"files": 1036,
+"paths": [],
+"gitignores": [
+".gitignore",
+"src/.gitignore"
+],
+"csproj": 24
+},
+"JeffreySu/WeiXinMPSDK": {
+"stars": 8930,
+"truncated": false,
+"files": 3810,
+"paths": [],
+"gitignores": [
+".gitignore",
+"Samples/All/net10-mvc/Senparc.Weixin.Sample.Net10/App_Data/Document/Files/.gitignore",
+"Samples/All/net45-mvc/.gitignore",
+"Samples/All/net45-mvc/Senparc.Weixin.MP.Sample/App_Data/.gitignore",
+"Samples/All/net45-mvc/Senparc.Weixin.MP.Sample/App_Data/Document/Files/.gitignore",
+"Samples/All/net8-mvc/Senparc.Weixin.Sample.Net8/App_Data/Document/Files/.gitignore",
+"Samples/WxOpen/Senparc.Weixin.WxOpen.AppDemo/.gitignore",
+"src/.gitignore",
+"src/Senparc.WebSocket/.gitignore",
+"src/Senparc.Weixin.MP.MvcExtension/.gitignore",
+"src/Senparc.Weixin.WxOpen/.gitignore",
+"src/Senparc.Weixin.WxOpen/src/Senparc.Weixin.WxOpen.AppDemo/.gitignore"
+],
+"csproj": 96
+},
+"ThreeMammals/Ocelot": {
+"stars": 8722,
+"truncated": false,
+"files": 1079,
+"paths": [],
+"gitignores": [
+".gitignore",
+"samples/ServiceFabric/.gitignore"
+],
+"csproj": 23
+},
+"mxgmn/MarkovJunior": {
+"stars": 8686,
+"truncated": false,
+"files": 475,
+"paths": [],
+"gitignores": [
+".gitignore"
+],
+"csproj": 1
+},
+"gitextensions/gitextensions": {
+"stars": 8673,
+"truncated": false,
+"files": 3101,
+"paths": [],
+"gitignores": [
+".gitignore"
+],
+"csproj": 47
+},
+"ZyperWave/ZyperWinOptimize": {
+"stars": 8623,
+"truncated": false,
+"files": 90,
+"paths": [],
+"gitignores": [],
+"csproj": 1
+},
+"builtbybel/FluentCleaner": {
+"stars": 8572,
+"truncated": false,
+"files": 258,
+"paths": [],
+"gitignores": [
+".gitignore"
+],
+"csproj": 2
+},
+"reactiveui/ReactiveUI": {
+"stars": 8559,
+"truncated": false,
+"files": 1900,
+"paths": [],
+"gitignores": [
+".gitignore"
+],
+"csproj": 87
+},
+"davidfowl/AspNetCoreDiagnosticScenarios": {
+"stars": 8510,
+"truncated": false,
+"files": 33,
+"paths": [],
+"gitignores": [
+".gitignore"
+],
+"csproj": 1
+},
+"thebookisclosed/ViVe": {
+"stars": 8370,
+"truncated": false,
+"files": 28,
+"paths": [],
+"gitignores": [
+".gitignore"
+],
+"csproj": 2
+},
+"beeradmoore/dlss-swapper": {
+"stars": 8357,
+"truncated": false,
+"files": 437,
+"paths": [],
+"gitignores": [
+".gitignore"
+],
+"csproj": 3
+},
+"OrchardCMS/OrchardCore": {
+"stars": 8250,
+"truncated": false,
+"files": 13749,
+"paths": [],
+"gitignores": [
+".gitignore",
+".scripts/assets-manager/.gitignore",
+".scripts/docs/.gitignore",
+"src/OrchardCore.Modules/OrchardCore.Media/Assets/media-gallery/.gitignore",
+"src/OrchardCore.Themes/TheAgencyTheme/Assets/TheAgencyTheme/.gitignore",
+"src/OrchardCore.Themes/TheBlogTheme/Assets/TheBlogTheme/.gitignore",
+"src/OrchardCore.Themes/TheComingSoonTheme/Assets/TheComingSoonTheme/.gitignore"
+],
+"csproj": 271
+},
+"TheAlgorithms/C-Sharp": {
+"stars": 8233,
+"truncated": false,
+"files": 631,
+"paths": [],
+"gitignores": [
+".gitignore"
+],
+"csproj": 6
+},
+"Unity-Technologies/EntityComponentSystemSamples": {
+"stars": 8231,
+"truncated": false,
+"files": 8423,
+"paths": [],
+"gitignores": [
+".gitignore",
+"Dots101/Netcode101/.gitignore",
+"Dots101/OtherSamples/DotsUI/.gitignore",
+"Dots101/Physics101/.gitignore",
+"EntitiesSamples/.gitignore",
+"GraphicsSamples/HDRPSamples/.gitignore",
+"GraphicsSamples/URPSamples/.gitignore",
+"PhysicsSamples/.gitignore"
+],
+"csproj": 0
+},
+"PixiEditor/PixiEditor": {
+"stars": 8216,
+"truncated": false,
+"files": 2878,
+"paths": [],
+"gitignores": [
+".gitignore",
+"src/PixiEditor.UpdateInstaller/.gitignore"
+],
+"csproj": 64
+},
+"serilog/serilog": {
+"stars": 8070,
+"truncated": false,
+"files": 1111,
+"paths": [],
+"gitignores": [
+".gitignore",
+"test/Serilog.Settings.Configuration.TestApp/.gitignore"
+],
+"csproj": 75
+},
+"SixLabors/ImageSharp": {
+"stars": 8058,
+"truncated": false,
+"files": 6539,
+"paths": [],
+"gitignores": [
+".gitignore",
+"tests/Images/Input/Tiff/Benchmarks/.gitignore"
+],
+"csproj": 5
+},
+"NickvisionApps/Parabolic": {
+"stars": 8052,
+"truncated": false,
+"files": 270,
+"paths": [],
+"gitignores": [
+".gitignore"
+],
+"csproj": 3
+},
+"dvf/blockchain": {
+"stars": 8045,
+"truncated": false,
+"files": 29,
+"paths": [],
+"gitignores": [
+".gitignore"
+],
+"csproj": 2
+},
+"stride3d/stride": {
+"stars": 8034,
+"truncated": false,
+"files": 15089,
+"paths": [
+"bin/packages/.gitkeep"
+],
+"gitignores": [
+".gitignore",
+"deps/.gitignore",
+"deps/AssemblyProcessor/.gitignore",
+"samples/.gitignore",
+"sources/editor/Stride.Assets.Editor.Wpf/EditorPackage/.gitignore",
+"sources/launcher/Setup/.gitignore",
+"sources/prerequisites/.gitignore",
+"sources/shaders/.gitignore",
+"sources/shared/.gitignore",
+"sources/tools/Stride.StorageTool/.gitignore",
+"tests/.gitignore",
+"tests/enduser/Stride.Samples.Tests/UpgradeCorpus/NewGame-4.1/.gitignore",
+"tests/enduser/Stride.Samples.Tests/UpgradeCorpus/NewGame-4.3/.gitignore",
+"tests/enduser/Stride.Samples.Tests/UpgradeCorpus/NewGame-4.4/.gitignore",
+"tests/infra/android/stride_android_emu_helper_layer/.gitignore"
+],
+"csproj": 286
+},
+"Richasy/Bili.Uwp": {
+"stars": 8019,
+"truncated": false,
+"files": 1483,
+"paths": [],
+"gitignores": [
+".gitignore"
+],
+"csproj": 29
+},
+"btcpayserver/btcpayserver": {
+"stars": 7991,
+"truncated": false,
+"files": 2157,
+"paths": [],
+"gitignores": [
+".gitignore"
+],
+"csproj": 10
+},
+"elsa-workflows/elsa-core": {
+"stars": 7954,
+"truncated": false,
+"files": 12583,
+"paths": [
+"studio/samples/ReactStudio.Modularity/artifacts/feed/.gitkeep"
+],
+"gitignores": [
+".gitignore",
+"apps/.gitignore",
+"core/experiments/NativeCompensation.E1/.gitignore",
+"scripts/integration-program/.gitignore",
+"scripts/integration-program/activity-compatibility/.gitignore",
+"studio/react/.gitignore",
+"studio/samples/ReactStudio.Modularity/.gitignore",
+"studio/samples/react/workflow-definition-editor-sample/workflow-definition-editor-app/.gitignore",
+"studio/src/wrappers/.gitignore",
+"studio/src/wrappers/wrappers/react-wrapper/.gitignore",
+"studio/test/browser/BpmnDesigner/.gitignore",
+"studio/test/browser/DesignerHover/.gitignore",
+"studio/test/browser/UserTaskActions/.gitignore",
+"templates/.gitignore"
+],
+"csproj": 438
+},
+"Orbmu2k/nvidiaProfileInspector": {
+"stars": 7893,
+"truncated": false,
+"files": 154,
+"paths": [],
+"gitignores": [
+".gitignore"
+],
+"csproj": 1
+},
+"microsoft/ailab": {
+"stars": 7844,
+"truncated": false,
+"files": 1548,
+"paths": [],
+"gitignores": [
+".gitignore",
+"JFKFiles/frontend/.gitignore",
+"Pix2Story/.gitignore",
+"Sketch2Code/Sketch2Code.Api/.gitignore",
+"Snip-Insights/.gitignore",
+"VirtualStage/BackgroundMatting/.gitignore",
+"VirtualStage/BackgroundMatting/3rdparty/.gitignore",
+"VirtualStage/KinectMaskGenerator/.gitignore",
+"VirtualStage/KinectMaskGenerator/3rdparty/.gitignore"
+],
+"csproj": 17
+},
+"Prowlarr/Prowlarr": {
+"stars": 7836,
+"truncated": false,
+"files": 2935,
+"paths": [],
+"gitignores": [
+".gitignore"
+],
+"csproj": 26
+},
+"MassTransit/MassTransit": {
+"stars": 7802,
+"truncated": false,
+"files": 5653,
+"paths": [],
+"gitignores": [
+".gitignore"
+],
+"csproj": 59
+},
+"dotnet/wpf": {
+"stars": 7780,
+"truncated": false,
+"files": 7413,
+"paths": [],
+"gitignores": [
+".github/scripts/issue-triage/.gitignore",
+".gitignore"
+],
+"csproj": 92
+},
+"thangchung/clean-code-dotnet": {
+"stars": 7763,
+"truncated": false,
+"files": 10,
+"paths": [],
+"gitignores": [
+".gitignore"
+],
+"csproj": 0
+},
+"mob-sakai/UIEffect": {
+"stars": 7760,
+"truncated": false,
+"files": 858,
+"paths": [],
+"gitignores": [
+".gitignore",
+"UIEffectURP/.gitignore"
+],
+"csproj": 0
+},
+"sschmid/Entitas": {
+"stars": 7680,
+"truncated": false,
+"files": 568,
+"paths": [],
+"gitignores": [
+".gitignore",
+".sln.dotsettings/.gitignore"
+],
+"csproj": 11
+},
+"ElectronNET/Electron.NET": {
+"stars": 7597,
+"truncated": false,
+"files": 723,
+"paths": [
+"artifacts/.gitkeep"
+],
+"gitignores": [
+".gitignore",
+"src/ElectronNET.Host/.gitignore",
+"src/ElectronNET.Host/ElectronHostHook/.gitignore",
+"src/ElectronNET.Samples.ElectronHostHook/ElectronHostHook/.gitignore",
+"src/ElectronNET.WebApp/ElectronHostHook/.gitignore"
+],
+"csproj": 15
+},
+"xM4ddy/OFGB": {
+"stars": 7516,
+"truncated": false,
+"files": 13,
+"paths": [],
+"gitignores": [
+".gitignore"
+],
+"csproj": 1
+},
+"BartoszCichecki/LenovoLegionToolkit": {
+"stars": 7505,
+"truncated": false,
+"files": 768,
+"paths": [],
+"gitignores": [
+".gitignore"
+],
+"csproj": 7
+},
+"LorisYounger/VPet": {
+"stars": 7415,
+"truncated": false,
+"files": 7211,
+"paths": [],
+"gitignores": [
+".gitignore"
+],
+"csproj": 5
+},
+"de4dot/de4dot": {
+"stars": 7412,
+"truncated": false,
+"files": 474,
+"paths": [],
+"gitignores": [
+".gitignore"
+],
+"csproj": 16
+},
+"builtbybel/Flyoobe": {
+"stars": 7396,
+"truncated": false,
+"files": 216,
+"paths": [],
+"gitignores": [
+".gitignore",
+"Flyoobe/.gitignore"
+],
+"csproj": 2
+},
+"RicoSuter/NSwag": {
+"stars": 7369,
+"truncated": false,
+"files": 935,
+"paths": [
+"src/NSwag.Npm/bin/nswag.js"
+],
+"gitignores": [
+".gitignore"
+],
+"csproj": 40
+},
+"neuecc/UniRx": {
+"stars": 7307,
+"truncated": false,
+"files": 747,
+"paths": [],
+"gitignores": [
+".gitignore"
+],
+"csproj": 13
+},
+"HandyOrg/HandyControl": {
+"stars": 7250,
+"truncated": false,
+"files": 2218,
+"paths": [],
+"gitignores": [
+".gitignore",
+"doc/.gitignore",
+"doc/themes/next/.gitignore"
+],
+"csproj": 12
+},
+"huaotem-bot/GeZi-downloader": {
+"stars": 7231,
+"truncated": false,
+"files": 497,
+"paths": [],
+"gitignores": [
+".gitignore"
+],
+"csproj": 7
+},
+"luolangaga/tubatools": {
+"stars": 7211,
+"truncated": false,
+"files": 6631,
+"paths": [
+"TubaWinUi3.WinUI3/Tools/\u5185\u5b58\u5de5\u5177/tm5/bin/1usmus v3 @ 1usmus.cfg",
+"TubaWinUi3.WinUI3/Tools/\u5185\u5b58\u5de5\u5177/tm5/bin/Absolut @ anta777.cfg",
+"TubaWinUi3.WinUI3/Tools/\u5185\u5b58\u5de5\u5177/tm5/bin/DDR5 Intel @ anta777.cfg",
+"TubaWinUi3.WinUI3/Tools/\u5185\u5b58\u5de5\u5177/tm5/bin/DDR5 Ryzen3D @ anta777.cfg",
+"TubaWinUi3.WinUI3/Tools/\u5185\u5b58\u5de5\u5177/tm5/bin/Default @ serj.cfg",
+"TubaWinUi3.WinUI3/Tools/\u5185\u5b58\u5de5\u5177/tm5/bin/Extreme @ anta777.cfg",
+"TubaWinUi3.WinUI3/Tools/\u5185\u5b58\u5de5\u5177/tm5/bin/Heavy @ anta777.cfg",
+"TubaWinUi3.WinUI3/Tools/\u5185\u5b58\u5de5\u5177/tm5/bin/MT0.dll",
+"TubaWinUi3.WinUI3/Tools/\u5185\u5b58\u5de5\u5177/tm5/bin/Super Light 2 @ anta777.cfg",
+"TubaWinUi3.WinUI3/Tools/\u5185\u5b58\u5de5\u5177/tm5/bin/Universal 2 @ LMhz.cfg",
+"packaging/Launcher/bin/\u56fe\u5427\u5de5\u5177\u7bb1WinUI3_arm64.exe",
+"packaging/Launcher/bin/\u56fe\u5427\u5de5\u5177\u7bb1WinUI3_x64.exe",
+"packaging/Launcher/bin/\u56fe\u5427\u5de5\u5177\u7bb1WinUI3_x86.exe"
+],
+"gitignores": [
+".gitignore",
+"mobile/android-tuba-installer/.gitignore",
+"mobile/android-tuba-remote/.gitignore",
+"scripts/ExpandedDesktopBlurProbe/.gitignore",
+"scripts/LiveWallpaperMaterialProbe/.gitignore",
+"services/brand-ranking-worker/.gitignore",
+"services/file-transfer-web/.gitignore",
+"third_party/HybridComputerUse/.gitignore",
+"website-toolbox/.gitignore",
+"website-winui3/.gitignore"
+],
+"csproj": 33
+},
+"Diorser/LiteMonitor": {
+"stars": 7202,
+"truncated": false,
+"files": 171,
+"paths": [],
+"gitignores": [],
+"csproj": 6
+},
+"dotnet/reactive": {
+"stars": 7193,
+"truncated": false,
+"files": 4254,
+"paths": [],
+"gitignores": [
+".gitignore",
+"AsyncRx.NET/benchmarks/.gitignore",
+"Rx.NET/Source/.gitignore",
+"Rx.NET/Source/benchmarks/.gitignore",
+"Rx.NET/Test/Gauntlet/Check.Specs/.gitignore"
+],
+"csproj": 160
+},
+"dotnetcore/CAP": {
+"stars": 7135,
+"truncated": false,
+"files": 515,
+"paths": [],
+"gitignores": [
+".gitignore",
+"src/DotNetCore.CAP.Dashboard/wwwroot/.gitignore"
+],
+"csproj": 31
+},
+"quartznet/quartznet": {
+"stars": 7118,
+"truncated": false,
+"files": 3595,
+"paths": [],
+"gitignores": [
+".gitignore"
+],
+"csproj": 53
+},
+"louthy/language-ext": {
+"stars": 7087,
+"truncated": false,
+"files": 1880,
+"paths": [],
+"gitignores": [
+".gitignore"
+],
+"csproj": 23
+},
+"NancyFx/Nancy": {
+"stars": 7075,
+"truncated": false,
+"files": 1347,
+"paths": [],
+"gitignores": [
+".gitignore"
+],
+"csproj": 58
+},
+"randyrants/sharpkeys": {
+"stars": 7006,
+"truncated": false,
+"files": 16,
+"paths": [],
+"gitignores": [
+".gitignore"
+],
+"csproj": 1
+},
+"EllanJiang/GameFramework": {
+"stars": 6951,
+"truncated": false,
+"files": 335,
+"paths": [],
+"gitignores": [
+".gitignore"
+],
+"csproj": 1
+},
+"sourcegit-org/sourcegit": {
+"stars": 6920,
+"truncated": false,
+"files": 810,
+"paths": [],
+"gitignores": [
+".gitignore"
+],
+"csproj": 1
+},
+"PrismLibrary/Prism": {
+"stars": 6910,
+"truncated": false,
+"files": 1297,
+"paths": [],
+"gitignores": [
+".gitignore",
+"e2e/Avalonia/PrismAvaloniaDemo/.gitignore",
+"e2e/Uno/.gitignore"
+],
+"csproj": 36
+},
+"fullstackhero/dotnet-starter-kit": {
+"stars": 6897,
+"truncated": false,
+"files": 2504,
+"paths": [],
+"gitignores": [
+".gitignore",
+"clients/admin/.gitignore",
+"clients/dashboard/.gitignore",
+"deploy/terraform/.gitignore"
+],
+"csproj": 53
+},
+"jstedfast/MailKit": {
+"stars": 6888,
+"truncated": false,
+"files": 1208,
+"paths": [],
+"gitignores": [
+".gitignore",
+"samples/ImapClientDemo/.gitignore",
+"samples/ImapIdle/.gitignore"
+],
+"csproj": 8
+},
+"Cysharp/MessagePack-CSharp": {
+"stars": 6864,
+"truncated": false,
+"files": 753,
+"paths": [],
+"gitignores": [
+".gitignore",
+"sandbox/Lean/.gitignore"
+],
+"csproj": 41
+},
+"HMBSbige/ShadowsocksR-Windows": {
+"stars": 6863,
+"truncated": false,
+"files": 228,
+"paths": [],
+"gitignores": [
+".gitignore"
+],
+"csproj": 2
+},
+"mgth/LittleBigMouse": {
+"stars": 6836,
+"truncated": false,
+"files": 1099,
+"paths": [],
+"gitignores": [
+".gitignore",
+"LittleBigMouse.Ui/LittleBigMouse.Ui.Avalonia/.gitignore",
+"rust/.gitignore",
+"rust/crates/lbm-hook/.idea/.gitignore"
+],
+"csproj": 23
+},
+"ScottPlot/ScottPlot": {
+"stars": 6828,
+"truncated": false,
+"files": 1455,
+"paths": [],
+"gitignores": [
+".gitignore"
+],
+"csproj": 34
+},
+"pardeike/Harmony": {
+"stars": 6784,
+"truncated": false,
+"files": 375,
+"paths": [],
+"gitignores": [
+".gitignore",
+"Documentation/.gitignore",
+"packages/.gitignore"
+],
+"csproj": 6
+}
+}

@@ -38,7 +38,8 @@ internal static class RetainedRunResolver
         var lookup = new StringWriter();
         string directory;
         var refusedBefore = QueryCommand.RefusalSoFar;
-        string? topReport = QueryCommand.ResolveReport(reportArgument, lookup);
+        var found = QueryCommand.LookForReport(reportArgument, lookup);
+        var topReport = found.Report;
         if (topReport is not null)
         {
             directory = Path.GetDirectoryName(Path.GetFullPath(topReport))!;
@@ -74,11 +75,19 @@ internal static class RetainedRunResolver
 
         if (matches.Count == 1)
         {
-            var found = matches[0];
+            var match = matches[0];
             // The folder for a kept run - two of them can share an id (F9) - and the id for the run on top.
-            resolvedName = found.OnTop ? found.Manifest.Run : found.Name;
-            report = found.OnTop ? topReport! : KeptReport(found.Directory, topReport, error);
-            return report is null ? RetainedRunOutcome.Refused : RetainedRunOutcome.Found;
+            resolvedName = match.OnTop ? match.Manifest.Run : match.Name;
+            report = match.OnTop ? topReport! : KeptReport(match.Directory, topReport, error);
+            if (report is null)
+                return RetainedRunOutcome.Refused;
+
+            // What the lookup said is of the report on top, and this may be another run's; what it could not see is the same.
+            if (found.Unlisted is { } unlisted)
+                QueryCommand.Remark(error, unlisted);
+            if (found.Below)
+                QueryCommand.Remark(error, $"Reading {report}");
+            return RetainedRunOutcome.Found;
         }
 
         if (matches.Count > 1)

@@ -84,7 +84,18 @@ internal static class MergeCommand
             return 2;
         }
 
-        var files = ResolveInputFiles(inputs, error);
+        List<string> files;
+        try
+        {
+            files = ResolveInputFiles(inputs, error);
+        }
+        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+        {
+            // A folder that cannot be listed may hold a shard, and a merge without it would read as the whole run.
+            error.WriteLine($"Could not look for reports: {exception.Message}");
+            return 1;
+        }
+
         if (files.Count == 0)
         {
             error.WriteLine("No matching report files found. Ensure the tests were run with GenerateMergeableData enabled.");
@@ -305,11 +316,16 @@ internal static class MergeCommand
         var json = Path.GetFullPath(Path.ChangeExtension(output, ".json"));
         var krkl = Path.GetFullPath(Path.ChangeExtension(output, ".krkl"));
 
+        // By where they are: a link to a shard's folder is that folder, and the shard would be written over through it.
+        var paths = new FolderSweep.RealPaths();
+        string Real(string file) => Path.Combine(paths.Of(Path.GetDirectoryName(file)!), Path.GetFileName(file));
+        var read = inputs.Select(Real).ToHashSet(StringComparer.OrdinalIgnoreCase);
+
         foreach (var (destination, what) in writeJson
                      ? new[] { (html, "combined report"), (json, "merged data file"), (krkl, "merged data file") }
                      : [(html, "combined report")])
         {
-            if (!inputs.Any(f => string.Equals(f, destination, StringComparison.OrdinalIgnoreCase)))
+            if (!read.Contains(Real(destination)))
                 continue;
 
             error.WriteLine($"Not merging: the {what} would be written to {destination}, which is one of the inputs.");
@@ -461,7 +477,7 @@ internal static class MergeCommand
                 // `runs/` holds the runs before this one. Sweeping either in as a shard would merge
                 // yesterday's results into today's: a green report gained a retained run's failure.
                 // What a sweep FINDS, not what it is GIVEN: `merge Reports/runs/gh_1_1` is still read.
-                var found = Directory.EnumerateFiles(input, "*", SearchOption.AllDirectories)
+                var found = FolderSweep.Files(input, leftOut: f => ReportFolders.IsReserved(input, f))
                     .Where(f => f.EndsWith(".json", StringComparison.OrdinalIgnoreCase) || f.EndsWith(".krkl", StringComparison.OrdinalIgnoreCase))
                     .ToArray();
                 // A run's or last-green's are routine, but a shard someone put under attachments/ would be lost without a word.

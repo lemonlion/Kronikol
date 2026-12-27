@@ -345,6 +345,51 @@ public class InitAgentsCommandTests : IDisposable
         Assert.False(File.Exists(Path.Combine(_directory, "CLAUDE.md")));
     }
 
+    [Theory]
+    [InlineData("bin/")]
+    [InlineData("[Bb]in/")]
+    [InlineData("**/bin/**")]
+    [InlineData("/artifacts")]
+    [InlineData(".logs/*")]
+    public void A_rule_of_its_own_that_hides_the_reports_again_is_pointed_out(string rule)
+    {
+        // The block goes above a repository's own rules, so they win: one of these leaves the reports as hidden as they were,
+        // and a search that finds nothing would not say why.
+        File.WriteAllText(Path.Combine(_directory, ".ignore"), $"# ours\nvendor/bin/\n!bin/keep/\n{rule}\n*.lock\n");
+
+        var (first, _, exit) = Run();
+        var (again, _, _) = Run();
+
+        Assert.Equal(0, exit);
+        Assert.All(new[] { first, again }, output =>
+            Assert.Equal(rule, Assert.Single(output.ReplaceLineEndings("\n").Split('\n'), line => line.StartsWith("note", StringComparison.Ordinal)).Split("its own rule ")[1].Split(' ')[0]));
+    }
+
+    [Fact]
+    public void Rules_that_hide_no_report_are_no_reason_for_a_note()
+    {
+        File.WriteAllText(Path.Combine(_directory, ".ignore"), "# bin/\nvendor/bin/\n!bin/\n!/bin/notes/**\nbinaries/\n*.lock\n");
+
+        Assert.DoesNotContain("note", Run().Output, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void Help_and_the_closing_line_name_everything_it_writes()
+    {
+        // It has written a .ignore since 3.3.0, and until 5.35.3 only the wiki said so (#218). Read off a run, so the next
+        // file it writes is held to the same.
+        var (output, _, _) = Run();
+        var (help, _, _) = Run("--help");
+
+        var written = output.ReplaceLineEndings("\n").Split('\n').Where(line => line.StartsWith("wrote", StringComparison.Ordinal))
+            .Select(line => line["wrote".Length..].Trim()).ToArray();
+        var closing = output[output.IndexOf("Re-run this", StringComparison.Ordinal)..];
+
+        Assert.Contains(".ignore", written);
+        Assert.All(written, file => Assert.Contains(file.StartsWith(".claude/skills/", StringComparison.Ordinal) ? ".claude/skills/" : file, help, StringComparison.Ordinal));
+        Assert.All(written.Where(file => !file.StartsWith(".claude/skills/", StringComparison.Ordinal)), file => Assert.Contains(file, closing, StringComparison.Ordinal));
+    }
+
     [Fact]
     public void An_unknown_option_is_a_usage_error()
     {

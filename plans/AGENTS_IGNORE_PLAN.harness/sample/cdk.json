@@ -1,0 +1,273 @@
+{
+"aws-samples/microservices-dotnet-aws-cdk": {
+"stars": 32,
+"truncated": false,
+"files": 112,
+"paths": [],
+"gitignores": [
+".gitignore",
+"ServicesWorkerDb/src/infra/.gitignore",
+"ServicesWorkerIntegration/src/infra/.gitignore",
+"WebAPI/src/infra/.gitignore"
+],
+"csproj": 7
+},
+"kahramanumut/serverless-wetransfer-clone": {
+"stars": 10,
+"truncated": false,
+"files": 24,
+"paths": [],
+"gitignores": [
+".gitignore"
+],
+"csproj": 4
+},
+"jakejscott/aws-cdk-phone-verify-api": {
+"stars": 7,
+"truncated": false,
+"files": 42,
+"paths": [
+"bin/aws-cdk-phone-verify-api-stack.ts"
+],
+"gitignores": [
+".gitignore"
+],
+"csproj": 6
+},
+"JoeHartzell/aws-fargate-net6": {
+"stars": 2,
+"truncated": false,
+"files": 18,
+"paths": [],
+"gitignores": [
+".gitignore"
+],
+"csproj": 2
+},
+"ottaway-c/CDK-ECS-Fargate-Blue-Green": {
+"stars": 1,
+"truncated": false,
+"files": 14,
+"paths": [],
+"gitignores": [
+".gitignore",
+"src/CdkEcsFargateBlueGreen.Infra/.gitignore"
+],
+"csproj": 1
+},
+"Podginator/lambda-chromium-playwright-CSharp": {
+"stars": 1,
+"truncated": false,
+"files": 25,
+"paths": [],
+"gitignores": [
+".gitignore",
+"infrastructure/.gitignore"
+],
+"csproj": 2
+},
+"ottaway-c/aws-dotnet-todo-api": {
+"stars": 1,
+"truncated": false,
+"files": 95,
+"paths": [
+"bin/stack.ts"
+],
+"gitignores": [
+".gitignore"
+],
+"csproj": 6
+},
+"Urvans6127/VoiceLab": {
+"stars": 1,
+"truncated": false,
+"files": 91,
+"paths": [],
+"gitignores": [
+".gitignore"
+],
+"csproj": 5
+},
+"bervProject/MergePDFOnline": {
+"stars": 1,
+"truncated": false,
+"files": 55,
+"paths": [],
+"gitignores": [
+".gitignore",
+".idea/.idea.MergePDFOnline/.idea/.gitignore"
+],
+"csproj": 8
+},
+"RobWiersma/GridSafety": {
+"stars": 1,
+"truncated": false,
+"files": 209,
+"paths": [],
+"gitignores": [
+".gitignore"
+],
+"csproj": 7
+},
+"Ivan53040/seq-transit-reliability": {
+"stars": 0,
+"truncated": false,
+"files": 148,
+"paths": [
+"infra/bin/app.ts",
+"infra/bin/github.ts"
+],
+"gitignores": [
+".gitignore"
+],
+"csproj": 9
+},
+"rafaeldalsenter/aws-cdk-with-design-patterns": {
+"stars": 0,
+"truncated": false,
+"files": 46,
+"paths": [],
+"gitignores": [
+".gitignore"
+],
+"csproj": 5
+},
+"KeveenMenezes/DuckStore.AWS": {
+"stars": 0,
+"truncated": false,
+"files": 1237,
+"paths": [
+"infra/bin/app.ts"
+],
+"gitignores": [
+".gitignore",
+"infra/.gitignore",
+"src/WebApps/Shopping.Web.SPA.React/.gitignore"
+],
+"csproj": 43
+},
+"usausa/template-aws-s3-wasm": {
+"stars": 0,
+"truncated": false,
+"files": 89,
+"paths": [],
+"gitignores": [
+".gitignore"
+],
+"csproj": 3
+},
+"usausa/template-aws-api-tenant": {
+"stars": 0,
+"truncated": false,
+"files": 39,
+"paths": [],
+"gitignores": [
+".gitignore"
+],
+"csproj": 2
+},
+"InJeCTrL/AWS-SMSCaptcha": {
+"stars": 0,
+"truncated": false,
+"files": 19,
+"paths": [
+"infra/bin/cdk.ts"
+],
+"gitignores": [
+".gitignore"
+],
+"csproj": 2
+},
+"pattarapol-tantechasa/aws-fargate-practice-project": {
+"stars": 0,
+"truncated": false,
+"files": 22,
+"paths": [],
+"gitignores": [
+".gitignore",
+"cdk/.gitignore"
+],
+"csproj": 2
+},
+"Elrorro334/aws-hack-corte-limpio-back": {
+"stars": 0,
+"truncated": false,
+"files": 404,
+"paths": [],
+"gitignores": [
+".gitignore"
+],
+"csproj": 12
+},
+"bobdigi80/engineering-metrics": {
+"stars": 0,
+"truncated": false,
+"files": 41,
+"paths": [],
+"gitignores": [
+".gitignore"
+],
+"csproj": 6
+},
+"usausa/template-aws-line-miniapp": {
+"stars": 0,
+"truncated": false,
+"files": 79,
+"paths": [],
+"gitignores": [
+".gitignore"
+],
+"csproj": 3
+},
+"OlegBoulanov/IVR-EC2": {
+"stars": 0,
+"truncated": false,
+"files": 57,
+"paths": [],
+"gitignores": [
+".gitignore"
+],
+"csproj": 3
+},
+"karlospn/notify-aws-events-to-microsoft-teams": {
+"stars": 0,
+"truncated": false,
+"files": 17,
+"paths": [],
+"gitignores": [
+".gitignore"
+],
+"csproj": 1
+},
+"Ben-Janes-2003/Booking-API": {
+"stars": 0,
+"truncated": false,
+"files": 59,
+"paths": [],
+"gitignores": [
+".gitignore",
+"infrastructure-serverless/.gitignore"
+],
+"csproj": 4
+},
+"Konithir/FullfilLab": {
+"stars": 0,
+"truncated": false,
+"files": 77,
+"paths": [],
+"gitignores": [
+".gitignore"
+],
+"csproj": 8
+},
+"JayantTripathy/AmazonSES-API": {
+"stars": 0,
+"truncated": false,
+"files": 17,
+"paths": [],
+"gitignores": [
+".gitignore"
+],
+"csproj": 1
+}
+}

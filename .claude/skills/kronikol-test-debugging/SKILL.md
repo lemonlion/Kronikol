@@ -44,7 +44,9 @@ would compile it, and the report's diagnostics say so.
 `dnx` is for a one-off: it fetches from the feed on every call with no offline fallback, costs 3-5x per
 command, and answers its own help and version flags rather than the tool's. For a session, install.
 
-`<report>` can be the directory holding the report; the tool finds it, and says so if there are several.
+`<report>` can be the directory holding the report, or any folder above it: `kronikol query summary .` at the
+repository's root opens the only report below and says which, or lists them with their suites and failures, for
+you to name one.
 On a machine without the .NET 10 SDK, where neither the tool nor `query.cs` can run, use
 `scripts/query.py` in this skill under Python: it degrades to a smaller set of commands, not to reading
 the file.

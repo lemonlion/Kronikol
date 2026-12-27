@@ -2,9 +2,11 @@
 
 `kronikol query <command> <report> [args]`
 
-`<report>` is a `TestRunReport.krkl` or `TestRunReport.json`, or a directory holding one. When a directory holds several the tool
-lists them, each with its size and, from the `Run.json` beside it, its suite and failure count (the first
-twenty, then how many more), and stops rather than guessing.
+`<report>` is a `TestRunReport.krkl` or `TestRunReport.json`, or a directory holding one, however far down: from a repository's
+root, `.` will do. The tool says on stderr which report it found below. When there are several it lists them, each
+with its size and, from the `Run.json` beside it, its suite and failure count (the first twenty, then how many more),
+and stops rather than guessing. Earlier runs under `runs/`, a `baseline/` copy and `attachments/` are not counted,
+and a folder it may not list is named and passed over.
 
 Everything here also runs with nothing installed, from a reports directory:
 `dotnet run --file query.cs -- <command> <report> [args]` takes the same commands, addresses and flags and

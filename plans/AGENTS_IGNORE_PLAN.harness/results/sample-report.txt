@@ -1,0 +1,37 @@
+482 repositories, 5 with a truncated list
+
+folder named bin: 21 repositories track 672 files in one; 8 of them track code (12 files)
+   code directly in the folder: 11 files, 7 repositories
+   code deeper in it:           1 files, 1 repositories (1 of the files under a Debug, Release, net* or platform folder)
+   by stratum: {'cdk': 5, 'monorepo': 1, 'stars': 2} 
+
+      kevin-esq/binexus-platform                           4 code files,     4 directly   e.g. apps/desktop/src-tauri/src/bin/device_auth_interop.rs
+      Ivan53040/seq-transit-reliability                    2 code files,     2 directly   e.g. infra/bin/app.ts
+      jakejscott/aws-cdk-phone-verify-api                  1 code files,     1 directly   e.g. bin/aws-cdk-phone-verify-api-stack.ts
+      ottaway-c/aws-dotnet-todo-api                        1 code files,     1 directly   e.g. bin/stack.ts
+      KeveenMenezes/DuckStore.AWS                          1 code files,     1 directly   e.g. infra/bin/app.ts
+      InJeCTrL/AWS-SMSCaptcha                              1 code files,     1 directly   e.g. infra/bin/cdk.ts
+      RicoSuter/NSwag                                      1 code files,     1 directly   e.g. src/NSwag.Npm/bin/nswag.js
+      dotnet/skills                                        1 code files,     0 directly   e.g. tests/dotnet-test/dotnet-testability/fixtures/detect-static-dependencies/obj-exclusion-pro
+
+folder named TestResults: 1 repositories track 16 files in one; 1 of them track code (16 files)
+   code directly in the folder: 9 files, 1 repositories
+   code deeper in it:           7 files, 1 repositories (0 of the files under a Debug, Release, net* or platform folder)
+   by stratum: {'monorepo': 1} 
+
+      dotnet/dotnet                                       16 code files,     9 directly   e.g. src/arcade/src/Microsoft.DotNet.Helix/JobMonitor/TestResults/AzureDevOpsResultPublisher.cs
+
+folder named .logs: 0 repositories track 0 files in one; 0 of them track code (0 files)
+   code directly in the folder: 0 files, 0 repositories
+   code deeper in it:           0 files, 0 repositories (0 of the files under a Debug, Release, net* or platform folder)
+   by stratum: {} 
+
+
+folder named artifacts: 6 repositories track 27 files in one; 2 of them track code (17 files)
+   code directly in the folder: 11 files, 1 repositories
+   code deeper in it:           6 files, 1 repositories (0 of the files under a Debug, Release, net* or platform folder)
+   by stratum: {'monorepo': 1, 'stars': 1} 
+
+      dotnet/dotnet                                       11 code files,    11 directly   e.g. src/aspnetcore/src/submodules/MessagePack-CSharp/azure-pipelines/artifacts/Variables.ps1
+      Unity-Technologies/UnityCsReference                  6 code files,     0 directly   e.g. artifacts/MonolithicEditorDlls/InternalsVisibleTo.cs
+

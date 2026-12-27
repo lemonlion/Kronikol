@@ -1,0 +1,317 @@
+git gives ripgrep 16.0.0's list: yes  (by-hand, shipped, 256 files)
+git gives ripgrep 16.0.0's list: yes  (by-hand, issue, 79 files)
+git gives ripgrep 16.0.0's list: yes  (by-hand, plan, 92 files)
+git gives ripgrep 16.0.0's list: yes  (by-hand, plan-keep, 103 files)
+git gives ripgrep 16.0.0's list: yes  (by-hand, plan-light, 92 files)
+git gives ripgrep 16.0.0's list: yes  (by-hand, named, 86 files)
+block         .gitignore          rg       searched       reach  kept  leak  loss
+issue         by-hand             all      root          52/64     26     0     6
+                loss  infra/bin/app.ts
+                loss  infra/bin/lib/stack.ts
+                loss  rust/src/bin/multi/main.rs
+                loss  rust/src/bin/tool.rs
+                loss  src/App/Features/TestResults/GetTestResults.cs
+                loss  web/cli/bin/cli.js
+issue         by-hand             14.1     sub-path       8/8       4    30     0
+issue         by-hand             16.0     sub-path       8/8       4     0     0
+named         by-hand             all      root          48/64     24     7     0
+                leak  java/api/bin/main/application.yml
+                leak  java/api/bin/test/App.class
+                leak  legacy/Web/bin/Old.dll
+                leak  legacy/Web/bin/Old.xml
+                leak  legacy/Web/bin/roslyn/csc.exe.config
+                leak  tools/bin/kubectl
+                leak  tools/bin/node/lib/node_modules/npm/index.js
+named         by-hand             14.1     sub-path       4/8       2    19     0
+named         by-hand             16.0     sub-path       4/8       2     0     0
+plan          by-hand             all      root          56/64     28     3     2
+                leak  legacy/Web/bin/Old.dll
+                leak  legacy/Web/bin/Old.xml
+                leak  tools/bin/kubectl
+                loss  infra/bin/lib/stack.ts
+                loss  rust/src/bin/multi/main.rs
+plan          by-hand             14.1     sub-path       4/8       2    19     0
+plan          by-hand             16.0     sub-path       4/8       2     0     0
+plan-keep     by-hand             all      root          64/64     32     3     3
+                leak  legacy/Web/bin/Old.dll
+                leak  legacy/Web/bin/Old.xml
+                leak  tools/bin/kubectl
+                loss  infra/bin/lib/stack.ts
+                loss  rust/src/bin/multi/main.rs
+                loss  src/App/Features/TestResults/GetTestResults.cs
+plan-keep     by-hand             14.1     sub-path       8/8       4    30     0
+plan-keep     by-hand             16.0     sub-path       8/8       4     0     0
+plan-light    by-hand             all      root          56/64     28     3     2
+                leak  legacy/Web/bin/Old.dll
+                leak  legacy/Web/bin/Old.xml
+                leak  tools/bin/kubectl
+                loss  infra/bin/lib/stack.ts
+                loss  rust/src/bin/multi/main.rs
+plan-light    by-hand             14.1     sub-path       4/8       2    19     0
+plan-light    by-hand             16.0     sub-path       4/8       2     0     0
+shipped       by-hand             all      root          56/64     28   165     0
+                leak  e2e/web/.logs/kronikol/Run.json
+                leak  e2e/web/.logs/kronikol/Specifications.md
+                leak  e2e/web/.logs/kronikol/TestRunReport.html
+                leak  e2e/web/.logs/kronikol/TestRunReport.krkl
+                leak  e2e/web/.logs/kronikol/TestRunReport.schema.json
+                leak  e2e/web/.logs/kronikol/attachments/trace.txt
+                leak  e2e/web/.logs/kronikol/query.cs
+                leak  e2e/web/.logs/kronikol/runs/r1/TestRunReport.krkl
+                leak  e2e/web/.logs/other-tool/trace.txt
+                leak  java/api/bin/main/application.yml
+                leak  java/api/bin/test/App.class
+                leak  legacy/Web/bin/Old.dll
+                leak  legacy/Web/bin/Old.xml
+                leak  legacy/Web/bin/roslyn/csc.exe.config
+                leak  services/a/test/A.Tests/TestResults/2c3d/coverage.cobertura.xml
+                leak  services/a/test/A.Tests/TestResults/b.trx
+                leak  services/a/test/A.Tests/TestResults/run-1/Run.json
+                leak  services/a/test/A.Tests/TestResults/run-1/Specifications.md
+                leak  services/a/test/A.Tests/TestResults/run-1/TestRunReport.html
+                leak  services/a/test/A.Tests/TestResults/run-1/TestRunReport.krkl
+                leak  services/a/test/A.Tests/TestResults/run-1/TestRunReport.schema.json
+                leak  services/a/test/A.Tests/TestResults/run-1/attachments/trace.txt
+                leak  services/a/test/A.Tests/TestResults/run-1/query.cs
+                leak  services/a/test/A.Tests/TestResults/run-1/runs/r1/TestRunReport.krkl
+                leak  services/a/test/A.Tests/bin/Release/net10.0/.playwright/package/index.js
+                leak  services/a/test/A.Tests/bin/Release/net10.0/Features/Orders.feature
+                leak  services/a/test/A.Tests/bin/Release/net10.0/Reports/Run.json
+                leak  services/a/test/A.Tests/bin/Release/net10.0/Reports/Specifications.md
+                leak  services/a/test/A.Tests/bin/Release/net10.0/Reports/TestRunReport.html
+                leak  services/a/test/A.Tests/bin/Release/net10.0/Reports/TestRunReport.krkl
+                leak  services/a/test/A.Tests/bin/Release/net10.0/Reports/TestRunReport.schema.json
+                leak  services/a/test/A.Tests/bin/Release/net10.0/Reports/attachments/trace.txt
+                leak  services/a/test/A.Tests/bin/Release/net10.0/Reports/query.cs
+                leak  services/a/test/A.Tests/bin/Release/net10.0/Reports/runs/r1/TestRunReport.krkl
+                leak  services/a/test/A.Tests/bin/Release/net10.0/TestResults/c.trx
+                leak  services/a/test/A.Tests/bin/Release/net10.0/X.Tests.deps.json
+                leak  services/a/test/A.Tests/bin/Release/net10.0/X.Tests.dll
+                leak  services/a/test/A.Tests/bin/Release/net10.0/X.Tests.runtimeconfig.json
+                leak  services/a/test/A.Tests/bin/Release/net10.0/appsettings.json
+                leak  services/a/test/A.Tests/bin/Release/net10.0/cs/X.resources.dll
+                leak  services/a/test/A.Tests/bin/Release/net10.0/refs/System.Runtime.dll
+                leak  services/a/test/A.Tests/bin/Release/net10.0/runtimes/linux-x64/native/lib.so
+                leak  services/a/test/A.Tests/bin/Release/net10.0/wwwroot/app.js
+                leak  services/a/test/A.Tests/bin/Release/net10.0/xunit.abstractions.xml
+                leak  tests/Cfg.Tests/bin/Staging/net10.0/.playwright/package/index.js
+                leak  tests/Cfg.Tests/bin/Staging/net10.0/Features/Orders.feature
+                leak  tests/Cfg.Tests/bin/Staging/net10.0/Reports/Run.json
+                leak  tests/Cfg.Tests/bin/Staging/net10.0/Reports/Specifications.md
+                leak  tests/Cfg.Tests/bin/Staging/net10.0/Reports/TestRunReport.html
+                leak  tests/Cfg.Tests/bin/Staging/net10.0/Reports/TestRunReport.krkl
+                leak  tests/Cfg.Tests/bin/Staging/net10.0/Reports/TestRunReport.schema.json
+                leak  tests/Cfg.Tests/bin/Staging/net10.0/Reports/attachments/trace.txt
+                leak  tests/Cfg.Tests/bin/Staging/net10.0/Reports/query.cs
+                leak  tests/Cfg.Tests/bin/Staging/net10.0/Reports/runs/r1/TestRunReport.krkl
+                leak  tests/Cfg.Tests/bin/Staging/net10.0/X.Tests.deps.json
+                leak  tests/Cfg.Tests/bin/Staging/net10.0/X.Tests.dll
+                leak  tests/Cfg.Tests/bin/Staging/net10.0/X.Tests.runtimeconfig.json
+                leak  tests/Cfg.Tests/bin/Staging/net10.0/appsettings.json
+                leak  tests/Cfg.Tests/bin/Staging/net10.0/cs/X.resources.dll
+                leak  tests/Cfg.Tests/bin/Staging/net10.0/refs/System.Runtime.dll
+                leak  tests/Cfg.Tests/bin/Staging/net10.0/runtimes/linux-x64/native/lib.so
+                leak  tests/Cfg.Tests/bin/Staging/net10.0/wwwroot/app.js
+                leak  tests/Cfg.Tests/bin/Staging/net10.0/xunit.abstractions.xml
+                leak  tests/Dot.Tests/bin/Debug/net10.0/.logs/kronikol/Run.json
+                leak  tests/Dot.Tests/bin/Debug/net10.0/.logs/kronikol/Specifications.md
+                leak  tests/Dot.Tests/bin/Debug/net10.0/.logs/kronikol/TestRunReport.html
+                leak  tests/Dot.Tests/bin/Debug/net10.0/.logs/kronikol/TestRunReport.krkl
+                leak  tests/Dot.Tests/bin/Debug/net10.0/.logs/kronikol/TestRunReport.schema.json
+                leak  tests/Dot.Tests/bin/Debug/net10.0/.logs/kronikol/attachments/trace.txt
+                leak  tests/Dot.Tests/bin/Debug/net10.0/.logs/kronikol/query.cs
+                leak  tests/Dot.Tests/bin/Debug/net10.0/.logs/kronikol/runs/r1/TestRunReport.krkl
+                leak  tests/NoTfm.Tests/bin/Debug/.playwright/package/index.js
+                leak  tests/NoTfm.Tests/bin/Debug/Features/Orders.feature
+                leak  tests/NoTfm.Tests/bin/Debug/Reports/Run.json
+                leak  tests/NoTfm.Tests/bin/Debug/Reports/Specifications.md
+                leak  tests/NoTfm.Tests/bin/Debug/Reports/TestRunReport.html
+                leak  tests/NoTfm.Tests/bin/Debug/Reports/TestRunReport.krkl
+                leak  tests/NoTfm.Tests/bin/Debug/Reports/TestRunReport.schema.json
+                leak  tests/NoTfm.Tests/bin/Debug/Reports/attachments/trace.txt
+                leak  tests/NoTfm.Tests/bin/Debug/Reports/query.cs
+                leak  tests/NoTfm.Tests/bin/Debug/Reports/runs/r1/TestRunReport.krkl
+                leak  tests/NoTfm.Tests/bin/Debug/X.Tests.deps.json
+                leak  tests/NoTfm.Tests/bin/Debug/X.Tests.dll
+                leak  tests/NoTfm.Tests/bin/Debug/X.Tests.runtimeconfig.json
+                leak  tests/NoTfm.Tests/bin/Debug/appsettings.json
+                leak  tests/NoTfm.Tests/bin/Debug/cs/X.resources.dll
+                leak  tests/NoTfm.Tests/bin/Debug/refs/System.Runtime.dll
+                leak  tests/NoTfm.Tests/bin/Debug/runtimes/linux-x64/native/lib.so
+                leak  tests/NoTfm.Tests/bin/Debug/wwwroot/app.js
+                leak  tests/NoTfm.Tests/bin/Debug/xunit.abstractions.xml
+                leak  tests/Plat.Tests/bin/x64/Debug/net10.0/.playwright/package/index.js
+                leak  tests/Plat.Tests/bin/x64/Debug/net10.0/Features/Orders.feature
+                leak  tests/Plat.Tests/bin/x64/Debug/net10.0/Reports/Run.json
+                leak  tests/Plat.Tests/bin/x64/Debug/net10.0/Reports/Specifications.md
+                leak  tests/Plat.Tests/bin/x64/Debug/net10.0/Reports/TestRunReport.html
+                leak  tests/Plat.Tests/bin/x64/Debug/net10.0/Reports/TestRunReport.krkl
+                leak  tests/Plat.Tests/bin/x64/Debug/net10.0/Reports/TestRunReport.schema.json
+                leak  tests/Plat.Tests/bin/x64/Debug/net10.0/Reports/attachments/trace.txt
+                leak  tests/Plat.Tests/bin/x64/Debug/net10.0/Reports/query.cs
+                leak  tests/Plat.Tests/bin/x64/Debug/net10.0/Reports/runs/r1/TestRunReport.krkl
+                leak  tests/Plat.Tests/bin/x64/Debug/net10.0/X.Tests.deps.json
+                leak  tests/Plat.Tests/bin/x64/Debug/net10.0/X.Tests.dll
+                leak  tests/Plat.Tests/bin/x64/Debug/net10.0/X.Tests.runtimeconfig.json
+                leak  tests/Plat.Tests/bin/x64/Debug/net10.0/appsettings.json
+                leak  tests/Plat.Tests/bin/x64/Debug/net10.0/cs/X.resources.dll
+                leak  tests/Plat.Tests/bin/x64/Debug/net10.0/refs/System.Runtime.dll
+                leak  tests/Plat.Tests/bin/x64/Debug/net10.0/runtimes/linux-x64/native/lib.so
+                leak  tests/Plat.Tests/bin/x64/Debug/net10.0/wwwroot/app.js
+                leak  tests/Plat.Tests/bin/x64/Debug/net10.0/xunit.abstractions.xml
+                leak  tests/Pub.Tests/bin/Release/net10.0/publish/.playwright/package/index.js
+                leak  tests/Pub.Tests/bin/Release/net10.0/publish/Features/Orders.feature
+                leak  tests/Pub.Tests/bin/Release/net10.0/publish/Reports/Run.json
+                leak  tests/Pub.Tests/bin/Release/net10.0/publish/Reports/Specifications.md
+                leak  tests/Pub.Tests/bin/Release/net10.0/publish/Reports/TestRunReport.html
+                leak  tests/Pub.Tests/bin/Release/net10.0/publish/Reports/TestRunReport.krkl
+                leak  tests/Pub.Tests/bin/Release/net10.0/publish/Reports/TestRunReport.schema.json
+                leak  tests/Pub.Tests/bin/Release/net10.0/publish/Reports/attachments/trace.txt
+                leak  tests/Pub.Tests/bin/Release/net10.0/publish/Reports/query.cs
+                leak  tests/Pub.Tests/bin/Release/net10.0/publish/Reports/runs/r1/TestRunReport.krkl
+                leak  tests/Pub.Tests/bin/Release/net10.0/publish/X.Tests.deps.json
+                leak  tests/Pub.Tests/bin/Release/net10.0/publish/X.Tests.dll
+                leak  tests/Pub.Tests/bin/Release/net10.0/publish/X.Tests.runtimeconfig.json
+                leak  tests/Pub.Tests/bin/Release/net10.0/publish/appsettings.json
+                leak  tests/Pub.Tests/bin/Release/net10.0/publish/cs/X.resources.dll
+                leak  tests/Pub.Tests/bin/Release/net10.0/publish/refs/System.Runtime.dll
+                leak  tests/Pub.Tests/bin/Release/net10.0/publish/runtimes/linux-x64/native/lib.so
+                leak  tests/Pub.Tests/bin/Release/net10.0/publish/wwwroot/app.js
+                leak  tests/Pub.Tests/bin/Release/net10.0/publish/xunit.abstractions.xml
+                leak  tests/Rid.Tests/bin/Release/net10.0/linux-x64/Reports/Run.json
+                leak  tests/Rid.Tests/bin/Release/net10.0/linux-x64/Reports/Specifications.md
+                leak  tests/Rid.Tests/bin/Release/net10.0/linux-x64/Reports/TestRunReport.html
+                leak  tests/Rid.Tests/bin/Release/net10.0/linux-x64/Reports/TestRunReport.krkl
+                leak  tests/Rid.Tests/bin/Release/net10.0/linux-x64/Reports/TestRunReport.schema.json
+                leak  tests/Rid.Tests/bin/Release/net10.0/linux-x64/Reports/attachments/trace.txt
+                leak  tests/Rid.Tests/bin/Release/net10.0/linux-x64/Reports/query.cs
+                leak  tests/Rid.Tests/bin/Release/net10.0/linux-x64/Reports/runs/r1/TestRunReport.krkl
+                leak  tests/X.Tests/bin/Debug/net10.0/.playwright/package/index.js
+                leak  tests/X.Tests/bin/Debug/net10.0/Features/Orders.feature
+                leak  tests/X.Tests/bin/Debug/net10.0/MyReports/Run.json
+                leak  tests/X.Tests/bin/Debug/net10.0/MyReports/Specifications.md
+                leak  tests/X.Tests/bin/Debug/net10.0/MyReports/TestRunReport.html
+                leak  tests/X.Tests/bin/Debug/net10.0/MyReports/TestRunReport.krkl
+                leak  tests/X.Tests/bin/Debug/net10.0/MyReports/TestRunReport.schema.json
+                leak  tests/X.Tests/bin/Debug/net10.0/MyReports/attachments/trace.txt
+                leak  tests/X.Tests/bin/Debug/net10.0/MyReports/query.cs
+                leak  tests/X.Tests/bin/Debug/net10.0/MyReports/runs/r1/TestRunReport.krkl
+                leak  tests/X.Tests/bin/Debug/net10.0/Reports/Run.json
+                leak  tests/X.Tests/bin/Debug/net10.0/Reports/Specifications.md
+                leak  tests/X.Tests/bin/Debug/net10.0/Reports/TestRunReport.html
+                leak  tests/X.Tests/bin/Debug/net10.0/Reports/TestRunReport.krkl
+                leak  tests/X.Tests/bin/Debug/net10.0/Reports/TestRunReport.schema.json
+                leak  tests/X.Tests/bin/Debug/net10.0/Reports/attachments/trace.txt
+                leak  tests/X.Tests/bin/Debug/net10.0/Reports/query.cs
+                leak  tests/X.Tests/bin/Debug/net10.0/Reports/runs/r1/TestRunReport.krkl
+                leak  tests/X.Tests/bin/Debug/net10.0/X.Tests.deps.json
+                leak  tests/X.Tests/bin/Debug/net10.0/X.Tests.dll
+                leak  tests/X.Tests/bin/Debug/net10.0/X.Tests.runtimeconfig.json
+                leak  tests/X.Tests/bin/Debug/net10.0/appsettings.json
+                leak  tests/X.Tests/bin/Debug/net10.0/cs/X.resources.dll
+                leak  tests/X.Tests/bin/Debug/net10.0/refs/System.Runtime.dll
+                leak  tests/X.Tests/bin/Debug/net10.0/runtimes/linux-x64/native/lib.so
+                leak  tests/X.Tests/bin/Debug/net10.0/wwwroot/app.js
+                leak  tests/X.Tests/bin/Debug/net10.0/xunit.abstractions.xml
+                leak  tools/bin/kubectl
+                leak  tools/bin/node/lib/node_modules/npm/index.js
+shipped       by-hand             all      sub-path       8/8       4    30     0
+
+reach by layout, whole repository searched, newest ripgrep: files of the four listed, per .gitignore
+block         layout                               by-hand
+shipped       root project                               4
+shipped       tests/<P>                                  4
+shipped       services/a/test/<P>                        4
+shipped       runtime identifier                         4
+shipped       platform                                   4
+shipped       no framework folder                        4
+shipped       own configuration                          4
+shipped       publish                                    4
+shipped       folder renamed                             4
+shipped       .logs under bin                            4
+shipped       TestResults, root                          4
+shipped       TestResults, nested                        4
+shipped       .logs, root                                4
+shipped       .logs, nested                              4
+shipped       artifacts output                           0
+shipped       artifacts, nested                          0
+issue         root project                               4
+issue         tests/<P>                                  4
+issue         services/a/test/<P>                        4
+issue         runtime identifier                         4
+issue         platform                                   4
+issue         no framework folder                        4
+issue         own configuration                          4
+issue         publish                                    4
+issue         folder renamed                             0
+issue         .logs under bin                            4
+issue         TestResults, root                          4
+issue         TestResults, nested                        4
+issue         .logs, root                                4
+issue         .logs, nested                              4
+issue         artifacts output                           0
+issue         artifacts, nested                          0
+plan          root project                               4
+plan          tests/<P>                                  4
+plan          services/a/test/<P>                        4
+plan          runtime identifier                         4
+plan          platform                                   4
+plan          no framework folder                        4
+plan          own configuration                          4
+plan          publish                                    4
+plan          folder renamed                             4
+plan          .logs under bin                            4
+plan          TestResults, root                          0
+plan          TestResults, nested                        0
+plan          .logs, root                                4
+plan          .logs, nested                              4
+plan          artifacts output                           4
+plan          artifacts, nested                          4
+plan-keep     root project                               4
+plan-keep     tests/<P>                                  4
+plan-keep     services/a/test/<P>                        4
+plan-keep     runtime identifier                         4
+plan-keep     platform                                   4
+plan-keep     no framework folder                        4
+plan-keep     own configuration                          4
+plan-keep     publish                                    4
+plan-keep     folder renamed                             4
+plan-keep     .logs under bin                            4
+plan-keep     TestResults, root                          4
+plan-keep     TestResults, nested                        4
+plan-keep     .logs, root                                4
+plan-keep     .logs, nested                              4
+plan-keep     artifacts output                           4
+plan-keep     artifacts, nested                          4
+plan-light    root project                               4
+plan-light    tests/<P>                                  4
+plan-light    services/a/test/<P>                        4
+plan-light    runtime identifier                         4
+plan-light    platform                                   4
+plan-light    no framework folder                        4
+plan-light    own configuration                          4
+plan-light    publish                                    4
+plan-light    folder renamed                             4
+plan-light    .logs under bin                            4
+plan-light    TestResults, root                          0
+plan-light    TestResults, nested                        0
+plan-light    .logs, root                                4
+plan-light    .logs, nested                              4
+plan-light    artifacts output                           4
+plan-light    artifacts, nested                          4
+named         root project                               4
+named         tests/<P>                                  4
+named         services/a/test/<P>                        4
+named         runtime identifier                         4
+named         platform                                   4
+named         no framework folder                        4
+named         own configuration                          4
+named         publish                                    4
+named         folder renamed                             4
+named         .logs under bin                            4
+named         TestResults, root                          0
+named         TestResults, nested                        0
+named         .logs, root                                4
+named         .logs, nested                              4
+named         artifacts output                           0
+named         artifacts, nested                          0

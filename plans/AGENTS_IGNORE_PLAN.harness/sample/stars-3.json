@@ -1,0 +1,1448 @@
+{
+"sharpemu/sharpemu": {
+"stars": 6782,
+"truncated": false,
+"files": 2625,
+"paths": [],
+"gitignores": [
+".gitignore"
+],
+"csproj": 18
+},
+"EduardoPires/EquinoxProject": {
+"stars": 6778,
+"truncated": false,
+"files": 209,
+"paths": [],
+"gitignores": [
+".gitignore"
+],
+"csproj": 10
+},
+"Facepunch/sbox-public": {
+"stars": 6773,
+"truncated": false,
+"files": 33733,
+"paths": [
+"game/bin/assettypes.txt",
+"game/bin/enginetools.txt",
+"game/bin/win64/phonemeextractors/phonemeextractors.txt",
+"game/bin/win64/tools/tools.txt"
+],
+"gitignores": [
+".gitignore",
+"engine/.gitignore",
+"game/.gitignore",
+"game/_redist/.gitignore",
+"game/addons/sandbox/.gitignore",
+"game/core/.gitignore"
+],
+"csproj": 74
+},
+"andrewmd5/Borderless-Gaming": {
+"stars": 6745,
+"truncated": false,
+"files": 118,
+"paths": [],
+"gitignores": [
+".gitignore"
+],
+"csproj": 2
+},
+"LibationOrg/Libation": {
+"stars": 6681,
+"truncated": false,
+"files": 1202,
+"paths": [],
+"gitignores": [
+".gitignore"
+],
+"csproj": 34
+},
+"dotnet/skills": {
+"stars": 6645,
+"truncated": false,
+"files": 4080,
+"paths": [
+"tests/dotnet-test/dotnet-testability/fixtures/detect-static-dependencies/obj-exclusion-project/bin/Release/net10.0/AssemblyMetadata.cs"
+],
+"gitignores": [
+".gitignore",
+"tests/dotnet-msbuild/check-bin-obj-clash/.gitignore",
+"tests/dotnet-test/test-authoring/fixtures/test-code-changes/bookmark-api/.gitignore",
+"tests/dotnet-test/test-authoring/fixtures/test-code-changes/catalog-create/.gitignore",
+"tests/dotnet-test/test-authoring/fixtures/test-code-changes/catalog-slugs/.gitignore",
+"tests/dotnet-test/test-authoring/fixtures/test-code-changes/clock-container/.gitignore",
+"tests/dotnet-test/test-authoring/fixtures/test-code-changes/contact-directory/.gitignore",
+"tests/dotnet-test/test-authoring/fixtures/test-code-changes/duration-parser/.gitignore",
+"tests/dotnet-test/test-authoring/fixtures/test-code-changes/invoice-library/.gitignore",
+"tests/dotnet-test/test-authoring/fixtures/test-code-changes/mtp-integration-category/.gitignore",
+"tests/dotnet-test/test-authoring/fixtures/test-code-changes/note-component/.gitignore",
+"tests/dotnet-test/test-authoring/fixtures/test-code-changes/python-wordstats/.gitignore",
+"tests/dotnet-test/test-authoring/fixtures/test-code-changes/rename-console/.gitignore",
+"tests/dotnet-test/test-authoring/fixtures/test-code-changes/reporting-csv/.gitignore",
+"tests/dotnet-test/test-authoring/fixtures/test-code-changes/sales-report-export/.gitignore",
+"tests/dotnet-test/test-authoring/fixtures/test-code-changes/score-formatter/.gitignore",
+"tests/dotnet-test/test-authoring/fixtures/test-code-changes/stay-calendar/.gitignore",
+"tests/dotnet-test/test-authoring/fixtures/test-code-changes/whitespace-cleanup/.gitignore",
+"tests/dotnet-test/test-authoring/fixtures/test-code-changes/word-count-docs/.gitignore",
+"tests/dotnet-test/test-authoring/grading-fixtures/test-code-changes/clock-container/.gitignore",
+"tests/dotnet-test/test-authoring/grading-fixtures/test-code-changes/python-wordstats/.gitignore",
+"tests/dotnet-test/test-authoring/grading-fixtures/test-code-changes/word-count-docs/.gitignore",
+"tests/dotnet-upgrade/dotnet-aot-compat/after/.gitignore",
+"tests/dotnet-upgrade/dotnet-aot-compat/before/.gitignore"
+],
+"csproj": 550
+},
+"microsoft/FASTER": {
+"stars": 6639,
+"truncated": false,
+"files": 701,
+"paths": [],
+"gitignores": [
+".gitignore"
+],
+"csproj": 37
+},
+"Uahh/ToastFish": {
+"stars": 6634,
+"truncated": false,
+"files": 160,
+"paths": [],
+"gitignores": [
+".gitignore"
+],
+"csproj": 1
+},
+"NLog/NLog": {
+"stars": 6546,
+"truncated": false,
+"files": 981,
+"paths": [],
+"gitignores": [
+".gitignore",
+"src/.gitignore",
+"tools/.gitignore"
+],
+"csproj": 74
+},
+"PhilippC/keepass2android": {
+"stars": 6530,
+"truncated": false,
+"files": 2725,
+"paths": [],
+"gitignores": [
+".gitignore",
+"src/java/.gitignore",
+"src/java/JavaFileStorageTest-AS/.gitignore",
+"src/java/JavaFileStorageTest-AS/app/.gitignore",
+"src/java/KP2AKdbLibrary/app/src/main/jni/.gitignore",
+"src/java/KP2AKdbLibrary/app/src/main/jni/sha/.gitignore",
+"src/java/PluginQR/.gitignore",
+"src/java/PluginQR/app/.gitignore",
+"src/java/argon2/.gitignore"
+],
+"csproj": 17
+},
+"microsoft/aspire": {
+"stars": 6500,
+"truncated": false,
+"files": 15597,
+"paths": [],
+"gitignores": [
+".gitignore",
+"benchmarks/Aspire.Cli.Benchmarks/.gitignore",
+"playground/TypeScriptAppHost/.gitignore",
+"src/Aspire.Cli/Templating/Templates/go-starter/.gitignore",
+"src/Aspire.Cli/Templating/Templates/go-starter/frontend/.gitignore",
+"src/Aspire.Cli/Templating/Templates/java-starter/.gitignore",
+"src/Aspire.Cli/Templating/Templates/java-starter/frontend/.gitignore",
+"src/Aspire.Cli/Templating/Templates/py-starter/.gitignore",
+"src/Aspire.Cli/Templating/Templates/py-starter/frontend/.gitignore",
+"src/Aspire.Cli/Templating/Templates/ts-starter/.gitignore",
+"src/Aspire.Cli/Templating/Templates/ts-starter/frontend/.gitignore",
+"src/Aspire.Hosting.Nuxt/.gitignore",
+"src/Aspire.ProjectTemplates/templates/aspire-ts-cs-starter/frontend/.gitignore",
+"tests/Aspire.Hosting.CodeGeneration.TypeScript.JsTests/.gitignore",
+"tools/scripts/.gitignore"
+],
+"csproj": 539
+},
+"actions/runner": {
+"stars": 6490,
+"truncated": false,
+"files": 1078,
+"paths": [],
+"gitignores": [
+".gitignore"
+],
+"csproj": 9
+},
+"openhardwaremonitor/openhardwaremonitor": {
+"stars": 6456,
+"truncated": false,
+"files": 524,
+"paths": [],
+"gitignores": [
+".gitignore"
+],
+"csproj": 5
+},
+"MirrorNetworking/Mirror": {
+"stars": 6452,
+"truncated": false,
+"files": 3085,
+"paths": [],
+"gitignores": [
+".gitignore"
+],
+"csproj": 1
+},
+"Sylinko/Everywhere": {
+"stars": 6415,
+"truncated": false,
+"files": 3139,
+"paths": [
+"tools/sign_windows/Program Files 64/Certum/SimplySign Desktop/proCertum SmartSign/jre/bin/api-ms-win-core-console-l1-1-0.dll",
+"tools/sign_windows/Program Files 64/Certum/SimplySign Desktop/proCertum SmartSign/jre/bin/api-ms-win-core-console-l1-2-0.dll",
+"tools/sign_windows/Program Files 64/Certum/SimplySign Desktop/proCertum SmartSign/jre/bin/api-ms-win-core-datetime-l1-1-0.dll",
+"tools/sign_windows/Program Files 64/Certum/SimplySign Desktop/proCertum SmartSign/jre/bin/api-ms-win-core-debug-l1-1-0.dll",
+"tools/sign_windows/Program Files 64/Certum/SimplySign Desktop/proCertum SmartSign/jre/bin/api-ms-win-core-errorhandling-l1-1-0.dll",
+"tools/sign_windows/Program Files 64/Certum/SimplySign Desktop/proCertum SmartSign/jre/bin/api-ms-win-core-fibers-l1-1-0.dll",
+"tools/sign_windows/Program Files 64/Certum/SimplySign Desktop/proCertum SmartSign/jre/bin/api-ms-win-core-file-l1-1-0.dll",
+"tools/sign_windows/Program Files 64/Certum/SimplySign Desktop/proCertum SmartSign/jre/bin/api-ms-win-core-file-l1-2-0.dll",
+"tools/sign_windows/Program Files 64/Certum/SimplySign Desktop/proCertum SmartSign/jre/bin/api-ms-win-core-file-l2-1-0.dll",
+"tools/sign_windows/Program Files 64/Certum/SimplySign Desktop/proCertum SmartSign/jre/bin/api-ms-win-core-handle-l1-1-0.dll",
+"tools/sign_windows/Program Files 64/Certum/SimplySign Desktop/proCertum SmartSign/jre/bin/api-ms-win-core-heap-l1-1-0.dll",
+"tools/sign_windows/Program Files 64/Certum/SimplySign Desktop/proCertum SmartSign/jre/bin/api-ms-win-core-interlocked-l1-1-0.dll",
+"tools/sign_windows/Program Files 64/Certum/SimplySign Desktop/proCertum SmartSign/jre/bin/api-ms-win-core-libraryloader-l1-1-0.dll",
+"tools/sign_windows/Program Files 64/Certum/SimplySign Desktop/proCertum SmartSign/jre/bin/api-ms-win-core-localization-l1-2-0.dll",
+"tools/sign_windows/Program Files 64/Certum/SimplySign Desktop/proCertum SmartSign/jre/bin/api-ms-win-core-memory-l1-1-0.dll",
+"tools/sign_windows/Program Files 64/Certum/SimplySign Desktop/proCertum SmartSign/jre/bin/api-ms-win-core-namedpipe-l1-1-0.dll",
+"tools/sign_windows/Program Files 64/Certum/SimplySign Desktop/proCertum SmartSign/jre/bin/api-ms-win-core-processenvironment-l1-1-0.dll",
+"tools/sign_windows/Program Files 64/Certum/SimplySign Desktop/proCertum SmartSign/jre/bin/api-ms-win-core-processthreads-l1-1-0.dll",
+"tools/sign_windows/Program Files 64/Certum/SimplySign Desktop/proCertum SmartSign/jre/bin/api-ms-win-core-processthreads-l1-1-1.dll",
+"tools/sign_windows/Program Files 64/Certum/SimplySign Desktop/proCertum SmartSign/jre/bin/api-ms-win-core-profile-l1-1-0.dll",
+"tools/sign_windows/Program Files 64/Certum/SimplySign Desktop/proCertum SmartSign/jre/bin/api-ms-win-core-rtlsupport-l1-1-0.dll",
+"tools/sign_windows/Program Files 64/Certum/SimplySign Desktop/proCertum SmartSign/jre/bin/api-ms-win-core-string-l1-1-0.dll",
+"tools/sign_windows/Program Files 64/Certum/SimplySign Desktop/proCertum SmartSign/jre/bin/api-ms-win-core-synch-l1-1-0.dll",
+"tools/sign_windows/Program Files 64/Certum/SimplySign Desktop/proCertum SmartSign/jre/bin/api-ms-win-core-synch-l1-2-0.dll",
+"tools/sign_windows/Program Files 64/Certum/SimplySign Desktop/proCertum SmartSign/jre/bin/api-ms-win-core-sysinfo-l1-1-0.dll",
+"tools/sign_windows/Program Files 64/Certum/SimplySign Desktop/proCertum SmartSign/jre/bin/api-ms-win-core-timezone-l1-1-0.dll",
+"tools/sign_windows/Program Files 64/Certum/SimplySign Desktop/proCertum SmartSign/jre/bin/api-ms-win-core-util-l1-1-0.dll",
+"tools/sign_windows/Program Files 64/Certum/SimplySign Desktop/proCertum SmartSign/jre/bin/api-ms-win-crt-conio-l1-1-0.dll",
+"tools/sign_windows/Program Files 64/Certum/SimplySign Desktop/proCertum SmartSign/jre/bin/api-ms-win-crt-convert-l1-1-0.dll",
+"tools/sign_windows/Program Files 64/Certum/SimplySign Desktop/proCertum SmartSign/jre/bin/api-ms-win-crt-environment-l1-1-0.dll",
+"tools/sign_windows/Program Files 64/Certum/SimplySign Desktop/proCertum SmartSign/jre/bin/api-ms-win-crt-filesystem-l1-1-0.dll",
+"tools/sign_windows/Program Files 64/Certum/SimplySign Desktop/proCertum SmartSign/jre/bin/api-ms-win-crt-heap-l1-1-0.dll",
+"tools/sign_windows/Program Files 64/Certum/SimplySign Desktop/proCertum SmartSign/jre/bin/api-ms-win-crt-locale-l1-1-0.dll",
+"tools/sign_windows/Program Files 64/Certum/SimplySign Desktop/proCertum SmartSign/jre/bin/api-ms-win-crt-math-l1-1-0.dll",
+"tools/sign_windows/Program Files 64/Certum/SimplySign Desktop/proCertum SmartSign/jre/bin/api-ms-win-crt-multibyte-l1-1-0.dll",
+"tools/sign_windows/Program Files 64/Certum/SimplySign Desktop/proCertum SmartSign/jre/bin/api-ms-win-crt-private-l1-1-0.dll",
+"tools/sign_windows/Program Files 64/Certum/SimplySign Desktop/proCertum SmartSign/jre/bin/api-ms-win-crt-process-l1-1-0.dll",
+"tools/sign_windows/Program Files 64/Certum/SimplySign Desktop/proCertum SmartSign/jre/bin/api-ms-win-crt-runtime-l1-1-0.dll",
+"tools/sign_windows/Program Files 64/Certum/SimplySign Desktop/proCertum SmartSign/jre/bin/api-ms-win-crt-stdio-l1-1-0.dll",
+"tools/sign_windows/Program Files 64/Certum/SimplySign Desktop/proCertum SmartSign/jre/bin/api-ms-win-crt-string-l1-1-0.dll",
+"tools/sign_windows/Program Files 64/Certum/SimplySign Desktop/proCertum SmartSign/jre/bin/api-ms-win-crt-time-l1-1-0.dll",
+"tools/sign_windows/Program Files 64/Certum/SimplySign Desktop/proCertum SmartSign/jre/bin/api-ms-win-crt-utility-l1-1-0.dll",
+"tools/sign_windows/Program Files 64/Certum/SimplySign Desktop/proCertum SmartSign/jre/bin/attach.dll",
+"tools/sign_windows/Program Files 64/Certum/SimplySign Desktop/proCertum SmartSign/jre/bin/awt.dll",
+"tools/sign_windows/Program Files 64/Certum/SimplySign Desktop/proCertum SmartSign/jre/bin/dt_shmem.dll",
+"tools/sign_windows/Program Files 64/Certum/SimplySign Desktop/proCertum SmartSign/jre/bin/dt_socket.dll",
+"tools/sign_windows/Program Files 64/Certum/SimplySign Desktop/proCertum SmartSign/jre/bin/extnet.dll",
+"tools/sign_windows/Program Files 64/Certum/SimplySign Desktop/proCertum SmartSign/jre/bin/fontmanager.dll",
+"tools/sign_windows/Program Files 64/Certum/SimplySign Desktop/proCertum SmartSign/jre/bin/freetype.dll",
+"tools/sign_windows/Program Files 64/Certum/SimplySign Desktop/proCertum SmartSign/jre/bin/instrument.dll",
+"tools/sign_windows/Program Files 64/Certum/SimplySign Desktop/proCertum SmartSign/jre/bin/j2gss.dll",
+"tools/sign_windows/Program Files 64/Certum/SimplySign Desktop/proCertum SmartSign/jre/bin/j2pcsc.dll",
+"tools/sign_windows/Program Files 64/Certum/SimplySign Desktop/proCertum SmartSign/jre/bin/j2pkcs11.dll",
+"tools/sign_windows/Program Files 64/Certum/SimplySign Desktop/proCertum SmartSign/jre/bin/jaas.dll",
+"tools/sign_windows/Program Files 64/Certum/SimplySign Desktop/proCertum SmartSign/jre/bin/jabswitch.exe",
+"tools/sign_windows/Program Files 64/Certum/SimplySign Desktop/proCertum SmartSign/jre/bin/jaccessinspector.exe",
+"tools/sign_windows/Program Files 64/Certum/SimplySign Desktop/proCertum SmartSign/jre/bin/jaccesswalker.exe",
+"tools/sign_windows/Program Files 64/Certum/SimplySign Desktop/proCertum SmartSign/jre/bin/jar.exe",
+"tools/sign_windows/Program Files 64/Certum/SimplySign Desktop/proCertum SmartSign/jre/bin/jarsigner.exe",
+"tools/sign_windows/Program Files 64/Certum/SimplySign Desktop/proCertum SmartSign/jre/bin/java.dll",
+"tools/sign_windows/Program Files 64/Certum/SimplySign Desktop/proCertum SmartSign/jre/bin/java.exe",
+"tools/sign_windows/Program Files 64/Certum/SimplySign Desktop/proCertum SmartSign/jre/bin/javaaccessbridge.dll",
+"tools/sign_windows/Program Files 64/Certum/SimplySign Desktop/proCertum SmartSign/jre/bin/javac.exe",
+"tools/sign_windows/Program Files 64/Certum/SimplySign Desktop/proCertum SmartSign/jre/bin/javadoc.exe",
+"tools/sign_windows/Program Files 64/Certum/SimplySign Desktop/proCertum SmartSign/jre/bin/javajpeg.dll",
+"tools/sign_windows/Program Files 64/Certum/SimplySign Desktop/proCertum SmartSign/jre/bin/javap.exe",
+"tools/sign_windows/Program Files 64/Certum/SimplySign Desktop/proCertum SmartSign/jre/bin/javaw.exe",
+"tools/sign_windows/Program Files 64/Certum/SimplySign Desktop/proCertum SmartSign/jre/bin/jawt.dll",
+"tools/sign_windows/Program Files 64/Certum/SimplySign Desktop/proCertum SmartSign/jre/bin/jcmd.exe",
+"tools/sign_windows/Program Files 64/Certum/SimplySign Desktop/proCertum SmartSign/jre/bin/jconsole.exe",
+"tools/sign_windows/Program Files 64/Certum/SimplySign Desktop/proCertum SmartSign/jre/bin/jdb.exe",
+"tools/sign_windows/Program Files 64/Certum/SimplySign Desktop/proCertum SmartSign/jre/bin/jdeprscan.exe",
+"tools/sign_windows/Program Files 64/Certum/SimplySign Desktop/proCertum SmartSign/jre/bin/jdeps.exe",
+"tools/sign_windows/Program Files 64/Certum/SimplySign Desktop/proCertum SmartSign/jre/bin/jdwp.dll",
+"tools/sign_windows/Program Files 64/Certum/SimplySign Desktop/proCertum SmartSign/jre/bin/jfr.exe",
+"tools/sign_windows/Program Files 64/Certum/SimplySign Desktop/proCertum SmartSign/jre/bin/jhsdb.exe",
+"tools/sign_windows/Program Files 64/Certum/SimplySign Desktop/proCertum SmartSign/jre/bin/jimage.dll",
+"tools/sign_windows/Program Files 64/Certum/SimplySign Desktop/proCertum SmartSign/jre/bin/jimage.exe",
+"tools/sign_windows/Program Files 64/Certum/SimplySign Desktop/proCertum SmartSign/jre/bin/jinfo.exe",
+"tools/sign_windows/Program Files 64/Certum/SimplySign Desktop/proCertum SmartSign/jre/bin/jli.dll",
+"tools/sign_windows/Program Files 64/Certum/SimplySign Desktop/proCertum SmartSign/jre/bin/jlink.exe",
+"tools/sign_windows/Program Files 64/Certum/SimplySign Desktop/proCertum SmartSign/jre/bin/jmap.exe",
+"tools/sign_windows/Program Files 64/Certum/SimplySign Desktop/proCertum SmartSign/jre/bin/jmod.exe",
+"tools/sign_windows/Program Files 64/Certum/SimplySign Desktop/proCertum SmartSign/jre/bin/jpackage.dll",
+"tools/sign_windows/Program Files 64/Certum/SimplySign Desktop/proCertum SmartSign/jre/bin/jpackage.exe",
+"tools/sign_windows/Program Files 64/Certum/SimplySign Desktop/proCertum SmartSign/jre/bin/jps.exe",
+"tools/sign_windows/Program Files 64/Certum/SimplySign Desktop/proCertum SmartSign/jre/bin/jrunscript.exe",
+"tools/sign_windows/Program Files 64/Certum/SimplySign Desktop/proCertum SmartSign/jre/bin/jshell.exe",
+"tools/sign_windows/Program Files 64/Certum/SimplySign Desktop/proCertum SmartSign/jre/bin/jsound.dll",
+"tools/sign_windows/Program Files 64/Certum/SimplySign Desktop/proCertum SmartSign/jre/bin/jstack.exe",
+"tools/sign_windows/Program Files 64/Certum/SimplySign Desktop/proCertum SmartSign/jre/bin/jstat.exe",
+"tools/sign_windows/Program Files 64/Certum/SimplySign Desktop/proCertum SmartSign/jre/bin/jstatd.exe",
+"tools/sign_windows/Program Files 64/Certum/SimplySign Desktop/proCertum SmartSign/jre/bin/jsvml.dll",
+"tools/sign_windows/Program Files 64/Certum/SimplySign Desktop/proCertum SmartSign/jre/bin/jwebserver.exe",
+"tools/sign_windows/Program Files 64/Certum/SimplySign Desktop/proCertum SmartSign/jre/bin/keytool.exe",
+"tools/sign_windows/Program Files 64/Certum/SimplySign Desktop/proCertum SmartSign/jre/bin/kinit.exe",
+"tools/sign_windows/Program Files 64/Certum/SimplySign Desktop/proCertum SmartSign/jre/bin/klist.exe",
+"tools/sign_windows/Program Files 64/Certum/SimplySign Desktop/proCertum SmartSign/jre/bin/ktab.exe",
+"tools/sign_windows/Program Files 64/Certum/SimplySign Desktop/proCertum SmartSign/jre/bin/lcms.dll",
+"tools/sign_windows/Program Files 64/Certum/SimplySign Desktop/proCertum SmartSign/jre/bin/management.dll",
+"tools/sign_windows/Program Files 64/Certum/SimplySign Desktop/proCertum SmartSign/jre/bin/management_agent.dll",
+"tools/sign_windows/Program Files 64/Certum/SimplySign Desktop/proCertum SmartSign/jre/bin/management_ext.dll",
+"tools/sign_windows/Program Files 64/Certum/SimplySign Desktop/proCertum SmartSign/jre/bin/mlib_image.dll",
+"tools/sign_windows/Program Files 64/Certum/SimplySign Desktop/proCertum SmartSign/jre/bin/msvcp140.dll",
+"tools/sign_windows/Program Files 64/Certum/SimplySign Desktop/proCertum SmartSign/jre/bin/net.dll",
+"tools/sign_windows/Program Files 64/Certum/SimplySign Desktop/proCertum SmartSign/jre/bin/nio.dll",
+"tools/sign_windows/Program Files 64/Certum/SimplySign Desktop/proCertum SmartSign/jre/bin/prefs.dll",
+"tools/sign_windows/Program Files 64/Certum/SimplySign Desktop/proCertum SmartSign/jre/bin/rmi.dll",
+"tools/sign_windows/Program Files 64/Certum/SimplySign Desktop/proCertum SmartSign/jre/bin/rmiregistry.exe",
+"tools/sign_windows/Program Files 64/Certum/SimplySign Desktop/proCertum SmartSign/jre/bin/saproc.dll",
+"tools/sign_windows/Program Files 64/Certum/SimplySign Desktop/proCertum SmartSign/jre/bin/serialver.exe",
+"tools/sign_windows/Program Files 64/Certum/SimplySign Desktop/proCertum SmartSign/jre/bin/server/classes.jsa",
+"tools/sign_windows/Program Files 64/Certum/SimplySign Desktop/proCertum SmartSign/jre/bin/server/classes_nocoops.jsa",
+"tools/sign_windows/Program Files 64/Certum/SimplySign Desktop/proCertum SmartSign/jre/bin/server/jvm.dll",
+"tools/sign_windows/Program Files 64/Certum/SimplySign Desktop/proCertum SmartSign/jre/bin/splashscreen.dll",
+"tools/sign_windows/Program Files 64/Certum/SimplySign Desktop/proCertum SmartSign/jre/bin/sspi_bridge.dll",
+"tools/sign_windows/Program Files 64/Certum/SimplySign Desktop/proCertum SmartSign/jre/bin/sunmscapi.dll",
+"tools/sign_windows/Program Files 64/Certum/SimplySign Desktop/proCertum SmartSign/jre/bin/syslookup.dll",
+"tools/sign_windows/Program Files 64/Certum/SimplySign Desktop/proCertum SmartSign/jre/bin/ucrtbase.dll",
+"tools/sign_windows/Program Files 64/Certum/SimplySign Desktop/proCertum SmartSign/jre/bin/vcruntime140.dll",
+"tools/sign_windows/Program Files 64/Certum/SimplySign Desktop/proCertum SmartSign/jre/bin/vcruntime140_1.dll",
+"tools/sign_windows/Program Files 64/Certum/SimplySign Desktop/proCertum SmartSign/jre/bin/verify.dll",
+"tools/sign_windows/Program Files 64/Certum/SimplySign Desktop/proCertum SmartSign/jre/bin/w2k_lsa_auth.dll",
+"tools/sign_windows/Program Files 64/Certum/SimplySign Desktop/proCertum SmartSign/jre/bin/windowsaccessbridge-64.dll",
+"tools/sign_windows/Program Files 64/Certum/SimplySign Desktop/proCertum SmartSign/jre/bin/zip.dll"
+],
+"gitignores": [
+".gitignore",
+"mods/Everywhere.Mods.Creator/.gitignore",
+"mods/Everywhere.Mods.Everything/.gitignore",
+"mods/Everywhere.Mods.Themes/.gitignore",
+"mods/samples/Everywhere.Mods.Sample/.gitignore",
+"tools/linux-installer/.gitignore"
+],
+"csproj": 67
+},
+"dorssel/usbipd-win": {
+"stars": 6408,
+"truncated": false,
+"files": 232,
+"paths": [],
+"gitignores": [
+".gitignore"
+],
+"csproj": 5
+},
+"devlooped/moq": {
+"stars": 6406,
+"truncated": false,
+"files": 377,
+"paths": [],
+"gitignores": [
+".gitignore",
+"docs/.gitignore"
+],
+"csproj": 20
+},
+"builtbybel/Bloatynosy": {
+"stars": 6378,
+"truncated": false,
+"files": 249,
+"paths": [],
+"gitignores": [
+".gitignore"
+],
+"csproj": 4
+},
+"dotnet-state-machine/stateless": {
+"stars": 6300,
+"truncated": false,
+"files": 133,
+"paths": [],
+"gitignores": [
+".gitignore"
+],
+"csproj": 7
+},
+"naudio/NAudio": {
+"stars": 6284,
+"truncated": false,
+"files": 1770,
+"paths": [],
+"gitignores": [
+".gitignore"
+],
+"csproj": 32
+},
+"1Remote/1Remote": {
+"stars": 6275,
+"truncated": false,
+"files": 636,
+"paths": [],
+"gitignores": [
+".gitignore"
+],
+"csproj": 2
+},
+"nissl-lab/npoi": {
+"stars": 6218,
+"truncated": false,
+"files": 4502,
+"paths": [],
+"gitignores": [
+".gitignore"
+],
+"csproj": 17
+},
+"seredis/StackExchange.Redis": {
+"stars": 6206,
+"truncated": false,
+"files": 1471,
+"paths": [],
+"gitignores": [
+".gitignore",
+"tests/RedisConfigs/Temp/.gitignore"
+],
+"csproj": 30
+},
+"ldqk/Masuit.Tools": {
+"stars": 6200,
+"truncated": false,
+"files": 575,
+"paths": [],
+"gitignores": [
+".gitignore"
+],
+"csproj": 14
+},
+"ant-design-blazor/ant-design-blazor": {
+"stars": 6177,
+"truncated": false,
+"files": 3436,
+"paths": [],
+"gitignores": [
+".gitignore"
+],
+"csproj": 16
+},
+"canton7/SyncTrayzor": {
+"stars": 6167,
+"truncated": false,
+"files": 433,
+"paths": [],
+"gitignores": [
+".gitignore"
+],
+"csproj": 4
+},
+"aalhour/C-Sharp-Algorithms": {
+"stars": 6164,
+"truncated": false,
+"files": 187,
+"paths": [],
+"gitignores": [
+".gitignore"
+],
+"csproj": 3
+},
+"VeriorPies/ParrelSync": {
+"stars": 6154,
+"truncated": false,
+"files": 64,
+"paths": [],
+"gitignores": [
+".gitignore",
+"Images/.gitignore"
+],
+"csproj": 0
+},
+"microsoft/VFSForGit": {
+"stars": 6151,
+"truncated": false,
+"files": 922,
+"paths": [],
+"gitignores": [
+".gitignore"
+],
+"csproj": 20
+},
+"shimat/opencvsharp": {
+"stars": 6147,
+"truncated": false,
+"files": 1754,
+"paths": [],
+"gitignores": [
+".gitignore",
+"docs/docfx/.gitignore",
+"docs/docfx/api/.gitignore"
+],
+"csproj": 33
+},
+"UnityTechnologies/open-project-1": {
+"stars": 6122,
+"truncated": false,
+"files": 6801,
+"paths": [],
+"gitignores": [
+".gitignore",
+"UOP1_Project/.gitignore"
+],
+"csproj": 0
+},
+"gerardog/gsudo": {
+"stars": 6097,
+"truncated": false,
+"files": 200,
+"paths": [],
+"gitignores": [
+".gitignore",
+"build/.gitignore",
+"docs/.gitignore",
+"src/gsudo.Installer/.gitignore"
+],
+"csproj": 4
+},
+"Azure/azure-sdk-for-net": {
+"stars": 6079,
+"truncated": true,
+"files": 41710,
+"paths": [],
+"gitignores": [
+".gitignore",
+"eng/common/.gitignore",
+"eng/common/scripts/eval/.gitignore",
+"samples/agentserver/travel-agent-optimization-di/.agent_configs/.gitignore",
+"samples/agentserver/travel-agent-optimization-procedural/.agent_configs/.gitignore",
+"samples/keyvault/keyvaultproxy/.gitignore",
+"samples/voicelive/agent-voice-assistant/.gitignore",
+"samples/voicelive/basic-voice-assistant/.gitignore",
+"samples/voicelive/customer-service-bot/.gitignore",
+"samples/voicelive/mcp-voice-assistant/.gitignore",
+"sdk/agentserver/.gitignore",
+"sdk/ai/.gitignore",
+"sdk/ai/Azure.AI.Projects/.gitignore"
+],
+"csproj": 568
+},
+"sta/websocket-sharp": {
+"stars": 6077,
+"truncated": false,
+"files": 104,
+"paths": [],
+"gitignores": [
+".gitignore",
+"websocket-sharp/doc/.gitignore"
+],
+"csproj": 4
+},
+"microsoft/MixedRealityToolkit-Unity": {
+"stars": 6076,
+"truncated": false,
+"files": 6820,
+"paths": [],
+"gitignores": [
+".gitignore",
+"scripts/test/.gitignore"
+],
+"csproj": 1
+},
+"mob-sakai/ParticleEffectForUGUI": {
+"stars": 6064,
+"truncated": false,
+"files": 157,
+"paths": [],
+"gitignores": [],
+"csproj": 0
+},
+"CommunityToolkit/WindowsCommunityToolkit": {
+"stars": 6042,
+"truncated": false,
+"files": 2255,
+"paths": [],
+"gitignores": [
+".gitignore"
+],
+"csproj": 38
+},
+"FastEndpoints/FastEndpoints": {
+"stars": 6033,
+"truncated": false,
+"files": 1304,
+"paths": [],
+"gitignores": [
+".gitignore",
+".idea/.idea.FastEndpoints/.idea/.gitignore"
+],
+"csproj": 51
+},
+"ramjke/Translumo": {
+"stars": 6023,
+"truncated": false,
+"files": 256,
+"paths": [],
+"gitignores": [
+".gitignore"
+],
+"csproj": 7
+},
+"graphql-dotnet/graphql-dotnet": {
+"stars": 5981,
+"truncated": false,
+"files": 1450,
+"paths": [],
+"gitignores": [
+".gitignore",
+"docs2/.gitignore"
+],
+"csproj": 36
+},
+"danielgerlag/workflow-core": {
+"stars": 5944,
+"truncated": false,
+"files": 957,
+"paths": [],
+"gitignores": [
+".gitignore",
+"formal/.gitignore",
+"src/samples/WorkflowCore.Sample.AzureFoundry/.gitignore"
+],
+"csproj": 63
+},
+"Lidarr/Lidarr": {
+"stars": 5921,
+"truncated": false,
+"files": 4480,
+"paths": [],
+"gitignores": [
+".gitignore"
+],
+"csproj": 25
+},
+"tModLoader/tModLoader": {
+"stars": 5910,
+"truncated": false,
+"files": 3428,
+"paths": [],
+"gitignores": [
+".gitignore",
+"setup/.gitignore",
+"tModCodeAssist/.gitignore",
+"tModPorter/tModPorter.Tests/TestData/.gitignore"
+],
+"csproj": 22
+},
+"kurrent-io/KurrentDB": {
+"stars": 5889,
+"truncated": false,
+"files": 4926,
+"paths": [],
+"gitignores": [
+".gitignore",
+"src/KurrentDB.DataPlane/.gitignore",
+"src/KurrentDB.Kontext.Models/.gitignore",
+"src/KurrentDB.KontrolPlane/.gitignore",
+"src/KurrentDB/.gitignore"
+],
+"csproj": 101
+},
+"dockersamples/example-voting-app": {
+"stars": 5876,
+"truncated": false,
+"files": 51,
+"paths": [],
+"gitignores": [
+".gitignore"
+],
+"csproj": 1
+},
+"nomi-san/parsec-vdd": {
+"stars": 5864,
+"truncated": false,
+"files": 56,
+"paths": [],
+"gitignores": [
+".gitignore"
+],
+"csproj": 1
+},
+"win-acme/win-acme": {
+"stars": 5857,
+"truncated": false,
+"files": 553,
+"paths": [],
+"gitignores": [
+".gitignore"
+],
+"csproj": 31
+},
+"DotNetNext/SqlSugar": {
+"stars": 5840,
+"truncated": false,
+"files": 4433,
+"paths": [],
+"gitignores": [
+".gitignore",
+"Src/Asp.NetCore2/PerformanceBenchmarks/.gitignore"
+],
+"csproj": 81
+},
+"ChilliCream/graphql-platform": {
+"stars": 5776,
+"truncated": false,
+"files": 21936,
+"paths": [],
+"gitignores": [
+".gitignore",
+"src/Mocha/src/.gitignore",
+"src/Nitro/CommandLine/src/npm/chillicream-nitro/.gitignore",
+"src/Nitro/CommandLine/test/e2e/.gitignore",
+"templates/azure-function/.gitignore",
+"website/.gitignore"
+],
+"csproj": 382
+},
+"ClosedXML/ClosedXML": {
+"stars": 5775,
+"truncated": false,
+"files": 1506,
+"paths": [],
+"gitignores": [
+".gitignore"
+],
+"csproj": 6
+},
+"hanmin0822/MisakaTranslator": {
+"stars": 5772,
+"truncated": false,
+"files": 213,
+"paths": [],
+"gitignores": [
+".gitignore"
+],
+"csproj": 13
+},
+"lambci/docker-lambda": {
+"stars": 5768,
+"truncated": false,
+"files": 209,
+"paths": [],
+"gitignores": [
+".gitignore"
+],
+"csproj": 8
+},
+"microsoft/WPF-Samples": {
+"stars": 5744,
+"truncated": false,
+"files": 4353,
+"paths": [],
+"gitignores": [
+".gitignore",
+"Tools/BamlReflector/.gitignore"
+],
+"csproj": 252
+},
+"rayenghanmi/RyTuneX": {
+"stars": 5731,
+"truncated": false,
+"files": 200,
+"paths": [],
+"gitignores": [
+".gitignore"
+],
+"csproj": 1
+},
+"proxysu/ProxySU": {
+"stars": 5714,
+"truncated": false,
+"files": 215,
+"paths": [],
+"gitignores": [
+".gitignore"
+],
+"csproj": 2
+},
+"Mzying2001/CefFlashBrowser": {
+"stars": 5710,
+"truncated": false,
+"files": 450,
+"paths": [],
+"gitignores": [
+".gitignore"
+],
+"csproj": 7
+},
+"dotnet/SkiaSharp": {
+"stars": 5671,
+"truncated": false,
+"files": 6748,
+"paths": [],
+"gitignores": [
+".agents/skills/review-skia-update/scripts/.gitignore",
+".gitignore",
+"benchmarks/SkiaSharp.Benchmarks.Tracking/.gitignore",
+"externals/.gitignore",
+"native/.gitignore",
+"native/android/libHarfBuzzSharp/.gitignore",
+"samples/.gitignore",
+"samples/Gallery/Uno/scripts/.gitignore",
+"samples/SkiaFiddle/scripts/.gitignore",
+"utils/NativeLibraryMiniTest/docker/.gitignore"
+],
+"csproj": 96
+},
+"the1812/Malware-Patch": {
+"stars": 5669,
+"truncated": false,
+"files": 324,
+"paths": [],
+"gitignores": [
+".gitignore"
+],
+"csproj": 1
+},
+"mpvnet-player/mpv.net": {
+"stars": 5668,
+"truncated": false,
+"files": 178,
+"paths": [],
+"gitignores": [
+".gitignore"
+],
+"csproj": 4
+},
+"TelegramMessenger/Unigram": {
+"stars": 5662,
+"truncated": false,
+"files": 3528,
+"paths": [],
+"gitignores": [
+".gitignore",
+"Telegram.Benchmarks.NetNative/.gitignore",
+"Telegram.Benchmarks/.gitignore",
+"Tools/IconFont/.gitignore",
+"Tools/ThemeDefaults/.gitignore"
+],
+"csproj": 13
+},
+"liangxiegame/QFramework": {
+"stars": 5658,
+"truncated": false,
+"files": 3098,
+"paths": [],
+"gitignores": [
+".gitignore"
+],
+"csproj": 0
+},
+"dotnet/msbuild": {
+"stars": 5563,
+"truncated": false,
+"files": 3393,
+"paths": [],
+"gitignores": [
+".gitignore"
+],
+"csproj": 91
+},
+"pythonnet/pythonnet": {
+"stars": 5560,
+"truncated": false,
+"files": 428,
+"paths": [],
+"gitignores": [
+".gitignore",
+"doc/.gitignore",
+"pythonnet/.gitignore"
+],
+"csproj": 6
+},
+"IgorMundstein/WinMemoryCleaner": {
+"stars": 5556,
+"truncated": false,
+"files": 168,
+"paths": [],
+"gitignores": [
+".gitignore"
+],
+"csproj": 1
+},
+"AngleSharp/AngleSharp": {
+"stars": 5554,
+"truncated": false,
+"files": 1258,
+"paths": [],
+"gitignores": [
+".gitignore"
+],
+"csproj": 5
+},
+"aspnet/Mvc": {
+"stars": 5541,
+"truncated": false,
+"files": 3289,
+"paths": [],
+"gitignores": [
+".gitignore",
+"samples/MvcSandbox/.gitignore"
+],
+"csproj": 69
+},
+"Live-Charts/Live-Charts": {
+"stars": 5532,
+"truncated": false,
+"files": 969,
+"paths": [],
+"gitignores": [
+".gitignore"
+],
+"csproj": 9
+},
+"Live-Charts/LiveCharts2": {
+"stars": 5515,
+"truncated": false,
+"files": 3934,
+"paths": [],
+"gitignores": [
+".gitignore",
+"samples/UnoPlatformSample/.gitignore",
+"tests/Benchmarks/.gitignore"
+],
+"csproj": 41
+},
+"xamarin/Xamarin.Forms": {
+"stars": 5503,
+"truncated": false,
+"files": 7018,
+"paths": [],
+"gitignores": [
+".gitignore",
+"Nuget/.gitignore"
+],
+"csproj": 60
+},
+"ServiceStack/ServiceStack": {
+"stars": 5498,
+"truncated": false,
+"files": 9717,
+"paths": [],
+"gitignores": [
+".gitignore",
+"ServiceStack.Aws/src/ServiceStack.Aws/security/.gitignore",
+"ServiceStack.Azure/src/ServiceStack.Azure/security/.gitignore",
+"ServiceStack.Blazor/.gitignore",
+"ServiceStack.Blazor/src/ServiceStack.Blazor/security/.gitignore",
+"ServiceStack.Logging/src/ServiceStack.Logging.Elmah/security/.gitignore",
+"ServiceStack.Logging/src/ServiceStack.Logging.EventLog/security/.gitignore",
+"ServiceStack.Logging/src/ServiceStack.Logging.Log4Net/security/.gitignore",
+"ServiceStack.Logging/src/ServiceStack.Logging.NLog/security/.gitignore",
+"ServiceStack.Logging/src/ServiceStack.Logging.Serilog/security/.gitignore",
+"ServiceStack.Logging/src/ServiceStack.Logging.Slack/security/.gitignore",
+"ServiceStack.OrmLite/src/.gitignore",
+"ServiceStack.OrmLite/src/ServiceStack.OrmLite.Firebird/security/.gitignore",
+"ServiceStack.OrmLite/src/ServiceStack.OrmLite.MySql/security/.gitignore",
+"ServiceStack.OrmLite/src/ServiceStack.OrmLite.MySqlConnector/security/.gitignore",
+"ServiceStack.OrmLite/src/ServiceStack.OrmLite.Oracle/security/.gitignore",
+"ServiceStack.OrmLite/src/ServiceStack.OrmLite.PostgreSQL/security/.gitignore",
+"ServiceStack.OrmLite/src/ServiceStack.OrmLite.SqlServer.Converters/security/.gitignore",
+"ServiceStack.OrmLite/src/ServiceStack.OrmLite.SqlServer.Data/security/.gitignore",
+"ServiceStack.OrmLite/src/ServiceStack.OrmLite.SqlServer/security/.gitignore",
+"ServiceStack.OrmLite/src/ServiceStack.OrmLite.Sqlite.Data/security/.gitignore",
+"ServiceStack.OrmLite/src/ServiceStack.OrmLite.Sqlite/security/.gitignore",
+"ServiceStack.OrmLite/src/ServiceStack.OrmLite.T4/security/.gitignore",
+"ServiceStack.OrmLite/src/ServiceStack.OrmLite/security/.gitignore",
+"ServiceStack.OrmLite/tests/.gitignore",
+"ServiceStack.Redis/src/ServiceStack.Redis/security/.gitignore",
+"ServiceStack.Redis/tests/ServiceStack.Redis.Tests/.gitignore",
+"ServiceStack.Stripe/src/ServiceStack.Stripe/security/.gitignore",
+"ServiceStack.Text/src/ServiceStack.Text/security/.gitignore",
+"ServiceStack.Text/tests/ServiceStack.Text.Tests/.gitignore",
+"ServiceStack/src/ServiceStack.AI.Chat/security/.gitignore",
+"ServiceStack/src/ServiceStack.AI/security/.gitignore",
+"ServiceStack/src/ServiceStack.Api.OpenApi/security/.gitignore",
+"ServiceStack/src/ServiceStack.AspNetCore.OpenApi/security/.gitignore",
+"ServiceStack/src/ServiceStack.Authentication.MongoDb/security/.gitignore",
+"ServiceStack/src/ServiceStack.Authentication.RavenDb/security/.gitignore",
+"ServiceStack/src/ServiceStack.Caching.Memcached/security/.gitignore",
+"ServiceStack/src/ServiceStack.Client/security/.gitignore",
+"ServiceStack/src/ServiceStack.Common/security/.gitignore",
+"ServiceStack/src/ServiceStack.Extensions/security/.gitignore",
+"ServiceStack/src/ServiceStack.GoogleCloud/security/.gitignore",
+"ServiceStack/src/ServiceStack.GrpcClient/security/.gitignore",
+"ServiceStack/src/ServiceStack.HttpClient/security/.gitignore",
+"ServiceStack/src/ServiceStack.Interfaces/security/.gitignore",
+"ServiceStack/src/ServiceStack.Jobs/security/.gitignore",
+"ServiceStack/src/ServiceStack.Kestrel/security/.gitignore",
+"ServiceStack/src/ServiceStack.MsgPack/security/.gitignore",
+"ServiceStack/src/ServiceStack.Mvc/security/.gitignore",
+"ServiceStack/src/ServiceStack.NetFramework/security/.gitignore",
+"ServiceStack/src/ServiceStack.OpenApi.Microsoft/security/.gitignore",
+"ServiceStack/src/ServiceStack.OpenApi.Swashbuckle/security/.gitignore",
+"ServiceStack/src/ServiceStack.ProtoBuf/security/.gitignore",
+"ServiceStack/src/ServiceStack.RabbitMq/security/.gitignore",
+"ServiceStack/src/ServiceStack.Razor/security/.gitignore",
+"ServiceStack/src/ServiceStack.Server/security/.gitignore",
+"ServiceStack/src/ServiceStack/security/.gitignore",
+"ServiceStack/tests/AdhocNew/clients/java/.gitignore",
+"ServiceStack/tests/AdhocNew/clients/ruby/.gitignore",
+"ServiceStack/tests/AdhocNew/clients/zig/.gitignore",
+"build/security/.gitignore"
+],
+"csproj": 131
+},
+"domaindrivendev/Swashbuckle.AspNetCore": {
+"stars": 5493,
+"truncated": false,
+"files": 1198,
+"paths": [],
+"gitignores": [
+".gitignore"
+],
+"csproj": 44
+},
+"timschneeb/GalaxyBudsClient": {
+"stars": 5452,
+"truncated": false,
+"files": 1220,
+"paths": [],
+"gitignores": [
+".gitignore"
+],
+"csproj": 12
+},
+"Jeric-X/SyncClipboard": {
+"stars": 5375,
+"truncated": false,
+"files": 1247,
+"paths": [],
+"gitignores": [
+".gitignore"
+],
+"csproj": 14
+},
+"xoofx/markdig": {
+"stars": 5374,
+"truncated": false,
+"files": 649,
+"paths": [],
+"gitignores": [
+".gitignore",
+"src/Markdig.Fuzzing/.gitignore"
+],
+"csproj": 11
+},
+"PCL-Community/PCL-CE": {
+"stars": 5354,
+"truncated": false,
+"files": 1897,
+"paths": [],
+"gitignores": [
+".gitignore",
+"PCL.Core/.gitignore"
+],
+"csproj": 10
+},
+"k8gege/Ladon": {
+"stars": 5353,
+"truncated": false,
+"files": 91,
+"paths": [],
+"gitignores": [],
+"csproj": 1
+},
+"kwsch/PKHeX": {
+"stars": 5351,
+"truncated": false,
+"files": 11753,
+"paths": [],
+"gitignores": [
+".gitignore"
+],
+"csproj": 6
+},
+"greenshot/greenshot": {
+"stars": 5349,
+"truncated": false,
+"files": 2731,
+"paths": [],
+"gitignores": [
+".gitignore"
+],
+"csproj": 21
+},
+"Cysharp/ZLinq": {
+"stars": 5341,
+"truncated": false,
+"files": 702,
+"paths": [
+"src/ZLinq.DropInGenerator/bin/Debug/netstandard2.0/ZLinq.DropInGenerator.dll.meta",
+"src/ZLinq.DropInGenerator/bin/Debug/netstandard2.0/package.json",
+"src/ZLinq.DropInGenerator/bin/Debug/netstandard2.0/package.json.meta",
+"src/ZLinq/bin/Debug/netstandard2.1/package.json",
+"src/ZLinq/bin/Debug/netstandard2.1/package.json.meta"
+],
+"gitignores": [
+".gitignore"
+],
+"csproj": 13
+},
+"jhaizhou-ops/S2Arm": {
+"stars": 5324,
+"truncated": false,
+"files": 14316,
+"paths": [
+"tools/bin/timeout"
+],
+"gitignores": [
+".gitignore",
+"android/.gitignore",
+"android/cs/savecommit/tests/.gitignore",
+"android/tests/shaders/direct/.gitignore",
+"compat/tree/.gitignore",
+"graphics/metal/cs/.gitignore",
+"graphics/nvn/gfx/tex/tests/.gitignore",
+"graphics/tools/direct/tests/dsh_vk/.gitignore",
+"graphics/tools/direct/tests/dsh_vklib/.gitignore",
+"graphics/tools/direct/vklib/.gitignore",
+"launchers/macos/.gitignore",
+"launchers/macos/frontend/Vendor/.gitignore",
+"launchers/windows/launcher/.gitignore",
+"ohos/.gitignore",
+"shell/.gitignore",
+"tests/.gitignore",
+"tests/visual/.gitignore",
+"tools/.gitignore"
+],
+"csproj": 213
+},
+"umbraco/Umbraco-CMS": {
+"stars": 5318,
+"truncated": false,
+"files": 19952,
+"paths": [],
+"gitignores": [
+".gitignore",
+"src/Umbraco.Cms.Search.Provider.Examine/.gitignore",
+"src/Umbraco.Web.UI.Client/.gitignore",
+"src/Umbraco.Web.UI.Client/devops/icon-manager/.gitignore",
+"src/Umbraco.Web.UI.Login/.gitignore",
+"src/Umbraco.Web.UI/.gitignore",
+"templates/UmbracoProject/.gitignore",
+"tests/Umbraco.Tests.AcceptanceTest.UmbracoProject/.gitignore"
+],
+"csproj": 34
+},
+"openiddict/openiddict-core": {
+"stars": 5318,
+"truncated": false,
+"files": 1381,
+"paths": [],
+"gitignores": [
+".gitignore",
+"sandbox/OpenIddict.Sandbox.AspNetCore.Server/wwwroot/lib/hammer.js/.gitignore",
+"sandbox/OpenIddict.Sandbox.AspNetCore.Server/wwwroot/lib/jquery-validation-unobtrusive/.gitignore",
+"sandbox/OpenIddict.Sandbox.AspNetCore.Server/wwwroot/lib/jquery-validation/.gitignore"
+],
+"csproj": 69
+},
+"MicaForEveryone/MicaForEveryone": {
+"stars": 5311,
+"truncated": false,
+"files": 124,
+"paths": [],
+"gitignores": [
+".gitignore"
+],
+"csproj": 3
+},
+"atom0s/Steamless": {
+"stars": 5304,
+"truncated": false,
+"files": 119,
+"paths": [],
+"gitignores": [
+".gitignore"
+],
+"csproj": 11
+},
+"dotnet/Silk.NET": {
+"stars": 5290,
+"truncated": false,
+"files": 12721,
+"paths": [],
+"gitignores": [
+".gitignore",
+"build/codesigning/.gitignore",
+"src/Assimp/Silk.NET.Assimp.Tests/.gitignore",
+"src/Microsoft/Vkd3dCompiler/.gitignore",
+"src/Native/.gitignore",
+"src/Windowing/Silk.NET.Windowing.Sdl/Android/.gitignore",
+"src/Windowing/SilkDroid/app/jni/.gitignore"
+],
+"csproj": 269
+},
+"tixl3d/tixl": {
+"stars": 5288,
+"truncated": false,
+"files": 10428,
+"paths": [],
+"gitignores": [
+".gitignore",
+".help/scripts/.gitignore",
+"Spikes/ShaderSurvey/.gitignore"
+],
+"csproj": 41
+},
+"laochiangx/Common.Utility": {
+"stars": 5285,
+"truncated": false,
+"files": 1671,
+"paths": [
+"src/Common.Utility_EN/bin/Debug/Aliyun.OSS.dll",
+"src/Common.Utility_EN/bin/Debug/Common.Logging.Core.dll",
+"src/Common.Utility_EN/bin/Debug/Common.Logging.Core.xml",
+"src/Common.Utility_EN/bin/Debug/Common.Logging.dll",
+"src/Common.Utility_EN/bin/Debug/Common.Logging.xml",
+"src/Common.Utility_EN/bin/Debug/DirectoryServices.dll",
+"src/Common.Utility_EN/bin/Debug/DotNet.Utilities.dll",
+"src/Common.Utility_EN/bin/Debug/DotNet.Utilities.dll.config",
+"src/Common.Utility_EN/bin/Debug/DotNet.Utilities.pdb",
+"src/Common.Utility_EN/bin/Debug/Excel.dll",
+"src/Common.Utility_EN/bin/Debug/HtmlAgilityPack.dll",
+"src/Common.Utility_EN/bin/Debug/ICSharpCode.SharpZipLib.dll",
+"src/Common.Utility_EN/bin/Debug/Ionic.Zip.dll",
+"src/Common.Utility_EN/bin/Debug/Microsoft.Office.Interop.Owc11.dll",
+"src/Common.Utility_EN/bin/Debug/Microsoft.SqlServer.Types.dll",
+"src/Common.Utility_EN/bin/Debug/Microsoft.VisualStudio.DebuggerVisualizers.dll",
+"src/Common.Utility_EN/bin/Debug/MongoDB.Bson.dll",
+"src/Common.Utility_EN/bin/Debug/MongoDB.Driver.dll",
+"src/Common.Utility_EN/bin/Debug/MySql.Data.dll",
+"src/Common.Utility_EN/bin/Debug/NPOI.OOXML.dll",
+"src/Common.Utility_EN/bin/Debug/NPOI.OpenXml4Net.dll",
+"src/Common.Utility_EN/bin/Debug/NPOI.OpenXmlFormats.dll",
+"src/Common.Utility_EN/bin/Debug/NPOI.dll",
+"src/Common.Utility_EN/bin/Debug/NPOI.xml",
+"src/Common.Utility_EN/bin/Debug/Newtonsoft.Json.dll",
+"src/Common.Utility_EN/bin/Debug/Newtonsoft.Json.xml",
+"src/Common.Utility_EN/bin/Debug/OWC10Chart.dll",
+"src/Common.Utility_EN/bin/Debug/Quartz.dll",
+"src/Common.Utility_EN/bin/Debug/Quartz.xml",
+"src/Common.Utility_EN/bin/Debug/Seagull.BarTender.Print.dll",
+"src/Common.Utility_EN/bin/Debug/ServiceStack.Interfaces.dll",
+"src/Common.Utility_EN/bin/Debug/ServiceStack.ServiceInterface.dll",
+"src/Common.Utility_EN/bin/Debug/ServiceStack.dll",
+"src/Common.Utility_EN/bin/Debug/SqlServerTypes/x64/SqlServerSpatial140.dll",
+"src/Common.Utility_EN/bin/Debug/SqlServerTypes/x64/msvcr120.dll",
+"src/Common.Utility_EN/bin/Debug/SqlServerTypes/x86/SqlServerSpatial140.dll",
+"src/Common.Utility_EN/bin/Debug/SqlServerTypes/x86/msvcr120.dll",
+"src/Common.Utility_EN/bin/Debug/StackExchange.Redis.dll",
+"src/Common.Utility_EN/bin/Debug/System.Data.SQLite.dll",
+"src/Common.Utility_EN/bin/Debug/ThoughtWorks.QRCode.dll",
+"src/Common.Utility_EN/bin/Debug/itextsharp.dll",
+"src/Common.Utility_EN/bin/Debug/log4net.dll",
+"src/Common.Utility_EN/bin/Debug/stdole.dll",
+"src/Utility\u57fa\u7840\u7c7b\u5927\u5168_CN/bin/Debug/Aliyun.OSS.dll",
+"src/Utility\u57fa\u7840\u7c7b\u5927\u5168_CN/bin/Debug/Common.Logging.Core.dll",
+"src/Utility\u57fa\u7840\u7c7b\u5927\u5168_CN/bin/Debug/Common.Logging.Core.xml",
+"src/Utility\u57fa\u7840\u7c7b\u5927\u5168_CN/bin/Debug/Common.Logging.dll",
+"src/Utility\u57fa\u7840\u7c7b\u5927\u5168_CN/bin/Debug/Common.Logging.xml",
+"src/Utility\u57fa\u7840\u7c7b\u5927\u5168_CN/bin/Debug/DirectoryServices.dll",
+"src/Utility\u57fa\u7840\u7c7b\u5927\u5168_CN/bin/Debug/DotNet.Utilities.dll",
+"src/Utility\u57fa\u7840\u7c7b\u5927\u5168_CN/bin/Debug/DotNet.Utilities.dll.config",
+"src/Utility\u57fa\u7840\u7c7b\u5927\u5168_CN/bin/Debug/DotNet.Utilities.pdb",
+"src/Utility\u57fa\u7840\u7c7b\u5927\u5168_CN/bin/Debug/Excel.dll",
+"src/Utility\u57fa\u7840\u7c7b\u5927\u5168_CN/bin/Debug/HtmlAgilityPack.dll",
+"src/Utility\u57fa\u7840\u7c7b\u5927\u5168_CN/bin/Debug/ICSharpCode.SharpZipLib.dll",
+"src/Utility\u57fa\u7840\u7c7b\u5927\u5168_CN/bin/Debug/Ionic.Zip.dll",
+"src/Utility\u57fa\u7840\u7c7b\u5927\u5168_CN/bin/Debug/Microsoft.Office.Interop.Owc11.dll",
+"src/Utility\u57fa\u7840\u7c7b\u5927\u5168_CN/bin/Debug/Microsoft.SqlServer.Types.dll",
+"src/Utility\u57fa\u7840\u7c7b\u5927\u5168_CN/bin/Debug/Microsoft.VisualStudio.DebuggerVisualizers.dll",
+"src/Utility\u57fa\u7840\u7c7b\u5927\u5168_CN/bin/Debug/MongoDB.Bson.dll",
+"src/Utility\u57fa\u7840\u7c7b\u5927\u5168_CN/bin/Debug/MongoDB.Driver.dll",
+"src/Utility\u57fa\u7840\u7c7b\u5927\u5168_CN/bin/Debug/MySql.Data.dll",
+"src/Utility\u57fa\u7840\u7c7b\u5927\u5168_CN/bin/Debug/NPOI.OOXML.dll",
+"src/Utility\u57fa\u7840\u7c7b\u5927\u5168_CN/bin/Debug/NPOI.OpenXml4Net.dll",
+"src/Utility\u57fa\u7840\u7c7b\u5927\u5168_CN/bin/Debug/NPOI.OpenXmlFormats.dll",
+"src/Utility\u57fa\u7840\u7c7b\u5927\u5168_CN/bin/Debug/NPOI.dll",
+"src/Utility\u57fa\u7840\u7c7b\u5927\u5168_CN/bin/Debug/NPOI.xml",
+"src/Utility\u57fa\u7840\u7c7b\u5927\u5168_CN/bin/Debug/Newtonsoft.Json.dll",
+"src/Utility\u57fa\u7840\u7c7b\u5927\u5168_CN/bin/Debug/Newtonsoft.Json.xml",
+"src/Utility\u57fa\u7840\u7c7b\u5927\u5168_CN/bin/Debug/OWC10Chart.dll",
+"src/Utility\u57fa\u7840\u7c7b\u5927\u5168_CN/bin/Debug/Quartz.dll",
+"src/Utility\u57fa\u7840\u7c7b\u5927\u5168_CN/bin/Debug/Quartz.xml",
+"src/Utility\u57fa\u7840\u7c7b\u5927\u5168_CN/bin/Debug/Seagull.BarTender.Print.dll",
+"src/Utility\u57fa\u7840\u7c7b\u5927\u5168_CN/bin/Debug/ServiceStack.Interfaces.dll",
+"src/Utility\u57fa\u7840\u7c7b\u5927\u5168_CN/bin/Debug/ServiceStack.ServiceInterface.dll",
+"src/Utility\u57fa\u7840\u7c7b\u5927\u5168_CN/bin/Debug/ServiceStack.dll",
+"src/Utility\u57fa\u7840\u7c7b\u5927\u5168_CN/bin/Debug/SqlServerTypes/x64/SqlServerSpatial140.dll",
+"src/Utility\u57fa\u7840\u7c7b\u5927\u5168_CN/bin/Debug/SqlServerTypes/x64/msvcr120.dll",
+"src/Utility\u57fa\u7840\u7c7b\u5927\u5168_CN/bin/Debug/SqlServerTypes/x86/SqlServerSpatial140.dll",
+"src/Utility\u57fa\u7840\u7c7b\u5927\u5168_CN/bin/Debug/SqlServerTypes/x86/msvcr120.dll",
+"src/Utility\u57fa\u7840\u7c7b\u5927\u5168_CN/bin/Debug/StackExchange.Redis.dll",
+"src/Utility\u57fa\u7840\u7c7b\u5927\u5168_CN/bin/Debug/System.Data.SQLite.dll",
+"src/Utility\u57fa\u7840\u7c7b\u5927\u5168_CN/bin/Debug/ThoughtWorks.QRCode.dll",
+"src/Utility\u57fa\u7840\u7c7b\u5927\u5168_CN/bin/Debug/itextsharp.dll",
+"src/Utility\u57fa\u7840\u7c7b\u5927\u5168_CN/bin/Debug/log4net.dll",
+"src/Utility\u57fa\u7840\u7c7b\u5927\u5168_CN/bin/Debug/stdole.dll"
+],
+"gitignores": [
+".gitignore"
+],
+"csproj": 2
+},
+"anjoy8/Blog.Core": {
+"stars": 5278,
+"truncated": false,
+"files": 609,
+"paths": [],
+"gitignores": [
+".gitignore"
+],
+"csproj": 15
+},
+"GhostPack/Rubeus": {
+"stars": 5273,
+"truncated": false,
+"files": 166,
+"paths": [],
+"gitignores": [
+".gitignore"
+],
+"csproj": 1
+},
+"dbrizov/NaughtyAttributes": {
+"stars": 5232,
+"truncated": false,
+"files": 593,
+"paths": [],
+"gitignores": [
+".gitignore",
+"docs/sphinx/.gitignore"
+],
+"csproj": 0
+},
+"JoshClose/CsvHelper": {
+"stars": 5226,
+"truncated": false,
+"files": 302,
+"paths": [],
+"gitignores": [
+".gitignore"
+],
+"csproj": 8
+},
+"SpaceTimee/Sheas-Cealer": {
+"stars": 5198,
+"truncated": false,
+"files": 85,
+"paths": [],
+"gitignores": [
+".gitignore"
+],
+"csproj": 1
+},
+"MapsterMapper/Mapster": {
+"stars": 5196,
+"truncated": false,
+"files": 463,
+"paths": [],
+"gitignores": [
+".gitignore",
+"docs/.gitignore",
+"docs/api/.gitignore"
+],
+"csproj": 26
+},
+"inkle/ink": {
+"stars": 5191,
+"truncated": false,
+"files": 147,
+"paths": [],
+"gitignores": [
+".gitignore"
+],
+"csproj": 5
+},
+"BlueHeisenberg/SCSKiller": {
+"stars": 5191,
+"truncated": false,
+"files": 584,
+"paths": [],
+"gitignores": [
+".gitignore"
+],
+"csproj": 7
+},
+"Shane32/QRCoder": {
+"stars": 5182,
+"truncated": false,
+"files": 262,
+"paths": [],
+"gitignores": [
+".gitignore"
+],
+"csproj": 10
+},
+"dotnet/tye": {
+"stars": 5181,
+"truncated": false,
+"files": 1350,
+"paths": [],
+"gitignores": [
+".gitignore",
+"samples/.gitignore",
+"samples/apps-with-core-angular/.gitignore",
+"samples/apps-with-core-angular/MoviesApp/.gitignore",
+"samples/dapr/service-invocation/.gitignore",
+"test/E2ETest/testassets/projects/azure-functions/backend/.gitignore"
+],
+"csproj": 81
+},
+"builtbybel/ThisIsWin11": {
+"stars": 5158,
+"truncated": false,
+"files": 165,
+"paths": [],
+"gitignores": [
+".gitignore"
+],
+"csproj": 1
+},
+"TheJoeFin/Text-Grab": {
+"stars": 5151,
+"truncated": false,
+"files": 885,
+"paths": [],
+"gitignores": [
+".gitignore"
+],
+"csproj": 8
+},
+"Unity-Technologies/FPSSample": {
+"stars": 5141,
+"truncated": false,
+"files": 12727,
+"paths": [],
+"gitignores": [
+".gitignore",
+"Packages/com.unity.transport/.gitignore"
+],
+"csproj": 0
+}
+}

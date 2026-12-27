@@ -1,0 +1,65 @@
+block         .gitignore          rg       searched       reach  kept  leak  loss
+pre-4271      dotnet-new          all      root          12/64      6    44     0
+                leak  TestResults/0a1b/coverage.cobertura.xml
+                leak  TestResults/a.trx
+                leak  TestResults/run-1/Run.json
+                leak  TestResults/run-1/Specifications.md
+                leak  TestResults/run-1/TestRunReport.html
+                leak  TestResults/run-1/TestRunReport.krkl
+                leak  TestResults/run-1/TestRunReport.schema.json
+                leak  TestResults/run-1/attachments/trace.txt
+                leak  TestResults/run-1/query.cs
+                leak  TestResults/run-1/runs/r1/TestRunReport.krkl
+                leak  java/api/bin/main/application.yml
+                leak  java/api/bin/test/App.class
+                leak  legacy/Web/bin/Old.dll
+                leak  legacy/Web/bin/Old.xml
+                leak  legacy/Web/bin/roslyn/csc.exe.config
+                leak  services/a/test/A.Tests/TestResults/b.trx
+                leak  services/a/test/A.Tests/TestResults/run-1/Run.json
+                leak  services/a/test/A.Tests/TestResults/run-1/Specifications.md
+                leak  services/a/test/A.Tests/TestResults/run-1/TestRunReport.html
+                leak  services/a/test/A.Tests/TestResults/run-1/TestRunReport.krkl
+                leak  services/a/test/A.Tests/TestResults/run-1/TestRunReport.schema.json
+                leak  services/a/test/A.Tests/TestResults/run-1/attachments/trace.txt
+                leak  services/a/test/A.Tests/TestResults/run-1/query.cs
+                leak  services/a/test/A.Tests/TestResults/run-1/runs/r1/TestRunReport.krkl
+                leak  tests/Cfg.Tests/bin/Staging/net10.0/.playwright/package/index.js
+                leak  tests/Cfg.Tests/bin/Staging/net10.0/Features/Orders.feature
+                leak  tests/Cfg.Tests/bin/Staging/net10.0/Reports/Run.json
+                leak  tests/Cfg.Tests/bin/Staging/net10.0/Reports/Specifications.md
+                leak  tests/Cfg.Tests/bin/Staging/net10.0/Reports/TestRunReport.html
+                leak  tests/Cfg.Tests/bin/Staging/net10.0/Reports/TestRunReport.krkl
+                leak  tests/Cfg.Tests/bin/Staging/net10.0/Reports/TestRunReport.schema.json
+                leak  tests/Cfg.Tests/bin/Staging/net10.0/Reports/attachments/trace.txt
+                leak  tests/Cfg.Tests/bin/Staging/net10.0/Reports/query.cs
+                leak  tests/Cfg.Tests/bin/Staging/net10.0/Reports/runs/r1/TestRunReport.krkl
+                leak  tests/Cfg.Tests/bin/Staging/net10.0/X.Tests.deps.json
+                leak  tests/Cfg.Tests/bin/Staging/net10.0/X.Tests.dll
+                leak  tests/Cfg.Tests/bin/Staging/net10.0/X.Tests.runtimeconfig.json
+                leak  tests/Cfg.Tests/bin/Staging/net10.0/appsettings.json
+                leak  tests/Cfg.Tests/bin/Staging/net10.0/cs/X.resources.dll
+                leak  tests/Cfg.Tests/bin/Staging/net10.0/refs/System.Runtime.dll
+                leak  tests/Cfg.Tests/bin/Staging/net10.0/runtimes/linux-x64/native/lib.so
+                leak  tests/Cfg.Tests/bin/Staging/net10.0/wwwroot/app.js
+                leak  tests/Cfg.Tests/bin/Staging/net10.0/xunit.abstractions.xml
+                leak  tools/bin/kubectl
+
+reach by layout, whole repository searched, newest ripgrep: files of the four listed, per .gitignore
+block         layout                            dotnet-new
+pre-4271      root project                               0
+pre-4271      tests/<P>                                  0
+pre-4271      services/a/test/<P>                        0
+pre-4271      runtime identifier                         0
+pre-4271      platform                                   0
+pre-4271      no framework folder                        0
+pre-4271      own configuration                          4
+pre-4271      publish                                    0
+pre-4271      folder renamed                             0
+pre-4271      .logs under bin                            0
+pre-4271      TestResults, root                          4
+pre-4271      TestResults, nested                        4
+pre-4271      .logs, root                                0
+pre-4271      .logs, nested                              0
+pre-4271      artifacts output                           0
+pre-4271      artifacts, nested                          0

@@ -1,0 +1,6 @@
+6000 source files and 17686 files of build output, in 40 bin folders
+block            entries turned down   list: processor   clock   search: processor   clock   (ms, medians)
+none                              56               375     286                 875     470
+issue                          17702              1281     537                1703     540
+plan-walks-all                 17702              1188     382                1719     540
+plan                            2690               922     478                1406     580

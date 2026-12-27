@@ -55,8 +55,8 @@ def load(path):
 def find(path):
     """The report a path names: a file, or the one report in a folder, as the tool finds it. TestRunReport.krkl or
     TestRunReport.json at the top, and of both the one of_both takes, else the one report below; runs/ holds
-    earlier runs of the report above it, and baseline/ the copy --baseline compares against, so neither is a second
-    report."""
+    earlier runs of the report above it, baseline/ the copy --baseline compares against, and attachments/ what the run
+    attached, so none is a second report."""
     if not os.path.exists(path):
         die(f"No such file or directory: {path}")
     if not os.path.isdir(path):
@@ -67,7 +67,7 @@ def find(path):
         return of_both(top)
     reports = {}
     for root, folders, names in os.walk(path):
-        folders[:] = [f for f in folders if f.lower() not in ("runs", "baseline")]
+        folders[:] = [f for f in folders if f.lower() not in ("runs", "baseline", "attachments")]
         for name in names:
             if name.lower().endswith(".krkl") or name.endswith("TestRunReport.json"):
                 stem = os.path.join(root, os.path.splitext(name)[0]).lower()

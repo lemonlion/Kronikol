@@ -36,6 +36,22 @@ public static partial class QueryCommand
         error.WriteLine(message);
     }
 
+    /// <summary>
+    /// Writes a line that refuses nothing: which report a lookup found, which of two files it reads, a folder it could not
+    /// list. Kept, so that where a failure's site names no message of its own the envelope does not take this one for it.
+    /// </summary>
+    internal static void Remark(TextWriter error, string line)
+    {
+        (_remarks ??= []).Add(line);
+        error.WriteLine(line);
+    }
+
+    [ThreadStatic] private static List<string>? _remarks;
+
+    /// <summary>The refusal's own line; else the first line said that is not a <see cref="Remark"/>.</summary>
+    private static string? ErrorMessage(string said) =>
+        _refusalMessage ?? said.ReplaceLineEndings("\n").Split('\n').FirstOrDefault(line => line.Length > 0 && _remarks?.Contains(line) is not true);
+
     /// <summary>The first refusal's kind and line so far, which a lookup that turns out not to be this call's puts back.</summary>
     internal static (string? Kind, string? Message) RefusalSoFar
     {

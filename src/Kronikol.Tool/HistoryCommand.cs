@@ -272,7 +272,7 @@ internal static partial class HistoryCommand
 
         var fragments = new List<(string Path, HistoryFragment Fragment)>();
         var unreadable = 0;
-        var files = FragmentFiles(inputs, error, out var staged);
+        var files = FragmentFiles(inputs, error, out var staged, ref unreadable);
         foreach (var file in files)
         {
             try
@@ -492,9 +492,10 @@ internal static partial class HistoryCommand
     /// of the run two attempts. What a sweep finds, never what it is given, as for merge: a staging directory
     /// named as an input is read.
     /// </summary>
-    private static IEnumerable<string> FragmentFiles(IReadOnlyList<string> inputs, TextWriter error, out int staged)
+    private static IEnumerable<string> FragmentFiles(IReadOnlyList<string> inputs, TextWriter error, out int staged, ref int unreadable)
     {
         staged = 0;
+        var unlisted = 0;
         var files = new SortedSet<string>(StringComparer.Ordinal);
         foreach (var input in inputs)
         {
@@ -512,12 +513,13 @@ internal static partial class HistoryCommand
             }
             else if (Directory.Exists(full))
             {
-                foreach (var file in Directory.EnumerateFiles(full, HistoryFormat.FragmentFileName, SearchOption.AllDirectories))
+                // runs/ is read: a retry's earlier attempts are kept there, and they fold into the run as attempts.
+                bool LeftOut(string path) => ReportFolders.IsAttachment(full, path) || ReportFolders.IsBaseline(full, path);
+                foreach (var file in FolderSweep.Files(full, HistoryFormat.FragmentFileName, LeftOut, Skipped))
                 {
                     if (InAStagedRotation(full, file))
                         staged++;
-                    // runs/ is read: a retry's earlier attempts are kept there, and they fold into the run as attempts.
-                    else if (!ReportFolders.IsAttachment(full, file) && !ReportFolders.IsBaseline(full, file))
+                    else if (!LeftOut(file))
                         files.Add(file);
                 }
             }
@@ -526,7 +528,16 @@ internal static partial class HistoryCommand
                 error.WriteLine($"Not found: {input}");
             }
         }
+
+        unreadable += unlisted;
         return files;
+
+        // As a fragment that cannot be read is: the rest are recorded, and the command does not end as if they were all.
+        void Skipped(string folder, Exception exception)
+        {
+            error.WriteLine($"Skipped {folder}: {exception.Message}");
+            unlisted++;
+        }
     }
 
     private static bool InAStagedRotation(string root, string file) =>

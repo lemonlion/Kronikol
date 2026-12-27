@@ -1,0 +1,30 @@
+# kronikol:begin
+!**/bin/
+**/bin/**/[Dd]ebug/**
+**/bin/**/[Rr]elease/**
+**/bin/**/net[0-9]*/**
+**/bin/**/netstandard*/**
+**/bin/**/netcoreapp*/**
+!**/bin/**/[Dd]ebug/
+!**/bin/**/[Rr]elease/
+!**/bin/**/net[0-9]*/
+!**/bin/**/netstandard*/
+!**/bin/**/netcoreapp*/
+!**/bin/**/[Dd]ebug/**/
+!**/bin/**/[Rr]elease/**/
+!**/bin/**/net[0-9]*/**/
+!**/bin/**/netstandard*/**/
+!**/bin/**/netcoreapp*/**/
+!**/bin/**/Failures.md
+!**/bin/**/Failures.jsonl
+!**/bin/**/CLAUDE.md
+!**/bin/**/AGENTS.md
+!**/.logs/
+**/.logs/**
+!**/.logs/kronikol/
+!**/.logs/kronikol/**/
+!**/.logs/kronikol/**/Failures.md
+!**/.logs/kronikol/**/Failures.jsonl
+!**/.logs/kronikol/**/CLAUDE.md
+!**/.logs/kronikol/**/AGENTS.md
+# kronikol:end

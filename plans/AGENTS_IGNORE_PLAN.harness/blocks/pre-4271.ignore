@@ -1,0 +1,12 @@
+# kronikol:begin
+# Kronikol writes its reports under the build output, which .gitignore excludes. These lines put
+# Failures.md, Failures.jsonl and the CLAUDE.md beside them back within reach of a content search.
+# Git does not read this file, so nothing here becomes committable.
+!bin/
+!bin/**/Reports/
+!bin/**/Reports/**
+!TestResults/
+!TestResults/**
+!.logs/kronikol/
+!.logs/kronikol/**
+# kronikol:end

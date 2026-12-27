@@ -68,9 +68,13 @@ internal static partial class HistoryCommand
             return 2;
         }
 
-        if (LoadReport(args.Inputs[0], error) is not { } index)
+        // A folder that could not be listed may hold another report, and one that was not read is never a pass.
+        var looked = QueryCommand.LookForReport(args.Inputs[0], error);
+        if (looked.Report is null || looked.Unlisted is not null || LoadReport(looked.Report, error) is not { } index)
             return 2;
         using var loaded = index;
+        if (looked.Below)
+            error.WriteLine($"Reading {looked.Report}, the only report under {args.Inputs[0]}");
 
         var ledgerPath = Locate(args.Ledger, index.Directory, getEnv, error, mustExist: true);
         if (ledgerPath is null)
@@ -509,7 +513,7 @@ internal static partial class HistoryCommand
         var files = File.Exists(full)
             ? [full]
             : Directory.Exists(full)
-                ? QueryCommand.DistinctReports(Directory.EnumerateFiles(full, "*", SearchOption.AllDirectories).Where(f => QueryCommand.IsReportFile(f) && !ReportFolders.IsAttachment(full, f)), error)
+                ? QueryCommand.DistinctReports(FolderSweep.Files(full, leftOut: f => ReportFolders.IsAttachment(full, f)).Where(f => QueryCommand.IsReportFile(f) && !ReportFolders.IsAttachment(full, f)), error)
                 : throw new FileNotFoundException($"not found: {input}");
 
         foreach (var file in files)
@@ -527,7 +531,7 @@ internal static partial class HistoryCommand
     {
         var full = Path.GetFullPath(input);
         var files = File.Exists(full) ? [full]
-            : Directory.Exists(full) ? Directory.GetFiles(full, "*.json", SearchOption.AllDirectories).Where(f => !ReportFolders.IsAttachment(full, f)).OrderBy(f => f, StringComparer.Ordinal).ToArray()
+            : Directory.Exists(full) ? FolderSweep.Files(full, "*.json", f => ReportFolders.IsAttachment(full, f)).Where(f => !ReportFolders.IsAttachment(full, f)).OrderBy(f => f, StringComparer.Ordinal).ToArray()
             : throw new FileNotFoundException($"not found: {input}");
 
         foreach (var file in files)
@@ -584,7 +588,7 @@ internal static partial class HistoryCommand
         var full = Path.GetFullPath(input);
         if (!Directory.Exists(full))
             throw new DirectoryNotFoundException($"--from-allure takes an allure-results directory: {input}");
-        var files = Directory.GetFiles(full, "*-result.json", SearchOption.AllDirectories).OrderBy(f => f, StringComparer.Ordinal).ToArray();
+        var files = FolderSweep.Files(full, "*-result.json").OrderBy(f => f, StringComparer.Ordinal).ToArray();
         if (files.Length == 0)
             yield break;
 

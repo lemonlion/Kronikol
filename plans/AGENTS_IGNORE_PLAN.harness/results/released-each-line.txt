@@ -1,0 +1,27 @@
+rule                                        files that change without it    and with its first **/ taken off
+!**/artifacts/                                                        32                                   0
+**/artifacts/*/                                                        4                                   1
+!**/bin/                                                             161                                   0
+**/bin/*/**                                                          687                                 619
+!**/bin/**/                                                          192                                 176
+!**/bin/**/attachments/**                                              4                                   4
+**/bin/**/attachments/                                                44                                  40
+!**/bin/**/runs/**                                                     4                                   4
+**/bin/**/runs/                                                      132                                 120
+!**/bin/**/Failures.md                                                44                                  40
+!**/bin/**/Failures.jsonl                                             44                                  40
+!**/bin/**/CLAUDE.md                                                  44                                  40
+!**/bin/**/AGENTS.md                                                  44                                  40
+!**/.logs/                                                            48                                   0
+**/.logs/**                                                           80                                  28
+!**/.logs/kronikol/                                                   64                                  32
+!**/.logs/kronikol/**/                                                16                                   0
+!**/.logs/**/attachments/**                                            4                                   0
+**/.logs/**/attachments/                                              16                                   8
+!**/.logs/**/runs/**                                                   4                                   0
+**/.logs/**/runs/                                                     48                                  24
+!**/.logs/**/Failures.md                                              16                                   8
+!**/.logs/**/Failures.jsonl                                           16                                   8
+!**/.logs/**/CLAUDE.md                                                16                                   8
+!**/.logs/**/AGENTS.md                                                16                                   8
+lines that do nothing: []

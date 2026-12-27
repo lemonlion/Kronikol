@@ -1,0 +1,1250 @@
+{
+"ivanpaulovich/clean-architecture-manga": {
+"stars": 4386,
+"truncated": false,
+"files": 442,
+"paths": [],
+"gitignores": [
+".gitignore",
+"wallet-spa/.gitignore"
+],
+"csproj": 9
+},
+"dotnet/dotnet": {
+"stars": 1353,
+"truncated": true,
+"files": 44879,
+"paths": [
+"src/arcade/src/Microsoft.DotNet.Helix/JobMonitor/TestResults/AzureDevOpsResultPublisher.cs",
+"src/arcade/src/Microsoft.DotNet.Helix/JobMonitor/TestResults/IAzureDevOpsResultPublisher.cs",
+"src/arcade/src/Microsoft.DotNet.Helix/JobMonitor/TestResults/IAzureDevOpsResultTransport.cs",
+"src/arcade/src/Microsoft.DotNet.Helix/JobMonitor/TestResults/ITestResultProcessor.cs",
+"src/arcade/src/Microsoft.DotNet.Helix/JobMonitor/TestResults/LocalTestResultsReader.cs",
+"src/arcade/src/Microsoft.DotNet.Helix/JobMonitor/TestResults/Model/AzureDevOpsReportingError.cs",
+"src/arcade/src/Microsoft.DotNet.Helix/JobMonitor/TestResults/Model/AzureDevOpsReportingParameters.cs",
+"src/arcade/src/Microsoft.DotNet.Helix/JobMonitor/TestResults/Model/PackedTestReport.cs",
+"src/arcade/src/Microsoft.DotNet.Helix/JobMonitor/TestResults/Model/TerminalError.cs",
+"src/arcade/src/Microsoft.DotNet.Helix/JobMonitor/TestResults/Model/TestResult.cs",
+"src/arcade/src/Microsoft.DotNet.Helix/JobMonitor/TestResults/Model/TestResultAttachment.cs",
+"src/arcade/src/Microsoft.DotNet.Helix/JobMonitor/TestResults/Model/TestResultAttachmentMode.cs",
+"src/arcade/src/Microsoft.DotNet.Helix/JobMonitor/TestResults/PreparedTestResults.cs",
+"src/arcade/src/Microsoft.DotNet.Helix/JobMonitor/TestResults/ResultAggregator.cs",
+"src/arcade/src/Microsoft.DotNet.Helix/JobMonitor/TestResults/TestNameFormatter.cs",
+"src/arcade/src/Microsoft.DotNet.Helix/JobMonitor/TestResults/TestResultProcessor.cs",
+"src/aspnetcore/src/submodules/MessagePack-CSharp/azure-pipelines/artifacts/Variables.ps1",
+"src/aspnetcore/src/submodules/MessagePack-CSharp/azure-pipelines/artifacts/_all.ps1",
+"src/aspnetcore/src/submodules/MessagePack-CSharp/azure-pipelines/artifacts/_pipelines.ps1",
+"src/aspnetcore/src/submodules/MessagePack-CSharp/azure-pipelines/artifacts/_stage_all.ps1",
+"src/aspnetcore/src/submodules/MessagePack-CSharp/azure-pipelines/artifacts/build_logs.ps1",
+"src/aspnetcore/src/submodules/MessagePack-CSharp/azure-pipelines/artifacts/coverageResults.ps1",
+"src/aspnetcore/src/submodules/MessagePack-CSharp/azure-pipelines/artifacts/deployables.ps1",
+"src/aspnetcore/src/submodules/MessagePack-CSharp/azure-pipelines/artifacts/projectAssetsJson.ps1",
+"src/aspnetcore/src/submodules/MessagePack-CSharp/azure-pipelines/artifacts/symbols.ps1",
+"src/aspnetcore/src/submodules/MessagePack-CSharp/azure-pipelines/artifacts/testResults.ps1",
+"src/aspnetcore/src/submodules/MessagePack-CSharp/azure-pipelines/artifacts/test_symbols.ps1"
+],
+"gitignores": [
+".github/skills/vmr-qb-agent/.gitignore",
+".gitignore",
+"src/arcade/.github/workflows/tests/.gitignore",
+"src/arcade/.gitignore",
+"src/arcade/tests/.gitignore",
+"src/aspnetcore/.github/skills/aspnet-build-triage/.gitignore",
+"src/aspnetcore/.gitignore",
+"src/aspnetcore/src/Components/.gitignore",
+"src/aspnetcore/src/Components/CustomElements/src/js/dist/.gitignore",
+"src/aspnetcore/src/Components/Platform/src/js/dist/.gitignore",
+"src/aspnetcore/src/Components/Server.AutoPause/src/js/dist/.gitignore",
+"src/aspnetcore/src/Components/Web.JS/.gitignore",
+"src/aspnetcore/src/Components/Web.JS/JSInterop/.gitignore",
+"src/aspnetcore/src/Components/WebAssembly/Authentication.Msal/src/Interop/dist/.gitignore",
+"src/aspnetcore/src/Components/WebAssembly/WebAssembly.Authentication/src/Interop/dist/.gitignore",
+"src/aspnetcore/src/Fuzzing/.gitignore",
+"src/aspnetcore/src/Installers/Windows/AspNetCoreModule-Setup/.gitignore",
+"src/aspnetcore/src/Middleware/HttpLogging/samples/Logging.W3C.Sample/.gitignore",
+"src/aspnetcore/src/Mvc/samples/MvcSandbox/.gitignore",
+"src/aspnetcore/src/ProjectTemplates/.gitignore",
+"src/aspnetcore/src/ProjectTemplates/McpServer.ProjectTemplates/.gitignore",
+"src/aspnetcore/src/ProjectTemplates/Web.ProjectTemplates/.gitignore",
+"src/aspnetcore/src/ProjectTemplates/scripts/.gitignore",
+"src/aspnetcore/src/Security/Authentication/.gitignore",
+"src/aspnetcore/src/Servers/IIS/.gitignore",
+"src/aspnetcore/src/SignalR/clients/java/signalr/.gitignore",
+"src/aspnetcore/src/SignalR/clients/java/signalr/core/src/main/java/com/microsoft/signalr/.gitignore",
+"src/aspnetcore/src/SignalR/clients/ts/.gitignore",
+"src/aspnetcore/src/SignalR/clients/ts/FunctionalTests/.gitignore",
+"src/aspnetcore/src/SignalR/samples/JwtSample/.gitignore",
+"src/aspnetcore/src/SignalR/samples/SignalRSamples/.gitignore",
+"src/aspnetcore/src/submodules/MessagePack-CSharp/.gitignore",
+"src/aspnetcore/src/submodules/MessagePack-CSharp/src/MessagePack.UnityClient/.gitignore",
+"src/aspnetcore/src/submodules/MessagePack-CSharp/src/MessagePack.UnityClient/Assets/.gitignore",
+"src/aspnetcore/src/submodules/googletest/.gitignore",
+"src/cecil/.gitignore",
+"src/command-line-api/.gitignore",
+"src/deployment-tools/.gitignore",
+"src/diagnostics/.gitignore",
+"src/diagnostics/src/dbi/runtime/src/native/external/libunwind/.gitignore",
+"src/diagnostics/src/tests/benchmarks/.gitignore",
+"src/efcore/.gitignore",
+"src/fsharp/.github/workflows/tests/.gitignore",
+"src/fsharp/.gitignore",
+"src/fsharp/src/FSharp.DependencyManager.Nuget/.gitignore",
+"src/fsharp/tests/.gitignore",
+"src/fsharp/tests/EndToEndBuildTests/.gitignore",
+"src/fsharp/tests/benchmarks/FCSBenchmarks/BenchmarkComparison/.gitignore",
+"src/fsharp/tests/fsharp/.gitignore",
+"src/fsharp/tests/fsharp/core/.gitignore",
+"src/fsharp/tests/fsharp/core/refnormalization/.gitignore",
+"src/fsharp/tests/fsharp/core/span/.gitignore",
+"src/fsharp/tests/fsharp/optimize/.gitignore",
+"src/fsharp/tests/fsharp/perf/.gitignore",
+"src/fsharp/tests/fsharp/regression/.gitignore",
+"src/fsharp/tests/fsharp/typeProviders/.gitignore",
+"src/fsharp/tests/fsharp/typecheck/.gitignore",
+"src/fsharp/tests/fsharp/typecheck/sigs/.gitignore",
+"src/fsharp/tests/projects/CompilerCompat/.gitignore",
+"src/fsharp/vsintegration/ItemTemplates/.gitignore",
+"src/fsharp/vsintegration/ProjectTemplates/.gitignore"
+],
+"csproj": 1041
+},
+"leonardochaia/dotnet-affected": {
+"stars": 452,
+"truncated": false,
+"files": 236,
+"paths": [],
+"gitignores": [
+".gitignore",
+"docs/.gitignore",
+"eng/.gitignore"
+],
+"csproj": 9
+},
+"Olszewskidev/lens-up": {
+"stars": 53,
+"truncated": false,
+"files": 313,
+"paths": [],
+"gitignores": [
+".gitignore",
+"backend-services/.gitignore",
+"ui-applications/.gitignore",
+"ui-applications/packages/back-office-ui/.gitignore",
+"ui-applications/packages/gallery-ui/.gitignore",
+"ui-applications/packages/photo-collector-ui/.gitignore",
+"ui-applications/packages/shared-components/.gitignore"
+],
+"csproj": 20
+},
+"EYHN/Anything": {
+"stars": 22,
+"truncated": false,
+"files": 487,
+"paths": [],
+"gitignores": [
+".gitignore",
+".idea/.idea.Anything/.idea/.gitignore"
+],
+"csproj": 22
+},
+"PeterKneale/k8s-dotnet-microservices-monorepo-saas": {
+"stars": 18,
+"truncated": false,
+"files": 947,
+"paths": [],
+"gitignores": [
+".gitignore"
+],
+"csproj": 48
+},
+"icy-design/slick-microservices": {
+"stars": 18,
+"truncated": false,
+"files": 278,
+"paths": [],
+"gitignores": [
+".gitignore",
+"src/adservice/.gitignore",
+"src/cartservice/.gitignore",
+"src/currencyservice/.gitignore",
+"src/gateway/.gitignore",
+"src/paymentservice/.gitignore",
+"src/productcatalogservice/.gitignore",
+"src/recommendationservice/.gitignore"
+],
+"csproj": 1
+},
+"F1st3K/EasyVPN": {
+"stars": 14,
+"truncated": false,
+"files": 514,
+"paths": [],
+"gitignores": [
+".gitignore",
+"services/TelegramBot/.gitignore",
+"services/WireguardVpn/.gitignore"
+],
+"csproj": 6
+},
+"hcoona/three": {
+"stars": 11,
+"truncated": false,
+"files": 3703,
+"paths": [],
+"gitignores": [
+".gitignore",
+"src/public/lib/asciidoctor-latexmath/.gitignore",
+"src/public/lib/hexo-renderer-asciidoc/.gitignore",
+"src/public/lib/hexo-renderer-asciidoc/examples/hexo-site/.gitignore",
+"src/public/lib/steam-account-history-to-csv/.gitignore",
+"src/sample/nbgv-hatch-demo/.gitignore",
+"tests/private/app/workflow-delivery/fixtures/pnpm-contract/.gitignore",
+"tests/private/app/workflow-delivery/fixtures/products/hcoona-release-smoke-ruby/.gitignore",
+"tests/public/lib/Hjg.Pngcs.ManualTests/.gitignore"
+],
+"csproj": 69
+},
+"itworx/WorxForge": {
+"stars": 10,
+"truncated": false,
+"files": 569,
+"paths": [],
+"gitignores": [
+".gitignore",
+"src/WorxForge.UI/.gitignore"
+],
+"csproj": 11
+},
+"VortexaO/EtherCrash.io-Hack-Bot-Casino-Predictor-Cheat-Script-Strategies": {
+"stars": 9,
+"truncated": false,
+"files": 112,
+"paths": [],
+"gitignores": [],
+"csproj": 1
+},
+"kzxl/ZeroPlatform": {
+"stars": 8,
+"truncated": false,
+"files": 2147,
+"paths": [],
+"gitignores": [
+".gitignore",
+"Zero3D/.gitignore",
+"ZeroAgent/.gitignore",
+"ZeroAsset/.gitignore",
+"ZeroAudio/.gitignore",
+"ZeroAudioVisual/.gitignore",
+"ZeroBus/.gitignore",
+"ZeroCharts/.gitignore",
+"ZeroComm/.gitignore",
+"ZeroCompression/.gitignore",
+"ZeroCompute/.gitignore",
+"ZeroConcurrency/.gitignore",
+"ZeroData/.gitignore",
+"ZeroDocuments/.gitignore",
+"ZeroGeometry/.gitignore",
+"ZeroGraphics/.gitignore",
+"ZeroInference/.gitignore",
+"ZeroIoT/.gitignore",
+"ZeroLlm/.gitignore",
+"ZeroMotion/.gitignore",
+"ZeroNetwork/.gitignore",
+"ZeroNeural/.gitignore",
+"ZeroOcr/.gitignore",
+"ZeroPipeline/.gitignore",
+"ZeroPrompt/.gitignore",
+"ZeroReports/.gitignore",
+"ZeroRfid/.gitignore",
+"ZeroScan3D/.gitignore",
+"ZeroSecurity/.gitignore",
+"ZeroSignal/.gitignore",
+"ZeroStorage/.gitignore",
+"ZeroSystem/.gitignore",
+"ZeroTensor/.gitignore",
+"ZeroText/.gitignore",
+"ZeroTokenizer/.gitignore",
+"ZeroTwin3D/.gitignore",
+"ZeroUI.React/.gitignore",
+"ZeroVector/.gitignore",
+"ZeroVideo/.gitignore"
+],
+"csproj": 104
+},
+"mikey-t/project-omega": {
+"stars": 6,
+"truncated": false,
+"files": 127,
+"paths": [],
+"gitignores": [
+".gitignore",
+"deploy/docker/mssql/data/.gitignore",
+"deploy/docker/mssql/log/.gitignore",
+"src/Omega/.gitignore",
+"src/services/OmegaService.Web/client-app/.gitignore"
+],
+"csproj": 13
+},
+"Ranzeplay/arc": {
+"stars": 5,
+"truncated": false,
+"files": 704,
+"paths": [],
+"gitignores": [
+".gitignore",
+"docs/.gitignore",
+"src/cli/.gitignore",
+"src/compiler/.gitignore",
+"src/editor/vscode-ext/.gitignore",
+"src/grammar/.gitignore",
+"src/interpreter/.gitignore",
+"src/runtime/.gitignore",
+"src/stella/.gitignore"
+],
+"csproj": 4
+},
+"dev-fcastro/TuColmadoRD-Monorepo": {
+"stars": 3,
+"truncated": false,
+"files": 858,
+"paths": [],
+"gitignores": [
+".gitignore",
+"auth/.gitignore",
+"backend/.gitignore",
+"frontend/.gitignore",
+"frontend/landing-page/.gitignore",
+"frontend/web-admin/.gitignore"
+],
+"csproj": 13
+},
+"you-ri/LiveStudio": {
+"stars": 3,
+"truncated": false,
+"files": 1078,
+"paths": [],
+"gitignores": [
+".gitignore",
+"Packages/LiveStudioVirgo/.gitignore",
+"Packages/RemoteControl/SourceGenerator~/.gitignore"
+],
+"csproj": 1
+},
+"Vividusz/Kov-Twist-Casino-Hack-Script-Predictor-Bot-Cheat-Strategies": {
+"stars": 2,
+"truncated": false,
+"files": 92,
+"paths": [],
+"gitignores": [],
+"csproj": 1
+},
+"Parthian-Cataphracts/BojanStore": {
+"stars": 2,
+"truncated": false,
+"files": 1116,
+"paths": [],
+"gitignores": [
+".gitignore",
+"backend/.gitignore",
+"frontend/.gitignore"
+],
+"csproj": 7
+},
+"Affy657/Movie-Picker": {
+"stars": 2,
+"truncated": false,
+"files": 4510,
+"paths": [],
+"gitignores": [
+".gitignore",
+"archive/mobile/.gitignore"
+],
+"csproj": 8
+},
+"iplaylf2/lf2-taiwu-mods": {
+"stars": 2,
+"truncated": false,
+"files": 165,
+"paths": [],
+"gitignores": [
+".gitignore",
+"projects/.gitignore",
+"projects/mods/.gitignore",
+"projects/unmanaged-vendor/.gitignore"
+],
+"csproj": 18
+},
+"polygram3/file_action": {
+"stars": 2,
+"truncated": false,
+"files": 158,
+"paths": [],
+"gitignores": [
+".gitignore"
+],
+"csproj": 4
+},
+"MartsTech/D-Wallet": {
+"stars": 2,
+"truncated": false,
+"files": 154,
+"paths": [],
+"gitignores": [
+"packages/api/.gitignore"
+],
+"csproj": 7
+},
+"nikhilsarvaiye/mono-repo-starter-expo-react-dot-net-core": {
+"stars": 2,
+"truncated": false,
+"files": 32,
+"paths": [],
+"gitignores": [
+".gitignore"
+],
+"csproj": 2
+},
+"snxethan/SEN300-LIBRARY": {
+"stars": 1,
+"truncated": false,
+"files": 147,
+"paths": [],
+"gitignores": [
+".gitignore"
+],
+"csproj": 6
+},
+"puwapi/weft": {
+"stars": 1,
+"truncated": false,
+"files": 117,
+"paths": [],
+"gitignores": [
+".gitignore"
+],
+"csproj": 5
+},
+"dev-rb-hub/symbio-hub": {
+"stars": 1,
+"truncated": false,
+"files": 211,
+"paths": [],
+"gitignores": [
+".gitignore"
+],
+"csproj": 4
+},
+"pablofelipe/SmartCondo": {
+"stars": 1,
+"truncated": false,
+"files": 392,
+"paths": [],
+"gitignores": [
+".gitignore",
+"backend/src/SmartCondoApi/.gitignore",
+"backend/tests/SmartCondoApi.Tests/.gitignore",
+"frontend/.gitignore"
+],
+"csproj": 2
+},
+"d1zzyyyuki/vibecoding": {
+"stars": 1,
+"truncated": false,
+"files": 312,
+"paths": [],
+"gitignores": [
+".gitignore",
+"01-ArchivePasswordFinder/.gitignore",
+"02-DiskManager/.gitignore",
+"03-HLTV-AdBlocker/.gitignore",
+"04-DSH-SessionKiller/.gitignore",
+"05-PolessVergeBridge/.gitignore"
+],
+"csproj": 4
+},
+"KadirBerat/OpenSourcePackages": {
+"stars": 1,
+"truncated": false,
+"files": 134,
+"paths": [],
+"gitignores": [
+".gitignore"
+],
+"csproj": 9
+},
+"jahidulislamseo/Word-Connect-Bangla": {
+"stars": 1,
+"truncated": false,
+"files": 142,
+"paths": [],
+"gitignores": [
+".gitignore",
+"landing-page/.gitignore",
+"web-prototype/.gitignore",
+"web-prototype/android/.gitignore",
+"web-prototype/android/app/.gitignore"
+],
+"csproj": 0
+},
+"behnamasaei/spacecraft": {
+"stars": 1,
+"truncated": false,
+"files": 133,
+"paths": [
+"src/Content/bin/DesktopGL/Content/Bomb.ogg",
+"src/Content/bin/DesktopGL/Content/Bomb.xnb",
+"src/Content/bin/DesktopGL/Content/Fire.ogg",
+"src/Content/bin/DesktopGL/Content/Fire.xnb",
+"src/Content/bin/DesktopGL/Content/enemy.xnb",
+"src/Content/bin/DesktopGL/Content/font.xnb",
+"src/Content/bin/DesktopGL/Content/gameover.xnb",
+"src/Content/bin/DesktopGL/Content/heart.xnb",
+"src/Content/bin/DesktopGL/Content/sky.xnb",
+"src/Content/bin/DesktopGL/Content/space.xnb",
+"src/bin/Debug/netcoreapp3.1/Content/Bomb.ogg",
+"src/bin/Debug/netcoreapp3.1/Content/Bomb.xnb",
+"src/bin/Debug/netcoreapp3.1/Content/Fire.ogg",
+"src/bin/Debug/netcoreapp3.1/Content/Fire.xnb",
+"src/bin/Debug/netcoreapp3.1/Content/enemy.xnb",
+"src/bin/Debug/netcoreapp3.1/Content/font.xnb",
+"src/bin/Debug/netcoreapp3.1/Content/gameover.xnb",
+"src/bin/Debug/netcoreapp3.1/Content/heart.xnb",
+"src/bin/Debug/netcoreapp3.1/Content/sky.xnb",
+"src/bin/Debug/netcoreapp3.1/Content/space.xnb",
+"src/bin/Debug/netcoreapp3.1/MonoGame.Framework.dll",
+"src/bin/Debug/netcoreapp3.1/SpaceCraft.deps.json",
+"src/bin/Debug/netcoreapp3.1/SpaceCraft.dll",
+"src/bin/Debug/netcoreapp3.1/SpaceCraft.exe",
+"src/bin/Debug/netcoreapp3.1/SpaceCraft.pdb",
+"src/bin/Debug/netcoreapp3.1/SpaceCraft.runtimeconfig.dev.json",
+"src/bin/Debug/netcoreapp3.1/SpaceCraft.runtimeconfig.json",
+"src/bin/Debug/netcoreapp3.1/runtimes/linux-x64/native/libSDL2-2.0.so.0",
+"src/bin/Debug/netcoreapp3.1/runtimes/linux-x64/native/libopenal.so.1",
+"src/bin/Debug/netcoreapp3.1/runtimes/osx/native/libSDL2-2.0.0.dylib",
+"src/bin/Debug/netcoreapp3.1/runtimes/osx/native/libopenal.1.dylib",
+"src/bin/Debug/netcoreapp3.1/runtimes/win-x64/native/SDL2.dll",
+"src/bin/Debug/netcoreapp3.1/runtimes/win-x64/native/soft_oal.dll",
+"src/bin/Debug/netcoreapp3.1/runtimes/win-x86/native/SDL2.dll",
+"src/bin/Debug/netcoreapp3.1/runtimes/win-x86/native/soft_oal.dll"
+],
+"gitignores": [
+".gitignore"
+],
+"csproj": 1
+},
+"Vanderhell/IronFamily.FileEngine": {
+"stars": 1,
+"truncated": false,
+"files": 594,
+"paths": [],
+"gitignores": [
+".gitignore"
+],
+"csproj": 36
+},
+"Fubar83/fubar": {
+"stars": 1,
+"truncated": false,
+"files": 932,
+"paths": [],
+"gitignores": [
+".gitignore"
+],
+"csproj": 26
+},
+"wanga7/dotnet-change-log": {
+"stars": 1,
+"truncated": false,
+"files": 49,
+"paths": [],
+"gitignores": [
+".gitignore"
+],
+"csproj": 2
+},
+"mrsauravsahu/template-monorepo": {
+"stars": 0,
+"truncated": false,
+"files": 76,
+"paths": [],
+"gitignores": [
+".gitignore",
+"apps/api/.gitignore",
+"apps/documentation/.gitignore"
+],
+"csproj": 1
+},
+"kacpibara/RevenueRecognitionSystem": {
+"stars": 0,
+"truncated": false,
+"files": 109,
+"paths": [],
+"gitignores": [
+".gitignore",
+"RevenueRecognition-UI/.gitignore"
+],
+"csproj": 4
+},
+"morph-eos/ragnar-ttrpg-platform": {
+"stars": 0,
+"truncated": false,
+"files": 331,
+"paths": [],
+"gitignores": [
+".gitignore",
+"hp-jh-transition/.gitignore",
+"hp-jh-transition/backend/.gitignore",
+"hp-jh-transition/frontend/.gitignore",
+"hp-main/.gitignore",
+"jh-main/.gitignore",
+"jh-main/JuggleHiveWebapp.Server/.gitignore",
+"jh-main/jugglehivewebapp.client/.gitignore"
+],
+"csproj": 1
+},
+"LarsGJobloop/template-collaborative-monorepo": {
+"stars": 0,
+"truncated": false,
+"files": 117,
+"paths": [],
+"gitignores": [
+".gitignore",
+"src/example-web-api-with-database/.gitignore"
+],
+"csproj": 5
+},
+"rfalanga/SomeUtilities": {
+"stars": 0,
+"truncated": false,
+"files": 10,
+"paths": [],
+"gitignores": [
+".gitignore"
+],
+"csproj": 2
+},
+"Lina-Zhao/Orion": {
+"stars": 0,
+"truncated": false,
+"files": 74,
+"paths": [],
+"gitignores": [
+".gitignore",
+"server/.gitignore",
+"web/.gitignore"
+],
+"csproj": 2
+},
+"EmanuelAngel/javito": {
+"stars": 0,
+"truncated": false,
+"files": 497,
+"paths": [],
+"gitignores": [
+".gitignore",
+"frontend/web/.gitignore"
+],
+"csproj": 2
+},
+"nilsumumcu/cguide-platform": {
+"stars": 0,
+"truncated": false,
+"files": 153,
+"paths": [],
+"gitignores": [
+".gitignore"
+],
+"csproj": 5
+},
+"https-richardy/httpsrichardy.comanda": {
+"stars": 0,
+"truncated": false,
+"files": 666,
+"paths": [],
+"gitignores": [
+".gitignore"
+],
+"csproj": 33
+},
+"tamp-build/tamp-turbo": {
+"stars": 0,
+"truncated": false,
+"files": 33,
+"paths": [],
+"gitignores": [
+".gitignore"
+],
+"csproj": 4
+},
+"KevinAndrey96/xamarin-exclusive-tax-services": {
+"stars": 0,
+"truncated": false,
+"files": 169,
+"paths": [],
+"gitignores": [
+".gitignore"
+],
+"csproj": 6
+},
+"tamp-build/tamp-yarn": {
+"stars": 0,
+"truncated": false,
+"files": 34,
+"paths": [],
+"gitignores": [
+".gitignore"
+],
+"csproj": 4
+},
+"duytienkaka/training-center-management": {
+"stars": 0,
+"truncated": false,
+"files": 369,
+"paths": [
+"services/course-schedule-service/bin/Debug/net10.0/Azure.Core.dll",
+"services/course-schedule-service/bin/Debug/net10.0/Azure.Identity.dll",
+"services/course-schedule-service/bin/Debug/net10.0/Humanizer.dll",
+"services/course-schedule-service/bin/Debug/net10.0/Microsoft.AspNetCore.Authentication.JwtBearer.dll",
+"services/course-schedule-service/bin/Debug/net10.0/Microsoft.Bcl.AsyncInterfaces.dll",
+"services/course-schedule-service/bin/Debug/net10.0/Microsoft.Bcl.Cryptography.dll",
+"services/course-schedule-service/bin/Debug/net10.0/Microsoft.Build.Locator.dll",
+"services/course-schedule-service/bin/Debug/net10.0/Microsoft.CodeAnalysis.CSharp.Workspaces.dll",
+"services/course-schedule-service/bin/Debug/net10.0/Microsoft.CodeAnalysis.CSharp.dll",
+"services/course-schedule-service/bin/Debug/net10.0/Microsoft.CodeAnalysis.Workspaces.MSBuild.BuildHost.dll",
+"services/course-schedule-service/bin/Debug/net10.0/Microsoft.CodeAnalysis.Workspaces.MSBuild.dll",
+"services/course-schedule-service/bin/Debug/net10.0/Microsoft.CodeAnalysis.Workspaces.dll",
+"services/course-schedule-service/bin/Debug/net10.0/Microsoft.CodeAnalysis.dll",
+"services/course-schedule-service/bin/Debug/net10.0/Microsoft.Data.SqlClient.dll",
+"services/course-schedule-service/bin/Debug/net10.0/Microsoft.EntityFrameworkCore.Abstractions.dll",
+"services/course-schedule-service/bin/Debug/net10.0/Microsoft.EntityFrameworkCore.Design.dll",
+"services/course-schedule-service/bin/Debug/net10.0/Microsoft.EntityFrameworkCore.InMemory.dll",
+"services/course-schedule-service/bin/Debug/net10.0/Microsoft.EntityFrameworkCore.Relational.dll",
+"services/course-schedule-service/bin/Debug/net10.0/Microsoft.EntityFrameworkCore.SqlServer.dll",
+"services/course-schedule-service/bin/Debug/net10.0/Microsoft.EntityFrameworkCore.dll",
+"services/course-schedule-service/bin/Debug/net10.0/Microsoft.Extensions.DependencyModel.dll",
+"services/course-schedule-service/bin/Debug/net10.0/Microsoft.Identity.Client.Extensions.Msal.dll",
+"services/course-schedule-service/bin/Debug/net10.0/Microsoft.Identity.Client.dll",
+"services/course-schedule-service/bin/Debug/net10.0/Microsoft.IdentityModel.Abstractions.dll",
+"services/course-schedule-service/bin/Debug/net10.0/Microsoft.IdentityModel.JsonWebTokens.dll",
+"services/course-schedule-service/bin/Debug/net10.0/Microsoft.IdentityModel.Logging.dll",
+"services/course-schedule-service/bin/Debug/net10.0/Microsoft.IdentityModel.Protocols.OpenIdConnect.dll",
+"services/course-schedule-service/bin/Debug/net10.0/Microsoft.IdentityModel.Protocols.dll",
+"services/course-schedule-service/bin/Debug/net10.0/Microsoft.IdentityModel.Tokens.dll",
+"services/course-schedule-service/bin/Debug/net10.0/Microsoft.OpenApi.dll",
+"services/course-schedule-service/bin/Debug/net10.0/Microsoft.SqlServer.Server.dll",
+"services/course-schedule-service/bin/Debug/net10.0/Mono.TextTemplating.dll",
+"services/course-schedule-service/bin/Debug/net10.0/N1.deps.json",
+"services/course-schedule-service/bin/Debug/net10.0/N1.dll",
+"services/course-schedule-service/bin/Debug/net10.0/N1.exe",
+"services/course-schedule-service/bin/Debug/net10.0/N1.pdb",
+"services/course-schedule-service/bin/Debug/net10.0/N1.runtimeconfig.json",
+"services/course-schedule-service/bin/Debug/net10.0/N1.staticwebassets.endpoints.json",
+"services/course-schedule-service/bin/Debug/net10.0/Swashbuckle.AspNetCore.Swagger.dll",
+"services/course-schedule-service/bin/Debug/net10.0/Swashbuckle.AspNetCore.SwaggerGen.dll",
+"services/course-schedule-service/bin/Debug/net10.0/Swashbuckle.AspNetCore.SwaggerUI.dll",
+"services/course-schedule-service/bin/Debug/net10.0/System.ClientModel.dll",
+"services/course-schedule-service/bin/Debug/net10.0/System.CodeDom.dll",
+"services/course-schedule-service/bin/Debug/net10.0/System.Composition.AttributedModel.dll",
+"services/course-schedule-service/bin/Debug/net10.0/System.Composition.Convention.dll",
+"services/course-schedule-service/bin/Debug/net10.0/System.Composition.Hosting.dll",
+"services/course-schedule-service/bin/Debug/net10.0/System.Composition.Runtime.dll",
+"services/course-schedule-service/bin/Debug/net10.0/System.Composition.TypedParts.dll",
+"services/course-schedule-service/bin/Debug/net10.0/System.Configuration.ConfigurationManager.dll",
+"services/course-schedule-service/bin/Debug/net10.0/System.IdentityModel.Tokens.Jwt.dll",
+"services/course-schedule-service/bin/Debug/net10.0/System.Memory.Data.dll",
+"services/course-schedule-service/bin/Debug/net10.0/System.Security.Cryptography.ProtectedData.dll",
+"services/course-schedule-service/bin/Debug/net10.0/appsettings.Development.json",
+"services/course-schedule-service/bin/Debug/net10.0/appsettings.json",
+"services/course-schedule-service/bin/Debug/net10.0/cs/Microsoft.CodeAnalysis.CSharp.Workspaces.resources.dll",
+"services/course-schedule-service/bin/Debug/net10.0/cs/Microsoft.CodeAnalysis.CSharp.resources.dll",
+"services/course-schedule-service/bin/Debug/net10.0/cs/Microsoft.CodeAnalysis.Workspaces.MSBuild.BuildHost.resources.dll",
+"services/course-schedule-service/bin/Debug/net10.0/cs/Microsoft.CodeAnalysis.Workspaces.resources.dll",
+"services/course-schedule-service/bin/Debug/net10.0/cs/Microsoft.CodeAnalysis.resources.dll",
+"services/course-schedule-service/bin/Debug/net10.0/cs/Microsoft.Data.SqlClient.resources.dll",
+"services/course-schedule-service/bin/Debug/net10.0/de/Microsoft.CodeAnalysis.CSharp.Workspaces.resources.dll",
+"services/course-schedule-service/bin/Debug/net10.0/de/Microsoft.CodeAnalysis.CSharp.resources.dll",
+"services/course-schedule-service/bin/Debug/net10.0/de/Microsoft.CodeAnalysis.Workspaces.MSBuild.BuildHost.resources.dll",
+"services/course-schedule-service/bin/Debug/net10.0/de/Microsoft.CodeAnalysis.Workspaces.resources.dll",
+"services/course-schedule-service/bin/Debug/net10.0/de/Microsoft.CodeAnalysis.resources.dll",
+"services/course-schedule-service/bin/Debug/net10.0/de/Microsoft.Data.SqlClient.resources.dll",
+"services/course-schedule-service/bin/Debug/net10.0/es/Microsoft.CodeAnalysis.CSharp.Workspaces.resources.dll",
+"services/course-schedule-service/bin/Debug/net10.0/es/Microsoft.CodeAnalysis.CSharp.resources.dll",
+"services/course-schedule-service/bin/Debug/net10.0/es/Microsoft.CodeAnalysis.Workspaces.MSBuild.BuildHost.resources.dll",
+"services/course-schedule-service/bin/Debug/net10.0/es/Microsoft.CodeAnalysis.Workspaces.resources.dll",
+"services/course-schedule-service/bin/Debug/net10.0/es/Microsoft.CodeAnalysis.resources.dll",
+"services/course-schedule-service/bin/Debug/net10.0/es/Microsoft.Data.SqlClient.resources.dll",
+"services/course-schedule-service/bin/Debug/net10.0/fr/Microsoft.CodeAnalysis.CSharp.Workspaces.resources.dll",
+"services/course-schedule-service/bin/Debug/net10.0/fr/Microsoft.CodeAnalysis.CSharp.resources.dll",
+"services/course-schedule-service/bin/Debug/net10.0/fr/Microsoft.CodeAnalysis.Workspaces.MSBuild.BuildHost.resources.dll",
+"services/course-schedule-service/bin/Debug/net10.0/fr/Microsoft.CodeAnalysis.Workspaces.resources.dll",
+"services/course-schedule-service/bin/Debug/net10.0/fr/Microsoft.CodeAnalysis.resources.dll",
+"services/course-schedule-service/bin/Debug/net10.0/fr/Microsoft.Data.SqlClient.resources.dll",
+"services/course-schedule-service/bin/Debug/net10.0/it/Microsoft.CodeAnalysis.CSharp.Workspaces.resources.dll",
+"services/course-schedule-service/bin/Debug/net10.0/it/Microsoft.CodeAnalysis.CSharp.resources.dll",
+"services/course-schedule-service/bin/Debug/net10.0/it/Microsoft.CodeAnalysis.Workspaces.MSBuild.BuildHost.resources.dll",
+"services/course-schedule-service/bin/Debug/net10.0/it/Microsoft.CodeAnalysis.Workspaces.resources.dll",
+"services/course-schedule-service/bin/Debug/net10.0/it/Microsoft.CodeAnalysis.resources.dll",
+"services/course-schedule-service/bin/Debug/net10.0/it/Microsoft.Data.SqlClient.resources.dll",
+"services/course-schedule-service/bin/Debug/net10.0/ja/Microsoft.CodeAnalysis.CSharp.Workspaces.resources.dll",
+"services/course-schedule-service/bin/Debug/net10.0/ja/Microsoft.CodeAnalysis.CSharp.resources.dll",
+"services/course-schedule-service/bin/Debug/net10.0/ja/Microsoft.CodeAnalysis.Workspaces.MSBuild.BuildHost.resources.dll",
+"services/course-schedule-service/bin/Debug/net10.0/ja/Microsoft.CodeAnalysis.Workspaces.resources.dll",
+"services/course-schedule-service/bin/Debug/net10.0/ja/Microsoft.CodeAnalysis.resources.dll",
+"services/course-schedule-service/bin/Debug/net10.0/ja/Microsoft.Data.SqlClient.resources.dll",
+"services/course-schedule-service/bin/Debug/net10.0/ko/Microsoft.CodeAnalysis.CSharp.Workspaces.resources.dll",
+"services/course-schedule-service/bin/Debug/net10.0/ko/Microsoft.CodeAnalysis.CSharp.resources.dll",
+"services/course-schedule-service/bin/Debug/net10.0/ko/Microsoft.CodeAnalysis.Workspaces.MSBuild.BuildHost.resources.dll",
+"services/course-schedule-service/bin/Debug/net10.0/ko/Microsoft.CodeAnalysis.Workspaces.resources.dll",
+"services/course-schedule-service/bin/Debug/net10.0/ko/Microsoft.CodeAnalysis.resources.dll",
+"services/course-schedule-service/bin/Debug/net10.0/ko/Microsoft.Data.SqlClient.resources.dll",
+"services/course-schedule-service/bin/Debug/net10.0/pl/Microsoft.CodeAnalysis.CSharp.Workspaces.resources.dll",
+"services/course-schedule-service/bin/Debug/net10.0/pl/Microsoft.CodeAnalysis.CSharp.resources.dll",
+"services/course-schedule-service/bin/Debug/net10.0/pl/Microsoft.CodeAnalysis.Workspaces.MSBuild.BuildHost.resources.dll",
+"services/course-schedule-service/bin/Debug/net10.0/pl/Microsoft.CodeAnalysis.Workspaces.resources.dll",
+"services/course-schedule-service/bin/Debug/net10.0/pl/Microsoft.CodeAnalysis.resources.dll",
+"services/course-schedule-service/bin/Debug/net10.0/pl/Microsoft.Data.SqlClient.resources.dll",
+"services/course-schedule-service/bin/Debug/net10.0/pt-BR/Microsoft.CodeAnalysis.CSharp.Workspaces.resources.dll",
+"services/course-schedule-service/bin/Debug/net10.0/pt-BR/Microsoft.CodeAnalysis.CSharp.resources.dll",
+"services/course-schedule-service/bin/Debug/net10.0/pt-BR/Microsoft.CodeAnalysis.Workspaces.MSBuild.BuildHost.resources.dll",
+"services/course-schedule-service/bin/Debug/net10.0/pt-BR/Microsoft.CodeAnalysis.Workspaces.resources.dll",
+"services/course-schedule-service/bin/Debug/net10.0/pt-BR/Microsoft.CodeAnalysis.resources.dll",
+"services/course-schedule-service/bin/Debug/net10.0/pt-BR/Microsoft.Data.SqlClient.resources.dll",
+"services/course-schedule-service/bin/Debug/net10.0/ru/Microsoft.CodeAnalysis.CSharp.Workspaces.resources.dll",
+"services/course-schedule-service/bin/Debug/net10.0/ru/Microsoft.CodeAnalysis.CSharp.resources.dll",
+"services/course-schedule-service/bin/Debug/net10.0/ru/Microsoft.CodeAnalysis.Workspaces.MSBuild.BuildHost.resources.dll",
+"services/course-schedule-service/bin/Debug/net10.0/ru/Microsoft.CodeAnalysis.Workspaces.resources.dll",
+"services/course-schedule-service/bin/Debug/net10.0/ru/Microsoft.CodeAnalysis.resources.dll",
+"services/course-schedule-service/bin/Debug/net10.0/ru/Microsoft.Data.SqlClient.resources.dll",
+"services/course-schedule-service/bin/Debug/net10.0/runtimes/unix/lib/net9.0/Microsoft.Data.SqlClient.dll",
+"services/course-schedule-service/bin/Debug/net10.0/runtimes/win-arm/native/Microsoft.Data.SqlClient.SNI.dll",
+"services/course-schedule-service/bin/Debug/net10.0/runtimes/win-arm64/native/Microsoft.Data.SqlClient.SNI.dll",
+"services/course-schedule-service/bin/Debug/net10.0/runtimes/win-x64/native/Microsoft.Data.SqlClient.SNI.dll",
+"services/course-schedule-service/bin/Debug/net10.0/runtimes/win-x86/native/Microsoft.Data.SqlClient.SNI.dll",
+"services/course-schedule-service/bin/Debug/net10.0/runtimes/win/lib/net9.0/Microsoft.Data.SqlClient.dll",
+"services/course-schedule-service/bin/Debug/net10.0/tr/Microsoft.CodeAnalysis.CSharp.Workspaces.resources.dll",
+"services/course-schedule-service/bin/Debug/net10.0/tr/Microsoft.CodeAnalysis.CSharp.resources.dll",
+"services/course-schedule-service/bin/Debug/net10.0/tr/Microsoft.CodeAnalysis.Workspaces.MSBuild.BuildHost.resources.dll",
+"services/course-schedule-service/bin/Debug/net10.0/tr/Microsoft.CodeAnalysis.Workspaces.resources.dll",
+"services/course-schedule-service/bin/Debug/net10.0/tr/Microsoft.CodeAnalysis.resources.dll",
+"services/course-schedule-service/bin/Debug/net10.0/tr/Microsoft.Data.SqlClient.resources.dll",
+"services/course-schedule-service/bin/Debug/net10.0/zh-Hans/Microsoft.CodeAnalysis.CSharp.Workspaces.resources.dll",
+"services/course-schedule-service/bin/Debug/net10.0/zh-Hans/Microsoft.CodeAnalysis.CSharp.resources.dll",
+"services/course-schedule-service/bin/Debug/net10.0/zh-Hans/Microsoft.CodeAnalysis.Workspaces.MSBuild.BuildHost.resources.dll",
+"services/course-schedule-service/bin/Debug/net10.0/zh-Hans/Microsoft.CodeAnalysis.Workspaces.resources.dll",
+"services/course-schedule-service/bin/Debug/net10.0/zh-Hans/Microsoft.CodeAnalysis.resources.dll",
+"services/course-schedule-service/bin/Debug/net10.0/zh-Hans/Microsoft.Data.SqlClient.resources.dll",
+"services/course-schedule-service/bin/Debug/net10.0/zh-Hant/Microsoft.CodeAnalysis.CSharp.Workspaces.resources.dll",
+"services/course-schedule-service/bin/Debug/net10.0/zh-Hant/Microsoft.CodeAnalysis.CSharp.resources.dll",
+"services/course-schedule-service/bin/Debug/net10.0/zh-Hant/Microsoft.CodeAnalysis.Workspaces.MSBuild.BuildHost.resources.dll",
+"services/course-schedule-service/bin/Debug/net10.0/zh-Hant/Microsoft.CodeAnalysis.Workspaces.resources.dll",
+"services/course-schedule-service/bin/Debug/net10.0/zh-Hant/Microsoft.CodeAnalysis.resources.dll",
+"services/course-schedule-service/bin/Debug/net10.0/zh-Hant/Microsoft.Data.SqlClient.resources.dll"
+],
+"gitignores": [
+".idea/.gitignore",
+"frontend/vue-client/.gitignore",
+"gateway/TrainingCenter.Gateway/.gitignore",
+"services/payment-report-service/.gitignore",
+"services/student-attendance-service/.gitignore"
+],
+"csproj": 7
+},
+"LiteObject/Demo.MonoRepo": {
+"stars": 0,
+"truncated": false,
+"files": 21,
+"paths": [],
+"gitignores": [
+".gitignore"
+],
+"csproj": 3
+},
+"leonardoalvarez20/ecommerce": {
+"stars": 0,
+"truncated": false,
+"files": 61,
+"paths": [],
+"gitignores": [
+".gitignore",
+"src/ecommerce-web-app/.gitignore"
+],
+"csproj": 7
+},
+"abureyad/LendFlow": {
+"stars": 0,
+"truncated": false,
+"files": 25,
+"paths": [],
+"gitignores": [
+".gitignore"
+],
+"csproj": 3
+},
+"PrasadBiswal/aegisflow-microservices-monorepo": {
+"stars": 0,
+"truncated": false,
+"files": 239,
+"paths": [],
+"gitignores": [
+".gitignore"
+],
+"csproj": 21
+},
+"demenik/uulm-pac": {
+"stars": 0,
+"truncated": false,
+"files": 323,
+"paths": [],
+"gitignores": [
+".gitignore",
+"ai/.gitignore",
+"server/.gitignore",
+"server/PomomonServer.Tests/.gitignore",
+"server/PomomonServer/.gitignore",
+"shared/.gitignore"
+],
+"csproj": 6
+},
+"xxxTwoDevsOneBugxxx/Ticketa": {
+"stars": 0,
+"truncated": false,
+"files": 841,
+"paths": [],
+"gitignores": [
+".gitignore",
+"apps/client/.gitignore",
+"apps/mobile/.gitignore",
+"apps/mobile/android/.gitignore",
+"apps/mobile/ios/.gitignore",
+"apps/mobile/linux/.gitignore",
+"apps/mobile/macos/.gitignore",
+"apps/mobile/windows/.gitignore",
+"apps/server/.gitignore"
+],
+"csproj": 6
+},
+"siravidthongsook/peoplemanager": {
+"stars": 0,
+"truncated": false,
+"files": 291,
+"paths": [],
+"gitignores": [
+".gitignore",
+"frontend/.gitignore"
+],
+"csproj": 6
+},
+"icarosuper/Vidro": {
+"stars": 0,
+"truncated": false,
+"files": 540,
+"paths": [],
+"gitignores": [
+".gitignore",
+"VidroApi/.gitignore",
+"VidroFront/.gitignore",
+"VidroProcessor/.gitignore",
+"scripts/showcase/.gitignore"
+],
+"csproj": 6
+},
+"laipuran/attic": {
+"stars": 0,
+"truncated": false,
+"files": 223,
+"paths": [],
+"gitignores": [
+"AnimationDrawer/.gitignore",
+"Gear/.gitignore",
+"LuckDraw/.gitignore",
+"OverTop/.gitignore"
+],
+"csproj": 6
+},
+"JoyceCosta/PaymentAPI": {
+"stars": 0,
+"truncated": false,
+"files": 319,
+"paths": [
+"PaymentAPI/bin/Debug/net7.0/Azure.Core.dll",
+"PaymentAPI/bin/Debug/net7.0/Azure.Identity.dll",
+"PaymentAPI/bin/Debug/net7.0/Humanizer.dll",
+"PaymentAPI/bin/Debug/net7.0/Microsoft.AspNetCore.OpenApi.dll",
+"PaymentAPI/bin/Debug/net7.0/Microsoft.AspNetCore.Razor.Language.dll",
+"PaymentAPI/bin/Debug/net7.0/Microsoft.Bcl.AsyncInterfaces.dll",
+"PaymentAPI/bin/Debug/net7.0/Microsoft.Build.Framework.dll",
+"PaymentAPI/bin/Debug/net7.0/Microsoft.Build.dll",
+"PaymentAPI/bin/Debug/net7.0/Microsoft.CodeAnalysis.AnalyzerUtilities.dll",
+"PaymentAPI/bin/Debug/net7.0/Microsoft.CodeAnalysis.CSharp.Features.dll",
+"PaymentAPI/bin/Debug/net7.0/Microsoft.CodeAnalysis.CSharp.Workspaces.dll",
+"PaymentAPI/bin/Debug/net7.0/Microsoft.CodeAnalysis.CSharp.dll",
+"PaymentAPI/bin/Debug/net7.0/Microsoft.CodeAnalysis.Elfie.dll",
+"PaymentAPI/bin/Debug/net7.0/Microsoft.CodeAnalysis.Features.dll",
+"PaymentAPI/bin/Debug/net7.0/Microsoft.CodeAnalysis.Razor.dll",
+"PaymentAPI/bin/Debug/net7.0/Microsoft.CodeAnalysis.Scripting.dll",
+"PaymentAPI/bin/Debug/net7.0/Microsoft.CodeAnalysis.Workspaces.dll",
+"PaymentAPI/bin/Debug/net7.0/Microsoft.CodeAnalysis.dll",
+"PaymentAPI/bin/Debug/net7.0/Microsoft.Data.SqlClient.dll",
+"PaymentAPI/bin/Debug/net7.0/Microsoft.DiaSymReader.dll",
+"PaymentAPI/bin/Debug/net7.0/Microsoft.DotNet.Scaffolding.Shared.dll",
+"PaymentAPI/bin/Debug/net7.0/Microsoft.EntityFrameworkCore.Abstractions.dll",
+"PaymentAPI/bin/Debug/net7.0/Microsoft.EntityFrameworkCore.Design.dll",
+"PaymentAPI/bin/Debug/net7.0/Microsoft.EntityFrameworkCore.Relational.dll",
+"PaymentAPI/bin/Debug/net7.0/Microsoft.EntityFrameworkCore.SqlServer.dll",
+"PaymentAPI/bin/Debug/net7.0/Microsoft.EntityFrameworkCore.dll",
+"PaymentAPI/bin/Debug/net7.0/Microsoft.Extensions.DependencyModel.dll",
+"PaymentAPI/bin/Debug/net7.0/Microsoft.Identity.Client.Extensions.Msal.dll",
+"PaymentAPI/bin/Debug/net7.0/Microsoft.Identity.Client.dll",
+"PaymentAPI/bin/Debug/net7.0/Microsoft.IdentityModel.Abstractions.dll",
+"PaymentAPI/bin/Debug/net7.0/Microsoft.IdentityModel.JsonWebTokens.dll",
+"PaymentAPI/bin/Debug/net7.0/Microsoft.IdentityModel.Logging.dll",
+"PaymentAPI/bin/Debug/net7.0/Microsoft.IdentityModel.Protocols.OpenIdConnect.dll",
+"PaymentAPI/bin/Debug/net7.0/Microsoft.IdentityModel.Protocols.dll",
+"PaymentAPI/bin/Debug/net7.0/Microsoft.IdentityModel.Tokens.dll",
+"PaymentAPI/bin/Debug/net7.0/Microsoft.NET.StringTools.dll",
+"PaymentAPI/bin/Debug/net7.0/Microsoft.OpenApi.dll",
+"PaymentAPI/bin/Debug/net7.0/Microsoft.SqlServer.Server.dll",
+"PaymentAPI/bin/Debug/net7.0/Microsoft.VisualStudio.Web.CodeGeneration.Core.dll",
+"PaymentAPI/bin/Debug/net7.0/Microsoft.VisualStudio.Web.CodeGeneration.EntityFrameworkCore.dll",
+"PaymentAPI/bin/Debug/net7.0/Microsoft.VisualStudio.Web.CodeGeneration.Templating.dll",
+"PaymentAPI/bin/Debug/net7.0/Microsoft.VisualStudio.Web.CodeGeneration.Utils.dll",
+"PaymentAPI/bin/Debug/net7.0/Microsoft.VisualStudio.Web.CodeGeneration.dll",
+"PaymentAPI/bin/Debug/net7.0/Microsoft.VisualStudio.Web.CodeGenerators.Mvc.dll",
+"PaymentAPI/bin/Debug/net7.0/Microsoft.Win32.SystemEvents.dll",
+"PaymentAPI/bin/Debug/net7.0/Mono.TextTemplating.dll",
+"PaymentAPI/bin/Debug/net7.0/Newtonsoft.Json.dll",
+"PaymentAPI/bin/Debug/net7.0/NuGet.Common.dll",
+"PaymentAPI/bin/Debug/net7.0/NuGet.Configuration.dll",
+"PaymentAPI/bin/Debug/net7.0/NuGet.DependencyResolver.Core.dll",
+"PaymentAPI/bin/Debug/net7.0/NuGet.Frameworks.dll",
+"PaymentAPI/bin/Debug/net7.0/NuGet.LibraryModel.dll",
+"PaymentAPI/bin/Debug/net7.0/NuGet.Packaging.dll",
+"PaymentAPI/bin/Debug/net7.0/NuGet.ProjectModel.dll",
+"PaymentAPI/bin/Debug/net7.0/NuGet.Protocol.dll",
+"PaymentAPI/bin/Debug/net7.0/NuGet.Versioning.dll",
+"PaymentAPI/bin/Debug/net7.0/PaymentAPI.deps.json",
+"PaymentAPI/bin/Debug/net7.0/PaymentAPI.dll",
+"PaymentAPI/bin/Debug/net7.0/PaymentAPI.exe",
+"PaymentAPI/bin/Debug/net7.0/PaymentAPI.pdb",
+"PaymentAPI/bin/Debug/net7.0/PaymentAPI.runtimeconfig.json",
+"PaymentAPI/bin/Debug/net7.0/Swashbuckle.AspNetCore.Swagger.dll",
+"PaymentAPI/bin/Debug/net7.0/Swashbuckle.AspNetCore.SwaggerGen.dll",
+"PaymentAPI/bin/Debug/net7.0/Swashbuckle.AspNetCore.SwaggerUI.dll",
+"PaymentAPI/bin/Debug/net7.0/System.CodeDom.dll",
+"PaymentAPI/bin/Debug/net7.0/System.Composition.AttributedModel.dll",
+"PaymentAPI/bin/Debug/net7.0/System.Composition.Convention.dll",
+"PaymentAPI/bin/Debug/net7.0/System.Composition.Hosting.dll",
+"PaymentAPI/bin/Debug/net7.0/System.Composition.Runtime.dll",
+"PaymentAPI/bin/Debug/net7.0/System.Composition.TypedParts.dll",
+"PaymentAPI/bin/Debug/net7.0/System.Configuration.ConfigurationManager.dll",
+"PaymentAPI/bin/Debug/net7.0/System.Drawing.Common.dll",
+"PaymentAPI/bin/Debug/net7.0/System.IdentityModel.Tokens.Jwt.dll",
+"PaymentAPI/bin/Debug/net7.0/System.Memory.Data.dll",
+"PaymentAPI/bin/Debug/net7.0/System.Reflection.MetadataLoadContext.dll",
+"PaymentAPI/bin/Debug/net7.0/System.Runtime.Caching.dll",
+"PaymentAPI/bin/Debug/net7.0/System.Security.Cryptography.ProtectedData.dll",
+"PaymentAPI/bin/Debug/net7.0/System.Security.Permissions.dll",
+"PaymentAPI/bin/Debug/net7.0/System.Windows.Extensions.dll",
+"PaymentAPI/bin/Debug/net7.0/af/Humanizer.resources.dll",
+"PaymentAPI/bin/Debug/net7.0/appsettings.Development.json",
+"PaymentAPI/bin/Debug/net7.0/appsettings.json",
+"PaymentAPI/bin/Debug/net7.0/ar/Humanizer.resources.dll",
+"PaymentAPI/bin/Debug/net7.0/az/Humanizer.resources.dll",
+"PaymentAPI/bin/Debug/net7.0/bg/Humanizer.resources.dll",
+"PaymentAPI/bin/Debug/net7.0/bn-BD/Humanizer.resources.dll",
+"PaymentAPI/bin/Debug/net7.0/cs/Humanizer.resources.dll",
+"PaymentAPI/bin/Debug/net7.0/cs/Microsoft.CodeAnalysis.CSharp.Features.resources.dll",
+"PaymentAPI/bin/Debug/net7.0/cs/Microsoft.CodeAnalysis.CSharp.Workspaces.resources.dll",
+"PaymentAPI/bin/Debug/net7.0/cs/Microsoft.CodeAnalysis.CSharp.resources.dll",
+"PaymentAPI/bin/Debug/net7.0/cs/Microsoft.CodeAnalysis.Features.resources.dll",
+"PaymentAPI/bin/Debug/net7.0/cs/Microsoft.CodeAnalysis.Scripting.resources.dll",
+"PaymentAPI/bin/Debug/net7.0/cs/Microsoft.CodeAnalysis.Workspaces.resources.dll",
+"PaymentAPI/bin/Debug/net7.0/cs/Microsoft.CodeAnalysis.resources.dll",
+"PaymentAPI/bin/Debug/net7.0/da/Humanizer.resources.dll",
+"PaymentAPI/bin/Debug/net7.0/de/Humanizer.resources.dll",
+"PaymentAPI/bin/Debug/net7.0/de/Microsoft.CodeAnalysis.CSharp.Features.resources.dll",
+"PaymentAPI/bin/Debug/net7.0/de/Microsoft.CodeAnalysis.CSharp.Workspaces.resources.dll",
+"PaymentAPI/bin/Debug/net7.0/de/Microsoft.CodeAnalysis.CSharp.resources.dll",
+"PaymentAPI/bin/Debug/net7.0/de/Microsoft.CodeAnalysis.Features.resources.dll",
+"PaymentAPI/bin/Debug/net7.0/de/Microsoft.CodeAnalysis.Scripting.resources.dll",
+"PaymentAPI/bin/Debug/net7.0/de/Microsoft.CodeAnalysis.Workspaces.resources.dll",
+"PaymentAPI/bin/Debug/net7.0/de/Microsoft.CodeAnalysis.resources.dll",
+"PaymentAPI/bin/Debug/net7.0/dotnet-aspnet-codegenerator-design.dll",
+"PaymentAPI/bin/Debug/net7.0/el/Humanizer.resources.dll",
+"PaymentAPI/bin/Debug/net7.0/es/Humanizer.resources.dll",
+"PaymentAPI/bin/Debug/net7.0/es/Microsoft.CodeAnalysis.CSharp.Features.resources.dll",
+"PaymentAPI/bin/Debug/net7.0/es/Microsoft.CodeAnalysis.CSharp.Workspaces.resources.dll",
+"PaymentAPI/bin/Debug/net7.0/es/Microsoft.CodeAnalysis.CSharp.resources.dll",
+"PaymentAPI/bin/Debug/net7.0/es/Microsoft.CodeAnalysis.Features.resources.dll",
+"PaymentAPI/bin/Debug/net7.0/es/Microsoft.CodeAnalysis.Scripting.resources.dll",
+"PaymentAPI/bin/Debug/net7.0/es/Microsoft.CodeAnalysis.Workspaces.resources.dll",
+"PaymentAPI/bin/Debug/net7.0/es/Microsoft.CodeAnalysis.resources.dll",
+"PaymentAPI/bin/Debug/net7.0/fa/Humanizer.resources.dll",
+"PaymentAPI/bin/Debug/net7.0/fi-FI/Humanizer.resources.dll",
+"PaymentAPI/bin/Debug/net7.0/fr-BE/Humanizer.resources.dll",
+"PaymentAPI/bin/Debug/net7.0/fr/Humanizer.resources.dll",
+"PaymentAPI/bin/Debug/net7.0/fr/Microsoft.CodeAnalysis.CSharp.Features.resources.dll",
+"PaymentAPI/bin/Debug/net7.0/fr/Microsoft.CodeAnalysis.CSharp.Workspaces.resources.dll",
+"PaymentAPI/bin/Debug/net7.0/fr/Microsoft.CodeAnalysis.CSharp.resources.dll",
+"PaymentAPI/bin/Debug/net7.0/fr/Microsoft.CodeAnalysis.Features.resources.dll",
+"PaymentAPI/bin/Debug/net7.0/fr/Microsoft.CodeAnalysis.Scripting.resources.dll",
+"PaymentAPI/bin/Debug/net7.0/fr/Microsoft.CodeAnalysis.Workspaces.resources.dll",
+"PaymentAPI/bin/Debug/net7.0/fr/Microsoft.CodeAnalysis.resources.dll",
+"PaymentAPI/bin/Debug/net7.0/he/Humanizer.resources.dll",
+"PaymentAPI/bin/Debug/net7.0/hr/Humanizer.resources.dll",
+"PaymentAPI/bin/Debug/net7.0/hu/Humanizer.resources.dll",
+"PaymentAPI/bin/Debug/net7.0/hy/Humanizer.resources.dll",
+"PaymentAPI/bin/Debug/net7.0/id/Humanizer.resources.dll",
+"PaymentAPI/bin/Debug/net7.0/is/Humanizer.resources.dll",
+"PaymentAPI/bin/Debug/net7.0/it/Humanizer.resources.dll",
+"PaymentAPI/bin/Debug/net7.0/it/Microsoft.CodeAnalysis.CSharp.Features.resources.dll",
+"PaymentAPI/bin/Debug/net7.0/it/Microsoft.CodeAnalysis.CSharp.Workspaces.resources.dll",
+"PaymentAPI/bin/Debug/net7.0/it/Microsoft.CodeAnalysis.CSharp.resources.dll",
+"PaymentAPI/bin/Debug/net7.0/it/Microsoft.CodeAnalysis.Features.resources.dll",
+"PaymentAPI/bin/Debug/net7.0/it/Microsoft.CodeAnalysis.Scripting.resources.dll",
+"PaymentAPI/bin/Debug/net7.0/it/Microsoft.CodeAnalysis.Workspaces.resources.dll",
+"PaymentAPI/bin/Debug/net7.0/it/Microsoft.CodeAnalysis.resources.dll",
+"PaymentAPI/bin/Debug/net7.0/ja/Humanizer.resources.dll",
+"PaymentAPI/bin/Debug/net7.0/ja/Microsoft.CodeAnalysis.CSharp.Features.resources.dll",
+"PaymentAPI/bin/Debug/net7.0/ja/Microsoft.CodeAnalysis.CSharp.Workspaces.resources.dll",
+"PaymentAPI/bin/Debug/net7.0/ja/Microsoft.CodeAnalysis.CSharp.resources.dll",
+"PaymentAPI/bin/Debug/net7.0/ja/Microsoft.CodeAnalysis.Features.resources.dll",
+"PaymentAPI/bin/Debug/net7.0/ja/Microsoft.CodeAnalysis.Scripting.resources.dll",
+"PaymentAPI/bin/Debug/net7.0/ja/Microsoft.CodeAnalysis.Workspaces.resources.dll",
+"PaymentAPI/bin/Debug/net7.0/ja/Microsoft.CodeAnalysis.resources.dll",
+"PaymentAPI/bin/Debug/net7.0/ko-KR/Humanizer.resources.dll",
+"PaymentAPI/bin/Debug/net7.0/ko/Microsoft.CodeAnalysis.CSharp.Features.resources.dll",
+"PaymentAPI/bin/Debug/net7.0/ko/Microsoft.CodeAnalysis.CSharp.Workspaces.resources.dll",
+"PaymentAPI/bin/Debug/net7.0/ko/Microsoft.CodeAnalysis.CSharp.resources.dll",
+"PaymentAPI/bin/Debug/net7.0/ko/Microsoft.CodeAnalysis.Features.resources.dll",
+"PaymentAPI/bin/Debug/net7.0/ko/Microsoft.CodeAnalysis.Scripting.resources.dll",
+"PaymentAPI/bin/Debug/net7.0/ko/Microsoft.CodeAnalysis.Workspaces.resources.dll",
+"PaymentAPI/bin/Debug/net7.0/ko/Microsoft.CodeAnalysis.resources.dll",
+"PaymentAPI/bin/Debug/net7.0/ku/Humanizer.resources.dll",
+"PaymentAPI/bin/Debug/net7.0/lv/Humanizer.resources.dll",
+"PaymentAPI/bin/Debug/net7.0/ms-MY/Humanizer.resources.dll",
+"PaymentAPI/bin/Debug/net7.0/mt/Humanizer.resources.dll",
+"PaymentAPI/bin/Debug/net7.0/nb-NO/Humanizer.resources.dll",
+"PaymentAPI/bin/Debug/net7.0/nb/Humanizer.resources.dll",
+"PaymentAPI/bin/Debug/net7.0/nl/Humanizer.resources.dll",
+"PaymentAPI/bin/Debug/net7.0/pl/Humanizer.resources.dll",
+"PaymentAPI/bin/Debug/net7.0/pl/Microsoft.CodeAnalysis.CSharp.Features.resources.dll",
+"PaymentAPI/bin/Debug/net7.0/pl/Microsoft.CodeAnalysis.CSharp.Workspaces.resources.dll",
+"PaymentAPI/bin/Debug/net7.0/pl/Microsoft.CodeAnalysis.CSharp.resources.dll",
+"PaymentAPI/bin/Debug/net7.0/pl/Microsoft.CodeAnalysis.Features.resources.dll",
+"PaymentAPI/bin/Debug/net7.0/pl/Microsoft.CodeAnalysis.Scripting.resources.dll",
+"PaymentAPI/bin/Debug/net7.0/pl/Microsoft.CodeAnalysis.Workspaces.resources.dll",
+"PaymentAPI/bin/Debug/net7.0/pl/Microsoft.CodeAnalysis.resources.dll",
+"PaymentAPI/bin/Debug/net7.0/pt-BR/Microsoft.CodeAnalysis.CSharp.Features.resources.dll",
+"PaymentAPI/bin/Debug/net7.0/pt-BR/Microsoft.CodeAnalysis.CSharp.Workspaces.resources.dll",
+"PaymentAPI/bin/Debug/net7.0/pt-BR/Microsoft.CodeAnalysis.CSharp.resources.dll",
+"PaymentAPI/bin/Debug/net7.0/pt-BR/Microsoft.CodeAnalysis.Features.resources.dll",
+"PaymentAPI/bin/Debug/net7.0/pt-BR/Microsoft.CodeAnalysis.Scripting.resources.dll",
+"PaymentAPI/bin/Debug/net7.0/pt-BR/Microsoft.CodeAnalysis.Workspaces.resources.dll",
+"PaymentAPI/bin/Debug/net7.0/pt-BR/Microsoft.CodeAnalysis.resources.dll",
+"PaymentAPI/bin/Debug/net7.0/pt/Humanizer.resources.dll",
+"PaymentAPI/bin/Debug/net7.0/ro/Humanizer.resources.dll",
+"PaymentAPI/bin/Debug/net7.0/ru/Humanizer.resources.dll",
+"PaymentAPI/bin/Debug/net7.0/ru/Microsoft.CodeAnalysis.CSharp.Features.resources.dll",
+"PaymentAPI/bin/Debug/net7.0/ru/Microsoft.CodeAnalysis.CSharp.Workspaces.resources.dll",
+"PaymentAPI/bin/Debug/net7.0/ru/Microsoft.CodeAnalysis.CSharp.resources.dll",
+"PaymentAPI/bin/Debug/net7.0/ru/Microsoft.CodeAnalysis.Features.resources.dll",
+"PaymentAPI/bin/Debug/net7.0/ru/Microsoft.CodeAnalysis.Scripting.resources.dll",
+"PaymentAPI/bin/Debug/net7.0/ru/Microsoft.CodeAnalysis.Workspaces.resources.dll",
+"PaymentAPI/bin/Debug/net7.0/ru/Microsoft.CodeAnalysis.resources.dll",
+"PaymentAPI/bin/Debug/net7.0/runtimes/unix/lib/net6.0/Microsoft.Data.SqlClient.dll",
+"PaymentAPI/bin/Debug/net7.0/runtimes/unix/lib/net6.0/System.Drawing.Common.dll",
+"PaymentAPI/bin/Debug/net7.0/runtimes/win-arm/native/Microsoft.Data.SqlClient.SNI.dll",
+"PaymentAPI/bin/Debug/net7.0/runtimes/win-arm64/native/Microsoft.Data.SqlClient.SNI.dll",
+"PaymentAPI/bin/Debug/net7.0/runtimes/win-x64/native/Microsoft.Data.SqlClient.SNI.dll",
+"PaymentAPI/bin/Debug/net7.0/runtimes/win-x86/native/Microsoft.Data.SqlClient.SNI.dll",
+"PaymentAPI/bin/Debug/net7.0/runtimes/win/lib/net6.0/Microsoft.Data.SqlClient.dll",
+"PaymentAPI/bin/Debug/net7.0/runtimes/win/lib/net6.0/Microsoft.Win32.SystemEvents.dll",
+"PaymentAPI/bin/Debug/net7.0/runtimes/win/lib/net6.0/System.Drawing.Common.dll",
+"PaymentAPI/bin/Debug/net7.0/runtimes/win/lib/net6.0/System.Runtime.Caching.dll",
+"PaymentAPI/bin/Debug/net7.0/runtimes/win/lib/net6.0/System.Security.Cryptography.ProtectedData.dll",
+"PaymentAPI/bin/Debug/net7.0/runtimes/win/lib/net6.0/System.Windows.Extensions.dll",
+"PaymentAPI/bin/Debug/net7.0/sk/Humanizer.resources.dll",
+"PaymentAPI/bin/Debug/net7.0/sl/Humanizer.resources.dll",
+"PaymentAPI/bin/Debug/net7.0/sr-Latn/Humanizer.resources.dll",
+"PaymentAPI/bin/Debug/net7.0/sr/Humanizer.resources.dll",
+"PaymentAPI/bin/Debug/net7.0/sv/Humanizer.resources.dll",
+"PaymentAPI/bin/Debug/net7.0/th-TH/Humanizer.resources.dll",
+"PaymentAPI/bin/Debug/net7.0/tr/Humanizer.resources.dll",
+"PaymentAPI/bin/Debug/net7.0/tr/Microsoft.CodeAnalysis.CSharp.Features.resources.dll",
+"PaymentAPI/bin/Debug/net7.0/tr/Microsoft.CodeAnalysis.CSharp.Workspaces.resources.dll",
+"PaymentAPI/bin/Debug/net7.0/tr/Microsoft.CodeAnalysis.CSharp.resources.dll",
+"PaymentAPI/bin/Debug/net7.0/tr/Microsoft.CodeAnalysis.Features.resources.dll",
+"PaymentAPI/bin/Debug/net7.0/tr/Microsoft.CodeAnalysis.Scripting.resources.dll",
+"PaymentAPI/bin/Debug/net7.0/tr/Microsoft.CodeAnalysis.Workspaces.resources.dll",
+"PaymentAPI/bin/Debug/net7.0/tr/Microsoft.CodeAnalysis.resources.dll",
+"PaymentAPI/bin/Debug/net7.0/uk/Humanizer.resources.dll",
+"PaymentAPI/bin/Debug/net7.0/uz-Cyrl-UZ/Humanizer.resources.dll",
+"PaymentAPI/bin/Debug/net7.0/uz-Latn-UZ/Humanizer.resources.dll",
+"PaymentAPI/bin/Debug/net7.0/vi/Humanizer.resources.dll",
+"PaymentAPI/bin/Debug/net7.0/zh-CN/Humanizer.resources.dll",
+"PaymentAPI/bin/Debug/net7.0/zh-Hans/Humanizer.resources.dll",
+"PaymentAPI/bin/Debug/net7.0/zh-Hans/Microsoft.CodeAnalysis.CSharp.Features.resources.dll",
+"PaymentAPI/bin/Debug/net7.0/zh-Hans/Microsoft.CodeAnalysis.CSharp.Workspaces.resources.dll",
+"PaymentAPI/bin/Debug/net7.0/zh-Hans/Microsoft.CodeAnalysis.CSharp.resources.dll",
+"PaymentAPI/bin/Debug/net7.0/zh-Hans/Microsoft.CodeAnalysis.Features.resources.dll",
+"PaymentAPI/bin/Debug/net7.0/zh-Hans/Microsoft.CodeAnalysis.Scripting.resources.dll",
+"PaymentAPI/bin/Debug/net7.0/zh-Hans/Microsoft.CodeAnalysis.Workspaces.resources.dll",
+"PaymentAPI/bin/Debug/net7.0/zh-Hans/Microsoft.CodeAnalysis.resources.dll",
+"PaymentAPI/bin/Debug/net7.0/zh-Hant/Humanizer.resources.dll",
+"PaymentAPI/bin/Debug/net7.0/zh-Hant/Microsoft.CodeAnalysis.CSharp.Features.resources.dll",
+"PaymentAPI/bin/Debug/net7.0/zh-Hant/Microsoft.CodeAnalysis.CSharp.Workspaces.resources.dll",
+"PaymentAPI/bin/Debug/net7.0/zh-Hant/Microsoft.CodeAnalysis.CSharp.resources.dll",
+"PaymentAPI/bin/Debug/net7.0/zh-Hant/Microsoft.CodeAnalysis.Features.resources.dll",
+"PaymentAPI/bin/Debug/net7.0/zh-Hant/Microsoft.CodeAnalysis.Scripting.resources.dll",
+"PaymentAPI/bin/Debug/net7.0/zh-Hant/Microsoft.CodeAnalysis.Workspaces.resources.dll",
+"PaymentAPI/bin/Debug/net7.0/zh-Hant/Microsoft.CodeAnalysis.resources.dll"
+],
+"gitignores": [
+"PaymentApp/.gitignore"
+],
+"csproj": 1
+},
+"kevin-esq/binexus-platform": {
+"stars": 0,
+"truncated": false,
+"files": 844,
+"paths": [
+"apps/desktop/src-tauri/src/bin/device_auth_interop.rs",
+"apps/desktop/src-tauri/src/bin/logic_smoke.rs",
+"apps/desktop/src-tauri/src/bin/pairing_interop.rs",
+"apps/desktop/src-tauri/src/bin/wcm_delete.rs",
+"artifacts/openapi/binexus-branch-v1.json",
+"artifacts/openapi/binexus-v1.json"
+],
+"gitignores": [
+".gitignore"
+],
+"csproj": 22
+},
+"cuihairu/doggo": {
+"stars": 0,
+"truncated": false,
+"files": 608,
+"paths": [],
+"gitignores": [
+".gitignore",
+"admin/.gitignore",
+"miniapp/.gitignore",
+"mobile/.gitignore",
+"web/.gitignore"
+],
+"csproj": 11
+},
+"gritNgo/Decibels": {
+"stars": 0,
+"truncated": false,
+"files": 327,
+"paths": [],
+"gitignores": [
+".gitignore",
+"frontend/.gitignore"
+],
+"csproj": 6
+}
+}

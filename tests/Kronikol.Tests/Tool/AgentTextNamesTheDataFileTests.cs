@@ -18,6 +18,22 @@ public class AgentTextNamesTheDataFileTests
         Assert.Contains("**Never open `TestRunReport.krkl`, `TestRunReport.json`,", block, StringComparison.Ordinal);
     }
 
+    /// <summary>
+    /// Where a report is depends on the project, so naming the usual places leaves an agent to guess. Both texts give the
+    /// one command that finds it from the repository's root, which <see cref="FolderLookupTests"/> holds to what they say
+    /// of it: the only report below is opened, and several are listed with their suites and failures (5.35.3).
+    /// </summary>
+    [Theory]
+    [InlineData("templates/agents/CLAUDE.md")]
+    [InlineData("templates/skills/kronikol-test-debugging/SKILL.md")]
+    public void Both_texts_say_how_to_find_the_report_from_the_repositorys_root(string file)
+    {
+        var sentence = Read(file.Split('/')).ReplaceLineEndings(" ").Split(". ")
+            .Where(s => s.Contains("`kronikol query summary .`", StringComparison.Ordinal)).ToArray();
+
+        Assert.Contains(sentence, s => s.Contains("repository's root", StringComparison.Ordinal) && s.Contains("suite", StringComparison.Ordinal));
+    }
+
     [Fact]
     public void The_skill_names_the_krkl_as_the_file_a_run_writes()
     {

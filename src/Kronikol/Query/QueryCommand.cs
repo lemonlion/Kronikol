@@ -87,7 +87,7 @@ public static partial class QueryCommand
         if (exitCode != 0 && captured is not null)
         {
             @out.Write(QueryErrorEnvelope.Build(
-                args[0], _lastResolvedReport, _lastKronikolVersion, exitCode, captured.ToString(), _refusalKind, _refusalMessage));
+                args[0], _lastResolvedReport, _lastKronikolVersion, exitCode, captured.ToString(), _refusalKind, ErrorMessage(captured.ToString())));
         }
 
         return exitCode;
@@ -122,6 +122,7 @@ public static partial class QueryCommand
         _lastKronikolVersion = null;
         _refusalKind = null;
         _refusalMessage = null;
+        _remarks = null;
 
         var command = args[0];
 
@@ -458,32 +459,56 @@ public static partial class QueryCommand
     /// </summary>
     internal static string? ResolveReport(string path, TextWriter error)
     {
+        var found = LookForReport(path, error);
+        // The answer names the file and not its folder, and Failures.md and the rest are beside it.
+        if (found.Below)
+            Remark(error, $"Reading {found.Report}, the only report under {path}");
+        return found.Report;
+    }
+
+    /// <param name="Report">The one report found; null after a refusal.</param>
+    /// <param name="Below">Whether it was found below the folder given, and not in it or named.</param>
+    /// <param name="Unlisted">What was said of the folders that could not be listed; null when there were none.</param>
+    internal readonly record struct Lookup(string? Report, bool Below = false, string? Unlisted = null);
+
+    /// <summary><see cref="ResolveReport"/> for a caller that says itself which report it reads, or that cannot go on where a folder was not listed.</summary>
+    internal static Lookup LookForReport(string path, TextWriter error)
+    {
         if (File.Exists(path))
-            return path;
+            return new Lookup(path);
 
         if (!Directory.Exists(path))
         {
             Refuse(error, RefusalKinds.NoReport, $"No such file or directory: {path}");
-            return null;
+            return default;
         }
 
         if (Newer(Path.Combine(path, "TestRunReport.krkl"), Path.Combine(path, "TestRunReport.json"), error) is { } direct)
-            return direct;
+            return new Lookup(direct);
 
         // A `baseline/` folder beside the report is the --baseline convention, not a second report:
         // without this, adopting the convention turns every directory lookup into an ambiguity.
         // Nor are the runs kept under `runs/`: they are earlier runs of the report above them, opened
         // with --run, and counted here they would make every lookup from a parent directory ambiguous.
-        var found = DistinctReports(Directory.EnumerateFiles(path, "*", SearchOption.AllDirectories)
+        var folders = new List<string>();
+        var found = DistinctReports(FolderSweep.Files(path, leftOut: f => ReportFolders.IsReserved(path, f), unlisted: (folder, _) => folders.Add(folder))
             .Where(f => IsReportFile(f) && !ReportFolders.IsReserved(path, f)), error);
+        var unlisted = folders.Order(StringComparer.Ordinal).FirstOrDefault() is not { } first ? null : folders.Count switch
+        {
+            1 => $"Could not list {first}, so a report in it is not found.",
+            2 => $"Could not list {first} and 1 more folder, so a report in them is not found.",
+            _ => $"Could not list {first} and {folders.Count - 1} more folders, so a report in them is not found."
+        };
+        if (unlisted is not null)
+            Remark(error, unlisted);
 
         switch (found.Length)
         {
             case 0:
-                Refuse(error, RefusalKinds.NoReport, $"No TestRunReport.json or TestRunReport.krkl under {path}.");
-                return null;
+                Refuse(error, RefusalKinds.NoReport, $"No TestRunReport.json or TestRunReport.krkl under {path}");
+                return default;
             case 1:
-                return found[0];
+                return new Lookup(found[0], Below: true, unlisted);
             default:
                 Refuse(error, RefusalKinds.Ambiguous, $"Several reports under {path} — name the one you mean:");
                 foreach (var file in found.Take(MaxReportsListed))
@@ -491,7 +516,7 @@ public static partial class QueryCommand
                 // A download of a sharded run's artifacts can hold more than the list shows: say so, or it reads as all.
                 if (found.Length > MaxReportsListed)
                     error.WriteLine($"  … and {found.Length - MaxReportsListed} more");
-                return null;
+                return default;
         }
     }
 
@@ -553,12 +578,12 @@ public static partial class QueryCommand
 
         if (ListedOfTwo(first, second) is { } listed)
         {
-            error.WriteLine($"{Path.GetDirectoryName(listed)} holds {Path.GetFileName(first)} and {Path.GetFileName(second)}: reading {Path.GetFileName(listed)}, the one its {RunManifest.FileName} lists.");
+            Remark(error, $"{Path.GetDirectoryName(listed)} holds {Path.GetFileName(first)} and {Path.GetFileName(second)}: reading {Path.GetFileName(listed)}, the one its {RunManifest.FileName} lists.");
             return listed;
         }
 
         var (newer, older) = File.GetLastWriteTimeUtc(first) >= File.GetLastWriteTimeUtc(second) ? (first, second) : (second, first);
-        error.WriteLine($"{Path.GetDirectoryName(newer)} holds {Path.GetFileName(first)} and {Path.GetFileName(second)}: reading {Path.GetFileName(newer)}, the newer.");
+        Remark(error, $"{Path.GetDirectoryName(newer)} holds {Path.GetFileName(first)} and {Path.GetFileName(second)}: reading {Path.GetFileName(newer)}, the newer.");
         return newer;
     }
 

@@ -1,0 +1,1293 @@
+{
+"2dust/v2rayN": {
+"stars": 123867,
+"truncated": false,
+"files": 682,
+"paths": [],
+"gitignores": [
+".gitignore",
+"v2rayN/v2rayN.WebAPI/.NET/.gitignore",
+"v2rayN/v2rayN.WebAPI/.gitignore",
+"v2rayN/v2rayN.WebAPI/Tests/.gitignore"
+],
+"csproj": 9
+},
+"jellyfin/jellyfin": {
+"stars": 60985,
+"truncated": false,
+"files": 2725,
+"paths": [],
+"gitignores": [
+".gitignore",
+"fuzz/.gitignore"
+],
+"csproj": 43
+},
+"shadowsocks/shadowsocks-windows": {
+"stars": 59423,
+"truncated": false,
+"files": 149,
+"paths": [],
+"gitignores": [
+".gitignore"
+],
+"csproj": 2
+},
+"PowerShell/PowerShell": {
+"stars": 56679,
+"truncated": false,
+"files": 4579,
+"paths": [],
+"gitignores": [
+".gitignore",
+"src/System.Management.Automation/CoreCLR/.gitignore",
+"src/TypeCatalogGen/.gitignore",
+"src/powershell-unix/.gitignore",
+"tools/.gitignore",
+"tools/packaging/.gitignore"
+],
+"csproj": 41
+},
+"files-community/Files": {
+"stars": 47563,
+"truncated": false,
+"files": 2468,
+"paths": [],
+"gitignores": [
+".gitignore"
+],
+"csproj": 9
+},
+"ShareX/ShareX": {
+"stars": 42743,
+"truncated": false,
+"files": 3540,
+"paths": [],
+"gitignores": [
+".gitignore"
+],
+"csproj": 29
+},
+"KnifeLemon/Filee": {
+"stars": 39986,
+"truncated": false,
+"files": 1977,
+"paths": [],
+"gitignores": [
+".gitignore"
+],
+"csproj": 14
+},
+"huiyadanli/RevokeMsgPatcher": {
+"stars": 39803,
+"truncated": false,
+"files": 149,
+"paths": [],
+"gitignores": [
+".gitignore"
+],
+"csproj": 5
+},
+"dotnet/aspnetcore": {
+"stars": 38618,
+"truncated": false,
+"files": 17844,
+"paths": [],
+"gitignores": [
+".github/skills/aspnet-build-triage/.gitignore",
+".gitignore",
+"src/Components/.gitignore",
+"src/Components/CustomElements/src/js/dist/.gitignore",
+"src/Components/Platform/src/js/dist/.gitignore",
+"src/Components/Server.AutoPause/src/js/dist/.gitignore",
+"src/Components/Web.JS/.gitignore",
+"src/Components/Web.JS/JSInterop/.gitignore",
+"src/Components/WebAssembly/Authentication.Msal/src/Interop/dist/.gitignore",
+"src/Components/WebAssembly/WebAssembly.Authentication/src/Interop/dist/.gitignore",
+"src/Fuzzing/.gitignore",
+"src/Installers/Windows/AspNetCoreModule-Setup/.gitignore",
+"src/Middleware/HttpLogging/samples/Logging.W3C.Sample/.gitignore",
+"src/Mvc/samples/MvcSandbox/.gitignore",
+"src/ProjectTemplates/.gitignore",
+"src/ProjectTemplates/McpServer.ProjectTemplates/.gitignore",
+"src/ProjectTemplates/Web.ProjectTemplates/.gitignore",
+"src/ProjectTemplates/scripts/.gitignore",
+"src/Security/Authentication/.gitignore",
+"src/Servers/IIS/.gitignore",
+"src/SignalR/clients/java/signalr/.gitignore",
+"src/SignalR/clients/java/signalr/core/src/main/java/com/microsoft/signalr/.gitignore",
+"src/SignalR/clients/ts/.gitignore",
+"src/SignalR/clients/ts/FunctionalTests/.gitignore",
+"src/SignalR/samples/JwtSample/.gitignore",
+"src/SignalR/samples/SignalRSamples/.gitignore"
+],
+"csproj": 635
+},
+"iOfficeAI/OfficeCLI": {
+"stars": 34357,
+"truncated": false,
+"files": 1220,
+"paths": [],
+"gitignores": [],
+"csproj": 1
+},
+"k1tbyte/Wand-Enhancer": {
+"stars": 33822,
+"truncated": false,
+"files": 276,
+"paths": [],
+"gitignores": [
+".gitignore",
+"web-panel/.gitignore"
+],
+"csproj": 2
+},
+"DevToys-app/DevToys": {
+"stars": 32440,
+"truncated": false,
+"files": 2013,
+"paths": [],
+"gitignores": [
+".gitignore"
+],
+"csproj": 12
+},
+"AvaloniaUI/Avalonia": {
+"stars": 31997,
+"truncated": false,
+"files": 6169,
+"paths": [],
+"gitignores": [
+".gitignore",
+"native/Avalonia.Native/inc/.gitignore",
+"native/Avalonia.Native/src/OSX/.gitignore",
+"src/Avalonia.DesignerSupport/Remote/HtmlTransport/webapp/.gitignore",
+"tests/Avalonia.DesignerSupport.Tests/Remote/HtmlTransport/webapp/.gitignore",
+"tests/TestFiles/.gitignore"
+],
+"csproj": 105
+},
+"microsoft/calculator": {
+"stars": 31099,
+"truncated": false,
+"files": 776,
+"paths": [],
+"gitignores": [
+".gitignore"
+],
+"csproj": 6
+},
+"dnSpy/dnSpy": {
+"stars": 29629,
+"truncated": false,
+"files": 4552,
+"paths": [],
+"gitignores": [
+".gitignore"
+],
+"csproj": 33
+},
+"microsoft/semantic-kernel": {
+"stars": 28918,
+"truncated": false,
+"files": 4795,
+"paths": [],
+"gitignores": [
+".gitignore",
+"dotnet/notebooks/config/.gitignore",
+"dotnet/samples/Demos/AgentFrameworkWithAspire/.gitignore",
+"dotnet/samples/Demos/ProcessFrameworkWithSignalR/.gitignore",
+"dotnet/samples/Demos/ProcessFrameworkWithSignalR/src/ProcessFramework.Aspire.SignalR.ReactFrontend/.gitignore",
+"dotnet/samples/Demos/ProcessWithCloudEvents/ProcessWithCloudEvents.Client/.gitignore",
+"python/samples/.gitignore"
+],
+"csproj": 150
+},
+"BeyondDimension/SteamTools": {
+"stars": 28792,
+"truncated": false,
+"files": 1637,
+"paths": [],
+"gitignores": [
+".gitignore"
+],
+"csproj": 32
+},
+"NickeManarin/ScreenToGif": {
+"stars": 28132,
+"truncated": false,
+"files": 810,
+"paths": [],
+"gitignores": [
+".gitignore"
+],
+"csproj": 7
+},
+"Devolutions/UniGetUI": {
+"stars": 28049,
+"truncated": false,
+"files": 2133,
+"paths": [],
+"gitignores": [
+".gitignore",
+"scripts/third-party-licenses/config/.gitignore"
+],
+"csproj": 75
+},
+"icsharpcode/ILSpy": {
+"stars": 27423,
+"truncated": false,
+"files": 2458,
+"paths": [],
+"gitignores": [
+".gitignore",
+"ICSharpCode.Decompiler.Tests/TestCases/Disassembler/Pretty/.gitignore",
+"ICSharpCode.Decompiler.Tests/TestCases/ILPretty/.gitignore",
+"ICSharpCode.Decompiler.Tests/TestCases/IsolatedDecompilation/.gitignore",
+"ICSharpCode.Decompiler.Tests/TestCases/PdbGen/.gitignore",
+"ICSharpCode.Decompiler.Tests/TestCases/Pretty/.gitignore",
+"ICSharpCode.Decompiler.Tests/TestCases/Ugly/.gitignore",
+"ICSharpCode.Decompiler.Tests/TestCases/VBPretty/.gitignore",
+"ICSharpCode.ILSpyX/MermaidDiagrammer/html/.gitignore",
+"TestTools/.gitignore"
+],
+"csproj": 21
+},
+"QL-Win/QuickLook": {
+"stars": 26514,
+"truncated": false,
+"files": 1104,
+"paths": [],
+"gitignores": [
+".gitignore",
+"QuickLook.Appx/.gitignore"
+],
+"csproj": 30
+},
+"mxgmn/WaveFunctionCollapse": {
+"stars": 25677,
+"truncated": false,
+"files": 200,
+"paths": [],
+"gitignores": [
+".gitignore"
+],
+"csproj": 1
+},
+"dotnet-architecture/eShopOnContainers": {
+"stars": 24232,
+"truncated": false,
+"files": 1,
+"paths": [],
+"gitignores": [],
+"csproj": 0
+},
+"BCUninstaller/Bulk-Crap-Uninstaller": {
+"stars": 23721,
+"truncated": false,
+"files": 1790,
+"paths": [],
+"gitignores": [
+".gitignore",
+"installer/.gitignore"
+],
+"csproj": 18
+},
+"dotnet/maui": {
+"stars": 23329,
+"truncated": false,
+"files": 26798,
+"paths": [],
+"gitignores": [
+".gitignore",
+"eng/cake/.gitignore",
+"eng/devices/.gitignore",
+"src/Controls/tests/Xaml.UnitTests/.gitignore",
+"src/Core/AndroidNative/maui/.gitignore",
+"src/Core/AppleNative/PlatformInterop/.gitignore",
+"src/Essentials/samples/Samples/.gitignore",
+"src/Graphics/tests/Graphics.Tests/.gitignore",
+"src/SingleProject/Resizetizer/test/UnitTests/.gitignore",
+"src/Templates/.gitignore",
+"src/Templates/src/templates/maui-blazor-solution/.gitignore",
+"src/Templates/src/templates/maui-blazor/.gitignore",
+"src/Templates/src/templates/maui-lib/.gitignore",
+"src/Templates/src/templates/maui-mobile/.gitignore",
+"src/Templates/src/templates/maui-multiproject/.gitignore"
+],
+"csproj": 123
+},
+"ntdevlabs/tiny11builder": {
+"stars": 23288,
+"truncated": false,
+"files": 128,
+"paths": [],
+"gitignores": [
+".gitignore"
+],
+"csproj": 3
+},
+"QuantConnect/Lean": {
+"stars": 23192,
+"truncated": false,
+"files": 6565,
+"paths": [],
+"gitignores": [
+".gitignore"
+],
+"csproj": 23
+},
+"CodeHubApp/CodeHub": {
+"stars": 22522,
+"truncated": false,
+"files": 527,
+"paths": [],
+"gitignores": [
+".gitignore"
+],
+"csproj": 3
+},
+"thangchung/awesome-dotnet-core": {
+"stars": 21491,
+"truncated": false,
+"files": 8,
+"paths": [],
+"gitignores": [
+".gitignore"
+],
+"csproj": 0
+},
+"peass-ng/PEASS-ng": {
+"stars": 21028,
+"truncated": false,
+"files": 1943,
+"paths": [],
+"gitignores": [
+".gitignore"
+],
+"csproj": 3
+},
+"bitwarden/server": {
+"stars": 20920,
+"truncated": false,
+"files": 9234,
+"paths": [],
+"gitignores": [
+".beads/.gitignore",
+".gitignore",
+"dev/.gitignore",
+"util/SeederUtility/.gitignore"
+],
+"csproj": 90
+},
+"dotnet/roslyn": {
+"stars": 20820,
+"truncated": false,
+"files": 35409,
+"paths": [],
+"gitignores": [
+".gitignore",
+"src/Razor/src/Compiler/perf/.gitignore",
+"src/Razor/src/Razor/benchmarks/Microsoft.AspNetCore.Razor.Microbenchmarks/.gitignore",
+"src/Test/Perf/.gitignore",
+"src/Tools/BuildBoss/.gitignore"
+],
+"csproj": 396
+},
+"jasontaylordev/CleanArchitecture": {
+"stars": 20779,
+"truncated": false,
+"files": 260,
+"paths": [],
+"gitignores": [
+".gitignore",
+"src/Web/ClientApp-React/.gitignore",
+"src/Web/ClientApp/.gitignore"
+],
+"csproj": 13
+},
+"BluePointLilac/ContextMenuManager": {
+"stars": 20634,
+"truncated": false,
+"files": 179,
+"paths": [],
+"gitignores": [
+".gitignore"
+],
+"csproj": 1
+},
+"lively-community/lively": {
+"stars": 20621,
+"truncated": false,
+"files": 794,
+"paths": [],
+"gitignores": [
+".gitignore"
+],
+"csproj": 17
+},
+"Unity-Technologies/ml-agents": {
+"stars": 19982,
+"truncated": false,
+"files": 2223,
+"paths": [],
+"gitignores": [
+".gitignore",
+"DevProject/.gitignore",
+"PerformanceProject/.gitignore",
+"Project/.gitignore",
+"com.unity.ml-agents/.gitignore",
+"unity-volume/.gitignore"
+],
+"csproj": 1
+},
+"TGSAN/CMWTAT_Digital_Edition": {
+"stars": 19886,
+"truncated": false,
+"files": 51,
+"paths": [],
+"gitignores": [
+".gitignore"
+],
+"csproj": 2
+},
+"ppy/osu": {
+"stars": 19758,
+"truncated": false,
+"files": 5724,
+"paths": [],
+"gitignores": [
+".gitignore",
+".idea/.gitignore",
+"Templates/Rulesets/ruleset-empty/.gitignore",
+"Templates/Rulesets/ruleset-example/.gitignore",
+"Templates/Rulesets/ruleset-scrolling-empty/.gitignore",
+"Templates/Rulesets/ruleset-scrolling-example/.gitignore"
+],
+"csproj": 35
+},
+"babalae/better-genshin-impact": {
+"stars": 19279,
+"truncated": false,
+"files": 3694,
+"paths": [],
+"gitignores": [
+".gitignore"
+],
+"csproj": 7
+},
+"hellzerg/optimizer": {
+"stars": 19110,
+"truncated": false,
+"files": 366,
+"paths": [],
+"gitignores": [
+".gitignore"
+],
+"csproj": 1
+},
+"dotnet/runtime": {
+"stars": 18575,
+"truncated": true,
+"files": 48165,
+"paths": [],
+"gitignores": [
+".github/skills/ci-pipeline-monitor/.gitignore",
+".github/workflows/evals/.gitignore",
+".gitignore",
+"src/coreclr/tools/aot/ILCompiler/reproNative/.gitignore",
+"src/libraries/Fuzzing/.gitignore",
+"src/libraries/System.Net.Http/src/System/Net/Http/WasiHttpHandler/.gitignore",
+"src/libraries/System.Private.CoreLib/src/System/Threading/Wasi/.gitignore",
+"src/libraries/System.Security.Cryptography/tests/osslplugins/.gitignore",
+"src/mono/mono/.gitignore",
+"src/mono/mono/arch/.gitignore",
+"src/mono/mono/arch/amd64/.gitignore",
+"src/mono/mono/arch/arm/.gitignore",
+"src/mono/mono/arch/arm64/.gitignore",
+"src/mono/mono/arch/ppc/.gitignore",
+"src/mono/mono/arch/riscv/.gitignore",
+"src/mono/mono/arch/s390x/.gitignore",
+"src/mono/mono/arch/x86/.gitignore",
+"src/mono/mono/eglib/.gitignore",
+"src/mono/mono/eglib/test/.gitignore",
+"src/mono/mono/metadata/.gitignore",
+"src/mono/mono/mini/.gitignore",
+"src/mono/mono/offsets/.gitignore",
+"src/mono/mono/profiler/.gitignore",
+"src/mono/mono/sgen/.gitignore",
+"src/mono/mono/tests/.gitignore",
+"src/mono/mono/tests/gc-descriptors/.gitignore",
+"src/mono/mono/tests/verifier/.gitignore",
+"src/mono/mono/unit-tests/.gitignore",
+"src/mono/mono/utils/.gitignore",
+"src/native/external/libunwind/.gitignore",
+"src/native/external/zlib-ng/.gitignore",
+"src/native/external/zlib-ng/arch/.gitignore",
+"src/native/external/zstd/.gitignore",
+"src/native/external/zstd/build/.gitignore",
+"src/native/external/zstd/build/cmake/.gitignore",
+"src/native/external/zstd/build/cmake/lib/.gitignore",
+"src/native/external/zstd/build/cmake/programs/.gitignore",
+"src/native/external/zstd/build/cmake/tests/.gitignore",
+"src/native/external/zstd/build/single_file_libs/.gitignore",
+"src/native/external/zstd/lib/.gitignore",
+"src/native/managed/cdac/tools/CdacUsageGraph/.gitignore"
+],
+"csproj": 3324
+},
+"ardalis/CleanArchitecture": {
+"stars": 18575,
+"truncated": false,
+"files": 575,
+"paths": [],
+"gitignores": [
+".gitignore",
+"MinimalClean/.gitignore",
+"docs/.gitignore",
+"sample/.gitignore"
+],
+"csproj": 22
+},
+"DapperLib/Dapper": {
+"stars": 18420,
+"truncated": false,
+"files": 251,
+"paths": [],
+"gitignores": [
+".gitignore"
+],
+"csproj": 11
+},
+"Sonarr/Sonarr": {
+"stars": 18167,
+"truncated": false,
+"files": 4669,
+"paths": [],
+"gitignores": [
+".gitignore"
+],
+"csproj": 28
+},
+"OpenRA/OpenRA": {
+"stars": 18029,
+"truncated": false,
+"files": 4163,
+"paths": [],
+"gitignores": [
+".gitignore"
+],
+"csproj": 10
+},
+"netchx/netch": {
+"stars": 18028,
+"truncated": false,
+"files": 610,
+"paths": [],
+"gitignores": [
+".gitignore"
+],
+"csproj": 4
+},
+"CoplayDev/unity-mcp": {
+"stars": 17066,
+"truncated": false,
+"files": 2387,
+"paths": [],
+"gitignores": [
+".gitignore",
+"TestProjects/AssetStoreUploads/.gitignore",
+"TestProjects/UnityMCPTests/.gitignore",
+"website/.gitignore"
+],
+"csproj": 0
+},
+"Tyrrrz/YoutubeDownloader": {
+"stars": 16984,
+"truncated": false,
+"files": 102,
+"paths": [],
+"gitignores": [
+".gitignore",
+"YoutubeDownloader/.gitignore"
+],
+"csproj": 2
+},
+"seerge/g-helper": {
+"stars": 16641,
+"truncated": false,
+"files": 352,
+"paths": [],
+"gitignores": [
+".gitignore"
+],
+"csproj": 1
+},
+"Jackett/Jackett": {
+"stars": 16548,
+"truncated": false,
+"files": 1236,
+"paths": [],
+"gitignores": [
+".gitignore"
+],
+"csproj": 8
+},
+"Flow-Launcher/Flow.Launcher": {
+"stars": 16461,
+"truncated": false,
+"files": 1094,
+"paths": [],
+"gitignores": [
+".gitignore"
+],
+"csproj": 17
+},
+"MaterialDesignInXAML/MaterialDesignInXamlToolkit": {
+"stars": 16313,
+"truncated": false,
+"files": 1383,
+"paths": [],
+"gitignores": [
+".gitignore"
+],
+"csproj": 14
+},
+"nilaoda/N_m3u8DL-CLI": {
+"stars": 16181,
+"truncated": false,
+"files": 81,
+"paths": [],
+"gitignores": [
+".gitignore"
+],
+"csproj": 1
+},
+"Tichau/FileConverter": {
+"stars": 16018,
+"truncated": false,
+"files": 245,
+"paths": [],
+"gitignores": [
+".gitignore"
+],
+"csproj": 2
+},
+"memstechtips/Winhance": {
+"stars": 16005,
+"truncated": false,
+"files": 1579,
+"paths": [],
+"gitignores": [
+".gitignore"
+],
+"csproj": 10
+},
+"Perfare/AssetStudio": {
+"stars": 15596,
+"truncated": false,
+"files": 249,
+"paths": [],
+"gitignores": [
+".gitignore"
+],
+"csproj": 6
+},
+"d2phap/ImageGlass": {
+"stars": 15487,
+"truncated": false,
+"files": 1470,
+"paths": [],
+"gitignores": [
+".gitignore",
+"v9/.gitignore",
+"v9/Components/ImageGlass.Settings/WebUI/.gitignore"
+],
+"csproj": 14
+},
+"SubtitleEdit/subtitleedit": {
+"stars": 15476,
+"truncated": false,
+"files": 6368,
+"paths": [],
+"gitignores": [
+".gitignore",
+"src/browser/.gitignore"
+],
+"csproj": 11
+},
+"duplicati/duplicati": {
+"stars": 15375,
+"truncated": false,
+"files": 3740,
+"paths": [],
+"gitignores": [
+".gitignore",
+"Tools/TestDataGenerator/.gitignore"
+],
+"csproj": 113
+},
+"srwi/EverythingToolbar": {
+"stars": 15312,
+"truncated": false,
+"files": 351,
+"paths": [],
+"gitignores": [
+".gitignore"
+],
+"csproj": 6
+},
+"Radarr/Radarr": {
+"stars": 15079,
+"truncated": false,
+"files": 4673,
+"paths": [],
+"gitignores": [
+".gitignore"
+],
+"csproj": 25
+},
+"itsfatduck/optimizerDuck": {
+"stars": 15051,
+"truncated": false,
+"files": 522,
+"paths": [],
+"gitignores": [
+".gitignore"
+],
+"csproj": 2
+},
+"JosefNemec/Playnite": {
+"stars": 14851,
+"truncated": false,
+"files": 1362,
+"paths": [],
+"gitignores": [
+".gitignore"
+],
+"csproj": 24
+},
+"dotnet/efcore": {
+"stars": 14828,
+"truncated": false,
+"files": 6527,
+"paths": [],
+"gitignores": [
+".gitignore"
+],
+"csproj": 59
+},
+"MonoGame/MonoGame": {
+"stars": 14761,
+"truncated": false,
+"files": 2141,
+"paths": [],
+"gitignores": [
+".gitignore"
+],
+"csproj": 54
+},
+"winsw/winsw": {
+"stars": 14558,
+"truncated": false,
+"files": 430,
+"paths": [],
+"gitignores": [
+".gitignore"
+],
+"csproj": 5
+},
+"abpframework/abp": {
+"stars": 14484,
+"truncated": false,
+"files": 22819,
+"paths": [],
+"gitignores": [
+".gitignore",
+"modules/blogging/.gitignore",
+"modules/client-simulation/.gitignore",
+"modules/cms-kit/.gitignore",
+"modules/docs/app/VoloDocs.Web/.gitignore",
+"modules/identity/.gitignore",
+"modules/openiddict/app/angular/.gitignore",
+"npm/ng-packs/.gitignore",
+"npm/ng-packs/packages/schematics/.gitignore",
+"npm/ng-packs/scripts/.gitignore",
+"npm/packs/utils/.gitignore",
+"npm/verdaccio-containers/.gitignore",
+"templates/app-nolayers/angular/.gitignore",
+"templates/app-nolayers/aspnet-core/.gitignore",
+"templates/app/angular/.gitignore",
+"templates/app/aspnet-core/.gitignore",
+"templates/console/.gitignore",
+"templates/maui/.gitignore",
+"templates/module/angular/.gitignore",
+"templates/module/aspnet-core/.gitignore",
+"templates/wpf/.gitignore",
+"test/AbpNet10vsNet11PerfTest/.gitignore",
+"test/AbpNet10vsNet11PerfTest/abp10/.gitignore",
+"test/AbpNet10vsNet11PerfTest/abp11/.gitignore"
+],
+"csproj": 714
+},
+"App-vNext/Polly": {
+"stars": 14262,
+"truncated": false,
+"files": 1027,
+"paths": [],
+"gitignores": [
+".gitignore",
+"docs/.gitignore",
+"docs/api/.gitignore"
+],
+"csproj": 22
+},
+"QuestPDF/QuestPDF": {
+"stars": 14236,
+"truncated": false,
+"files": 918,
+"paths": [],
+"gitignores": [
+".gitignore",
+"src/dotnet/.gitignore",
+"src/dotnet/library/QuestPDF/.gitignore"
+],
+"csproj": 17
+},
+"kgrzybek/modular-monolith-with-ddd": {
+"stars": 14186,
+"truncated": false,
+"files": 1321,
+"paths": [],
+"gitignores": [
+".gitignore"
+],
+"csproj": 47
+},
+"MiniMax-AI/skills": {
+"stars": 14033,
+"truncated": false,
+"files": 393,
+"paths": [],
+"gitignores": [
+".gitignore",
+"skills/minimax-docx/.gitignore"
+],
+"csproj": 2
+},
+"JustArchiNET/ArchiSteamFarm": {
+"stars": 13959,
+"truncated": false,
+"files": 537,
+"paths": [],
+"gitignores": [
+".gitignore"
+],
+"csproj": 9
+},
+"nilaoda/BBDown": {
+"stars": 13799,
+"truncated": false,
+"files": 2,
+"paths": [],
+"gitignores": [],
+"csproj": 0
+},
+"OdysseusYuan/LKY_OfficeTools": {
+"stars": 13181,
+"truncated": false,
+"files": 48,
+"paths": [],
+"gitignores": [
+".gitignore"
+],
+"csproj": 1
+},
+"dotnet/AspNetCore.Docs": {
+"stars": 13152,
+"truncated": false,
+"files": 7436,
+"paths": [],
+"gitignores": [
+".gitignore",
+"aspnetcore/blazor/.gitignore",
+"aspnetcore/client-side/libman/samples/LibManSample/.gitignore",
+"aspnetcore/mvc/controllers/routing/.gitignore",
+"aspnetcore/security/authentication/accconfirm/samples/WebPWrecover60/.gitignore",
+"aspnetcore/signalr/groups/samples/.gitignore",
+"aspnetcore/signalr/streaming/samples/3.0/.gitignore",
+"aspnetcore/tutorials/signalr-typescript-webpack/samples/10.x/.gitignore"
+],
+"csproj": 297
+},
+"Unity-Technologies/UnityCsReference": {
+"stars": 13126,
+"truncated": false,
+"files": 9130,
+"paths": [
+"artifacts/AsmDefToCSProjLib.dll/Release/AsmDefToCSProjLib.dll",
+"artifacts/MonolithicEditorDlls/InternalsVisibleTo.cs",
+"artifacts/Stevedore/msbu-tools_31c8/managed/Unity.ScriptUpdater.Common.dll",
+"artifacts/Unity.BuildService.dll/Release/Unity.BuildService.dll",
+"artifacts/UnityEditor.MSBuild.dll/Release/UnityEditor.MSBuild.dll",
+"artifacts/generated/UnityEvent/UnityEvent_0.cs",
+"artifacts/generated/UnityEvent/UnityEvent_1.cs",
+"artifacts/generated/UnityEvent/UnityEvent_2.cs",
+"artifacts/generated/UnityEvent/UnityEvent_3.cs",
+"artifacts/generated/UnityEvent/UnityEvent_4.cs"
+],
+"gitignores": [],
+"csproj": 5
+},
+"wmjordan/PDFPatcher": {
+"stars": 12826,
+"truncated": false,
+"files": 694,
+"paths": [],
+"gitignores": [
+".gitignore"
+],
+"csproj": 1
+},
+"dotnet/csharplang": {
+"stars": 12757,
+"truncated": false,
+"files": 935,
+"paths": [],
+"gitignores": [
+".gitignore"
+],
+"csproj": 0
+},
+"Tyrrrz/DiscordChatExporter": {
+"stars": 12599,
+"truncated": false,
+"files": 248,
+"paths": [],
+"gitignores": [
+".gitignore"
+],
+"csproj": 4
+},
+"lostindark/DriverStoreExplorer": {
+"stars": 12463,
+"truncated": false,
+"files": 125,
+"paths": [],
+"gitignores": [
+".gitignore"
+],
+"csproj": 2
+},
+"Kareadita/Kavita": {
+"stars": 12404,
+"truncated": false,
+"files": 4300,
+"paths": [],
+"gitignores": [
+".gitignore",
+"UI/Web/.gitignore",
+"scripts/FsProbe/.gitignore",
+"scripts/ProbeCommon/.gitignore",
+"scripts/WatchProbe/.gitignore",
+"scripts/release-trailer/.gitignore"
+],
+"csproj": 17
+},
+"JiaFeiMiao-K-Cat/DiscImageStudio": {
+"stars": 12371,
+"truncated": false,
+"files": 669,
+"paths": [],
+"gitignores": [
+".gitignore"
+],
+"csproj": 15
+},
+"microsoft/garnet": {
+"stars": 12142,
+"truncated": false,
+"files": 2142,
+"paths": [],
+"gitignores": [
+".gitignore",
+"benchmark/Azure.benchmark/.gitignore",
+"benchmark/Azure.benchmark/01-resources/security/.gitignore",
+"charts/garnet/.gitignore",
+"libs/native/bftree-garnet/.gitignore",
+"libs/storage/Tsavorite/.gitignore",
+"website/.gitignore"
+],
+"csproj": 65
+},
+"Tianyu199509/DeskBox": {
+"stars": 12067,
+"truncated": false,
+"files": 3313,
+"paths": [],
+"gitignores": [
+".gitignore"
+],
+"csproj": 6
+},
+"lucasg/Dependencies": {
+"stars": 12006,
+"truncated": false,
+"files": 450,
+"paths": [],
+"gitignores": [
+".gitignore"
+],
+"csproj": 7
+},
+"aspnetboilerplate/aspnetboilerplate": {
+"stars": 11996,
+"truncated": false,
+"files": 2883,
+"paths": [],
+"gitignores": [
+".gitignore",
+"doc/api/docfx/.gitignore"
+],
+"csproj": 63
+},
+"LuckyPennySoftware/MediatR": {
+"stars": 11838,
+"truncated": false,
+"files": 224,
+"paths": [],
+"gitignores": [
+".gitignore"
+],
+"csproj": 15
+},
+"File-New-Project/EarTrumpet": {
+"stars": 11792,
+"truncated": false,
+"files": 482,
+"paths": [],
+"gitignores": [
+".gitignore"
+],
+"csproj": 2
+},
+"spectreconsole/spectre.console": {
+"stars": 11748,
+"truncated": false,
+"files": 806,
+"paths": [],
+"gitignores": [
+".gitignore",
+"resources/scripts/.gitignore"
+],
+"csproj": 8
+},
+"xupefei/Locale-Emulator": {
+"stars": 11649,
+"truncated": false,
+"files": 144,
+"paths": [],
+"gitignores": [
+".gitignore",
+"LEInstaller/Resources/.gitignore"
+],
+"csproj": 6
+},
+"chocolatey/choco": {
+"stars": 11593,
+"truncated": false,
+"files": 1139,
+"paths": [],
+"gitignores": [
+".gitignore",
+"tests/pester-tests/commands/testpackages/.gitignore"
+],
+"csproj": 7
+},
+"dotnet/BenchmarkDotNet": {
+"stars": 11542,
+"truncated": false,
+"files": 1574,
+"paths": [],
+"gitignores": [
+".gitignore",
+"docs/.gitignore",
+"src/BenchmarkDotNet.Weaver/.gitignore"
+],
+"csproj": 33
+},
+"mono/mono": {
+"stars": 11478,
+"truncated": true,
+"files": 51043,
+"paths": [],
+"gitignores": [
+".gitignore",
+"acceptance-tests/.gitignore",
+"acceptance-tests/external/.gitignore",
+"data/.gitignore",
+"data/net_1_1/.gitignore",
+"data/net_2_0/.gitignore",
+"data/net_2_0/Browsers/.gitignore",
+"data/net_4_0/.gitignore",
+"data/net_4_0/Browsers/.gitignore",
+"data/net_4_5/.gitignore",
+"data/net_4_5/Browsers/.gitignore",
+"docs/.gitignore",
+"docs/deploy/.gitignore",
+"ikvm-native/.gitignore",
+"llvm/.gitignore",
+"m4/.gitignore",
+"man/.gitignore",
+"mcs/.gitignore",
+"mcs/build/.gitignore",
+"mcs/build/common/.gitignore",
+"mcs/class/.gitignore",
+"mcs/class/Commons.Xml.Relaxng/.gitignore",
+"mcs/class/Commons.Xml.Relaxng/Commons.Xml.Relaxng.Rnc/.gitignore",
+"mcs/class/I18N/tools/.gitignore",
+"mcs/class/Microsoft.Build.Engine/.gitignore",
+"mcs/class/Microsoft.Build.Framework/.gitignore",
+"mcs/class/Microsoft.Build.Tasks/.gitignore",
+"mcs/class/Microsoft.Build.Utilities/.gitignore",
+"mcs/class/Microsoft.Build/.gitignore",
+"mcs/class/Mono.CSharp/.gitignore",
+"mcs/class/Mono.Data.Sqlite/.gitignore",
+"mcs/class/Mono.Data.Sqlite/resources/.gitignore",
+"mcs/class/Mono.Options/Documentation/en/examples/.gitignore",
+"mcs/class/Mono.Posix/.gitignore",
+"mcs/class/Mono.XBuild.Tasks/.gitignore",
+"mcs/class/Novell.Directory.Ldap/Novell.Directory.Ldap.Utilclass/.gitignore",
+"mcs/class/RabbitMQ.Client/docs/specs/.gitignore",
+"mcs/class/System.ComponentModel.Composition.4.5/.gitignore",
+"mcs/class/System.Data.Services.Client/.gitignore",
+"mcs/class/System.Data/.gitignore",
+"mcs/class/System.Net.Http/FunctionalTests/.gitignore",
+"mcs/class/System.Web.Extensions/Test/standalone-tests/.gitignore",
+"mcs/class/System.Web/System.Web/.gitignore",
+"mcs/class/System.Web/resources/.gitignore",
+"mcs/class/System.Windows.Forms/.gitignore",
+"mcs/class/System.Windows.Forms/resources/.gitignore",
+"mcs/class/System/.gitignore",
+"mcs/class/aot-compiler/.gitignore",
+"mcs/class/corlib/.gitignore",
+"mcs/class/corlib/CommonCrypto/.gitignore",
+"mcs/docs/.gitignore",
+"mcs/ilasm/.gitignore",
+"mcs/jay/.gitignore",
+"mcs/mcs/.gitignore",
+"mcs/packages/.gitignore",
+"mcs/tests/.gitignore",
+"mcs/tools/linker/.gitignore",
+"mcs/tools/mconfig/Mono.MonoConfig/.gitignore",
+"mcs/tools/mdoc/.gitignore",
+"mcs/tools/mono-symbolicate/.gitignore",
+"mcs/tools/sqlmetal/build/.gitignore"
+],
+"csproj": 29
+},
+"Cysharp/UniTask": {
+"stars": 11348,
+"truncated": false,
+"files": 513,
+"paths": [],
+"gitignores": [
+".gitignore",
+"docs/.gitignore",
+"docs/api/.gitignore"
+],
+"csproj": 4
+},
+"tui-cs/Terminal.Gui": {
+"stars": 11346,
+"truncated": false,
+"files": 2027,
+"paths": [],
+"gitignores": [
+".gitignore",
+"Examples/UICatalog/.gitignore"
+],
+"csproj": 25
+},
+"JamesNK/Newtonsoft.Json": {
+"stars": 11328,
+"truncated": false,
+"files": 1176,
+"paths": [],
+"gitignores": [
+".gitignore"
+],
+"csproj": 4
+},
+"StockSharp/StockSharp": {
+"stars": 11321,
+"truncated": false,
+"files": 3381,
+"paths": [],
+"gitignores": [
+".gitignore"
+],
+"csproj": 192
+},
+"mRemoteNG/mRemoteNG": {
+"stars": 11290,
+"truncated": false,
+"files": 1477,
+"paths": [
+"mRemoteNGTests/nUnitForms/bin/Coverage.xsl",
+"mRemoteNGTests/nUnitForms/bin/NUnitForms.Example.exe",
+"mRemoteNGTests/nUnitForms/bin/NUnitForms.Recorder.dll",
+"mRemoteNGTests/nUnitForms/bin/NUnitForms.Recorder.exe",
+"mRemoteNGTests/nUnitForms/bin/NUnitForms.Test.dll",
+"mRemoteNGTests/nUnitForms/bin/NUnitForms.dll",
+"mRemoteNGTests/nUnitForms/bin/NUnitForms.xml",
+"mRemoteNGTests/nUnitForms/bin/TestResult.xml",
+"mRemoteNGTests/nUnitForms/bin/nmock.dll",
+"mRemoteNGTests/nUnitForms/bin/nunit.core.dll",
+"mRemoteNGTests/nUnitForms/bin/nunit.framework.dll"
+],
+"gitignores": [
+".gitignore"
+],
+"csproj": 15
+},
+"YSGStudyHards/DotNetGuide": {
+"stars": 11208,
+"truncated": false,
+"files": 63,
+"paths": [],
+"gitignores": [
+".github/site/.gitignore",
+".gitignore",
+"DotNetGuidePractice/.gitignore"
+],
+"csproj": 1
+},
+"coding-horror/basic-computer-games": {
+"stars": 11087,
+"truncated": false,
+"files": 3689,
+"paths": [],
+"gitignores": [
+".gitignore",
+"00_Alternate_Languages/01_Acey_Ducey/d/.gitignore",
+"00_Alternate_Languages/01_Acey_Ducey/elm/.gitignore",
+"00_Alternate_Languages/01_Acey_Ducey/pascal/.gitignore",
+"00_Alternate_Languages/02_Amazing/pascal/.gitignore",
+"00_Alternate_Languages/04_Awari/elm/.gitignore",
+"00_Alternate_Languages/87_3-D_Plot/d/.gitignore",
+"00_Alternate_Languages/94_War/d/.gitignore",
+"09_Battle/java/.gitignore",
+"27_Civil_War/java/.gitignore",
+"29_Craps/csharp/.gitignore",
+"31_Depth_Charge/ruby/.gitignore",
+"48_High_IQ/d/.gitignore",
+"51_Hurkle/csharp/.gitignore",
+"55_Life/csharp/.gitignore",
+"87_3-D_Plot/d/.gitignore",
+"94_War/d/.gitignore",
+"96_Word/d/.gitignore"
+],
+"csproj": 105
+}
+}

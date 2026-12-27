@@ -9,8 +9,9 @@ session with the question unanswered.
 
 Go to the reports directory instead. A test project writes it under its build output
 (`bin/Debug/<tfm>/Reports/`) unless the run is configured otherwise; `.logs/kronikol/` and
-`TestResults/` are the other common places. It carries its own `CLAUDE.md` and `AGENTS.md` describing
-that particular run, and:
+`TestResults/` are the other common places. `kronikol query summary .` at the repository's root finds it: it
+opens the only report below and says which, or lists them with their suites and failures. The directory
+carries its own `CLAUDE.md` and `AGENTS.md` describing that particular run, and:
 
 - **`Failures.md`** — every failure in context: the error, the parsed expected and actual, the failing
   step with its source location, the calls made inside that step, and the address of each. Failures

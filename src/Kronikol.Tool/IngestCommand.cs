@@ -409,7 +409,8 @@ internal static class IngestCommand
             shapeTemplates = read;
         }
 
-        var files = CliInputs.Resolve(inputs, InteractionPatterns, error);
+        if (CliInputs.Resolve(inputs, InteractionPatterns, error) is not { } files)
+            return 1;
         if (tests is not null)
         {
             var testsFull = Path.GetFullPath(tests);
@@ -443,7 +444,9 @@ internal static class IngestCommand
             foreach (var spanInput in spanInputs)
             {
                 var named = File.Exists(spanInput);
-                foreach (var spanFile in CliInputs.Resolve([spanInput], SpanPatterns, error))
+                if (CliInputs.Resolve([spanInput], SpanPatterns, error) is not { } found)
+                    return 1;
+                foreach (var spanFile in found)
                 {
                     if ((named || HoldsSpans(spanFile)) && !spanFiles.Contains(spanFile, StringComparer.OrdinalIgnoreCase))
                         spanFiles.Add(spanFile);
@@ -975,9 +978,11 @@ internal static class CliInputs
     /// <summary>
     /// Expands the inputs into a deduplicated, ordered list of files. A directory is searched recursively
     /// for each of <paramref name="patterns"/>; an existing file is taken as-is; anything else is treated
-    /// as a glob (top directory only). Unmatched inputs are reported to <paramref name="error"/> and skipped.
+    /// as a glob (top directory only). Unmatched inputs are reported to <paramref name="error"/> and skipped. Null, with
+    /// the reason written, when a folder below one cannot be listed: it may hold a capture, and what is made of the rest
+    /// would read as all of them.
     /// </summary>
-    public static List<string> Resolve(IEnumerable<string> inputs, string[] patterns, TextWriter error)
+    public static List<string>? Resolve(IEnumerable<string> inputs, string[] patterns, TextWriter error)
     {
         var result = new List<string>();
         var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
@@ -993,9 +998,17 @@ internal static class CliInputs
         {
             if (Directory.Exists(input))
             {
-                foreach (var pattern in patterns)
-                    foreach (var f in Directory.EnumerateFiles(input, pattern, SearchOption.AllDirectories).OrderBy(x => x, StringComparer.Ordinal))
-                        Add(f);
+                try
+                {
+                    foreach (var pattern in patterns)
+                        foreach (var f in FolderSweep.Files(input, pattern).OrderBy(x => x, StringComparer.Ordinal))
+                            Add(f);
+                }
+                catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+                {
+                    error.WriteLine($"Could not look for captures: {exception.Message}");
+                    return null;
+                }
             }
             else if (File.Exists(input))
             {

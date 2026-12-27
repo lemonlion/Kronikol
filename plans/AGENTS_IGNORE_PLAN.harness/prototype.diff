@@ -1,0 +1,1442 @@
+diff --git a/src/Kronikol.Tool/InitAgentsCommand.cs b/src/Kronikol.Tool/InitAgentsCommand.cs
+index c97db9d7..d1ae8e9d 100644
+--- a/src/Kronikol.Tool/InitAgentsCommand.cs
++++ b/src/Kronikol.Tool/InitAgentsCommand.cs
+@@ -50,40 +50,43 @@ internal static class InitAgentsCommand
+     private const string IgnoreEnd = "# kronikol:end";
+ 
+     /// <summary>
+-    /// Each folder is re-included, then everything in it excluded again, then its subfolders re-included so a search
+-    /// can walk them, and then only the named files: an ignore rule cannot re-include a file whose parent folder is
+-    /// still excluded. Until 4.27.1 the block re-included whole folders: <c>!bin/</c> alone brought back the entire build
+-    /// output, and <c>!bin/**/Reports/**</c> the report data file and page, tens of megabytes a search then read
+-    /// (<c>plans/REPORT_FORMAT_PLAN.md</c> section 8).
++    /// Four files of every reports folder back within a search's reach, and nothing else changed: <c>.ignore</c> outranks
++    /// every <c>.gitignore</c>, so a rule here that is too narrow leaves the reports hidden, and one that is too wide
++    /// hides source from everybody who searches the repository (plans/AGENTS_IGNORE_PLAN.md).
++    ///
++    /// <para>Every rule opens with <c>**/</c>. One with a slash in it otherwise holds only in this file's own folder, and a
++    /// test project sits in a folder of its own: until 5.35.3 that kept its <c>Failures.md</c> hidden (#218).</para>
++    ///
++    /// <para>A folder is walked only if no rule excludes it, so each one is re-included, what that brings in is excluded
++    /// again, and then the four files are named. For <c>bin</c> what is excluded again is what lies a folder or more
++    /// below it, <c>**/bin/*/**</c>, where a build writes. Files directly in a <c>bin</c> are left as
++    /// <c>.gitignore</c> has them: that is where a repository keeps source in one, an AWS CDK app's
++    /// <c>infra/bin/app.ts</c> or a Rust program's <c>src/bin/tool.rs</c>, and no rule can tell such a <c>bin</c> from a
++    /// build's.</para>
+     /// </summary>
+     private const string IgnoreBody = """
+         # Kronikol writes its reports under the build output, which .gitignore excludes. These lines put
+         # Failures.md, Failures.jsonl and the CLAUDE.md and AGENTS.md beside them back within reach of a content
+-        # search, and nothing else: the report itself is tens of megabytes, read through kronikol query.
++        # search, in every project of the repository, and nothing else: the report itself is tens of megabytes,
++        # read through kronikol query. A rule of your own below this block wins over it.
+         # Git does not read this file, so nothing here becomes committable.
+-        !bin/
+-        bin/**
+-        !bin/**/
+-        !bin/**/Reports/**/Failures.md
+-        !bin/**/Reports/**/Failures.jsonl
+-        !bin/**/Reports/**/CLAUDE.md
+-        !bin/**/Reports/**/AGENTS.md
+-        !TestResults/
+-        TestResults/**
+-        !TestResults/**/
+-        !TestResults/**/Failures.md
+-        !TestResults/**/Failures.jsonl
+-        !TestResults/**/CLAUDE.md
+-        !TestResults/**/AGENTS.md
+-        !.logs/
+-        .logs/*
+-        !.logs/kronikol/
+-        .logs/kronikol/**
+-        !.logs/kronikol/**/
+-        !.logs/kronikol/**/Failures.md
+-        !.logs/kronikol/**/Failures.jsonl
+-        !.logs/kronikol/**/CLAUDE.md
+-        !.logs/kronikol/**/AGENTS.md
++        !**/artifacts/
++        **/artifacts/*/**
++        !**/bin/
++        **/bin/*/**
++        !**/bin/**/
++        !**/bin/**/Failures.md
++        !**/bin/**/Failures.jsonl
++        !**/bin/**/CLAUDE.md
++        !**/bin/**/AGENTS.md
++        !**/.logs/
++        **/.logs/**
++        !**/.logs/kronikol/
++        !**/.logs/kronikol/**/
++        !**/.logs/kronikol/**/Failures.md
++        !**/.logs/kronikol/**/Failures.jsonl
++        !**/.logs/kronikol/**/CLAUDE.md
++        !**/.logs/kronikol/**/AGENTS.md
+         """;
+ 
+ 
+@@ -180,7 +183,10 @@ public static int Run(IReadOnlyList<string> args, TextWriter @out, TextWriter er
+ 
+             {
+                 var ignore = Path.Combine(root, IgnoreFileName);
+-                var (merged, problem) = Merge(ignore, Encoding.UTF8.GetBytes(Kronikol.Reports.AgentInstructionsBlock.Wrap(IgnoreBody, IgnoreBegin, IgnoreEnd) + Environment.NewLine), IgnoreBegin, IgnoreEnd);
++                // One line ending throughout: with Environment.NewLine after LFs, a second run on Windows found a CRLF,
++                // rewrote the file in it and said "updated".
++                var rules = Kronikol.Reports.AgentInstructionsBlock.Wrap(IgnoreBody.ReplaceLineEndings("\n"), IgnoreBegin, IgnoreEnd) + "\n";
++                var (merged, problem) = Merge(ignore, Encoding.UTF8.GetBytes(rules), IgnoreBegin, IgnoreEnd, above: true);
+                 if (merged is null)
+                 {
+                     error.WriteLine($"{ignore}: {problem}");
+@@ -198,7 +204,7 @@ public static int Run(IReadOnlyList<string> args, TextWriter @out, TextWriter er
+ 
+         @out.WriteLine();
+         @out.WriteLine("Re-run this after upgrading Kronikol.Tool: the block between the markers is replaced,");
+-        @out.WriteLine("everything else in CLAUDE.md and AGENTS.md is left alone.");
++        @out.WriteLine("everything else in CLAUDE.md, AGENTS.md and .ignore is left alone.");
+         return 0;
+     }
+ 
+@@ -238,7 +244,9 @@ private static Outcome WriteIfChanged(string path, byte[] content)
+     private static (byte[]? Bytes, string? Problem) Merge(string path, byte[] block) =>
+         Merge(path, block, Kronikol.Reports.AgentInstructionsBlock.BeginMarker, Kronikol.Reports.AgentInstructionsBlock.EndMarker);
+ 
+-    private static (byte[]? Bytes, string? Problem) Merge(string path, byte[] block, string begin, string end)
++    /// <param name="above">Where a new block goes: above what the file holds rather than below it. In a <c>.ignore</c> the last
++    /// rule that matches decides, so a block below the repository's own rules would overrule them.</param>
++    private static (byte[]? Bytes, string? Problem) Merge(string path, byte[] block, string begin, string end, bool above = false)
+     {
+         if (!File.Exists(path))
+             return (block, null);
+@@ -261,7 +269,17 @@ private static (byte[]? Bytes, string? Problem) Merge(string path, byte[] block,
+         }
+ 
+         var text = Encoding.UTF8.GetString(block);
+-        var merged = Kronikol.Reports.AgentInstructionsBlock.Merge(existing, text, begin, end, out var problem);
++        string? merged, problem = null;
++        if (above && existing.Trim().Length > 0 && Kronikol.Reports.AgentInstructionsBlock.FindRegion(existing, begin, end).Count == 0)
++        {
++            var newLine = existing.Contains("\r\n", StringComparison.Ordinal) ? "\r\n" : "\n";
++            merged = text.ReplaceLineEndings(newLine) + newLine + existing;
++        }
++        else
++        {
++            merged = Kronikol.Reports.AgentInstructionsBlock.Merge(existing, text, begin, end, out problem);
++        }
++
+         if (merged is null)
+             return (null, problem);
+ 
+@@ -286,7 +304,9 @@ public static void PrintUsage(TextWriter w)
+         w.WriteLine("  Teaches the agents working in a repository how to debug its test runs: installs the");
+         w.WriteLine("  kronikol-test-debugging skill under .claude/skills/ and adds the instruction block to");
+         w.WriteLine("  CLAUDE.md and AGENTS.md. This is what `dotnet new kronikol-*` ships with a new project;");
+-        w.WriteLine("  init-agents is for the repositories that came first.");
++        w.WriteLine("  init-agents is for the repositories that came first. It also writes a block of rules in");
++        w.WriteLine("  .ignore, so that ripgrep and the search tools built on it find each run's Failures.md");
++        w.WriteLine("  under the build output .gitignore excludes. Git does not read that file.");
+         w.WriteLine();
+         w.WriteLine("Arguments:");
+         w.WriteLine("  <dir>        Repository root (default: the current directory). It must already exist.");
+diff --git a/tests/Kronikol.Tests/TestData/AgentsIgnore/dotnet-new.gitignore b/tests/Kronikol.Tests/TestData/AgentsIgnore/dotnet-new.gitignore
+new file mode 100644
+index 00000000..0808c4ad
+--- /dev/null
++++ b/tests/Kronikol.Tests/TestData/AgentsIgnore/dotnet-new.gitignore
+@@ -0,0 +1,482 @@
++## Ignore Visual Studio temporary files, build results, and
++## files generated by popular Visual Studio add-ons.
++##
++## Get latest from `dotnet new gitignore`
++
++# dotenv files
++.env
++
++# User-specific files
++*.rsuser
++*.suo
++*.user
++*.userosscache
++*.sln.docstates
++
++# User-specific files (MonoDevelop/Xamarin Studio)
++*.userprefs
++
++# Mono auto generated files
++mono_crash.*
++
++# Build results
++[Dd]ebug/
++[Dd]ebugPublic/
++[Rr]elease/
++[Rr]eleases/
++x64/
++x86/
++[Ww][Ii][Nn]32/
++[Aa][Rr][Mm]/
++[Aa][Rr][Mm]64/
++bld/
++[Bb]in/
++[Oo]bj/
++[Ll]og/
++[Ll]ogs/
++
++# Visual Studio 2015/2017 cache/options directory
++.vs/
++# Uncomment if you have tasks that create the project's static files in wwwroot
++#wwwroot/
++
++# Visual Studio 2017 auto generated files
++Generated\ Files/
++
++# MSTest test Results
++[Tt]est[Rr]esult*/
++[Bb]uild[Ll]og.*
++
++# NUnit
++*.VisualState.xml
++TestResult.xml
++nunit-*.xml
++
++# Build Results of an ATL Project
++[Dd]ebugPS/
++[Rr]eleasePS/
++dlldata.c
++
++# Benchmark Results
++BenchmarkDotNet.Artifacts/
++
++# .NET
++project.lock.json
++project.fragment.lock.json
++artifacts/
++
++# Tye
++.tye/
++
++# ASP.NET Scaffolding
++ScaffoldingReadMe.txt
++
++# StyleCop
++StyleCopReport.xml
++
++# Files built by Visual Studio
++*_i.c
++*_p.c
++*_h.h
++*.ilk
++*.meta
++*.obj
++*.iobj
++*.pch
++*.pdb
++*.ipdb
++*.pgc
++*.pgd
++*.rsp
++# but not Directory.Build.rsp, as it configures directory-level build defaults
++!Directory.Build.rsp
++*.sbr
++*.tlb
++*.tli
++*.tlh
++*.tmp
++*.tmp_proj
++*_wpftmp.csproj
++*.log
++*.tlog
++*.vspscc
++*.vssscc
++.builds
++*.pidb
++*.svclog
++*.scc
++
++# Chutzpah Test files
++_Chutzpah*
++
++# Visual C++ cache files
++ipch/
++*.aps
++*.ncb
++*.opendb
++*.opensdf
++*.sdf
++*.cachefile
++*.VC.db
++*.VC.VC.opendb
++
++# Visual Studio profiler
++*.psess
++*.vsp
++*.vspx
++*.sap
++
++# Visual Studio Trace Files
++*.e2e
++
++# TFS 2012 Local Workspace
++$tf/
++
++# Guidance Automation Toolkit
++*.gpState
++
++# ReSharper is a .NET coding add-in
++_ReSharper*/
++*.[Rr]e[Ss]harper
++*.DotSettings.user
++
++# TeamCity is a build add-in
++_TeamCity*
++
++# DotCover is a Code Coverage Tool
++*.dotCover
++
++# AxoCover is a Code Coverage Tool
++.axoCover/*
++!.axoCover/settings.json
++
++# Coverlet is a free, cross platform Code Coverage Tool
++coverage*.json
++coverage*.xml
++coverage*.info
++
++# Visual Studio code coverage results
++*.coverage
++*.coveragexml
++
++# NCrunch
++_NCrunch_*
++.*crunch*.local.xml
++nCrunchTemp_*
++
++# MightyMoose
++*.mm.*
++AutoTest.Net/
++
++# Web workbench (sass)
++.sass-cache/
++
++# Installshield output folder
++[Ee]xpress/
++
++# DocProject is a documentation generator add-in
++DocProject/buildhelp/
++DocProject/Help/*.HxT
++DocProject/Help/*.HxC
++DocProject/Help/*.hhc
++DocProject/Help/*.hhk
++DocProject/Help/*.hhp
++DocProject/Help/Html2
++DocProject/Help/html
++
++# Click-Once directory
++publish/
++
++# Publish Web Output
++*.[Pp]ublish.xml
++*.azurePubxml
++# Note: Comment the next line if you want to checkin your web deploy settings,
++# but database connection strings (with potential passwords) will be unencrypted
++*.pubxml
++*.publishproj
++
++# Microsoft Azure Web App publish settings. Comment the next line if you want to
++# checkin your Azure Web App publish settings, but sensitive information contained
++# in these scripts will be unencrypted
++PublishScripts/
++
++# NuGet Packages
++*.nupkg
++# NuGet Symbol Packages
++*.snupkg
++# The packages folder can be ignored because of Package Restore
++**/[Pp]ackages/*
++# except build/, which is used as an MSBuild target.
++!**/[Pp]ackages/build/
++# Uncomment if necessary however generally it will be regenerated when needed
++#!**/[Pp]ackages/repositories.config
++# NuGet v3's project.json files produces more ignorable files
++*.nuget.props
++*.nuget.targets
++
++# Microsoft Azure Build Output
++csx/
++*.build.csdef
++
++# Microsoft Azure Emulator
++ecf/
++rcf/
++
++# Windows Store app package directories and files
++AppPackages/
++BundleArtifacts/
++Package.StoreAssociation.xml
++_pkginfo.txt
++*.appx
++*.appxbundle
++*.appxupload
++
++# Visual Studio cache files
++# files ending in .cache can be ignored
++*.[Cc]ache
++# but keep track of directories ending in .cache
++!?*.[Cc]ache/
++
++# Others
++ClientBin/
++~$*
++*~
++*.dbmdl
++*.dbproj.schemaview
++*.jfm
++*.pfx
++*.publishsettings
++orleans.codegen.cs
++
++# Including strong name files can present a security risk
++# (https://github.com/github/gitignore/pull/2483#issue-259490424)
++#*.snk
++
++# Since there are multiple workflows, uncomment next line to ignore bower_components
++# (https://github.com/github/gitignore/pull/1529#issuecomment-104372622)
++#bower_components/
++
++# RIA/Silverlight projects
++Generated_Code/
++
++# Backup & report files from converting an old project file
++# to a newer Visual Studio version. Backup files are not needed,
++# because we have git ;-)
++_UpgradeReport_Files/
++Backup*/
++UpgradeLog*.XML
++UpgradeLog*.htm
++ServiceFabricBackup/
++*.rptproj.bak
++
++# SQL Server files
++*.mdf
++*.ldf
++*.ndf
++
++# Business Intelligence projects
++*.rdl.data
++*.bim.layout
++*.bim_*.settings
++*.rptproj.rsuser
++*- [Bb]ackup.rdl
++*- [Bb]ackup ([0-9]).rdl
++*- [Bb]ackup ([0-9][0-9]).rdl
++
++# Microsoft Fakes
++FakesAssemblies/
++
++# GhostDoc plugin setting file
++*.GhostDoc.xml
++
++# Node.js Tools for Visual Studio
++.ntvs_analysis.dat
++node_modules/
++
++# Visual Studio 6 build log
++*.plg
++
++# Visual Studio 6 workspace options file
++*.opt
++
++# Visual Studio 6 auto-generated workspace file (contains which files were open etc.)
++*.vbw
++
++# Visual Studio 6 auto-generated project file (contains which files were open etc.)
++*.vbp
++
++# Visual Studio 6 workspace and project file (working project files containing files to include in project)
++*.dsw
++*.dsp
++
++# Visual Studio 6 technical files
++*.ncb
++*.aps
++
++# Visual Studio LightSwitch build output
++**/*.HTMLClient/GeneratedArtifacts
++**/*.DesktopClient/GeneratedArtifacts
++**/*.DesktopClient/ModelManifest.xml
++**/*.Server/GeneratedArtifacts
++**/*.Server/ModelManifest.xml
++_Pvt_Extensions
++
++# Paket dependency manager
++.paket/paket.exe
++paket-files/
++
++# FAKE - F# Make
++.fake/
++
++# CodeRush personal settings
++.cr/personal
++
++# Python Tools for Visual Studio (PTVS)
++__pycache__/
++*.pyc
++
++# Cake - Uncomment if you are using it
++# tools/**
++# !tools/packages.config
++
++# Tabs Studio
++*.tss
++
++# Telerik's JustMock configuration file
++*.jmconfig
++
++# BizTalk build output
++*.btp.cs
++*.btm.cs
++*.odx.cs
++*.xsd.cs
++
++# OpenCover UI analysis results
++OpenCover/
++
++# Azure Stream Analytics local run output
++ASALocalRun/
++
++# MSBuild Binary and Structured Log
++*.binlog
++
++# NVidia Nsight GPU debugger configuration file
++*.nvuser
++
++# MFractors (Xamarin productivity tool) working folder
++.mfractor/
++
++# Local History for Visual Studio
++.localhistory/
++
++# Visual Studio History (VSHistory) files
++.vshistory/
++
++# BeatPulse healthcheck temp database
++healthchecksdb
++
++# Backup folder for Package Reference Convert tool in Visual Studio 2017
++MigrationBackup/
++
++# Ionide (cross platform F# VS Code tools) working folder
++.ionide/
++
++# Fody - auto-generated XML schema
++FodyWeavers.xsd
++
++# VS Code files for those working on multiple tools
++.vscode/*
++!.vscode/settings.json
++!.vscode/tasks.json
++!.vscode/launch.json
++!.vscode/extensions.json
++*.code-workspace
++
++# Local History for Visual Studio Code
++.history/
++
++# Windows Installer files from build outputs
++*.cab
++*.msi
++*.msix
++*.msm
++*.msp
++
++# JetBrains Rider
++*.sln.iml
++.idea/
++
++##
++## Visual studio for Mac
++##
++
++
++# globs
++Makefile.in
++*.userprefs
++*.usertasks
++config.make
++config.status
++aclocal.m4
++install-sh
++autom4te.cache/
++*.tar.gz
++tarballs/
++test-results/
++
++# content below from: https://github.com/github/gitignore/blob/main/Global/macOS.gitignore
++# General
++.DS_Store
++.AppleDouble
++.LSOverride
++
++# Icon must end with two \r
++Icon
++
++
++# Thumbnails
++._*
++
++# Files that might appear in the root of a volume
++.DocumentRevisions-V100
++.fseventsd
++.Spotlight-V100
++.TemporaryItems
++.Trashes
++.VolumeIcon.icns
++.com.apple.timemachine.donotpresent
++
++# Directories potentially created on remote AFP share
++.AppleDB
++.AppleDesktop
++Network Trash Folder
++Temporary Items
++.apdisk
++
++# content below from: https://github.com/github/gitignore/blob/main/Global/Windows.gitignore
++# Windows thumbnail cache files
++Thumbs.db
++ehthumbs.db
++ehthumbs_vista.db
++
++# Dump file
++*.stackdump
++
++# Folder config file
++[Dd]esktop.ini
++
++# Recycle Bin used on file shares
++$RECYCLE.BIN/
++
++# Windows Installer files
++*.cab
++*.msi
++*.msix
++*.msm
++*.msp
++
++# Windows shortcuts
++*.lnk
++
++# Vim temporary swap files
++*.swp
+diff --git a/tests/Kronikol.Tests/TestData/AgentsIgnore/visualstudio.gitignore b/tests/Kronikol.Tests/TestData/AgentsIgnore/visualstudio.gitignore
+new file mode 100644
+index 00000000..bbcb2d27
+--- /dev/null
++++ b/tests/Kronikol.Tests/TestData/AgentsIgnore/visualstudio.gitignore
+@@ -0,0 +1,426 @@
++## Ignore Visual Studio temporary files, build results, and
++## files generated by popular Visual Studio add-ons.
++##
++## Get latest from https://github.com/github/gitignore/blob/main/VisualStudio.gitignore
++
++# User-specific files
++*.rsuser
++*.suo
++*.user
++*.userosscache
++*.sln.docstates
++*.env
++
++# User-specific files (MonoDevelop/Xamarin Studio)
++*.userprefs
++
++# Mono auto generated files
++mono_crash.*
++
++# Build results
++[Dd]ebug/
++[Dd]ebugPublic/
++[Rr]elease/
++[Rr]eleases/
++
++[Dd]ebug/x64/
++[Dd]ebugPublic/x64/
++[Rr]elease/x64/
++[Rr]eleases/x64/
++bin/x64/
++obj/x64/
++
++[Dd]ebug/x86/
++[Dd]ebugPublic/x86/
++[Rr]elease/x86/
++[Rr]eleases/x86/
++bin/x86/
++obj/x86/
++
++[Ww][Ii][Nn]32/
++[Aa][Rr][Mm]/
++[Aa][Rr][Mm]64/
++[Aa][Rr][Mm]64[Ee][Cc]/
++bld/
++[Oo]bj/
++[Oo]ut/
++[Ll]og/
++[Ll]ogs/
++
++# Build results on 'Bin' directories
++**/[Bb]in/*
++# Uncomment if you have tasks that rely on *.refresh files to move binaries
++# (https://github.com/github/gitignore/pull/3736)
++#!**/[Bb]in/*.refresh
++
++# Cache/options directory generated by Visual Studio since 2015
++.vs/
++# Uncomment if you have tasks that create the project's static files in wwwroot
++#wwwroot/
++
++# Visual Studio 2017 auto generated files
++Generated\ Files/
++
++# MSTest test Results
++[Tt]est[Rr]esult*/
++[Bb]uild[Ll]og.*
++*.trx
++
++# NUnit
++*.VisualState.xml
++TestResult.xml
++nunit-*.xml
++
++# Approval Tests result files
++*.received.*
++
++# Build Results of an ATL Project
++[Dd]ebugPS/
++[Rr]eleasePS/
++dlldata.c
++
++# Benchmark Results
++BenchmarkDotNet.Artifacts/
++
++# .NET Core
++project.lock.json
++project.fragment.lock.json
++artifacts/
++.artifacts/
++
++# ASP.NET Scaffolding
++ScaffoldingReadMe.txt
++
++# StyleCop
++StyleCopReport.xml
++
++# Files built by Visual Studio
++*_i.c
++*_p.c
++*_h.h
++*_i.h
++*.ilk
++*.meta
++*.obj
++*.idb
++*.iobj
++*.pch
++*.pdb
++*.ipdb
++*.pgc
++*.pgd
++*.rsp
++# but not Directory.Build.rsp, as it configures directory-level build defaults
++!Directory.Build.rsp
++*.sbr
++*.tlb
++*.tli
++*.tlh
++*.tmp
++*.tmp_proj
++*_wpftmp.csproj
++*.log
++*.tlog
++*.vspscc
++*.vssscc
++.builds
++*.pidb
++*.svclog
++*.scc
++
++# Chutzpah Test files
++_Chutzpah*
++
++# Visual C++ cache files
++ipch/
++*.aps
++*.ncb
++*.opendb
++*.opensdf
++*.sdf
++*.cachefile
++*.VC.db
++*.VC.VC.opendb
++
++# Visual Studio profiler
++*.psess
++*.vsp
++*.vspx
++*.sap
++
++# Visual Studio Trace Files
++*.e2e
++
++# TFS 2012 Local Workspace
++$tf/
++
++# Guidance Automation Toolkit
++*.gpState
++
++# ReSharper is a .NET coding add-in
++_ReSharper*/
++*.[Rr]e[Ss]harper
++*.DotSettings.user
++
++# TeamCity is a build add-in
++_TeamCity*
++
++# DotCover is a Code Coverage Tool
++*.dotCover
++
++# AxoCover is a Code Coverage Tool
++.axoCover/*
++!.axoCover/settings.json
++
++# Coverlet is a free, cross platform Code Coverage Tool
++coverage*.json
++coverage*.xml
++coverage*.info
++
++# Visual Studio code coverage results
++*.coverage
++*.coveragexml
++
++# NCrunch
++_NCrunch_*
++.NCrunch_*
++.*crunch*.local.xml
++nCrunchTemp_*
++
++# MightyMoose
++*.mm.*
++AutoTest.Net/
++
++# Web workbench (sass)
++.sass-cache/
++
++# Installshield output folder
++[Ee]xpress/
++
++# DocProject is a documentation generator add-in
++DocProject/buildhelp/
++DocProject/Help/*.HxT
++DocProject/Help/*.HxC
++DocProject/Help/*.hhc
++DocProject/Help/*.hhk
++DocProject/Help/*.hhp
++DocProject/Help/Html2
++DocProject/Help/html
++
++# Click-Once directory
++publish/
++
++# Publish Web Output
++*.[Pp]ublish.xml
++*.azurePubxml
++# Note: Comment the next line if you want to checkin your web deploy settings,
++# but database connection strings (with potential passwords) will be unencrypted
++*.pubxml
++*.publishproj
++
++# Microsoft Azure Web App publish settings. Comment the next line if you want to
++# checkin your Azure Web App publish settings, but sensitive information contained
++# in these scripts will be unencrypted
++PublishScripts/
++
++# NuGet Packages
++*.nupkg
++# NuGet Symbol Packages
++*.snupkg
++# The packages folder can be ignored because of Package Restore
++**/[Pp]ackages/*
++# except build/, which is used as an MSBuild target.
++!**/[Pp]ackages/build/
++# Uncomment if necessary however generally it will be regenerated when needed
++#!**/[Pp]ackages/repositories.config
++# NuGet v3's project.json files produces more ignorable files
++*.nuget.props
++*.nuget.targets
++
++# Microsoft Azure Build Output
++csx/
++*.build.csdef
++
++# Microsoft Azure Emulator
++ecf/
++rcf/
++
++# Windows Store app package directories and files
++AppPackages/
++BundleArtifacts/
++Package.StoreAssociation.xml
++_pkginfo.txt
++*.appx
++*.appxbundle
++*.appxupload
++
++# Visual Studio cache files
++# files ending in .cache can be ignored
++*.[Cc]ache
++# but keep track of directories ending in .cache
++!?*.[Cc]ache/
++
++# Others
++ClientBin/
++~$*
++*~
++*.dbmdl
++*.dbproj.schemaview
++*.jfm
++*.pfx
++*.publishsettings
++orleans.codegen.cs
++
++# Since there are multiple workflows, uncomment next line to ignore bower_components
++# (https://github.com/github/gitignore/pull/1529#issuecomment-104372622)
++#bower_components/
++
++# RIA/Silverlight projects
++Generated_Code/
++
++# Backup & report files from converting an old project file
++# to a newer Visual Studio version. Backup files are not needed,
++# because we have git ;-)
++_UpgradeReport_Files/
++Backup*/
++UpgradeLog*.XML
++UpgradeLog*.htm
++ServiceFabricBackup/
++*.rptproj.bak
++
++# SQL Server files
++*.mdf
++*.ldf
++*.ndf
++
++# Business Intelligence projects
++*.rdl.data
++*.bim.layout
++*.bim_*.settings
++*.rptproj.rsuser
++*- [Bb]ackup.rdl
++*- [Bb]ackup ([0-9]).rdl
++*- [Bb]ackup ([0-9][0-9]).rdl
++
++# Microsoft Fakes
++FakesAssemblies/
++
++# GhostDoc plugin setting file
++*.GhostDoc.xml
++
++# Node.js Tools for Visual Studio
++.ntvs_analysis.dat
++node_modules/
++
++# Visual Studio 6 build log
++*.plg
++
++# Visual Studio 6 workspace options file
++*.opt
++
++# Visual Studio 6 auto-generated workspace file (contains which files were open etc.)
++*.vbw
++
++# Visual Studio 6 workspace and project file (working project files containing files to include in project)
++*.dsw
++*.dsp
++
++# Visual Studio LightSwitch build output
++**/*.HTMLClient/GeneratedArtifacts
++**/*.DesktopClient/GeneratedArtifacts
++**/*.DesktopClient/ModelManifest.xml
++**/*.Server/GeneratedArtifacts
++**/*.Server/ModelManifest.xml
++_Pvt_Extensions
++
++# Paket dependency manager
++**/.paket/paket.exe
++paket-files/
++
++# FAKE - F# Make
++**/.fake/
++
++# CodeRush personal settings
++**/.cr/personal
++
++# Python Tools for Visual Studio (PTVS)
++**/__pycache__/
++*.pyc
++
++# Cake - Uncomment if you are using it
++#tools/**
++#!tools/packages.config
++
++# Tabs Studio
++*.tss
++
++# Telerik's JustMock configuration file
++*.jmconfig
++
++# BizTalk build output
++*.btp.cs
++*.btm.cs
++*.odx.cs
++*.xsd.cs
++
++# OpenCover UI analysis results
++OpenCover/
++
++# Azure Stream Analytics local run output
++ASALocalRun/
++
++# MSBuild Binary and Structured Log
++*.binlog
++MSBuild_Logs/
++
++# AWS SAM Build and Temporary Artifacts folder
++.aws-sam
++
++# NVidia Nsight GPU debugger configuration file
++*.nvuser
++
++# MFractors (Xamarin productivity tool) working folder
++**/.mfractor/
++
++# Local History for Visual Studio
++**/.localhistory/
++
++# Visual Studio History (VSHistory) files
++.vshistory/
++
++# BeatPulse healthcheck temp database
++healthchecksdb
++
++# Backup folder for Package Reference Convert tool in Visual Studio 2017
++MigrationBackup/
++
++# Ionide (cross platform F# VS Code tools) working folder
++**/.ionide/
++
++# Fody - auto-generated XML schema
++FodyWeavers.xsd
++
++# VS Code files for those working on multiple tools
++.vscode/*
++!.vscode/settings.json
++!.vscode/tasks.json
++!.vscode/launch.json
++!.vscode/extensions.json
++!.vscode/*.code-snippets
++
++# Local History for Visual Studio Code
++.history/
++
++# Built Visual Studio Code Extensions
++*.vsix
++
++# Windows Installer files from build outputs
++*.cab
++*.msi
++*.msix
++*.msixbundle
++*.msm
++*.msp
++
++# Official VS Code C# Dev Kit Extension exclusion
++#*.lscache
+diff --git a/tests/Kronikol.Tests/Tool/InitAgentsIgnoreTests.cs b/tests/Kronikol.Tests/Tool/InitAgentsIgnoreTests.cs
+index 6e56657b..3eea7bfe 100644
+--- a/tests/Kronikol.Tests/Tool/InitAgentsIgnoreTests.cs
++++ b/tests/Kronikol.Tests/Tool/InitAgentsIgnoreTests.cs
+@@ -1,131 +1,293 @@
+-using System.Text.RegularExpressions;
++using System.Diagnostics;
++using System.Text;
+ using Kronikol.Tool;
+ 
+ namespace Kronikol.Tests.Tool;
+ 
+ /// <summary>
+-/// A report is written under the test project's build output, and <c>bin/</c> is gitignored in every .NET
+-/// repository. So `rg` — and every tool built on the same ignore rules, which is most of them — walks
+-/// straight past <c>Failures.md</c> and the <c>CLAUDE.md</c> beside it. An agent told "search the repo for
+-/// why the tests failed" finds nothing, and the absence is indistinguishable from there being nothing to
+-/// find.
++/// The <c>.ignore</c> block <c>kronikol init-agents</c> writes puts four files of every reports folder within reach of a
++/// content search, and changes nothing else about what a search finds: it brings in nothing more, and it hides nothing
++/// (plans/AGENTS_IGNORE_PLAN.md).
+ ///
+-/// <para><c>.ignore</c> is ripgrep's own file and outranks <c>.gitignore</c>, so it can re-include what
+-/// <c>.gitignore</c> excluded. Git never reads it, so nothing becomes committable that was not before —
+-/// which is the property that makes this safe to write into somebody's repository.</para>
++/// <para><c>.ignore</c> outranks every <c>.gitignore</c>, so a rule in it that is too narrow leaves the reports hidden, and
++/// one that is too wide hides source code from everybody who searches the repository. Until 5.35.3 the rules held only for
++/// a test project at the repository's root, and the facts asked only about one, over a <c>.gitignore</c> of two lines
++/// (#218). So these lay out every place a run can put a report, under the <c>.gitignore</c> files repositories have.</para>
+ ///
+-/// <para>The rules have to re-include the <b>directories</b> before their contents: an ignore rule cannot
+-/// re-include a file whose parent directory is still excluded, so <c>!bin/**/Reports/**</c> on its own
+-/// does nothing. That is the part that is easy to get wrong and impossible to notice.</para>
++/// <para>Git answers for ripgrep, which no CI image carries: patterns given on git's command line outrank every
++/// <c>.gitignore</c>, as <c>.ignore</c> does in ripgrep, and nothing here is committed, so git's untracked files are the ones
++/// a search from the repository's root lists. The plan's harness holds the two lists equal, file for file, for every block
++/// and <c>.gitignore</c> it compares.</para>
+ /// </summary>
+-public class InitAgentsIgnoreTests : IDisposable
++public class InitAgentsIgnoreTests(InitAgentsIgnoreTests.Repositories repositories) : IClassFixture<InitAgentsIgnoreTests.Repositories>, IDisposable
+ {
+-    private readonly string _dir = Path.Combine(Path.GetTempPath(), "kronikol-ignore-" + Guid.NewGuid().ToString("N"));
++    private static readonly string[] Four = ["Failures.md", "Failures.jsonl", "CLAUDE.md", "AGENTS.md"];
+ 
+-    public InitAgentsIgnoreTests() => Directory.CreateDirectory(_dir);
++    /// <summary>Every place a run can put its reports folder, by what puts it there.</summary>
++    private static readonly string[] ReportsFolders =
++    [
++        "bin/Debug/net10.0/Reports",                                  // a project at the root
++        "tests/X.Tests/bin/Debug/net10.0/Reports",                    // a project in a folder
++        "services/a/test/A.Tests/bin/Release/net10.0/Reports",        // one further down
++        "tests/Rid.Tests/bin/Release/net10.0/linux-x64/Reports",      // built for a runtime identifier
++        "tests/Plat.Tests/bin/x64/Debug/net10.0/Reports",             // for a platform
++        "tests/NoTfm.Tests/bin/Debug/Reports",                        // with no framework folder
++        "tests/Cfg.Tests/bin/Staging/net10.0/Reports",                // in a configuration of its own
++        "tests/Pub.Tests/bin/Release/net10.0/publish/Reports",        // published
++        "tests/X.Tests/bin/Debug/net10.0/MyReports",                  // ReportsFolderPath = "MyReports"
++        "tests/Dot.Tests/bin/Debug/net10.0/.logs/kronikol",           // ReportsFolderPath = ".logs/kronikol"
++        "artifacts/bin/X.Tests/debug/Reports",                        // UseArtifactsOutput
++        "services/b/artifacts/bin/B.Tests/release_net10.0/Reports",
++        ".logs/kronikol",                                             // kronikol ingest -o .logs/kronikol
++        "e2e/web/.logs/kronikol"
++    ];
+ 
+-    public void Dispose()
+-    {
+-        try { Directory.Delete(_dir, true); } catch { /* best effort */ }
+-    }
++    /// <summary>What a build and a run leave around them: out of a search's reach before the block, and after it.</summary>
++    private static readonly string[] Output =
++    [
++        .. from folder in ReportsFolders
++           from file in new[] { "TestRunReport.krkl", "TestRunReport.html", "Run.json", "query.cs", "Specifications.md", "runs/r1/TestRunReport.krkl", "attachments/trace.txt" }
++           select $"{folder}/{file}",
++        .. from folder in new[] { "bin/Debug/net10.0", "tests/X.Tests/bin/Debug/net10.0", "services/a/test/A.Tests/bin/Release/net10.0", "tests/Cfg.Tests/bin/Staging/net10.0", "tests/Plat.Tests/bin/x64/Debug/net10.0", "artifacts/bin/X.Tests/debug" }
++           from file in new[] { "X.Tests.deps.json", "appsettings.json", "xunit.abstractions.xml", "refs/System.Runtime.xml", "runtimes/linux-x64/native/lib.txt", ".playwright/package/index.js" }
++           select $"{folder}/{file}",
++        "services/a/test/A.Tests/TestResults/a.trx", "services/a/test/A.Tests/TestResults/0a1b/coverage.cobertura.xml",
++        "tests/X.Tests/bin/Debug/net10.0/TestResults/b.trx", "TestResults/c.trx", ".logs/other-tool/trace.txt",
++        "tests/X.Tests/obj/Debug/net10.0/X.cs", "artifacts/obj/X.Tests/debug/X.cs", "artifacts/publish/X/debug/readme.txt",
++        "java/api/bin/main/application.yml", "tools/bin/node/lib/node_modules/npm/index.js"
++    ];
+ 
+-    private string Install()
++    /// <summary>Source in folders that carry the same names, which git keeps: an AWS CDK app's entry point, a Rust or a
++    /// Node program, a feature folder.</summary>
++    private static readonly string[] Source =
++        ["infra/bin/app.ts", "rust/src/bin/tool.rs", "web/cli/bin/cli.js", "src/App/Features/TestResults/GetTestResults.cs", "src/App/Program.cs"];
++
++    /// <summary><c>dotnet new gitignore</c>'s, GitHub's Visual Studio template (which ignores what is in <c>bin</c>, not
++    /// <c>bin</c>), three lines by hand, and one <c>.gitignore</c> in each project folder.</summary>
++    public static TheoryData<string> GitIgnores => ["dotnet-new", "visualstudio", "by-hand", "per-project"];
++
++    [Theory]
++    [MemberData(nameof(GitIgnores))]
++    public void A_search_reaches_the_four_files_of_every_reports_folder(string gitIgnore)
+     {
+-        File.WriteAllText(Path.Combine(_dir, ".gitignore"), "[Bb]in/\nobj/\n");
+-        var exit = InitAgentsCommand.Run([_dir], new StringWriter(), new StringWriter());
+-        Assert.Equal(0, exit);
+-        return ReportHtml.Read(Path.Combine(_dir, ".ignore"));
+-    }
++        var wanted = from folder in ReportsFolders from file in Four select $"{folder}/{file}";
+ 
+-    // Read the way ripgrep reads the two files: its .ignore outranks .gitignore, which is the same as one list with the
+-    // .ignore rules after the .gitignore ones, later rules winning. git check-ignore applies that list by the same
+-    // gitignore rules, directory by directory, so it answers for every path below without ripgrep installed.
+-    private static readonly string[] Roots = ["bin/Debug/net10.0/Reports", "TestResults/run-1", ".logs/kronikol"];
++        Assert.Empty(wanted.Except(repositories.Searchable(gitIgnore, Block())));
++    }
+ 
+     [Theory]
+-    [InlineData("Failures.md")]
+-    [InlineData("Failures.jsonl")]
+-    [InlineData("CLAUDE.md")]
+-    [InlineData("AGENTS.md")]
+-    [InlineData("runs/gh_1_1/Failures.md")]
+-    public void A_search_reaches_the_failures_digest_and_the_agent_files_under_each_reports_folder(string file)
++    [MemberData(nameof(GitIgnores))]
++    public void It_brings_nothing_else_within_reach(string gitIgnore)
+     {
+-        foreach (var root in Roots)
+-            Assert.False(IgnoredBySearch($"{root}/{file}"), $"{root}/{file} is out of a search's reach");
++        var brought = repositories.Searchable(gitIgnore, Block()).Except(repositories.Searchable(gitIgnore, []));
++
++        Assert.Empty(brought.Where(file => !Four.Contains(file.Split('/')[^1])));
+     }
+ 
+     [Theory]
+-    [InlineData("bin/Debug/net10.0/Reports/TestRunReport.json")]
+-    [InlineData("bin/Debug/net10.0/Reports/TestRunReport.html")]
+-    [InlineData("bin/Debug/net10.0/Reports/runs/gh_1_1/TestRunReport.json")]
+-    [InlineData("bin/Debug/net10.0/Kronikol.Tests.deps.json")]
+-    [InlineData("bin/Debug/net10.0/appsettings.json")]
+-    [InlineData("TestResults/run-1/TestRunReport.json")]
+-    [InlineData(".logs/kronikol/TestRunReport.json")]
+-    [InlineData(".logs/other-tool/trace.log")]
+-    public void A_search_leaves_the_report_and_the_rest_of_the_build_output_alone(string file)
++    [MemberData(nameof(GitIgnores))]
++    public void It_hides_nothing_a_search_found_before(string gitIgnore)
+     {
+-        // Until 4.27.1 the block re-included whole folders: !bin/ brought back the entire build output and
+-        // !bin/**/Reports/** the report data file and page, tens of megabytes (plans/REPORT_FORMAT_PLAN.md section 8).
+-        Assert.True(IgnoredBySearch(file), $"{file} is within a search's reach");
++        var before = repositories.Searchable(gitIgnore, []);
++        Assert.Subset(before.ToHashSet(), Source.ToHashSet()); // else there is nothing here to hide
++
++        Assert.Empty(before.Where(IsNotAReport).Except(repositories.Searchable(gitIgnore, Block())));
++
++        static bool IsNotAReport(string file) => !ReportsFolders.Any(folder => file.StartsWith(folder + "/", StringComparison.Ordinal));
+     }
+ 
+-    private bool IgnoredBySearch(string relativePath)
++    [Fact]
++    public void It_cannot_tell_a_bin_git_ignores_from_one_it_keeps_and_leaves_the_files_directly_in_one_alone()
+     {
+-        var ignore = Install();
+-        var repo = Path.Combine(_dir, "search-" + Guid.NewGuid().ToString("N")[..8]);
+-        Directory.CreateDirectory(repo);
+-        Git(repo, "init", "-q");
+-        var path = Path.Combine(repo, relativePath.Replace('/', Path.DirectorySeparatorChar));
+-        Directory.CreateDirectory(Path.GetDirectoryName(path)!);
+-        File.WriteAllText(path, "x");
+-        var rules = Path.Combine(_dir, "rules-" + Guid.NewGuid().ToString("N")[..8]);
+-        File.WriteAllText(rules, "bin/\nobj/\nTestResults/\n.logs/\n" + ignore.ReplaceLineEndings("\n"));
+-        var exit = Git(repo, "-c", $"core.excludesFile={rules}", "check-ignore", "--no-index", "-q", relativePath);
+-        Assert.True(exit is 0 or 1, $"git check-ignore exited {exit}");
+-        return exit == 0;
++        // A rule sees a file's name, not what git does with it, so one of the two has to give way in each case. Of 482
++        // public .NET repositories 8 keep code in a folder named bin, 11 of its 12 files directly in it, and a build
++        // writes no file there but always a folder down (plans/AGENTS_IGNORE_PLAN.md section 3).
++        var repository = repositories.Small("[Bb]in/\n!/tools/bin/\n", ["legacy/bin/Old.xml", "tools/bin/run.sh", "tools/bin/lib/deep.sh"]);
++
++        Assert.Equal(["tools/bin/lib/deep.sh", "tools/bin/run.sh"], repositories.List(repository, []));
++        Assert.Equal(["legacy/bin/Old.xml", "tools/bin/run.sh"], repositories.List(repository, Block()));
+     }
+ 
+-    private static int Git(string directory, params string[] args)
++    [Fact]
++    public void Every_rule_holds_at_any_depth()
+     {
+-        var start = new System.Diagnostics.ProcessStartInfo("git") { WorkingDirectory = directory, RedirectStandardOutput = true, RedirectStandardError = true };
+-        foreach (var arg in args)
+-            start.ArgumentList.Add(arg);
+-        using var process = System.Diagnostics.Process.Start(start)!;
+-        process.StandardOutput.ReadToEnd();
+-        process.StandardError.ReadToEnd();
+-        process.WaitForExit();
+-        return process.ExitCode;
++        // A pattern with a slash in it holds only in the .ignore's own folder unless it opens with **/ (#218).
++        var rules = Block();
++
++        Assert.NotEmpty(rules);
++        Assert.Empty(rules.Where(rule => !rule.TrimStart('!').StartsWith("**/", StringComparison.Ordinal)));
+     }
+ 
+     [Fact]
+-    public void It_is_a_managed_block_so_a_repositorys_own_rules_survive()
++    public void A_repositorys_own_rules_win_over_the_block()
+     {
+-        File.WriteAllText(Path.Combine(_dir, ".ignore"), "# ours\n!vendor/generated/**\n");
++        const string own = "# ours: nobody wants the vendored SQL in a search\nvendor/bin/\n!/bin/notes/\n!/bin/notes/**\n";
++        File.WriteAllText(Ignore, own);
++
++        var rules = Block();
++        var text = File.ReadAllText(Ignore);
++
++        // The last rule that matches decides, so a block below them would undo both.
++        Assert.EndsWith(own, text, StringComparison.Ordinal);
++        Assert.Equal(["vendor/bin/", "!/bin/notes/", "!/bin/notes/**"], rules[^3..]);
++    }
+ 
+-        var ignore = Install();
++    [Fact]
++    public void Running_it_twice_leaves_the_file_byte_identical()
++    {
++        Block();
++        var first = File.ReadAllBytes(Ignore);
++        var output = new StringWriter();
++        InitAgentsCommand.Run([_dir], output, new StringWriter());
+ 
+-        Assert.Contains("!vendor/generated/**", ignore, StringComparison.Ordinal);
+-        Assert.Contains("# kronikol:begin", ignore, StringComparison.Ordinal);
+-        Assert.Contains("# kronikol:end", ignore, StringComparison.Ordinal);
++        // On Windows it was written with one CRLF among its LFs, so the second run rewrote it and said "updated".
++        Assert.Contains("unchanged .ignore", output.ToString(), StringComparison.Ordinal);
++        Assert.Equal(first, File.ReadAllBytes(Ignore));
++        Assert.DoesNotContain((byte)'\r', first);
+     }
+ 
+     [Fact]
+-    public void Re_running_replaces_the_block_rather_than_stacking_copies()
++    public void An_older_block_is_replaced_where_it_stands()
+     {
+-        Install();
+-        var ignore = Install();
++        File.WriteAllText(Ignore, "# ours\n!vendor/generated/**\n\n# kronikol:begin\nwhat-an-older-tool-wrote/\n# kronikol:end\n\n# ours too\n*.lock\n");
+ 
+-        Assert.Equal(1, Regex.Matches(ignore, Regex.Escape("# kronikol:begin")).Count);
++        var rules = Block();
++
++        Assert.Equal("!vendor/generated/**", rules[0]);
++        Assert.Equal("*.lock", rules[^1]);
++        Assert.DoesNotContain("what-an-older-tool-wrote/", rules);
++        Assert.Equal(1, File.ReadAllLines(Ignore).Count(line => line == "# kronikol:begin"));
+     }
+ 
+     [Fact]
+     public void It_leaves_git_alone()
+     {
+-        // The whole reason this is safe to write. If it changed what git tracks, installing it would start
+-        // committing build output, which is a far worse outcome than an unfindable report.
+-        Install();
++        // Git does not read .ignore, so nothing becomes committable that was not before.
++        File.WriteAllText(Path.Combine(_dir, ".gitignore"), "[Bb]in/\nobj/\n");
++        Block();
++
++        Assert.Equal("[Bb]in/\nobj/\n", File.ReadAllText(Path.Combine(_dir, ".gitignore")));
++    }
++
++    private readonly string _dir = Directory.CreateTempSubdirectory("kronikol-ignore").FullName;
++
++    private string Ignore => Path.Combine(_dir, ".ignore");
++
++    /// <summary>The rules of the <c>.ignore</c> the command writes, in order.</summary>
++    private string[] Block()
++    {
++        var error = new StringWriter();
++        Assert.True(InitAgentsCommand.Run([_dir], new StringWriter(), error) == 0, error.ToString());
++        return [.. File.ReadAllLines(Ignore).Where(line => line.Length > 0 && !line.StartsWith('#'))];
++    }
++
++    public void Dispose()
++    {
++        try { Directory.Delete(_dir, recursive: true); } catch (IOException) { }
++        GC.SuppressFinalize(this);
++    }
++
++    /// <summary>One repository per <c>.gitignore</c>, laid out once for the class: the files are the same for every fact, and
++    /// only the rules asked about change.</summary>
++    public sealed class Repositories : IDisposable
++    {
++        private readonly string _root = Directory.CreateTempSubdirectory("kronikol-ignore-repos").FullName;
++        private readonly Dictionary<string, string> _repositories = [];
++
++        public IReadOnlyList<string> Searchable(string gitIgnore, IReadOnlyList<string> rules)
++        {
++            string repository;
++            lock (_repositories)
++            {
++                if (!_repositories.TryGetValue(gitIgnore, out repository!))
++                    _repositories[gitIgnore] = repository = LayOut(gitIgnore);
++            }
++
++            return List(repository, rules);
++        }
++
++        /// <summary>A repository of its own, for the fact whose files are not in the shared one.</summary>
++        public string Small(string gitIgnore, string[] files)
++        {
++            var repository = Directory.CreateDirectory(Path.Combine(_root, Guid.NewGuid().ToString("N"))).FullName;
++            Git(repository, ["init", "-q"]);
++            File.WriteAllText(Path.Combine(repository, ".gitignore"), gitIgnore);
++            foreach (var file in files)
++            {
++                var path = Path.Combine(repository, file);
++                Directory.CreateDirectory(Path.GetDirectoryName(path)!);
++                File.WriteAllText(path, "x");
++            }
++
++            return repository;
++        }
++
++        /// <summary>What a search from the root lists: the files git calls untracked and not ignored, under these rules.</summary>
++        public IReadOnlyList<string> List(string repository, IReadOnlyList<string> rules)
++        {
++            var arguments = new List<string> { "-c", "core.ignoreCase=false", "-c", "core.quotePath=false", "-c", "core.excludesFile=", "ls-files", "--others", "--exclude-standard" };
++            foreach (var rule in rules)
++                arguments.AddRange(["-x", rule]);
++            return [.. Git(repository, arguments).Split('\n', StringSplitOptions.RemoveEmptyEntries).Where(file => !file.EndsWith(".gitignore", StringComparison.Ordinal))];
++        }
++
++        private string LayOut(string gitIgnore)
++        {
++            var repository = Directory.CreateDirectory(Path.Combine(_root, gitIgnore)).FullName;
++            Git(repository, ["init", "-q"]);
++            foreach (var file in Output.Concat(Source).Concat(from folder in ReportsFolders from file in Four select $"{folder}/{file}"))
++                Write(file, "x");
++
++            // The folders git keeps are kept as each .gitignore lets a repository keep them.
++            const string keepFolders = "!/infra/bin/\n!/rust/src/bin/\n!/web/cli/bin/\n!/src/App/Features/TestResults/\n";
++            const string keepContents = "!/infra/bin/*\n!/rust/src/bin/*\n!/web/cli/bin/*\n!/src/App/Features/TestResults/\n";
++            switch (gitIgnore)
++            {
++                case "dotnet-new":
++                    Write(".gitignore", Template("dotnet-new") + "\n.logs/\n" + keepFolders);
++                    break;
++                case "visualstudio":
++                    Write(".gitignore", Template("visualstudio") + "\n.logs/\n" + keepContents);
++                    break;
++                case "by-hand":
++                    Write(".gitignore", "bin/\nobj/\nTestResults/\nartifacts/\n.logs/\n" + keepFolders);
++                    break;
++                case "per-project":
++                    Write(".gitignore", "/bin/\n/TestResults/\n/artifacts/\n/.logs/\n");
++                    foreach (var folder in new[] { "tests", "services", "java", "tools", "e2e" })
++                        Write(folder + "/.gitignore", Template("dotnet-new") + "\n.logs/\n");
++                    break;
++            }
++
++            return repository;
++
++            void Write(string file, string text)
++            {
++                var path = Path.Combine(repository, file.Replace('/', Path.DirectorySeparatorChar));
++                Directory.CreateDirectory(Path.GetDirectoryName(path)!);
++                File.WriteAllText(path, text);
++            }
++        }
++
++        private static string Template(string name) =>
++            File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "TestData", "AgentsIgnore", name + ".gitignore")).ReplaceLineEndings("\n");
++
++        private static string Git(string directory, IReadOnlyList<string> arguments)
++        {
++            var start = new ProcessStartInfo("git") { WorkingDirectory = directory, RedirectStandardOutput = true, RedirectStandardError = true, StandardOutputEncoding = Encoding.UTF8 };
++            foreach (var argument in arguments)
++                start.ArgumentList.Add(argument);
++            using var process = Process.Start(start)!;
++            var error = process.StandardError.ReadToEndAsync();
++            var output = process.StandardOutput.ReadToEnd();
++            process.WaitForExit();
++            Assert.True(process.ExitCode == 0, error.GetAwaiter().GetResult());
++            return output;
++        }
+ 
+-        Assert.False(ReportHtml.Read(Path.Combine(_dir, ".gitignore")).Contains("Reports", StringComparison.Ordinal));
++        public void Dispose()
++        {
++            try { Directory.Delete(_root, recursive: true); } catch (Exception exception) when (exception is IOException or UnauthorizedAccessException) { }
++        }
+     }
+ }

@@ -1,0 +1,19 @@
+rule                                        files that change without it    and with its first **/ taken off
+!**/artifacts/                                                        48                                   0
+**/artifacts/*/**                                                      4                                   1
+!**/bin/                                                             219                                   0
+**/bin/*/**                                                          623                                 547
+!**/bin/**/                                                          288                                 264
+!**/bin/**/Failures.md                                                88                                  80
+!**/bin/**/Failures.jsonl                                             88                                  80
+!**/bin/**/CLAUDE.md                                                  44                                  40
+!**/bin/**/AGENTS.md                                                  44                                  40
+!**/.logs/                                                            48                                   0
+**/.logs/**                                                           72                                  36
+!**/.logs/kronikol/                                                   72                                  48
+!**/.logs/kronikol/**/                                                24                                  16
+!**/.logs/kronikol/**/Failures.md                                     24                                  16
+!**/.logs/kronikol/**/Failures.jsonl                                  24                                  16
+!**/.logs/kronikol/**/CLAUDE.md                                       12                                   8
+!**/.logs/kronikol/**/AGENTS.md                                       12                                   8
+lines that do nothing: []

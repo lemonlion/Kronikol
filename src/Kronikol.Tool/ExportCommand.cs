@@ -133,7 +133,8 @@ internal static class ExportCommand
             return 2;
         }
 
-        var files = CliInputs.Resolve(inputs, InteractionPatterns, error);
+        if (CliInputs.Resolve(inputs, InteractionPatterns, error) is not { } files)
+            return 1;
         if (tests is not null)
         {
             var testsFull = Path.GetFullPath(tests);

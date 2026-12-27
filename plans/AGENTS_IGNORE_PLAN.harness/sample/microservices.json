@@ -1,0 +1,1117 @@
+{
+"dotnet-architecture/eShopOnContainers": {
+"stars": 24232,
+"truncated": false,
+"files": 1,
+"paths": [],
+"gitignores": [],
+"csproj": 0
+},
+"ThreeMammals/Ocelot": {
+"stars": 8722,
+"truncated": false,
+"files": 1079,
+"paths": [],
+"gitignores": [
+".gitignore",
+"samples/ServiceFabric/.gitignore"
+],
+"csproj": 23
+},
+"dotnetcore/CAP": {
+"stars": 7135,
+"truncated": false,
+"files": 515,
+"paths": [],
+"gitignores": [
+".gitignore",
+"src/DotNetCore.CAP.Dashboard/wwwroot/.gitignore"
+],
+"csproj": 31
+},
+"evolutionary-architecture/evolutionary-architecture-by-example": {
+"stars": 3596,
+"truncated": false,
+"files": 1074,
+"paths": [],
+"gitignores": [
+".gitignore"
+],
+"csproj": 85
+},
+"rafaelfgx/Architecture": {
+"stars": 3273,
+"truncated": false,
+"files": 145,
+"paths": [],
+"gitignores": [
+".gitignore"
+],
+"csproj": 5
+},
+"microsurging/surging": {
+"stars": 3260,
+"truncated": false,
+"files": 3335,
+"paths": [],
+"gitignores": [
+".gitignore",
+"src/Surging.ApiGateway/wwwroot/assets/lib/font-awesome/.gitignore"
+],
+"csproj": 73
+},
+"rebus-org/Rebus": {
+"stars": 2676,
+"truncated": false,
+"files": 660,
+"paths": [],
+"gitignores": [
+".gitignore"
+],
+"csproj": 4
+},
+"vietnam-devs/coolstore-microservices": {
+"stars": 2529,
+"truncated": false,
+"files": 540,
+"paths": [],
+"gitignores": [
+".gitignore",
+"src/bak/web/.gitignore",
+"src/dotnet/.gitignore",
+"src/go/.gitignore",
+"src/rust/.devcontainer/.gitignore",
+"src/rust/.gitignore",
+"src/rust/crates/common/.gitignore",
+"src/rust/crates/inventory/.gitignore",
+"src/rust/crates/product_catalog/.gitignore",
+"src/web/.gitignore"
+],
+"csproj": 6
+},
+"BrighterCommand/Brighter": {
+"stars": 2497,
+"truncated": false,
+"files": 11181,
+"paths": [],
+"gitignores": [
+".gitignore"
+],
+"csproj": 265
+},
+"phongnguyend/Practical.CleanArchitecture": {
+"stars": 2463,
+"truncated": false,
+"files": 4948,
+"paths": [],
+"gitignores": [
+".gitignore",
+"src/IdentityServers/Duende/e2e/.gitignore",
+"src/IdentityServers/OpenIddict/e2e/.gitignore",
+"src/Mobiles/.gitignore",
+"src/Mobiles/Capacitor/.gitignore",
+"src/Mobiles/Capacitor/android/.gitignore",
+"src/Mobiles/Capacitor/android/app/.gitignore",
+"src/Mobiles/Capacitor/ios/.gitignore",
+"src/Mobiles/Capacitor/ios/App/CapApp-SPM/.gitignore",
+"src/Mobiles/Flutter/.gitignore",
+"src/Mobiles/Flutter/android/.gitignore",
+"src/Mobiles/Flutter/ios/.gitignore",
+"src/Mobiles/Kotlin/.gitignore",
+"src/Mobiles/MAUI/.gitignore",
+"src/Mobiles/ReactNative/.gitignore",
+"src/Mobiles/tests/.gitignore",
+"src/UIs/angular/.gitignore",
+"src/UIs/bff/reactjs/.gitignore",
+"src/UIs/nextjs/.gitignore",
+"src/UIs/reactjs/.gitignore",
+"src/UIs/vuejs/.gitignore",
+"src/e2e/api/node/.gitignore",
+"src/e2e/ui/dotnet/.gitignore",
+"src/e2e/ui/node/playwright/.gitignore"
+],
+"csproj": 90
+},
+"AlphaYu/adnc": {
+"stars": 1476,
+"truncated": false,
+"files": 1117,
+"paths": [],
+"gitignores": [
+".gitignore"
+],
+"csproj": 70
+},
+"meysamhadeli/booking-microservices": {
+"stars": 1410,
+"truncated": false,
+"files": 432,
+"paths": [],
+"gitignores": [
+".gitignore"
+],
+"csproj": 21
+},
+"thangchung/clean-architecture-dotnet": {
+"stars": 1362,
+"truncated": false,
+"files": 371,
+"paths": [],
+"gitignores": [
+".gitignore"
+],
+"csproj": 20
+},
+"meysamhadeli/awesome-dotnet-tips": {
+"stars": 1310,
+"truncated": false,
+"files": 324,
+"paths": [],
+"gitignores": [
+".gitignore"
+],
+"csproj": 0
+},
+"microsoft/aspire-samples": {
+"stars": 1211,
+"truncated": false,
+"files": 1565,
+"paths": [],
+"gitignores": [
+".gitignore",
+"samples/aspire-with-javascript/AspireJavaScript.Angular/.gitignore",
+"samples/aspire-with-javascript/AspireJavaScript.React/.gitignore",
+"samples/aspire-with-javascript/AspireJavaScript.Vite/.gitignore",
+"samples/aspire-with-javascript/AspireJavaScript.Vue/.gitignore",
+"samples/aspire-with-node/api/.gitignore",
+"samples/aspire-with-python/frontend/.gitignore",
+"samples/maildev-mailkit/.gitignore",
+"samples/spring-petclinic/api/.gitignore",
+"samples/spring-petclinic/frontend/.gitignore",
+"samples/terminals/basics-typescript/.gitignore",
+"samples/vite-yarp-static/frontend/.gitignore"
+],
+"csproj": 44
+},
+"dapr/dotnet-sdk": {
+"stars": 1202,
+"truncated": false,
+"files": 2166,
+"paths": [],
+"gitignores": [
+".gitignore",
+"benchmarks/Dapr.Workflow.Benchmarks/.gitignore"
+],
+"csproj": 209
+},
+"EdwinVW/pitstop": {
+"stars": 1168,
+"truncated": false,
+"files": 569,
+"paths": [],
+"gitignores": [
+".gitignore",
+"src/Infrastructure.Messaging/.gitignore"
+],
+"csproj": 22
+},
+"desenvolvedor-io/dev-store": {
+"stars": 1131,
+"truncated": false,
+"files": 524,
+"paths": [],
+"gitignores": [
+".gitignore"
+],
+"csproj": 16
+},
+"SteeltoeOSS/Steeltoe": {
+"stars": 1096,
+"truncated": false,
+"files": 1475,
+"paths": [],
+"gitignores": [
+".gitignore",
+"src/.idea/.idea.Steeltoe.All/.idea/.gitignore"
+],
+"csproj": 72
+},
+"mehdihadeli/food-delivery-microservices": {
+"stars": 1017,
+"truncated": false,
+"files": 1196,
+"paths": [],
+"gitignores": [
+".gitignore",
+"src/UIs/Spa/react-food-delivery/.gitignore"
+],
+"csproj": 62
+},
+"davidfowl/Micronetes": {
+"stars": 773,
+"truncated": false,
+"files": 139,
+"paths": [],
+"gitignores": [
+".gitignore"
+],
+"csproj": 9
+},
+"masastack/MASA.Framework": {
+"stars": 767,
+"truncated": false,
+"files": 2223,
+"paths": [],
+"gitignores": [
+".gitignore"
+],
+"csproj": 197
+},
+"abpframework/eShopOnAbp": {
+"stars": 732,
+"truncated": false,
+"files": 3010,
+"paths": [],
+"gitignores": [
+".gitignore",
+"apps/angular/.gitignore"
+],
+"csproj": 88
+},
+"hamed-shirbandi/TaskoMask": {
+"stars": 717,
+"truncated": false,
+"files": 932,
+"paths": [],
+"gitignores": [
+".gitignore"
+],
+"csproj": 38
+},
+"madslundt/NetCoreMicroservicesSample": {
+"stars": 696,
+"truncated": false,
+"files": 192,
+"paths": [],
+"gitignores": [
+".gitignore"
+],
+"csproj": 9
+},
+"temporalio/sdk-dotnet": {
+"stars": 581,
+"truncated": false,
+"files": 962,
+"paths": [],
+"gitignores": [
+".gitignore",
+"src/Temporalio.ApiDoc/.gitignore"
+],
+"csproj": 18
+},
+"stevejgordon/CorrelationId": {
+"stars": 568,
+"truncated": false,
+"files": 43,
+"paths": [],
+"gitignores": [
+".gitignore"
+],
+"csproj": 4
+},
+"fullstackhero/dotnet-microservices-boilerplate": {
+"stars": 557,
+"truncated": false,
+"files": 169,
+"paths": [],
+"gitignores": [
+".gitignore"
+],
+"csproj": 18
+},
+"Azure-Samples/Serverless-microservices-reference-architecture": {
+"stars": 524,
+"truncated": false,
+"files": 348,
+"paths": [],
+"gitignores": [
+".gitignore",
+"dotnet/.gitignore",
+"dotnet/ServerlessMicroservices.FunctionApp.Drivers/.gitignore",
+"dotnet/ServerlessMicroservices.FunctionApp.Orchestrators/.gitignore",
+"dotnet/ServerlessMicroservices.FunctionApp.Passengers/.gitignore",
+"dotnet/ServerlessMicroservices.FunctionApp.Trips/.gitignore",
+"nodejs/serverless-microservices-functionapp-triparchiver/.gitignore",
+"web/serverless-microservices-web/.gitignore"
+],
+"csproj": 7
+},
+"ThembisileNGQ/Akkatecture": {
+"stars": 524,
+"truncated": false,
+"files": 376,
+"paths": [],
+"gitignores": [
+".gitignore"
+],
+"csproj": 16
+},
+"ZoneTree/ZoneTree": {
+"stars": 514,
+"truncated": false,
+"files": 1147,
+"paths": [],
+"gitignores": [
+".gitignore",
+"benchmarks/profile-store/.gitignore",
+"benchmarks/transactions/.gitignore",
+"benchmarks/zonetree-scan-lab/.gitignore",
+"benchmarks/zonetree-vs-faster/.gitignore",
+"zonetree-dev/.gitignore"
+],
+"csproj": 17
+},
+"mehmetozkaya/Design-Microservices-Architecture-with-Patterns-Principles": {
+"stars": 484,
+"truncated": false,
+"files": 1228,
+"paths": [],
+"gitignores": [
+".gitignore"
+],
+"csproj": 70
+},
+"evangelosvlachos96-dotcom/booking-microservices": {
+"stars": 482,
+"truncated": false,
+"files": 579,
+"paths": [],
+"gitignores": [
+".gitignore"
+],
+"csproj": 23
+},
+"Avanade/Liquid-Application-Framework": {
+"stars": 481,
+"truncated": false,
+"files": 540,
+"paths": [],
+"gitignores": [
+".gitignore",
+"samples/src/Liquid.Sample.Dataverse.Function/.gitignore"
+],
+"csproj": 48
+},
+"charlessolar/Aggregates.NET": {
+"stars": 448,
+"truncated": false,
+"files": 352,
+"paths": [],
+"gitignores": [
+".gitignore"
+],
+"csproj": 22
+},
+"AntonioFalcaoJr/EventualShop": {
+"stars": 424,
+"truncated": false,
+"files": 1330,
+"paths": [],
+"gitignores": [
+".gitignore"
+],
+"csproj": 81
+},
+"merken/Prise": {
+"stars": 376,
+"truncated": false,
+"files": 1027,
+"paths": [],
+"gitignores": [
+".gitignore",
+"samples/Example.AzureFunction/.gitignore"
+],
+"csproj": 38
+},
+"DevrexLabs/memstate": {
+"stars": 374,
+"truncated": false,
+"files": 1383,
+"paths": [],
+"gitignores": [
+".gitignore"
+],
+"csproj": 16
+},
+"Chinchilla-Software-Com/CQRS": {
+"stars": 352,
+"truncated": true,
+"files": 48281,
+"paths": [],
+"gitignores": [
+".gitignore",
+"Framework/Azure/Tests/Cqrs.Azure.Functions.Isolated.Test/.gitignore",
+"Modelling/UmlProfiles/.gitignore"
+],
+"csproj": 68
+},
+"Soluto/tweek": {
+"stars": 348,
+"truncated": false,
+"files": 955,
+"paths": [],
+"gitignores": [
+".gitignore",
+".husky/_/.gitignore",
+"e2e/ui/.gitignore",
+"services/authoring/.gitignore",
+"services/editor/.gitignore",
+"services/gateway/.gitignore",
+"services/publishing/.gitignore"
+],
+"csproj": 26
+},
+"christopherread/Obvs": {
+"stars": 337,
+"truncated": false,
+"files": 472,
+"paths": [],
+"gitignores": [
+".gitignore"
+],
+"csproj": 36
+},
+"charlessolar/eShopOnContainersDDD": {
+"stars": 316,
+"truncated": false,
+"files": 490,
+"paths": [],
+"gitignores": [
+".gitignore",
+"src/Frontend/.gitignore",
+"src/Frontend/ClientApp/.gitignore"
+],
+"csproj": 39
+},
+"amasen02/freshcart-backend": {
+"stars": 302,
+"truncated": false,
+"files": 1538,
+"paths": [],
+"gitignores": [
+".gitignore",
+"tests/e2e/.gitignore"
+],
+"csproj": 46
+},
+"thangchung/practical-dapr": {
+"stars": 299,
+"truncated": false,
+"files": 359,
+"paths": [],
+"gitignores": [
+".gitignore"
+],
+"csproj": 8
+},
+"liuhll/silky": {
+"stars": 292,
+"truncated": false,
+"files": 1657,
+"paths": [],
+"gitignores": [
+".gitignore",
+"templates/app/content/.gitignore"
+],
+"csproj": 95
+},
+"BEagle1984/silverback": {
+"stars": 287,
+"truncated": false,
+"files": 3669,
+"paths": [],
+"gitignores": [
+".gitignore",
+"site/.gitignore",
+"site/api/.gitignore",
+"tests/extended/.gitignore",
+"tests/extended/Silverback.Tests.Extended.Integration.Worker/.gitignore"
+],
+"csproj": 85
+},
+"Warewolf-ESB/Warewolf": {
+"stars": 281,
+"truncated": false,
+"files": 8618,
+"paths": [
+"Dev/Example Shipper/Example Shipper/bin/Debug/PreForShip.exe.config"
+],
+"gitignores": [
+".gitignore",
+"Dev/warewolfBI/.gitignore",
+"Dev/warewolfBI/ClientApp/.gitignore"
+],
+"csproj": 162
+},
+"alugili/ModernArchitectureShop": {
+"stars": 279,
+"truncated": false,
+"files": 667,
+"paths": [],
+"gitignores": [
+".gitignore"
+],
+"csproj": 26
+},
+"charlessolar/TodoMVC-DDD-CQRS-EventSourcing": {
+"stars": 257,
+"truncated": false,
+"files": 119,
+"paths": [],
+"gitignores": [
+".gitignore",
+"src/Web/.gitignore",
+"src/Web/ClientApp/.gitignore"
+],
+"csproj": 6
+},
+"ivanpaulovich/dotnet-new-caju": {
+"stars": 252,
+"truncated": false,
+"files": 24,
+"paths": [],
+"gitignores": [
+".gitignore"
+],
+"csproj": 0
+},
+"Raiffeisen-DGTL/ViennaNET": {
+"stars": 230,
+"truncated": false,
+"files": 1204,
+"paths": [],
+"gitignores": [
+".gitignore",
+".idea/.idea.ViennaNET/.idea/.gitignore",
+"examples/1-empty-service/.idea/.idea.EmptyService.dir/.idea/.gitignore"
+],
+"csproj": 117
+},
+"azist/azos": {
+"stars": 220,
+"truncated": false,
+"files": 3055,
+"paths": [],
+"gitignores": [
+".gitignore"
+],
+"csproj": 27
+},
+"daxnet/apworks-core": {
+"stars": 201,
+"truncated": false,
+"files": 206,
+"paths": [],
+"gitignores": [
+".gitignore"
+],
+"csproj": 15
+},
+"Dasync/Dasync": {
+"stars": 197,
+"truncated": false,
+"files": 553,
+"paths": [],
+"gitignores": [
+".gitignore"
+],
+"csproj": 31
+},
+"thangchung/northwind-dotnet": {
+"stars": 195,
+"truncated": false,
+"files": 491,
+"paths": [],
+"gitignores": [
+".gitignore"
+],
+"csproj": 12
+},
+"ivanpaulovich/event-sourcing-jambo": {
+"stars": 190,
+"truncated": false,
+"files": 149,
+"paths": [],
+"gitignores": [
+".gitignore"
+],
+"csproj": 11
+},
+"thangchung/magazine-website": {
+"stars": 179,
+"truncated": false,
+"files": 352,
+"paths": [],
+"gitignores": [
+".gitignore",
+"src/UI/backoffice/.gitignore"
+],
+"csproj": 0
+},
+"Elders/Cronus": {
+"stars": 173,
+"truncated": false,
+"files": 523,
+"paths": [],
+"gitignores": [
+".gitignore"
+],
+"csproj": 4
+},
+"sitkoru/Sitko.Core": {
+"stars": 158,
+"truncated": false,
+"files": 955,
+"paths": [],
+"gitignores": [
+".gitignore",
+".specify/.gitignore",
+"apps/Blazor/Sitko.Core.Apps.Blazor.Client/.gitignore",
+"apps/Blazor/Sitko.Core.Apps.Blazor/.gitignore"
+],
+"csproj": 83
+},
+"vany0114/microservices-dotnetcore-docker-sf-k8s": {
+"stars": 156,
+"truncated": false,
+"files": 380,
+"paths": [],
+"gitignores": [
+".gitignore"
+],
+"csproj": 24
+},
+"Avanade/Beef": {
+"stars": 141,
+"truncated": false,
+"files": 1044,
+"paths": [],
+"gitignores": [
+".gitignore",
+"samples/MyEf.Hr/MyEf.Hr.Security.Subscriptions/.gitignore"
+],
+"csproj": 42
+},
+"devmentors/FeedR": {
+"stars": 139,
+"truncated": false,
+"files": 113,
+"paths": [],
+"gitignores": [
+".gitignore"
+],
+"csproj": 9
+},
+"suadev/dotnet-istanbul-microservices-demo": {
+"stars": 138,
+"truncated": false,
+"files": 147,
+"paths": [],
+"gitignores": [
+".gitignore"
+],
+"csproj": 6
+},
+"osstotalsoft/nbb": {
+"stars": 137,
+"truncated": false,
+"files": 945,
+"paths": [],
+"gitignores": [
+".gitignore"
+],
+"csproj": 143
+},
+"netcorebcn/quiz": {
+"stars": 123,
+"truncated": false,
+"files": 125,
+"paths": [],
+"gitignores": [
+".gitignore",
+"src/Client/quiz-ui/.gitignore"
+],
+"csproj": 6
+},
+"thangchung/GrpcJsonTranscoder": {
+"stars": 119,
+"truncated": false,
+"files": 80,
+"paths": [],
+"gitignores": [
+".gitignore"
+],
+"csproj": 7
+},
+"kawser2133/clean-structured-project": {
+"stars": 118,
+"truncated": false,
+"files": 50,
+"paths": [],
+"gitignores": [
+".gitignore"
+],
+"csproj": 4
+},
+"thangchung/coffeeshop-on-nomad": {
+"stars": 115,
+"truncated": false,
+"files": 248,
+"paths": [],
+"gitignores": [
+".gitignore",
+"src/SignalRWebpack/.gitignore"
+],
+"csproj": 13
+},
+"aspnetrun/run-aspnet-grpc": {
+"stars": 112,
+"truncated": false,
+"files": 101,
+"paths": [],
+"gitignores": [
+".gitignore"
+],
+"csproj": 13
+},
+"kalintsenkov/BettingSystem": {
+"stars": 110,
+"truncated": false,
+"files": 599,
+"paths": [],
+"gitignores": [
+".gitignore",
+"src/Client/.gitignore"
+],
+"csproj": 29
+},
+"suadev/microservices-change-data-capture-with-debezium": {
+"stars": 105,
+"truncated": false,
+"files": 78,
+"paths": [],
+"gitignores": [
+".gitignore"
+],
+"csproj": 4
+},
+"fdonnet/ubik_accounting": {
+"stars": 104,
+"truncated": false,
+"files": 593,
+"paths": [],
+"gitignores": [
+".gitignore"
+],
+"csproj": 19
+},
+"mehmetozkaya/CloudNative": {
+"stars": 103,
+"truncated": false,
+"files": 350,
+"paths": [],
+"gitignores": [
+".gitignore"
+],
+"csproj": 14
+},
+"aspnetrun/run-devops": {
+"stars": 99,
+"truncated": false,
+"files": 87,
+"paths": [],
+"gitignores": [
+".gitignore"
+],
+"csproj": 2
+},
+"xiajingren/NetCoreMicroserviceDemo": {
+"stars": 98,
+"truncated": false,
+"files": 284,
+"paths": [],
+"gitignores": [
+".gitignore"
+],
+"csproj": 5
+},
+"dzimchuk/book-fast-service-fabric": {
+"stars": 87,
+"truncated": false,
+"files": 469,
+"paths": [],
+"gitignores": [
+".gitignore",
+"BookFast.Web/.gitignore",
+"BookFast/ApplicationParameters/.gitignore"
+],
+"csproj": 32
+},
+"VincentH-Net/Orleans.Multiservice": {
+"stars": 85,
+"truncated": false,
+"files": 75,
+"paths": [],
+"gitignores": [
+".gitignore"
+],
+"csproj": 10
+},
+"aramkoukia/microservices-prototype": {
+"stars": 80,
+"truncated": false,
+"files": 132,
+"paths": [],
+"gitignores": [
+".gitignore"
+],
+"csproj": 11
+},
+"ivaaak/.NET-RealEstate": {
+"stars": 77,
+"truncated": false,
+"files": 450,
+"paths": [],
+"gitignores": [
+".gitignore"
+],
+"csproj": 12
+},
+"event-driven-dotnet/EventDriven.ReferenceArchitecture": {
+"stars": 76,
+"truncated": false,
+"files": 173,
+"paths": [],
+"gitignores": [
+".gitignore"
+],
+"csproj": 8
+},
+"foyzulkarim/rbac-react-redux-aspnetcore": {
+"stars": 71,
+"truncated": false,
+"files": 186,
+"paths": [
+"artifacts/docker/docker-compose.yml",
+"artifacts/scripts/resources.json",
+"server/AuthGrpcService/bin/Debug/net5.0/AuthGrpcService.deps.json",
+"server/AuthGrpcService/bin/Debug/net5.0/AuthGrpcService.runtimeconfig.dev.json",
+"server/AuthGrpcService/bin/Debug/net5.0/AuthGrpcService.runtimeconfig.json",
+"server/AuthGrpcService/bin/Debug/net5.0/appsettings.Development.json",
+"server/AuthGrpcService/bin/Debug/net5.0/appsettings.json",
+"server/RedisLibrary/bin/Debug/net5.0/AuthLibrary.deps.json",
+"server/RedisLibrary/bin/Debug/net5.0/Microsoft.Extensions.DependencyInjection.Abstractions.xml"
+],
+"gitignores": [
+".gitignore",
+"client/.gitignore"
+],
+"csproj": 4
+},
+"thangchung/ShoppingCartDemo": {
+"stars": 68,
+"truncated": false,
+"files": 436,
+"paths": [],
+"gitignores": [
+".gitignore",
+"src/Web/.gitignore"
+],
+"csproj": 35
+},
+"mehdihadeli/game-leaderboard-microservices": {
+"stars": 66,
+"truncated": false,
+"files": 418,
+"paths": [],
+"gitignores": [
+".gitignore",
+"src/Client/.gitignore"
+],
+"csproj": 8
+},
+"ImranMA/MicroCouriers": {
+"stars": 66,
+"truncated": false,
+"files": 313,
+"paths": [],
+"gitignores": [
+".gitignore",
+"src/Services/ReadProjections/ReadModel.AzFn/.gitignore"
+],
+"csproj": 30
+},
+"cecilphillip/ZeroToHeroDaprCon": {
+"stars": 65,
+"truncated": false,
+"files": 104,
+"paths": [],
+"gitignores": [
+".gitignore",
+"demo1/.gitignore",
+"demo2/.gitignore"
+],
+"csproj": 3
+},
+"MesutAtasoy/Joker": {
+"stars": 60,
+"truncated": false,
+"files": 4671,
+"paths": [],
+"gitignores": [
+".gitignore",
+".idea/.idea.Joker/.idea/.gitignore"
+],
+"csproj": 41
+},
+"suadev/dotnet-core-microservices-kafka": {
+"stars": 60,
+"truncated": false,
+"files": 52,
+"paths": [],
+"gitignores": [
+".gitignore"
+],
+"csproj": 3
+},
+"thangchung/shopping-cart-k8s": {
+"stars": 58,
+"truncated": false,
+"files": 119,
+"paths": [],
+"gitignores": [
+".gitignore"
+],
+"csproj": 4
+},
+"profjordanov/realworld-microservices": {
+"stars": 55,
+"truncated": false,
+"files": 124,
+"paths": [],
+"gitignores": [
+".gitignore"
+],
+"csproj": 13
+},
+"tjoudeh/TasksTracker.ContainerApps": {
+"stars": 50,
+"truncated": false,
+"files": 148,
+"paths": [],
+"gitignores": [
+".gitignore"
+],
+"csproj": 3
+},
+"kkoziarski/grpc-dotnet-enterprise": {
+"stars": 49,
+"truncated": false,
+"files": 108,
+"paths": [],
+"gitignores": [
+".gitignore"
+],
+"csproj": 15
+},
+"patrikduch/netcore-microservices": {
+"stars": 48,
+"truncated": false,
+"files": 944,
+"paths": [],
+"gitignores": [
+".gitignore"
+],
+"csproj": 58
+},
+"Nano-Core/Nano.Library": {
+"stars": 48,
+"truncated": false,
+"files": 797,
+"paths": [],
+"gitignores": [
+".gitignore"
+],
+"csproj": 28
+},
+"matjaz-bravc-ctg/Consul.ServiceDiscovery.Demo": {
+"stars": 47,
+"truncated": false,
+"files": 50,
+"paths": [],
+"gitignores": [
+".gitignore"
+],
+"csproj": 3
+},
+"digao-dalpiaz/DigaoDesk": {
+"stars": 46,
+"truncated": false,
+"files": 165,
+"paths": [],
+"gitignores": [
+".gitignore"
+],
+"csproj": 1
+},
+"NHadi/HappySocialMedia": {
+"stars": 46,
+"truncated": false,
+"files": 163,
+"paths": [],
+"gitignores": [
+".gitignore"
+],
+"csproj": 6
+},
+"cesarbmx/crypto-watcher-api": {
+"stars": 45,
+"truncated": false,
+"files": 277,
+"paths": [],
+"gitignores": [
+".gitignore"
+],
+"csproj": 5
+},
+"kimcuhoang/dapr-tye-simple-microservices": {
+"stars": 45,
+"truncated": false,
+"files": 204,
+"paths": [],
+"gitignores": [
+".gitignore"
+],
+"csproj": 10
+},
+"MicroservicesBuildingBlocks/BuildingBlocks": {
+"stars": 44,
+"truncated": false,
+"files": 50,
+"paths": [],
+"gitignores": [
+".gitignore"
+],
+"csproj": 9
+},
+"ardalis/VerticalCleanModularMicroservices": {
+"stars": 43,
+"truncated": false,
+"files": 694,
+"paths": [],
+"gitignores": [
+".gitignore"
+],
+"csproj": 51
+}
+}

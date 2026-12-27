@@ -1,0 +1,16 @@
+Claude Code 2.1.358's own tools on a scratch repository, 2026-12-27.
+
+.gitignore: [Bb]in/  [Dd]ebug/  [Rr]elease/  [Tt]est[Rr]esult*/  !infra/bin/
+Files holding "needle-218": README.md, infra/bin/app.ts, services/a/test/X.Tests/TestResults/a.trx, and
+services/a/test/X.Tests/bin/Debug/net10.0/Reports/Failures.md and TestRunReport.json
+
+Grep "needle-218" from the root:
+  no .ignore          README.md, infra/bin/app.ts
+  5.35.2's block      README.md, infra/bin/app.ts, services/a/test/X.Tests/TestResults/a.trx
+  the recommended     README.md, infra/bin/app.ts, services/a/test/X.Tests/bin/Debug/net10.0/Reports/Failures.md
+  the issue's block   README.md, services/a/test/X.Tests/bin/Debug/net10.0/Reports/Failures.md
+Grep "needle-218" with path services/a/test/X.Tests, the issue's block:
+  services/a/test/X.Tests/TestResults/a.trx
+  the same with the recommended block: no files
+Glob "**/Failures.md", no .ignore:
+  services/a/test/X.Tests/bin/Debug/net10.0/Reports/Failures.md

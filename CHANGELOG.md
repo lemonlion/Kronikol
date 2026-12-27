@@ -4,6 +4,90 @@ All notable changes to this project will be documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/), and this project adheres to [Semantic Versioning](https://semver.org/).
 
+## [5.35.3] - 2026-12-27
+
+A patch (5.35.2 to 5.35.3): bug fixes, with nothing new to call. Fixes #218 (`plans/AGENTS_IGNORE_PLAN.md` R1). **If a
+repository has the `.ignore` block, run `kronikol init-agents` there again.** What that changes in a search is under Changed.
+
+### Fixed
+
+- **`init-agents` makes the failures of every test project in a repository searchable, not only of one at its root**
+  (#218). A rule with a slash in it holds only in the `.ignore`'s own folder, so the block the command writes reached
+  `bin/**/Reports/` at the root and nowhere else: the `Failures.md` of `services/orders/test/Orders.Tests` stayed hidden
+  from `rg` and the agents and editors that search with it, while that project's whole `TestResults/` came in. The rules
+  now hold at any depth, and reach two places the block never did, .NET's `artifacts/` output and a reports folder with a
+  name of its own (`ReportsFolderPath`). They are checked for what they hide as well as for what they find, since `.ignore`
+  outranks every `.gitignore`: the rules the issue suggests would take 22 source files out of search in 6 of 482 sampled
+  public repositories, and in five of those the entry point of an AWS CDK app (`infra/bin/app.ts`).
+- **A repository's own `.ignore` rules keep their effect.** The last rule that matches wins, and the block was added below
+  the rules that were there, so it overruled them. A new block goes above them, and the command says so when one of them,
+  such as `bin/`, hides the reports again. A block that is already installed is replaced where it stands: if your own rules
+  are above it, move it to the top of the file.
+- **A second `init-agents` on Windows says `unchanged`.** A new `.ignore` was written with one CRLF among its LFs, so the
+  next run rewrote it and said `updated`.
+- **`kronikol query summary .` works at the root of any repository.** A folder this user may not list, such as a container's
+  data folder, ended every command that looks for a report below a folder with an unhandled exception. On Windows so did
+  two packages linked into each other's `node_modules`, whose one report Linux listed dozens of times. `query`, `ctrf`,
+  `card` and `decode` now name such a folder on stderr and go on, and read every folder once, so a report that a linked
+  folder leads to as well is one report. `merge`, `ingest`, `export` and `history gate` name it and stop, as the
+  piece they cannot see would be missing from the answer, and `history record` records what it can read, says what it
+  skipped, and exits 1.
+- **A lookup from a folder above the report says which report it read**, on stderr: `Reading
+  ./services/orders/test/Orders.Tests/bin/Debug/net10.0/Reports/TestRunReport.krkl, the only report under .`
+- **`merge` refuses to write over an input that a link leads to**, as it does one named outright.
+- **In `--json`, a line said on the way never stands in for the error.** A failure whose site names no message of its own
+  took the first line of stderr, which could be the note saying which of a folder's two report files was read.
+- `No TestRunReport.json or TestRunReport.krkl under .` no longer ends in a full stop, which made it `under ..`.
+- The skill's `query.py` leaves `attachments/` out when it looks for a report, as the tool has since 5.28.2.
+- `init-agents --help`, the README and the package's description say that the command writes a `.ignore`. Only the wiki did.
+
+### Changed
+
+- **The agent instructions say how to find a report.** The block in `CLAUDE.md` and `AGENTS.md`, and the skill, named the
+  usual folders; they now give the command as well, `kronikol query summary .` at the repository's root, which opens the
+  only report below, or lists them with their suites and failures.
+- **Earlier runs are left out of a search of the repository.** Each of the runs kept under `runs/` holds a `Failures.md`, so
+  most of what a search found was an old failure. The newest one names the run before it when that one failed, with the
+  command that opens it. A search of a run's own folder under `runs/` finds what it did.
+- **`TestResults/` is no longer covered.** Kronikol writes there only when `ReportsFolderPath` says so. Written to hold at any
+  depth, its rules would hide a source folder of that name, and bring test results and coverage files into a search of one
+  project's folder with ripgrep 14, which Claude Code carries. The wiki has the lines to add if your reports are there.
+- **A file directly in a `bin/` or an `artifacts/` that git ignores becomes searchable**, except where `.gitignore`
+  excludes a `bin`'s contents rather than the folder, as GitHub's current Visual Studio template does. No rule can tell such
+  a `bin/` from one that holds source.
+
+### Known limits
+
+- **A search that starts inside a `bin/` or a `.logs/` follows the rules too.** In `bin/Debug/net10.0`, or beside the report,
+  it finds the four files and passes the rest by, where it found everything. `rg -u` searches all of it. A `.gitignore`
+  only keeps a search from walking in; a `.ignore` above it speaks about every file below, and no rule can do the one
+  without the other. What is under `attachments/`, `runs/` and `artifacts/` is found by a search of that folder, as before.
+- **Search from the repository's root.** ripgrep 14 misreads a parent folder's `.ignore` when it is given a folder below it
+  (fixed in ripgrep 15.0). There a search of one project's folder finds no report or, where `.gitignore` excludes `bin/` but
+  not `Debug/` and `Release/`, the build output around it as well. Every version reads a `.ignore` in the project's own
+  folder right.
+- **Source in a folder inside a `bin/` or an `artifacts/` that git keeps leaves a search**: `infra/bin/lib/stack.ts`,
+  `docs/artifacts/v1/guide.md`. Of the 482 repositories one loses code that way, six generated files. `!/infra/bin/**`
+  below the block brings such a folder back.
+
+### Tests
+
+- `InitAgentsIgnoreTests` lays out 15 places a run can put its report under the `.gitignore` files repositories start
+  from (`dotnet new gitignore`'s and GitHub's Visual Studio template, both whole, a few lines by hand, and one in each project
+  folder), and asks three things of the block: the newest run's four files are found, nothing else is, and nothing that was
+  found is lost, from the root and in a search of a folder by its own name. Git's list stands in for ripgrep's, which CI's
+  images do not carry; the plan's harness holds the two equal for every block, `.gitignore` and starting folder it compares.
+- `FolderLookupTests` runs the commands over a folder that cannot be listed, packages linked into each other, links that
+  lead back up, out, through one another, into `runs/` or nowhere, names Windows tidies away, and holds the walk to what
+  the framework lists where there is nothing of the kind.
+- 39 of the 102 facts of these classes and their neighbours fail on 5.35.2's code, each for the fault it names, and 11 more
+  failed on a first version of the walk that an independent review broke.
+- 71 mutations, each caught by a fact (`plans/AGENTS_IGNORE_PLAN.harness/results/mutations.tsv`): every rule of the block
+  removed, two held to the root, six widened or narrowed, and 38 faults put into the code.
+- Checks: every lane of CI on the release's commit before it was tagged, the core suite, the end-to-end suite and the Release
+  build among them; on Windows the core suite before an independent review's fixes (12,791 passed, 2 skipped) and every class
+  they touch after them; and the facts that depend on the system on Linux, as an ordinary user and as root.
+
 ## [5.35.2] - 2026-12-07
 
 A patch (5.35.1 to 5.35.2): a bug fix, with nothing new to call (`plans/LARGE_SHARDS_MERGE_PLAN.md` R2, found by measuring #244's sizes with internal-flow data).

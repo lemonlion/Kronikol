@@ -1,0 +1,145 @@
+# .gitignore: dotnet-new
+git gives ripgrep 16.0.0's list: yes  (dotnet-new, released, 68 files)
+block         .gitignore          rg       searched       reach  kept  leak  loss
+released      dotnet-new          all      root          60/68      0     3     2
+                leak  legacy/Web/bin/Old.dll
+                leak  legacy/Web/bin/Old.xml
+                leak  tools/bin/kubectl
+                loss  infra/bin/lib/stack.ts
+                loss  rust/src/bin/multi/main.rs
+released      dotnet-new          all      root, abs     60/68      0     3     2
+released      dotnet-new          14.1     sub-path       0/8       0     0     0
+released      dotnet-new          16.0     sub-path       4/8       0     0     0
+released      dotnet-new          14.1     sub, abs       0/8       0     0     0
+released      dotnet-new          16.0     sub, abs       4/8       0     0     0
+released      dotnet-new          14.1     cwd in sub     0/8       0     0     0
+released      dotnet-new          16.0     cwd in sub     4/8       0     0     0
+
+reach by layout, whole repository searched, newest ripgrep: files of the four listed, per .gitignore
+block         layout                            dotnet-new
+released      root project                               4
+released      tests/<P>                                  4
+released      services/a/test/<P>                        4
+released      runtime identifier                         4
+released      platform                                   4
+released      no framework folder                        4
+released      own configuration                          4
+released      publish                                    4
+released      folder renamed                             4
+released      .logs under bin                            4
+released      TestResults, root                          0
+released      TestResults, nested                        0
+released      .logs, root                                4
+released      .logs, nested                              4
+released      artifacts output                           4
+released      artifacts, nested                          4
+released      .logs, a folder down                       4
+
+# .gitignore: visualstudio
+git gives ripgrep 16.0.0's list: yes  (visualstudio, released, 65 files)
+block         .gitignore          rg       searched       reach  kept  leak  loss
+released      visualstudio        all      root          60/68      0     0     2
+                loss  infra/bin/lib/stack.ts
+                loss  rust/src/bin/multi/main.rs
+released      visualstudio        all      root, abs     60/68      0     0     2
+released      visualstudio        14.1     sub-path       0/8       0     0     0
+released      visualstudio        16.0     sub-path       4/8       0     0     0
+released      visualstudio        14.1     sub, abs       0/8       0     0     0
+released      visualstudio        16.0     sub, abs       4/8       0     0     0
+released      visualstudio        14.1     cwd in sub     0/8       0     0     0
+released      visualstudio        16.0     cwd in sub     4/8       0     0     0
+
+reach by layout, whole repository searched, newest ripgrep: files of the four listed, per .gitignore
+block         layout                          visualstudio
+released      root project                               4
+released      tests/<P>                                  4
+released      services/a/test/<P>                        4
+released      runtime identifier                         4
+released      platform                                   4
+released      no framework folder                        4
+released      own configuration                          4
+released      publish                                    4
+released      folder renamed                             4
+released      .logs under bin                            4
+released      TestResults, root                          0
+released      TestResults, nested                        0
+released      .logs, root                                4
+released      .logs, nested                              4
+released      artifacts output                           4
+released      artifacts, nested                          4
+released      .logs, a folder down                       4
+
+# .gitignore: by-hand
+git gives ripgrep 16.0.0's list: yes  (by-hand, released, 68 files)
+block         .gitignore          rg       searched       reach  kept  leak  loss
+released      by-hand             all      root          60/68      0     3     2
+                leak  legacy/Web/bin/Old.dll
+                leak  legacy/Web/bin/Old.xml
+                leak  tools/bin/kubectl
+                loss  infra/bin/lib/stack.ts
+                loss  rust/src/bin/multi/main.rs
+released      by-hand             all      root, abs     60/68      0     3     2
+released      by-hand             14.1     sub-path       4/8       2    19     0
+released      by-hand             16.0     sub-path       4/8       0     0     0
+released      by-hand             14.1     sub, abs       4/8       2    19     0
+released      by-hand             16.0     sub, abs       4/8       0     0     0
+released      by-hand             14.1     cwd in sub     4/8       2    19     0
+released      by-hand             16.0     cwd in sub     4/8       0     0     0
+
+reach by layout, whole repository searched, newest ripgrep: files of the four listed, per .gitignore
+block         layout                               by-hand
+released      root project                               4
+released      tests/<P>                                  4
+released      services/a/test/<P>                        4
+released      runtime identifier                         4
+released      platform                                   4
+released      no framework folder                        4
+released      own configuration                          4
+released      publish                                    4
+released      folder renamed                             4
+released      .logs under bin                            4
+released      TestResults, root                          0
+released      TestResults, nested                        0
+released      .logs, root                                4
+released      .logs, nested                              4
+released      artifacts output                           4
+released      artifacts, nested                          4
+released      .logs, a folder down                       4
+
+# .gitignore: nested
+git gives ripgrep 16.0.0's list: yes  (nested, released, 68 files)
+block         .gitignore          rg       searched       reach  kept  leak  loss
+released      nested              all      root          60/68      0     3     2
+                leak  legacy/Web/bin/Old.dll
+                leak  legacy/Web/bin/Old.xml
+                leak  tools/bin/kubectl
+                loss  infra/bin/lib/stack.ts
+                loss  rust/src/bin/multi/main.rs
+released      nested              all      root, abs     60/68      0     3     2
+released      nested              14.1     sub-path       0/8       0     0     0
+released      nested              16.0     sub-path       4/8       0     0     0
+released      nested              14.1     sub, abs       0/8       0     0     0
+released      nested              16.0     sub, abs       4/8       0     0     0
+released      nested              14.1     cwd in sub     0/8       0     0     0
+released      nested              16.0     cwd in sub     4/8       0     0     0
+
+reach by layout, whole repository searched, newest ripgrep: files of the four listed, per .gitignore
+block         layout                                nested
+released      root project                               4
+released      tests/<P>                                  4
+released      services/a/test/<P>                        4
+released      runtime identifier                         4
+released      platform                                   4
+released      no framework folder                        4
+released      own configuration                          4
+released      publish                                    4
+released      folder renamed                             4
+released      .logs under bin                            4
+released      TestResults, root                          0
+released      TestResults, nested                        0
+released      .logs, root                                4
+released      .logs, nested                              4
+released      artifacts output                           4
+released      artifacts, nested                          4
+released      .logs, a folder down                       4
+

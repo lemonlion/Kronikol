@@ -48,7 +48,7 @@ internal static class Commands
             "Maintain the cross-run history ledger: record a run's fragments, create it, show, verify, prune or compact it.",
             (a, o, e) => HistoryCommand.Run(a, o, e), HistoryCommand.PrintUsage),
         new("init-agents",
-            "Install the test-debugging skill and the CLAUDE.md/AGENTS.md block into a repository.",
+            "Install the test-debugging skill, the CLAUDE.md/AGENTS.md block and the .ignore rules into a repository.",
             (a, o, e) => InitAgentsCommand.Run(a, o, e), InitAgentsCommand.PrintUsage)
     ];
 
