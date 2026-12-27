@@ -1,6 +1,7 @@
 using System.Globalization;
 using System.Buffers;
 using Kronikol.Compression;
+using Kronikol.Reports;
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
@@ -152,6 +153,20 @@ internal static class ReportScanner
             // it - on Linux nothing ever stopped that. The same handle then reads the new bytes, so an index
             // built across an overwrite is half of one report and half of another.
             ThrowIfChanged(file, index);
+
+            snapshot?.Complete();
+            index.Form = content.Form;
+            index.Snapshot = snapshot;
+            index.JsonLength = snapshot?.Length ?? index.FileLength - content.Start;
+            // Inside the guard: it reads the report again where a body stored compressed shares its address (#239).
+            walker.Finish();
+        }
+        catch (InvalidOperationException exception)
+        {
+            // What the JSON reader throws for a value that is not what its key holds: half of a surrogate pair in a text, or a
+            // number where a text belongs. The report cannot be read, which every caller says of a JsonException.
+            snapshot?.Dispose();
+            throw new JsonException(exception.Message, exception);
         }
         catch
         {
@@ -163,11 +178,6 @@ internal static class ReportScanner
             ArrayPool<byte>.Shared.Return(buffer);
         }
 
-        snapshot?.Complete();
-        index.Form = content.Form;
-        index.Snapshot = snapshot;
-        index.JsonLength = snapshot?.Length ?? index.FileLength - content.Start;
-        walker.Finish();
         index.SettleAssertionMarks();
         return index;
     }
@@ -186,17 +196,6 @@ internal static class ReportScanner
         if (stream.Length != index.FileLength || File.GetLastWriteTimeUtc(stream.SafeFileHandle) != index.LastWriteUtc)
             throw new ReportChangedException(index.Path);
     }
-
-    /// <summary>
-    /// The <c>b:</c> address of a body: the first four bytes of the SHA-1 of its UTF-8 form. A body's identity
-    /// is its content. Eight hex characters of SHA-1 name it in five tokens and collide at a rate no report
-    /// reaches; the point is that two identical bodies get one address, so an agent that has read one has read
-    /// all of them. Takes the bytes rather than a string because the caller usually has them already, and they
-    /// are the same bytes the old string overload encoded, so every address a shipped report contains still
-    /// resolves. The function itself lives with the report writer, which puts the same address on a compressed
-    /// payload (<see cref="Kronikol.Reports.ReportPayloads.Address"/>).
-    /// </summary>
-    internal static string HashBody(ReadOnlySpan<byte> utf8) => Kronikol.Reports.ReportPayloads.Address(utf8);
 
     /// <summary>
     /// Turns the token stream into entities. Position is tracked as a list of path segments — property
@@ -225,11 +224,35 @@ internal static class ReportScanner
         private int _backgroundOrdinal;
         private Wrapper? _wrapper;
 
+        // Every distinct body in file order, found again by what it is: the whole hash of its text, or for one stored
+        // compressed what its wrapper says of the text, since none is inflated until two share an address.
+        private readonly List<BodyEntry> _bodies = [];
+        private readonly Dictionary<BodyKey, BodyEntry> _bodyByKey = [];
+
+        // What the call being read carried: cleared as each call of a scenario begins, so none inherits another's.
+        private BodyKey? _body;
+
+        /// <summary>
+        /// What files a body: <see cref="Digest"/> where the scan had its text, <see cref="Stored"/> where it is stored
+        /// compressed.
+        /// </summary>
+        private readonly record struct BodyKey(BodyDigest Digest, StoredText? Stored);
+
+        /// <summary>
+        /// A text stored compressed, told from another without inflating either: the eight digits and the length its wrapper
+        /// gives, and the CRC-32 and byte length its gzip stream ends with (RFC 1952, 2.3.1). Those are the whole text's at any
+        /// level of compression, in a stream of one member, which is what Kronikol writes. Where there is no such end to read,
+        /// <see cref="At"/> is where it lies, so it is a text of its own. A copy damaged before its end is taken for the whole
+        /// one, as nothing short of inflating both can tell them apart.
+        /// </summary>
+        private readonly record struct StoredText(uint Address, int Length, ulong Trailer, long At);
+
         /// <summary>
         /// A compressed payload being read (#85, <see cref="Kronikol.Reports.ReportPayloads"/>): an interaction's
         /// <c>content</c> or a scenario's <c>diagrams</c> entry written as <c>{"$h", "$n", "$z"}</c>. The object's
         /// byte range becomes the payload's slice, which <see cref="PayloadReader"/> inflates when a command reads
-        /// it; the address and the length come from the wrapper's own keys, so building the index inflates nothing.
+        /// it; the address and the length come from the wrapper's own keys, so building the index inflates only bodies
+        /// that share an address.
         /// </summary>
         private sealed class Wrapper
         {
@@ -238,6 +261,9 @@ internal static class ReportScanner
             public bool IsDiagram;
             public string? Hash;
             public int? Length;
+
+            /// <summary>What the end of <c>$z</c> says of the text (<see cref="StoredText"/>).</summary>
+            public ulong? Trailer;
             public string? Z;
         }
 
@@ -292,6 +318,8 @@ internal static class ReportScanner
 
         public void Finish()
         {
+            SettleBodies();
+
             // A report with no failure detail and no attribution predates the enrichment; say so rather
             // than letting every command silently answer less than it was asked.
             //
@@ -458,8 +486,10 @@ internal static class ReportScanner
             else if (At("httpInteractions", "#"))
             {
                 _interaction = new InteractionEntry { Ordinal = _interactionOrdinal++ };
+                _body = null;
             }
-            // A call made outside every scenario, in the root background block: the parties verb reads them (5.16.0).
+            // A call made outside every scenario, in the root background block: the parties verb reads them (5.16.0). Its body is
+            // filed under no address, as no verb prints one; a verb that lists these calls has to file them (#201).
             else if (InBackgroundCall())
             {
                 _interaction = new InteractionEntry { Ordinal = _backgroundOrdinal++ };
@@ -605,9 +635,11 @@ internal static class ReportScanner
                 case "$h": wrapper.Hash = reader.TokenType == JsonTokenType.String ? reader.GetString() : null; break;
                 case "$n": wrapper.Length = reader.TokenType == JsonTokenType.Number && reader.TryGetInt32(out var n) ? n : null; break;
                 case "$z":
+                    if (reader.TokenType == JsonTokenType.String)
+                        wrapper.Trailer = GzipTrailer(reader.ValueSpan);
                     // Kronikol writes $h and $n first. Kept only when they did not come, which a wrapper written by
                     // something else may do, so that EndWrapper can work them out.
-                    if ((wrapper.Hash is null || wrapper.Length is null) && reader.TokenType == JsonTokenType.String)
+                    if ((AddressOf(wrapper) is null || wrapper.Length is null) && reader.TokenType == JsonTokenType.String)
                         wrapper.Z = reader.GetString();
                     break;
             }
@@ -628,13 +660,18 @@ internal static class ReportScanner
             if (_interaction is null)
                 return;
 
-            if ((wrapper.Hash is null || wrapper.Length is null) && wrapper.Z is not null)
+            BodyKey? key = null;
+            if (AddressOf(wrapper) is { } address && wrapper.Length is { } length)
+            {
+                key = new BodyKey(default, new StoredText(address, length, wrapper.Trailer ?? 0, wrapper.Trailer is null ? slice.Offset : -1));
+            }
+            else if (wrapper.Z is not null)
             {
                 try
                 {
                     var text = Kronikol.Reports.ReportPayloads.Inflate(wrapper.Z);
-                    wrapper.Hash ??= HashBody(Encoding.UTF8.GetBytes(text));
                     wrapper.Length ??= text.Length;
+                    key = new BodyKey(BodyDigest.Of(text), null);
                 }
                 catch (Exception e) when (e is FormatException or InvalidDataException)
                 {
@@ -643,22 +680,135 @@ internal static class ReportScanner
             }
 
             _interaction.Body = slice;
-            _interaction.BodyHash = wrapper.Hash;
             _interaction.BodyLength = wrapper.Length ?? 0;
+            _body = key;
+        }
+
+        /// <summary>The eight digits of a wrapper's <c>$h</c>, or null when it is not an address Kronikol writes.</summary>
+        private static uint? AddressOf(Wrapper wrapper) =>
+            wrapper.Hash is { Length: 2 + BodyDigest.Short } hash && hash.StartsWith("b:", StringComparison.Ordinal)
+            && uint.TryParse(hash.AsSpan(2), NumberStyles.AllowHexSpecifier, CultureInfo.InvariantCulture, out var digits) ? digits : null;
+
+        /// <summary>
+        /// The CRC-32 and the byte length of the text a <c>$z</c> holds: the last eight bytes of its last four groups of base64,
+        /// which hold ten at least. Null when they are no base64. <paramref name="z"/> is the value as the file spells it, read
+        /// from its end: Kronikol writes the characters as they are, and a file written over by another program may have
+        /// escapes and white space among them, which cost a payload's length to undo from its start.
+        /// </summary>
+        private static ulong? GzipTrailer(ReadOnlySpan<byte> z)
+        {
+            Span<byte> groups = stackalloc byte[16], bytes = stackalloc byte[12];
+            var missing = groups.Length;
+            while (missing > 0 && z.Length > 0)
+            {
+                // Base64 has no backslash of its own, so one here begins an escape, of six characters or of two.
+                var spelled = z.Length >= 6 && z[^6] == '\\' && z[^5] == 'u' ? 6 : z.Length >= 2 && z[^2] == '\\' ? 2 : 1;
+                var character = (uint)z[^1];
+                if (spelled == 6)
+                    System.Buffers.Text.Utf8Parser.TryParse(z[^4..], out character, out _, 'x');
+                else if (spelled == 2 && character != '/')
+                    character = ' ';
+                z = z[..^spelled];
+                if (character is not (' ' or '\t' or '\r' or '\n'))
+                    groups[--missing] = character < 128 ? (byte)character : (byte)'?';
+            }
+
+            return missing == 0 && System.Buffers.Text.Base64.DecodeFromUtf8(groups, bytes, out _, out var written) == OperationStatus.Done
+                ? System.Buffers.Binary.BinaryPrimitives.ReadUInt64LittleEndian(bytes[(written - sizeof(ulong))..written])
+                : null;
         }
 
         private void RecordBody(InteractionEntry interaction, ScenarioEntry scenario)
         {
-            if (interaction.BodyHash is null)
+            if (_body is not { } key)
                 return;
 
-            if (!index.Bodies.TryGetValue(interaction.BodyHash, out var body))
+            if (!_bodyByKey.TryGetValue(key, out var body))
             {
-                body = new BodyEntry { Hash = interaction.BodyHash, Length = interaction.BodyLength, First = interaction.Body };
-                index.Bodies[interaction.BodyHash] = body;
+                body = new BodyEntry
+                {
+                    Hash = key.Stored is { } stored ? "b:" + stored.Address.ToString("x8", CultureInfo.InvariantCulture) : key.Digest.Address(),
+                    Digest = key.Stored is null ? key.Digest : null,
+                    Length = interaction.BodyLength,
+                    First = interaction.Body
+                };
+                _bodyByKey[key] = body;
+                _bodies.Add(body);
             }
 
+            interaction.Carried = body;
             body.Occurrences.Add(interaction.Address(scenario));
+        }
+
+        /// <summary>
+        /// Gives every body an address no other body of the report has: the first eight digits of its hash, and sixteen where
+        /// two bodies share those (#239). A body stored compressed is inflated only when it shares them, which is also how
+        /// one text stored in two forms, which Kronikol never writes, is found to be one body.
+        /// </summary>
+        private void SettleBodies()
+        {
+            HashSet<string>? shared = null;
+            foreach (var body in _bodies)
+                if (!index.Bodies.TryAdd(body.Hash, body))
+                    (shared ??= new HashSet<string>(StringComparer.Ordinal)).Add(body.Hash);
+            if (shared is null)
+                return;
+
+            Stream? stream = null;
+            var joined = new Dictionary<BodyEntry, BodyEntry>();
+            try
+            {
+                foreach (var group in _bodies.Where(b => shared.Contains(b.Hash)).GroupBy(b => b.Hash, StringComparer.Ordinal).ToList())
+                {
+                    var distinct = new Dictionary<BodyDigest, BodyEntry>();
+                    foreach (var body in group)
+                    {
+                        body.Digest ??= BodyDigest.Of(PayloadReader.Read(stream ??= PayloadReader.Open(index), body.First) ?? "");
+                        if (!distinct.TryAdd(body.Digest.Value, body))
+                            joined[body] = distinct[body.Digest.Value];
+                    }
+
+                    if (distinct.Count > 1)
+                    {
+                        var digits = BodyDigest.DigitsFor(distinct.Keys);
+                        // A payload that is damaged does not hash to the address its wrapper gives. It keeps those digits, and what
+                        // could be read of it gives all the rest, so it is found, and is not taken for the body whose digits they are.
+                        foreach (var (digest, body) in distinct)
+                            body.Hash = digest.Address() == group.Key ? digest.Address(digits) : group.Key + digest.Hex[BodyDigest.Short..];
+                    }
+                }
+            }
+            finally
+            {
+                stream?.Dispose();
+            }
+
+            if (joined.Count > 0)
+                Join(joined);
+
+            index.Bodies.Clear();
+            foreach (var body in _bodies)
+                if (!joined.ContainsKey(body))
+                    index.Bodies.Add(body.Hash, body);
+        }
+
+        /// <summary>Gives the calls of each body found to be the text of another to that one, whose occurrences stay in file order.</summary>
+        private void Join(Dictionary<BodyEntry, BodyEntry> joined)
+        {
+            var grown = joined.Values.ToHashSet();
+            foreach (var body in grown)
+                body.Occurrences.Clear();
+
+            foreach (var scenario in index.Scenarios)
+                foreach (var interaction in scenario.Interactions)
+                {
+                    if (interaction.Carried is not { } body)
+                        continue;
+                    if (joined.TryGetValue(body, out var other))
+                        interaction.Carried = body = other;
+                    if (grown.Contains(body))
+                        body.Occurrences.Add(interaction.Address(scenario));
+                }
         }
 
         // ─── Values ────────────────────────────────────────────
@@ -905,7 +1055,7 @@ internal static class ReportScanner
                         break;
 
                     // Every payload in the file passes through here, and all this needs from one is two
-                    // numbers. GetString() allocated a UTF-16 copy of the body and HashBody then allocated
+                    // numbers. GetString() allocated a UTF-16 copy of the body and hashing it then allocated
                     // a UTF-8 copy of that, so indexing a 142 MB report produced over 300 MB of garbage
                     // before a single question had been answered - the text dropped again immediately,
                     // since what the index keeps is the byte range. Neither copy is needed: the hash is
@@ -913,7 +1063,7 @@ internal static class ReportScanner
                     if (!reader.ValueIsEscaped && !reader.HasValueSequence)
                     {
                         interaction.BodyLength = Encoding.UTF8.GetCharCount(reader.ValueSpan);
-                        interaction.BodyHash = HashBody(reader.ValueSpan);
+                        _body = new BodyKey(BodyDigest.Of(reader.ValueSpan), null);
                     }
                     else
                     {
@@ -930,7 +1080,7 @@ internal static class ReportScanner
                             try
                             {
                                 var encoded = Encoding.UTF8.GetBytes(chars.AsSpan(0, written), utf8);
-                                interaction.BodyHash = HashBody(utf8.AsSpan(0, encoded));
+                                _body = new BodyKey(BodyDigest.Of(utf8.AsSpan(0, encoded)), null);
                             }
                             finally
                             {

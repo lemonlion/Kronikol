@@ -84,7 +84,7 @@ Stop at the first rung that answers the question. Most stop at the third.
 | scenario | `s3` — ordinal in the report; `stableId` is the cross-run key |
 | interaction | `s3/i47` — ordinal within the scenario, in capture order |
 | step | `s3/2`, `s3/b0` (background), `s3/2.1` (assertion) |
-| body | `b:4bdea521` — a content hash; the same hash means byte-identical |
+| body | `b:4bdea521` — a content hash: one address is one body in this report. 8 digits, or 16 where two bodies share the first 8 |
 | diagram / note | `s3/d0`, `s3/d0/n12` |
 | scenario, across runs | `sid:1a2b3c4d5e6f7a8b` — its `stableId`; the `sid:` prefix is required |
 | scenario, by its test id | `id:0-1287`: the id its test framework gave it, matched exactly; one run only |

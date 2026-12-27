@@ -8079,7 +8079,7 @@ public static class ReportGenerator
                     ["description"] = "A payload (a body or a diagram's PlantUML source) written compressed in place of its text, by CompressTestRunReportPayloads (#85), on by default from 4.0.0. kronikol query, kronikol merge and query.py read it as they read the text; to read it yourself, base64-decode $z and gunzip it, which gives the text's UTF-8. A compressed report (TestRunReport.krkl, formatVersion 3) writes none, and every reader still reads one",
                     ["properties"] = new Dictionary<string, object?>
                     {
-                        ["$h"] = new Dictionary<string, object?> { ["type"] = "string", ["pattern"] = "^b:[0-9a-f]{8}$", ["description"] = "The text's b: address, the one kronikol query prints for it: the first eight hex digits of the SHA-1 of its UTF-8", ["examples"] = new[] { "b:4bdea521" } },
+                        ["$h"] = new Dictionary<string, object?> { ["type"] = "string", ["pattern"] = "^b:[0-9a-f]{8}$", ["description"] = "The text's b: address: the first eight hex digits of the SHA-1 of its UTF-8, which kronikol query prints for it unless two bodies of the report share them", ["examples"] = new[] { "b:4bdea521" } },
                         ["$n"] = new Dictionary<string, object?> { ["type"] = "integer", ["minimum"] = 0, ["description"] = "The text's length in UTF-16 code units" },
                         ["$z"] = new Dictionary<string, object?> { ["type"] = "string", ["contentEncoding"] = "base64", ["contentMediaType"] = "application/gzip", ["description"] = "The base64 of the gzip of the text's UTF-8" }
                     },

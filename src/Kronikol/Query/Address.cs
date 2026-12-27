@@ -6,7 +6,8 @@ namespace Kronikol.Query;
 /// <para>Two kinds of address, for two kinds of question. Ordinals — <c>s3</c>, <c>s3/i47</c> — are short
 /// enough to print in bulk and are what a listing hands back so the next command can be aimed. Content
 /// hashes — <c>b:4bdea521</c> — identify a payload by what it is, so they survive a re-run and are equal
-/// across every scenario that saw the same bytes.</para>
+/// across every scenario that saw the same bytes. One is as many digits of the hash as tell the body from every other
+/// in its report, eight or sixteen, and any longer form finds it too (#239).</para>
 ///
 /// <para>A step is addressed by its <c>stepPath</c> — <c>s3/2</c>, <c>s3/b0</c> for a background step,
 /// <c>s3/2.1</c> for an assertion under it — rather than by a scheme of its own, so the address printed

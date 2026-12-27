@@ -167,6 +167,25 @@ internal sealed class ReportIndex : IDisposable
 
     public string Directory => System.IO.Path.GetDirectoryName(System.IO.Path.GetFullPath(Path)) ?? ".";
 
+    /// <summary>
+    /// The bodies an address names, by its digits: one, none, or several where they share those. It may be shorter than the
+    /// address this report prints, eight digits at least, or longer, as one printed for a report where the body needed more
+    /// is; the whole hash then has to bear the rest out.
+    /// </summary>
+    public IReadOnlyList<BodyEntry> BodiesAt(string address)
+    {
+        var digits = address.Length > 2 ? address[2..] : "";
+        if (digits.Length is < BodyDigest.Short or > BodyDigest.Whole || !digits.All(char.IsAsciiHexDigitLower))
+            return [];
+        return Bodies.Values.Where(body => body.Hash.StartsWith(address, StringComparison.Ordinal)
+                                           || (address.StartsWith(body.Hash, StringComparison.Ordinal)
+                                               && DigestOf(body)?.Hex.StartsWith(digits, StringComparison.Ordinal) == true)).ToList();
+    }
+
+    /// <summary>A body's whole hash, read back and hashed when the file gave only its address; null when it cannot be read.</summary>
+    internal BodyDigest? DigestOf(BodyEntry body) =>
+        body.Digest ??= PayloadReader.Read(this, body.First) is { } text ? BodyDigest.Of(text) : null;
+
     public ScenarioEntry? Scenario(int ordinal) =>
         ordinal >= 0 && ordinal < Scenarios.Count ? Scenarios[ordinal] : null;
 }
@@ -379,7 +398,10 @@ internal sealed class InteractionEntry
     public bool IsUserAction { get; set; }
 
     /// <summary>The <c>b:</c> address of this interaction's body, or null when it carried none.</summary>
-    public string? BodyHash { get; set; }
+    public string? BodyHash => Carried?.Hash;
+
+    /// <summary>The body this interaction carried, one entry for every call that carried the same bytes.</summary>
+    internal BodyEntry? Carried { get; set; }
     public int BodyLength { get; set; }
     public Slice Body { get; set; }
     public Slice Headers { get; set; }
@@ -482,10 +504,16 @@ internal sealed class ReportDiagnosticEntry
     public string? ScenarioId { get; set; }
 }
 
-/// <summary>Every address a given body occurs at, and how big it is. The hash is the identity.</summary>
+/// <summary>
+/// Every address a given body occurs at, and how big it is. <see cref="Hash"/> is its address, which no other body of the
+/// report has once the scan has settled them; <see cref="Digest"/> is what it is.
+/// </summary>
 internal sealed class BodyEntry
 {
-    public required string Hash { get; init; }
+    public required string Hash { get; set; }
+
+    /// <summary>The whole hash, or null for a body stored compressed that nothing has had to inflate.</summary>
+    public BodyDigest? Digest { get; set; }
     public int Length { get; set; }
     public Slice First { get; set; }
     public List<string> Occurrences { get; } = [];

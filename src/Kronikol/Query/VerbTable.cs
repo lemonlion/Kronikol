@@ -327,7 +327,7 @@ internal static class VerbTable
         (AddressKind.Interaction, "sN/iM", "s3/i47", "The M-th interaction of scenario N - a request or a response; listings print the request's, and http names the other half."),
         (AddressKind.Diagram, "sN/dK", "s3/d0", "The K-th diagram of scenario N."),
         (AddressKind.Note, "sN/dK/nJ", "s3/d0/n12", "The J-th note of that diagram."),
-        (AddressKind.Body, "b:<hash>", "b:4bdea521", "A payload by content hash: the same across every call in the run that carried the same bytes, and the only address a grep hit carries."),
+        (AddressKind.Body, "b:<hash>", "b:4bdea521", "A payload by content hash: the same across every call in the run that carried the same bytes, and the only address a grep hit carries. 8 digits, or 16 where two bodies of the report share those; any longer form finds the same body."),
         (AddressKind.StableId, "sid:<16 hex>", "sid:1a2b3c4d5e6f7a8b", "A scenario by its cross-run identity, the key diff matches on. The prefix is mandatory, because diff tells an address from a report path by this grammar."),
         (AddressKind.TestId, "id:<test id>", "id:0-1287", "A scenario by the id its test framework or host gave it: unique within one run, not across runs (sid: is the cross-run one). Everything after the prefix is the id, matched exactly, so it has no child forms.")
     ];
@@ -341,7 +341,7 @@ internal static class VerbTable
     [
         (RefusalKinds.Usage, "The command was used wrongly: an unknown verb or flag, a malformed address, a form or flag value the verb does not take."),
         (RefusalKinds.NotFound, "A well-formed name the report or ledger does not hold: a scenario, call, step, diagram, note, body, trace, suite, baseline or kept run."),
-        (RefusalKinds.Ambiguous, "A name that matches several: a sid: or id: two scenarios carry, a directory holding several reports, a prefix several matches share."),
+        (RefusalKinds.Ambiguous, "A name that matches several: a sid: or id: two scenarios carry, a b: address two bodies share, a directory holding several reports, a prefix several matches share."),
         (RefusalKinds.NoReport, "No report where one was named: no such file or directory, no report under the directory, or a file that is not a Kronikol report."),
         (RefusalKinds.Unsupported, "The report or the environment cannot answer this: a report written before what the verb reads existed, or history switched off."),
         (RefusalKinds.Unreadable, "A report, body or ledger that could not be read."),
