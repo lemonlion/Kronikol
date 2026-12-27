@@ -1,0 +1,86 @@
+7 faults built [77 s]
+none (the code as it is): Kronikol.Tests.EndToEnd  Total: 14, Errors: 0, Failed: 0, Skipped: 0, Not Run: 0, Time: 76.309s [90 s]
+    7361 rows. New, collapsed: 3196 ms, lining up 49.6 ms, outlines [47], engine drawings 12, pass 1, 10 parts, 38 layouts
+    drawn before, truncated: 2551 ms, lining up 4.8 ms, outlines [], engine drawings 0, pass 1, 17 parts, 57 layouts
+    drawn before, collapsed: 2467 ms, lining up 4.7 ms, outlines [], engine drawings 0, pass 1, 10 parts, 36 layouts
+    drawn before, truncated: 2453 ms, lining up 5.4 ms, outlines [], engine drawings 0, pass 1, 17 parts, 57 layouts
+    drawn before, collapsed: 2233 ms, lining up 4.7 ms, outlines [], engine drawings 0, pass 1, 10 parts, 36 layouts
+memo-off (the outline drawn again on every toggle): Kronikol.Tests.EndToEnd  Total: 14, Errors: 0, Failed: 1, Skipped: 0, Not Run: 0, Time: 79.705s [92 s]
+    FAILED Lining_up_costs_a_toggle_one_small_outline_for_a_new_state_and_nothing_for_one_drawn_before
+        Assert.All() Failure: 4 out of 4 items in the collection did not pass.
+        Error: a state drawn before asks for no outline (truncated: 2502 ms, lining up 24.0 ms, outlines [59], engine drawings 0, pass 1, 17 parts, 57 layouts)
+    7361 rows. New, collapsed: 3138 ms, lining up 53.8 ms, outlines [47], engine drawings 12, pass 1, 10 parts, 38 layouts
+    drawn before, truncated: 2502 ms, lining up 24.0 ms, outlines [59], engine drawings 0, pass 1, 17 parts, 57 layouts
+    drawn before, collapsed: 2442 ms, lining up 17.9 ms, outlines [47], engine drawings 0, pass 1, 10 parts, 36 layouts
+    drawn before, truncated: 2376 ms, lining up 26.9 ms, outlines [59], engine drawings 0, pass 1, 17 parts, 57 layouts
+    drawn before, collapsed: 2381 ms, lining up 18.0 ms, outlines [47], engine drawings 0, pass 1, 10 parts, 36 layouts
+second-pass (every part drawn twice on every toggle): Kronikol.Tests.EndToEnd  Total: 14, Errors: 0, Failed: 1, Skipped: 0, Not Run: 0, Time: 81.491s [93 s]
+    FAILED Lining_up_costs_a_toggle_one_small_outline_for_a_new_state_and_nothing_for_one_drawn_before
+        Assert.All() Failure: 4 out of 4 items in the collection did not pass.
+        Error: the parts agree as first drawn, so they are drawn once (truncated: 2872 ms, lining up 8.8 ms, outlines [], engine drawings 0, pass 2, 17 parts, 57 layouts)
+    7361 rows. New, collapsed: 3456 ms, lining up 40.8 ms, outlines [47], engine drawings 12, pass 2, 10 parts, 38 layouts
+    drawn before, truncated: 2872 ms, lining up 8.8 ms, outlines [], engine drawings 0, pass 2, 17 parts, 57 layouts
+    drawn before, collapsed: 2867 ms, lining up 7.7 ms, outlines [], engine drawings 0, pass 2, 10 parts, 36 layouts
+    drawn before, truncated: 2564 ms, lining up 8.7 ms, outlines [], engine drawings 0, pass 2, 17 parts, 57 layouts
+    drawn before, collapsed: 2721 ms, lining up 7.6 ms, outlines [], engine drawings 0, pass 2, 10 parts, 36 layouts
+row-unstable (the row differs each time, so no part is ever in the cache): Kronikol.Tests.EndToEnd  Total: 14, Errors: 0, Failed: 1, Skipped: 0, Not Run: 0, Time: 94.755s [96 s]
+    FAILED Lining_up_costs_a_toggle_one_small_outline_for_a_new_state_and_nothing_for_one_drawn_before
+        Assert.All() Failure: 4 out of 4 items in the collection did not pass.
+        Error: a state drawn before asks the engine for nothing (truncated: 3835 ms, lining up 5.4 ms, outlines [], engine drawings 17, pass 1, 17 parts, 57 layouts)
+    7361 rows. New, collapsed: 5355 ms, lining up 43.6 ms, outlines [47], engine drawings 12, pass 1, 10 parts, 38 layouts
+    drawn before, truncated: 3835 ms, lining up 5.4 ms, outlines [], engine drawings 17, pass 1, 17 parts, 57 layouts
+    drawn before, collapsed: 3420 ms, lining up 5.1 ms, outlines [], engine drawings 10, pass 1, 10 parts, 36 layouts
+    drawn before, truncated: 3333 ms, lining up 5.3 ms, outlines [], engine drawings 17, pass 1, 17 parts, 57 layouts
+    drawn before, collapsed: 2735 ms, lining up 4.9 ms, outlines [], engine drawings 10, pass 1, 10 parts, 36 layouts
+slow-script (100 ms of script more on every toggle): Kronikol.Tests.EndToEnd  Total: 14, Errors: 0, Failed: 1, Skipped: 0, Not Run: 0, Time: 99.863s [101 s]
+    FAILED Lining_up_costs_a_toggle_one_small_outline_for_a_new_state_and_nothing_for_one_drawn_before
+        lining up took 3.8% of the toggles it was part of
+    7361 rows. New, collapsed: 3414 ms, lining up 147.5 ms, outlines [47], engine drawings 12, pass 1, 10 parts, 38 layouts
+    drawn before, truncated: 2751 ms, lining up 105.2 ms, outlines [], engine drawings 0, pass 1, 17 parts, 57 layouts
+    drawn before, collapsed: 2860 ms, lining up 104.7 ms, outlines [], engine drawings 0, pass 1, 10 parts, 36 layouts
+    drawn before, truncated: 2768 ms, lining up 105.1 ms, outlines [], engine drawings 0, pass 1, 17 parts, 57 layouts
+    drawn before, collapsed: 2547 ms, lining up 104.8 ms, outlines [], engine drawings 0, pass 1, 10 parts, 36 layouts
+late-placing (lined-up parts placed once shown, each laid out again): Kronikol.Tests.EndToEnd  Total: 14, Errors: 0, Failed: 1, Skipped: 0, Not Run: 0, Time: 101.637s [104 s]
+    FAILED Lining_up_costs_a_toggle_one_small_outline_for_a_new_state_and_nothing_for_one_drawn_before
+        Assert.All() Failure: 4 out of 4 items in the collection did not pass.
+        Error: no part is laid out a fourth time (truncated: 3126 ms, lining up 5.4 ms, outlines [], engine drawings 0, pass 1, 17 parts, 74 layouts)
+    7361 rows. New, collapsed: 3444 ms, lining up 41.7 ms, outlines [47], engine drawings 12, pass 1, 10 parts, 48 layouts
+    drawn before, truncated: 3126 ms, lining up 5.4 ms, outlines [], engine drawings 0, pass 1, 17 parts, 74 layouts
+    drawn before, collapsed: 2768 ms, lining up 4.9 ms, outlines [], engine drawings 0, pass 1, 10 parts, 46 layouts
+    drawn before, truncated: 2735 ms, lining up 5.5 ms, outlines [], engine drawings 0, pass 1, 17 parts, 74 layouts
+    drawn before, collapsed: 2784 ms, lining up 5.2 ms, outlines [], engine drawings 0, pass 1, 10 parts, 46 layouts
+late-sizing (the 5.7.3 fix taken out: parts sized a frame after they show): Kronikol.Tests.EndToEnd  Total: 14, Errors: 0, Failed: 2, Skipped: 0, Not Run: 0, Time: 103.607s [106 s]
+    FAILED A_lined_up_diagram_in_parts_drawn_again_shows_its_parts_lined_up_in_the_first_frame
+        the first frame showed the parts' first lifelines at 79.8, 80.2, 79.8, 79.8, 80.2, 79.8, 79.8, 80.2, 79.8, 79.8, 80.2, 192.0, 79.8, 80.2, 79.8
+    FAILED Lining_up_costs_a_toggle_one_small_outline_for_a_new_state_and_nothing_for_one_drawn_before
+        Assert.All() Failure: 4 out of 4 items in the collection did not pass.
+        Error: no part is laid out a fourth time (truncated: 3006 ms, lining up 5.0 ms, outlines [], engine drawings 0, pass 1, 17 parts, 73 layouts)
+    7361 rows. New, collapsed: 3534 ms, lining up 49.3 ms, outlines [47], engine drawings 12, pass 1, 10 parts, 47 layouts
+    drawn before, truncated: 3006 ms, lining up 5.0 ms, outlines [], engine drawings 0, pass 1, 17 parts, 73 layouts
+    drawn before, collapsed: 2882 ms, lining up 4.1 ms, outlines [], engine drawings 0, pass 1, 10 parts, 45 layouts
+    drawn before, truncated: 2775 ms, lining up 5.2 ms, outlines [], engine drawings 0, pass 1, 17 parts, 73 layouts
+    drawn before, collapsed: 2764 ms, lining up 4.8 ms, outlines [], engine drawings 0, pass 1, 10 parts, 45 layouts
+outline-whole (the outline holds every message of the diagram): Kronikol.Tests.EndToEnd  Total: 14, Errors: 0, Failed: 1, Skipped: 0, Not Run: 0, Time: 210.784s [212 s]
+    FAILED Lining_up_costs_a_toggle_one_small_outline_for_a_new_state_and_nothing_for_one_drawn_before
+        Assert.Single() Failure: The collection contained 2 items
+    7361 rows. New, collapsed: 32839 ms, lining up 30019.5 ms, outlines [5156, 13], engine drawings 11, pass 0, 10 parts, 38 layouts
+    drawn before, truncated: 3534 ms, lining up 129.6 ms, outlines [6626], engine drawings 17, pass 1, 17 parts, 57 layouts
+    drawn before, collapsed: 17555 ms, lining up 14134.6 ms, outlines [5156], engine drawings 11, pass 1, 10 parts, 37 layouts
+    drawn before, truncated: 2409 ms, lining up 5.4 ms, outlines [], engine drawings 0, pass 1, 17 parts, 57 layouts
+    drawn before, collapsed: 2456 ms, lining up 4.6 ms, outlines [], engine drawings 0, pass 1, 10 parts, 36 layouts
+done: 8 runs, 8 facts failed [388 s]
+
+--- the eighth, added after: one outline, but a long one
+1 faults built [99 s]
+outline-tenth (the outline holds every tenth message as well): Kronikol.Tests.EndToEnd  Total: 14, Errors: 0, Failed: 2, Skipped: 0, Not Run: 0, Time: 141.843s [147 s]
+    FAILED Lining_up_costs_a_toggle_one_small_outline_for_a_new_state_and_nothing_for_one_drawn_before
+        the outline holds a message or two of each kind, not the diagram: 339 rows
+    FAILED A_gap_wider_than_any_label_of_underscores_and_participants_declared_otherwise_line_up
+        Assert.All() Failure: 2 out of 3 items in the collection did not pass.
+        Error: the first gap is held open in every part: 2506, 82, 82
+    7361 rows. New, collapsed: 4882 ms, lining up 199.5 ms, outlines [339], engine drawings 12, pass 1, 10 parts, 38 layouts
+    drawn before, truncated: 2853 ms, lining up 5.0 ms, outlines [], engine drawings 0, pass 1, 17 parts, 57 layouts
+    drawn before, collapsed: 2992 ms, lining up 5.0 ms, outlines [], engine drawings 0, pass 1, 10 parts, 36 layouts
+    drawn before, truncated: 2626 ms, lining up 5.6 ms, outlines [], engine drawings 0, pass 1, 17 parts, 57 layouts
+    drawn before, collapsed: 2703 ms, lining up 5.0 ms, outlines [], engine drawings 0, pass 1, 10 parts, 36 layouts
+done: 1 runs, 2 facts failed [250 s]

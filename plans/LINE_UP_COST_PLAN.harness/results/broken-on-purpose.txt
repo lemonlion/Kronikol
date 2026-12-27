@@ -1,0 +1,30 @@
+The page's line-up code broken one way at a time (probe/mutate.js) and toggled as the timing fact does (probe/run.js: one round
+not counted, then the ways alternating), read by the timing fact's own statistic and by counts. One run of each, 3 counted rounds
+(4 for the two releases) where the fact has 7, three or four pages at once on a machine at 98 to 100%. 2026-12-27.
+"5% budget" is the fact's until 7aa5fe54, "today's" the one since. "own" leaves out the wait on the promise.
+
+baseline         fact  -5.6% (5% budget 6.7% pass, today's 12.0% pass, stretch 2.06) | to rest: cpu  -5.6% layout  -5.7% | lined/plain renders 0 | 0, outlines 0, pass 1, layouts 35/56 | 35/56 | own 2.6 ms of 2007 = 0.1% | 55 s
+memo-off         fact  14.2% (5% budget 6.5% FAIL, today's 10.3% FAIL, stretch 1.76) | to rest: cpu  13.0% layout  16.8% | lined/plain renders 0 | 0, outlines 1, pass 1, layouts 35/56 | 35/56 | own 17.6 ms of 2379 = 0.7% | 56 s
+second-pass      fact  11.3% (5% budget 6.3% FAIL, today's 10.1% FAIL, stretch 1.75) | to rest: cpu   8.0% layout  -8.1% | lined/plain renders 0 | 0, outlines 0, pass 2, layouts 35/56 | 35/56 | own 6.3 ms of 2592 = 0.2% | 60 s
+row-unstable     fact   5.6% (5% budget 6.3% pass, today's 10.1% pass, stretch 1.76) | to rest: cpu  -2.0% layout  -5.3% | lined/plain renders 10/17 | 0, outlines 0, pass 1, layouts 35/56 | 35/56 | own 2.6 ms of 2656 = 0.1% | 60 s
+slow-100ms       fact   6.6% (5% budget 6.9% pass, today's 12.4% pass, stretch 2.11) | to rest: cpu   6.3% layout   0.7% | lined/plain renders 0 | 0, outlines 0, pass 1, layouts 35/56 | 35/56 | own 102.6 ms of 2228 = 4.6% | 56 s
+late-sizing      fact  -3.9% (5% budget 6.3% pass, today's 11.3% pass, stretch 1.99) | to rest: cpu  -2.5% layout   2.9% | lined/plain renders 0 | 0, outlines 0, pass 1, layouts 44/72 | 44/72 | own 2.6 ms of 2512 = 0.1% | 67 s
+v573             fact   1.1% (5% budget 6.4% pass, today's 9.9% pass, stretch 1.68) | to rest: cpu  -1.8% layout  -0.1% | lined/plain renders 0 | 0, outlines 0, pass 1, layouts 34/55 | 34/55 | own 2.9 ms of 2056 = 0.1% | 84 s
+v572             fact  -0.3% (5% budget 6.3% pass, today's 9.3% pass, stretch 1.59) | to rest: cpu   2.0% layout   6.2% | lined/plain renders 0 | 0, outlines 0, pass 1, layouts 45/48/60/71 | 43/44/47/59/60 | own 2.8 ms of 2104 = 0.1% | 89 s
+
+What the fact's clock leaves out (medians of the same runs; main-thread CPU from Performance.getMetrics in threadTicks):
+v572 (16 toggles)
+   lined collapsed fact  2099 ms | main-thread CPU at the fact  2194 to rest  2551 = after it  373 ms | layout ms at the fact  259 to rest  354 | layouts 45 48 48 48
+   lined truncated fact  2104 ms | main-thread CPU at the fact  2111 to rest  2231 = after it  120 ms | layout ms at the fact  215 to rest  246 | layouts 60 71 60 60
+   plain collapsed fact  2157 ms | main-thread CPU at the fact  2052 to rest  2489 = after it  400 ms | layout ms at the fact  245 to rest  337 | layouts 43 43 44 47
+   plain truncated fact  2125 ms | main-thread CPU at the fact  2107 to rest  2219 = after it  120 ms | layout ms at the fact  204 to rest  230 | layouts 60 60 59 59
+v573 (16 toggles)
+   lined collapsed fact  1867 ms | main-thread CPU at the fact  1781 to rest  1785 = after it    2 ms | layout ms at the fact  157 to rest  157 | layouts 34 34 34 34
+   lined truncated fact  2269 ms | main-thread CPU at the fact  2158 to rest  2161 = after it    3 ms | layout ms at the fact  207 to rest  207 | layouts 55 55 55 55
+   plain collapsed fact  1927 ms | main-thread CPU at the fact  1920 to rest  2020 = after it   75 ms | layout ms at the fact  171 to rest  171 | layouts 34 34 34 34
+   plain truncated fact  2074 ms | main-thread CPU at the fact  2052 to rest  2053 = after it    1 ms | layout ms at the fact  197 to rest  197 | layouts 55 55 55 55
+baseline (12 toggles)
+   lined collapsed fact  1899 ms | main-thread CPU at the fact  1852 to rest  1853 = after it    1 ms | layout ms at the fact  166 to rest  166 | layouts 35 35 35
+   lined truncated fact  2077 ms | main-thread CPU at the fact  2039 to rest  2040 = after it   16 ms | layout ms at the fact  190 to rest  190 | layouts 56 56 56
+   plain collapsed fact  2245 ms | main-thread CPU at the fact  2205 to rest  2257 = after it   80 ms | layout ms at the fact  216 to rest  216 | layouts 35 35 35
+   plain truncated fact  1921 ms | main-thread CPU at the fact  1873 to rest  1897 = after it    1 ms | layout ms at the fact  178 to rest  178 | layouts 56 56 56

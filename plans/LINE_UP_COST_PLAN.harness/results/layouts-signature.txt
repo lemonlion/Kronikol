@@ -1,0 +1,33 @@
+What a fault that lays parts out late looks like in counts. probe/layouts.js asks whether one state always reads one number,
+lined up and not; probe/after.js reads each toggle against its number of parts, and once it is over. 2026-12-27, this machine
+at 98 to 100% with ten other sessions; "linux" is the Playwright image in a container of 4 CPUs with four or five browsers in it.
+
+== probe/layouts.js: one number per state, whichever way? (set aside: it does not see 5.7.2 on loaded Linux)
+today, 6 parts: 152 toggles, stretch 2.22; the fact would fail 0 of 19 times; layouts (count: toggles) collapsed lined {17:38}, truncated lined {23:38}, collapsed plain {17:38}, truncated plain {23:38}
+today, 6 parts, CPU slowed 4x: 24 toggles, stretch 2.29; the fact would fail 0 of 3 times; layouts (count: toggles) collapsed lined {17:6}, truncated lined {23:6}, collapsed plain {17:6}, truncated plain {23:6}
+5.7.3, 6 parts: 240 toggles, stretch 2.30; the fact would fail 0 of 30 times; layouts (count: toggles) collapsed lined {16:60}, truncated lined {22:60}, collapsed plain {16:60}, truncated plain {22:60}
+5.7.2, 6 parts: 240 toggles, stretch 2.20; the fact would fail 30 of 30 times; layouts (count: toggles) collapsed lined {17:8,18:23,19:28,20:1}, truncated lined {23:7,24:44,25:5,26:1,27:3}, collapsed plain {17:6,18:26,19:25,20:3}, truncated plain {23:14,24:40,25:2,26:2,27:2}
+again, later:
+5.7.2, 6 parts: 128 toggles, stretch 2.07; the fact would fail 13 of 16 times; layouts (count: toggles) collapsed lined {17:1,18:19,19:10,20:1,21:1}, truncated lined {23:10,24:10,25:2,26:10}, collapsed plain {17:2,18:20,19:6,20:4}, truncated plain {23:11,24:10,26:11}
+5.7.3, 6 parts: 184 toggles, stretch 2.02; the fact would fail 0 of 23 times; layouts (count: toggles) collapsed lined {16:46}, truncated lined {22:46}, collapsed plain {16:46}, truncated plain {22:46}
+today, 6 parts, CPU slowed 6x: 16 toggles, stretch 1.86; the fact would fail 0 of 2 times; layouts (count: toggles) collapsed lined {17:4}, truncated lined {23:4}, collapsed plain {17:4}, truncated plain {23:4}
+today, 6 parts: 96 toggles, stretch 2.01; the fact would fail 0 of 12 times; layouts (count: toggles) collapsed lined {17:24}, truncated lined {23:24}, collapsed plain {17:24}, truncated plain {23:24}
+linux today 6 parts (a): 32 toggles, stretch 5.59; the fact would fail 0 of 4 times; layouts (count: toggles) collapsed lined {17:8}, truncated lined {23:8}, collapsed plain {17:8}, truncated plain {23:8}
+linux today 6 parts (b): 32 toggles, stretch 10.53; the fact would fail 0 of 4 times; layouts (count: toggles) collapsed lined {17:8}, truncated lined {23:8}, collapsed plain {17:8}, truncated plain {23:8}
+linux 5.7.2 6 parts: 40 toggles, stretch 4.53; the fact would fail 0 of 5 times; layouts (count: toggles) collapsed lined {18:10}, truncated lined {26:10}, collapsed plain {18:10}, truncated plain {26:10}
+
+== probe/after.js: {layouts past three a part: toggles}, and {layouts once the toggle is over: toggles}
+today, 17-part page: 16 toggles, stretch 1.78 | collapsed 10 parts: over 3 a part {5:8}, once over {0:8} | truncated 17 parts: over 3 a part {5:8}, once over {0:8}
+today, 6-part page: 78 toggles, stretch 1.84 | collapsed 4 parts: over 3 a part {5:39}, once over {0:39} | truncated 6 parts: over 3 a part {5:39}, once over {0:39}
+5.7.2, 17-part page: 16 toggles, stretch 1.81 | collapsed 10 parts: over 3 a part {13:4 15:1 16:1 20:1 23:1}, once over {4:1 6:3 7:3 8:1} | truncated 17 parts: over 3 a part {6:1 9:1 11:3 12:1 13:1 20:1}, once over {1:1 3:1 5:3 6:1 7:1 14:1}
+5.7.2, 6-part page: 144 toggles, stretch 1.82 | collapsed 4 parts: over 3 a part {5:1 6:48 7:21 8:2}, once over {0:57 1:15} | truncated 6 parts: over 3 a part {5:27 6:29 8:15 9:1}, once over {0:58 1:7 2:4 3:3}
+linux, today, 17-part page: 10 toggles, stretch 4.19 | collapsed 10 parts: over 3 a part {5:5}, once over {0:5} | truncated 17 parts: over 3 a part {5:5}, once over {0:5}
+linux, today, 6-part page: 60 toggles, stretch 7.54 | collapsed 4 parts: over 3 a part {5:30}, once over {0:30} | truncated 6 parts: over 3 a part {5:30}, once over {0:30}
+linux, 5.7.3, 17-part page: 12 toggles, stretch 3.93 | collapsed 10 parts: over 3 a part {4:6}, once over {0:6} | truncated 17 parts: over 3 a part {4:6}, once over {0:6}
+linux, 5.7.2, 17-part page: 10 toggles, stretch 3.28 | collapsed 10 parts: over 3 a part {13:5}, once over {6:1 7:3 8:1} | truncated 17 parts: over 3 a part {20:5}, once over {14:2 15:3}
+
+== the page as the suite writes it, compressed, and its second diagram, whose notes a toggle draws again too
+compressed page, a second diagram with no notes, 17 parts: 10 toggles, stretch 2.13 | collapsed 10 parts: over 3 a part {5:5}, once over {0:5} | truncated 17 parts: over 3 a part {5:5}, once over {0:5}
+plain page, 17 parts: 10 toggles, stretch 2.15 | collapsed 10 parts: over 3 a part {5:5}, once over {0:5} | truncated 17 parts: over 3 a part {5:5}, once over {0:5}
+the suite's own page, 17 parts: 10 toggles, stretch 3.60 | collapsed 10 parts: over 3 a part {6:5}, once over {0:5} | truncated 17 parts: over 3 a part {6:5}, once over {0:5}
+the suite's second diagram, 6 parts: 82 toggles, stretch 4.20 | collapsed 4 parts: over 3 a part {6:41}, once over {0:41} | truncated 6 parts: over 3 a part {6:41}, once over {0:41}

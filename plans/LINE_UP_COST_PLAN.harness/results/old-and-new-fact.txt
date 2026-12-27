@@ -1,0 +1,25 @@
+The proposed fact on the pages of 5.7.2 and 5.7.3 (built from their tags by gen/), and the old fact, all started at the same
+moment on this machine, 2026-12-27. The proposed fact's page was named by a variable in a throwaway copy of it. Its limit is three
+layouts a part and ten: 40 collapsed, 61 truncated. It fails on both pages as a whole, as neither marks its outline drawings
+(`aside` came with 5.9.1). A third run of it, on a page that turned out to hold a mutation, is left out: it took 32.4 s and failed
+as it should, on pass 2.
+
+== the proposed fact on 5.7.2's page
+7361 rows. New, collapsed: 3309 ms, lining up 104.2 ms, outlines [], engine drawings 11, pass 1, 10 parts, 45 layouts
+drawn before, truncated: 2312 ms, lining up 5.3 ms, outlines [], engine drawings 0, pass 1, 17 parts, 62 layouts
+drawn before, collapsed: 1940 ms, lining up 5.2 ms, outlines [], engine drawings 0, pass 1, 10 parts, 43 layouts
+drawn before, truncated: 2285 ms, lining up 5.1 ms, outlines [], engine drawings 0, pass 1, 17 parts, 57 layouts
+drawn before, collapsed: 3443 ms, lining up 4.3 ms, outlines [], engine drawings 0, pass 1, 10 parts, 50 layouts
+Kronikol.Tests.EndToEnd  Total: 1, Errors: 0, Failed: 1, Skipped: 0, Not Run: 0, Time: 31.290s
+
+== the proposed fact on 5.7.3's page
+7361 rows. New, collapsed: 2766 ms, lining up 46.8 ms, outlines [], engine drawings 11, pass 1, 10 parts, 36 layouts
+drawn before, truncated: 2432 ms, lining up 4.5 ms, outlines [], engine drawings 0, pass 1, 17 parts, 55 layouts
+drawn before, collapsed: 1892 ms, lining up 4.9 ms, outlines [], engine drawings 0, pass 1, 10 parts, 34 layouts
+drawn before, truncated: 2017 ms, lining up 5.1 ms, outlines [], engine drawings 0, pass 1, 17 parts, 55 layouts
+drawn before, collapsed: 1777 ms, lining up 5.1 ms, outlines [], engine drawings 0, pass 1, 10 parts, 34 layouts
+Kronikol.Tests.EndToEnd  Total: 1, Errors: 0, Failed: 1, Skipped: 0, Not Run: 0, Time: 29.908s
+
+== the old fact on today's code
+quicker half of each kind, summed: 4640 ms lined up, 4620 ms not; stretch 2.21
+Kronikol.Tests.EndToEnd  Total: 1, Errors: 0, Failed: 0, Skipped: 0, Not Run: 0, Time: 143.317s

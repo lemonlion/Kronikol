@@ -1,0 +1,49 @@
+4 CPUs, Ubuntu 24.04.4 LTS, .NET 10.0.401
+round 1, process 1: Total: 14, Errors: 0, Failed: 0, Skipped: 0, Not Run: 0, Time: 201.096s
+    7361 rows. New, collapsed: 12596 ms, lining up 180.1 ms, outlines [47], engine drawings 12, pass 1, 10 parts, 38 layouts
+    drawn before, collapsed: 8405 ms, lining up 11.3 ms, outlines [], engine drawings 0, pass 1, 10 parts, 36 layouts
+    drawn before, collapsed: 8871 ms, lining up 16.9 ms, outlines [], engine drawings 0, pass 1, 10 parts, 36 layouts
+    drawn before, truncated: 11718 ms, lining up 8.0 ms, outlines [], engine drawings 0, pass 1, 17 parts, 57 layouts
+    drawn before, truncated: 8404 ms, lining up 24.2 ms, outlines [], engine drawings 0, pass 1, 17 parts, 57 layouts
+round 1, process 2: Total: 14, Errors: 0, Failed: 0, Skipped: 0, Not Run: 0, Time: 192.593s
+    7361 rows. New, collapsed: 11117 ms, lining up 226.3 ms, outlines [47], engine drawings 12, pass 1, 10 parts, 38 layouts
+    drawn before, collapsed: 7612 ms, lining up 5.7 ms, outlines [], engine drawings 0, pass 1, 10 parts, 36 layouts
+    drawn before, collapsed: 9937 ms, lining up 15.9 ms, outlines [], engine drawings 0, pass 1, 10 parts, 36 layouts
+    drawn before, truncated: 9366 ms, lining up 19.3 ms, outlines [], engine drawings 0, pass 1, 17 parts, 57 layouts
+    drawn before, truncated: 9979 ms, lining up 18.5 ms, outlines [], engine drawings 0, pass 1, 17 parts, 57 layouts
+round 1, process 3: Total: 14, Errors: 0, Failed: 0, Skipped: 0, Not Run: 0, Time: 205.346s
+    7361 rows. New, collapsed: 16812 ms, lining up 200.4 ms, outlines [47], engine drawings 12, pass 1, 10 parts, 38 layouts
+    drawn before, collapsed: 11943 ms, lining up 36.5 ms, outlines [], engine drawings 0, pass 1, 10 parts, 36 layouts
+    drawn before, collapsed: 9132 ms, lining up 16.8 ms, outlines [], engine drawings 0, pass 1, 10 parts, 36 layouts
+    drawn before, truncated: 12152 ms, lining up 15.7 ms, outlines [], engine drawings 0, pass 1, 17 parts, 57 layouts
+    drawn before, truncated: 12491 ms, lining up 15.2 ms, outlines [], engine drawings 0, pass 1, 17 parts, 57 layouts
+round 1, process 4: Total: 14, Errors: 0, Failed: 0, Skipped: 0, Not Run: 0, Time: 195.263s
+    7361 rows. New, collapsed: 13022 ms, lining up 492.7 ms, outlines [47], engine drawings 12, pass 1, 10 parts, 38 layouts
+    drawn before, collapsed: 5019 ms, lining up 6.1 ms, outlines [], engine drawings 0, pass 1, 10 parts, 36 layouts
+    drawn before, collapsed: 8698 ms, lining up 4.9 ms, outlines [], engine drawings 0, pass 1, 10 parts, 36 layouts
+    drawn before, truncated: 10629 ms, lining up 38.7 ms, outlines [], engine drawings 0, pass 1, 17 parts, 57 layouts
+    drawn before, truncated: 8798 ms, lining up 21.7 ms, outlines [], engine drawings 0, pass 1, 17 parts, 57 layouts
+round 2, process 1: Total: 14, Errors: 0, Failed: 0, Skipped: 0, Not Run: 0, Time: 195.152s
+    7361 rows. New, collapsed: 12741 ms, lining up 320.4 ms, outlines [47], engine drawings 12, pass 1, 10 parts, 38 layouts
+    drawn before, collapsed: 5673 ms, lining up 5.0 ms, outlines [], engine drawings 0, pass 1, 10 parts, 36 layouts
+    drawn before, collapsed: 6740 ms, lining up 11.1 ms, outlines [], engine drawings 0, pass 1, 10 parts, 36 layouts
+    drawn before, truncated: 9094 ms, lining up 22.0 ms, outlines [], engine drawings 0, pass 1, 17 parts, 57 layouts
+    drawn before, truncated: 9204 ms, lining up 21.0 ms, outlines [], engine drawings 0, pass 1, 17 parts, 57 layouts
+round 2, process 2: Total: 14, Errors: 0, Failed: 0, Skipped: 0, Not Run: 0, Time: 200.318s
+    7361 rows. New, collapsed: 9890 ms, lining up 235.7 ms, outlines [47], engine drawings 12, pass 1, 10 parts, 38 layouts
+    drawn before, collapsed: 7457 ms, lining up 5.7 ms, outlines [], engine drawings 0, pass 1, 10 parts, 36 layouts
+    drawn before, collapsed: 8939 ms, lining up 51.1 ms, outlines [], engine drawings 0, pass 1, 10 parts, 36 layouts
+    drawn before, truncated: 13404 ms, lining up 60.9 ms, outlines [], engine drawings 0, pass 1, 17 parts, 57 layouts
+    drawn before, truncated: 7822 ms, lining up 11.4 ms, outlines [], engine drawings 0, pass 1, 17 parts, 57 layouts
+round 2, process 3: Total: 14, Errors: 0, Failed: 0, Skipped: 0, Not Run: 0, Time: 197.865s
+    7361 rows. New, collapsed: 15051 ms, lining up 418.3 ms, outlines [47], engine drawings 12, pass 1, 10 parts, 38 layouts
+    drawn before, collapsed: 6430 ms, lining up 7.0 ms, outlines [], engine drawings 0, pass 1, 10 parts, 36 layouts
+    drawn before, collapsed: 8315 ms, lining up 34.3 ms, outlines [], engine drawings 0, pass 1, 10 parts, 36 layouts
+    drawn before, truncated: 6321 ms, lining up 23.5 ms, outlines [], engine drawings 0, pass 1, 17 parts, 57 layouts
+    drawn before, truncated: 8085 ms, lining up 27.5 ms, outlines [], engine drawings 0, pass 1, 17 parts, 57 layouts
+round 2, process 4: Total: 14, Errors: 0, Failed: 0, Skipped: 0, Not Run: 0, Time: 197.682s
+    7361 rows. New, collapsed: 16070 ms, lining up 102.6 ms, outlines [47], engine drawings 12, pass 1, 10 parts, 38 layouts
+    drawn before, collapsed: 7659 ms, lining up 27.9 ms, outlines [], engine drawings 0, pass 1, 10 parts, 36 layouts
+    drawn before, collapsed: 8253 ms, lining up 16.2 ms, outlines [], engine drawings 0, pass 1, 10 parts, 36 layouts
+    drawn before, truncated: 10276 ms, lining up 7.0 ms, outlines [], engine drawings 0, pass 1, 17 parts, 57 layouts
+    drawn before, truncated: 11990 ms, lining up 39.4 ms, outlines [], engine drawings 0, pass 1, 17 parts, 57 layouts

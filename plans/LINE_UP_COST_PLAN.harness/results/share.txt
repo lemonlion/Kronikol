@@ -1,0 +1,41 @@
+What lining up holds a toggle back by: the time in _lineUpParts, _lineUpCheck and _lineUpPlace, with the wait on the first
+one's promise, over the toggle's own time. 2026-12-27, this machine at 98 to 100% with ten other sessions; the last two lines in
+a Linux container of 4 CPUs with five browsers in it.
+
+== probe/share.js: many toggles back to a drawn state
+bench6.plain.html    slowed 0x stretch 1.61: 190 toggles of 149 ms, own 0.5 ms; share median 0.36% p90 0.49% max 0.72%; four in a row at most 0.55%; toggles that drew anything again: 0
+bench6.plain.html    slowed 6x stretch 1.63: 14 toggles of 2316 ms, own 8.2 ms; share median 0.38% p90 0.49% max 0.63%; four in a row at most 0.42%; toggles that drew anything again: 0
+bench17.plain.html   slowed 0x stretch 1.57: 20 toggles of 2302 ms, own 4.5 ms; share median 0.21% p90 0.24% max 0.25%; four in a row at most 0.23%; toggles that drew anything again: 0
+linux bench6.plain.html    slowed 0x stretch 7.64: 30 toggles of 797 ms, own 0.8 ms; share median 0.09% p90 0.63% max 0.74%; four in a row at most 0.26%; toggles that drew anything again: 0
+linux bench17.plain.html   slowed 0x stretch 3.35: 6 toggles of 7373 ms, own 10.3 ms; share median 0.19% p90 0.24% max 0.24%; four in a row at most 0.20%; toggles that drew anything again: 0
+
+== probe/own.js: the first toggle to a state, and the ones after (own = in the functions + waiting for the promise)
+bench6 first: c own 1.9+14.1 of 237 ms (6.76%) renders 5 outlines [32] pass 1 layouts 18; t own 0.5+0.3 of 202 ms (0.40%) renders 0 outlines [] pass 1 layouts 23
+bench6 back: c own 0.5+0.4 of 161 ms (0.56%) renders 0 outlines [] pass 1 layouts 17; t own 0.4+0.4 of 173 ms (0.46%) renders 0 outlines [] pass 1 layouts 23; c own 0.5+0.3 of 150 ms (0.53%) renders 0 outlines [] pass 1 layouts 17; t own 0.3+0.3 of 161 ms (0.37%) renders 0 outlines [] pass 1 layouts 23
+bench6 back: own share median 0.39%, worst 0.56%, stretch 1.51
+bench17 first: c own 16.6+24.3 of 2879 ms (1.42%) renders 11 outlines [47] pass 1 layouts 36; t own 2.1+1.8 of 2354 ms (0.17%) renders 0 outlines [] pass 1 layouts 56
+bench17 back: c own 1.7+1.7 of 2102 ms (0.16%) renders 0 outlines [] pass 1 layouts 35; t own 1.7+2.6 of 2051 ms (0.21%) renders 0 outlines [] pass 1 layouts 56; c own 2.7+1.1 of 1549 ms (0.25%) renders 0 outlines [] pass 1 layouts 35; t own 1.6+1.6 of 1594 ms (0.20%) renders 0 outlines [] pass 1 layouts 56
+bench17 back: own share median 0.21%, worst 0.27%, stretch 1.20
+
+== probe/real.js: diagrams written by the whole pipeline (dense40, dense200: gen/Pipeline.cs) and the toggle fact's (toggle)
+dense40, puml-0: 3 parts, 20246 rows, lined up true
+   c own 0 of 429 ms = 0.0%, outline rows [], renders 1, pass -, parts 1
+   t own 1 of 201 ms = 0.3%, outline rows [], renders 0, pass 1, parts 3
+   e own 20 of 793 ms = 2.5%, outline rows [94], renders 8, pass 1, parts 7
+   c own 0 of 139 ms = 0.0%, outline rows [], renders 0, pass -, parts 1
+   t own 1 of 189 ms = 0.3%, outline rows [], renders 0, pass 1, parts 3
+   e own 1 of 594 ms = 0.2%, outline rows [], renders 0, pass 1, parts 7
+dense200, puml-0: 11 parts, 100214 rows, lined up true
+   c own 20 of 697 ms = 2.8%, outline rows [75], renders 5, pass 1, parts 4
+   t own 2 of 984 ms = 0.2%, outline rows [], renders 0, pass 1, parts 11
+   e own 34 of 3974 ms = 0.9%, outline rows [87], renders 35, pass 1, parts 34
+   c own 3 of 617 ms = 0.4%, outline rows [], renders 0, pass 1, parts 4
+   t own 2 of 1068 ms = 0.2%, outline rows [], renders 0, pass 1, parts 11
+   e own 4 of 3620 ms = 0.1%, outline rows [], renders 0, pass 1, parts 34
+toggle, puml-0: 2 parts, 323 rows, lined up true
+   c own 0 of 605 ms = 0.0%, outline rows [], renders 2, pass -, parts 1
+   t own 1 of 67 ms = 0.9%, outline rows [], renders 0, pass 1, parts 2
+   e own 22 of 227 ms = 9.6%, outline rows [59], renders 5, pass 1, parts 4
+   c own 0 of 28 ms = 0.0%, outline rows [], renders 0, pass -, parts 1
+   t own 1 of 57 ms = 1.1%, outline rows [], renders 0, pass 1, parts 2
+   e own 0 of 67 ms = 0.6%, outline rows [], renders 0, pass 1, parts 4

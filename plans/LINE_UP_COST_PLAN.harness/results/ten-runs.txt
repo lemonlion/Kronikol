@@ -1,0 +1,61 @@
+none 4 of 10 (the code as it is): Kronikol.Tests.EndToEnd  Total: 14, Errors: 0, Failed: 0, Skipped: 0, Not Run: 0, Time: 108.231s [114 s]
+    7361 rows. New, collapsed: 3509 ms, lining up 142.5 ms, outlines [47], engine drawings 12, pass 1, 10 parts, 38 layouts
+    drawn before, truncated: 2695 ms, lining up 5.5 ms, outlines [], engine drawings 0, pass 1, 17 parts, 57 layouts
+    drawn before, collapsed: 2483 ms, lining up 4.7 ms, outlines [], engine drawings 0, pass 1, 10 parts, 36 layouts
+    drawn before, truncated: 2495 ms, lining up 5.4 ms, outlines [], engine drawings 0, pass 1, 17 parts, 57 layouts
+    drawn before, collapsed: 2386 ms, lining up 5.3 ms, outlines [], engine drawings 0, pass 1, 10 parts, 36 layouts
+none 3 of 10 (the code as it is): Kronikol.Tests.EndToEnd  Total: 14, Errors: 0, Failed: 0, Skipped: 0, Not Run: 0, Time: 110.690s [117 s]
+    7361 rows. New, collapsed: 3156 ms, lining up 46.9 ms, outlines [47], engine drawings 12, pass 1, 10 parts, 38 layouts
+    drawn before, truncated: 2586 ms, lining up 5.9 ms, outlines [], engine drawings 0, pass 1, 17 parts, 57 layouts
+    drawn before, collapsed: 2508 ms, lining up 5.3 ms, outlines [], engine drawings 0, pass 1, 10 parts, 36 layouts
+    drawn before, truncated: 2592 ms, lining up 5.5 ms, outlines [], engine drawings 0, pass 1, 17 parts, 57 layouts
+    drawn before, collapsed: 2439 ms, lining up 5.0 ms, outlines [], engine drawings 0, pass 1, 10 parts, 36 layouts
+none 2 of 10 (the code as it is): Kronikol.Tests.EndToEnd  Total: 14, Errors: 0, Failed: 0, Skipped: 0, Not Run: 0, Time: 112.616s [119 s]
+    7361 rows. New, collapsed: 3901 ms, lining up 41.8 ms, outlines [47], engine drawings 12, pass 1, 10 parts, 38 layouts
+    drawn before, truncated: 2622 ms, lining up 5.5 ms, outlines [], engine drawings 0, pass 1, 17 parts, 57 layouts
+    drawn before, collapsed: 2537 ms, lining up 4.7 ms, outlines [], engine drawings 0, pass 1, 10 parts, 36 layouts
+    drawn before, truncated: 2573 ms, lining up 6.6 ms, outlines [], engine drawings 0, pass 1, 17 parts, 57 layouts
+    drawn before, collapsed: 2402 ms, lining up 4.9 ms, outlines [], engine drawings 0, pass 1, 10 parts, 36 layouts
+none 1 of 10 (the code as it is): Kronikol.Tests.EndToEnd  Total: 14, Errors: 0, Failed: 0, Skipped: 0, Not Run: 0, Time: 116.739s [121 s]
+    7361 rows. New, collapsed: 3861 ms, lining up 65.4 ms, outlines [47], engine drawings 12, pass 1, 10 parts, 38 layouts
+    drawn before, truncated: 2642 ms, lining up 5.5 ms, outlines [], engine drawings 0, pass 1, 17 parts, 57 layouts
+    drawn before, collapsed: 2527 ms, lining up 4.8 ms, outlines [], engine drawings 0, pass 1, 10 parts, 36 layouts
+    drawn before, truncated: 2553 ms, lining up 6.2 ms, outlines [], engine drawings 0, pass 1, 17 parts, 57 layouts
+    drawn before, collapsed: 2322 ms, lining up 4.9 ms, outlines [], engine drawings 0, pass 1, 10 parts, 36 layouts
+none 7 of 10 (the code as it is): Kronikol.Tests.EndToEnd  Total: 14, Errors: 0, Failed: 0, Skipped: 0, Not Run: 0, Time: 124.112s [129 s]
+    7361 rows. New, collapsed: 3404 ms, lining up 47.3 ms, outlines [47], engine drawings 12, pass 1, 10 parts, 38 layouts
+    drawn before, truncated: 2561 ms, lining up 5.6 ms, outlines [], engine drawings 0, pass 1, 17 parts, 57 layouts
+    drawn before, collapsed: 2379 ms, lining up 4.7 ms, outlines [], engine drawings 0, pass 1, 10 parts, 36 layouts
+    drawn before, truncated: 2332 ms, lining up 6.0 ms, outlines [], engine drawings 0, pass 1, 17 parts, 57 layouts
+    drawn before, collapsed: 2312 ms, lining up 4.5 ms, outlines [], engine drawings 0, pass 1, 10 parts, 36 layouts
+none 6 of 10 (the code as it is): Kronikol.Tests.EndToEnd  Total: 14, Errors: 0, Failed: 0, Skipped: 0, Not Run: 0, Time: 126.608s [132 s]
+    7361 rows. New, collapsed: 3748 ms, lining up 55.0 ms, outlines [47], engine drawings 12, pass 1, 10 parts, 38 layouts
+    drawn before, truncated: 2496 ms, lining up 4.8 ms, outlines [], engine drawings 0, pass 1, 17 parts, 57 layouts
+    drawn before, collapsed: 2448 ms, lining up 4.8 ms, outlines [], engine drawings 0, pass 1, 10 parts, 36 layouts
+    drawn before, truncated: 2398 ms, lining up 5.0 ms, outlines [], engine drawings 0, pass 1, 17 parts, 57 layouts
+    drawn before, collapsed: 2326 ms, lining up 4.7 ms, outlines [], engine drawings 0, pass 1, 10 parts, 36 layouts
+none 5 of 10 (the code as it is): Kronikol.Tests.EndToEnd  Total: 14, Errors: 0, Failed: 0, Skipped: 0, Not Run: 0, Time: 131.411s [136 s]
+    7361 rows. New, collapsed: 4759 ms, lining up 46.4 ms, outlines [47], engine drawings 12, pass 1, 10 parts, 38 layouts
+    drawn before, truncated: 2854 ms, lining up 10.9 ms, outlines [], engine drawings 0, pass 1, 17 parts, 57 layouts
+    drawn before, collapsed: 2870 ms, lining up 4.9 ms, outlines [], engine drawings 0, pass 1, 10 parts, 36 layouts
+    drawn before, truncated: 2295 ms, lining up 5.1 ms, outlines [], engine drawings 0, pass 1, 17 parts, 57 layouts
+    drawn before, collapsed: 2504 ms, lining up 4.8 ms, outlines [], engine drawings 0, pass 1, 10 parts, 36 layouts
+none 8 of 10 (the code as it is): Kronikol.Tests.EndToEnd  Total: 14, Errors: 0, Failed: 0, Skipped: 0, Not Run: 0, Time: 144.747s [150 s]
+    7361 rows. New, collapsed: 5180 ms, lining up 56.8 ms, outlines [47], engine drawings 12, pass 1, 10 parts, 38 layouts
+    drawn before, truncated: 2667 ms, lining up 5.7 ms, outlines [], engine drawings 0, pass 1, 17 parts, 57 layouts
+    drawn before, collapsed: 2852 ms, lining up 5.5 ms, outlines [], engine drawings 0, pass 1, 10 parts, 36 layouts
+    drawn before, truncated: 2430 ms, lining up 5.3 ms, outlines [], engine drawings 0, pass 1, 17 parts, 57 layouts
+    drawn before, collapsed: 2856 ms, lining up 4.8 ms, outlines [], engine drawings 0, pass 1, 10 parts, 36 layouts
+none 10 of 10 (the code as it is): Kronikol.Tests.EndToEnd  Total: 14, Errors: 0, Failed: 0, Skipped: 0, Not Run: 0, Time: 111.483s [119 s]
+    7361 rows. New, collapsed: 3505 ms, lining up 43.4 ms, outlines [47], engine drawings 12, pass 1, 10 parts, 38 layouts
+    drawn before, truncated: 2590 ms, lining up 5.2 ms, outlines [], engine drawings 0, pass 1, 17 parts, 57 layouts
+    drawn before, collapsed: 2619 ms, lining up 4.7 ms, outlines [], engine drawings 0, pass 1, 10 parts, 36 layouts
+    drawn before, truncated: 2657 ms, lining up 5.0 ms, outlines [], engine drawings 0, pass 1, 17 parts, 57 layouts
+    drawn before, collapsed: 4171 ms, lining up 4.6 ms, outlines [], engine drawings 0, pass 1, 10 parts, 36 layouts
+none 9 of 10 (the code as it is): Kronikol.Tests.EndToEnd  Total: 14, Errors: 0, Failed: 0, Skipped: 0, Not Run: 0, Time: 138.492s [145 s]
+    7361 rows. New, collapsed: 3994 ms, lining up 179.7 ms, outlines [47], engine drawings 12, pass 1, 10 parts, 38 layouts
+    drawn before, truncated: 2579 ms, lining up 5.5 ms, outlines [], engine drawings 0, pass 1, 17 parts, 57 layouts
+    drawn before, collapsed: 2506 ms, lining up 4.7 ms, outlines [], engine drawings 0, pass 1, 10 parts, 36 layouts
+    drawn before, truncated: 2387 ms, lining up 5.4 ms, outlines [], engine drawings 0, pass 1, 17 parts, 57 layouts
+    drawn before, collapsed: 2293 ms, lining up 4.6 ms, outlines [], engine drawings 0, pass 1, 10 parts, 36 layouts
+done: 10 runs, 0 facts failed [398 s]

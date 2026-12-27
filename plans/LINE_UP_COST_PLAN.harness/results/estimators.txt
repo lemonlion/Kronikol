@@ -1,0 +1,15 @@
+quicker half (the fact)        9.8   7.4   8.4   9.4   6.8  10.2   7.2  10.6 | over the 5% budget: 8 of 8 | standard error 5.8% (rounds for +-1%: 233)
+fastest of each kind          19.5   4.8   4.3   4.6   3.5  12.9  10.7   0.3 | over the 5% budget: 3 of 8 | standard error 6.2% (rounds for +-1%: 272)
+median of paired ratios        6.8   8.6   3.9  -0.0  11.4   5.3   2.4   6.0 | over the 5% budget: 2 of 8 | standard error 6.2% (rounds for +-1%: 269)
+mean of paired log ratios      8.7   4.6   6.7   7.8   9.3   5.3   1.2   6.8 | over the 5% budget: 3 of 8 | standard error 4.2% (rounds for +-1%: 125)
+paired rounds, median          8.2   3.4   6.0  10.6   4.6   3.7   3.0   6.1 | over the 5% budget: 2 of 8 | standard error 5.4% (rounds for +-1%: 207)
+today's budget at these runs' stretch: 18.8% 21.1% 22.4% 19.2% 18.9% 21.0% 20.9% 21.9%
+a CI toggle here: 3131 ms (the quicker half, the eight runs' mean)
+lining up really  0% slower (   0 ms of a CI toggle): today's budget fails   0% of runs, the 5% one   8%
+lining up really  5% slower ( 157 ms of a CI toggle): today's budget fails   1% of runs, the 5% one  27%
+lining up really 10% slower ( 313 ms of a CI toggle): today's budget fails   4% of runs, the 5% one  61%
+lining up really 15% slower ( 470 ms of a CI toggle): today's budget fails  14% of runs, the 5% one  87%
+lining up really 20% slower ( 626 ms of a CI toggle): today's budget fails  36% of runs, the 5% one  98%
+lining up really 25% slower ( 783 ms of a CI toggle): today's budget fails  68% of runs, the 5% one 100%
+lining up really 30% slower ( 939 ms of a CI toggle): today's budget fails  88% of runs, the 5% one 100%
+lining up really 40% slower (1252 ms of a CI toggle): today's budget fails 100% of runs, the 5% one 100%

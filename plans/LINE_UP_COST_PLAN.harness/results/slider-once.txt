@@ -1,0 +1,42 @@
+The diagram's one slider is made again once for every part of a toggle. Measured and set aside: making it once saves nothing.
+2026-12-27, this machine at 98 to 100%.
+
+== probe/layout-causes.js: which script asked for each layout of one toggle to Collapsed (17-part page, 10 parts collapsed)
+today: 35 layouts
+   10  tagRoles < (anonymous) < tagShown < tagShown < afterRedraw
+   10  addZoomButton < (anonymous)
+    9  naturalWidthOf < zoomFacts < addZoomButton < (anonymous)
+    1  readingLine < takeReadingPlace < renderWithPending < window._setReportDetails < eval
+    1  away < screenDistance < (anonymous) < processRenderQueue < renderWithPending
+    1  tagRoles < (anonymous) < visit < (anonymous) < (anonymous)
+    1  contentWidthOf < factsOf < window._sizeHiddenParts < renderNextFragment
+    1  spanOf < readingOffset < keepReadingPlace < keepReadingPlace < renderNextFragment
+    1  scrollTop < note < (anonymous)
+5.7.2: 43 layouts
+   10  tagRoles < (anonymous) < afterRedraw < renderNextFragment
+   10  addZoomButton < (anonymous)
+    9  the frame itself (no script asked)
+    8  (anonymous) < resizes < step
+    3  contentWidthOf < zoomFacts < addZoomButton < (anonymous)
+    1  away < screenDistance < (anonymous) < processRenderQueue < renderWithPending
+    1  tagRoles < (anonymous) < visit < (anonymous) < (anonymous)
+    1  keepPlace < applyZoomLevel < addZoomButton < (anonymous)
+
+== probe/slider.js: the calls and what they take
+bench6.plain.html collapsed: _addZoomButton called 4,4,4,4,4,4 times a toggle for 4,4,4,4,4,4 box(es), 43,29,29,29,35,31 ms in all of 206,179,168,183,158,166 ms = 18.1%; the calls of the last toggle: 26.4 0.7 3.6 0.5
+bench6.plain.html truncated: _addZoomButton called 6,6,6,6,6,6 times a toggle for 6,6,6,6,6,6 box(es), 48,46,42,48,42,46 ms in all of 189,189,175,179,182,208 ms = 24.3%; the calls of the last toggle: 19.9 5.9 5.9 5.7 5.5 3.5
+dense200.plain.html collapsed: _addZoomButton called 4,4,4,4 times a toggle for 4,4,4,4 box(es), 215,207,195,195 ms in all of 1044,1116,984,988 ms = 19.8%; the calls of the last toggle: 102.7 35.0 32.0 24.9
+dense200.plain.html truncated: _addZoomButton called 11,11,11,11 times a toggle for 11,11,11,11 box(es), 461,479,488,479 ms in all of 1939,1892,2099,2034 ms = 23.7%; the calls of the last toggle: 181.1 29.5 30.8 30.6 32.6 31.5 31.2 30.8 31.8 37.2 11.6
+bench17.plain.html collapsed: _addZoomButton called 10,10,10,10 times a toggle for 10,10,10,10 box(es), 625,580,586,607 ms in all of 2569,2996,2462,2651 ms = 23.4%; the calls of the last toggle: 246.1 4.3 40.2 50.8 45.8 44.6 49.3 41.3 39.1 45.3
+bench17.plain.html truncated: _addZoomButton called 17,17,17,17 times a toggle for 17,17,17,17 box(es), 641,642,629,640 ms in all of 2355,2358,2332,2418 ms = 27.1%; the calls of the last toggle: 198.7 27.0 24.8 27.2 26.5 24.9 26.8 30.0 33.6 30.0 31.4 28.8 27.9 27.2 27.6 29.1 18.3
+
+== probe/slider-once.js: the page as it is against a copy that makes the slider once, after the diagram's last part
+bench6.plain.html collapsed, 22 pairs: toggle 170 ms as it is, 170 with one (5% by pairs) | main-thread CPU 167 and 171 ms (3%) | layouts 17 and 14
+bench6.plain.html truncated, 22 pairs: toggle 174 ms as it is, 187 with one (5% by pairs) | main-thread CPU 173 and 200 ms (8%) | layouts 23 and 18
+bench6.plain.html: the slider and every part's width the same after every toggle: true; stretch 2.03
+dense200.plain.html collapsed, 6 pairs: toggle 1046 ms as it is, 1049 with one (-1% by pairs) | main-thread CPU 1100 and 1022 ms (-7%) | layouts 17 and 14
+dense200.plain.html truncated, 6 pairs: toggle 1944 ms as it is, 2178 with one (11% by pairs) | main-thread CPU 1961 and 2114 ms (8%) | layouts 38 and 28
+dense200.plain.html: the slider and every part's width the same after every toggle: true; stretch 1.78
+bench17.plain.html collapsed, 5 pairs: toggle 2347 ms as it is, 2468 with one (9% by pairs) | main-thread CPU 2403 and 2408 ms (1%) | layouts 35 and 26
+bench17.plain.html truncated, 5 pairs: toggle 2278 ms as it is, 2680 with one (23% by pairs) | main-thread CPU 2079 and 2725 ms (22%) | layouts 56 and 40
+bench17.plain.html: the slider and every part's width the same after every toggle: true; stretch 1.78

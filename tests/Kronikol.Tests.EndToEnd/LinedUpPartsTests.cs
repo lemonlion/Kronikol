@@ -419,26 +419,43 @@ public class LinedUpPartsTests : PlaywrightTestBase
         })
         """, details);
 
-    // 10. One page, lining up switched off and on between toggles (window.__kronikolLineUp) once every picture is in the
-    // page's cache: two pages timed against each other passed one run and failed the next, the same toggle taking 800 to
-    // 1,190 ms. What a toggle waits for besides its own work (a collection, a frame between two of its tasks) only adds
-    // time, so each way is held to the quicker half of its toggles of each kind.
-    [Fact]
-    public async Task Lining_up_a_diagram_of_fifteen_parts_or_more_costs_a_toggle_no_more_than_five_percent()
-    {
-        await Page.AddInitScriptAsync(BrowserRenderWorkerTests.BenchInitWithProbe);
-        var source = ReportTestHelper.PartsSource(735, new Dictionary<int, int> { [2] = 180 }, replyNotes: true);
-        await Page.GotoReportAsync(ReportTestHelper.GenerateReportWithDiagramInParts(TempDir, OutputDir, "LinedUpBench.html", source, 12000));
-        await Page.Locator("details.feature").First.WaitForAsync();
-        await Page.EvaluateAsync("() => { document.querySelector('details.feature').open = true; document.querySelector('details.scenario').open = true; window._renderDiagramsInContainer(document.body); }");
-        await ZoomFacts.WaitForSliderAsync(Page, 0, timeoutMs: 180000);
-        Assert.True(await Page.EvaluateAsync<bool>("() => !!document.querySelector(\"[data-diagram-type='plantuml']\")._lineUp"), "the diagram is lined up");
-        // sized as the consumer report's longest diagram, 15 parts there; drawn here in 17
-        var parts = (await ZoomFacts.ReadAsync(Page, 0)).Levels.Length;
-        Assert.True(parts >= 15, $"premise: the diagram is drawn in {parts} parts");
+    /// <summary>
+    /// From now on reads what lining up does on a toggle, where it does it: the outlines it asks the engine for, by their
+    /// rows, and the time in its own functions, with the wait on the one that answers later (the outline's drawing is in it).
+    /// </summary>
+    private Task WatchLiningUpAsync() => Page.EvaluateAsync("""
+        () => {
+            const w = window.__liningUp = { ms: 0, outlines: [] };
+            for (const name of ['_lineUpParts', '_lineUpCheck', '_lineUpPlace']) {
+                const f = window[name];
+                if (typeof f !== 'function') throw new Error('window.' + name + ' is gone, so this reads nothing');
+                window[name] = function () {
+                    const t = performance.now(), r = f.apply(this, arguments);
+                    w.ms += performance.now() - t;
+                    if (name !== '_lineUpParts' || !r) return r;
+                    const asked = performance.now();
+                    return r.then(v => { w.ms += performance.now() - asked; return v; });
+                };
+            }
+            const draw = window.plantuml.render;
+            window.plantuml.render = function (lines, id, options) {
+                if (options && options.aside) w.outlines.push(lines.length);
+                return draw.apply(this, arguments);
+            };
+        }
+        """);
 
-        // what the page does after a toggle (note buttons placed slice by slice, the far parts' hover work) ends before the
-        // next one starts, so that no toggle pays for the one before it
+    /// <summary>What one toggle of the report's notes took and asked for, read once the page has come to rest after it.</summary>
+    private sealed record Toggle(string State, double Ms, double LiningUpMs, int[] Outlines, int EngineDrawings, int Pass, int Parts, int Layouts)
+    {
+        public override string ToString() =>
+            $"{State}: {Ms:F0} ms, lining up {LiningUpMs:F1} ms, outlines [{string.Join(", ", Outlines)}], engine drawings {EngineDrawings}, " +
+            $"pass {Pass}, {Parts} parts, {Layouts} layouts";
+    }
+
+    private async Task<Toggle> ToggleAsync(string state, ICDPSession browser)
+    {
+        // what a toggle does after its new parts are in (note buttons placed slice by slice, a slider made again) is over
         Task SettleAsync() => Page.WaitForFunctionAsync("""
             () => {
                 var tasks = window.__bench.longTasks, now = performance.now();
@@ -446,41 +463,66 @@ public class LinedUpPartsTests : PlaywrightTestBase
                 return now - last > 500;
             }
             """, null, new() { Timeout = 60_000, PollingInterval = 200 });
-        var states = new[] { "collapsed", "truncated" };
-        var times = (from lineUp in new[] { true, false } from state in states select (lineUp, state))
-            .ToDictionary(k => k, _ => new List<double>());
-        // the first round draws every picture both ways, for the page's cache, and is not counted; the order alternates,
-        // so that neither way always follows the other
-        for (var round = 0; round < 8; round++)
-            foreach (var lineUp in round % 2 == 0 ? new[] { true, false } : new[] { false, true })
-            {
-                await Page.EvaluateAsync("on => { window.__kronikolLineUp = on ? undefined : false; }", lineUp);
-                foreach (var state in states)
-                {
-                    await SettleAsync();
-                    var ms = await RedrawTimeAsync(Page, state);
-                    if (round > 0) times[(lineUp, state)].Add(ms);
-                }
+        async Task<int> LayoutsAsync() => (int)(await browser.SendAsync("Performance.getMetrics"))!.Value.GetProperty("metrics")
+            .EnumerateArray().Single(m => m.GetProperty("name").GetString() == "LayoutCount").GetProperty("value").GetDouble();
+
+        await SettleAsync();
+        var drawings = await Page.EvaluateAsync<int>("() => { window.__liningUp.ms = 0; window.__liningUp.outlines = []; return window.__kronikolRender.renders; }");
+        var layouts = await LayoutsAsync();
+        var ms = await RedrawTimeAsync(Page, state);
+        await SettleAsync();
+        layouts = await LayoutsAsync() - layouts;
+        var r = await Page.EvaluateAsync<JsonElement>("""
+            () => {
+                const c = document.querySelector("[data-diagram-type='plantuml']"), w = window.__liningUp;
+                return { ms: w.ms, outlines: w.outlines, renders: window.__kronikolRender.renders, pass: c._lineUp && c._lineUp.row ? c._lineUp.pass : 0,
+                    parts: c.querySelectorAll(':scope > .puml-fragment').length };
             }
-        Assert.True(await Page.EvaluateAsync<bool>("() => !!document.querySelector(\"[data-diagram-type='plantuml']\")._lineUp"), "the last toggle lined the parts up");
-        var probe = await Page.EvaluateAsync<double[]>("() => window.__bench.probe");
-        var stretch = ContentionScale.Stretch(probe.ToList());
-        double Quicker(bool lineUp) => states.Sum(s =>
+            """);
+        return new(state, ms, r.GetProperty("ms").GetDouble(), r.GetProperty("outlines").EnumerateArray().Select(x => x.GetInt32()).ToArray(),
+            r.GetProperty("renders").GetInt32() - drawings, r.GetProperty("pass").GetInt32(), r.GetProperty("parts").GetInt32(), layouts);
+    }
+
+    // 10. What lining up costs a toggle, read where it arises (plans/LINE_UP_COST_PLAN.md, #234). This fact used to time
+    // toggles lined up against toggles not. The cost is 0.2% of a toggle, so the difference it read was the load the lane's
+    // other tests put on the machine, and it passed on 5.7.2, where lining up did make the owner's report 14% slower to toggle.
+    [Fact]
+    public async Task Lining_up_costs_a_toggle_one_small_outline_for_a_new_state_and_nothing_for_one_drawn_before()
+    {
+        await Page.AddInitScriptAsync(BrowserRenderWorkerTests.BenchInitWithProbe);
+        var source = ReportTestHelper.PartsSource(735, new Dictionary<int, int> { [2] = 180 }, replyNotes: true);
+        await Page.GotoReportAsync(ReportTestHelper.GenerateReportWithDiagramInParts(TempDir, OutputDir, "LiningUpCost.html", source, 12000));
+        await Page.Locator("details.feature").First.WaitForAsync();
+        await Page.EvaluateAsync("() => { document.querySelector('details.feature').open = true; document.querySelector('details.scenario').open = true; window._renderDiagramsInContainer(document.body); }");
+        await ZoomFacts.WaitForSliderAsync(Page, 0, timeoutMs: 180000);
+        // sized as the consumer report's longest diagram, 15 parts there; drawn here in 17
+        var parts = (await ZoomFacts.ReadAsync(Page, 0)).Levels.Length;
+        Assert.True(parts >= 15, $"premise: the diagram is drawn in {parts} parts");
+        await WatchLiningUpAsync();
+        var browser = await Context.NewCDPSessionAsync(Page);
+        await browser.SendAsync("Performance.enable");
+
+        // the report starts truncated: collapsed is a state the page has not drawn, truncated one it has
+        var first = await ToggleAsync("collapsed", browser);
+        var back = new List<Toggle>();
+        foreach (var state in new[] { "truncated", "collapsed", "truncated", "collapsed" }) back.Add(await ToggleAsync(state, browser));
+        _output.WriteLine($"{source.Split('\n').Length} rows. New, {first}");
+        foreach (var t in back) _output.WriteLine($"drawn before, {t}");
+
+        var outline = Assert.Single(first.Outlines);
+        Assert.True(outline <= 100, $"the outline holds a message or two of each kind, not the diagram: {outline} rows");
+        Assert.All(back, t =>
         {
-            var v = times[(lineUp, s)].OrderBy(x => x).ToList();
-            return v.Take((v.Count + 1) / 2).Average();
+            Assert.True(t.Outlines.Length == 0, $"a state drawn before asks for no outline ({t})");
+            Assert.True(t.EngineDrawings == 0, $"a state drawn before asks the engine for nothing ({t})");
+            Assert.True(t.Pass == 1, $"the parts agree as first drawn, so they are drawn once ({t})");
+            // Three a part (its role colours, and the diagram's slider made again after it) and six more, one of them the short
+            // diagram's, read at every load tried. The parts are sized and placed while hidden: 5.7.2 did that once they were
+            // shown, and read up to 23 past three a part.
+            Assert.True(t.Layouts <= 3 * t.Parts + 10, $"no part is laid out a fourth time ({t})");
         });
-        var (withRow, without) = (Quicker(true), Quicker(false));
-        foreach (var (k, v) in times)
-            _output.WriteLine($"{(k.lineUp ? "lined up" : "not")}, {k.state}: {string.Join(", ", v.Select(x => x.ToString("F0")))} ms");
-        _output.WriteLine($"quicker half of each kind, summed: {withRow:F0} ms lined up, {without:F0} ms not; stretch {stretch:F2}");
-        // 5% on a quiet machine, and a frame's worth for each toggle's clock; under load the 5% scales by the stretch, as
-        // ContentionScale's budgets do. Quiet, lining up measured -4 to +1% here, and -1 to +3% at stretch 2, but 7 to 10%
-        // on CI runners at stretch 3.5 to 4 from 5.31.2 on, which changed no page script (2026-11-07), so a fixed 5% failed
-        // most CI runs. At stretch 1 the budget is what it was.
-        var budget = without * (1 + 0.05 * stretch) + 2 * 17 * stretch;
-        Assert.True(withRow <= budget,
-            $"toggles lined up took {withRow:F0} ms against {without:F0} ms without, the quicker half of each kind (budget {budget:F0} ms, stretch {stretch:F2})");
+        var share = back.Sum(t => t.LiningUpMs) / back.Sum(t => t.Ms);
+        Assert.True(share <= 0.02, $"lining up took {share:P1} of the toggles it was part of");
     }
 
     // 11

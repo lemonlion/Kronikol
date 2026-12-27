@@ -494,7 +494,7 @@ A new class, `LinedUpPartsTests`, on a fixture of three parts whose widest gaps 
    from its parts, and lines up.
 9. A lined-up diagram starts at its fit level, all of it in view (Q8, "start at fit").
 10. The stress case: the 5.5.1 toggle bench on a generated 15-part diagram within 5% of R1's (M10: +1% on the report's
-    long diagrams).
+    long diagrams). Replaced on 2026-12-27 by a fact that reads what lining up costs directly (section 9's last entry).
 11. The row is exact: a lined-up diagram is no wider than the same diagram drawn whole, by at most 1 px a gap, on a
     fixture whose pairs of participants start their labels from different gaps (M11; red on M10's row, 9 to 18 px a
     gap wider).
@@ -863,6 +863,11 @@ drawing whole (M11), and no source the menu gives holds the row.
   - **Left as they are**: a picture item clicked before the menu has encoded the source (a few milliseconds) copies
     without `plantuml-src`; Q10's canvas limits are not measured per browser; the whole-diagram copy's background in a
     dark theme is not checked against a light one.
+- **2026-12-27, fact 10 of 6.3 replaced** (#234, `LINE_UP_COST_PLAN.md`). It timed toggles lined up against toggles not and
+  held the difference to five percent, for a cost of 0.2% of a toggle: a measurement to take once on a quiet machine, run as a
+  test on every commit. It failed 8 of 117 CI runs on code that was right, and had passed CI on 5.7.0 to 5.7.2, whose late
+  layouts the audit above found. The fact in its place reads what lining up asks the engine for, the time in its own functions,
+  and how often the page is laid out for each part.
 
 ## Appendix A. Harness
 

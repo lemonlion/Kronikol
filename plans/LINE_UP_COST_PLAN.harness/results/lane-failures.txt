@@ -1,0 +1,28 @@
+138 jobs, 21 with a failed test
+8x LinedUpPartsTests.Lining_up_a_diagram_of_fifteen_parts_or_more_costs_a_toggle_no_more_than_five_percent
+     1322.1: toggles lined up took 6117 ms against 5573 ms without, the quicker half of each kind (budget 5966 ms)
+     1337.1: toggles lined up took 6532 ms against 6083 ms without, the quicker half of each kind (budget 6516 ms)
+3x DiagramColourFrameTests.A_far_scenario_reached_by_a_link_or_by_scrolling_never_shows_the_engines_colours
+     1265.1: System.TimeoutException : Timeout 300000ms exceeded.
+     1274.1: System.TimeoutException : Timeout 300000ms exceeded.
+2x ZoomRobustnessTests.Back_to_the_fit_level_from_a_pan_across_no_frame_shows_the_parts_scrolled_off
+     1243.1: Assert.All() Failure: 1 out of 16 items in the collection did not pass.
+     1247.1: Assert.All() Failure: 1 out of 16 items in the collection did not pass.
+2x ReportToggleResponsivenessTests.A_toggle_with_a_long_diagram_of_many_notes_on_screen_runs_no_long_task_and_paints_the_new_picture_first
+     1272.1: setup switched ran a 375 ms task (budget 341 ms at stretch 1.71)
+     1278.1: setup switched: the new picture was painted 455 ms after its last part was drawn (budget 342 ms at stretch 1.14)
+2x ThemedSourceRendersTests.A_themed_source_renders_unthemed_in_the_worker_and_the_engine_says_why
+     1278.1: The themed and plain renders differ, but the worker said themes.js could not be loaded, so this is not a theme: the same source drew two ways. They part at character 100
+     1326.1: The themed and plain renders differ, but the worker said themes.js could not be loaded, so this is not a theme: the same source drew two ways. They part at character 100
+1x PartsZoomDrawingTests.A_notch_on_a_fifteen_part_diagram_paints_quickly_and_every_part_reaches_the_new_level_within_a_second
+     1233.1: every part reaches the new level
+1x ReportToggleResponsivenessTests.A_toggle_draws_the_diagram_on_screen_first_and_one_scrolled_to_next_and_a_far_one_gets_its_buttons_as_it_comes_near
+     1233.1: Assert.InRange() Failure: Value not in range
+1x GradualZoomTests.The_slider_stands_clear_of_the_pinned_bar
+     1263.1: the thumb is painted 3.0 px under the bar
+1x LabsPageTests.A_scenario_named_on_the_page_opens_in_the_report
+     1276.1: System.TimeoutException : Timeout 30000ms exceeded.
+1x SearchApartTests.A_result_the_filters_hide_lands_on_their_note
+     1294.1: Microsoft.Playwright.PlaywrightException : Locator expected to have attribute 'aria-selected' 'true'
+1x DiagramColourFrameTests.A_first_drawing_whose_later_part_lands_first_never_shows_the_engines_colours
+     1324.1: part 0's answer was held back

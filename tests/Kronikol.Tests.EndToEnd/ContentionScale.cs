@@ -10,7 +10,9 @@ namespace Kronikol.Tests.EndToEnd;
 /// instead of false-failing (raising the budgets chased the load and lost 3 times: 582 then 510-667
 /// against WorstTaskMs 500 even with 3 retries). A real regression scales with the load too, so it
 /// still breaches the scaled budget; the cap keeps a wedged runner from scaling a multi-second
-/// regression into passing.
+/// regression into passing. Only a budget in milliseconds scales: a ratio of two times taken under
+/// one load has that load in both halves already, and scaling it counts the load twice (#234, where
+/// five percent became twenty).
 /// </summary>
 internal static class ContentionScale
 {

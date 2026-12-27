@@ -1,0 +1,45 @@
+--- chain.js: each collection of the lane, and what ends it
+run 1363.2: 18.7 min, 2.3 tests at once on average. Collections by time:
+  Diagrams                           341 tests, 16.9 min of tests, runs from 0.1 to 18.7 min
+  Reports                            497 tests, 9.3 min of tests, runs from 0.1 to 10.8 min
+  Notes                              270 tests, 7.8 min of tests, runs from 0.0 to 9.3 min
+  Zoom                               86 tests, 5.4 min of tests, runs from 0.1 to 6.2 min
+  Scenarios                          42 tests, 1.4 min of tests, runs from 0.1 to 2.0 min
+  Search                             16 tests, 0.7 min of tests, runs from 0.1 to 0.9 min
+  FullPipelineParameterizedE2ETests  35 tests, 0.5 min of tests, runs from 2.3 to 2.9 min
+  BDDfyPageLinkTests                 1 tests, 0.0 min of tests, runs from 3.3 to 3.3 min
+  ContentionScaleTests               5 tests, 0.0 min of tests, runs from 0.0 to 0.0 min
+
+23 runs from 1343 on, medians: lane 22.4 min, 2.3 at once; chain minutes: Zoom 6.5 (ends 7.3), Notes 9.3 (ends 11.1), Search 0.9 (ends 1.1), Diagrams 19.9 (ends 22.1), Reports 12.4 (ends 15.2), Scenarios 1.8 (ends 2.4), Mobile 0.0 (ends 0.0)
+the bench is 46% of the Zoom collection's time
+
+--- lane.js: what ran beside the fact, 128 jobs of runs 1233 to 1363 (every sixth, and the last five)
+run      tests lane(min) fact(min) starts-at others-beside
+1237.1   1082   19.1      2.5      1.5      2.9 | FullPipelineParameterizedE2ETests 31s, DiagramActivityAndComponentColoursTests 31s, ExportFilteredHtmlRenderingTests 27s, FeaturesToolsTests 23s, ComponentsTabTests 23s, ReportTabsTests 20s,
+1248.1   1082   22.3      2.8      1.7      2.9 | BackForwardLayerTests 46s, ExportFilteredHtmlRenderingTests 37s, FullPipelineParameterizedE2ETests 32s, ThreeFragmentContinuationTests 26s, FeaturesToolsTests 25s, ReportTabsTests 22s, Diagr
+1260.1   1102   21.1      2.5      1.6      2.9 | ExportFilteredHtmlRenderingTests 38s, FullPipelineParameterizedE2ETests 32s, FeaturesToolsTests 24s, ThreeFragmentContinuationTests 22s, DiagramNoteContentTests 22s, ReportTabsTests 20s, Com
+1266.1   1159   20.7      2.0      1.2      3.0 | ExportFilteredHtmlRenderingTests 43s, FullPipelineParameterizedE2ETests 29s, FeaturesToolsTests 21s, ThreeFragmentContinuationTests 21s, DiagramNoteContentTests 16s, ReportTabsTests 16s, Not
+1272.1   1200   26.8      3.3      1.9      2.9 | BackForwardLayerTests 38s, DiagramActivityAndComponentColoursTests 38s, FullPipelineParameterizedE2ETests 35s, ExportFilteredHtmlRenderingTests 33s, ThreeFragmentContinuationTests 30s, Repor
+1275.1   1203   22.1      2.6      1.4      2.9 | FullPipelineParameterizedE2ETests 32s, ExportFilteredHtmlRenderingTests 29s, DiagramActivityAndComponentColoursTests 26s, LongPayloadScrollTests 26s, FeaturesToolsTests 23s, ThreeFragmentCon
+1279.1   1201   20.1      2.9      1.5      2.9 | ExportFilteredHtmlRenderingTests 55s, FullPipelineParameterizedE2ETests 33s, LongPayloadScrollTests 31s, ReportTabsTests 25s, FeaturesToolsTests 23s, NoteFormatDropdownTests 18s, DiagramNote
+1285.1   1206   27.8      3.5      1.9      2.9 | ExportFilteredHtmlRenderingTests 53s, LongPayloadScrollTests 36s, FullPipelineParameterizedE2ETests 33s, DiagramActivityAndComponentColoursTests 31s, ThreeFragmentContinuationTests 31s, Repo
+1291.1   1206   20.4      2.7      1.5      2.9 | FullPipelineParameterizedE2ETests 32s, ThreeFragmentContinuationTests 29s, FeaturesToolsTests 24s, ReportTabsTests 22s, ExportFilteredHtmlRenderingTests 22s, ComponentsTabTests 20s, DiagramN
+1296.1   1206   25.4      3.3      1.9      2.9 | FullPipelineParameterizedE2ETests 35s, LongPayloadScrollTests 34s, ExportFilteredHtmlRenderingTests 31s, ReportTabsTests 30s, ComponentsTabTests 29s, FeaturesToolsTests 25s, ThreeFragmentCon
+1302.1   1227   21.2      2.9      1.5      2.9 | FullPipelineParameterizedE2ETests 34s, ThreeFragmentContinuationTests 29s, ReportTabsTests 28s, ExportFilteredHtmlRenderingTests 24s, FeaturesToolsTests 24s, ComponentsTabTests 22s, DiagramN
+1308.1   1227   25.0      3.1      1.8      2.9 | FullPipelineParameterizedE2ETests 35s, ThreeFragmentContinuationTests 33s, ReportTabsTests 30s, ExportFilteredHtmlRenderingTests 26s, FeaturesToolsTests 25s, ComponentsTabTests 24s, DiagramN
+1314.1   1227   17.8      2.4      1.3      2.9 | FullPipelineParameterizedE2ETests 30s, FeaturesToolsTests 23s, ThreeFragmentContinuationTests 21s, ExportFilteredHtmlRenderingTests 21s, ComponentsTabTests 20s, LongPayloadScrollTests 19s, R
+1320.1   1231   25.9      3.4      1.9      2.9 | FullPipelineParameterizedE2ETests 36s, ThreeFragmentContinuationTests 35s, ReportTabsTests 31s, ExportFilteredHtmlRenderingTests 30s, ComponentsTabTests 30s, LongPayloadScrollTests 29s, Feat
+1325.1   1231   17.2      2.4      1.3      2.9 | FullPipelineParameterizedE2ETests 31s, FeaturesToolsTests 23s, ThreeFragmentContinuationTests 22s, ExportFilteredHtmlRenderingTests 20s, ComponentsTabTests 20s, ReportTabsTests 18s, NoteForm
+1330.1   1269   28.3      3.8      2.0      2.8 | BackgroundSectionRowSwitchTests 44s, FullPipelineParameterizedE2ETests 39s, ComponentsTabTests 37s, ExportFilteredHtmlRenderingTests 36s, ReportTabsTests 31s, DiagramNoteContentTests 31s, Fe
+1336.1   1277   19.1      2.7      1.5      2.8 | BackgroundSectionRowSwitchTests 36s, FullPipelineParameterizedE2ETests 33s, FeaturesToolsTests 25s, ComponentsTabTests 22s, DiagramNoteContentTests 22s, ExportFilteredHtmlRenderingTests 21s,
+1340.2   1280   26.3      3.5      1.8      2.8 | BackgroundSectionRowSwitchTests 42s, FullPipelineParameterizedE2ETests 36s, ComponentsTabTests 33s, ThreeFragmentContinuationTests 30s, ReportTabsTests 29s, ExportFilteredHtmlRenderingTests
+1345.1   1283   25.5      3.3      1.7      2.8 | BackgroundSectionRowSwitchTests 39s, FullPipelineParameterizedE2ETests 36s, ComponentsTabTests 29s, FeaturesToolsTests 28s, ReportTabsTests 27s, ThreeFragmentContinuationTests 26s, ExportFil
+1351.1   1285   21.7      3.0      1.5      2.8 | BackgroundSectionRowSwitchTests 36s, FullPipelineParameterizedE2ETests 35s, ReportTabsTests 25s, FeaturesToolsTests 25s, ThreeFragmentContinuationTests 24s, ExportFilteredHtmlRenderingTests
+1357.1   1288   22.2      3.1      1.6      2.8 | BackgroundSectionRowSwitchTests 43s, FullPipelineParameterizedE2ETests 35s, FeaturesToolsTests 26s, ExportFilteredHtmlRenderingTests 24s, ComponentsTabTests 24s, ThreeFragmentContinuationTes
+1360.1   1292   26.7      3.8      2.0      2.8 | BackgroundSectionRowSwitchTests 52s, FullPipelineParameterizedE2ETests 36s, ComponentsTabTests 33s, DiagramNoteContentTests 31s, ReportTabsTests 31s, LongPayloadScrollTests 30s, NoteFormatDr
+1361.1   1292   26.4      3.9      2.1      2.8 | BackgroundSectionRowSwitchTests 50s, FullPipelineParameterizedE2ETests 38s, LongPayloadScrollTests 33s, ReportTabsTests 32s, ExportFilteredHtmlRenderingTests 32s, DiagramNoteContentTests 31s
+1362.1   1293   18.3      2.9      1.5      2.8 | BackgroundSectionRowSwitchTests 39s, FullPipelineParameterizedE2ETests 34s, ExportFilteredHtmlRenderingTests 26s, FeaturesToolsTests 24s, LongPayloadScrollTests 23s, ReportTabsTests 22s, Com
+1363.1   1293   18.7      2.5      1.4      2.8 | BackgroundSectionRowSwitchTests 35s, FullPipelineParameterizedE2ETests 32s, FeaturesToolsTests 24s, DiagramNoteContentTests 23s, ExportFilteredHtmlRenderingTests 21s, ComponentsTabTests 20s,
+1363.2   1293   18.7      2.5      1.4      2.8 | BackgroundSectionRowSwitchTests 35s, FullPipelineParameterizedE2ETests 32s, FeaturesToolsTests 24s, DiagramNoteContentTests 23s, ExportFilteredHtmlRenderingTests 21s, ComponentsTabTests 20s,
+
+128 runs: lane median 23.6 min, max 29.6; fact median 3.0 min (13% of the lane); others beside it median 2.9; fact share of all test minutes 5.8%
