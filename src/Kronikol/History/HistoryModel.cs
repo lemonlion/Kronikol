@@ -52,6 +52,41 @@ public sealed record HistoryRoster
     public int Count => Ids.Count;
 
     /// <summary>
+    /// Whether the roster names any scenario. A line in the smaller form (<see cref="HistorySmallerLines"/>) names none, and nor
+    /// does what an older Kronikol wrote back from one: read with the rest of the file, it is named from the <c>scenarios</c>
+    /// lines (<see cref="HistoryKnown.Name"/>).
+    /// </summary>
+    internal bool NamesItself => Enumerable.Range(0, Count).Any(NamesAt);
+
+    /// <summary>Whether the roster says what the scenario at a position is called: its feature is enough, for a test that has no name.</summary>
+    internal bool NamesAt(int position) => Names[position].Length > 0 || Features[position].Length > 0;
+
+    /// <summary>
+    /// The ids the roster gives two names or two features, which two legs that call one scenario differently do; null when it
+    /// gives none. What such an id is called is this run's own to say, so its roster keeps its names on its line.
+    /// </summary>
+    internal IReadOnlySet<string>? IdsWithTwoNames()
+    {
+        HashSet<string>? twice = null;
+        Dictionary<string, int>? first = null;
+        for (var i = 0; i < Ids.Count; i++)
+        {
+            if (Slots[i] == 0)
+                continue;
+            if (first is null)
+            {
+                first = new Dictionary<string, int>(StringComparer.Ordinal);
+                for (var n = 0; n < Ids.Count; n++)
+                    first.TryAdd(Ids[n], n);
+            }
+            var other = first[Ids[i]];
+            if (Names[other] != Names[i] || Features[other] != Features[i])
+                (twice ??= new HashSet<string>(StringComparer.Ordinal)).Add(Ids[i]);
+        }
+        return twice;
+    }
+
+    /// <summary>
     /// Whether two rosters of one hash name their scenarios and features alike. The hash covers the suite and the ids
     /// alone, so a run whose titles changed while its ids did not (a title the rule reads better, kept to its id) has a
     /// roster of the same hash and other names: the writer writes it again, and the reader, which keeps the last line
@@ -246,7 +281,10 @@ public sealed record HistoryRun
     /// <summary>One <see cref="HistoryFormat"/> result character per roster position.</summary>
     public required string Results { get; init; }
 
-    /// <summary>One attempt character per roster position; <see cref="HistoryFormat.AttemptUnknown"/> where the runner said nothing.</summary>
+    /// <summary>
+    /// One attempt character per roster position; <see cref="HistoryFormat.AttemptUnknown"/> where the runner said nothing. Empty
+    /// where it said nothing of any, on a line that leaves out what is absent.
+    /// </summary>
     public required string Attempts { get; init; }
 
     /// <summary>Whole milliseconds per position, null where untimed; the whole list is absent when durations are not recorded.</summary>
@@ -258,8 +296,18 @@ public sealed record HistoryRun
     /// <summary>The order-insensitive interaction fingerprint per position — the primary behaviour signal (§2.4).</summary>
     public IReadOnlyList<string>? ShapeSet { get; init; }
 
-    /// <summary>The ordered interaction fingerprint per position — the secondary, reorder-sensitive signal.</summary>
+    /// <summary>
+    /// The ordered interaction fingerprint per position — the secondary, reorder-sensitive signal. Its one reader is the
+    /// <c>reordered</c> verdict, so a line in the smaller form has it only when the run asked for that
+    /// (<see cref="ReportConfigurationOptions.HistoryReordered"/>).
+    /// </summary>
     public IReadOnlyList<string>? ShapeOrdered { get; init; }
+
+    /// <summary>
+    /// Whether the run asked for the <c>reordered</c> verdict, so its line keeps the ordered fingerprints: said by the run in
+    /// process, and by its fragment for whoever records it.
+    /// </summary>
+    internal bool KeepsOrder { get; init; }
 
     /// <summary>
     /// The rule the fingerprints were made by (<see cref="InteractionShape.Version"/>): null when none are
@@ -290,6 +338,19 @@ public sealed record HistoryRun
     public string? Generator { get; init; }
 
     /// <summary>
+    /// The oldest Kronikol any shard or attempt of a folded run ran on; empty when one names none, and null for a run made of
+    /// one and on a line that names none but <see cref="Generator"/>. The form of the run's lines is what that one can read, while
+    /// <see cref="Generator"/> names the newest.
+    /// </summary>
+    internal string? OldestGenerator { get; init; }
+
+    /// <summary>
+    /// What the ledger the run was read from says of scenarios and calls, for a line that leaves the calls to it: so a run that is
+    /// written to another ledger takes them along. Null for a run that was not read from one.
+    /// </summary>
+    internal HistoryKnown? NamedBy { get; init; }
+
+    /// <summary>
     /// The members of the line this build does not know, a newer writer's, as raw JSON in the order read: every writer
     /// that writes the line again writes them back (#192 R1), so an older tool folding, pruning or compacting a ledger
     /// loses nothing a newer one recorded.
@@ -301,10 +362,12 @@ public sealed record HistoryRun
 
     /// <summary>
     /// Per position, the sorted indices into the shapes list of the distinct calls the scenario made: the
-    /// set the fingerprint hashes, spelled out. Absent on a line from before 3.17.0, when the fingerprint
-    /// alone was recorded and a change could be counted but not named.
+    /// set the fingerprint hashes, spelled out; null at a position whose calls are not named, which is not the same as a
+    /// scenario that made none. Absent on a line from before 3.17.0, when the fingerprint
+    /// alone was recorded and a change could be counted but not named, and on a line in the smaller form, whose calls are
+    /// found by the fingerprint (<see cref="HistoryLedger.CallsOf(string)"/>).
     /// </summary>
-    public IReadOnlyList<IReadOnlyList<int>>? CallSets { get; init; }
+    public IReadOnlyList<IReadOnlyList<int>?>? CallSets { get; init; }
 
     /// <summary>Per position, a key into <see cref="ErrorText"/> for a failure, or null.</summary>
     public IReadOnlyList<string?>? Errors { get; init; }
@@ -389,8 +452,12 @@ public sealed record HistoryBridge
     /// <summary>The shapes line the call sets index into, under the rule; null with <see cref="CallSets"/> when they are the run's own.</summary>
     public string? ShapesHash { get; init; }
 
-    /// <summary>Per position, the calls under the rule as indices into the <see cref="ShapesHash"/> line; null when they are the run's own.</summary>
-    public IReadOnlyList<IReadOnlyList<int>>? CallSets { get; init; }
+    /// <summary>
+    /// Per position, the calls under the rule as indices into the <see cref="ShapesHash"/> line, null at a position whose calls
+    /// are not named; null when they are the run's own, or on a line in the smaller form, whose calls are found by
+    /// <see cref="ShapeSet"/>'s fingerprint.
+    /// </summary>
+    public IReadOnlyList<IReadOnlyList<int>?>? CallSets { get; init; }
 
     /// <summary>The <c>caller&gt;service</c> pairs the rule names otherwise, as recorded now mapped to as the rule names them; null when none.</summary>
     public IReadOnlyDictionary<string, string>? Deps { get; init; }
@@ -443,7 +510,13 @@ public enum HistoryLineKind
     /// A line of a kind this build does not know, a newer Kronikol's: read past, never counted as damage, and written
     /// back as it was by every writer that rewrites the ledger (#192 R1).
     /// </summary>
-    Other
+    Other,
+
+    /// <summary>What scenarios are called: each id with its name and feature, written once and again only when either changes.</summary>
+    Scenarios,
+
+    /// <summary>What fingerprints stand for: each call under its hash, and each set of calls under the fingerprint of a scenario that made it.</summary>
+    Sets
 }
 
 /// <summary>One parsed ledger line.</summary>
@@ -453,7 +526,14 @@ public enum HistoryLineKind
 /// <param name="Roster">The roster, on a roster line.</param>
 /// <param name="Run">The run, on a run line.</param>
 /// <param name="Shapes">The shapes, on a shapes line.</param>
-public sealed record HistoryLine(HistoryLineKind Kind, int? Version = null, string? Generator = null, HistoryRoster? Roster = null, HistoryRun? Run = null, HistoryShapes? Shapes = null);
+public sealed record HistoryLine(HistoryLineKind Kind, int? Version = null, string? Generator = null, HistoryRoster? Roster = null, HistoryRun? Run = null, HistoryShapes? Shapes = null)
+{
+    /// <summary>The scenarios, on a <see cref="HistoryLineKind.Scenarios"/> line.</summary>
+    internal HistoryScenarios? Scenarios { get; init; }
+
+    /// <summary>The calls and the sets of them, on a <see cref="HistoryLineKind.Sets"/> line.</summary>
+    internal HistorySets? Sets { get; init; }
+}
 
 /// <summary>
 /// The one-run fragment a run writes into its reports directory as <see cref="HistoryFormat.FragmentFileName"/>:

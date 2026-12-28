@@ -75,7 +75,7 @@ public static partial class QueryCommand
             note($"{ReportHistory.WhyNoFragment(index, options.SuiteOverride)} — behaviour verdicts are off; results, attempts and durations still compare");
 
         var subjects = index.Scenarios.Select(HistorySubject.Of).ToArray();
-        var reading = new HistoryReading(verdicts, subjects, ledgerPath, location.Source, fromFragment, HistoryReading.FromReport, analysis, run, shapes, index.Directory);
+        var reading = new HistoryReading(verdicts, subjects, ledgerPath, location.Source, fromFragment, HistoryReading.FromReport, analysis, run, shapes, ledger, index.Directory);
 
         HistorySubject? one = null;
         if (options.Positional.Count > 0)
@@ -200,7 +200,7 @@ public static partial class QueryCommand
             note($"! {ledger.Stats.DamagedLines} line(s) of the ledger could not be parsed and were skipped — kronikol history verify says which");
 
         var subjects = Enumerable.Range(0, roster.Count).Select(i => HistorySubject.Of(roster, run, i)).ToArray();
-        var reading = new HistoryReading(verdicts, subjects, ledgerPath, source, run.ShapeSet is not null, HistoryReading.FromLedger, analysis, run, shapes, reportsDirectory);
+        var reading = new HistoryReading(verdicts, subjects, ledgerPath, source, run.ShapeSet is not null, HistoryReading.FromLedger, analysis, run, shapes, ledger, reportsDirectory);
 
         HistorySubject? one = null;
         if (options.Sid is { } sid)
@@ -250,7 +250,7 @@ public static partial class QueryCommand
             }
 
             WriteScenario(writer, reading, one, entry);
-            var callLines = options.Calls ? ReportHistory.CallsOf(verdicts, entry, reading.Run, reading.Shapes) : null;
+            var callLines = options.Calls ? ReportHistory.CallsOf(verdicts, entry, reading.Run, reading.Shapes, reading.Ledger) : null;
             if (options.Calls)
                 WriteCalls(writer, callLines);
             if (verdicts.Compare is { } compared && compared.At(one.Ordinal, one.StableId) is { } other)
@@ -909,10 +909,11 @@ internal static class ReportHistory
 
     /// <summary>
     /// The scenario's distinct calls in the run being read, as the templater wrote them; null when the
-    /// run's line did not record them. Read from the run itself: the analysis spells out only the call
-    /// lists a verdict is named from (#91), and this one is wanted whether or not anything changed.
+    /// run's line did not record them. Read from the run itself, or by its fingerprint from the ledger that names the
+    /// calls once for every run: the analysis spells out only the call lists a verdict is named from (#91), and this one is
+    /// wanted whether or not anything changed.
     /// </summary>
-    public static IReadOnlyList<string>? CallsOf(HistoryVerdicts verdicts, ScenarioHistory entry, HistoryRun run, HistoryShapes? shapes)
+    public static IReadOnlyList<string>? CallsOf(HistoryVerdicts verdicts, ScenarioHistory entry, HistoryRun run, HistoryShapes? shapes, HistoryLedger ledger)
     {
         // The entry's place in the analysis is its place in the roster, and so in the run's columns.
         var position = -1;
@@ -921,7 +922,7 @@ internal static class ReportHistory
                 position = i;
         return run.CallSetAt(position) is { } indices && shapes is not null
             ? indices.Select(shapes.At).Where(line => line is not null).Select(line => line!).ToArray()
-            : null;
+            : run.ShapeSetAt(position) is { } fingerprint ? ledger.CallsOf(fingerprint) : null;
     }
 
     /// <summary>One scenario's row of the <c>--json</c> envelope.</summary>
@@ -1243,9 +1244,10 @@ internal sealed record HistorySubject(string Address, int Ordinal, string Stable
 /// <summary>One reading of one run, however the run was come by.</summary>
 /// <param name="Source"><see cref="FromReport"/> or <see cref="FromLedger"/>.</param>
 /// <param name="Run">The run that was analysed, for what is read off its own line (<c>--calls</c>).</param>
+/// <param name="Ledger">The ledger it was read against, which names the calls behind a fingerprint.</param>
 /// <param name="ReportsDirectory">The directory of the report the command was given, when one was: where a run is kept under <c>runs/</c>, or is not. Null for a reading with no report at all.</param>
 internal sealed record HistoryReading(HistoryVerdicts Verdicts, IReadOnlyList<HistorySubject> Subjects, string LedgerPath, HistoryLocationSource LedgerSource,
-    bool BehaviourVerdicts, string Source, HistoryAnalysisOptions Analysis, HistoryRun Run, HistoryShapes? Shapes, string? ReportsDirectory = null)
+    bool BehaviourVerdicts, string Source, HistoryAnalysisOptions Analysis, HistoryRun Run, HistoryShapes? Shapes, HistoryLedger Ledger, string? ReportsDirectory = null)
 {
     public const string FromReport = "report", FromLedger = "ledger";
 

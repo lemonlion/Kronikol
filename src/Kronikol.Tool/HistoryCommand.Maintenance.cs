@@ -3,6 +3,7 @@ using System.Text.Json;
 using Kronikol.History;
 using Kronikol.Query;
 using Kronikol.Reports;
+using Kronikol.Reports.Merge;
 
 namespace Kronikol.Tool;
 
@@ -367,6 +368,9 @@ internal static partial class HistoryCommand
         var suites = ledger.Suites;
         var runs = suites.Sum(s => ledger.Runs(s).Count);
         Line(true, $"{suites.Count} suite{(suites.Count == 1 ? "" : "s")}, {runs} runs, {ledger.Rosters.Count} rosters");
+        // Lines from before 5.38.0 name their calls themselves, over and over; they read the same written smaller (#246).
+        if (HistoryLedgerWriter.WouldWriteSmaller(ledgerPath) is > 0 and var larger)
+            Line(true, $"{larger.ToString(CultureInfo.InvariantCulture)} run{(larger == 1 ? "" : "s")} still in the larger form of an earlier Kronikol - kronikol history compact writes them smaller, and no verdict changes");
         foreach (var suite in suites)
         {
             var list = ledger.Runs(suite);
@@ -538,19 +542,42 @@ internal static partial class HistoryCommand
         @out.WriteLine($"{imported} run(s) imported, {duplicates} already there, {failed} failed{(severalRuns.Count > 0 ? $", {severalRuns.Count} not imported" : "")} → {ledgerPath}");
         @out.WriteLine("Imported runs carry results, attempts and durations; behaviour verdicts need the History.run.json a Kronikol run writes.");
         // A merge of several runs beside the runs themselves is one more copy of them. One whose runs are not there, or that has a shard none of
-        // their lines has, its own report being gone, was left out of the ledger. By name: a merge of two suites gives each scenario another id.
+        // their lines has, its own report being gone, was left out of the ledger.
         var missing = false;
         foreach (var merge in severalRuns)
         {
             var lines = merge.Fragment.Run.Ids!.Select(id => Held()?.RunsWith(id) ?? []).ToList();
-            var recorded = lines.SelectMany(line => line).Select(line => Held()!.Roster(line.RosterHash)).OfType<HistoryRoster>()
-                .SelectMany(roster => roster.Entries()).Select(entry => (entry.Feature, entry.Name)).ToHashSet();
-            var lost = merge.Fragment.Roster.Entries().Where(entry => !recorded.Contains((entry.Feature, entry.Name))).Select(entry => entry.Name).ToList();
+            var lost = LostOf(merge, [.. lines.SelectMany(line => line).Select(line => Held()!.Roster(line.RosterHash)).OfType<HistoryRoster>()]);
             missing |= lost.Count > 0 || lines.Exists(line => line.Count == 0);
             if (lost.Count > 0 && lines.TrueForAll(line => line.Count > 0))
                 @out.WriteLine($"  ! {merge.Path}: {(lost.Count == 1 ? "1 scenario of it is" : $"{lost.Count.ToString(CultureInfo.InvariantCulture)} scenarios of it are")} in no line of those runs: {lost[0]}{(lost.Count > 1 ? " the first" : "")}");
         }
         return failed > 0 || missing ? 1 : 0;
+    }
+
+    /// <summary>
+    /// The scenarios of a merge of several runs that are in none of <paramref name="rosters"/>, those runs' own, by what the merge calls them. One is
+    /// there by its name; by its id, since a ledger can call it what a later run does; or by the id it has in a roster's suite, since a merge of
+    /// two suites gives each scenario another.
+    /// </summary>
+    private static List<string> LostOf(ImportedReport merge, IReadOnlyList<HistoryRoster> rosters)
+    {
+        var called = rosters.SelectMany(roster => roster.Entries()).Select(entry => (entry.Feature, entry.Name)).ToHashSet();
+        var ids = rosters.SelectMany(roster => roster.Ids).ToHashSet(StringComparer.Ordinal);
+        var lost = merge.Fragment.Roster.Entries().Where(entry => !called.Contains((entry.Feature, entry.Name)) && !ids.Contains(entry.StableId)).ToList();
+        if (lost.Count == 0)
+            return [];
+
+        // What an id is made of is not in the roster, so the report is read again for it, as a merge reads one. One that no merge
+        // could read is judged by its names and ids alone.
+        MergeableReport report;
+        try { report = MergeableReportReader.ReadFile(merge.Path); }
+        catch (Exception exception) when (exception is FormatException or JsonException or IOException or InvalidOperationException) { return [.. lost.Select(entry => entry.Name)]; }
+        var suites = rosters.Select(roster => roster.Suite).Distinct(StringComparer.Ordinal).ToList();
+        var there = report.Features.SelectMany(feature => feature.Scenarios
+            .Where(scenario => suites.Exists(suite => ids.Contains(ScenarioStableId.For(suite, feature, scenario))))
+            .Select(scenario => ScenarioStableId.For(report.Suite, feature, scenario))).ToHashSet(StringComparer.Ordinal);
+        return [.. lost.Where(entry => !there.Contains(entry.StableId)).Select(entry => entry.Name)];
     }
 
     /// <summary>A report to import: the run it describes, and what tells one report's scenarios from another's.</summary>

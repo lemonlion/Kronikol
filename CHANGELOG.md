@@ -4,6 +4,80 @@ All notable changes to this project will be documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/), and this project adheres to [Semantic Versioning](https://semver.org/).
 
+## [5.38.0] - 2026-12-28
+
+A minor (5.37.4 to 5.38.0): two kinds of ledger line, `HistoryLineKind.Scenarios` and `Sets`, and `HistoryLedger.CallsOf` are new
+(`plans/HISTORY_SIZE_PLAN.md` R2, #246).
+
+### Added
+
+- **A ledger line says only what its run adds.** Each scenario list repeated every scenario's name, and each run line the
+  calls of every scenario, so the ledger of a suite of 4,987 scenarios grew by half a megabyte a run, over nine tenths of it in
+  the file already. Now a scenario's name and feature are written once, in a `scenarios` line, and again only when they
+  change; a call, and a set of calls, once, in a `sets` line, under the hash they already had. A run line leaves out
+  what is not there: a list of errors with no error in it, attempts nobody counted, and the ordered fingerprints unless the run
+  asked for reorders (`HistoryReordered`). A ledger made to #246's figures goes from 92.6 to 14.4 MB, and a run's read of it at
+  its end from 2.0 s and 438 MB of memory to 0.5 s and 120 MB. BreakfastProvider's goes from 32.5 to 14.0 MB.
+- **`kronikol history compact` writes a ledger's older lines in the smaller form,** for each suite whose newest run is in it,
+  and `kronikol history doctor` says when there are lines it would shrink. No verdict changes. A scenario whose title changed is
+  then shown by its newest one in the older runs too, since a title is kept once. So is the place it is written at
+  (`HistoryRoster.Sources`), as it was when its name was last written.
+- **`HistoryLedger.CallsOf(shapeSet)`** names the calls behind a set fingerprint. `HistoryRun.CallSets` and
+  `HistoryLedger.Shapes` have nothing to say of a line in the smaller form.
+- `kronikol history verify` checks that every scenario of such a ledger has a name and every fingerprint its calls, and that each
+  entry stands under the hash of what it says.
+
+### Fixed
+
+- **A run recorded into a ledger saved as UTF-16 was lost.** Windows PowerShell's `>` saves what a command prints that way, and
+  every reader reads it, but the run was added in UTF-8 behind it, where nobody could read it, while `record` said it was
+  recorded. The ledger is written over in UTF-8 first.
+- **One damaged line could stop every command.** A line with half of an emoji's escape in it, one byte changed, ended every
+  read in an unhandled exception. It is counted as damaged and skipped, as any other is.
+- **A ledger line whose members a script had sorted was lost.** After `jq -S` the suite stands before the kind of the line, and
+  every reader took the line for damage, `verify` said nothing of it, and the next `prune` or `compact` left the run out. A line is read in whatever
+  order its members stand.
+- **`kronikol history prune` and `compact` wrote over a file that is no ledger** and left one header line of it. They refuse a file
+  with no line of a ledger in it, and leave it as it is.
+- **The page of `kronikol merge --history` names the calls** that a `behaviour changed` scenario makes for the first time or no longer
+  makes, as the run's own page does. It only said how many.
+
+### Changed
+
+- **A script that reads `names` off a roster line, or `callSets` off a run line, no longer finds them** on lines this version
+  writes. They are in the `scenarios` and `sets` lines. `HistoryRun.Attempts` is empty where nobody counted any.
+- `kronikol history prune` and `compact` copy every line they keep byte for byte and in its place, and take out the names and calls
+  only dropped runs used.
+- The first run of a suite after the upgrade writes its calls once more: about 0.35 MB for 5,000 scenarios. Its names stay where
+  its scenario list has them.
+- `HistoryRun.CallSets` and `HistoryBridge.CallSets` may hold null for a position whose calls nobody recorded, where they held an
+  empty list, which says the scenario made none.
+- The line of a run whose shards ran on different versions names the oldest of them too (`oldestGenerator`), which its form is for.
+
+### Compatibility
+
+The format's version is still 1. 5.37.0 gave the same verdicts, counts and series from both forms for all 26,053 scenario readings
+compared, and 3.26.0, 4.20.0, 5.14.0, 5.28.2, 5.35.2, 5.36.3 and 5.37.0 the same rows for two suites of BreakfastProvider. What an
+older Kronikol loses is wording: the names of scenarios it knows only from the ledger, and the names of calls that changed. So a suite
+gets the smaller lines only when every shard of its run is on 5.38.0 or later; any other suite's lines are as they were, and one
+ledger holds both. With the history action, move its folder to this release with the packages or after them: an older tool records
+the larger form.
+
+**Upgrade a `Kronikol.Tool` older than 5.17.0 wherever it runs `history prune` or `compact`.** It does not know the new lines and
+takes them out. Verdicts stay, `verify` says what happened, and each suite's next run writes back what it still uses.
+
+### Tests
+
+- `HistorySmallerLinesTests` (66 cases): what a run writes and leaves out, who gets the smaller form, readings from both forms and
+  from both mixed, what the form cannot say (two names for one id, two things under one hash), bridges to older rules, a ledger an older
+  tool rewrote, `verify`, `prune`, `compact`, retries of either form, and a union merge.
+- `HistoryRewriteTests` (100 cases): a writer takes from a ledger what a reader reads. Four encodings, every byte of a small ledger
+  changed, removed or replaced in turn, lines a killed writer left, a run left twice, a later Kronikol's lines and members, and 120 random
+  ledgers through fifteen steps each, every run compared with the run as it was made.
+- 140 deliberate breaks, each caught. Outside the suite: 1,680 random ledgers of both forms compared, after every step, with one the
+  published 5.37.0 keeps, and 2,400 damaged ones rewritten by both; three real ledgers written again and read back by a checker that shares no code
+  with Kronikol.
+
 ## [5.37.4] - 2026-12-28
 
 A patch (5.37.3 to 5.37.4): bug fixes in how an ingest files and counts the calls of a capturer that cannot name their test, with
@@ -411,7 +485,6 @@ it. The formats' versions do not move: earlier releases of `kronikol query` and 
   same ledger byte for byte.
 - A run's line in the ledger, its digest, its manifest and its fragment are what 5.36.4 wrote, byte for byte, on GitHub Actions, under a
   `HistoryRunId` and off CI, the digest of a re-run apart.
-
 ## [5.36.4] - 2026-12-28
 
 A patch (5.36.3 to 5.36.4): bug fixes and performance work, with nothing new to call (`plans/HISTORY_SIZE_PLAN.md` R1, #246). Two of

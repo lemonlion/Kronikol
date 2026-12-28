@@ -179,7 +179,7 @@ public class HistoryOutputsTests : IDisposable
         var line = Assert.Single(HistoryLedgerReader.Read(Ledger, 50).Ledger!.Runs("HistorySuite"));
         // One process writing the same run twice is not a retry: the first line stands as it was.
         Assert.Equal("PP", line.Results);
-        Assert.Equal("--", line.Attempts);
+        Assert.Equal((null, null), (line.AttemptAt(0), line.AttemptAt(1)));
     }
 
     // plans/EVIDENCE_SURVIVES_A_RERUN_PLAN.md §6.3, the direct-append case: a retry extension re-runs the

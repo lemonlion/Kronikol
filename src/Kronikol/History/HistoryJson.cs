@@ -51,6 +51,70 @@ public static class HistoryJson
         return Encoding.UTF8.GetString(buffer.WrittenSpan);
     }
 
+    /// <summary>A roster line in the smaller form, without a terminator: its hash, its suite and its ids, and a slot list only when an id comes twice.</summary>
+    internal static string SmallerRosterLine(HistoryRoster roster) => Line(writer =>
+    {
+        writer.WriteString("t", "roster");
+        writer.WriteString("hash", roster.Hash);
+        WriteNullable(writer, "suite", roster.Suite);
+        WriteStrings(writer, "ids", roster.Ids);
+        if (roster.Slots.Any(slot => slot != 0))
+        {
+            writer.WriteStartArray("slots");
+            foreach (var slot in roster.Slots) writer.WriteNumberValue(slot);
+            writer.WriteEndArray();
+        }
+    });
+
+    /// <summary>A <c>scenarios</c> line, without a terminator.</summary>
+    internal static string ScenariosLine(HistoryScenarios scenarios) => Line(writer =>
+    {
+        writer.WriteString("t", "scenarios");
+        WriteStrings(writer, "ids", scenarios.Entries.Select(e => e.StableId));
+        WriteStrings(writer, "names", scenarios.Entries.Select(e => e.Name));
+        WriteStrings(writer, "features", scenarios.Entries.Select(e => e.Feature));
+        if (scenarios.Entries.Any(e => e.Source is not null))
+        {
+            writer.WriteStartArray("sources");
+            foreach (var entry in scenarios.Entries)
+            {
+                if (entry.Source is null) writer.WriteNullValue();
+                else writer.WriteStringValue(entry.Source);
+            }
+            writer.WriteEndArray();
+        }
+    });
+
+    /// <summary>A <c>sets</c> line, without a terminator.</summary>
+    internal static string SetsLine(HistorySets sets) => Line(writer =>
+    {
+        writer.WriteString("t", "sets");
+        if (sets.Calls.Count > 0)
+        {
+            writer.WriteStartObject("calls");
+            foreach (var (hash, call) in sets.Calls) writer.WriteString(hash, call);
+            writer.WriteEndObject();
+        }
+        if (sets.Sets.Count > 0)
+        {
+            writer.WriteStartObject("sets");
+            foreach (var (fingerprint, calls) in sets.Sets) WriteStrings(writer, fingerprint, calls);
+            writer.WriteEndObject();
+        }
+    });
+
+    private static string Line(Action<Utf8JsonWriter> write)
+    {
+        var buffer = new ArrayBufferWriter<byte>();
+        using (var writer = new Utf8JsonWriter(buffer, LineOptions))
+        {
+            writer.WriteStartObject();
+            write(writer);
+            writer.WriteEndObject();
+        }
+        return Encoding.UTF8.GetString(buffer.WrittenSpan);
+    }
+
     /// <summary>A shapes line, without a terminator.</summary>
     public static string ShapesLine(HistoryShapes shapes)
     {
@@ -93,6 +157,8 @@ public static class HistoryJson
                 writer.WriteString("host", host);
             if (run.PartialThreshold is { } threshold)
                 writer.WriteNumber("partialThreshold", threshold);
+            if (run.KeepsOrder)
+                writer.WriteBoolean("reordered", true);
             writer.WritePropertyName("roster");
             WriteRoster(writer, roster);
             writer.WritePropertyName("run");
@@ -290,11 +356,16 @@ public static class HistoryJson
         WriteNullable(writer, "commit", run.Commit);
         WriteNullable(writer, "provider", run.Provider);
         WriteNullable(writer, "url", run.Url);
-        if (run.Generator is { Length: > 0 } generator) writer.WriteString("generator", generator);
+        if (run.Generator is { Length: > 0 } generator)
+        {
+            writer.WriteString("generator", generator);
+            // Said where it is another: a line whose run made no calls to name has the same bytes in either form.
+            if (run.OldestGenerator is { } oldest && oldest != generator) writer.WriteString("oldestGenerator", oldest);
+        }
         writer.WriteNumber("shards", run.Shards);
         writer.WriteString("roster", run.RosterHash);
         writer.WriteString("results", run.Results);
-        writer.WriteString("attempts", run.Attempts);
+        if (run.Attempts.Length > 0) writer.WriteString("attempts", run.Attempts);
 
         if (run.Durations is { } durations)
         {
@@ -334,18 +405,7 @@ public static class HistoryJson
             writer.WriteEndArray();
         }
         if (run.ShapesHash is { } shapesHash) writer.WriteString("shapes", shapesHash);
-        if (run.CallSets is { } callSets)
-        {
-            writer.WritePropertyName("callSets");
-            writer.WriteStartArray();
-            foreach (var set in callSets)
-            {
-                writer.WriteStartArray();
-                foreach (var index in set) writer.WriteNumberValue(index);
-                writer.WriteEndArray();
-            }
-            writer.WriteEndArray();
-        }
+        if (run.CallSets is { } callSets) WriteCallSets(writer, callSets);
 
         if (run.Errors is { } errors)
         {
@@ -405,7 +465,7 @@ public static class HistoryJson
     /// <summary>The run line's members this build writes; any other is a newer writer's and is carried through.</summary>
     private static readonly HashSet<string> RunMembers = new(StringComparer.Ordinal)
     {
-        "t", "id", "suite", "partial", "at", "branch", "commit", "provider", "url", "generator", "shards", "roster", "results",
+        "t", "id", "suite", "partial", "at", "branch", "commit", "provider", "url", "generator", "oldestGenerator", "shards", "roster", "results",
         "attempts", "durations", "calls", "shapeSet", "shapeOrdered", "shapeVersion", "shapeRules", "shapeTemplates", "shapes",
         "callSets", "errors", "errorText", "deps", "bridge", "aliases", "serviceId"
     };
@@ -416,18 +476,7 @@ public static class HistoryJson
         if (bridge.ShapeSet is { } set) WriteStrings(writer, "set", set);
         if (bridge.ShapeOrdered is { } ordered) WriteStrings(writer, "ordered", ordered);
         if (bridge.ShapesHash is { } shapesHash) writer.WriteString("shapes", shapesHash);
-        if (bridge.CallSets is { } callSets)
-        {
-            writer.WritePropertyName("callSets");
-            writer.WriteStartArray();
-            foreach (var callSet in callSets)
-            {
-                writer.WriteStartArray();
-                foreach (var index in callSet) writer.WriteNumberValue(index);
-                writer.WriteEndArray();
-            }
-            writer.WriteEndArray();
-        }
+        if (bridge.CallSets is { } callSets) WriteCallSets(writer, callSets);
         if (bridge.Deps is { Count: > 0 } deps)
         {
             writer.WritePropertyName("deps");
@@ -444,6 +493,24 @@ public static class HistoryJson
             writer.WriteEndArray();
         }
         writer.WriteEndObject();
+    }
+
+    /// <summary>Each position's calls as indices, and null where they are not named: an empty list says the scenario made none.</summary>
+    private static void WriteCallSets(Utf8JsonWriter writer, IReadOnlyList<IReadOnlyList<int>?> callSets)
+    {
+        writer.WriteStartArray("callSets");
+        foreach (var set in callSets)
+        {
+            if (set is null)
+            {
+                writer.WriteNullValue();
+                continue;
+            }
+            writer.WriteStartArray();
+            foreach (var index in set) writer.WriteNumberValue(index);
+            writer.WriteEndArray();
+        }
+        writer.WriteEndArray();
     }
 
     private static void WriteNullable(Utf8JsonWriter writer, string name, string? value)
@@ -466,9 +533,19 @@ public static class HistoryJson
     public static HistoryLine Parse(string line)
     {
         ArgumentNullException.ThrowIfNull(line);
+        return Parse(Encoding.UTF8.GetBytes(line));
+    }
+
+    /// <summary>
+    /// Parses one ledger line from its bytes, without a string of it. Throws <see cref="FormatException"/> for anything that is
+    /// not one. The one judge of what is damaged: a reader skips what this throws for, and a writer must not count on it.
+    /// </summary>
+    internal static HistoryLine Parse(byte[] utf8)
+    {
+        ArgumentNullException.ThrowIfNull(utf8);
         try
         {
-            using var document = JsonDocument.Parse(line);
+            using var document = JsonDocument.Parse(utf8);
             return ParseElement(document.RootElement);
         }
         // A member of another type than the line's writer gives it is as much damage as a torn line: a reader skips the line
@@ -479,10 +556,92 @@ public static class HistoryJson
         }
     }
 
+    /// <summary><see cref="Parse(byte[])"/>, or null for a line every reader skips.</summary>
+    internal static HistoryLine? TryParse(ReadOnlySpan<byte> utf8)
+    {
+        try
+        {
+            return Parse(utf8.ToArray());
+        }
+        catch (FormatException)
+        {
+            return null;
+        }
+    }
+
+    private static readonly HashSet<string> RosterMembers = new(StringComparer.Ordinal) { "t", "hash", "suite", "ids", "slots", "names", "features", "sources" };
+    private static readonly HashSet<string> ScenariosMembers = new(StringComparer.Ordinal) { "t", "ids", "names", "features", "sources" };
+    private static readonly HashSet<string> SetsMembers = new(StringComparer.Ordinal) { "t", "calls", "sets" };
+    private static readonly HashSet<string> BridgeMembers = new(StringComparer.Ordinal) { "set", "ordered", "shapes", "callSets", "deps", "calls" };
+
+    /// <summary>
+    /// Whether a line this build reads says more than it knows of one of its kind: a later Kronikol's member, which would be
+    /// lost from a line written again from what was read, and which nothing here can cut an entry from. A run line's own
+    /// members are carried through (<see cref="HistoryRun.Unknown"/>), so of a run its bridges are what is asked.
+    /// </summary>
+    internal static bool SaysMore(ReadOnlySpan<byte> line, HistoryLineKind kind)
+    {
+        try
+        {
+            var reader = new Utf8JsonReader(line);
+            reader.Read();
+            if (kind != HistoryLineKind.Run)
+                return MoreThan(kind switch { HistoryLineKind.Roster => RosterMembers, HistoryLineKind.Scenarios => ScenariosMembers, _ => SetsMembers }, ref reader);
+            while (reader.Read() && reader.TokenType == JsonTokenType.PropertyName)
+            {
+                var bridges = reader.ValueTextEquals("bridge"u8);
+                reader.Read();
+                if (!bridges || reader.TokenType != JsonTokenType.StartObject)
+                {
+                    reader.Skip();
+                    continue;
+                }
+                while (reader.Read() && reader.TokenType == JsonTokenType.PropertyName)
+                {
+                    reader.Read();
+                    if (reader.TokenType == JsonTokenType.StartObject && MoreThan(BridgeMembers, ref reader))
+                        return true;
+                    reader.Skip();
+                }
+            }
+            return false;
+        }
+        catch (InvalidOperationException)
+        {
+            // A member whose name is no text, which none of these is.
+            return true;
+        }
+
+        // From the start of an object to its end, or to the first member not among those known.
+        static bool MoreThan(HashSet<string> known, ref Utf8JsonReader reader)
+        {
+            while (reader.Read() && reader.TokenType == JsonTokenType.PropertyName)
+            {
+                if (!known.Contains(reader.GetString()!))
+                    return true;
+                reader.Skip();
+            }
+            return false;
+        }
+    }
+
+    /// <summary>What kind of line a <c>t</c> names.</summary>
+    internal static HistoryLineKind KindOf(string? t) => t switch
+    {
+        "header" => HistoryLineKind.Header,
+        "roster" => HistoryLineKind.Roster,
+        "run" => HistoryLineKind.Run,
+        "shapes" => HistoryLineKind.Shapes,
+        "scenarios" => HistoryLineKind.Scenarios,
+        "sets" => HistoryLineKind.Sets,
+        _ => HistoryLineKind.Other
+    };
+
     /// <summary>
     /// The kind, id and suite of a line without parsing the rest of it — the run line's bulk is its
     /// positional arrays, and the reader has to bucket a line by suite before it decides whether the
-    /// window wants it parsed (§2.6).
+    /// window wants it parsed (§2.6). A line whose members another writer put in another order, <c>jq -S</c> or a script that
+    /// sorts keys, is read as far as it takes to find them.
     /// </summary>
     public static (HistoryLineKind? Kind, string? Id, string? Suite, bool SuiteIsNull) Peek(string line)
     {
@@ -562,9 +721,15 @@ public static class HistoryJson
     private static (HistoryLineKind? Kind, string? Id, string? Suite, bool SuiteIsNull, string? Branch, DateTimeOffset? At) Peek(string line, bool throughBranch)
     {
         ArgumentNullException.ThrowIfNull(line);
+        return Peek(Encoding.UTF8.GetBytes(line), throughBranch);
+    }
+
+    /// <summary><see cref="Peek(string)"/> of a line's bytes, reading on to a run's branch when <paramref name="throughBranch"/>.</summary>
+    internal static (HistoryLineKind? Kind, string? Id, string? Suite, bool SuiteIsNull, string? Branch, DateTimeOffset? At) Peek(ReadOnlySpan<byte> line, bool throughBranch)
+    {
         try
         {
-            var reader = new Utf8JsonReader(Encoding.UTF8.GetBytes(line), new JsonReaderOptions { AllowTrailingCommas = false });
+            var reader = new Utf8JsonReader(line, new JsonReaderOptions { AllowTrailingCommas = false });
             HistoryLineKind? kind = null;
             string? id = null;
             string? suite = null;
@@ -575,7 +740,11 @@ public static class HistoryJson
             var branchSeen = false;
             var depth = 0;
 
-            while (reader.Read())
+            // Everything the reader needs to bucket the line: its kind, its id and its suite, and the branch of a run being indexed
+            // by stream as well. A line of Kronikol's has them ahead of all else.
+            bool Found() => kind is not null && id is not null && suiteSeen && (!throughBranch || kind != HistoryLineKind.Run || branchSeen);
+
+            while (!Found() && reader.Read())
             {
                 if (reader.TokenType == JsonTokenType.StartObject) { depth++; continue; }
                 if (reader.TokenType == JsonTokenType.EndObject) { depth--; continue; }
@@ -591,14 +760,10 @@ public static class HistoryJson
                         // makes no ledger line (until #192 R1 it threw out of the read).
                         if (reader.TokenType != JsonTokenType.String)
                             return (null, null, null, false, null, null);
-                        kind = reader.GetString() switch
-                        {
-                            "header" => HistoryLineKind.Header,
-                            "roster" => HistoryLineKind.Roster,
-                            "run" => HistoryLineKind.Run,
-                            "shapes" => HistoryLineKind.Shapes,
-                            _ => HistoryLineKind.Other
-                        };
+                        kind = KindOf(reader.GetString());
+                        // Neither of these has an id, a hash or a suite to look for.
+                        if (kind is HistoryLineKind.Scenarios or HistoryLineKind.Sets)
+                            return (kind, null, null, false, null, null);
                         if (kind == HistoryLineKind.Other)
                         {
                             // Read to its end, as nothing parses it later: torn, it is damage, as a torn line of a known
@@ -617,10 +782,6 @@ public static class HistoryJson
                         suiteNull = reader.TokenType == JsonTokenType.Null;
                         suite = reader.TokenType == JsonTokenType.String ? reader.GetString() : null;
                         suiteSeen = true;
-                        // Everything the reader needs to bucket the line has been seen, unless it is a run
-                        // being indexed by stream as well and its branch is still ahead.
-                        if (!throughBranch || kind != HistoryLineKind.Run || branchSeen)
-                            return (kind, id, suite, suiteNull, branch, at);
                         break;
                     case "at" when throughBranch:
                         if (reader.TokenType == JsonTokenType.String
@@ -632,8 +793,6 @@ public static class HistoryJson
                         if (reader.TokenType == JsonTokenType.String) branch = reader.GetString();
                         else reader.TrySkip();
                         branchSeen = true;
-                        if (suiteSeen)
-                            return (kind, id, suite, suiteNull, branch, at);
                         break;
                     default:
                         reader.TrySkip();
@@ -643,7 +802,8 @@ public static class HistoryJson
 
             return (kind, id, suite, suiteNull, branch, at);
         }
-        catch (JsonException)
+        // The second for a string that is no text: half of an emoji's two escapes.
+        catch (Exception exception) when (exception is JsonException or InvalidOperationException)
         {
             return (null, null, null, false, null, null);
         }
@@ -719,6 +879,8 @@ public static class HistoryJson
         }
         if (root.TryGetProperty("partialThreshold", out var threshold) && threshold.ValueKind == JsonValueKind.Number)
             run = run with { PartialThreshold = threshold.GetDouble() };
+        if (root.TryGetProperty("reordered", out var reordered) && reordered.ValueKind == JsonValueKind.True)
+            run = run with { KeepsOrder = true };
         return new HistoryFragment(version, roster, run, shapes)
         {
             Generator = OptionalString(root, "generator"),
@@ -729,7 +891,9 @@ public static class HistoryJson
 
     private static HistoryLine ParseElement(JsonElement element)
     {
-        if (element.ValueKind != JsonValueKind.Object || !element.TryGetProperty("t", out var kindElement) || kindElement.ValueKind != JsonValueKind.String)
+        // Of two of them the first, which is the one a peek goes by; the document gives the last.
+        var kindElement = element.ValueKind == JsonValueKind.Object ? element.EnumerateObject().FirstOrDefault(member => member.NameEquals("t")).Value : default;
+        if (kindElement.ValueKind != JsonValueKind.String)
             throw new FormatException("A ledger line is an object with a \"t\" property.");
 
         return kindElement.GetString() switch
@@ -740,6 +904,8 @@ public static class HistoryJson
             "roster" => new HistoryLine(HistoryLineKind.Roster, Roster: ParseRoster(element)),
             "run" => new HistoryLine(HistoryLineKind.Run, Run: ParseRun(element)),
             "shapes" => new HistoryLine(HistoryLineKind.Shapes, Shapes: new HistoryShapes { Hash = RequiredString(element, "hash"), Calls = Strings(element, "calls") ?? [] }),
+            "scenarios" => new HistoryLine(HistoryLineKind.Scenarios) { Scenarios = ParseScenarios(element) },
+            "sets" => new HistoryLine(HistoryLineKind.Sets) { Sets = ParseSets(element) },
             // A newer writer's kind: read past, and kept as it is by a rewrite (#192 R1).
             _ => new HistoryLine(HistoryLineKind.Other)
         };
@@ -753,9 +919,7 @@ public static class HistoryJson
             : NumberSlots(ids);
         var names = Strings(element, "names") ?? new string[ids.Length];
         var features = Strings(element, "features") ?? new string[ids.Length];
-        var sources = element.TryGetProperty("sources", out var sourcesElement) && sourcesElement.ValueKind == JsonValueKind.Array
-            ? sourcesElement.EnumerateArray().Select(s => s.ValueKind == JsonValueKind.String ? s.GetString() : null).ToArray()
-            : new string?[ids.Length];
+        var sources = Sources(element) ?? new string?[ids.Length];
 
         if (slots.Length != ids.Length || names.Length != ids.Length || features.Length != ids.Length || sources.Length != ids.Length)
             throw new FormatException("A roster's positional arrays do not agree in length.");
@@ -770,6 +934,35 @@ public static class HistoryJson
             Features = features.Select(f => f ?? "").ToArray(),
             Sources = sources
         };
+    }
+
+    private static string?[]? Sources(JsonElement element) =>
+        element.TryGetProperty("sources", out var sources) && sources.ValueKind == JsonValueKind.Array
+            ? sources.EnumerateArray().Select(s => s.ValueKind == JsonValueKind.String ? s.GetString() : null).ToArray()
+            : null;
+
+    private static HistoryScenarios ParseScenarios(JsonElement element)
+    {
+        var ids = Strings(element, "ids") ?? throw new FormatException("A scenarios line needs ids.");
+        var names = Strings(element, "names") ?? throw new FormatException("A scenarios line needs names.");
+        var features = Strings(element, "features") ?? new string[ids.Length];
+        var sources = Sources(element) ?? new string?[ids.Length];
+        if (names.Length != ids.Length || features.Length != ids.Length || sources.Length != ids.Length)
+            throw new FormatException("A scenarios line's arrays do not agree in length.");
+        return new HistoryScenarios(ids.Select((id, i) => new HistoryRosterEntry(id, names[i], features[i] ?? "", sources[i])).ToArray());
+    }
+
+    private static HistorySets ParseSets(JsonElement element)
+    {
+        var calls = new List<KeyValuePair<string, string>>();
+        if (element.TryGetProperty("calls", out var callsElement) && callsElement.ValueKind == JsonValueKind.Object)
+            foreach (var call in callsElement.EnumerateObject())
+                calls.Add(new KeyValuePair<string, string>(call.Name, call.Value.GetString() ?? throw new FormatException("A call of a sets line is no text.")));
+        var sets = new List<KeyValuePair<string, IReadOnlyList<string>>>();
+        if (element.TryGetProperty("sets", out var setsElement) && setsElement.ValueKind == JsonValueKind.Object)
+            foreach (var set in setsElement.EnumerateObject())
+                sets.Add(new KeyValuePair<string, IReadOnlyList<string>>(set.Name, set.Value.EnumerateArray().Select(c => c.GetString() ?? throw new FormatException("A set names a call by its hash.")).ToArray()));
+        return new HistorySets(calls, sets);
     }
 
     private static int[] NumberSlots(string[] ids)
@@ -834,10 +1027,11 @@ public static class HistoryJson
             ErrorText = errorText,
             Deps = Strings(element, "deps"),
             ShapesHash = OptionalString(element, "shapes"),
-            CallSets = CallSetsOf(element, "callSets"),
+            CallSets = Told(CallSetsOf(element, "callSets"), shapeSet),
             Bridge = element.TryGetProperty("bridge", out var bridge) && bridge.ValueKind == JsonValueKind.Object ? ParseBridges(bridge) : null,
             ServiceId = element.TryGetProperty("serviceId", out var serviceId) && serviceId.ValueKind == JsonValueKind.String ? serviceId.GetString() : null,
             Generator = OptionalString(element, "generator"),
+            OldestGenerator = OptionalString(element, "oldestGenerator"),
             ShapeTemplates = element.TryGetProperty("shapeTemplates", out var templates) ? TemplatesOf(templates) : null,
             Aliases = element.TryGetProperty("aliases", out var aliases) && aliases.ValueKind == JsonValueKind.Object ? AliasesOf(aliases) : null,
             Unknown = UnknownMembers(element, RunMembers)
@@ -877,12 +1071,20 @@ public static class HistoryJson
         return unknown;
     }
 
-    private static IReadOnlyList<IReadOnlyList<int>>? CallSetsOf(JsonElement element, string name) =>
+    private static IReadOnlyList<IReadOnlyList<int>?>? CallSetsOf(JsonElement element, string name) =>
         element.TryGetProperty(name, out var callSets) && callSets.ValueKind == JsonValueKind.Array
-            ? callSets.EnumerateArray().Select(set => (IReadOnlyList<int>)(set.ValueKind == JsonValueKind.Array
-                ? set.EnumerateArray().Where(i => i.ValueKind == JsonValueKind.Number).Select(i => i.GetInt32()).ToArray()
-                : [])).ToArray()
+            ? callSets.EnumerateArray().Select(set => set.ValueKind == JsonValueKind.Array
+                ? (IReadOnlyList<int>)set.EnumerateArray().Where(i => i.ValueKind == JsonValueKind.Number).Select(i => i.GetInt32()).ToArray()
+                : null).ToArray()
             : null;
+
+    /// <summary>
+    /// The call sets of a line, by what its fingerprints say of the empty ones. Beside a fingerprint of some calls an empty set is
+    /// null: until 5.36.4 a fold of shards gave a shard that named no calls an empty list, and calls a line does not name are not
+    /// calls nobody made. Beside the fingerprint of no calls there are none, named or not.
+    /// </summary>
+    private static IReadOnlyList<IReadOnlyList<int>?>? Told(IReadOnlyList<IReadOnlyList<int>?>? callSets, IReadOnlyList<string>? fingerprints) =>
+        callSets?.Select((set, i) => set is { Count: > 0 } || i >= (fingerprints?.Count ?? 0) ? set : fingerprints![i] == HistorySets.NoCalls ? [] : null).ToArray();
 
     /// <summary>A run line's bridges; an entry that is not an object is skipped, as a line's other members are.</summary>
     private static Dictionary<string, HistoryBridge> ParseBridges(JsonElement element)
@@ -900,12 +1102,13 @@ public static class HistoryJson
                     if (pair.Value.ValueKind == JsonValueKind.String)
                         deps[pair.Name] = pair.Value.GetString()!;
             }
+            var set = Strings(entry, "set");
             bridges[rule.Name] = new HistoryBridge
             {
-                ShapeSet = Strings(entry, "set"),
+                ShapeSet = set,
                 ShapeOrdered = Strings(entry, "ordered"),
                 ShapesHash = OptionalString(entry, "shapes"),
-                CallSets = CallSetsOf(entry, "callSets"),
+                CallSets = Told(CallSetsOf(entry, "callSets"), set),
                 Deps = deps is { Count: > 0 } ? deps : null,
                 Calls = entry.TryGetProperty("calls", out var callsElement) && callsElement.ValueKind == JsonValueKind.Array ? CountsOf(callsElement) : null
             };

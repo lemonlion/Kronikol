@@ -74,20 +74,21 @@ internal static class HistoryBridges
     /// <summary>
     /// A position of <paramref name="run"/> under <paramref name="bridge"/>: the bridge's own value where it has one, the
     /// run's where it holds the run's (<paramref name="ownLines"/> are the run's calls at the position, already spelled out).
+    /// A bridge with fingerprints of its own and no calls leaves them unnamed: the run's are another rule's.
     /// </summary>
     public static Cell CellAt(HistoryRun run, HistoryBridge bridge, int position, IReadOnlyList<string>? ownLines)
     {
         static string? At(IReadOnlyList<string> list, int i) => i >= 0 && i < list.Count ? list[i] : null;
         var lines = bridge.CallSets is { } callSets
-            ? position >= 0 && position < callSets.Count && bridge.Shapes is { } shapes
-                ? callSets[position].Select(shapes.At).OfType<string>().ToArray()
+            ? position >= 0 && position < callSets.Count && callSets[position] is { } calls && bridge.Shapes is { } shapes
+                ? calls.Select(shapes.At).OfType<string>().ToArray()
                 : null
-            : ownLines;
+            : bridge.ShapeSet is null ? ownLines : null;
         return new Cell(
             bridge.ShapeSet is { } set ? At(set, position) : run.ShapeSetAt(position),
             bridge.ShapeOrdered is { } ordered ? At(ordered, position) : run.ShapeOrderedAt(position),
             lines,
-            bridge.Calls is { } calls ? position >= 0 && position < calls.Count ? calls[position] : null : run.CallsAt(position));
+            bridge.Calls is { } counts ? position >= 0 && position < counts.Count ? counts[position] : null : run.CallsAt(position));
     }
 
     /// <summary>
@@ -116,7 +117,7 @@ internal static class HistoryBridges
             ShapeSet = cells.Select(c => c.Set ?? "").ToArray(),
             ShapeOrdered = cells.Select(c => c.Ordered ?? "").ToArray(),
             ShapesHash = shapes.Hash,
-            CallSets = cells.Select(c => (IReadOnlyList<int>)(c.Lines ?? []).Select(line => index[line]).OrderBy(n => n).ToArray()).ToArray(),
+            CallSets = cells.Select(c => (IReadOnlyList<int>?)c.Lines?.Select(line => index[line]).OrderBy(n => n).ToArray()).ToArray(),
             Deps = deps is { Count: > 0 } ? deps : null,
             Calls = calls,
             Shapes = shapes

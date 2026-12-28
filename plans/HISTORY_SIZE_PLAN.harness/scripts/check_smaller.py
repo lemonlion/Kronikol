@@ -1,6 +1,6 @@
 """Whether a ledger's smaller lines (probe smaller) say all that the lines they were made from said, checked apart from Kronikol.
 
-usage: check_smaller.py LEDGER SMALLER
+usage: check_smaller.py LEDGER SMALLER [aside]     aside: the runs were recorded again by another version, so who recorded one is not compared
 
 Every run of both files is read out in full, whichever form its lines are in: its scenarios' names, results, attempts, durations,
 counts, fingerprints and errors, and the calls behind every fingerprint, its own and its bridges'. Then the two are compared, and
@@ -12,15 +12,19 @@ import json
 import sys
 
 
+# The fingerprint of no calls says all there is to say of them, so no line has to.
+NO_CALLS = hashlib.sha256(b"").hexdigest()[:8]
+
+
 def runs_of(path):
-    rosters, shapes, names, calls, sets, runs = {}, {}, {}, {}, {}, []
+    rosters, shapes, names, calls, sets, runs = {}, {}, {}, {}, {NO_CALLS: []}, []
     for raw in open(path, "rb"):
         o = json.loads(raw)
         if o["t"] == "shapes":
             shapes[o["hash"]] = o["calls"]
         elif o["t"] == "sets":
             calls.update(o.get("calls", {}))
-            sets.update(o["sets"])
+            sets.update(o.get("sets", {}))
         elif o["t"] == "scenarios":
             names.update({i: (n, f) for i, n, f in zip(o["ids"], o["names"], o["features"], strict=True)})
         elif o["t"] == "roster":
@@ -52,8 +56,11 @@ def runs_of(path):
     yield calls, sets
 
 
-def main(whole, smaller):
+def main(whole, smaller, aside=None):
     a, b = list(runs_of(whole))[:-1], list(runs_of(smaller))
+    if aside:
+        for row in [*a, *b[:-1]]:
+            row.pop("generator", None)
     (calls, sets), b = b[-1], b[:-1]
     same = gained = other = 0
     for x, y in zip(a, b, strict=True):
@@ -68,8 +75,8 @@ def main(whole, smaller):
     hash8 = lambda text: hashlib.sha256(text.encode()).hexdigest()[:8]
     unlike = sum(hash8("\n".join(sorted({calls[c] for c in v}, key=lambda c: c.encode("utf-16-be")))) != k for k, v in sets.items()) + sum(hash8(t) != k for k, t in calls.items())
     print(f"{whole.split('/')[-1]}: {same:,} runs read the same from the smaller lines, {gained:,} the same with calls they had not recorded, {other:,} otherwise; "
-          f"{len(calls):,} calls and {len(sets):,} call sets, {unlike:,} of them under a key that is not the hash of what they hold")
+          f"{len(calls):,} calls and {len(sets) - 1:,} call sets with one in it, {unlike:,} of them under a key that is not the hash of what they hold")
 
 
 if __name__ == "__main__":
-    main(*sys.argv[1:3])
+    main(*sys.argv[1:4])

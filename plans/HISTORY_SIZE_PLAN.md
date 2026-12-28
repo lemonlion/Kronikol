@@ -349,8 +349,9 @@ Bump: a patch. Nothing new to call, and `host` is a member readers pass over.
 - **A run line** leaves out `callSets` and `shapes`; `errors` and `errorText` when the line has no error (a pass on retry keeps the one
   it recovered from); `attempts` when none is known; and `shapeOrdered` unless the run asked for `reordered`, which its fragment then
   says. A bridge leaves out the same.
-- **"Did not know" means not in a `scenarios` or `sets` line.** What only an older line says does not count, since that line can be
-  dropped. So the first record after the upgrade writes the suite's scenarios and sets once: about 1 MB for the issue's.
+- **"Did not know" means not in a `sets` line, and for a name not in the run's own roster line either.** The calls only an older line
+  says do not count, since that line can be dropped. A roster line that names its scenarios stays for as long as a run has that roster, so
+  its names do. The first record after the upgrade then writes the suite's sets once: 0.35 MB for the issue's.
 
 On the stand-in the last run line goes from 471,591 to 98,931 bytes, the last roster from 885,218 to 94,838, and a window of 50 runs
 from 41.3 to 7.5 MB. The lines were written by Kronikol's own JSON writer, whose escapes a converter in another language gets wrong by
@@ -363,27 +364,32 @@ Kinds they do not know are read past (since 5.17.0) or counted as damaged lines 
 
 **Which suites get them.** A suite's own library reads its lines at the end of each run, so the writer looks at the Kronikol that
 recorded the run (`generator`, on every line since 5.17.0). Every shard on R2 or later: the smaller lines. Otherwise, or with none
-named, today's. The rule is per suite, so one ledger can hold both.
+named, today's. The rule is per suite, so one ledger can hold both. `generator` names the newest shard's, so the line of a run whose shards
+were on different versions names the oldest's too (`oldestGenerator`).
 
 **A line the smaller form cannot hold exactly is written whole:** a roster where one id has two names (two legs that name it apart),
 and a run with a fingerprint, or a call, whose hash the ledger already holds for something else. The hashes are 32 bits, so that will
 happen to somebody.
 
-**Reading.** A line written whole because it had to be speaks for itself: a roster that gives one id two names keeps them, and a run
-line's own `callSets` come before any look-up. Otherwise a scenario's name is the last one the file gives it, by a `scenarios` line or by a
-whole roster, whichever is later. A changed title then shows on a ledger of either form, as `HistoryLedgerTests.cs:229` wants, and a
-blank name, which an older tool's rewrite leaves, gives none. A public `HistoryLedger.CallsOf(shapeSet)` answers where a call set is
+**Reading.** A line that names things speaks for itself: a roster keeps the names it gives, and a run line's own `callSets` come before any
+look-up. A name that is blank, on a smaller line or where an older tool's rewrite left it so, is the last one a `scenarios` line gives the id.
+(The first build took the last name the file gave an id anywhere, a whole roster's too. Section 13 says what the review found wrong with it.) A
+run whose title changed describes the scenario and writes its roster line again behind that, so the last roster line of a hash, which is the one a
+reader takes, never names it the old way. A public `HistoryLedger.CallsOf(shapeSet)` answers where a call set is
 looked up by index today (`HistoryAnalyzer.cs:338`, `:377`, `QueryCommand.History.cs:792`, `HistoryLedgerWriter.cs:154`). It is public
 because `HistoryRun.CallSets` and `HistoryLedger.Shapes`, which are, have nothing to say of a line in the smaller form.
 
-**Writing an old line smaller** (`compact`, and R3's first step) drops its `shapeOrdered` only when the suite's newest line was recorded
-by R2 or later and has none. Before that nobody knows whether the suite reads reorders, and dropping it would cost one verdict.
+**Writing an old line smaller** (`compact`, and R3's first step) drops its `shapeOrdered` only when a run of the suite recorded by R2 or
+later says that nobody asked for it and none says that somebody did, on whatever branch. Before that nobody knows whether the suite reads
+reorders, and dropping it would cost one verdict. (The first build asked the suite's newest run. A pull request opened before the
+option was turned on then spoke for the branch it was turned on on.)
 
 **`verify`** checks that every id has a description, every fingerprint its calls, and every entry its hash. It asks for the calls only
 on a line recorded by R2 or later: lines from before 3.17.0 have fingerprints whose calls nobody recorded. Where entries are missing it
 says that a `prune` or `compact` by a Kronikol older than 5.17.0 takes them out (section 6). **`prune`** takes out what no kept run
 uses, entry by entry. **`compact`** does that and writes every line a suite may have in the smaller form: "rewrite in the current format"
-is already what it promises. **`doctor`** says how many runs are still in the larger form when `compact` would shrink them.
+is already what it promises. A scenario then has one title in every run of the suite, so it is the one its newest run gives it. **`doctor`** says how
+many runs are still in the larger form when `compact` would shrink them.
 
 Tests:
 
@@ -706,3 +712,41 @@ where 5.36.3 takes 3.3 to 5.3 s, and after an edit of the templates in 1.6 to 1.
 ledger from both versions' fragments. Tests: 83 cases in two new classes and what the older ones gained. 38 mutants, each caught. Five
 survived the first round, and each got the fact it was missing. The core suite (13,229 passed, 2 skipped)
 and the browser suite (2,201) were run in Release on the released tree.
+
+### R2, 5.38.0, a minor (2026-12-28)
+
+As designed in 5.2, but for how a scenario gets its name. What building it settled:
+
+- **What says that a suite may have its old lines written smaller** is its newest run line, asked everything the smaller form would have
+  left out: its Kronikol, its calls, its attempts and its errors. The roster's line says nothing, as a run may name one an older run wrote.
+- **A position whose calls nobody recorded is null in `CallSets`,** and an empty list says the scenario made none. The two were one before.
+- **`prune` and `compact` became one pass over the lines with counted uses** (`HistoryLedgerCut`), which R3 needs. Lines that stay keep their
+  bytes.
+- **`Amend` writes from the amended line on** and no longer the whole file. A run in the larger form stays in it on a retry, since a shard on an older
+  Kronikol may be what it is in that form for.
+
+**The review found seven faults in the first build, and one cause.** The writers judged a line by rules of their own, by its bytes and by a few
+members, where a reader judges the text and the whole parse. So a rewrite lost what a reader read: every run of a ledger saved as UTF-16, a name
+that only an older tool's roster still needed, a newer Kronikol's line. Now `HistoryLines` hands a writer the bytes of the text a reader reads and
+`HistoryJson.Parse` is the one judge of damage. The names rule went with it. By "the last name the file gives", one branch's titles renamed another's
+runs, and the first run after the upgrade said every name again. The next build was compared with the published releases over random ledgers, step
+by step, and over damaged ones, which is how the remaining differences were found. #230 landed in between and settled what the review had left open, that
+of two lines of one run the first that reads is the run.
+
+**A second review, of that build on 5.37.0, found nine more, none of which lost a run in ordinary use.** Two lost something a person would see:
+`compact` took away a branch's ordered fingerprints on the word of another branch, and `history import` said that a scenario was in no line when its
+title had changed since. One was older than the release: the reader gave up on a line that names its suite before its kind, which `jq -S` leaves,
+while `prune` took it for a run. The rest are corners: a run of two versions that records no calls, whose line could be in either form;
+`verify` blaming an old tool for a line that was only torn; a scenario with no name; a line that says two kinds; a scenario that made no calls, which
+needed a line to say so. A run copied from one ledger to another through the public API had lost its calls and their order, and takes them along now.
+The same reviewer then read the fixes and found four smaller things, fixed as well.
+
+Two things stay as they are. A scenario that ran on two legs from two places is written at one of them, since nothing reads the place. And a run of
+two versions that records no calls, folded by a tool older than R2, has a line that cannot be told from one in the smaller form: a later `compact`
+writes its roster without names, which the older shard shows as blank until its package moves.
+
+Acceptance (`r2-acceptance.txt`): the product wrote the stand-in ledger in 14.4 MB for 92.6, BreakfastProvider's in 14.0 for 32.5 and
+Kronikol's own in 3.3 for 4.0, both by appending every run again and by `compact`. A checker that shares no code with it read every run the
+same from both. 26,126 lines of readings were the same in both forms and before and after `compact`. 5.37.0 made the same verdicts from
+both, with blank names, and seven released tools the same rows. A run's read of the stand-in went from 2.0 s and 438 MB to 0.5 s and 120 MB.
+140 mutants, each caught.

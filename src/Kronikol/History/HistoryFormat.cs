@@ -9,8 +9,8 @@ namespace Kronikol.History;
 /// <para><b>Why a ledger and not a database, a dashboard or a server.</b> Everything a hosted test-history
 /// product needs a database for — unbounded retention, accounts, push — is out of scope by contract
 /// (plans/CROSS_RUN_HISTORY_PLAN.md §14). Everything else is arithmetic over the last N runs, and N runs
-/// of verdicts is small: measured at 228&#160;KB for fifty runs of a two-hundred-scenario suite. A file in
-/// the repository answers "is this failure new, or has main been red since Tuesday?" inside a pull-request
+/// of verdicts is small, as long as a line says only what its run adds: about 0.1&#160;MB a run for a suite of
+/// five thousand scenarios (plans/HISTORY_SIZE_PLAN.md 5.2). A file in the repository answers "is this failure new, or has main been red since Tuesday?" inside a pull-request
 /// build with no infrastructure, no credentials and no network.</para>
 ///
 /// <para><b>Why append-only JSONL.</b> A test run is exactly the kind of process CI kills, and a history
@@ -26,6 +26,13 @@ public static class HistoryFormat
     /// older line in a newer file is a file neither version reads correctly (§3.5).
     /// </summary>
     public const int Version = 1;
+
+    /// <summary>
+    /// The first Kronikol that names a run's scenarios and calls from the smaller lines (<see cref="HistorySmallerLines"/>). A
+    /// suite whose own package is older gets the lines every Kronikol names them from. Not a format version: every released
+    /// reader takes the same verdicts from either form.
+    /// </summary>
+    internal static readonly Version SmallerLinesSince = new(5, 38, 0);
 
     /// <summary>The directory beside a repository root that holds the ledger and its companions.</summary>
     public const string DirectoryName = ".kronikol";

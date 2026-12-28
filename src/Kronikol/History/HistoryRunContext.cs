@@ -167,7 +167,8 @@ public sealed class HistoryRunContext
                 run = HistoryBridges.WithRules(run, built.RawCalls, ledger.RulesOf(run.Suite));
             // The Kronikol that recorded the run (#192 R1), so a change that shipped without moving the rule can be read
             // for what it was afterwards.
-            run = run with { Generator = generator };
+            // And whether it asks for the reordered verdict, which its line keeps the ordered fingerprints for.
+            run = run with { Generator = generator, KeepsOrder = options.HistoryReordered };
 
             HistoryVerdicts? verdicts = null;
             HistoryQuarantineList? quarantine = null;

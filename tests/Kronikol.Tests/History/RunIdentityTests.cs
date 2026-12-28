@@ -61,6 +61,15 @@ public class RunIdentityTests : IDisposable
             Assert.Equal(merge.Before.LabsPage, merge.After.LabsPage);
     }
 
+    /// <summary>A merge has every call its shards made, so its page names the one that is new, whether or not the ledger holds the run (#246).</summary>
+    [Fact]
+    public void The_page_of_a_merge_names_the_call_that_is_new()
+    {
+        var merge = RunIdentityReadings.Of("gh", olderLibrary: false).Merge;
+
+        Assert.All(new[] { merge.Before, merge.After }, read => Assert.Contains("1 in gh:9006:1 to 2 now; new: Shop Api&gt;Pricing GET /prices", read.LabsPage, StringComparison.Ordinal));
+    }
+
     [Theory]
     [MemberData(nameof(EveryKindAndLibrary))]
     public void The_gate_fails_on_a_regression_before_and_after_the_run_is_recorded(string kind, bool olderLibrary)

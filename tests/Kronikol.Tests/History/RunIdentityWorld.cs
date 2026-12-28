@@ -13,6 +13,9 @@ namespace Kronikol.Tests.History;
 /// <summary>One scenario of a run: its result, how long it took and the calls it made (<c>GET /menu Menu</c>, the service last).</summary>
 internal sealed record Ran(string Name, bool Failed = false, double Ms = 100, params string[] Calls)
 {
+    /// <summary>What its id is computed from where that is not its name: a title can change, and its scenario stays the one it was.</summary>
+    public string? Key { get; init; }
+
     public Ran Fails() => this with { Failed = true };
 }
 
@@ -106,7 +109,7 @@ internal sealed class RunIdentityWorld : IDisposable
             }
             scenarios.Add(new Scenario
             {
-                Id = id, DisplayName = one.Name, Duration = TimeSpan.FromMilliseconds(one.Ms),
+                Id = id, DisplayName = one.Name, Duration = TimeSpan.FromMilliseconds(one.Ms), StableIdKey = one.Key is { } key ? new ScenarioIdKey(key, null, null) : null,
                 Result = one.Failed ? ExecutionResult.Failed : ExecutionResult.Passed,
                 ErrorMessage = one.Failed ? "Expected 201 but found 500" : null
             });
@@ -266,7 +269,12 @@ internal sealed class RunIdentityWorld : IDisposable
 
     // ─── The ledger ────────────────────────────────────────────
 
-    public IReadOnlyList<HistoryRun> Lines() => HistoryLedgerReader.Read(Ledger, 0).Ledger!.Runs(Suite);
+    /// <summary>The runs of the ledger, each with an attempt a position: a line leaves them out where nobody counted any (#246).</summary>
+    public IReadOnlyList<HistoryRun> Lines() =>
+    [
+        .. HistoryLedgerReader.Read(Ledger, 0).Ledger!.Runs(Suite)
+            .Select(r => r.Attempts.Length == 0 ? r with { Attempts = new string(HistoryFormat.AttemptUnknown, r.Results.Length) } : r)
+    ];
 
     public string[] Ids() => [.. Lines().Select(r => r.Id)];
 

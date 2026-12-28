@@ -101,7 +101,7 @@ public class MergeShapeTemplatesTests : IDisposable
     {
         var merged = MergeableReportMerger.Merge([Shard("a", Rules), Shard("b", Rules)]);
 
-        var (_, run) = MergeCommand.HistoryRunOf(merged);
+        var (_, run, _) = MergeCommand.HistoryRunOf(merged);
 
         Assert.Equal(HistoryShapeRules.Create(Rules)!.Hash, run.ShapeRules);
         Assert.Equal(Rules, run.ShapeTemplates);
@@ -114,7 +114,7 @@ public class MergeShapeTemplatesTests : IDisposable
         // this one is compared through a bridge, where the merged run read as one made under other rules, with no verdict.
         var merged = MergeableReportMerger.Merge([Shard("a", Rules, Get("a", "http://cache/cache/abc-1"))]);
         var earlier = HistoryShapeRules.Create([new(@"abc-\d+", "{old}")])!;
-        var (roster, run) = MergeCommand.HistoryRunOf(merged);
+        var (roster, run, _) = MergeCommand.HistoryRunOf(merged);
         var path = Path.Combine(_dir, ".kronikol", "history.jsonl");
         HistoryLedgerWriter.Append(path, roster, run with
         {
@@ -122,7 +122,7 @@ public class MergeShapeTemplatesTests : IDisposable
         }, "5.17.0");
         var ledger = HistoryLedgerReader.Read(path, 51).Ledger!;
 
-        var (_, bridged) = MergeCommand.HistoryRunOf(merged, ledger);
+        var (_, bridged, _) = MergeCommand.HistoryRunOf(merged, ledger);
 
         Assert.NotNull(run.ShapeSet);
         Assert.True(bridged.Bridge?.ContainsKey(HistoryBridge.RuleKey(InteractionShape.Version, earlier.Hash)) == true,
@@ -139,7 +139,7 @@ public class MergeShapeTemplatesTests : IDisposable
         File.WriteAllText(Path.Combine(shards, "runner1.json"), ShardJson("a", null));
         File.WriteAllText(Path.Combine(shards, "runner2.json"), ShardJson("b", null));
         var merged = MergeableReportRenderer.MergeFiles(Directory.GetFiles(shards));
-        var (roster, run) = MergeCommand.HistoryRunOf(merged);
+        var (roster, run, _) = MergeCommand.HistoryRunOf(merged);
         Assert.Equal("gh:60:1", run.Id);
         var ledger = Path.Combine(_dir, ".kronikol", "history.jsonl");
         for (var i = 1; i <= 59; i++)

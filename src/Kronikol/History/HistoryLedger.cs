@@ -10,7 +10,7 @@ namespace Kronikol.History;
 /// ruining everyone's test runs (§2.6, §7.7).
 /// </summary>
 /// <param name="LinesScanned">Every line the reader looked at.</param>
-/// <param name="LinesParsed">The lines it parsed in full: the header, every roster, and the windowed runs.</param>
+/// <param name="LinesParsed">The lines it parsed in full: the header, every roster, shapes, scenarios and sets line, and the windowed runs.</param>
 /// <param name="RunsKept">The run lines kept across every suite.</param>
 /// <param name="RostersKept">The roster lines kept.</param>
 /// <param name="DamagedLines">Lines that could not be parsed and were skipped.</param>
@@ -60,8 +60,8 @@ public sealed class HistoryLedger
     /// <summary>The writer that created the file.</summary>
     public string? Generator { get; }
 
-    /// <summary>The lines of a kind this build does not know, as read, for a rewrite to write back (#192 R1).</summary>
-    internal IReadOnlyList<string> OtherLines { get; init; } = [];
+    /// <summary>What the ledger says once of its scenarios and calls, for every run that needs it.</summary>
+    internal HistoryKnown Known { get; init; } = new();
 
     /// <summary>What the read cost.</summary>
     public HistoryStats Stats { get; }
@@ -98,6 +98,14 @@ public sealed class HistoryLedger
 
     /// <summary>Every shapes list the ledger holds.</summary>
     public IReadOnlyCollection<HistoryShapes> AllShapes => _shapes.Values;
+
+    /// <summary>
+    /// The calls a set fingerprint stands for (<see cref="HistoryRun.ShapeSet"/>, a run's own or its bridge's), sorted, from the
+    /// ledger's <see cref="HistoryLineKind.Sets"/> lines: two scenarios with one fingerprint made one set of calls, so the set
+    /// is written once for all of them. Null when no such line names it, which is so of a line in the larger form: its own
+    /// <see cref="HistoryRun.CallSets"/> name its calls, against <see cref="Shapes"/>.
+    /// </summary>
+    public IReadOnlyList<string>? CallsOf(string shapeSet) => Known.CallsOf(shapeSet);
 
     /// <summary>The most recent run of a suite, or null.</summary>
     public HistoryRun? LatestRun(string? suite)
@@ -493,7 +501,7 @@ public static class HistoryLedgerReader
     public static HistoryReadResult Parse(string text, int window)
     {
         ArgumentNullException.ThrowIfNull(text);
-        string[] Lines() => text.Replace("\r\n", "\n", StringComparison.Ordinal).Split('\n');
+        string[] Lines() => text.Split('\n', '\r');
         return Build(Lines(), window, Stopwatch.StartNew(), "<text>", Lines);
     }
 
@@ -509,7 +517,8 @@ public static class HistoryLedgerReader
         var scanned = 0;
         var parsed = 0;
         var damaged = 0;
-        var others = new List<string>();
+        var others = 0;
+        var known = new HistoryKnown();
 
         foreach (var raw in lines)
         {
@@ -538,6 +547,16 @@ public static class HistoryLedgerReader
                 case HistoryLineKind.Roster:
                     if (TryParse(line, ref parsed, ref damaged)?.Roster is { } roster)
                         rosters[roster.Hash] = roster;
+                    break;
+
+                case HistoryLineKind.Scenarios:
+                    if (TryParse(line, ref parsed, ref damaged)?.Scenarios is { } scenarios)
+                        known.Take(scenarios);
+                    break;
+
+                case HistoryLineKind.Sets:
+                    if (TryParse(line, ref parsed, ref damaged)?.Sets is { } sets)
+                        known.Take(sets);
                     break;
 
                 case HistoryLineKind.Shapes:
@@ -581,7 +600,7 @@ public static class HistoryLedgerReader
                     break;
 
                 case HistoryLineKind.Other:
-                    others.Add(line);
+                    others++;
                     break;
 
                 default:
@@ -589,6 +608,11 @@ public static class HistoryLedgerReader
                     break;
             }
         }
+
+        // What a scenario is described as is the last line's to say, so a roster that does not name it is named once the file
+        // has been read.
+        foreach (var hash in rosters.Keys.ToArray())
+            rosters[hash] = known.Name(rosters[hash]);
 
         var runs = new Dictionary<string, List<HistoryRun>>(StringComparer.Ordinal);
         foreach (var (key, queue) in kept)
@@ -598,8 +622,8 @@ public static class HistoryLedgerReader
             {
                 if (TryParse(line, ref parsed, ref damaged)?.Run is { } run)
                 {
-                    list.Add(run);
-                    index[key].Parsed[place] = run;
+                    list.Add(run with { NamedBy = known });
+                    index[key].Parsed[place] = list[^1];
                 }
                 else
                 {
@@ -611,8 +635,8 @@ public static class HistoryLedgerReader
         }
 
         watch.Stop();
-        var stats = new HistoryStats(scanned, parsed, runs.Values.Sum(r => r.Count), rosters.Count, damaged, watch.Elapsed, shapes.Count) { OtherLines = others.Count };
-        return new HistoryReadResult(new HistoryLedger(version, generator, rosters, runs, stats, shapes, index, reload) { OtherLines = others }, HistoryReadOutcome.Read, null);
+        var stats = new HistoryStats(scanned, parsed, runs.Values.Sum(r => r.Count), rosters.Count, damaged, watch.Elapsed, shapes.Count) { OtherLines = others };
+        return new HistoryReadResult(new HistoryLedger(version, generator, rosters, runs, stats, shapes, index, reload) { Known = known }, HistoryReadOutcome.Read, null);
     }
 
     /// <summary>Whether a line can be read to its end: one a killed writer left half written cannot, though its id can be peeked.</summary>
@@ -647,11 +671,21 @@ public static class HistoryLedgerReader
     /// <summary>
     /// The structural checks <c>kronikol history verify</c> runs: a version this build reads, every run's
     /// roster present, every positional array the roster's length, and — the one <c>merge=union</c> can
-    /// produce — no two rosters sharing a key with different contents (§3.1). Empty means sound.
+    /// produce — no two rosters sharing a key with different contents (§3.1). In the smaller form, that every scenario of a
+    /// roster is described and every fingerprint of a run names its calls, and that each call and each set stands under the
+    /// hash of what it says. Empty means sound.
     /// </summary>
-    public static IReadOnlyList<string> Verify(string path)
+    public static IReadOnlyList<string> Verify(string path) => Verify(path, out _);
+
+    /// <summary>
+    /// <see cref="Verify(string)"/>, saying whether a line that names scenarios or calls for the others is gone: a
+    /// <c>prune</c> or a <c>compact</c> of a Kronikol older than 5.17.0 takes those out, not knowing them. One that is there and
+    /// cannot be read is said by itself, and no tool took it.
+    /// </summary>
+    internal static IReadOnlyList<string> Verify(string path, out bool namesAreGone)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(path);
+        namesAreGone = false;
         var findings = new List<string>();
         if (!File.Exists(path))
         {
@@ -661,9 +695,12 @@ public static class HistoryLedgerReader
 
         var rosters = new Dictionary<string, HistoryRoster>(StringComparer.Ordinal);
         var shapes = new Dictionary<string, HistoryShapes>(StringComparer.Ordinal);
+        var known = new HistoryKnown();
+        var last = new Dictionary<string, (int Line, HistoryRoster Roster)>(StringComparer.Ordinal);
         var runs = new List<(int Line, HistoryRun Run)>();
         var number = 0;
         var sawHeader = false;
+        var tornNames = false;
 
         foreach (var raw in File.ReadAllLines(path))
         {
@@ -680,6 +717,7 @@ public static class HistoryLedgerReader
             catch (FormatException exception)
             {
                 findings.Add($"line {number}: unreadable ({exception.Message})");
+                tornNames |= HistoryJson.Peek(line).Kind is null or HistoryLineKind.Scenarios or HistoryLineKind.Sets;
                 continue;
             }
 
@@ -695,6 +733,7 @@ public static class HistoryLedgerReader
 
                 case HistoryLineKind.Roster:
                     var roster = parsed.Roster!;
+                    last[roster.Hash] = (number, roster);
                     if (!string.Equals(HistoryRoster.ComputeHash(roster.Suite, roster.Ids), roster.Hash, StringComparison.Ordinal))
                         findings.Add($"line {number}: roster {roster.Hash} does not hash its own suite and ids (expected {HistoryRoster.ComputeHash(roster.Suite, roster.Ids)})");
                     if (rosters.TryGetValue(roster.Hash, out var existing))
@@ -710,6 +749,21 @@ public static class HistoryLedgerReader
 
                 case HistoryLineKind.Run:
                     runs.Add((number, parsed.Run!));
+                    break;
+
+                case HistoryLineKind.Scenarios:
+                    known.Take(parsed.Scenarios!);
+                    break;
+
+                case HistoryLineKind.Sets:
+                    foreach (var (hash, call) in parsed.Sets!.Calls)
+                    {
+                        if (!string.Equals(InteractionShape.Hash8(call), hash, StringComparison.Ordinal))
+                            findings.Add($"line {number}: call {hash} is not the hash of what it says (expected {InteractionShape.Hash8(call)})");
+                        else if (known.Calls.TryGetValue(hash, out var other) && !string.Equals(other, call, StringComparison.Ordinal))
+                            findings.Add($"line {number}: call {hash} appears twice with different contents");
+                    }
+                    known.Take(parsed.Sets);
                     break;
 
                 case HistoryLineKind.Shapes:
@@ -731,6 +785,39 @@ public static class HistoryLedgerReader
 
         if (!sawHeader)
             findings.Add("no header line: the file does not declare a historyFormatVersion");
+
+        // What the smaller form leaves to a line of its own, asked of the roster line a reader takes. Not of one that only runs with
+        // no Kronikol's version have: another tool's results, whose tests may have no name to lose. The set's own hash is
+        // checked against its calls once every call is known, since a union merge puts the lines in any order.
+        var recorded = runs.Where(r => r.Run.Generator is not null).Select(r => r.Run.RosterHash).ToHashSet(StringComparer.Ordinal);
+        foreach (var (line, roster) in last.Values.Where(l => !l.Roster.NamesItself && recorded.Contains(l.Roster.Hash)))
+        {
+            if (roster.Ids.Where(id => !known.TryLabel(id, out _)).Distinct(StringComparer.Ordinal).ToList() is not { Count: > 0 } nameless)
+                continue;
+            namesAreGone = !tornNames;
+            findings.Add($"line {line}: roster {roster.Hash} holds {nameless.Count} scenario(s) no line describes, {nameless[0]} the first; they read with blank names");
+        }
+        foreach (var (fingerprint, hashes) in known.Sets)
+        {
+            if (hashes.FirstOrDefault(h => !known.Calls.ContainsKey(h)) is { } lost)
+            {
+                namesAreGone = !tornNames;
+                findings.Add($"set {fingerprint} names call {lost}, which no line holds");
+            }
+            else if (HistorySets.Fingerprint(hashes.Select(h => known.Calls[h])) is var expected && !string.Equals(expected, fingerprint, StringComparison.Ordinal))
+                findings.Add($"set {fingerprint} is not the hash of its calls (expected {expected})");
+        }
+        foreach (var (line, run) in runs)
+        {
+            // Asked only of a run a Kronikol recorded in the smaller form: before 3.17.0 no run recorded its calls, and one of
+            // those written smaller since still has fingerprints nobody can name.
+            if (run.CallSets is not null || !HistorySmallerLines.MayBe(run)
+                || (run.ShapeSet ?? []).Concat(run.Bridge?.Values.SelectMany(b => b.ShapeSet ?? []) ?? [])
+                    .Where(f => f.Length > 0 && !known.Sets.ContainsKey(f)).Distinct(StringComparer.Ordinal).ToList() is not { Count: > 0 } silent)
+                continue;
+            namesAreGone = !tornNames;
+            findings.Add($"line {line}: run {run.Id} has {silent.Count} fingerprint(s) whose calls no line names, {silent[0]} the first; a change to one is reported without naming the call");
+        }
 
         var seen = new HashSet<(string?, string)>();
         foreach (var (line, run) in runs)
@@ -760,7 +847,7 @@ public static class HistoryLedgerReader
                 {
                     if (callSets.Count != roster.Count)
                         findings.Add($"line {line}: run {run.Id} has {callSets.Count} call sets against a roster of {roster.Count}");
-                    if (referencedShapes is not null && callSets.Any(set => set.Any(index => index < 0 || index >= referencedShapes.Count)))
+                    if (referencedShapes is not null && callSets.Any(set => set?.Any(index => index < 0 || index >= referencedShapes.Count) == true))
                         findings.Add($"line {line}: run {run.Id} indexes past the {referencedShapes.Count} calls of shapes {shapesHash}");
                 }
             }
@@ -802,7 +889,7 @@ public static class HistoryLedgerReader
             {
                 if (callSets.Count != rosterCount)
                     findings.Add($"{where} has {callSets.Count} call sets against a roster of {rosterCount}");
-                if (referenced is not null && callSets.Any(callSet => callSet.Any(index => index < 0 || index >= referenced.Count)))
+                if (referenced is not null && callSets.Any(callSet => callSet?.Any(index => index < 0 || index >= referenced.Count) == true))
                     findings.Add($"{where} indexes past the {referenced.Count} calls of shapes {hash}");
             }
         }

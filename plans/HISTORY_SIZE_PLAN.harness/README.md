@@ -48,11 +48,12 @@ $P write b 2551 2436 59078 gh:19000000001:1
 | `results/limit.txt` | The size limit over seven cases, the size counted beside the size written; the readings compared before and after, and after a cut to exactly the window; which branches stay; the forms of the rule that were wrong | 0, 5.3 |
 | `results/recorded-again.txt`, `results/older-report.txt` | What today's code does with a dropped run recorded again, and with a report older than the runs a ledger keeps | 5.3 |
 | `scripts/refusal.sh`, `scripts/r0-guard.sh.txt`, `scripts/r0-after-push.sh.txt`, `results/refusal.txt` | The action's own `record.sh` against an origin that refuses a file past a size, as GitHub does: today, with the prototype limit after `record`, with R0's guard and the released tool, and with a `prune` that empties its file and dies | 5.0, 5.3 |
-| `acceptance/`, `results/r1-acceptance.txt` | What a release is held to, by the product's own code: the end of a run and its fragment on the stand-in shard, against another checkout with `-p:Kronikol=<folder>`; and two shards' fragments given to released tools | 7, 13 |
+| `acceptance/`, `results/r1-acceptance.txt`, `results/r2-acceptance.txt` | What a release is held to, by the product's own code, against another checkout with `-p:Kronikol=<folder>`. R1: the end of a run and its fragment on the stand-in shard, and two shards' fragments given to released tools. R2: the three ledgers appended again run by run and compacted, checked by `check_smaller.py`, read by both versions and by seven released tools | 7, 13 |
+| `random/` | Random ledgers written by the code under test in both forms, read after every step against one of whole lines that a published release keeps; and marred ledgers given to both writers. `prepare.py CHECKOUT OUT`, `dotnet build OUT/tests -c Release`, then `run.sh OUT RESULTS 60 1 1001 2001 3001` with `KRONIKOL_RELEASED` naming the folder of the published tool's `Kronikol.dll` | 13 |
 | `scripts/wiki-recipe.sh`, `results/wiki-recipe.txt` | The record step of the wiki's hand-written recipe, taken from the page byte for byte: a first run, a later one, the same again, and a ledger the origin refuses, before and after R0's loop was in it | 13 |
 
 The ledger of one large suite beside 18 small ones, and that of two services, are the runs of `smaller` BreakfastProvider and stand-in
 files interleaved, and one after the other with the first's branch renamed `develop`.
 
 `oldtools.py` reads tools installed with `dotnet tool install Kronikol.Tool --version <v> --tool-path tools/<v>` for 3.26.0, 4.20.0,
-5.14.0 and 5.28.2.
+5.14.0, 5.28.2, 5.35.2, 5.36.3 and 5.37.0.

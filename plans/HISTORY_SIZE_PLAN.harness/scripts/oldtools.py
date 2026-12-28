@@ -25,6 +25,6 @@ def check(job):
     counts = (ha or {}).get("counts") == (hb or {}).get("counts") and (ha or {}).get("summary") == (hb or {}).get("summary")
     notes = [l for l in b[2].splitlines() if l.startswith("!")] + [n for n in (db.get("notes") or []) if n not in (da.get("notes") or [])]
     return f"{v} {suite}: {len(ia)} rows, the same but for names: {same}; summary the same: {counts} ({(ha or {}).get('summary')}); notes with the smaller lines: {notes}"
-jobs = [(v, s) for v in ("3.26.0", "4.20.0", "5.14.0", "5.28.2") for s in ("xunit-in-memory", "bddfy-in-docker")]
+jobs = [(v, s) for v in ("3.26.0", "4.20.0", "5.14.0", "5.28.2", "5.35.2", "5.36.3", "5.37.0") for s in ("xunit-in-memory", "bddfy-in-docker")]
 with cf.ThreadPoolExecutor(4) as pool:
     for line in pool.map(check, jobs): print(line)

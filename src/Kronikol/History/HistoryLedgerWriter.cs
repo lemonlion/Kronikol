@@ -39,7 +39,11 @@ public sealed record HistoryAppendResult(HistoryAppendOutcome Outcome, string? M
 /// <param name="RostersDropped">Rosters no surviving run referenced.</param>
 /// <param name="Version">The format version the file now declares.</param>
 /// <param name="ShapesDropped">Shapes lists no surviving run referenced.</param>
-public sealed record HistoryRewriteResult(int RunsKept, int RunsDropped, int RostersDropped, int Version, int ShapesDropped = 0);
+public sealed record HistoryRewriteResult(int RunsKept, int RunsDropped, int RostersDropped, int Version, int ShapesDropped = 0)
+{
+    /// <summary>Run lines a compact wrote again in the smaller form, saying only what each run adds.</summary>
+    public int RunsWrittenSmaller { get; init; }
+}
 
 /// <summary>
 /// Appends to a ledger under an exclusive lock.
@@ -52,9 +56,14 @@ public sealed record HistoryRewriteResult(int RunsKept, int RunsDropped, int Ros
 ///
 /// <para><b>What happens under the lock.</b> An empty file gets a header. A file whose header declares a
 /// newer version is left exactly as it is: an older line in a newer file is a file neither version reads
-/// correctly, and no later diagnostic would catch it. Otherwise the existing lines are peeked for the run's
-/// (suite, id) and the roster's hash, the roster line is written only when new, the run line always, and
-/// both are flushed to disk before the lock is released.</para>
+/// correctly, and no later diagnostic would catch it. Otherwise the existing lines are read once
+/// (<see cref="HistoryLedgerIndex"/>), what the file lacks of the run is written in front of it - its roster, what its
+/// scenarios are called, the sets of calls nobody made before - and the run line last, and all of it is flushed to
+/// disk before the lock is released.</para>
+///
+/// <para><b>Two forms.</b> A run recorded by a Kronikol that reads the smaller lines gets those
+/// (<see cref="HistorySmallerLines"/>), each saying only what the run adds; any other gets the lines that
+/// name their scenarios and calls themselves, which every released Kronikol reads. One file can hold both.</para>
 /// </summary>
 public static class HistoryLedgerWriter
 {
@@ -71,6 +80,7 @@ public static class HistoryLedgerWriter
             throw new ArgumentException("The run does not reference the roster it was given.", nameof(run));
         if (run.ShapesHash is { } shapesHash && shapes is not null && !string.Equals(shapes.Hash, shapesHash, StringComparison.Ordinal))
             throw new ArgumentException("The run references a different shapes list from the one it was given.", nameof(shapes));
+        (run, shapes) = FromAnotherLedger(run, shapes);
         // A caller with no list to give (an older caller, a run rebuilt from a report) writes a line without
         // the references: the hash and the call sets are only meaningful beside the list they index into.
         if (shapes is null && (run.ShapesHash is not null || run.CallSets is not null))
@@ -87,7 +97,7 @@ public static class HistoryLedgerWriter
             {
                 attempts++;
                 using var stream = new FileStream(path, FileMode.OpenOrCreate, FileAccess.ReadWrite, FileShare.None);
-                return AppendLocked(stream, path, roster, run, generator, attempts, shapes);
+                return AppendLocked(stream, path, HistoryLedgerIndex.Read(stream), roster, run, generator, attempts, shapes);
             });
         }
         catch (HistoryLockTimeoutException exception)
@@ -123,6 +133,7 @@ public static class HistoryLedgerWriter
         budget ??= HistoryLockBudget.Default;
         if (!File.Exists(path))
             return Append(path, roster, run, generator, budget, shapes);
+        (run, shapes) = FromAnotherLedger(run, shapes);
 
         var attempts = 0;
         try
@@ -131,59 +142,43 @@ public static class HistoryLedgerWriter
             {
                 attempts++;
                 using var stream = new FileStream(path, FileMode.Open, FileAccess.ReadWrite, FileShare.None);
-                var text = ReadAll(stream);
-                var lines = text.Split('\n');
-                var at = -1;
-                for (var i = 0; i < lines.Length && at < 0; i++)
-                {
-                    var line = lines[i].TrimEnd('\r');
-                    if (line.Length == 0) continue;
-                    var (kind, id, suite, suiteIsNull) = HistoryJson.Peek(line);
-                    if (kind == HistoryLineKind.Run && string.Equals(id, run.Id, StringComparison.Ordinal) && SameSuite(suite, suiteIsNull, run.Suite)
-                        && HistoryLedgerReader.IsWhole(line))
-                        at = i;
-                }
+                var index = HistoryLedgerIndex.Read(stream);
+                if (NewerThanThisBuild(index, path, attempts) is { } refused)
+                    return refused;
+                if (index.LineOf(run) is not { } found)
+                    return AppendLocked(stream, path, index, roster, run, generator, attempts, shapes);
 
-                if (at < 0)
-                    return AppendLocked(stream, path, roster, run, generator, attempts, shapes);
-
-                var ledger = HistoryLedgerReader.Parse(text, window: 0).Ledger;
-                var existing = ledger?.Runs(run.Suite).LastOrDefault(r => string.Equals(r.Id, run.Id, StringComparison.Ordinal));
-                if (ledger is null || existing is null || ledger.Roster(existing.RosterHash) is not { } existingRoster || existing.At >= run.At)
+                var existing = found.Run;
+                if (existing.At >= run.At || index.RosterLine(existing.RosterHash) is not { } existingRoster)
                     return new HistoryAppendResult(HistoryAppendOutcome.Duplicate, $"run {run.Id} of suite {run.Suite ?? "(null)"} is already in the ledger", attempts);
 
+                var (first, firstShapes) = HistorySmallerLines.Spelled(existing, index.Known, index.Shapes);
+                // A line in the larger form can be one for a shard on an older Kronikol, which an older tool's does not name: it stays in that form.
+                if (HistorySmallerLines.MayBe(existing) && !HistorySmallerLines.MayBeWritten(existing))
+                    first = first with { OldestGenerator = "" };
                 var combined = HistoryFold.Attempts([
-                    new HistoryFragment(HistoryFormat.Version, existingRoster, HistoryBridges.WithShapes(existing, ledger.Shapes), existing.ShapesHash is { } hash ? ledger.Shapes(hash) : null),
+                    new HistoryFragment(HistoryFormat.Version, index.Known.Name(existingRoster), first, firstShapes),
                     new HistoryFragment(HistoryFormat.Version, roster, run, shapes)
                 ]);
                 // The earlier attempt judged whether the run was partial against the ledger; the retry is a
                 // handful of scenarios and would be "partial" by any measure. The run is what attempt 1 was.
                 var amended = combined.Run with { Partial = existing.Partial };
+                if (combined.Shapes is null)
+                    amended = amended with { ShapesHash = null, CallSets = null };
 
-                var builder = new StringBuilder();
-                for (var i = 0; i < lines.Length; i++)
-                {
-                    if (i == at)
-                    {
-                        // The roster and the calls the new line references go in front of it, when the file
-                        // does not have them yet: a reader meets a run's roster before the run.
-                        if (ledger.Roster(combined.Roster.Hash) is null)
-                            builder.Append(HistoryJson.RosterLine(combined.Roster)).Append('\n');
-                        if (combined.Shapes is { } combinedShapes && ledger.Shapes(combinedShapes.Hash) is null)
-                            builder.Append(HistoryJson.ShapesLine(combinedShapes)).Append('\n');
-                        foreach (var bridgeShapes in HistoryJson.BridgeShapes(amended))
-                            if (ledger.Shapes(bridgeShapes.Hash) is null && !string.Equals(bridgeShapes.Hash, combined.Shapes?.Hash, StringComparison.Ordinal))
-                                builder.Append(HistoryJson.ShapesLine(bridgeShapes)).Append('\n');
-                        builder.Append(HistoryJson.RunLine(combined.Shapes is null ? amended with { ShapesHash = null, CallSets = null } : amended)).Append('\n');
-                        continue;
-                    }
-
-                    if (i == lines.Length - 1 && lines[i].Length == 0) continue;
-                    builder.Append(lines[i].TrimEnd('\r')).Append('\n');
-                }
-
-                stream.SetLength(0);
-                Write(stream, builder.ToString());
+                // Written over the file from the amended line on, what the new line needs in front of it, and the lines after it
+                // as they were: nothing before it is touched, and the file is cut to its new length last.
+                Settle(stream, index);
+                var after = found.At + found.Length;
+                var rest = HistoryLines.Bytes(stream, after, checked((int)(stream.Length - after)));
+                var text = new StringBuilder();
+                foreach (var line in LinesOf(combined.Roster, amended, combined.Shapes, index))
+                    text.Append(text.Length > 0 ? "\n" : "").Append(line);
+                stream.Seek(found.At, SeekOrigin.Begin);
+                stream.Write(new UTF8Encoding(encoderShouldEmitUTF8Identifier: false).GetBytes(text.ToString()));
+                stream.Write(rest.Length > 0 ? rest : "\n"u8);
+                stream.SetLength(stream.Position);
+                stream.Flush(flushToDisk: true);
                 return new HistoryAppendResult(HistoryAppendOutcome.Amended, $"run {run.Id} was already in the ledger from an earlier attempt; this attempt was overlaid on its line", attempts);
             });
         }
@@ -199,115 +194,97 @@ public static class HistoryLedgerWriter
         }
     }
 
-    /// <summary>Whether a roster line the ledger holds names its scenarios as <paramref name="roster"/> does.</summary>
-    private static bool SameNames(string rosterLine, HistoryRoster roster)
+    /// <summary>
+    /// A run read from another ledger with what its line leaves to that one, or says by what it has (<see cref="HistorySmallerLines"/>):
+    /// its calls, without which it would read as a run whose calls nobody named, and that it asked for reorders where it has the
+    /// ordered fingerprints. Any other run as it is.
+    /// </summary>
+    private static (HistoryRun Run, HistoryShapes? Shapes) FromAnotherLedger(HistoryRun run, HistoryShapes? shapes)
     {
-        try
-        {
-            return HistoryJson.Parse(rosterLine).Roster is { } held && held.SameNamesAs(roster);
-        }
-        catch (FormatException)
-        {
-            return false;
-        }
+        if (run.NamedBy is not { } known)
+            return (run, shapes);
+        if (run.ShapeOrdered is not null && HistorySmallerLines.MayBeWritten(run))
+            run = run with { KeepsOrder = true };
+        return run.CallSets is null && shapes is null ? HistorySmallerLines.Spelled(run, known, _ => null) : (run, shapes);
     }
 
-    private static HistoryAppendResult AppendLocked(FileStream stream, string path, HistoryRoster roster, HistoryRun run, string generator, int attempts,
+    /// <summary>The refusal of a file whose header declares a version this build does not write; null for any other file (§3.5).</summary>
+    private static HistoryAppendResult? NewerThanThisBuild(HistoryLedgerIndex index, string path, int attempts) =>
+        index.Version is { } version && version > HistoryFormat.Version
+            ? new HistoryAppendResult(HistoryAppendOutcome.UnsupportedVersion,
+                $"the ledger at {path} declares historyFormatVersion {version}; this build writes {HistoryFormat.Version} and will not append to it. Upgrade Kronikol, or run kronikol history compact with the newer tool.",
+                attempts)
+            : null;
+
+    private static HistoryAppendResult AppendLocked(FileStream stream, string path, HistoryLedgerIndex index, HistoryRoster roster, HistoryRun run, string generator, int attempts,
         HistoryShapes? shapes)
     {
-        var text = ReadAll(stream);
-        var builder = new StringBuilder();
+        if (NewerThanThisBuild(index, path, attempts) is { } refused)
+            return refused;
+        if (index.Holds(run))
+            return new HistoryAppendResult(HistoryAppendOutcome.Duplicate, $"run {run.Id} of suite {run.Suite ?? "(null)"} is already in the ledger", attempts);
 
-        if (text.Length == 0)
-        {
-            builder.Append(HistoryJson.HeaderLine(generator)).Append('\n');
-        }
-        else
-        {
-            var lines = text.Split('\n');
-            var header = HistoryJson.Peek(lines[0].TrimEnd('\r'));
-            if (header.Kind == HistoryLineKind.Header)
-            {
-                int? declared = null;
-                try { declared = HistoryJson.Parse(lines[0].TrimEnd('\r')).Version; } catch (FormatException) { }
-                if (declared is { } version && version > HistoryFormat.Version)
-                    return new HistoryAppendResult(HistoryAppendOutcome.UnsupportedVersion,
-                        $"the ledger at {path} declares historyFormatVersion {version}; this build writes {HistoryFormat.Version} and will not append to it. Upgrade Kronikol, or run kronikol history compact with the newer tool.",
-                        attempts);
-            }
-
-            string? lastRosterLine = null;
-            var shapesPresent = shapes is null;
-            var presentShapes = new HashSet<string>(StringComparer.Ordinal);
-            foreach (var raw in lines)
-            {
-                var line = raw.TrimEnd('\r');
-                if (line.Length == 0) continue;
-                var (kind, id, suite, suiteIsNull) = HistoryJson.Peek(line);
-                if (kind == HistoryLineKind.Roster && string.Equals(id, roster.Hash, StringComparison.Ordinal))
-                    lastRosterLine = line;
-                if (kind == HistoryLineKind.Shapes && id is not null)
-                    presentShapes.Add(id);
-                if (kind == HistoryLineKind.Shapes && shapes is not null && string.Equals(id, shapes.Hash, StringComparison.Ordinal))
-                    shapesPresent = true;
-                // A line a killed writer left half written is skipped by every reader, so it does not hold the run (#230).
-                if (kind == HistoryLineKind.Run && string.Equals(id, run.Id, StringComparison.Ordinal)
-                    && SameSuite(suite, suiteIsNull, run.Suite) && HistoryLedgerReader.IsWhole(line))
-                    return new HistoryAppendResult(HistoryAppendOutcome.Duplicate, $"run {run.Id} of suite {run.Suite ?? "(null)"} is already in the ledger", attempts);
-            }
-
-            // A torn tail from a killed writer: start on a fresh line rather than gluing onto the stub,
-            // which the reader would then count as one damaged line instead of two.
-            if (!text.EndsWith('\n'))
-                builder.Append('\n');
-
-            // The reader keeps the last roster line of each hash, so one written before under other names is written again.
-            if (lastRosterLine is null || !SameNames(lastRosterLine, roster))
-                builder.Append(HistoryJson.RosterLine(roster)).Append('\n');
-            if (!shapesPresent)
-                builder.Append(HistoryJson.ShapesLine(shapes!)).Append('\n');
-            if (shapes is not null)
-                presentShapes.Add(shapes.Hash);
-            builder.Append(BridgeShapesLines(run, presentShapes));
-            builder.Append(HistoryJson.RunLine(HistoryBridges.WithoutMissingShapes(run, presentShapes))).Append('\n');
-            Write(stream, builder.ToString());
-            return new HistoryAppendResult(HistoryAppendOutcome.Appended, null, attempts);
-        }
-
-        builder.Append(HistoryJson.RosterLine(roster)).Append('\n');
-        var written = new HashSet<string>(StringComparer.Ordinal);
-        if (shapes is not null)
-        {
-            builder.Append(HistoryJson.ShapesLine(shapes)).Append('\n');
-            written.Add(shapes.Hash);
-        }
-        builder.Append(BridgeShapesLines(run, written));
-        builder.Append(HistoryJson.RunLine(HistoryBridges.WithoutMissingShapes(run, written))).Append('\n');
-        Write(stream, builder.ToString());
+        Settle(stream, index);
+        var text = new StringBuilder();
+        if (index.IsEmpty)
+            text.Append(HistoryJson.HeaderLine(generator)).Append('\n');
+        // A torn tail from a killed writer: start on a fresh line rather than gluing onto the stub,
+        // which the reader would then count as one damaged line instead of two.
+        else if (!index.EndsInALine)
+            text.Append('\n');
+        foreach (var line in LinesOf(roster, run, shapes, index))
+            text.Append(line).Append('\n');
+        Write(stream, text.ToString());
         return new HistoryAppendResult(HistoryAppendOutcome.Appended, null, attempts);
     }
 
     /// <summary>
-    /// The shapes lines a run's bridges name and the file lacks (<paramref name="present"/>), each once; written in front
-    /// of the run, as its own are. Adds what it writes to <paramref name="present"/>.
+    /// Makes the file the text <paramref name="index"/> read, before anything is added to it: one a shell saved in another
+    /// encoding is written over in UTF-8, since a line added in a second encoding would be read by nobody, and one with no line
+    /// in it is emptied of the mark or the line breaks it had.
     /// </summary>
-    private static string BridgeShapesLines(HistoryRun run, HashSet<string> present)
+    private static void Settle(FileStream stream, HistoryLedgerIndex index)
     {
-        var builder = new StringBuilder();
-        foreach (var bridgeShapes in HistoryJson.BridgeShapes(run))
-            if (present.Add(bridgeShapes.Hash))
-                builder.Append(HistoryJson.ShapesLine(bridgeShapes)).Append('\n');
-        return builder.ToString();
+        if (!index.IsEmpty && index.Text == stream)
+            return;
+        stream.SetLength(0);
+        if (index.IsEmpty)
+            return;
+        index.Text.Seek(0, SeekOrigin.Begin);
+        index.Text.CopyTo(stream);
     }
 
-    private static bool SameSuite(string? peeked, bool peekedNull, string? suite) =>
-        suite is null ? peekedNull : string.Equals(peeked, suite, StringComparison.Ordinal);
-
-    private static string ReadAll(FileStream stream)
+    /// <summary>
+    /// The lines that add a run to the ledger <paramref name="index"/> is of: what the ledger lacks of it, and the run last,
+    /// so a reader meets a run's roster before the run. In the smaller form where every shard's Kronikol reads that and it can
+    /// say the line exactly, each line on its own; else as every released Kronikol wrote them.
+    /// </summary>
+    private static List<string> LinesOf(HistoryRoster roster, HistoryRun run, HistoryShapes? shapes, HistoryLedgerIndex index)
     {
-        stream.Seek(0, SeekOrigin.Begin);
-        using var reader = new StreamReader(stream, Encoding.UTF8, detectEncodingFromByteOrderMarks: true, leaveOpen: true);
-        return reader.ReadToEnd();
+        var lines = new List<string>();
+        var smaller = HistorySmallerLines.MayBe(run);
+        // The reader keeps the last roster line of each hash, so one written before under other names is written again, and for a
+        // suite whose own Kronikol names nothing from the smaller lines, so is one in that form.
+        var held = index.RosterLine(roster.Hash);
+        if (smaller && HistorySmallerLines.Of(roster, index.Known, held) is { } described)
+            lines.AddRange(described);
+        else if (held is null || !held.SameNamesAs(roster))
+            lines.Add(HistoryJson.RosterLine(roster));
+
+        if (smaller && HistorySmallerLines.Of(run, shapes, index.Known, run.KeepsOrder) is { } named)
+        {
+            lines.AddRange(named);
+            return lines;
+        }
+
+        // Its own calls, and those of its bridges, each list once, and only what a reader does not find in the file.
+        var present = (run.Bridge?.Values.Select(b => b.ShapesHash) ?? []).Append(run.ShapesHash).OfType<string>().Distinct(StringComparer.Ordinal)
+            .Where(hash => index.Shapes(hash) is not null).ToHashSet(StringComparer.Ordinal);
+        foreach (var list in new[] { shapes }.OfType<HistoryShapes>().Concat(HistoryJson.BridgeShapes(run)))
+            if (present.Add(list.Hash))
+                lines.Add(HistoryJson.ShapesLine(list));
+        lines.Add(HistoryJson.RunLine(HistoryBridges.WithoutMissingShapes(run, present)));
+        return lines;
     }
 
     private static void Write(FileStream stream, string text)
@@ -320,27 +297,37 @@ public static class HistoryLedgerWriter
         stream.Flush(flushToDisk: true);
     }
 
+    /// <summary>The run lines <see cref="Compact"/> would write smaller, found by trying: a line the smaller form cannot say stays as it is.</summary>
+    internal static int WouldWriteSmaller(string path, HistoryLockBudget? budget = null) =>
+        HistoryLock.Retry(budget ?? HistoryLockBudget.Default, () =>
+        {
+            using var stream = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite);
+            return HistoryLedgerConversion.Convert(HistoryLines.InUtf8(stream), Stream.Null);
+        });
+
     /// <summary>
-    /// Rewrites the ledger without the runs outside <paramref name="window"/> per suite, and without the
-    /// rosters those runs alone referenced. With <see cref="Compact"/>, the one wholesale rewrite the design
+    /// Rewrites the ledger without the runs outside <paramref name="window"/> per suite, and without what
+    /// those runs alone referenced: rosters, shapes lines, and the entries of the lines that name scenarios and calls. Every
+    /// line that stays keeps its bytes and its place. With <see cref="Compact"/>, the one wholesale rewrite the design
     /// allows (<see cref="Amend"/> replaces a single line, the amending run's own), and an explicit one: it is
     /// what keeps the scan cheap (§2.6), and it makes the repository <i>larger</i>, not smaller, because
     /// dropping the oldest line breaks git's delta chains (§5.10) — so it is a read-cost control, never a
     /// storage one.
     /// </summary>
     public static HistoryRewriteResult Prune(string path, int window, string generator, HistoryLockBudget? budget = null) =>
-        Rewrite(path, window, generator, dropOldErrorText: false, budget);
+        Rewrite(path, window, generator, compact: false, budget);
 
     /// <summary>
-    /// Rewrites the ledger to the current format version, folds every roster and drops the error text of
+    /// Rewrites the ledger in the current format, every run kept: the lines of a suite whose own Kronikol reads the smaller
+    /// form are written in it (<see cref="HistoryLedgerConversion"/>), what no run references goes, and so does the error text of
     /// runs outside <paramref name="window"/>. Explicit only: nothing migrates during a test run, because a
     /// silent rewrite would destroy the append-only shape git deltas cheaply and <c>merge=union</c> relies
     /// on (§3.5). The one thing a test run does change is its own line, on a retry: <see cref="Amend"/>.
     /// </summary>
     public static HistoryRewriteResult Compact(string path, int window, string generator, HistoryLockBudget? budget = null) =>
-        Rewrite(path, window, generator, dropOldErrorText: true, budget);
+        Rewrite(path, window, generator, compact: true, budget);
 
-    private static HistoryRewriteResult Rewrite(string path, int window, string generator, bool dropOldErrorText, HistoryLockBudget? budget)
+    private static HistoryRewriteResult Rewrite(string path, int window, string generator, bool compact, HistoryLockBudget? budget)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(path);
         budget ??= HistoryLockBudget.Default;
@@ -348,79 +335,30 @@ public static class HistoryLedgerWriter
         return HistoryLock.Retry(budget, () =>
         {
             using var stream = new FileStream(path, FileMode.Open, FileAccess.ReadWrite, FileShare.None);
-            var text = ReadAll(stream);
-            var all = HistoryLedgerReader.Parse(text, window: 0);
-            if (all.Ledger is null)
-                throw new InvalidOperationException(all.Message ?? "the ledger could not be read");
+            var index = HistoryLedgerIndex.Read(stream);
+            if (index.Version is { } version && version > HistoryFormat.Version)
+                throw new InvalidOperationException($"the ledger at {path} declares historyFormatVersion {version}; this build understands {HistoryFormat.Version}. Upgrade Kronikol.");
 
-            var kept = new List<(HistoryRun Run, bool InWindow)>();
-            var dropped = 0;
-            foreach (var suite in all.Ledger.Suites)
+            var source = index.Text;
+            var smaller = 0;
+            if (compact)
             {
-                var runs = all.Ledger.Runs(suite);
-                var start = window > 0 && runs.Count > window ? runs.Count - window : 0;
-                for (var i = 0; i < runs.Count; i++)
-                {
-                    if (dropOldErrorText || i >= start)
-                        kept.Add((runs[i], i >= start));
-                    else
-                        dropped++;
-                }
+                source = new MemoryStream();
+                smaller = HistoryLedgerConversion.Convert(index.Text, source, errorTextOfTheLast: window);
             }
+            var cut = HistoryLedgerCut.Read(source);
+            // What is left out of a rewrite is damage. Of a file that is all damage nothing would be left.
+            if (cut.HoldsNothing && !index.IsEmpty)
+                throw new InvalidOperationException("it holds no line of a ledger, and was left as it is");
+            var dropped = compact ? 0 : cut.KeepTheLast(window);
 
-            // Append order across suites is what the file had; the per-suite lists are already in it, so
-            // the rewrite interleaves by the original position of each run.
-            var order = OriginalOrder(text);
-            kept.Sort((a, b) => order.GetValueOrDefault((a.Run.Suite, a.Run.Id), int.MaxValue).CompareTo(order.GetValueOrDefault((b.Run.Suite, b.Run.Id), int.MaxValue)));
-
-            var referenced = kept.Select(k => k.Run.RosterHash).ToHashSet(StringComparer.Ordinal);
-            var rosters = all.Ledger.Rosters.Where(r => referenced.Contains(r.Hash)).ToArray();
-            var rostersDropped = all.Ledger.Rosters.Count - rosters.Length;
-            var referencedShapes = kept.Select(k => k.Run.ShapesHash)
-                .Concat(kept.SelectMany(k => k.Run.Bridge?.Values.Select(b => b.ShapesHash) ?? []))
-                .Where(h => h is not null).ToHashSet(StringComparer.Ordinal);
-            var shapesLines = all.Ledger.AllShapes.Where(s => referencedShapes.Contains(s.Hash)).OrderBy(s => s.Hash, StringComparer.Ordinal).ToArray();
-            var shapesDropped = all.Ledger.AllShapes.Count - shapesLines.Length;
-
-            // The header names the Kronikol that made the ledger, which a rewrite by a later tool keeps (#192 R1).
-            var builder = new StringBuilder();
-            builder.Append(HistoryJson.HeaderLine(all.Ledger.Generator is { Length: > 0 } made ? made : generator)).Append('\n');
-            foreach (var roster in rosters.OrderBy(r => order.GetValueOrDefault((r.Suite, "roster:" + r.Hash), int.MaxValue)))
-                builder.Append(HistoryJson.RosterLine(roster)).Append('\n');
-            foreach (var shapesLine in shapesLines)
-                builder.Append(HistoryJson.ShapesLine(shapesLine)).Append('\n');
-            foreach (var (run, inWindow) in kept)
-            {
-                var line = dropOldErrorText && !inWindow
-                    ? run with { ErrorText = new Dictionary<string, string>(), Errors = run.Errors?.Select(_ => (string?)null).ToArray() }
-                    : run;
-                builder.Append(HistoryJson.RunLine(line)).Append('\n');
-            }
-            // A newer Kronikol's lines, as they were (#192 R1).
-            foreach (var other in all.Ledger.OtherLines)
-                builder.Append(other).Append('\n');
-
+            using var text = new MemoryStream();
+            cut.Write(text, generator);
             stream.SetLength(0);
-            Write(stream, builder.ToString());
-            return new HistoryRewriteResult(kept.Count, dropped, rostersDropped, HistoryFormat.Version, shapesDropped);
+            text.WriteTo(stream);
+            stream.Flush(flushToDisk: true);
+            return new HistoryRewriteResult(cut.RunsLeft, dropped, cut.GoneOf(HistoryLineKind.Roster), HistoryFormat.Version, cut.GoneOf(HistoryLineKind.Shapes)) { RunsWrittenSmaller = smaller };
         });
-    }
-
-    private static Dictionary<(string?, string), int> OriginalOrder(string text)
-    {
-        var order = new Dictionary<(string?, string), int>();
-        var position = 0;
-        foreach (var raw in text.Split('\n'))
-        {
-            var line = raw.TrimEnd('\r');
-            if (line.Length == 0) continue;
-            position++;
-            var (kind, id, suite, suiteIsNull) = HistoryJson.Peek(line);
-            if (id is null) continue;
-            var key = kind == HistoryLineKind.Roster ? "roster:" + id : id;
-            order.TryAdd((suiteIsNull ? null : suite, key), position);
-        }
-        return order;
     }
 }
 
@@ -570,12 +508,14 @@ public static class HistoryFold
             // The consumer's rules ride with the fingerprints they made (3.9: until #192 R1 a retried run dropped them).
             ShapeRules = foldRule is null ? oldestFirst.Select(a => a.Run.ShapeRules).FirstOrDefault(r => r is not null) : HistoryBridges.Parts(foldRule).ShapeRules,
             ShapesHash = combinedShapes?.Hash,
-            CallSets = index is null ? null : cells.Select(c => (IReadOnlyList<int>)(c.CallLines ?? []).Select(l => index[l]).OrderBy(n => n).ToArray()).ToArray(),
+            CallSets = index is null ? null : cells.Select(c => (IReadOnlyList<int>?)c.CallLines?.Select(l => index[l]).OrderBy(n => n).ToArray()).ToArray(),
             Errors = oldestFirst.Any(a => a.Run.Errors is not null) ? cells.Select(c => KeyOf(c.Error)).ToArray() : null,
             ErrorText = errorText,
             Deps = anyDeps ? deps.ToArray() : null,
             ServiceId = SharedServiceId(oldestFirst.Select(a => a.Run)),
             Generator = NewestGenerator(oldestFirst.Select(a => a.Run)),
+            OldestGenerator = OldestGenerator(oldestFirst.Select(a => a.Run)),
+            KeepsOrder = oldestFirst.Any(a => a.Run.KeepsOrder),
             ShapeTemplates = TemplatesOf(foldRule, oldestFirst.Select(a => a.Run)),
             Aliases = AliasesOf(oldestFirst.Select(a => a.Run)),
             Unknown = UnknownOf(oldestFirst.Select(a => a.Run))
@@ -597,7 +537,7 @@ public static class HistoryFold
     /// the rule the folded line claims and under each rule it bridges.
     /// </summary>
     private sealed record Held(int Shard, int Position, HistoryRosterEntry Entry, char Result, char Attempt, int? Duration, int Calls, string ShapeSet, string ShapeOrdered,
-        IReadOnlyList<string> Lines, string? Error, IReadOnlyList<HistoryBridges.Cell> Bridged);
+        IReadOnlyList<string>? Lines, string? Error, IReadOnlyList<HistoryBridges.Cell> Bridged);
 
     /// <summary>
     /// The shards of a run in an order that does not depend on the one they were given in: by place, by host, and those that
@@ -729,12 +669,13 @@ public static class HistoryFold
             {
                 // Each shard's call sets index its own shapes list; the folded run gets one list over all of them, so the
                 // calls are resolved to their lines here and indexed again once the list is known.
-                IReadOnlyList<string> own = run.CallSetAt(i) is { } set && shard.Shapes is { } shardShapes
+                // A shard that does not name them leaves them unnamed, which is not the same as calls nobody made.
+                IReadOnlyList<string>? own = run.CallSetAt(i) is { } set && shard.Shapes is { } shardShapes
                     ? set.Select(shardShapes.At).Where(line => line is not null).Select(line => line!).ToArray()
-                    : [];
+                    : null;
                 var under = foldRule is null || run.ShapeSet is null ? new HistoryBridges.Cell(run.ShapeSetAt(i), run.ShapeOrderedAt(i), own) : HistoryBridges.CellUnder(run, foldRule, i, own);
                 gathered.Add(new Held(s, i, entry, run.ResultAt(i), i < run.Attempts.Length ? run.Attempts[i] : HistoryFormat.AttemptUnknown, run.DurationAt(i),
-                    under.Calls ?? run.CallsAt(i) ?? 0, under.Set ?? "", under.Ordered ?? "", under.Lines ?? [], run.ErrorAt(i),
+                    under.Calls ?? run.CallsAt(i) ?? 0, under.Set ?? "", under.Ordered ?? "", under.Lines, run.ErrorAt(i),
                     bridgeRules.Select(rule => HistoryBridges.CellUnder(run, rule, i, own)).ToArray()));
                 i++;
             }
@@ -794,10 +735,10 @@ public static class HistoryFold
 
         var first = shards[0].Run;
         var folded = HistoryRoster.Create(first.Suite, held.Select(h => h.Entry).ToList());
-        var foldedShapes = anyCallSets ? HistoryShapes.Create(held.SelectMany(h => h.Lines)) : null;
+        var foldedShapes = anyCallSets ? HistoryShapes.Create(held.SelectMany(h => h.Lines ?? [])) : null;
         var index = foldedShapes is null ? null : foldedShapes.Calls.Select((line, i) => (line, i)).ToDictionary(p => p.line, p => p.i, StringComparer.Ordinal);
         var callSets = index is null ? null
-            : held.Select(h => (IReadOnlyList<int>)h.Lines.Select(line => index[line]).OrderBy(i => i).ToArray()).ToArray();
+            : held.Select(h => (IReadOnlyList<int>?)h.Lines?.Select(line => index[line]).OrderBy(i => i).ToArray()).ToArray();
         var run2 = new HistoryRun
         {
             Id = first.Id,
@@ -826,6 +767,8 @@ public static class HistoryFold
             Deps = deps.Count > 0 || shards.Any(s => s.Run.Deps is not null) ? deps.ToArray() : null,
             ServiceId = SharedServiceId(shards.Select(s => s.Run)),
             Generator = NewestGenerator(shards.Select(s => s.Run)),
+            OldestGenerator = OldestGenerator(shards.Select(s => s.Run)),
+            KeepsOrder = shards.Any(s => s.Run.KeepsOrder),
             ShapeTemplates = anyShapes ? TemplatesOf(foldRule, shapedShards.Select(s => s.Run)) : null,
             Aliases = AliasesOf(shards.Select(s => s.Run)),
             Unknown = UnknownOf(shards.Select(s => s.Run))
@@ -883,6 +826,12 @@ public static class HistoryFold
             }, StringComparer.Ordinal)
         };
     }
+
+    /// <summary>
+    /// The oldest Kronikol of the lines being folded, empty when one of them names none: a shard that cannot read the smaller
+    /// lines decides the form of the whole run's, whichever shard is the newest.
+    /// </summary>
+    private static string OldestGenerator(IEnumerable<HistoryRun> runs) => HistoryVersions.Oldest(runs.Select(r => r.OldestGenerator ?? r.Generator)) ?? "";
 
     /// <summary>The Kronikol that recorded the newest of the lines being folded, as a run line names it (#192 R1).</summary>
     private static string? NewestGenerator(IEnumerable<HistoryRun> runs) =>

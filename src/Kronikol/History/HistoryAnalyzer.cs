@@ -109,7 +109,7 @@ public static partial class HistoryAnalyzer
         for (var i = 0; i < roster.Count; i++)
         {
             currentIds.Add((roster.Ids[i], roster.Slots[i]));
-            scenarios.Add(AnalyseScenario(i, roster, current, prior, priorPositions, priorShapes, shapes, speeds, options, quarantine, aliases, today, partial, paces, ledger.Shapes));
+            scenarios.Add(AnalyseScenario(i, roster, current, prior, priorPositions, priorShapes, shapes, speeds, options, quarantine, aliases, today, partial, paces, ledger));
         }
 
         // Absent: in the previous full run of the stream, not in this one, and this one not partial. The
@@ -298,7 +298,7 @@ public static partial class HistoryAnalyzer
 
     private static ScenarioHistory AnalyseScenario(int position, HistoryRoster roster, HistoryRun current, List<HistoryRun> prior, Dictionary<(string Id, int Slot), int>?[] priorPositions,
         HistoryShapes?[] priorShapes, HistoryShapes? currentShapes, RunSpeeds speeds, HistoryAnalysisOptions options, HistoryQuarantineList? quarantine, HistoryAliases? aliases, DateOnly today,
-        bool currentIsPartial, RunPaces paces, Func<string, HistoryShapes?> shapesOf)
+        bool currentIsPartial, RunPaces paces, HistoryLedger ledger)
     {
         var id = roster.Ids[position];
         var slot = roster.Slots[position];
@@ -352,9 +352,10 @@ public static partial class HistoryAnalyzer
         }
 
         // The calls a point made, spelled out: asked for the points a changed set is named from, and no
-        // others. Spelling out every point of every scenario was a third of the analysis (#91).
+        // others. Spelling out every point of every scenario was a third of the analysis (#91). By the line's own list where it
+        // has one, which speaks for itself, else by the fingerprint, which the ledger says the calls of once for every run.
         IReadOnlyList<string>? CallSetOf(HistoryPoint point) =>
-            SourceOf(point) is { } source ? Resolve(source.Run.CallSetAt(source.At), source.Shapes) : null;
+            SourceOf(point) is { } source ? Resolve(source.Run.CallSetAt(source.At), source.Shapes) ?? ledger.Known.CallsOf(point.ShapeSet) : null;
 
         // Two points compare only under one rule: their own when they share it, else through the bridge one of them
         // wrote for the other's (#190 R0, plans/CALL_OPERATION_AND_ORIGIN_PLAN.md §4.8). A pair neither bridges is
@@ -394,10 +395,12 @@ public static partial class HistoryAnalyzer
         // The calls two points made, under the rule they are compared by.
         IReadOnlyList<string>? CallSetUnder(HistoryPoint point, HistoryBridge bridge)
         {
-            if (bridge.CallSets is null) return CallSetOf(point);
+            // A bridge with no fingerprints of its own is the run as it is.
+            if (bridge.ShapeSet is null && bridge.CallSets is null) return CallSetOf(point);
             if (SourceOf(point) is not { } source) return null;
-            var shapes = bridge.Shapes ?? (bridge.ShapesHash is { } hash ? shapesOf(hash) : null);
-            return Resolve(source.At >= 0 && source.At < bridge.CallSets.Count ? bridge.CallSets[source.At] : null, shapes);
+            var shapes = bridge.Shapes ?? (bridge.ShapesHash is { } hash ? ledger.Shapes(hash) : null);
+            return Resolve(bridge.CallSets is { } callSets && source.At >= 0 && source.At < callSets.Count ? callSets[source.At] : null, shapes)
+                   ?? ledger.Known.CallsOf(Under(point, bridge, ordered: false));
         }
         (IReadOnlyList<string>? A, IReadOnlyList<string>? B) CallSetsUnderOneRule(HistoryPoint a, HistoryPoint b)
         {

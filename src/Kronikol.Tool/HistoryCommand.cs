@@ -243,16 +243,7 @@ internal static partial class HistoryCommand
     // ─── record ────────────────────────────────────────────────
 
     /// <summary>Whether <paramref name="generator"/> names a Kronikol newer than this tool.</summary>
-    private static bool NewerThanTool(string? generator) => VersionOf(generator) is { } version && VersionOf(Commands.Version) is { } tool && version > tool;
-
-    /// <summary>The numbered part of a Kronikol version (<c>5.17.0</c> of <c>5.17.0-beta.1+abc</c>), or null.</summary>
-    private static Version? VersionOf(string? text)
-    {
-        if (string.IsNullOrWhiteSpace(text))
-            return null;
-        var end = text.IndexOfAny(['-', '+', ' ']);
-        return Version.TryParse(end < 0 ? text : text[..end], out var version) ? version : null;
-    }
+    private static bool NewerThanTool(string? generator) => HistoryVersions.Parse(generator) is { } version && HistoryVersions.Parse(Commands.Version) is { } tool && version > tool;
 
     /// <summary>
     /// Folds every <c>History.run.json</c> under the inputs into the ledger: one line per run, eight shards
@@ -317,7 +308,7 @@ internal static partial class HistoryCommand
 
         // A newer Kronikol's fragment folds, its members carried as they were, but by this tool's rules: the History action
         // installs the tool its folder's VERSION file names, which a package upgrade does not move.
-        var newest = fragments.Select(f => f.Fragment.Run.Generator).Where(g => NewerThanTool(g)).OrderBy(g => VersionOf(g)).LastOrDefault();
+        var newest = fragments.Select(f => f.Fragment.Run.Generator).Where(g => NewerThanTool(g)).OrderBy(HistoryVersions.Parse).LastOrDefault();
         if (newest is not null)
             error.WriteLine($"! a fragment newer than this tool, folded as this tool reads it: {fragments.Count(f => NewerThanTool(f.Fragment.Run.Generator))} written by Kronikol {newest}, this is Kronikol.Tool {Commands.Version}. Install Kronikol.Tool {newest}, or move the History action folder's VERSION file to it.");
 
@@ -745,9 +736,10 @@ internal static partial class HistoryCommand
             return 2;
 
         IReadOnlyList<string> findings;
+        bool namesAreGone;
         try
         {
-            findings = HistoryLedgerReader.Verify(ledger);
+            findings = HistoryLedgerReader.Verify(ledger, out namesAreGone);
         }
         catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
         {
@@ -764,6 +756,8 @@ internal static partial class HistoryCommand
         @out.WriteLine($"{findings.Count.ToString(CultureInfo.InvariantCulture)} finding(s) in {ledger}:");
         foreach (var finding in findings)
             @out.WriteLine("  " + finding);
+        if (namesAreGone)
+            @out.WriteLine("Lines that name a suite's scenarios or calls are gone. A Kronikol.Tool older than 5.17.0 takes such lines out when it runs prune or compact: if one does, upgrade it. Each suite's next run writes back what it still uses.");
         @out.WriteLine("A damaged line is skipped by every reader; `kronikol history compact` rewrites the file without it.");
         return 1;
     }
@@ -790,6 +784,7 @@ internal static partial class HistoryCommand
                 : HistoryLedgerWriter.Prune(ledger, window, Commands.Version);
             @out.WriteLine(compact
                 ? $"compacted {ledger}: {result.RunsKept.ToString(CultureInfo.InvariantCulture)} run(s) kept in format v{result.Version.ToString(CultureInfo.InvariantCulture)}, error text kept for the last {window.ToString(CultureInfo.InvariantCulture)} run(s) per suite, {result.RostersDropped.ToString(CultureInfo.InvariantCulture)} unreferenced roster(s) dropped"
+                  + (result.RunsWrittenSmaller > 0 ? $", {result.RunsWrittenSmaller.ToString(CultureInfo.InvariantCulture)} run line(s) written smaller" : "")
                 : $"pruned {ledger}: {result.RunsDropped.ToString(CultureInfo.InvariantCulture)} run(s) dropped, {result.RunsKept.ToString(CultureInfo.InvariantCulture)} kept (the last {window.ToString(CultureInfo.InvariantCulture)} per suite), {result.RostersDropped.ToString(CultureInfo.InvariantCulture)} unreferenced roster(s) dropped");
             if (!compact)
                 @out.WriteLine("Note: pruning makes the repository larger, not smaller — dropping the oldest line breaks git's delta chains. It is a read-cost control.");

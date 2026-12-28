@@ -139,6 +139,9 @@ public partial class ParticipantOrderPipelineTests : IDisposable
     {
         // A store the palette knows (Database) is never a subject; one it does not (Disk) is not left out as a store,
         // and the app is still the subject, as the one that makes calls of its own.
+        // This run's calls alone: the process's log holds other tests' background calls, which a report takes for its own and
+        // which can make another service the subject.
+        using var isolation = RequestResponseLogger.IsolateForTests();
         LogCalls(storeCategory);
 
         var reports = Run("inferred", o => o.ServiceId = "app-" + _tag);

@@ -733,6 +733,55 @@ public class RunIdentityReviewTests : IDisposable
         Assert.True(with.Exit == 0, with.ToString());
     }
 
+    /// <summary>
+    /// A title can change while its scenario's id does not, and a scenario of a ledger's smaller lines is called what its newest run calls it.
+    /// The scenarios of a merge of two suites have other ids than in the runs, and those of one suite the same.
+    /// </summary>
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void A_folder_with_a_merge_is_imported_again_after_a_title_in_it_changed(bool twoSuites)
+    {
+        var place = new Ran("Place an Order") { Key = "place" };
+        var one = _world.Run("local", 7, "all/one", [place, Refund], second: 1);
+        var two = _world.Run("local", 7, "all/two", [new Ran("List"), new Ran("Cancel")], second: 9, configure: options => options.SuiteName = twoSuites ? "Shop.Other" : options.SuiteName);
+        _world.Merge(_ => null, "all/merged", one, two);
+        Record(one, two);
+        var first = Import(_world.In("all"));
+        Assert.True(first.Exit == 0, first.ToString());
+
+        Record(_world.Run("local", 8, "later", [place with { Name = "Place an order" }, Refund, new Ran("Export")]));
+        var ledger = HistoryLedgerReader.Read(_world.Ledger, 0).Ledger!;
+        Assert.All(ledger.Runs(RunIdentityWorld.Suite).Where(run => ledger.Roster(run.RosterHash)!.Count > 2 || !twoSuites), run => Assert.DoesNotContain("Place an Order", ledger.Roster(run.RosterHash)!.Names));
+
+        var again = Import(_world.In("all"));
+        Assert.True(again.Exit == 0, again.ToString());
+        Assert.DoesNotContain("in no line of those runs", again.Out, StringComparison.Ordinal);
+    }
+
+    /// <summary>What a scenario's id is made of is read from the merge again, and a file that cannot be read that way is judged by its names alone.</summary>
+    [Fact]
+    public void A_merge_that_cannot_be_read_again_does_not_end_the_import()
+    {
+        var place = new Ran("Place an Order") { Key = "place" };
+        var one = _world.Run("local", 7, "one", [place, Refund], second: 1);
+        var two = _world.Run("local", 7, "two", [new Ran("List"), new Ran("Cancel")], second: 9, configure: options => options.SuiteName = "Shop.Other");
+        var merged = _world.Merge(_ => null, "merged", one, two).Data;
+        var root = JsonNode.Parse(ReportFile.Read(merged))!.AsObject();
+        root.Remove("mergeableFormatVersion");
+        root.Remove("componentRelationships");
+        File.Delete(merged);
+        merged = Path.ChangeExtension(merged, ".json");
+        File.WriteAllText(merged, root.ToJsonString());
+        Record(one, two);
+        Record(_world.Run("local", 8, "later", [place with { Name = "Place an order" }, Refund]));
+
+        var said = Import(merged);
+
+        Assert.True(said.Exit == 1, said.ToString());
+        Assert.Contains("1 scenario of it is in no line of those runs: Place an Order", said.Out, StringComparison.Ordinal);
+    }
+
     /// <summary>Two attempts in one record go in as they ran, whatever their folders are called.</summary>
     [Fact]
     public void Runs_recorded_together_go_in_in_the_order_they_ended()

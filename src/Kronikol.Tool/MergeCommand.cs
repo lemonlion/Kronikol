@@ -258,7 +258,7 @@ internal static class MergeCommand
         }
 
         var branch = CiMetadataDetector.PullRequestTarget(getEnvironmentVariable);
-        var (roster, run) = HistoryRunOf(merged, ledger);
+        var (roster, run, shapes) = HistoryRunOf(merged, ledger);
         History.HistoryQuarantineList? quarantine = null;
         History.HistoryAliases? aliases = null;
         try
@@ -276,16 +276,17 @@ internal static class MergeCommand
         return History.HistoryAnalyzer.Analyse(ledger, roster, run, new History.HistoryAnalysisOptions
         {
             Branch = branch
-        }, quarantine, aliases);
+        }, quarantine, aliases, shapes: shapes);
     }
 
     /// <summary>
     /// The merged run as the history analysis reads it (#192 R2, plan 3.9): built with the rules the shards recorded, where
     /// it was built under none against runs recorded under them, and, given a ledger, found in it under the ids its runs are
     /// recorded under (#230) and bridged to the patterns the lines of its suite were recorded under, as query history does with
-    /// a run it rebuilds from a report. Its calls are its own: it has every one, where a report has none.
+    /// a run it rebuilds from a report. Its calls are its own, and the list its call sets index into beside it: it has every one,
+    /// where a report has none, so a change can be named whether or not the ledger holds the run.
     /// </summary>
-    internal static (History.HistoryRoster Roster, History.HistoryRun Run) HistoryRunOf(MergeableReport merged, History.HistoryLedger? ledger = null)
+    internal static (History.HistoryRoster Roster, History.HistoryRun Run, History.HistoryShapes? Shapes) HistoryRunOf(MergeableReport merged, History.HistoryLedger? ledger = null)
     {
         var built = History.HistoryRunBuilder.Build(merged.Features, merged.Interactions, merged.Suite, merged.CiMetadata,
             new DateTimeOffset(merged.EndTime.ToUniversalTime()),
@@ -294,7 +295,7 @@ internal static class MergeCommand
         var run = built.Run with { Ids = merged.RunIds.Count > 0 ? merged.RunIds : null, CiId = History.HistoryRunBuilder.CiRunId(merged.CiMetadata) };
         if (ledger is not null)
             run = ReportHistory.Bridged(ReportHistory.FoundIn(ledger, built.Roster, run), built.RawCalls, ledger);
-        return (built.Roster, run);
+        return (built.Roster, run, built.Shapes);
     }
 
     /// <summary>
