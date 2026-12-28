@@ -1,0 +1,9 @@
+plans/INGEST_STEP_TREE_PLAN.harness/round-4/stuck/run-a/tests.ndjson: 3168f3d23e5699d172683a07175eeb2b: [0.0, 0.468] s
+plans/INGEST_STEP_TREE_PLAN.harness/round-4/stuck/run-b/tests.ndjson: b20a097b45ce56051c1117e4a125b400: [0.0, 1.524] s
+tests/Kronikol.Tests/TestData/StepWalk/known/playwright-edges/tests.ndjson: 211304cc5b6cc8c7029e9681baecd37e: [0.0, 0.093] s
+  344  tests files with timed records
+  569  tests
+   17  retried tests, a window for each attempt
+   15    whose starts are numbered 1, 2, ...
+   96  tests with several start records and one window: two writers of one attempt
+    3    of which times alone would have read a retry

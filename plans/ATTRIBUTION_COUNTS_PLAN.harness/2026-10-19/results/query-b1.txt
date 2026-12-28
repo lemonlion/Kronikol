@@ -1,0 +1,126 @@
+$ dotnet run --file b1-innermost/query.cs -- scenarios b1-innermost
+! 1 interaction record(s) matched the claims of more than one in-flight test and were left for window attribution; most contested: t1 × t2 on "cust-1" (1).
+s0    pass      1s     0 calls  Lists orders
+s1    pass      1s     1 calls  Shows an order
+2 scenarios
+
+$ dotnet run --file b1-innermost/query.cs -- summary b1-innermost
+! 1 interaction record(s) matched the claims of more than one in-flight test and were left for window attribution; most contested: t1 × t2 on "cust-1" (1).
+TestRunReport.json  5.8 KB  Kronikol 4.26.9+354cb9988f145861e92e0f047c442e1b2a338b92
+2026-01-01T10:00:00Z → 2026-01-01T10:00:01Z
+2 scenarios · 0 failed · 2 interactions · 2 distinct bodies
+
+Orders  2 passed
+
+Slowest:
+  s0  1s  Lists orders
+  s1  1s  Shows an order
+
+Diagnostics (1):
+  Other ×1  1 interaction record(s) matched the claims of more than one in-flight test and were left f…
+next: scenarios · services
+
+$ dotnet run --file b1-innermost/query.cs -- flow b1-innermost s0
+! 1 interaction record(s) matched the claims of more than one in-flight test and were left for window attribution; most contested: t1 × t2 on "cust-1" (1).
+s0  Lists orders  [Passed]
+
+  (no tracked calls in this scenario)
+0 calls shown · http s0/iN --keys for a payload
+
+$ dotnet run --file b1-innermost/query.cs -- flow b1-innermost s1
+! 1 interaction record(s) matched the claims of more than one in-flight test and were left for window attribution; most contested: t1 × t2 on "cust-1" (1).
+s1  Shows an order  [Passed]
+
+  s1/i0     orders-api → MongoDB  Find /customers  no response  10 ms  b:9775fd9e 64 B
+1 calls shown · http s1/iN --keys for a payload
+
+$ dotnet run --file b1-innermost/query.cs -- flow b1-innermost s2
+No scenario s2 — the report has 2 (s0-s1).
+
+$ dotnet run --file b1-exclusive/query.cs -- scenarios b1-exclusive
+! 1 interaction record(s) matched the claims of more than one in-flight test and were left for window attribution; most contested: t1 × t2 on "cust-1" (1). (×2)
+! 1 interaction record(s) could not be attributed to a test.
+! 1 scenario(s) recorded no result and were reported as Passed. Set IngestRequest.ResultWhenUnknown = ExecutionResult.Failed if your producer always writes an end…
+s0    pass      0s     1 calls  Wire
+s1    pass      1s     0 calls  Lists orders
+s2    pass      1s     0 calls  Shows an order
+3 scenarios
+
+$ dotnet run --file b1-exclusive/query.cs -- summary b1-exclusive
+! 1 interaction record(s) matched the claims of more than one in-flight test and were left for window attribution; most contested: t1 × t2 on "cust-1" (1). (×2)
+! 1 interaction record(s) could not be attributed to a test.
+! 1 scenario(s) recorded no result and were reported as Passed. Set IngestRequest.ResultWhenUnknown = ExecutionResult.Failed if your producer always writes an end…
+TestRunReport.json  7.6 KB  Kronikol 4.26.9+354cb9988f145861e92e0f047c442e1b2a338b92
+2026-01-01T10:00:00Z → 2026-01-01T10:00:01Z
+3 scenarios · 0 failed · 2 interactions · 2 distinct bodies
+
+Ingested  1 passed
+Orders  2 passed
+
+Slowest:
+  s1  1s  Lists orders
+  s2  1s  Shows an order
+  s0  0s  Wire
+
+Diagnostics (4):
+  Other ×2  1 interaction record(s) matched the claims of more than one in-flight test and were left f…
+  UnattributedInteractions ×1  1 interaction record(s) could not be attributed to a test.
+  ResultDefaulted ×1  1 scenario(s) recorded no result and were reported as Passed. Set IngestRequest.ResultWhen…
+next: scenarios · services
+
+$ dotnet run --file b1-exclusive/query.cs -- flow b1-exclusive s0
+! 1 interaction record(s) matched the claims of more than one in-flight test and were left for window attribution; most contested: t1 × t2 on "cust-1" (1). (×2)
+! 1 interaction record(s) could not be attributed to a test.
+! 1 scenario(s) recorded no result and were reported as Passed. Set IngestRequest.ResultWhenUnknown = ExecutionResult.Failed if your producer always writes an end…
+s0  Wire  [Passed]
+
+  s0/i0     orders-api → MongoDB  Find /customers  no response  10 ms  b:9775fd9e 64 B
+1 calls shown · http s0/iN --keys for a payload
+
+$ dotnet run --file b1-exclusive/query.cs -- flow b1-exclusive s1
+! 1 interaction record(s) matched the claims of more than one in-flight test and were left for window attribution; most contested: t1 × t2 on "cust-1" (1). (×2)
+! 1 interaction record(s) could not be attributed to a test.
+! 1 scenario(s) recorded no result and were reported as Passed. Set IngestRequest.ResultWhenUnknown = ExecutionResult.Failed if your producer always writes an end…
+s1  Lists orders  [Passed]
+
+  (no tracked calls in this scenario)
+0 calls shown · http s1/iN --keys for a payload
+
+$ dotnet run --file b1-exclusive/query.cs -- flow b1-exclusive s2
+! 1 interaction record(s) matched the claims of more than one in-flight test and were left for window attribution; most contested: t1 × t2 on "cust-1" (1). (×2)
+! 1 interaction record(s) could not be attributed to a test.
+! 1 scenario(s) recorded no result and were reported as Passed. Set IngestRequest.ResultWhenUnknown = ExecutionResult.Failed if your producer always writes an end…
+s2  Shows an order  [Passed]
+
+  (no tracked calls in this scenario)
+0 calls shown · http s2/iN --keys for a payload
+
+$ dotnet run --file e1/query.cs -- summary e1
+! WindowAttribution ExclusiveOnly: 3 interaction record(s) fell inside more than one test window and stayed unattributed.
+! 4 unattributed interaction record(s) dropped by DropUnattributed.
+! 2 interaction record(s) could not be attributed to a test.
+! 1 scenario(s) recorded no result and were reported as Passed. Set IngestRequest.ResultWhenUnknown = ExecutionResult.Failed if your producer always writes an end…
+TestRunReport.json  7.1 KB  Kronikol 4.26.9+354cb9988f145861e92e0f047c442e1b2a338b92
+2026-01-01T10:00:00Z → 2026-01-01T10:00:01Z
+3 scenarios · 0 failed · 2 interactions · 2 distinct bodies
+
+Ingested  1 passed
+Orders  2 passed
+
+Slowest:
+  s1  1s  Lists orders
+  s2  1s  Shows an order
+  s0  0.01s  Wire
+
+Diagnostics (4):
+  Other ×1  WindowAttribution ExclusiveOnly: 3 interaction record(s) fell inside more than one test wi…
+  DroppedUnattributed ×1  4 unattributed interaction record(s) dropped by DropUnattributed.
+  UnattributedInteractions ×1  2 interaction record(s) could not be attributed to a test.
+  ResultDefaulted ×1  1 scenario(s) recorded no result and were reported as Passed. Set IngestRequest.ResultWhen…
+next: scenarios · services
+
+Arrow tokens in each diagram written with: query.cs -- diagram <dir> sN/d0 --out out/diagrams/<case>-sN.puml (payload text not read)
+b1-exclusive-s0.puml: 342 bytes, arrow tokens: -[#438DD5]> 
+b1-exclusive-s1.puml: 254 bytes, arrow tokens: -[#438DD5]-> 
+b1-innermost-s0.puml: 254 bytes, arrow tokens: -[#438DD5]-> 
+b1-innermost-s1.puml: 342 bytes, arrow tokens: -[#438DD5]> 

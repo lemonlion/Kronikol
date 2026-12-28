@@ -1,0 +1,62 @@
+One contested call. Runs 1 to 3 on 5.37.0, run 4 on the change, one ledger. kronikol query history on runs 3 and 4.
+
+== innermost, run 3
+! 1 interaction record(s) matched the claims of more than one in-flight test and were left for window attribution; most contested: t1 × t2 on "cust-1" (1).
+history: nothing changed (2 runs recorded in the local stream; flakiness and duration verdicts need 5)
+2 runs recorded in the local stream; flakiness and duration verdicts need 5
+no scenario in this run has a verdict other than stable · 2 scenarios read against 2 earlier run(s)
+
+== innermost, run 4
+! 2 interaction record(s) matched the claims of more than one in-flight test and were left for window attribution; most contested: t1 × t2 on "cust-1" (2).
+history: 1 behaviour changed (3 runs recorded in the local stream; flakiness and duration verdicts need 5)
+3 runs recorded in the local stream; flakiness and duration verdicts need 5
+s1  Orders › Shows an order
+  behaviour-changed  PPPP       same status, different calls: the same number of calls as run3 (1), a different set; new: orders-api>Database Find / OK; gone: orders-api>Database Find / -
+1 scenario(s) with a verdict · history s3 for one in full
+
+== exclusive, run 3
+! 1 interaction record(s) matched the claims of more than one in-flight test and were left for window attribution; most contested: t1 × t2 on "cust-1" (1). (×2; summary --json lists all 2)
+! 1 interaction record(s) could not be attributed to a test.
+history: nothing changed (2 runs recorded in the local stream; flakiness and duration verdicts need 5)
+2 runs recorded in the local stream; flakiness and duration verdicts need 5
+s0  Ingested › Wire
+  unknown            ???        no verdict in this run: the result was defaulted
+1 scenario(s) with a verdict · history s3 for one in full
+
+== exclusive, run 4
+! 2 interaction record(s) matched the claims of more than one in-flight test and were left for window attribution; most contested: t1 × t2 on "cust-1" (2). (×2; summary --json lists all 2)
+! 2 interaction record(s) could not be attributed to a test.
+history: 1 behaviour changed (3 runs recorded in the local stream; flakiness and duration verdicts need 5)
+3 runs recorded in the local stream; flakiness and duration verdicts need 5
+s0  Ingested › Wire
+  behaviour-changed  ????       no verdict in this run: the result was defaulted; same status, different calls: the same number of calls a … new: orders-api>Database Find / OK; gone: orders-api>Database Find / -
+  also: unknown
+1 scenario(s) with a verdict · history s3 for one in full · … marks cut text — history s0 prints it whole
+
+== folded, run 3
+! 1 interaction record(s) matched the claims of more than one in-flight test and were left for window attribution; most contested: t1 × t2 on "cust-1" (1). (×2; summary --json lists all 2)
+! 1 interaction record(s) could not be attributed to a test.
+history: nothing changed (2 runs recorded in the local stream; flakiness and duration verdicts need 5)
+2 runs recorded in the local stream; flakiness and duration verdicts need 5
+no scenario in this run has a verdict other than stable · 2 scenarios read against 2 earlier run(s)
+
+== folded, run 4
+! 2 interaction record(s) matched the claims of more than one in-flight test and were left for window attribution; most contested: t1 × t2 on "cust-1" (2). (×2; summary --json lists all 2)
+! 2 interaction record(s) could not be attributed to a test.
+history: nothing changed (3 runs recorded in the local stream; flakiness and duration verdicts need 5)
+3 runs recorded in the local stream; flakiness and duration verdicts need 5
+no scenario in this run has a verdict other than stable · 2 scenarios read against 3 earlier run(s)
+
+== dropped, run 3
+! 1 interaction record(s) matched the claims of more than one in-flight test and were left for window attribution; most contested: t1 × t2 on "cust-1" (1). (×2; summary --json lists all 2)
+! 2 unattributed interaction record(s) dropped by DropUnattributed.
+history: nothing changed (2 runs recorded in the local stream; flakiness and duration verdicts need 5)
+2 runs recorded in the local stream; flakiness and duration verdicts need 5
+no scenario in this run has a verdict other than stable · 2 scenarios read against 2 earlier run(s)
+
+== dropped, run 4
+! 2 interaction record(s) matched the claims of more than one in-flight test and were left for window attribution; most contested: t1 × t2 on "cust-1" (2). (×2; summary --json lists all 2)
+! 2 unattributed interaction record(s) dropped by DropUnattributed.
+history: nothing changed (3 runs recorded in the local stream; flakiness and duration verdicts need 5)
+3 runs recorded in the local stream; flakiness and duration verdicts need 5
+no scenario in this run has a verdict other than stable · 2 scenarios read against 3 earlier run(s)

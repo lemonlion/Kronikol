@@ -1,0 +1,17 @@
+5.37.0 and the released code, eight seeds of 1,500 captures each (unchanged/unchanged.sh).
+   4450  a call that a retried test's one window held, or won, wrongly
+    269  a contested call's response filed with its request
+    867  a white-space id no longer counted again
+   1571  a white-space id read as none
+  12000  captures
+   5958  captures filed by the reading
+     68  captures where the release before said more than was dropped and left
+   1892  captures where the release before was wrong
+  10979  captures whose ExclusiveOnly number was checked
+   4869  contested records
+   9368  records left by an overlap
+  12585  records of earlier attempts left out
+   2075  the ExclusiveOnly line's number
+   1061  the contested line's number
+      0  UNEXPLAINED differences
+      0  places where the change and the reading disagree

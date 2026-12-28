@@ -1,0 +1,330 @@
+diff --git a/src/Kronikol/Ingestion/IngestAttribution.cs b/src/Kronikol/Ingestion/IngestAttribution.cs
+index c2f2434..d72deb6 100644
+--- a/src/Kronikol/Ingestion/IngestAttribution.cs
++++ b/src/Kronikol/Ingestion/IngestAttribution.cs
+@@ -16,10 +16,11 @@ public enum WindowAttributionMode
+     InnermostWins,
+ 
+     /// <summary>
+-    /// A record is attributed only when <em>exactly one</em> window contains its timestamp. Inside
++    /// A call is attributed only when <em>exactly one</em> window contains its timestamp. Inside
+     /// two or more (parallel workers), it is left unattributed — honestly ambiguous, for the
+-    /// session fold or <see cref="IngestRequest.DropUnattributed"/> — and counted. With one worker
+-    /// windows never overlap, so this is behaviour-preserving there.
++    /// session fold or <see cref="IngestRequest.DropUnattributed"/> — and its records are counted, a
++    /// response with the request it answers. With one worker windows never overlap, so this is
++    /// behaviour-preserving there.
+     /// </summary>
+     ExclusiveOnly,
+ }
+@@ -120,7 +121,8 @@ public static class IngestAttribution
+     /// As <see cref="AttributeByWindow(IReadOnlyList{InteractionRecord}, IReadOnlyList{TestWindow}, string?)"/>,
+     /// with the overlap rule chosen by <paramref name="mode"/>. <c>Ambiguous</c> counts the records
+     /// (in <see cref="WindowAttributionMode.ExclusiveOnly"/> only) that were left unattributed
+-    /// because two or more windows contained their timestamp.
++    /// because two or more windows contained their call's timestamp: both halves of a call are counted, since a
++    /// response stays with the request it answers.
+     /// </summary>
+     public static (List<InteractionRecord> Records, int Attributed, int Ambiguous) AttributeByWindow(
+         IReadOnlyList<InteractionRecord> records,
+@@ -130,7 +132,20 @@ public static class IngestAttribution
+     {
+         ArgumentNullException.ThrowIfNull(records);
+         ArgumentNullException.ThrowIfNull(windows);
++        return AttributeByWindow(records, windows, new TestsInFlight(records, windows), mode, fallbackTestId);
++    }
+ 
++    /// <summary>
++    /// The window pass, given the reading of when each call was made, which the ingest asks again once the merge has had
++    /// its chance to name a call.
++    /// </summary>
++    internal static (List<InteractionRecord> Records, int Attributed, int Ambiguous) AttributeByWindow(
++        IReadOnlyList<InteractionRecord> records,
++        IReadOnlyList<TestWindow> windows,
++        TestsInFlight inFlight,
++        WindowAttributionMode mode,
++        string? fallbackTestId)
++    {
+         if (windows.Count == 0)
+             return (records.ToList(), 0, 0);
+ 
+@@ -162,9 +177,7 @@ public static class IngestAttribution
+             }
+             else if (mode == WindowAttributionMode.ExclusiveOnly)
+             {
+-                testId = FindExclusive(windows, record.Timestamp, out var overlapped);
+-                if (overlapped)
+-                    ambiguous++;
++                testId = inFlight.OnlyTest(record);
+             }
+             else
+             {
+@@ -173,6 +186,10 @@ public static class IngestAttribution
+ 
+             if (testId is null)
+             {
++                // Asked of every record left without a test, not added up where a timestamp is judged: a response that
++                // stays with its request is never judged, so its call was counted once for two records (#179).
++                if (inFlight.WhenMade(record) == InFlight.Several)
++                    ambiguous++;
+                 if (record.RequestResponseId is { Length: > 0 } unplaced && !IsResponse(record))
+                     byRequestResponseId.TryAdd(unplaced, null);
+                 decided[index] = record;
+@@ -253,7 +270,8 @@ public static class IngestAttribution
+     /// record for the window pass. Responses inherit their request's attribution wherever the two sit in the
+     /// files, as in <see cref="AttributeByWindow(IReadOnlyList{InteractionRecord}, IReadOnlyList{TestWindow}, string?)"/>.
+     /// A response whose request matched no claim is judged on its own content, since a claim names its owner
+-    /// where a timestamp does not.
++    /// where a timestamp does not. One whose request two or more tests claimed stays with it, for the window pass to judge
++    /// the call as one, and is counted with it.
+     /// </summary>
+     /// <remarks>
+     /// This is what makes parallel workers exact for capturers that see no test identity on the wire
+@@ -276,7 +294,8 @@ public static class IngestAttribution
+     /// <summary>
+     /// <see cref="AttributeByClaims"/>, also saying who contested what: for every record two or more
+     /// in-flight tests claimed, the claimants (sorted) and the first claim of theirs the record held,
+-    /// counted, most contested first. Finding a contest by hand means correlating test windows with
++    /// counted, most contested first; a response counts with its contested request, whatever it holds
++    /// itself. Finding a contest by hand means correlating test windows with
+     /// cache keys; one test that claims every seeded customer contests every record of every other
+     /// test for as long as it runs, and this names it.
+     /// </summary>
+@@ -295,6 +314,8 @@ public static class IngestAttribution
+         // Requests first, as in the window pass, so a response read before its request still inherits.
+         var decided = new InteractionRecord[records.Count];
+         var byRequestResponseId = new Dictionary<string, string>(StringComparer.Ordinal);
++        // The requests two or more tests claimed, by pair id, each with its contest.
++        var contestedRequests = new Dictionary<string, string>(StringComparer.Ordinal);
+         var attributed = 0;
+         var ambiguous = 0;
+ 
+@@ -310,8 +331,17 @@ public static class IngestAttribution
+             }
+ 
+             string? testId = null;
+-            if (IsResponse(record) && record.RequestResponseId is { Length: > 0 } id)
+-                byRequestResponseId.TryGetValue(id, out testId);
++            if (IsResponse(record) && record.RequestResponseId is { Length: > 0 } id
++                && !byRequestResponseId.TryGetValue(id, out testId)
++                && contestedRequests.TryGetValue(id, out var requestsContest))
++            {
++                // Not judged on its own content: a reply holding one claimant's data was filed under that test alone, and
++                // its request under another test or none.
++                ambiguous++;
++                contests[requestsContest]++;
++                decided[index] = record;
++                continue;
++            }
+ 
+             if (testId is null && record.Timestamp is { } when)
+             {
+@@ -342,6 +372,8 @@ public static class IngestAttribution
+                     ambiguous++;
+                     var contest = string.Join(" × ", contestants!.Distinct(StringComparer.Ordinal).OrderBy(t => t, StringComparer.Ordinal)) + $" on \"{matchedClaim}\"";
+                     contests[contest] = contests.GetValueOrDefault(contest) + 1;
++                    if (record.RequestResponseId is { Length: > 0 } contested && !IsResponse(record))
++                        contestedRequests.TryAdd(contested, contest);
+                 }
+             }
+ 
+@@ -384,7 +416,7 @@ public static class IngestAttribution
+         string.IsNullOrWhiteSpace(record.TestId)
+         || (!string.IsNullOrEmpty(fallbackTestId) && string.Equals(record.TestId, fallbackTestId, StringComparison.Ordinal));
+ 
+-    private static bool IsResponse(InteractionRecord record) =>
++    internal static bool IsResponse(InteractionRecord record) =>
+         string.Equals(record.Type, "Response", StringComparison.OrdinalIgnoreCase);
+ 
+     /// <summary>The test in flight at <paramref name="timestamp"/> — the latest-started window containing it.</summary>
+@@ -405,34 +437,6 @@ public static class IngestAttribution
+         return best?.TestId;
+     }
+ 
+-    /// <summary>
+-    /// The test whose window is the <em>only</em> one containing <paramref name="timestamp"/> —
+-    /// null when none does, and null with <paramref name="overlapped"/> set when two or more do
+-    /// (<see cref="WindowAttributionMode.ExclusiveOnly"/>).
+-    /// </summary>
+-    private static string? FindExclusive(IReadOnlyList<TestWindow> windows, DateTimeOffset? timestamp, out bool overlapped)
+-    {
+-        overlapped = false;
+-        if (timestamp is not { } when)
+-            return null;
+-
+-        TestWindow? only = null;
+-        foreach (var window in windows)
+-        {
+-            if (when < window.Start || when > window.End)
+-                continue;
+-            if (only is not null)
+-            {
+-                overlapped = true;
+-                return null;
+-            }
+-
+-            only = window;
+-        }
+-
+-        return only?.TestId;
+-    }
+-
+     /// <summary>
+     /// The phase a top-level step puts the run in, derived from its keyword or
+     /// <see cref="TestRunRecord.KeywordType"/>: <c>Given</c>/<c>Context</c> is setup, <c>When</c>/<c>Then</c>
+diff --git a/src/Kronikol/Ingestion/IngestPipeline.cs b/src/Kronikol/Ingestion/IngestPipeline.cs
+index 598aa3d..97ab723 100644
+--- a/src/Kronikol/Ingestion/IngestPipeline.cs
++++ b/src/Kronikol/Ingestion/IngestPipeline.cs
+@@ -799,6 +799,14 @@ public static class IngestPipeline
+         if (request.Interactions is not null)
+             records.AddRange(request.Interactions);
+ 
++        // A test id that is only white space is none, as every pass reads it. Kept as written it reached the report, whose
++        // check for calls under an id no scenario has counted the call the ingest had already counted.
++        for (var i = 0; i < records.Count; i++)
++        {
++            if (records[i].TestId is { Length: > 0 } id && string.IsNullOrWhiteSpace(id))
++                records[i] = records[i] with { TestId = "" };
++        }
++
+         ReportMalformed(malformed, diagnostics);
+         return records;
+     }
+@@ -1117,17 +1125,13 @@ public static class IngestPipeline
+             }
+         }
+ 
++        TestsInFlight? inFlight = null;
+         if (request.AttributeByTestWindow)
+         {
+             var windows = IngestAttribution.BuildWindows(testRecords);
+-            int ambiguous;
+-            (records, windowAttributedRecords, ambiguous) = IngestAttribution.AttributeByWindow(
+-                records, windows, request.WindowAttribution, request.WindowAttributionFallbackId);
+-            // Only when records were left ambiguous: zero is the mode working as asked (its caller chose it, so needs no
+-            // proof that it ran), and a record two windows held is a real loss.
+-            if (request.WindowAttribution == WindowAttributionMode.ExclusiveOnly && ambiguous > 0)
+-                diagnostics.Add(DiagnosticKind.Other,
+-                    $"WindowAttribution ExclusiveOnly: {ambiguous} interaction record(s) fell inside more than one test window and stayed unattributed.");
++            inFlight = new TestsInFlight(records, windows);
++            (records, windowAttributedRecords, _) = IngestAttribution.AttributeByWindow(
++                records, windows, inFlight, request.WindowAttribution, request.WindowAttributionFallbackId);
+         }
+ 
+         if (request.PhaseFromSteps)
+@@ -1141,6 +1145,19 @@ public static class IngestPipeline
+         if (request.MergeDuplicateInteractions)
+             records = InteractionMerger.Merge(ByTimestamp(records), request.MergeOverlapThreshold, request.WindowAttributionFallbackId);
+ 
++        // Counted from the list as it now is, as the unattributed line below is: the merge is the last step that names a
++        // call, so a number taken before it said "stayed unattributed" of calls a span twin then named. Before the drop, so
++        // the line accounts for the records dropped too. Only when there are any: zero is the mode working as asked (its
++        // caller chose it, so needs no proof that it ran), and a record two windows held is a real loss.
++        if (inFlight is not null && request.WindowAttribution == WindowAttributionMode.ExclusiveOnly)
++        {
++            var ambiguous = records.Count(r =>
++                IngestAttribution.NeedsAttribution(r, request.WindowAttributionFallbackId) && inFlight.WhenMade(r) == InFlight.Several);
++            if (ambiguous > 0)
++                diagnostics.Add(DiagnosticKind.Other,
++                    $"WindowAttribution ExclusiveOnly: {ambiguous} interaction record(s) fell inside more than one test window and stayed unattributed.");
++        }
++
+         records = DropUnattributed(records, testRecords, request, fold, setupScenarioId, diagnostics);
+ 
+         var stillUnattributed = records.Count(r => IngestAttribution.NeedsAttribution(r, request.WindowAttributionFallbackId));
+diff --git a/src/Kronikol/Ingestion/TestsInFlight.cs b/src/Kronikol/Ingestion/TestsInFlight.cs
+new file mode 100644
+index 0000000..f6c9a02
+--- /dev/null
++++ b/src/Kronikol/Ingestion/TestsInFlight.cs
+@@ -0,0 +1,89 @@
++namespace Kronikol.Ingestion;
++
++/// <summary>How many tests were in flight when a call was made, as their windows have it.</summary>
++internal enum InFlight
++{
++    /// <summary>The call has no timestamp, so nothing can say.</summary>
++    Untimed,
++
++    /// <summary>No test's window held it.</summary>
++    None,
++
++    /// <summary>Exactly one did.</summary>
++    One,
++
++    /// <summary>Two or more did.</summary>
++    Several,
++}
++
++/// <summary>
++/// How many tests were in flight when each call of a capture was made: the one reading behind
++/// <see cref="WindowAttributionMode.ExclusiveOnly"/>, for which calls the window pass gives a test, how many it counts, and
++/// what the ingest says of those left without one.
++/// </summary>
++/// <remarks>
++/// <para>
++/// A call is judged by its request. A response answers as the request it answers, wherever the two sit in the files, and
++/// for itself only when its request is not in the capture. Where two requests share a pair id, each answers for itself and
++/// their responses for the first of them in the files.
++/// </para>
++/// <para>
++/// It holds the calls' times by pair id and no record, so it can be asked about a record after a later pass has copied,
++/// sorted or merged the list. That is why the ingest asks it at the end rather than carrying a number from the pass: a
++/// number added up while judging counted a call once where a response followed its request, and was out of date once the
++/// merge had named a call (#179).
++/// </para>
++/// </remarks>
++internal sealed class TestsInFlight
++{
++    private readonly IReadOnlyList<IngestAttribution.TestWindow> _windows;
++    private readonly Dictionary<string, DateTimeOffset?> _requestedAt = new(StringComparer.Ordinal);
++    private readonly Dictionary<DateTimeOffset, (InFlight Count, string? Only)> _judged = [];
++
++    public TestsInFlight(IReadOnlyList<InteractionRecord> records, IReadOnlyList<IngestAttribution.TestWindow> windows)
++    {
++        _windows = windows;
++        foreach (var record in records)
++        {
++            if (record.RequestResponseId is { Length: > 0 } id && !IngestAttribution.IsResponse(record))
++                _requestedAt.TryAdd(id, record.Timestamp);
++        }
++    }
++
++    /// <summary>How many tests were in flight when <paramref name="record"/>'s call was made.</summary>
++    public InFlight WhenMade(InteractionRecord record) => Judge(MadeAt(record)).Count;
++
++    /// <summary>The test in flight when <paramref name="record"/>'s call was made, when there was exactly one.</summary>
++    public string? OnlyTest(InteractionRecord record) => Judge(MadeAt(record)).Only;
++
++    private DateTimeOffset? MadeAt(InteractionRecord record) =>
++        IngestAttribution.IsResponse(record) && record.RequestResponseId is { Length: > 0 } id && _requestedAt.TryGetValue(id, out var requestedAt)
++            ? requestedAt
++            : record.Timestamp;
++
++    /// <summary>The windows that hold <paramref name="at"/>, both their ends included; each instant is judged once.</summary>
++    private (InFlight Count, string? Only) Judge(DateTimeOffset? at)
++    {
++        if (at is not { } when)
++            return (InFlight.Untimed, null);
++        if (_judged.TryGetValue(when, out var known))
++            return known;
++
++        IngestAttribution.TestWindow? only = null;
++        var several = false;
++        foreach (var window in _windows)
++        {
++            if (when < window.Start || when > window.End)
++                continue;
++            if (only is not null)
++            {
++                several = true;
++                break;
++            }
++
++            only = window;
++        }
++
++        return _judged[when] = several ? (InFlight.Several, null) : only is null ? (InFlight.None, null) : (InFlight.One, only.TestId);
++    }
++}

@@ -16,10 +16,11 @@ public enum WindowAttributionMode
     InnermostWins,
 
     /// <summary>
-    /// A record is attributed only when <em>exactly one</em> window contains its timestamp. Inside
-    /// two or more (parallel workers), it is left unattributed — honestly ambiguous, for the
-    /// session fold or <see cref="IngestRequest.DropUnattributed"/> — and counted. With one worker
-    /// windows never overlap, so this is behaviour-preserving there.
+    /// A call is attributed only when <em>exactly one</em> test's window contains its timestamp. Inside
+    /// those of two or more (parallel workers), it is left unattributed — honestly ambiguous, for the
+    /// session fold or <see cref="IngestRequest.DropUnattributed"/> — and its records are counted, a
+    /// response with the request it answers. With one worker, where every test writes its <c>end</c>, windows
+    /// share at most the instant in which one test ends and the next begins, so the two modes agree everywhere else.
     /// </summary>
     ExclusiveOnly,
 }
@@ -31,58 +32,64 @@ public enum WindowAttributionMode
 /// </summary>
 public static class IngestAttribution
 {
-    /// <summary>The interval one test occupied, from its <c>start</c> record to its <c>end</c> record.</summary>
+    /// <summary>
+    /// The interval one test ran in, from its <c>start</c> record to its <c>end</c> record. A test that was retried has one for each
+    /// attempt.
+    /// </summary>
     /// <param name="TestId">The scenario id.</param>
-    /// <param name="Start">When the test began.</param>
-    /// <param name="End">When the test ended — the last timestamp seen for it when no <c>end</c> record arrived.</param>
+    /// <param name="Start">When the test, or the attempt, began.</param>
+    /// <param name="End">When it ended — the last timestamp seen for it when no <c>end</c> record arrived.</param>
     public sealed record TestWindow(string TestId, DateTimeOffset Start, DateTimeOffset End);
 
     /// <summary>
-    /// Derives one window per test from the tests records. A test with no <c>start</c> is skipped
-    /// (there is nothing to bound it); a test whose run was killed before its <c>end</c> record is
-    /// bounded by the last timestamp seen for it, so a crash cannot swallow the rest of the timeline.
+    /// Derives the windows of the tests records: one per test, or one per attempt of a test that was retried, since other tests
+    /// can run between two attempts (a Playwright serial group runs again whole, and Jest retries at the end of the file). A
+    /// retry opens at a <c>start</c> that comes after the last <c>end</c>, by its time and in the file; any other <c>start</c>
+    /// is the same attempt's, which two programs can write. A test with no <c>start</c> is skipped (there is nothing to bound
+    /// it); a test, or a retry, that was killed before its <c>end</c> record is bounded by the last timestamp seen for it, so
+    /// a crash cannot swallow the rest of the timeline.
     /// </summary>
     public static List<TestWindow> BuildWindows(IEnumerable<TestRunRecord>? testRecords)
     {
-        var starts = new Dictionary<string, DateTimeOffset>(StringComparer.Ordinal);
-        var ends = new Dictionary<string, DateTimeOffset>(StringComparer.Ordinal);
-        var last = new Dictionary<string, DateTimeOffset>(StringComparer.Ordinal);
-        var order = new List<string>();
-
-        foreach (var record in testRecords ?? [])
+        var windows = new List<(TestWindow Window, int Place)>();
+        var timed = (testRecords ?? [])
+            .Select((record, place) => (Record: record, At: record.Timestamp, Place: place))
+            .Where(r => !string.IsNullOrWhiteSpace(r.Record.TestId) && r.At is not null);
+        foreach (var test in timed.GroupBy(r => r.Record.TestId, StringComparer.Ordinal))
         {
-            if (string.IsNullOrWhiteSpace(record.TestId) || record.Timestamp is not { } timestamp)
-                continue;
+            // Of windows that start at one instant the first in the file wins: a test stands where it is first written, and
+            // its retry where the retry's start is.
+            var place = test.First().Place;
+            DateTimeOffset? start = null, end = null, last = null;
+            var endWritten = 0;
 
-            if (!last.ContainsKey(record.TestId))
-                order.Add(record.TestId);
-            if (!last.TryGetValue(record.TestId, out var seen) || timestamp > seen)
-                last[record.TestId] = timestamp;
+            // By time, and by the file's order within an instant, where one attempt can end as the next begins. The file's order
+            // also tells a retry from a second writer of the same attempt: a reporter that writes the start and the end again once
+            // the test is over, by a clock of its own, can put them before the first writer's start (a real Playwright run did).
+            foreach (var (record, at, written) in test.OrderBy(r => r.At))
+            {
+                if (record.Is(TestRunRecord.Events.Start) && start is { } opened && end is { } closed && written > endWritten)
+                {
+                    windows.Add((new TestWindow(test.Key, opened, closed), place));
+                    (start, end, place) = (at, null, written);
+                }
+                else if (record.Is(TestRunRecord.Events.Start))
+                {
+                    start ??= at;
+                }
+                else if (record.Is(TestRunRecord.Events.End) && start is not null)
+                {
+                    (end, endWritten) = (at, written);
+                }
 
-            if (record.Is(TestRunRecord.Events.Start))
-            {
-                if (!starts.TryGetValue(record.TestId, out var existing) || timestamp < existing)
-                    starts[record.TestId] = timestamp;
+                last = at;
             }
-            else if (record.Is(TestRunRecord.Events.End))
-            {
-                if (!ends.TryGetValue(record.TestId, out var existing) || timestamp > existing)
-                    ends[record.TestId] = timestamp;
-            }
+
+            if (start is { } began && (end ?? last) is { } ended)
+                windows.Add((new TestWindow(test.Key, began, ended), place));
         }
 
-        var windows = new List<TestWindow>();
-        foreach (var testId in order)
-        {
-            if (!starts.TryGetValue(testId, out var start))
-                continue;
-            var end = ends.TryGetValue(testId, out var e) ? e : last.GetValueOrDefault(testId, start);
-            if (end < start)
-                end = start;
-            windows.Add(new TestWindow(testId, start, end));
-        }
-
-        return windows;
+        return [.. windows.OrderBy(w => w.Place).Select(w => w.Window)];
     }
 
     /// <summary>
@@ -93,8 +100,8 @@ public static class IngestAttribution
     /// <remarks>
     /// <para>
     /// The rule is deliberately boring so a reader can predict it: a record belongs to the test whose
-    /// <c>[start, end]</c> interval contains its timestamp; when several do (a suite that nests or
-    /// overlaps tests), the one that <em>started latest</em> wins — the innermost test in flight. A
+    /// <c>[start, end]</c> interval contains its timestamp (a retried test has one for each attempt); when several
+    /// do (a suite that nests or overlaps tests), the one that <em>started latest</em> wins — the innermost test in flight. A
     /// record that falls in no window is left exactly as it was, so
     /// <see cref="IngestRequest.FoldUnknownTestsInto"/> still collects it.
     /// </para>
@@ -120,7 +127,8 @@ public static class IngestAttribution
     /// As <see cref="AttributeByWindow(IReadOnlyList{InteractionRecord}, IReadOnlyList{TestWindow}, string?)"/>,
     /// with the overlap rule chosen by <paramref name="mode"/>. <c>Ambiguous</c> counts the records
     /// (in <see cref="WindowAttributionMode.ExclusiveOnly"/> only) that were left unattributed
-    /// because two or more windows contained their timestamp.
+    /// because the windows of two or more tests contained their call's timestamp: both halves of a call are
+    /// counted, since a response stays with the request it answers.
     /// </summary>
     public static (List<InteractionRecord> Records, int Attributed, int Ambiguous) AttributeByWindow(
         IReadOnlyList<InteractionRecord> records,
@@ -130,7 +138,22 @@ public static class IngestAttribution
     {
         ArgumentNullException.ThrowIfNull(records);
         ArgumentNullException.ThrowIfNull(windows);
+        return windows.Count == 0
+            ? (records.ToList(), 0, 0)
+            : AttributeByWindow(records, windows, new TestsInFlight(records, windows), mode, fallbackTestId);
+    }
 
+    /// <summary>
+    /// The window pass, given the reading of when each call was made, which the ingest asks again once the merge has had
+    /// its chance to name a call.
+    /// </summary>
+    internal static (List<InteractionRecord> Records, int Attributed, int Ambiguous) AttributeByWindow(
+        IReadOnlyList<InteractionRecord> records,
+        IReadOnlyList<TestWindow> windows,
+        TestsInFlight inFlight,
+        WindowAttributionMode mode,
+        string? fallbackTestId)
+    {
         if (windows.Count == 0)
             return (records.ToList(), 0, 0);
 
@@ -162,9 +185,7 @@ public static class IngestAttribution
             }
             else if (mode == WindowAttributionMode.ExclusiveOnly)
             {
-                testId = FindExclusive(windows, record.Timestamp, out var overlapped);
-                if (overlapped)
-                    ambiguous++;
+                testId = inFlight.OnlyTest(record);
             }
             else
             {
@@ -173,6 +194,10 @@ public static class IngestAttribution
 
             if (testId is null)
             {
+                // Asked of every record left without a test, not added up where a timestamp is judged: a response that
+                // stays with its request is never judged, so its call was counted once for two records (#179).
+                if (inFlight.WhenMade(record) == InFlight.Several)
+                    ambiguous++;
                 if (record.RequestResponseId is { Length: > 0 } unplaced && !IsResponse(record))
                     byRequestResponseId.TryAdd(unplaced, null);
                 decided[index] = record;
@@ -217,9 +242,9 @@ public static class IngestAttribution
     public sealed record ClaimWindow(string TestId, DateTimeOffset Start, DateTimeOffset End, IReadOnlyList<string> Claims);
 
     /// <summary>
-    /// The claim windows of every test that declared claims: its <see cref="BuildWindows">window</see>
-    /// plus the union of the <see cref="TestRunRecord.Claims"/> on its <c>start</c> and <c>claims</c>
-    /// records. Tests without claims get no claim window — the plain window pass is their only chance.
+    /// The claim windows of every test that declared claims: its <see cref="BuildWindows">window</see>, or each
+    /// of a retried test's, plus the union of the <see cref="TestRunRecord.Claims"/> on its <c>start</c> and
+    /// <c>claims</c> records. Tests without claims get no claim window — the plain window pass is their only chance.
     /// </summary>
     public static List<ClaimWindow> BuildClaimWindows(IEnumerable<TestRunRecord>? testRecords)
     {
@@ -253,7 +278,8 @@ public static class IngestAttribution
     /// record for the window pass. Responses inherit their request's attribution wherever the two sit in the
     /// files, as in <see cref="AttributeByWindow(IReadOnlyList{InteractionRecord}, IReadOnlyList{TestWindow}, string?)"/>.
     /// A response whose request matched no claim is judged on its own content, since a claim names its owner
-    /// where a timestamp does not.
+    /// where a timestamp does not. One whose request two or more tests claimed stays with it, for the window pass to judge
+    /// the call as one, and is counted with it.
     /// </summary>
     /// <remarks>
     /// This is what makes parallel workers exact for capturers that see no test identity on the wire
@@ -276,7 +302,8 @@ public static class IngestAttribution
     /// <summary>
     /// <see cref="AttributeByClaims"/>, also saying who contested what: for every record two or more
     /// in-flight tests claimed, the claimants (sorted) and the first claim of theirs the record held,
-    /// counted, most contested first. Finding a contest by hand means correlating test windows with
+    /// counted, most contested first; a response counts with its contested request, whatever it holds
+    /// itself. Finding a contest by hand means correlating test windows with
     /// cache keys; one test that claims every seeded customer contests every record of every other
     /// test for as long as it runs, and this names it.
     /// </summary>
@@ -295,6 +322,8 @@ public static class IngestAttribution
         // Requests first, as in the window pass, so a response read before its request still inherits.
         var decided = new InteractionRecord[records.Count];
         var byRequestResponseId = new Dictionary<string, string>(StringComparer.Ordinal);
+        // The requests two or more tests claimed, by pair id, each with its contest.
+        var contestedRequests = new Dictionary<string, string>(StringComparer.Ordinal);
         var attributed = 0;
         var ambiguous = 0;
 
@@ -310,8 +339,17 @@ public static class IngestAttribution
             }
 
             string? testId = null;
-            if (IsResponse(record) && record.RequestResponseId is { Length: > 0 } id)
-                byRequestResponseId.TryGetValue(id, out testId);
+            if (IsResponse(record) && record.RequestResponseId is { Length: > 0 } id
+                && !byRequestResponseId.TryGetValue(id, out testId)
+                && contestedRequests.TryGetValue(id, out var requestsContest))
+            {
+                // Not judged on its own content: a reply holding one claimant's data was filed under that test, and its
+                // request could be filed under another, or none.
+                ambiguous++;
+                contests[requestsContest]++;
+                decided[index] = record;
+                continue;
+            }
 
             if (testId is null && record.Timestamp is { } when)
             {
@@ -342,6 +380,8 @@ public static class IngestAttribution
                     ambiguous++;
                     var contest = string.Join(" × ", contestants!.Distinct(StringComparer.Ordinal).OrderBy(t => t, StringComparer.Ordinal)) + $" on \"{matchedClaim}\"";
                     contests[contest] = contests.GetValueOrDefault(contest) + 1;
+                    if (record.RequestResponseId is { Length: > 0 } contested && !IsResponse(record))
+                        contestedRequests.TryAdd(contested, contest);
                 }
             }
 
@@ -384,7 +424,7 @@ public static class IngestAttribution
         string.IsNullOrWhiteSpace(record.TestId)
         || (!string.IsNullOrEmpty(fallbackTestId) && string.Equals(record.TestId, fallbackTestId, StringComparison.Ordinal));
 
-    private static bool IsResponse(InteractionRecord record) =>
+    internal static bool IsResponse(InteractionRecord record) =>
         string.Equals(record.Type, "Response", StringComparison.OrdinalIgnoreCase);
 
     /// <summary>The test in flight at <paramref name="timestamp"/> — the latest-started window containing it.</summary>
@@ -403,34 +443,6 @@ public static class IngestAttribution
         }
 
         return best?.TestId;
-    }
-
-    /// <summary>
-    /// The test whose window is the <em>only</em> one containing <paramref name="timestamp"/> —
-    /// null when none does, and null with <paramref name="overlapped"/> set when two or more do
-    /// (<see cref="WindowAttributionMode.ExclusiveOnly"/>).
-    /// </summary>
-    private static string? FindExclusive(IReadOnlyList<TestWindow> windows, DateTimeOffset? timestamp, out bool overlapped)
-    {
-        overlapped = false;
-        if (timestamp is not { } when)
-            return null;
-
-        TestWindow? only = null;
-        foreach (var window in windows)
-        {
-            if (when < window.Start || when > window.End)
-                continue;
-            if (only is not null)
-            {
-                overlapped = true;
-                return null;
-            }
-
-            only = window;
-        }
-
-        return only?.TestId;
     }
 
     /// <summary>

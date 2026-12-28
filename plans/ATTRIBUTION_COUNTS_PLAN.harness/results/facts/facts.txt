@@ -1,0 +1,31 @@
+The facts on each build, 2026-12-27 (facts/facts.sh). baseline = 895980fe (5.35.2); r1 = r1-window-pass.patch; r2 = both.patch.
+
+baseline: Kronikol.Tests  Total: 29, Errors: 0, Failed: 19, Skipped: 0, Not Run: 0, Time: 2.148s
+   red  A_call_its_span_gives_to_a_trace_that_is_no_tests_is_not_counted [FAIL]
+   red  A_call_its_span_twin_names_is_not_said_to_have_stayed_unattributed [FAIL]
+   red  A_call_under_a_test_id_of_only_white_space_is_counted_once [FAIL]
+   red  A_contested_call_answered_after_one_of_its_two_tests_ended_stays_whole [FAIL]
+   red  A_contested_call_is_filed_as_one(mode: ExclusiveOnly, placed: ["", ""]) [FAIL]
+   red  A_contested_call_is_filed_as_one(mode: InnermostWins, placed: ["b", "b"]) [FAIL]
+   red  A_contested_request_keeps_its_response(responseFirst: False) [FAIL]
+   red  A_contested_request_keeps_its_response(responseFirst: True) [FAIL]
+   red  A_response_that_stays_with_its_ambiguous_request_is_counted_with_it(answeredAt: 25) [FAIL]
+   red  A_response_that_stays_with_its_ambiguous_request_is_counted_with_it(answeredAt: 40) [FAIL]
+   red  Exclusive_only_counts_both_halves_of_a_call_two_windows_held(responseFirst: False) [FAIL]
+   red  Exclusive_only_counts_both_halves_of_a_call_two_windows_held(responseFirst: True) [FAIL]
+   red  Requests_that_share_a_pair_id_are_counted_each_for_itself_and_their_responses_for_the_first [FAIL]
+   red  The_claims_pass_places_and_counts_what_an_independent_reading_of_its_rule_does [FAIL]
+   red  The_contested_line_counts_a_response_that_names_no_claim_with_its_request [FAIL]
+   red  The_exclusive_only_line_accounts_for_the_records_dropped_too [FAIL]
+   red  The_exclusive_only_line_and_the_unattributed_line_count_the_same_records [FAIL]
+   red  The_lines_count_the_records_the_host_is_asked_about [FAIL]
+   red  The_window_pass_places_and_counts_what_an_independent_reading_of_its_rule_does(mode: ExclusiveOnly) [FAIL]
+r1: Kronikol.Tests  Total: 29, Errors: 0, Failed: 7, Skipped: 0, Not Run: 0, Time: 3.904s
+   red  A_contested_call_answered_after_one_of_its_two_tests_ended_stays_whole [FAIL]
+   red  A_contested_call_is_filed_as_one(mode: ExclusiveOnly, placed: ["", ""]) [FAIL]
+   red  A_contested_call_is_filed_as_one(mode: InnermostWins, placed: ["b", "b"]) [FAIL]
+   red  A_contested_request_keeps_its_response(responseFirst: False) [FAIL]
+   red  A_contested_request_keeps_its_response(responseFirst: True) [FAIL]
+   red  The_claims_pass_places_and_counts_what_an_independent_reading_of_its_rule_does [FAIL]
+   red  The_contested_line_counts_a_response_that_names_no_claim_with_its_request [FAIL]
+r2: Kronikol.Tests  Total: 29, Errors: 0, Failed: 0, Skipped: 0, Not Run: 0, Time: 4.133s

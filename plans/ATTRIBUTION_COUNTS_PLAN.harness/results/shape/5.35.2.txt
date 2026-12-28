@@ -1,0 +1,13 @@
+Kronikol 5.35.2
+seed 1: 4128 records; left without a test 940, of which their call was inside several windows 940
+   1313 interaction record(s) matched the claims of more than one in-flight test and were left for window attribution; most contested: s30 x s59 on "cust-0" (55), s30 x s52 on "cust-0" (48), s30 x s33 on "cust-1" (47) and 44 more.
+   WindowAttribution ExclusiveOnly: 736 interaction record(s) fell inside more than one test window and stayed unattributed.
+   944 unattributed interaction record(s) dropped by DropUnattributed.
+seed 2: 4214 records; left without a test 880, of which their call was inside several windows 880
+   1200 interaction record(s) matched the claims of more than one in-flight test and were left for window attribution; most contested: s30 x s43 on "cust-3" (46), s30 x s33 on "cust-0" (43), s30 x s36 on "cust-0" (43) and 41 more.
+   WindowAttribution ExclusiveOnly: 676 interaction record(s) fell inside more than one test window and stayed unattributed.
+   880 unattributed interaction record(s) dropped by DropUnattributed.
+seed 3: 3936 records; left without a test 794, of which their call was inside several windows 794
+   1130 interaction record(s) matched the claims of more than one in-flight test and were left for window attribution; most contested: s30 x s59 on "cust-2" (44), s30 x s40 on "cust-2" (43), s30 x s48 on "cust-0" (43) and 42 more.
+   WindowAttribution ExclusiveOnly: 627 interaction record(s) fell inside more than one test window and stayed unattributed.
+   794 unattributed interaction record(s) dropped by DropUnattributed.

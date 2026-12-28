@@ -1,0 +1,38 @@
+=== PROBE x1 (plan fact 9): one call captured from both sides, wire and span, NEITHER naming its test, in the overlap; merge on, ExclusiveOnly
+   [IngestPipeline.Run x1: claims=False window=True mode=ExclusiveOnly merge=True drop=none]
+   InteractionCount=2 ScenarioCount=3
+   diagnostics (every line):
+     Other: WindowAttribution ExclusiveOnly: 2 interaction record(s) fell inside more than one test window and stayed unattributed.
+     UnattributedInteractions: 2 interaction record(s) could not be attributed to a test.
+     ResultDefaulted: 1 scenario(s) recorded no result and were reported as Passed. Set IngestRequest.ResultWhenUnknown = ExecutionResult.Failed if your producer always writes an end record.
+   replayed store, every interaction with its final test:
+     Request  mongodb://shop/orders capturedBy=wire + span ts=10:00:00.500 test=wire
+     Response mongodb://shop/orders capturedBy=wire + span ts=10:00:00.510 test=wire
+
+=== PROBE x2 (plan fact 12): all four lines in one ingest (claims, ExclusiveOnly, a drop that takes the Redis call, a MongoDB call left)
+   [IngestPipeline.Run x2: claims=True window=True mode=ExclusiveOnly merge=False drop=set]
+   InteractionCount=2 ScenarioCount=3
+   diagnostics (every line):
+     Other: 1 interaction record(s) matched the claims of more than one in-flight test and were left for window attribution; most contested: t1 × t2 on "cust-1" (1).
+     Other: WindowAttribution ExclusiveOnly: 4 interaction record(s) fell inside more than one test window and stayed unattributed.
+     DroppedUnattributed: 2 unattributed interaction record(s) dropped by DropUnattributed.
+     UnattributedInteractions: 2 interaction record(s) could not be attributed to a test.
+     ResultDefaulted: 1 scenario(s) recorded no result and were reported as Passed. Set IngestRequest.ResultWhenUnknown = ExecutionResult.Failed if your producer always writes an end record.
+   replayed store, every interaction with its final test:
+     Request  mongodb://shop/customers capturedBy=none ts=10:00:00.300 test=wire
+     Response mongodb://shop/customers capturedBy=none ts=10:00:00.310 test=wire
+
+=== PROBE x3 (plan section 3.2 'with merge off, the count is the window pass's own Ambiguous', and section 10): two calls SHARING pair id x, one request in the overlap, one before every window; merge off
+   AttributeByWindow ExclusiveOnly: Attributed=0 Ambiguous=3
+   [IngestPipeline.Run x3: claims=False window=True mode=ExclusiveOnly merge=False drop=none]
+   InteractionCount=4 ScenarioCount=3
+   diagnostics (every line):
+     Other: WindowAttribution ExclusiveOnly: 4 interaction record(s) fell inside more than one test window and stayed unattributed.
+     UnattributedInteractions: 4 interaction record(s) could not be attributed to a test.
+     ResultDefaulted: 1 scenario(s) recorded no result and were reported as Passed. Set IngestRequest.ResultWhenUnknown = ExecutionResult.Failed if your producer always writes an end record.
+   replayed store, every interaction with its final test:
+     Request  db://orders/before capturedBy=none ts=09:59:59.000 test=wire
+     Response db://orders/before capturedBy=none ts=09:59:59.010 test=wire
+     Request  db://orders/in-overlap capturedBy=none ts=10:00:00.300 test=wire
+     Response db://orders/in-overlap capturedBy=none ts=10:00:00.310 test=wire
+

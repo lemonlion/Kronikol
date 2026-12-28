@@ -191,7 +191,7 @@ public class IngestAttributionTests : IDisposable
             new TestRunRecord { Event = "end", TestId = "b", Status = "passed", Timestamp = T0.AddSeconds(30) },
         ]);
 
-        // The request is in both windows, so it stays unattributed; the response, in b's alone, went to b.
+        // The request is in both windows and the response in b's alone. One call, unattributed whole and counted whole (#179).
         var (records, attributed, ambiguous) = IngestAttribution.AttributeByWindow(
         [
             Anonymous("mongo", 10, pairId: "both"),
@@ -200,7 +200,7 @@ public class IngestAttributionTests : IDisposable
 
         Assert.All(records, r => Assert.Equal("", r.TestId));
         Assert.Equal(0, attributed);
-        Assert.Equal(1, ambiguous);
+        Assert.Equal(2, ambiguous);
     }
 
     [Fact]
@@ -255,6 +255,112 @@ public class IngestAttributionTests : IDisposable
         var window = Assert.Single(windows);
         Assert.Equal(T0, window.Start);
         Assert.Equal(T0.AddSeconds(7), window.End);
+    }
+
+    private static TestRunRecord[] Attempt(string testId, double start, double end) =>
+    [
+        new() { Event = "start", TestId = testId, Timestamp = T0.AddSeconds(start) },
+        new() { Event = "end", TestId = testId, Status = "passed", Timestamp = T0.AddSeconds(end) },
+    ];
+
+    private static (string TestId, double Start, double End)[] Seconds(IEnumerable<IngestAttribution.TestWindow> windows) =>
+        [.. windows.Select(w => (w.TestId, (w.Start - T0).TotalSeconds, (w.End - T0).TotalSeconds))];
+
+    [Fact]
+    public void A_retried_test_has_a_window_for_each_attempt()
+    {
+        // A Playwright serial group: b failed, so both ran again. One window from the first start to the last end held what the
+        // other test did between the attempts.
+        var windows = IngestAttribution.BuildWindows([.. Attempt("a", 0, 4), .. Attempt("b", 5, 9), .. Attempt("a", 10, 14), .. Attempt("b", 15, 19)]);
+
+        Assert.Equal([("a", 0, 4), ("b", 5, 9), ("a", 10, 14), ("b", 15, 19)], Seconds(windows));
+    }
+
+    [Fact]
+    public void One_attempt_that_two_programs_write_has_one_window_whatever_their_clocks_say()
+    {
+        // From a real Playwright run (TestData/StepWalk/known/playwright-edges, q2 p2): the fixture writes a start and an end as the
+        // test runs, and the reporter writes its own when the test is over, by a clock 93 ms behind. By their times alone the
+        // fixture's start follows the reporter's end, as a retry's would. A retry's is written after it too.
+        Assert.Equal([("a", 0, 0.166)], Seconds(IngestAttribution.BuildWindows([.. Attempt("a", 0.093, 0.166), .. Attempt("a", 0, 0.078)])));
+    }
+
+    [Fact]
+    public void A_retry_that_two_programs_write_has_one_window_beside_its_first_attempts()
+    {
+        var windows = IngestAttribution.BuildWindows(
+            [.. Attempt("a", 0.093, 0.166), .. Attempt("a", 0, 0.078), .. Attempt("a", 10.093, 10.166), .. Attempt("a", 10, 10.078)]);
+
+        Assert.Equal([("a", 0, 0.166), ("a", 10, 10.166)], Seconds(windows));
+    }
+
+    [Fact]
+    public void A_second_start_with_no_end_before_it_is_the_same_attempts()
+    {
+        // The reference Playwright reporter and its fixture each write a start for one attempt (#265), and either can be first in the file.
+        TestRunRecord again = new() { Event = "start", TestId = "a", Timestamp = T0.AddSeconds(0.01) };
+        var attempt = Attempt("a", 0, 4);
+
+        Assert.Equal([("a", 0, 4)], Seconds(IngestAttribution.BuildWindows([again, .. attempt])));
+        Assert.Equal([("a", 0, 4)], Seconds(IngestAttribution.BuildWindows([attempt[0], again, attempt[1]])));
+    }
+
+    [Fact]
+    public void A_second_end_before_the_next_start_is_the_same_attempts()
+    {
+        TestRunRecord again = new() { Event = "end", TestId = "a", Status = "passed", Timestamp = T0.AddSeconds(4.5) };
+
+        Assert.Equal([("a", 0, 4.5), ("a", 10, 14)], Seconds(IngestAttribution.BuildWindows([.. Attempt("a", 0, 4), again, .. Attempt("a", 10, 14)])));
+    }
+
+    [Fact]
+    public void A_retry_killed_before_its_end_record_is_bounded_by_the_last_thing_it_did()
+    {
+        // Its first attempt's end closed the one window it had, so what the retry did was in none.
+        var windows = IngestAttribution.BuildWindows(
+        [
+            .. Attempt("killed", 0, 4),
+            new TestRunRecord { Event = "start", TestId = "killed", Timestamp = T0.AddSeconds(10) },
+            new TestRunRecord { Event = "step", TestId = "killed", Text = "the last thing", Timestamp = T0.AddSeconds(12) },
+        ]);
+
+        Assert.Equal([("killed", 0, 4), ("killed", 10, 12)], Seconds(windows));
+    }
+
+    [Fact]
+    public void A_retry_that_starts_as_another_test_does_resolves_to_the_first_one_in_the_file()
+    {
+        var windows = IngestAttribution.BuildWindows([.. Attempt("a", 0, 4), .. Attempt("b", 10, 14), .. Attempt("a", 10, 14)]);
+
+        var (records, _) = IngestAttribution.AttributeByWindow([Anonymous("redis", 12)], windows);
+
+        Assert.Equal("b", records[0].TestId);
+    }
+
+    [Fact]
+    public void Under_exclusive_only_the_instant_one_attempt_ends_and_the_next_begins_is_that_tests()
+    {
+        // Both of its windows hold the instant, and one test was running.
+        var windows = IngestAttribution.BuildWindows([.. Attempt("a", 0, 4), .. Attempt("a", 4, 8)]);
+
+        var (records, attributed, ambiguous) = IngestAttribution.AttributeByWindow([Anonymous("redis", 4)], windows, WindowAttributionMode.ExclusiveOnly);
+
+        Assert.Equal(2, windows.Count);
+        Assert.Equal(("a", 1, 0), (records[0].TestId, attributed, ambiguous));
+    }
+
+    [Fact]
+    public void A_test_that_waits_for_its_retry_contests_no_claim()
+    {
+        // Both claim the customer, and b made the call while a, which had failed, waited for its second attempt.
+        TestRunRecord[] tests = [.. Attempt("a", 0, 4), .. Attempt("b", 5, 9), .. Attempt("a", 10, 14)];
+        var claimed = tests.Select(t => t.Is(TestRunRecord.Events.Start) ? t with { Claims = ["cust-1"] } : t);
+
+        var (records, attributed, contested) = IngestAttribution.AttributeByClaims(
+            [Anonymous("cust-1", 7), Anonymous("cust-1", 12)], IngestAttribution.BuildClaimWindows(claimed));
+
+        Assert.Equal(["b", "a"], records.Select(r => r.TestId));
+        Assert.Equal((2, 0), (attributed, contested));
     }
 
     [Fact]

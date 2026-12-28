@@ -1,0 +1,50 @@
+--- a/src/Kronikol/Ingestion/IngestAttribution.cs
++++ b/src/Kronikol/Ingestion/IngestAttribution.cs
+@@ -303,7 +303,8 @@
+     /// record for the window pass. Responses inherit their request's attribution wherever the two sit in the
+     /// files, as in <see cref="AttributeByWindow(IReadOnlyList{InteractionRecord}, IReadOnlyList{TestWindow}, string?)"/>.
+     /// A response whose request matched no claim is judged on its own content, since a claim names its owner
+-    /// where a timestamp does not.
++    /// where a timestamp does not. A response whose request two or more tests claimed stays with it, for the window
++    /// pass to judge the call as one, and is counted under its request's contest.
+     /// </summary>
+     /// <remarks>
+     /// This is what makes parallel workers exact for capturers that see no test identity on the wire
+@@ -345,6 +346,9 @@
+         // Requests first, as in the window pass, so a response read before its request still inherits.
+         var decided = new InteractionRecord[records.Count];
+         var byRequestResponseId = new Dictionary<string, string>(StringComparer.Ordinal);
++        // The pair ids of the requests two or more tests claimed, each with its contest. Such a request's response stays
++        // with it for the window pass, which judges the call as one, and is counted under the same contest.
++        var contestedRequests = new Dictionary<string, string>(StringComparer.Ordinal);
+         var attributed = 0;
+         var ambiguous = 0;
+ 
+@@ -360,8 +364,16 @@
+             }
+ 
+             string? testId = null;
+-            if (IsResponse(record) && record.RequestResponseId is { Length: > 0 } id)
+-                byRequestResponseId.TryGetValue(id, out testId);
++            if (IsResponse(record) && record.RequestResponseId is { Length: > 0 } id
++                && !byRequestResponseId.TryGetValue(id, out testId)
++                && contestedRequests.TryGetValue(id, out var requestContest))
++            {
++                // Not judged on its own content: a claim of one claimant in it would split the call.
++                ambiguous++;
++                contests[requestContest] = contests.GetValueOrDefault(requestContest) + 1;
++                decided[index] = record;
++                continue;
++            }
+ 
+             if (testId is null && record.Timestamp is { } when)
+             {
+@@ -392,6 +404,8 @@
+                     ambiguous++;
+                     var contest = string.Join(" × ", contestants!.Distinct(StringComparer.Ordinal).OrderBy(t => t, StringComparer.Ordinal)) + $" on \"{matchedClaim}\"";
+                     contests[contest] = contests.GetValueOrDefault(contest) + 1;
++                    if (!IsResponse(record) && record.RequestResponseId is { Length: > 0 } contestedId)
++                        contestedRequests.TryAdd(contestedId, contest);
+                 }
+             }
+ 

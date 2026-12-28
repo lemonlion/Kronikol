@@ -1,0 +1,24 @@
+Kronikol 4.14.9
+case   pass           E   C   D      U | where each record ended                                    | what it is
+a1     excl           3   -   -      6 | none:qrqrqr                                                | three calls wholly inside the overlap
+a2     excl           1   -   -      2 | none:qr                                                    | request in the overlap, response in t2's window alone
+a3     excl           -   -   -      2 | none:qr                                                    | request before every window, response in the overlap
+a4     excl           1   -   -      1 | none:r                                                     | a response whose request is not in the capture, in the overlap
+a5     excl           -   -   -      2 | none:qr                                                    | a request with no timestamp, its response in the overlap
+a6     excl           1   -   -      2 | none:qr                                                    | wholly in the overlap, response first in the file
+a7     excl           -   -   -      - | t1:qr                                                      | request in t1 alone, response in the overlap, response first
+a8     excl           2   -   -      2 | none:qr                                                    | two records with no pair id, in the overlap
+a9     excl           1   -   -      4 | none:qrqr                                                  | two calls under one pair id: one in the overlap, one before
+a10    inner          -   -   -      - | t2:qrqrqr                                                  | a1 under InnermostWins (the CLI's mode)
+b1     claims+excl    1   1   -      1 | none:q  t1:r                                               | request body names both tests' data, reply only t1's
+b1i    claims+inner   -   1   -      - | t1:r  t2:q                                                 | b1 under InnermostWins
+c1     claims+excl    1   1   -      2 | none:qr                                                    | request body names both tests' data, reply names none
+c2     claims+excl    1   2   -      2 | none:qr                                                    | the claims are in the URI, which both halves carry
+c3     claims+excl    1   -   -      1 | none:q  t1:r                                               | request names no claim, reply names t1's (the open Q8 of #130)
+d1     excl           1   -   -      - | t1:qr                                                      | a call in the overlap whose span twin names t1, merged
+d2     excl           2   -   -      2 | none:qr  t1:qr                                             | d1 and a second call in the overlap with no twin
+d3     excl           2   -   -      2 | none:qr                                                    | one call captured from both sides, neither naming a test
+e1     excl           3   -   4      2 | none:qr                                                    | three calls in the overlap, the host drops two (Redis)
+e2     claims+excl    1   2   4      - |                                                            | #181: one call before every window, one contested, all dropped
+g1     inner          -   -   -    2+1 | none:qr                                                    | a call after every window, its test id one space
+g2     inner          -   -   -    2+1 | none:qr                                                    | the same with an empty test id (control)

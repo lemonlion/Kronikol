@@ -1,0 +1,214 @@
+--- a/src/Kronikol/Ingestion/IngestAttribution.cs
++++ b/src/Kronikol/Ingestion/IngestAttribution.cs
+@@ -24,6 +24,21 @@
+     ExclusiveOnly,
+ }
+ 
++/// <summary>What the window pass decided for one record.</summary>
++internal enum WindowOutcome
++{
++    /// <summary>The record named its test already, and the pass left it alone.</summary>
++    Named,
++    /// <summary>Given a test, by its own timestamp or by its request's answer.</summary>
++    Placed,
++    /// <summary>Its call's timestamp was inside two or more windows (<see cref="WindowAttributionMode.ExclusiveOnly"/>).</summary>
++    Ambiguous,
++    /// <summary>Its call's timestamp was inside no window.</summary>
++    Outside,
++    /// <summary>Its call has no timestamp to judge.</summary>
++    Untimed,
++}
++
+ /// <summary>
+ /// Attribution and phase assignment for captures that arrive without a test identity of their own —
+ /// a database tee, an OTLP span exporter, a shared sidecar. Both passes work purely from the tests
+@@ -120,7 +135,8 @@
+     /// As <see cref="AttributeByWindow(IReadOnlyList{InteractionRecord}, IReadOnlyList{TestWindow}, string?)"/>,
+     /// with the overlap rule chosen by <paramref name="mode"/>. <c>Ambiguous</c> counts the records
+     /// (in <see cref="WindowAttributionMode.ExclusiveOnly"/> only) that were left unattributed
+-    /// because two or more windows contained their timestamp.
++    /// because two or more windows contained their call's timestamp: a response is counted alongside its
++    /// request, whose timestamp decides for both.
+     /// </summary>
+     public static (List<InteractionRecord> Records, int Attributed, int Ambiguous) AttributeByWindow(
+         IReadOnlyList<InteractionRecord> records,
+@@ -128,21 +144,43 @@
+         WindowAttributionMode mode,
+         string? fallbackTestId = null)
+     {
++        var (result, outcomes) = AttributeByWindowWithOutcomes(records, windows, mode, fallbackTestId);
++        var attributed = 0;
++        var ambiguous = 0;
++        foreach (var outcome in outcomes)
++        {
++            if (outcome == WindowOutcome.Placed)
++                attributed++;
++            else if (outcome == WindowOutcome.Ambiguous)
++                ambiguous++;
++        }
++
++        return (result, attributed, ambiguous);
++    }
++
++    /// <summary>
++    /// The window pass itself: the records with attribution applied, in the same order, and what the pass decided for
++    /// each, at the same index. Every count either public overload returns is read from the outcomes.
++    /// </summary>
++    internal static (List<InteractionRecord> Records, WindowOutcome[] Outcomes) AttributeByWindowWithOutcomes(
++        IReadOnlyList<InteractionRecord> records,
++        IReadOnlyList<TestWindow> windows,
++        WindowAttributionMode mode,
++        string? fallbackTestId = null)
++    {
+         ArgumentNullException.ThrowIfNull(records);
+         ArgumentNullException.ThrowIfNull(windows);
+ 
+-        if (windows.Count == 0)
+-            return (records.ToList(), 0, 0);
+-
+         // Requests decide; their responses inherit, and are never judged on their own timestamp while their request is
+         // in the capture. Every record that is not a response is judged first, so a response finds its request's answer
+         // wherever it sits in the files (read first, it was judged alone and could go to the next test), and one whose
+         // request no window placed (or two did, under ExclusiveOnly) stays unattributed with it (until 4.14.9 it went to
+         // whichever test its own timestamp fell in). Only a response whose request is not in the capture is judged alone.
+-        var byRequestResponseId = new Dictionary<string, string?>(StringComparer.Ordinal);
++        // A response takes its request's outcome as well as its answer, so the counts read from the outcomes count the
++        // records of a call, not the calls.
++        var byRequestResponseId = new Dictionary<string, (string? TestId, WindowOutcome Outcome)>(StringComparer.Ordinal);
+         var decided = new InteractionRecord[records.Count];
+-        var attributed = 0;
+-        var ambiguous = 0;
++        var outcomes = new WindowOutcome[records.Count];
+ 
+         foreach (var index in RequestsFirst(records))
+         {
+@@ -150,45 +188,57 @@
+             if (!NeedsAttribution(record, fallbackTestId))
+             {
+                 if (record.RequestResponseId is { Length: > 0 } known && !IsResponse(record))
+-                    byRequestResponseId[known] = record.TestId;
++                    byRequestResponseId[known] = (record.TestId, WindowOutcome.Named);
+                 decided[index] = record;
++                outcomes[index] = WindowOutcome.Named;
+                 continue;
+             }
+ 
+             string? testId;
+-            if (IsResponse(record) && record.RequestResponseId is { Length: > 0 } id && byRequestResponseId.TryGetValue(id, out var requestTest))
++            WindowOutcome outcome;
++            if (IsResponse(record) && record.RequestResponseId is { Length: > 0 } id && byRequestResponseId.TryGetValue(id, out var request))
+             {
+-                testId = requestTest;
++                // A request that named its test places its response: the pass writes the test on it.
++                testId = request.TestId;
++                outcome = request.Outcome == WindowOutcome.Named ? WindowOutcome.Placed : request.Outcome;
+             }
+             else if (mode == WindowAttributionMode.ExclusiveOnly)
+             {
+                 testId = FindExclusive(windows, record.Timestamp, out var overlapped);
+-                if (overlapped)
+-                    ambiguous++;
++                outcome = Judged(testId, overlapped, record.Timestamp);
+             }
+             else
+             {
+                 testId = FindInnermost(windows, record.Timestamp);
++                outcome = Judged(testId, overlapped: false, record.Timestamp);
+             }
+ 
++            outcomes[index] = outcome;
++
+             if (testId is null)
+             {
+                 if (record.RequestResponseId is { Length: > 0 } unplaced && !IsResponse(record))
+-                    byRequestResponseId.TryAdd(unplaced, null);
++                    byRequestResponseId.TryAdd(unplaced, (null, outcome));
+                 decided[index] = record;
+                 continue;
+             }
+ 
+             if (record.RequestResponseId is { Length: > 0 } pairId && !IsResponse(record))
+-                byRequestResponseId[pairId] = testId;
++                byRequestResponseId[pairId] = (testId, WindowOutcome.Placed);
+ 
+-            attributed++;
+             decided[index] = record with { TestId = testId };
+         }
+ 
+-        return (decided.ToList(), attributed, ambiguous);
++        return (decided.ToList(), outcomes);
+     }
+ 
++    /// <summary>The outcome of a record judged on its own timestamp.</summary>
++    private static WindowOutcome Judged(string? testId, bool overlapped, DateTimeOffset? timestamp) =>
++        testId is not null ? WindowOutcome.Placed
++        : overlapped ? WindowOutcome.Ambiguous
++        : timestamp is null ? WindowOutcome.Untimed
++        : WindowOutcome.Outside;
++
+     /// <summary>
+     /// The indexes of <paramref name="records"/>, every record that is not a response first and then the responses,
+     /// each in file order: a pass whose responses inherit their request's answer then finds the request decided
+--- a/src/Kronikol/Ingestion/IngestPipeline.cs
++++ b/src/Kronikol/Ingestion/IngestPipeline.cs
+@@ -814,17 +814,31 @@
+             }
+         }
+ 
++        // What the window pass found ambiguous, kept until the merge has had its chance to name it: the pair ids of the
++        // calls two windows held, and the records with no pair id by reference (the merger skips them, and nothing after
++        // the window pass names or replaces one; InteractionRecord compares by value, so a set of them must not).
++        HashSet<string>? ambiguousPairs = null;
++        HashSet<InteractionRecord>? ambiguousLoners = null;
+         if (request.AttributeByTestWindow)
+         {
+             var windows = IngestAttribution.BuildWindows(testRecords);
+-            int ambiguous;
+-            (records, windowAttributedRecords, ambiguous) = IngestAttribution.AttributeByWindow(
++            var (windowed, outcomes) = IngestAttribution.AttributeByWindowWithOutcomes(
+                 records, windows, request.WindowAttribution, request.WindowAttributionFallbackId);
+-            // Only when records were left ambiguous: zero is the mode working as asked (its caller chose it, so needs no
+-            // proof that it ran), and a record two windows held is a real loss.
+-            if (request.WindowAttribution == WindowAttributionMode.ExclusiveOnly && ambiguous > 0)
+-                diagnostics.Add(DiagnosticKind.Other,
+-                    $"WindowAttribution ExclusiveOnly: {ambiguous} interaction record(s) fell inside more than one test window and stayed unattributed.");
++            records = windowed;
++            for (var i = 0; i < outcomes.Length; i++)
++            {
++                if (outcomes[i] == WindowOutcome.Placed)
++                {
++                    windowAttributedRecords++;
++                }
++                else if (outcomes[i] == WindowOutcome.Ambiguous)
++                {
++                    if (records[i].RequestResponseId is { Length: > 0 } pairId)
++                        (ambiguousPairs ??= new HashSet<string>(StringComparer.Ordinal)).Add(pairId);
++                    else
++                        (ambiguousLoners ??= new HashSet<InteractionRecord>(ReferenceEqualityComparer.Instance)).Add(records[i]);
++                }
++            }
+         }
+ 
+         if (request.PhaseFromSteps)
+@@ -838,6 +852,21 @@
+         if (request.MergeDuplicateInteractions)
+             records = InteractionMerger.Merge(ByTimestamp(records), request.MergeOverlapThreshold, request.WindowAttributionFallbackId);
+ 
++        // Taken after the merge, so a call a span twin named is not said to have stayed unattributed, and before the
++        // drop, so the line explains the dropped records too. Only when records were left ambiguous: zero is the mode
++        // working as asked (its caller chose it, so needs no proof that it ran), and a record two windows held is a real
++        // loss.
++        if (request.WindowAttribution == WindowAttributionMode.ExclusiveOnly && (ambiguousPairs is not null || ambiguousLoners is not null))
++        {
++            var ambiguous = records.Count(r =>
++                IngestAttribution.NeedsAttribution(r, request.WindowAttributionFallbackId)
++                && ((r.RequestResponseId is { Length: > 0 } id && ambiguousPairs?.Contains(id) == true)
++                    || ambiguousLoners?.Contains(r) == true));
++            if (ambiguous > 0)
++                diagnostics.Add(DiagnosticKind.Other,
++                    $"WindowAttribution ExclusiveOnly: {ambiguous} interaction record(s) fell inside more than one test window and stayed unattributed.");
++        }
++
+         records = DropUnattributed(records, testRecords, request, diagnostics);
+ 
+         var stillUnattributed = records.Count(r => IngestAttribution.NeedsAttribution(r, request.WindowAttributionFallbackId));

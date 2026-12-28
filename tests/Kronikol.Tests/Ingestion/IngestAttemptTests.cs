@@ -67,6 +67,37 @@ public class IngestAttemptTests : IDisposable
         Assert.Equal(numbered ? 0 : 1, result.Diagnostics.Count(d => d.Message.Contains("more than one start without an attempt number", StringComparison.Ordinal)));
     }
 
+    [Theory]
+    [InlineData(WindowAttributionMode.InnermostWins)]
+    [InlineData(WindowAttributionMode.ExclusiveOnly)]
+    public void What_a_tap_saw_during_a_retry_goes_to_the_test_that_ran_and_not_to_one_that_waits_for_its_own(WindowAttributionMode mode)
+    {
+        // A Playwright serial group of a and b with one worker: b failed, so the whole group ran again. b's one window ran
+        // from its first start to its last end and had started later than a's, so the calls of a's second attempt went to b
+        // and were left out with b's first attempt, and a's scenario had none.
+        TestRunRecord[] Runs(string id, int start, int attempt, string status) =>
+        [
+            new() { Event = "start", TestId = id, TestName = $"Test {id}", Feature = "Orders", Attempt = attempt, Timestamp = T0.AddSeconds(start) },
+            new() { Event = "end", TestId = id, Status = status, Attempt = attempt, Timestamp = T0.AddSeconds(start + 4) },
+        ];
+        InteractionRecord[] Seen(string at, int second) =>
+            [.. Call("", at, T0.AddSeconds(second))];
+
+        var result = IngestPipeline.Run(new IngestRequest
+        {
+            Interactions = [.. Seen("/a1", 2), .. Seen("/b1", 7), .. Seen("/a2", 12), .. Seen("/b2", 17)],
+            TestRecords = [.. Runs("a", 0, 1, "passed"), .. Runs("b", 5, 1, "failed"), .. Runs("a", 10, 2, "passed"), .. Runs("b", 15, 2, "passed")],
+            Options = Options(Path.Combine(_dir, $"serial-{mode}")),
+            AttributeByTestWindow = true,
+            WindowAttribution = mode,
+        });
+
+        Assert.Equal([("a", "/a2"), ("b", "/b2")], RequestResponseLogger.RequestAndResponseLogs
+            .Where(l => l.Type == RequestResponseType.Request && !l.IsDiagramMarker).Select(l => (l.TestId, l.Uri.AbsolutePath)));
+        Assert.Single(result.Diagnostics, d => d.Message.Contains("4 interaction record(s) of earlier attempts", StringComparison.Ordinal));
+        Assert.DoesNotContain(result.Diagnostics, d => d.Kind == DiagnosticKind.UnattributedInteractions || d.Message.Contains("ExclusiveOnly", StringComparison.Ordinal));
+    }
+
     [Fact]
     public void History_and_CTRF_read_the_retry_from_the_ingested_scenario()
     {

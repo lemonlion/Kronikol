@@ -1,0 +1,11 @@
+=== PROBE f: MergeBeforeDropTests' capture through IngestPipeline.Run (claims, ExclusiveOnly, fallback "session", merge on, DropUnattributed = r => r.ServiceName == "mongo")
+-- f1 a span pair naming worker-a + its wire twin (fallback "session", cust-111 in both bodies), inside both windows
+   [IngestPipeline.Run f1: claims=True window=True mode=ExclusiveOnly fallback=session merge=True drop=set]
+   InteractionCount=2 ScenarioCount=2; scenarios: worker-a, sweep
+   diagnostics (every line):
+     Other: 2 interaction record(s) matched the claims of more than one in-flight test and were left for window attribution; most contested: sweep × worker-a on "cust-111" (2).
+     Other: WindowAttribution ExclusiveOnly: 2 interaction record(s) fell inside more than one test window and stayed unattributed.
+   replayed store, every interaction with its final test (what the diagrams are drawn from):
+     Request  Find ← Trial capturedBy=wire + span ts=10:00:10.000 test=worker-a content={ "CustomerId" : "cust-111" }
+     Response Find ← Trial capturedBy=wire + span ts=10:00:10.002 test=worker-a content={ "CustomerId" : "cust-111", "Status" : "Active" }
+

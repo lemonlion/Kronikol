@@ -1,0 +1,3 @@
+Kronikol 5.35.2
+ExclusiveOnly: 1391 ms of processor time for 200000 records and 2000 windows; Attributed=6190 Ambiguous=186902
+InnermostWins: 2422 ms of processor time for 200000 records and 2000 windows; Attributed=193092 Ambiguous=0

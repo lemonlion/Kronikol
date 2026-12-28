@@ -1,0 +1,33 @@
+Every mutation of the released code, one build switched by KR_MUT (mutations/mutants.py, mutations/run.sh), 2026-12-28: against the 111 cases of
+the four test classes the change touches, and against the comparison of unchanged/ on its first two seeds, 600 captures each. 'none' is the
+release itself. M19, where every second start opens an attempt, first came back with no fact red, and the comparison alone caught it: its fact
+wrote the second start first in the file, which the final rule has ruled out already. The fact now has both orders, and the lines of M19 and of
+'none' are from the run after that.
+
+M1: tests Total: 111, Errors: 0, Failed: 7; comparison 0 unexplained, 0 disagree; 5 facts red, such as AttributionCountsTests.A_response_that_stays_with_its_ambiguous_request_is_counted_with_it
+M2: tests Total: 111, Errors: 0, Failed: 4; comparison 0 unexplained, 81 disagree; 4 facts red, such as AttributionCountsTests.A_call_captured_from_both_sides_and_named_by_neither_is_counted_once
+M3: tests Total: 111, Errors: 0, Failed: 3; comparison 0 unexplained, 102 disagree; 3 facts red, such as AttributionCountsTests.The_exclusive_only_line_accounts_for_the_records_dropped_too
+M4: tests Total: 111, Errors: 0, Failed: 10; comparison 0 unexplained, 128 disagree; 8 facts red, such as AttributionCountsTests.A_call_whose_request_has_no_timestamp_is_not_counted
+M5: tests Total: 111, Errors: 0, Failed: 1; comparison 0 unexplained, 21 disagree; 1 facts red, such as AttributionCountsTests.Requests_that_share_a_pair_id_are_counted_each_for_itself_and_their_responses_for_the_first
+M6: tests Total: 111, Errors: 0, Failed: 1; comparison 228 unexplained, 179 disagree; 1 facts red, such as AttributionCountsTests.The_window_pass_places_and_counts_what_an_independent_reading_of_its_rule_does
+M7: tests Total: 111, Errors: 0, Failed: 9; comparison 1329 unexplained, 1048 disagree; 9 facts red, such as AttributionCountsTests.The_lines_count_the_records_the_host_is_asked_about
+M8: tests Total: 111, Errors: 0, Failed: 3; comparison 0 unexplained, 149 disagree; 2 facts red, such as AttributionCountsTests.A_call_whose_request_has_no_timestamp_is_not_counted
+M9: tests Total: 111, Errors: 0, Failed: 3; comparison 0 unexplained, 312 disagree; 3 facts red, such as AttributionCountsTests.A_call_its_span_gives_to_a_trace_that_is_no_tests_is_not_counted
+M10: tests Total: 111, Errors: 0, Failed: 1; comparison 0 unexplained, 105 disagree; 1 facts red, such as AttributionCountsTests.A_call_under_a_test_id_of_only_white_space_is_counted_once
+M11: tests Total: 111, Errors: 0, Failed: 1; comparison 0 unexplained, 105 disagree; 1 facts red, such as AttributionCountsTests.A_call_under_a_test_id_of_only_white_space_is_still_reported_where_no_ingest_counted_it
+M12: tests Total: 111, Errors: 0, Failed: 3; comparison 382 unexplained, 289 disagree; 2 facts red, such as AttributionCountsTests.The_lines_count_the_records_the_host_is_asked_about
+M13: tests Total: 111, Errors: 0, Failed: 8; comparison 0 unexplained, 0 disagree; 8 facts red, such as AttributionCountsTests.A_call_captured_from_both_sides_and_named_by_neither_is_counted_once
+M14: tests Total: 111, Errors: 0, Failed: 7; comparison 0 unexplained, 142 disagree; 5 facts red, such as AttributionCountsTests.A_contested_call_answered_after_one_of_its_two_tests_ended_stays_whole
+M15: tests Total: 111, Errors: 0, Failed: 7; comparison 0 unexplained, 126 disagree; 5 facts red, such as AttributionCountsTests.A_contested_call_answered_after_one_of_its_two_tests_ended_stays_whole
+M16: tests Total: 111, Errors: 0, Failed: 3; comparison 306 unexplained, 553 disagree; 3 facts red, such as AttributionCountsTests.A_response_whose_request_no_test_claimed_is_still_judged_on_its_own_content
+M17: tests Total: 111, Errors: 0, Failed: 5; comparison 0 unexplained, 0 disagree; 4 facts red, such as AttributionCountsTests.A_contested_call_answered_after_one_of_its_two_tests_ended_stays_whole
+M18: tests Total: 111, Errors: 0, Failed: 12; comparison 0 unexplained, 402 disagree; 10 facts red, such as AttributionCountsTests.The_claims_pass_places_and_counts_what_an_independent_reading_of_its_rule_does
+M19: tests Total: 111, Errors: 0, Failed: 1; comparison 185 unexplained, 226 disagree; 1 facts red, such as IngestAttributionTests.A_second_start_with_no_end_before_it_is_the_same_attempts
+M20: tests Total: 111, Errors: 0, Failed: 2; comparison 0 unexplained, 0 disagree; 2 facts red, such as IngestAttributionTests.A_retried_test_has_a_window_for_each_attempt
+M21: tests Total: 111, Errors: 0, Failed: 1; comparison 6 unexplained, 4 disagree; 1 facts red, such as IngestAttributionTests.Under_exclusive_only_the_instant_one_attempt_ends_and_the_next_begins_is_that_tests
+M22: tests Total: 111, Errors: 0, Failed: 1; comparison 0 unexplained, 0 disagree; 1 facts red, such as AttributionCountsTests.The_hosts_rule_is_asked_about_a_white_space_test_id_as_it_was_written
+M23: tests Total: 111, Errors: 0, Failed: 3; comparison 34 unexplained, 38 disagree; 3 facts red, such as IngestAttributionTests.A_retry_that_two_programs_write_has_one_window_beside_its_first_attempts
+M24: tests Total: 111, Errors: 0, Failed: 2; comparison 111 unexplained, 100 disagree; 2 facts red, such as IngestAttributionTests.A_retry_killed_before_its_end_record_is_bounded_by_the_last_thing_it_did
+M25: tests Total: 111, Errors: 0, Failed: 3; comparison 90 unexplained, 69 disagree; 3 facts red, such as IngestAttributionTests.A_retry_that_two_programs_write_has_one_window_beside_its_first_attempts
+M26: tests Total: 111, Errors: 0, Failed: 2; comparison 3 unexplained, 0 disagree; 2 facts red, such as IngestAttributionTests.A_retry_that_two_programs_write_has_one_window_beside_its_first_attempts
+none: tests Total: 111, Errors: 0, Failed: 0; comparison 0 unexplained, 0 disagree; 0 facts red

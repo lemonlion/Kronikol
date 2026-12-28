@@ -121,12 +121,14 @@ public sealed class IngestRequest
     public bool AttributeByTestWindow { get; init; }
 
     /// <summary>
-    /// How <see cref="AttributeByTestWindow"/> resolves a record whose timestamp lies inside more
-    /// than one test window. <see cref="WindowAttributionMode.InnermostWins"/> (the default, and the
-    /// historical behaviour) suits nested tests; <see cref="WindowAttributionMode.ExclusiveOnly"/>
-    /// suits parallel workers — an ambiguous record stays unattributed (and counted in
-    /// <see cref="IngestResult.Diagnostics"/>) instead of being filed under whichever test started
-    /// last. With one worker the two modes are identical, because windows never overlap.
+    /// How <see cref="AttributeByTestWindow"/> resolves a call made inside more than one test window.
+    /// <see cref="WindowAttributionMode.InnermostWins"/> (the default, and the historical behaviour) suits
+    /// nested tests; <see cref="WindowAttributionMode.ExclusiveOnly"/> suits parallel workers: an ambiguous
+    /// call stays unattributed instead of being filed under whichever test started last.
+    /// <see cref="IngestResult.Diagnostics"/> says how many records stayed so: both halves of a call, as they stand
+    /// after the last step that can name one (<see cref="MergeDuplicateInteractions"/>) and before
+    /// <see cref="DropUnattributed"/> drops any. With one worker, where every test writes its <c>end</c>, the two modes
+    /// agree but for a call made in the very instant one test ends and the next begins, which both their windows hold.
     /// </summary>
     public WindowAttributionMode WindowAttribution { get; init; } = WindowAttributionMode.InnermostWins;
 
@@ -136,7 +138,8 @@ public sealed class IngestRequest
     /// appear literally in the record's URI or body — when exactly one such test exists (see
     /// <see cref="IngestAttribution.AttributeByClaims"/>). Exact even under fully overlapping
     /// windows, provided concurrent tests touch disjoint data. Records no claim matches fall
-    /// through to <see cref="AttributeByTestWindow"/> untouched. Default <c>false</c>.
+    /// through to <see cref="AttributeByTestWindow"/> untouched, and so does a call that two such tests
+    /// claim, its response with it. Default <c>false</c>.
     /// </summary>
     public bool AttributeByClaims { get; init; }
 
@@ -1133,17 +1136,13 @@ public static class IngestPipeline
             }
         }
 
+        TestsInFlight? inFlight = null;
         if (request.AttributeByTestWindow)
         {
             var windows = IngestAttribution.BuildWindows(testRecords);
-            int ambiguous;
-            (records, windowAttributedRecords, ambiguous) = IngestAttribution.AttributeByWindow(
-                records, windows, request.WindowAttribution, request.WindowAttributionFallbackId);
-            // Only when records were left ambiguous: zero is the mode working as asked (its caller chose it, so needs no
-            // proof that it ran), and a record two windows held is a real loss.
-            if (request.WindowAttribution == WindowAttributionMode.ExclusiveOnly && ambiguous > 0)
-                diagnostics.Add(DiagnosticKind.Other,
-                    $"WindowAttribution ExclusiveOnly: {ambiguous} interaction record(s) fell inside more than one test window and stayed unattributed.");
+            inFlight = new TestsInFlight(records, windows);
+            (records, windowAttributedRecords, _) = IngestAttribution.AttributeByWindow(
+                records, windows, inFlight, request.WindowAttribution, request.WindowAttributionFallbackId);
         }
 
         if (request.PhaseFromSteps)
@@ -1157,9 +1156,33 @@ public static class IngestPipeline
         if (request.MergeDuplicateInteractions)
             records = InteractionMerger.Merge(ByTimestamp(records), request.MergeOverlapThreshold, request.WindowAttributionFallbackId);
 
+        // Counted from the list as it now is, as the unattributed line below is: the merge is the last step that names a
+        // call, so a number taken before it said "stayed unattributed" of calls a span twin then named. Before the drop, so
+        // the line accounts for the records dropped too. Only when there are any: zero is the mode working as asked (its
+        // caller chose it, so needs no proof that it ran), and a record two windows held is a real loss.
+        if (inFlight is not null && request.WindowAttribution == WindowAttributionMode.ExclusiveOnly)
+        {
+            var ambiguous = records.Count(r =>
+                IngestAttribution.NeedsAttribution(r, request.WindowAttributionFallbackId) && inFlight.WhenMade(r) == InFlight.Several);
+            if (ambiguous > 0)
+                diagnostics.Add(DiagnosticKind.Other,
+                    $"WindowAttribution ExclusiveOnly: {ambiguous} interaction record(s) fell inside more than one test window and stayed unattributed.");
+        }
+
         records = DropUnattributed(records, testRecords, request, fold, setupScenarioId, diagnostics);
 
-        var stillUnattributed = records.Count(r => IngestAttribution.NeedsAttribution(r, request.WindowAttributionFallbackId));
+        var stillUnattributed = 0;
+        for (var i = 0; i < records.Count; i++)
+        {
+            if (!IngestAttribution.NeedsAttribution(records[i], request.WindowAttributionFallbackId))
+                continue;
+            stillUnattributed++;
+            // The report's own check counts the calls under an id no scenario has, and would count these again under an id of
+            // white space. Not before here: a host's rule is asked about the id as its capturer wrote it.
+            if (records[i].TestId is { Length: > 0 } id && string.IsNullOrWhiteSpace(id))
+                records[i] = records[i] with { TestId = "" };
+        }
+
         if (stillUnattributed > 0)
             diagnostics.Add(DiagnosticKind.UnattributedInteractions, $"{stillUnattributed} interaction record(s) could not be attributed to a test.");
 

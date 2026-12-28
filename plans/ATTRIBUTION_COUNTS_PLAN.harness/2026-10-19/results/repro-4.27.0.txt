@@ -1,0 +1,4 @@
+Report diagnostics: 2 log entries across 1 test(s).
+Kronikol: reports written to <harness>\out\repro-4.27.0\out  (TestRunReport.html · TestRunReport.json 6.7 KB · Failures.md · TestRunReport.labs.html)
+Other: WindowAttribution ExclusiveOnly: 1 interaction record(s) fell inside more than one test window and stayed unattributed.
+UnattributedInteractions: 2 interaction record(s) could not be attributed to a test.

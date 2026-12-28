@@ -4,6 +4,68 @@ All notable changes to this project will be documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/), and this project adheres to [Semantic Versioning](https://semver.org/).
 
+## [5.37.4] - 2026-12-28
+
+A patch (5.37.3 to 5.37.4): bug fixes in how an ingest files and counts the calls of a capturer that cannot name their test, with
+nothing new to call. Fixes #179 (`plans/ATTRIBUTION_COUNTS_PLAN.md`). The first fix below reaches `kronikol ingest
+--attribute-by-window`. The next two reach only programs that call the library, as the command has no option for
+`WindowAttributionMode.ExclusiveOnly` or for `AttributeByClaims`.
+
+### Fixed
+
+- **A retried test no longer holds the time between its attempts** (`--attribute-by-window`, `AttributeByTestWindow`,
+  `AttributeByClaims`). A test had one window, from its first `start` to its last `end`, though other tests can run between two
+  attempts: a Playwright serial group runs again whole, and Jest retries at the end of the file. When the second test of a serial group
+  failed, what a tap saw during the first one's second attempt went to the second test, which had started later, and was then left out
+  as an earlier attempt's, so the first test's scenario had none of those calls. Each attempt has a window of its own now, and so has a
+  retry that was killed before its `end`, whose calls were in no window of its test.
+- **The `WindowAttribution ExclusiveOnly` line counts the records it describes** (#179). It says how many records fell inside more
+  than one test window and stayed without a test, and it was wrong twice over.
+  - **It counted half of a call.** From 4.14.9 a response stays with the request it answers, and only the request was counted, so
+    the line read 1 for a call where the `UnattributedInteractions` line beside it read 2. 4.14.9's entry did not say so.
+  - **It was counted before the wire and span views of a call are merged** (`MergeDuplicateInteractions`), so it held calls that a
+    span then gave to a test. 3.22.3 moved the merge ahead of the dropped and unattributed lines, and left this one behind.
+
+  It is now counted from the records themselves, after the merge and before `DropUnattributed`, so it is never more than what was
+  dropped and what was left together. The `Ambiguous` that `IngestAttribution.AttributeByWindow` returns counts both halves too.
+- **A call that two running tests claim stays whole** (`AttributeByClaims`). Its request was left to the window pass and its response
+  judged by itself, so a reply that held one test's data alone, or that came after one of the two tests had ended, went to a test by
+  itself. The report could then draw a lone reply in that test, and the request in another or in none. The response now stays with its
+  request, and the line that names the contest counts both.
+- **A call whose test id is only white space is counted once.** The ingest read the id as none and counted its records, and the
+  report counted the call again, as one under an id that no scenario has.
+
+### What changes in your numbers
+
+- **The `ExclusiveOnly` number is not comparable with an earlier version's.** For the same capture it is about double what 4.14.9 to
+  5.37.3 say where no span views are merged in and no test was retried. Where they are, it depends on how many calls have one: on a
+  simulated run of 102 scenarios on four workers, 5.37.0 says 676 where 880 records ended without a test.
+- **The contested number can rise**, by the responses it left out, and with it the number of records that could not be attributed to a
+  test, by the responses that had gone to a test by themselves.
+- **In a run with retries**, a test can have calls it lacked, and fewer calls count as contested or ambiguous. A call made between two
+  attempts of a test, while no test ran, now belongs to no test, as one made between two tests does: it was left out with the calls of
+  the earlier attempts, and is now counted as unattributed, and folded or drawn as such calls are.
+- **History and the service card.** Where a contested request was drawn with no response it now has one, so the scenario's first
+  comparison after the upgrade can say its calls changed. That takes `AttributeByClaims`, and either `InnermostWins` or a host that
+  neither folds nor drops what is left. `behaviourHash` in `service.json` moves once where a contested reply had gone to a test by
+  itself, unless the host drops what is left.
+
+No option, signature or wording of a line changes, and no other record is filed elsewhere. `IngestAttribution.BuildWindows` returns a
+window for each attempt of a retried test, where it returned one for the test.
+
+### Tests
+
+- `AttributionCountsTests` (30 cases) reads what the lines say of runs whose calls are known, beside the records the host is given, and
+  holds both passes against a second reading of their rules on random captures. `IngestAttributionTests` and `IngestAttemptTests` gain 11 cases
+  for the windows of retried tests.
+- 28 of the 41 new cases fail on 5.37.1's code, and so does one fact of 4.14.9 that held the wrong count, corrected here.
+- 26 deliberate breaks, each caught.
+- 12,000 generated ingests ran on 5.37.0 and on this release. Every difference is one named above, and a second reading of the rules, in
+  another language and from their documentation, finds none it would call wrong
+  (`plans/ATTRIBUTION_COUNTS_PLAN.harness/unchanged/`).
+- The windows were read of the 344 tests files this repository keeps, Playwright and Jest runs among them: 17 retried tests have one for
+  each attempt, and 96 tests that two programs wrote still have one each.
+
 ## [5.37.3] - 2026-12-28
 
 A patch (5.37.2 to 5.37.3): bug fixes, with nothing new to call. Fixes #154 (`plans/MERGE_INPUTS_PLAN.md`). Some folders that stopped a

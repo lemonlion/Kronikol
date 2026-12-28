@@ -1,0 +1,106 @@
+=== PROBE g: one call outside every window (InnermostWins): counted by the ingest, and again as an orphaned call?
+-- g1 one call (pair g1) at 10:00:05, TestId "session" = WindowAttributionFallbackId, no fold
+   [IngestPipeline.Run g1: claims=False window=True mode=InnermostWins fallback='session' fold=none]
+   InteractionCount=2 ScenarioCount=3; scenarios: 't1', 't2', 'session'
+   diagnostics (every line):
+     UnattributedInteractions: 2 interaction record(s) could not be attributed to a test.
+     ResultDefaulted: 1 scenario(s) recorded no result and were reported as Passed. Set IngestRequest.ResultWhenUnknown = ExecutionResult.Failed if your producer always writes an end record.
+   replayed store, every interaction with its final test id (quoted):
+     Request  db://orders/g1 ts=10:00:05.000 test='session'
+     Response db://orders/g1 ts=10:00:05.010 test='session'
+-- g2 the same call, TestId " " (one space), no fallback id, no fold
+   [IngestPipeline.Run g2: claims=False window=True mode=InnermostWins fallback=none fold=none]
+   InteractionCount=2 ScenarioCount=2; scenarios: 't1', 't2'
+   diagnostics (every line):
+     UnattributedInteractions: 2 interaction record(s) could not be attributed to a test.
+     UnattributedInteractions: 1 call carried a test id that no scenario of this run has, so no scenario and no background section shows them: 1 test id, the most calls (1) under ' '. Calls like these come from a test that is not tracked, a test-info fetcher that answers with an id the adapter does not report, or a TestIdentityScope or test-id header set to some other id, such as a request or correlation id.
+   replayed store, every interaction with its final test id (quoted):
+     Request  db://orders/g1 ts=10:00:05.000 test=' '
+     Response db://orders/g1 ts=10:00:05.010 test=' '
+-- g3 the same call, TestId "" (empty), no fallback id, no fold (control)
+   [IngestPipeline.Run g3: claims=False window=True mode=InnermostWins fallback=none fold=none]
+   InteractionCount=2 ScenarioCount=2; scenarios: 't1', 't2'
+   diagnostics (every line):
+     UnattributedInteractions: 2 interaction record(s) could not be attributed to a test.
+   replayed store, every interaction with its final test id (quoted):
+     Request  db://orders/g1 ts=10:00:05.000 test=''
+     Response db://orders/g1 ts=10:00:05.010 test=''
+-- g4 g1 with FoldUnknownTestsInto = new UnknownTestFold("Traffic outside any test")
+   [IngestPipeline.Run g4: claims=False window=True mode=InnermostWins fallback='session' fold='Traffic outside any test' as 'outside-any-test']
+   InteractionCount=2 ScenarioCount=3; scenarios: 't1', 't2', 'outside-any-test'
+   diagnostics (every line):
+     UnattributedInteractions: 2 interaction record(s) could not be attributed to a test.
+   replayed store, every interaction with its final test id (quoted):
+     Request  db://orders/g1 ts=10:00:05.000 test='outside-any-test'
+     Response db://orders/g1 ts=10:00:05.010 test='outside-any-test'
+
+$ dotnet run --file g1/query.cs -- summary g1
+! 2 interaction record(s) could not be attributed to a test.
+! 1 scenario(s) recorded no result and were reported as Passed. Set IngestRequest.ResultWhenUnknown = ExecutionResult.Failed if your producer always writes an end…
+TestRunReport.json  6.5 KB  Kronikol 4.27.0+6f6043e24e9de1e3e3cd491295d5d436a019d4bd
+2026-01-01T10:00:00Z → 2026-01-01T10:00:05Z
+3 scenarios · 0 failed · 2 interactions · 0 distinct bodies
+
+Ingested  1 passed
+Orders  2 passed
+
+Slowest:
+  s1  1s  Lists orders
+  s2  1s  Shows an order
+  s0  0.01s  Session
+
+Diagnostics (2):
+  UnattributedInteractions ×1  2 interaction record(s) could not be attributed to a test.
+  ResultDefaulted ×1  1 scenario(s) recorded no result and were reported as Passed. Set IngestRequest.ResultWhen…
+next: scenarios · services
+
+$ dotnet run --file g2/query.cs -- summary g2
+! 2 interaction record(s) could not be attributed to a test. (×2)
+TestRunReport.json  3.3 KB  Kronikol 4.27.0+6f6043e24e9de1e3e3cd491295d5d436a019d4bd
+2026-01-01T10:00:00Z → 2026-01-01T10:00:01Z
+2 scenarios · 0 failed · 0 interactions · 0 distinct bodies
+
+Orders  2 passed
+
+Slowest:
+  s0  1s  Lists orders
+  s1  1s  Shows an order
+
+Diagnostics (2):
+  UnattributedInteractions ×2  2 interaction record(s) could not be attributed to a test.
+next: scenarios · services
+
+$ dotnet run --file g3/query.cs -- summary g3
+! 2 interaction record(s) could not be attributed to a test.
+TestRunReport.json  2.8 KB  Kronikol 4.27.0+6f6043e24e9de1e3e3cd491295d5d436a019d4bd
+2026-01-01T10:00:00Z → 2026-01-01T10:00:01Z
+2 scenarios · 0 failed · 0 interactions · 0 distinct bodies
+
+Orders  2 passed
+
+Slowest:
+  s0  1s  Lists orders
+  s1  1s  Shows an order
+
+Diagnostics (1):
+  UnattributedInteractions ×1  2 interaction record(s) could not be attributed to a test.
+next: scenarios · services
+
+$ dotnet run --file g4/query.cs -- summary g4
+! 2 interaction record(s) could not be attributed to a test.
+TestRunReport.json  6.3 KB  Kronikol 4.27.0+6f6043e24e9de1e3e3cd491295d5d436a019d4bd
+2026-01-01T10:00:00Z → 2026-01-01T10:00:05Z
+3 scenarios · 0 failed · 2 interactions · 0 distinct bodies
+
+Ingested  1 passed
+Orders  2 passed
+
+Slowest:
+  s1  1s  Lists orders
+  s2  1s  Shows an order
+  s0  0.01s  Traffic outside any test
+
+Diagnostics (1):
+  UnattributedInteractions ×1  2 interaction record(s) could not be attributed to a test.
+next: scenarios · services
+
