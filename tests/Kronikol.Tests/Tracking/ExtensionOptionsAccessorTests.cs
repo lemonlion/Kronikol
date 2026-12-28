@@ -72,7 +72,7 @@ public class ExtensionOptionsAccessorTests
     public void No_extension_stamps_a_message_from_the_options_accessor_alone()
     {
         var fromOptions = ExtensionSources()
-            .SelectMany(f => Regex.Matches(f.Text, @"ResolveWithSource\(\s*_?options\.HttpContextAccessor").Select(_ => f.File))
+            .SelectMany(f => Regex.Matches(f.Text, Lookup + @"_?options\.HttpContextAccessor").Select(_ => f.File))
             .ToArray();
 
         Assert.Empty(fromOptions);
@@ -96,8 +96,11 @@ public class ExtensionOptionsAccessorTests
             "AtlasDataApiServiceCollectionExtensions.cs", "KafkaServiceCollectionExtensions.cs", "RedisServiceCollectionExtensions.cs",
         }, registrations);
 
-        Assert.True(ExtensionSources().Count(f => Regex.IsMatch(f.Text, @"ResolveWithSource\(\s*_?tracker\.HttpContextAccessor")) >= 5);
+        Assert.True(ExtensionSources().Count(f => Regex.IsMatch(f.Text, Lookup + @"_?tracker\.HttpContextAccessor")) >= 5);
     }
+
+    // A tracker about to record the call says who it is, ResolveFor(this, accessor, ...), so what it cannot read is said (#198).
+    private const string Lookup = @"Resolve(?:WithSource\(|For\(\s*\w+\s*,)\s*";
 
     private sealed record ResolvingClass(string File, string Assignment);
 
@@ -107,7 +110,7 @@ public class ExtensionOptionsAccessorTests
 
     // Each assignment of _httpContextAccessor in a file that resolves the scenario through that field.
     private static IEnumerable<ResolvingClass> ResolvingClasses() => ExtensionSources()
-        .Where(f => Regex.IsMatch(f.Text, @"ResolveWithSource\(\s*_httpContextAccessor\b"))
+        .Where(f => Regex.IsMatch(f.Text, Lookup + @"_httpContextAccessor\b"))
         .SelectMany(f => Regex.Matches(f.Text, @"_httpContextAccessor\s*=\s*[^;]+;").Select(m => new ResolvingClass(f.File, m.Value)));
 
     private static IEnumerable<SourceLine> RegistrationLines() => ExtensionSources()

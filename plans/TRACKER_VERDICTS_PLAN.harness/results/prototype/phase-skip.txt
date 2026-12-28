@@ -1,0 +1,11 @@
+##### phase-skip
+truth    the tracker WAS called: 3 times, in a phase it was told not to track
+page     (2,205 characters, 17 rows)
+page     Tracking Components
+page     Component | Instances | Total Invocations | Active | HttpContextAccessor
+page     BigQueryTracker (Warehouse) | 1 | 3 | 1 of 1 | 0 of 1
+page     TestTrackingMessageHandler (Tests) | 1 | 1 | 1 of 1 | 0 of 1
+recorded Tests -> Invites API: 1
+spans    1 kept, 0 of HttpClient, 0 with no tracked call of its own
+rule     the issue's: says only what is known
+ef       EF Core ran no command; the trackers saw 0

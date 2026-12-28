@@ -45,6 +45,8 @@
   <ItemGroup>
     <ProjectReference Include="..\..\src\Kronikol.Extensions.EfCore.Relational\Kronikol.Extensions.EfCore.Relational.csproj" />
     <ProjectReference Include="..\..\src\Kronikol\Kronikol.csproj" />
+    <!-- a context whose connection Kronikol wraps (UntrackedCommandTests) -->
+    <ProjectReference Include="..\..\src\Kronikol.Extensions.Sqlite\Kronikol.Extensions.Sqlite.csproj" />
   </ItemGroup>
 
   <ItemGroup>
@@ -55,6 +57,8 @@
     <Compile Include="..\Kronikol.Tests\Tracking\RequestHeaderAccessor.cs" Link="RequestHeaderAccessor.cs" />
     <Compile Include="..\Kronikol.Tests\History\HistoryGuard.cs" Link="HistoryGuard.cs" />
     <Compile Include="..\Kronikol.Tests\Tracking\FailedCallContract.cs" Link="FailedCallContract.cs" />
+    <Compile Include="..\Kronikol.Tests\Tracking\LostCallContract.cs" Link="LostCallContract.cs" />
+    <Compile Include="..\Kronikol.Tests\Reports\DiagnosticPage.cs" Link="DiagnosticPage.cs" />
     <Compile Include="..\Kronikol.Tests\Packaging\PackedNuspec.cs" Link="PackedNuspec.cs" />
     <Compile Include="..\Kronikol.Tests\Packaging\FloorLedger.cs" Link="FloorLedger.cs" />
   </ItemGroup>

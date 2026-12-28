@@ -55,6 +55,7 @@ public class CosmosTrackingMessageHandler : DelegatingHandler, ITrackingComponen
             var (ownedKey, kind) = ForOwnership(cosmosOp);
             testInfo = DocumentOwnership.ForOperation(testInfo, ownedKey, kind);
         }
+        UnreadRequests.NoteFor(this, testInfo, _httpContextAccessor);
         if (testInfo is null)
             return await base.SendAsync(request, cancellationToken).ConfigureAwait(false);
 

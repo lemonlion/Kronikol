@@ -13,11 +13,12 @@ namespace Kronikol.Extensions.EfCore.Relational;
 /// <summary>
 /// An EF Core <see cref="DbCommandInterceptor"/> that logs SQL operations for inclusion in test diagrams.
 /// </summary>
-public class SqlTrackingInterceptor : DbCommandInterceptor, ITrackingComponent
+public class SqlTrackingInterceptor : DbCommandInterceptor, ITrackingComponent, IAddedToOptions
 {
     private readonly SqlTrackingInterceptorOptions _options;
     private readonly IHttpContextAccessor? _httpContextAccessor;
     private int _invocationCount;
+    private Type[] _outOfReachOf = [];
 
     // Maps each DbCommand instance to its correlated IDs so that
     // LogCommandExecuted can pair with the LogCommandExecuting entry.
@@ -33,6 +34,7 @@ public class SqlTrackingInterceptor : DbCommandInterceptor, ITrackingComponent
         _options = options;
         _httpContextAccessor = httpContextAccessor ?? options.HttpContextAccessor;
         TrackingComponentRegistry.Register(this);
+        UntrackedContexts.Watch();
     }
 
     public string ComponentName => $"SqlTrackingInterceptor ({_options.ServiceName})";
@@ -40,11 +42,27 @@ public class SqlTrackingInterceptor : DbCommandInterceptor, ITrackingComponent
     public int InvocationCount => _invocationCount;
     public bool HasHttpContextAccessor => _httpContextAccessor is not null;
 
+    IReadOnlyCollection<Type> IAddedToOptions.OutOfReachOf => Volatile.Read(ref _outOfReachOf);
+
+    /// <summary>
+    /// <c>WithSqlTestTracking</c> added this to the options of <paramref name="context"/>. Kept where none of that context's
+    /// constructors takes them, as a derived one's that asks for its base's options.
+    /// </summary>
+    internal void WasAddedTo(Type context)
+    {
+        if (UntrackedContexts.TakesItsOwnOptions(context))
+            return;
+        lock (_pendingIds)
+            if (!_outOfReachOf.Contains(context))
+                Volatile.Write(ref _outOfReachOf, [.. _outOfReachOf, context]);
+    }
+
     // ─── Public methods for direct testing ──────────────────────
 
     public void LogCommandExecuting(DbCommand command)
     {
         Interlocked.Increment(ref _invocationCount);
+        UntrackedContexts.Saw(command);
 
         if (!PhaseConfiguration.ShouldTrack(_options.TrackDuringSetup, _options.TrackDuringAction))
             return;
@@ -487,7 +505,7 @@ public class SqlTrackingInterceptor : DbCommandInterceptor, ITrackingComponent
     }
 
     private TestIdentity? GetTestInfo()
-        => TestInfoResolver.ResolveWithSource(_httpContextAccessor, _options.CurrentTestInfoFetcher);
+        => TestInfoResolver.ResolveFor(this, _httpContextAccessor, _options.CurrentTestInfoFetcher);
 
     // ─── URI construction ──────────────────────────────────────
 

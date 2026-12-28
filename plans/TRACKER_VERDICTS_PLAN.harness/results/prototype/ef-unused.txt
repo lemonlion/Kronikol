@@ -1,0 +1,17 @@
+##### ef-unused
+truth    nothing is wrong: the request resolves AuditDb with its repository and runs no command on it
+console  Info: 1 tracker(s) saw no call: SqlTrackingInterceptor (Audit Database). That is normal for what no scenario uses. If a diagram lacks their calls, DiagnosticReport.html (DiagnosticMode) says where to look.
+page     (3,116 characters, 17 rows)
+page     Tracking Components
+page     Component | Instances | Total Invocations | Active | HttpContextAccessor
+page     TestTrackingMessageHandler (Tests) | 1 | 1 | 1 of 1 | 0 of 1
+page     SqlTrackingInterceptor (Audit Database) | 1 | 0 | 0 of 1 | 0 of 1
+page     Trackers That Saw No Call
+page     Nothing Kronikol records went through these. That is what a client, a database or a publisher looks like when no scenario uses it, and then nothing is wrong.
+page     SqlTrackingInterceptor (Audit Database)
+page     If a diagram lacks calls that one of these should have recorded, they went another way:
+page     EF Core: The interceptor was added to DbContextOptions<TDerived> but the DbContext constructor accepts DbContextOptions<TBase> (e.g. Duende IdentityServer's ConfigurationDbContext). Fix: add WithSqlTestTracking…
+recorded Tests -> Invites API: 1
+spans    1 kept, 0 of HttpClient, 0 with no tracked call of its own
+rule     the issue's: says only what is known
+ef       EF Core ran no command; the trackers saw 0

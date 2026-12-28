@@ -1,0 +1,194 @@
+2026-12-28, the facts under each switch of facts/mutants.py, one build of the release's source per runner. Every switch is caught.
+
+core, no switch: Total: 183, Errors: 0, Failed: 0, Skipped: 0
+  entrance-uncounted                            9: A_cache_that_let_one_request_through_is_two_counts_and_no_warning; A_client_nothing_uses_is_listed_beside_one_that_is_used
+  sync-does-not-enter                           1: A_synchronous_send_is_said_to_go_unrecorded
+  sync-entrance-untold                          3: A_synchronous_send_answered_in_front_is_no_unused_client; A_synchronous_send_is_said_to_go_unrecorded
+  failed-is-answered                            1: A_request_that_failed_in_front_went_nowhere_and_is_no_loss
+  nobodys-is-missing                            4: A_request_of_no_scenarios_answered_in_front_is_a_count_and_no_warning; A_request_sent_for_nobody_names_no_scenario_to_lose_a_call_of
+  all-are-kept                                  1: Requests_past_a_scenarios_first_hundred_are_counted_and_not_kept
+  kept-by-the-client-and-not-by-scenario        1: Requests_past_a_scenarios_first_hundred_are_counted_and_not_kept
+  its-count-fails-the-client                    1: What_the_applications_own_handler_answered_is_no_loss
+  more-than-kept-untold                         1: Requests_past_a_scenarios_first_hundred_are_counted_and_not_kept
+  entrance-inner                               17: A_cache_that_let_one_request_through_is_two_counts_and_no_warning; A_call_made_on_the_way_to_the_answer_does_not_make_the_request_a_seen_one
+  front-names-logging                           3: A_client_whose_requests_a_handler_in_front_answered_is_warned_of_by_name; A_handler_a_filter_puts_first_is_in_front_whichever_was_registered_first
+  front-names-what-is-behind                    1: A_handler_behind_Kronikols_is_not_named_among_those_in_front
+  the-applications-own-is-a-stub                1: What_the_applications_own_handler_answered_is_no_loss
+  one-of-the-applications-is-enough             1: What_the_applications_own_handler_answered_is_no_loss
+  the-suites-own-host-is-an-application        16: A_call_made_on_the_way_to_the_answer_does_not_make_the_request_a_seen_one; A_client_whose_requests_a_handler_in_front_answered_is_warned_of_by_name
+  only-the-applications-assembly                1: A_handler_is_the_applications_where_an_assembly_of_its_own_refers_to_it
+  a-full-name-is-no-name                        1: A_handler_is_the_applications_where_an_assembly_of_its_own_refers_to_it
+  any-assembly-is-the-applications              2: A_handler_is_the_applications_where_an_assembly_of_its_own_refers_to_it; What_the_applications_own_handler_answered_is_no_loss
+  second-tracker-is-by-hand                     1: A_client_with_a_tracker_of_the_suites_own_is_one_client_under_its_name
+  client-named-by-its-tracker                   1: A_client_with_a_tracker_of_the_suites_own_is_one_client_under_its_name
+  filter-twice                                  1: The_filter_that_counts_goes_in_once_ahead_of_every_other_but_the_factorys
+  filter-ahead-of-the-factorys                  2: Replacing_the_factorys_logging_takes_nothing_of_Kronikols; The_filter_that_counts_goes_in_once_ahead_of_every_other_but_the_factorys
+  filter-last                                  29: A_cache_that_let_one_request_through_is_two_counts_and_no_warning; A_call_made_on_the_way_to_the_answer_does_not_make_the_request_a_seen_one
+  filter-by-a-key                               1: The_filter_that_counts_goes_in_once_ahead_of_every_other_but_the_factorys
+  nobodys-request-is-missing                    1: A_request_sent_for_nobody_names_no_scenario_to_lose_a_call_of
+  sync-uncounted                                2: A_handler_made_by_hand_and_used_synchronously_is_not_said_to_have_seen_nothing; Synchronous_sends_that_came_through_say_the_handler_is_where_it_should_be
+  sync-is-not-seen                              1: Synchronous_sends_that_came_through_say_the_handler_is_where_it_should_be
+  excluded-is-missing                           1: A_request_the_handler_would_not_have_shown_is_not_missing
+  ignored-is-missing                            1: A_request_the_handler_would_not_have_shown_is_not_missing
+  ignored-is-left-out                           2: An_HTTP_call_is_said_and_one_whose_phase_is_not_tracked_is_not; An_HTTP_call_to_an_excluded_host_or_marked_to_be_ignored_would_not_have_been_shown_anyway
+  recorded-further-out-is-left-out              1: A_request_another_tracker_recorded_on_its_way_is_left_out_by_none
+  ignore-header-unread                          2: A_request_the_handler_would_not_have_shown_is_not_missing; An_HTTP_call_to_an_excluded_host_or_marked_to_be_ignored_would_not_have_been_shown_anyway
+  port-named-unmatched                          1: A_client_its_port_names_is_not_one_the_name_map_missed
+  nothing-is-unmatched                          1: A_client_its_port_names_is_not_one_the_name_map_missed
+  nobodys-request-names-a-scenario              1: A_request_sent_for_nobody_names_no_scenario_to_lose_a_call_of
+  left-out-unnoted                             14: A_call_left_out_because_its_tracker_could_not_read_the_request_is_warned_of; A_message_is_said_and_one_whose_phase_is_not_tracked_is_not
+  noted-though-nobodys-background               1: With_background_calls_captured_the_call_is_recorded_as_nobodys_and_still_said
+  noted-though-found                            2: A_call_that_found_its_scenario_needs_no_accessor_warning; What_the_page_advises_is_what_the_tracker_takes_and_works
+  detached-is-left-out                          1: A_call_made_in_a_flow_the_suite_detached_is_nobodys
+  a-request-read-is-unread                      1: A_tracker_whose_accessor_saw_a_request_is_not_said_to_have_seen_none
+  accessor-said-missing                         1: A_tracker_whose_accessor_sees_no_request_is_not_said_to_hold_none
+  found-one-untold                              4: A_message_is_said_and_one_whose_phase_is_not_tracked_is_not; An_HTTP_call_is_said_and_one_whose_phase_is_not_tracked_is_not
+  found-none-untold                             9: A_call_made_where_no_request_is_served_is_no_accessors_fault; A_message_is_said_and_one_whose_phase_is_not_tracked_is_not
+  detached-found-none                           2: A_call_made_in_a_flow_the_suite_detached_is_nobodys; One_of_which_more_is_known_is_not_among_them
+  one-found-and-still-none                      4: A_message_is_said_and_one_whose_phase_is_not_tracked_is_not; An_HTTP_call_is_said_and_one_whose_phase_is_not_tracked_is_not
+  no-host-is-built                              2: What_another_scenario_loses_is_warned_of_all_the_same; What_is_left_out_of_a_scenario_once_a_host_was_built_in_the_middle_of_it_is_a_count
+  a-host-excuses-every-scenario                 7: A_call_left_out_because_its_tracker_could_not_read_the_request_is_warned_of; A_tracker_whose_accessor_sees_no_request_is_not_said_to_hold_none
+  no-host-excuses-any                           3: What_another_scenario_loses_is_warned_of_all_the_same; What_is_left_out_of_a_scenario_once_a_host_was_built_in_the_middle_of_it_is_a_count
+  clients-build-no-host                         1: What_is_left_out_of_a_scenario_once_a_host_was_built_in_the_middle_of_it_is_a_count
+  propagation-builds-no-host                    2: What_another_scenario_loses_is_warned_of_all_the_same; What_is_left_out_of_a_scenario_once_a_host_was_built_in_the_middle_of_it_is_a_count
+  named-messages-build-no-host                  1: What_is_left_out_of_a_scenario_once_a_host_was_built_in_the_middle_of_it_is_a_count
+  messages-build-no-host                        1: What_is_left_out_of_a_scenario_once_a_host_was_built_in_the_middle_of_it_is_a_count
+  read-by-its-accessor-untold                   1: An_HTTP_client_that_reads_its_scenario_from_the_request_found_one
+  message-read-by-its-accessor-untold           1: A_message_tracker_that_reads_the_request_has_found_a_scenario
+  inner-tracker-charged                         1: The_inner_tracker_of_a_wrapped_connection_is_named_by_the_connection_and_listed_beside_it_nowhere
+  own-lookup-said                               1: A_lookup_of_the_suites_own_says_nothing_as_nobody_knows_what_becomes_of_it
+  own-lookup-of-a-nullable-said                 1: A_lookup_of_the_suites_own_says_nothing_as_nobody_knows_what_becomes_of_it
+  message-needs-a-trace-id                      2: A_message_is_its_requests_scenarios_with_no_trace_id_on_the_request; What_the_page_advises_is_what_the_tracker_takes_and_works
+  message-unnoted                               2: A_message_is_said_and_one_whose_phase_is_not_tracked_is_not; What_the_page_advises_is_what_the_tracker_takes_and_works
+  pair-unnoted                                  2: A_pair_logged_by_hand_is_said_by_its_service; What_the_page_advises_is_what_the_tracker_takes_and_works
+  recorded-is-missing                           6: A_folder_asked_for_on_the_way_does_not_make_up_for_a_request_to_the_root; A_record_makes_up_for_a_request_where_it_is_the_same_call_made_while_that_was_in_the_client
+  an-earlier-record-covers                      9: A_client_whose_requests_a_handler_in_front_answered_is_warned_of_by_name; A_record_makes_up_for_a_request_where_it_is_the_same_call_made_while_that_was_in_the_client
+  a-later-record-covers                         3: A_record_makes_up_for_a_request_where_it_is_the_same_call_made_while_that_was_in_the_client; A_request_recorded_as_a_background_call_is_not_missing_either
+  any-method-covers                             1: A_record_makes_up_for_a_request_where_it_is_the_same_call_made_while_that_was_in_the_client
+  a-label-does-not-cover                        1: A_record_makes_up_for_a_request_where_it_is_the_same_call_made_while_that_was_in_the_client
+  any-address-under-a-label-covers              1: A_record_makes_up_for_a_request_where_it_is_the_same_call_made_while_that_was_in_the_client
+  a-label-at-the-root-does-not-cover            1: A_record_makes_up_for_a_request_where_it_is_the_same_call_made_while_that_was_in_the_client
+  a-label-at-any-root-covers                    1: A_record_makes_up_for_a_request_where_it_is_the_same_call_made_while_that_was_in_the_client
+  one-record-covers-two                         1: One_record_makes_up_for_one_request_and_for_those_it_was_handed_on_by
+  a-record-covers-one-alone                     1: One_record_makes_up_for_one_request_and_for_those_it_was_handed_on_by
+  any-path-covers                               4: A_call_made_on_the_way_to_the_answer_does_not_make_the_request_a_seen_one; A_folder_asked_for_on_the_way_does_not_make_up_for_a_request_to_the_root
+  a-gateways-path-does-not-cover                2: A_record_makes_up_for_a_request_where_it_is_the_same_call_made_while_that_was_in_the_client; A_request_handed_to_another_tracked_client_is_in_a_diagram_and_not_missing
+  a-shorter-path-does-not-cover                 1: A_record_makes_up_for_a_request_where_it_is_the_same_call_made_while_that_was_in_the_client
+  a-folder-covers-the-root                      1: A_folder_asked_for_on_the_way_does_not_make_up_for_a_request_to_the_root
+  nobodys-record-does-not-cover                 2: A_record_makes_up_for_a_request_where_it_is_the_same_call_made_while_that_was_in_the_client; A_request_recorded_as_a_background_call_is_not_missing_either
+  another-tests-record-covers                   5: A_record_makes_up_for_a_request_where_it_is_the_same_call_made_while_that_was_in_the_client; A_request_a_stub_in_front_records_by_hand_is_in_a_diagram_and_not_missing
+  an-answers-record-covers                      1: A_record_makes_up_for_a_request_where_it_is_the_same_call_made_while_that_was_in_the_client
+  http-loss-of-any-test                         2: Requests_past_a_scenarios_first_hundred_are_counted_and_not_kept; What_a_test_the_report_does_not_hold_lost_is_no_scenarios_loss
+  unread-loss-of-any-test                       1: What_a_test_the_report_does_not_hold_lost_is_no_scenarios_loss
+  an-empty-report-holds-nothing                29: A_call_left_out_because_its_tracker_could_not_read_the_request_is_warned_of; A_call_made_on_the_way_to_the_answer_does_not_make_the_request_a_seen_one
+  one-that-came-through-is-not-enough           1: A_cache_that_let_one_request_through_is_two_counts_and_no_warning
+  a-used-client-is-quiet                        1: A_cache_that_let_one_request_through_is_two_counts_and_no_warning
+  a-warned-tracker-found-none-too               5: A_tracker_whose_accessor_sees_no_request_is_not_said_to_hold_none; One_of_which_more_is_known_is_not_among_them
+  trackers-of-others-found-none                 7: A_call_made_where_no_request_is_served_is_no_accessors_fault; A_tracker_that_found_no_scenario_for_any_call_is_a_fact_with_what_to_look_at
+  a-bypassed-client-is-quiet                    1: A_client_whose_requests_a_handler_in_front_answered_is_warned_of_by_name
+  clients-merged                               24: A_cache_that_let_one_request_through_is_two_counts_and_no_warning; A_call_made_on_the_way_to_the_answer_does_not_make_the_request_a_seen_one
+  hosts-merged                                  1: A_client_with_a_stub_in_front_in_one_host_is_told_from_the_same_one_in_another
+  second-tracker-is-a-client                    1: A_client_with_a_tracker_of_the_suites_own_is_one_client_under_its_name
+  a-client-is-listed-as-a-tracker-too          15: A_client_no_scenario_uses_is_named_and_nothing_is_called_wrong; A_client_whose_requests_a_handler_in_front_answered_is_warned_of_by_name
+  quiet-by-instance                             1: A_tracker_one_host_uses_is_not_quiet_for_the_host_that_does_not
+  names-uncapped                                2: A_stub_in_front_of_thirty_clients_is_one_line; The_console_names_five_quiet_trackers_and_counts_the_rest
+  names-repeated                                1: A_stub_in_front_of_thirty_clients_is_one_line
+  sync-by-hand-quiet                            1: A_handler_made_by_hand_and_used_synchronously_is_not_said_to_have_seen_nothing
+  generated-name-whole                          1: A_client_is_named_as_a_person_would
+  name-cut-at-any-comma                         1: A_client_is_named_as_a_person_would
+  inner-tracker-listed                          1: The_inner_tracker_of_a_wrapped_connection_is_named_by_the_connection_and_listed_beside_it_nowhere
+  all-take-an-accessor                          2: A_component_that_never_mentions_an_accessor_needs_none; Tracking_components_table_shows_a_dash_for_a_component_that_takes_no_accessor
+  hints-for-all                                 1: The_places_to_look_are_those_of_the_trackers_listed
+  instances-uncapped                            1: A_group_of_thousands_lists_fifty
+  one-client-unnamed                            2: A_cache_that_let_one_request_through_is_two_counts_and_no_warning; A_synchronous_send_is_said_to_go_unrecorded
+  same-name-untold                              1: A_client_with_a_stub_in_front_in_one_host_is_told_from_the_same_one_in_another
+  by-hand-unlisted                              1: A_handler_made_by_hand_stands_beside_the_clients_of_its_caller
+  by-hand-takes-the-clients-calls               1: A_handler_made_by_hand_stands_beside_the_clients_of_its_caller
+  sent-is-the-missing                           2: Requests_past_a_scenarios_first_hundred_are_counted_and_not_kept; What_a_client_was_sent_and_what_a_scenario_lacks_of_it_are_both_said
+  recorded-is-said-to-be-nobodys                2: A_request_a_stub_in_front_records_by_hand_is_in_a_diagram_and_not_missing; Requests_past_a_scenarios_first_hundred_are_counted_and_not_kept
+  nobodys-is-said-to-be-recorded                3: A_request_of_no_scenarios_answered_in_front_is_a_count_and_no_warning; Requests_past_a_scenarios_first_hundred_are_counted_and_not_kept
+  the-rest-is-nobodys                           1: Requests_past_a_scenarios_first_hundred_are_counted_and_not_kept
+  the-applications-own-unsaid                   1: What_the_applications_own_handler_answered_is_no_loss
+  pair-advice-for-all                           1: What_the_page_advises_is_what_the_tracker_takes_and_works
+  cell-warns-on-wiring                          9: A_call_made_in_a_flow_the_suite_detached_is_nobodys; A_call_made_where_no_request_is_served_is_no_accessors_fault
+  cell-never-warns                              2: A_call_left_out_because_its_tracker_could_not_read_the_request_is_warned_of; A_tracker_whose_accessor_sees_no_request_is_not_said_to_hold_none
+  warnings-unpainted                            6: A_call_left_out_because_its_tracker_could_not_read_the_request_is_warned_of; A_client_whose_requests_a_handler_in_front_answered_is_warned_of_by_name
+  bigquery-skipped-uncounted                    1: A_tracker_told_to_skip_a_phase_is_not_one_nothing_reached
+
+EfCore.Relational, no switch: Total: 30, Errors: 0, Failed: 0, Skipped: 0
+  ef-loss-of-any-test                           1: What_a_test_the_report_does_not_hold_ran_is_a_count_and_no_scenarios
+  registration-starts-no-watch                  2: A_derived_context_that_takes_its_bases_options_is_shown_with_them; The_watch_starts_where_an_interceptor_is_registered_and_where_one_is_made
+  interceptor-starts-no-watch                   2: A_command_made_in_a_scenarios_scope_is_the_scenarios; The_watch_starts_where_an_interceptor_is_registered_and_where_one_is_made
+  tracked-counted-too                           1: A_command_an_interceptor_saw_is_not_untracked_however_it_was_added
+  beginning-unasked                             1: Every_command_is_counted_once_however_it_ends
+  executed-unwatched                           23: A_command_in_a_flow_the_suite_detached_is_no_scenarios; A_command_made_in_a_scenarios_scope_is_the_scenarios
+  failed-unwatched                              1: Every_command_is_counted_once_however_it_ends
+  cancelled-unwatched                           1: Every_command_is_counted_once_however_it_ends
+  wrapped-connection-counted                    1: A_command_on_a_connection_Kronikol_wraps_is_that_connections
+  failed-first-counted                          1: A_command_the_suites_own_interceptor_failed_first_is_not_one_without_Kronikols
+  options-unread                                9: A_constructor_only_a_derived_context_can_call_takes_no_options_of_this_one; A_derived_context_that_takes_its_bases_options_is_shown_with_them
+  type-not-kept                                 6: A_constructor_only_a_derived_context_can_call_takes_no_options_of_this_one; An_interceptor_added_to_options_the_context_does_not_read_is_warned_of
+  any-interceptor-warns                        15: A_command_on_a_connection_Kronikol_wraps_is_that_connections; A_command_the_suites_own_interceptor_failed_first_is_not_one_without_Kronikols
+  one-on-the-options-it-reads-warns             2: A_context_that_takes_its_own_options_or_its_bases_is_a_count_where_it_was_built_from_its_bases; A_context_that_takes_options_of_any_type_is_a_count_where_it_was_built_from_others
+  one-constructor-is-not-enough                 1: A_context_that_takes_options_of_any_type_is_a_count_where_it_was_built_from_others
+  a-protected-constructor-is-enough             1: A_constructor_only_a_derived_context_can_call_takes_no_options_of_this_one
+  all-commands-are-the-scenarios                1: The_warning_counts_the_scenarios_commands_and_not_the_seeding
+  detached-is-the-scenarios                     1: A_command_in_a_flow_the_suite_detached_is_no_scenarios
+  a-context-of-its-own-options-warns            1: A_context_that_makes_its_options_itself_is_a_count
+  seeding-warns                                 1: What_a_test_the_report_does_not_hold_ran_is_a_count_and_no_scenarios
+  drivers-unasked                               1: Where_a_driver_is_tracked_too_the_command_may_be_in_its_record_so_it_is_a_count
+  an-idle-driver-silences                       1: Where_a_driver_is_tracked_too_the_command_may_be_in_its_record_so_it_is_a_count
+  misplaced-listed-twice                        2: An_interceptor_added_to_options_the_context_does_not_read_is_warned_of; The_warning_counts_the_scenarios_commands_and_not_the_seeding
+  misplaced-said-to-be-normal                   5: A_constructor_only_a_derived_context_can_call_takes_no_options_of_this_one; An_interceptor_added_to_options_the_context_does_not_read_is_warned_of
+  options-advice-for-all                        1: What_a_derived_context_reads_is_said_only_where_one_is_listed
+  generic-name-raw                              3: A_context_left_out_beside_a_tracked_one_that_derives_from_it_is_a_count_too; A_context_left_out_beside_the_tracked_one_it_derives_from_is_a_count_too
+  scope-unread                                  2: A_command_made_in_a_scenarios_scope_is_the_scenarios; The_watch_starts_where_an_interceptor_is_registered_and_where_one_is_made
+  unknown-is-a-scenario                         2: A_command_made_in_a_scenarios_scope_is_the_scenarios; The_watch_starts_where_an_interceptor_is_registered_and_where_one_is_made
+
+CosmosDB, no switch: Total: 2, Errors: 0, Failed: 0, Skipped: 0
+  cosmos-before-the-owner                       1: One_on_a_document_a_scenario_wrote_is_that_scenarios_and_not_left_out
+  cosmos-unnoted                                2: A_call_left_out_of_the_scenario_being_served_is_said_and_one_it_is_told_to_skip_is_not; One_on_a_document_a_scenario_wrote_is_that_scenarios_and_not_left_out
+
+MongoDB, no switch: Total: 8, Errors: 0, Failed: 0, Skipped: 0
+  mongo-before-the-owner                        3: A_claim_by_filter_is_left_out_when_its_reply_names_no_scenarios_document; One_a_summarised_subscriber_never_draws_would_not_have_been_recorded_anyway
+  mongo-claim-unnoted                           2: A_claim_by_filter_is_left_out_when_its_reply_names_no_scenarios_document; A_claim_by_filter_that_failed_is_left_out_as_it_took_nothing
+  mongo-owned-claim-noted                       1: A_claim_by_filter_is_left_out_when_its_reply_names_no_scenarios_document
+  mongo-undrawn-noted                           1: One_a_summarised_subscriber_never_draws_would_not_have_been_recorded_anyway
+
+Kafka, no switch: Total: 6, Errors: 0, Failed: 0, Skipped: 0
+  kafka-noted-at-the-call                       3: A_call_left_out_of_the_scenario_being_served_is_said_and_one_it_is_told_to_skip_is_not; One_consumed_for_as_long_as_it_is_handled_is_said_where_its_kind_is_tracked
+  kafka-read-where-logged                       1: One_logged_on_the_producers_own_thread_is_still_the_scenarios_whose_request_was_being_served_when_it_was_made
+  kafka-consume-unnoted                         1: One_consumed_for_as_long_as_it_is_handled_is_said_where_its_kind_is_tracked
+  kafka-untracked-consume-noted                 1: One_consumed_for_as_long_as_it_is_handled_is_said_where_its_kind_is_tracked
+
+Grpc, no switch: Total: 5, Errors: 0, Failed: 0, Skipped: 0
+  grpc-unnoted                                  1: A_call_left_out_of_the_scenario_being_served_is_said_and_one_it_is_told_to_skip_is_not
+  grpc-undrawn-noted                            1: A_call_left_out_of_the_scenario_being_served_is_said_and_one_it_is_told_to_skip_is_not
+
+EventBridge, no switch: Total: 2, Errors: 0, Failed: 0, Skipped: 0
+  eventbridge-excluded-noted                    1: One_whose_operation_is_excluded_would_not_have_been_recorded_anyway
+
+Elasticsearch, no switch: Total: 2, Errors: 0, Failed: 0, Skipped: 0
+  elasticsearch-excluded-noted                  1: One_whose_operation_is_excluded_would_not_have_been_recorded_anyway
+
+DispatchProxy, no switch: Total: 2, Errors: 0, Failed: 0, Skipped: 0
+  proxy-unnoted                                 1: A_call_left_out_of_the_scenario_being_served_is_said_and_one_it_is_told_to_skip_is_not
+
+Npgsql, no switch: Total: 1, Errors: 0, Failed: 0, Skipped: 0
+  connection-named-by-its-inner-half            1: A_call_left_out_of_the_scenario_being_served_is_said_and_one_it_is_told_to_skip_is_not
+
+Bigtable, no switch: Total: 1, Errors: 0, Failed: 0, Skipped: 0
+  bigtable-skipped-uncounted                    1: A_call_left_out_of_the_scenario_being_served_is_said_and_one_it_is_told_to_skip_is_not
+
+EventHubs, no switch: Total: 1, Errors: 0, Failed: 0, Skipped: 0
+  eventhubs-skipped-uncounted                   1: A_call_left_out_of_the_scenario_being_served_is_said_and_one_it_is_told_to_skip_is_not
+
+PubSub, no switch: Total: 1, Errors: 0, Failed: 0, Skipped: 0
+  pubsub-skipped-uncounted                      1: A_call_left_out_of_the_scenario_being_served_is_said_and_one_it_is_told_to_skip_is_not
+
+ServiceBus, no switch: Total: 1, Errors: 0, Failed: 0, Skipped: 0
+  servicebus-skipped-uncounted                  1: A_call_left_out_of_the_scenario_being_served_is_said_and_one_it_is_told_to_skip_is_not
+
+Spanner, no switch: Total: 4, Errors: 0, Failed: 0, Skipped: 0
+  spanner-skipped-uncounted                     2: A_call_left_out_of_the_scenario_being_served_is_said_and_one_it_is_told_to_skip_is_not; So_is_one_the_interceptor_sees_which_tells_its_tracker_of_those_it_passes_on
+  spanner-interceptor-silent                    1: An_operation_it_leaves_out_is_one_it_saw

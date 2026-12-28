@@ -1,0 +1,19 @@
+##### own-client
+truth    WRONG: the app sent 1 request through `new HttpClient()`, which no handler tracks
+console  Warning: 1 tracking component(s) were registered but never invoked: TestTrackingMessageHandler (Invites API). This usually means the component was added to the wrong pipeline or options. Enable DiagnosticMode for details.
+page     (3,425 characters, 18 rows)
+page     Tracking Components
+page     Component | Instances | Total Invocations | Active | HttpContextAccessor
+page     TestTrackingMessageHandler (Tests) | 1 | 1 | 1 of 1 | ⚠ 0 of 1
+page     TestTrackingMessageHandler (Invites API) | 1 | 0 | 0 of 1 | ✓ 1 of 1
+page     ⚠ 1 Component Type(s) Never Invoked
+page     These component types have zero invocations across all instances — likely a misconfiguration.
+page     TestTrackingMessageHandler (Invites API) — 1 instance(s), 0 invocations
+page     Common causes:
+page     EF Core: The interceptor was added to DbContextOptions<TDerived> but the DbContext constructor accepts DbContextOptions<TBase> (e.g. Duende IdentityServer's ConfigurationDbContext). Fix: add WithSqlTestTracking…
+page     HTTP: The handler was added to an HttpClient that isn't being used by the target service.
+page     Redis: An untracked IDatabase instance is being used instead of the tracked one.
+recorded Tests -> Invites API: 1
+spans    3 kept, 1 of HttpClient, 1 with no tracked call of its own http://127.0.0.1:50902/project
+rule     the issue's: "likely a misconfiguration"
+ef       EF Core ran no command; the trackers saw 0

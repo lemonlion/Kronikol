@@ -55,6 +55,7 @@ public class ProcessGlobalStoreTests
     /// collection, one class at a time, so a class that reads the log back has to run there too: from any other
     /// collection it can read at the moment an ingest has just emptied it, which is how <c>StepBarPlantUmlTests</c>
     /// failed on CI on 2026-09-14 ("the collection was empty") when the clear was still an explicit one.
+    /// <see cref="LostCallCollection"/> will do too: it disables parallelization, so it begins when every ingest has ended.
     /// </summary>
     [Fact]
     public void Every_class_that_reads_the_request_log_back_runs_beside_the_ingests_that_clear_it()
@@ -72,7 +73,7 @@ public class ProcessGlobalStoreTests
             $"the scan found {readers.Count} readers and {ingests.Count} ingests, too few for it to be looking at the right thing");
 
         var elsewhere = readers.Concat(ingests)
-            .Where(s => !Regex.IsMatch(s.Code, @"\[Collection\(""DiagramsFetcher""\)\]"))
+            .Where(s => !Regex.IsMatch(s.Code, @"\[Collection\((?:""DiagramsFetcher""|LostCallCollection\.Name)\)\]"))
             .Select(s => Path.GetRelativePath(TestsRoot, s.Path).Replace('\\', '/'))
             .Distinct()
             .OrderBy(p => p, StringComparer.Ordinal)

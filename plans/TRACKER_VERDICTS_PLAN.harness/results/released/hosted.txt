@@ -1,0 +1,16 @@
+own-cache: 200, application: Shop.Api
+  recorded: Tests -> Shop API | One is asked for | TestContext
+  Info: 1 HTTP client(s) were answered by what the application brings: rates (CachedRates) in TestTrackingMessageHandler (Shop API). That is normal for a cache, a fallback or a check, and not for a fake. If a diagram lacks their calls, DiagnosticReport.html (DiagnosticMode) says where to look.
+  page: TestTrackingMessageHandler (Shop API): the HTTP client rates was sent 1 request(s) that a handler of the application's, or of a library it uses, answered (CachedRates): a cache, a fallback, a check, or a fake one of them ships
+stub: 200, application: Shop.Api
+  recorded: Tests -> Shop API | One is asked for | TestContext
+  Warning: 1 HTTP client(s) sent requests and none reached Kronikol's handler, so no diagram shows them: payments (1) in TestTrackingMessageHandler (Shop API). In front of it: Stub. A stub belongs behind it; a cache or a check of the application's own may stand there.
+option-a-before: 200, application: Shop.Api
+  recorded: Tests -> Shop API | One is asked for | TestContext
+  Info: 1 tracker(s) found no scenario for any call: SqlTrackingInterceptor (Database). That is normal for start-up work and seeding. If a diagram lacks their calls, DiagnosticReport.html (DiagnosticMode) says where to look.
+option-a: 200, application: Shop.Api
+  recorded: Tests -> Shop API | One is asked for | TestContext
+  recorded: My API -> Database | One is asked for | RequestHeader
+three-steps: 200, application: Shop.Api
+  recorded: Tests -> Shop API | One is asked for | TestContext
+  recorded: My API -> Database | One is asked for | RequestHeader

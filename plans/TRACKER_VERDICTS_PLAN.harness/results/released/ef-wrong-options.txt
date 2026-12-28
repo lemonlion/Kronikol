@@ -1,0 +1,15 @@
+##### ef-wrong-options
+truth    WRONG: the app ran 1 query on DerivedDb, which takes IdentityDb's options; the interceptor is on options built for DerivedDb
+console  Warning: EF Core's DerivedDb ran 1 command(s) without Kronikol's interceptor, in 1 scenario(s) (An invite is read): it is built with DbContextOptions<IdentityDb>, and SqlTrackingInterceptor (Identity Database) was added to DbContextOptions<DerivedDb>, which it does not read.
+page     (2,724 characters, 17 rows)
+page     Tracking Components
+page     Component | Instances | Total Invocations | Active | HttpContextAccessor
+page     TestTrackingMessageHandler (Tests) | 1 | 1 | 1 of 1 | 0 of 1
+page     SqlTrackingInterceptor (Identity Database) | 1 | 0 | 0 of 1 | 0 of 1
+page     ⚠ EF Core Interceptors on Options Their Context Does Not Read
+page     Scenarios ran commands on these contexts without Kronikol's interceptor. It was added to the options of the context's own type, and the context is built with another type's. Add WithSqlTestTracking where those …
+page     DerivedDb (built with DbContextOptions<IdentityDb>): 1 command(s), in 1 scenario(s): An invite is read. On options it does not read: SqlTrackingInterceptor (Identity Database)
+recorded Tests -> Invites API: 1
+spans    1 kept, 0 of HttpClient, 0 with no tracked call of its own
+rule     the issue's: says only what is known
+ef       EF Core ran: 1 on DerivedDb; the trackers saw 0

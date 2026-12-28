@@ -1,0 +1,22 @@
+##### issue-beside-other-traffic
+truth    nothing is wrong with the clients; the app also makes a call nobody asked to track (telemetry, an SDK's HTTP)
+console  Warning: 2 tracking component(s) were registered but never invoked: TestTrackingMessageHandler (Invites API), TestTrackingMessageHandler (Invites API). This usually means the component was added to the wrong pipeline or options. Enable DiagnosticMode for details.
+page     (3,645 characters, 21 rows)
+page     Tracking Components
+page     Component | Instances | Total Invocations | Active | HttpContextAccessor
+page     TestTrackingMessageHandler (Tests) | 1 | 1 | 1 of 1 | ⚠ 0 of 1
+page     TestTrackingMessageHandler (Invites API) (2 instances)# | Invocations | HttpContextAccessor
+page     1 | 0 | ✓
+page     2 | 0 | ✓
+page     2 | 0 | 0 of 2 | ✓ 2 of 2
+page     ⚠ 1 Component Type(s) Never Invoked
+page     These component types have zero invocations across all instances — likely a misconfiguration.
+page     TestTrackingMessageHandler (Invites API) — 2 instance(s), 0 invocations
+page     Common causes:
+page     EF Core: The interceptor was added to DbContextOptions<TDerived> but the DbContext constructor accepts DbContextOptions<TBase> (e.g. Duende IdentityServer's ConfigurationDbContext). Fix: add WithSqlTestTracking…
+page     HTTP: The handler was added to an HttpClient that isn't being used by the target service.
+page     Redis: An untracked IDatabase instance is being used instead of the tracked one.
+recorded Tests -> Invites API: 1
+spans    3 kept, 1 of HttpClient, 1 with no tracked call of its own http://127.0.0.1:58020/telemetry
+rule     the issue's: "likely a misconfiguration"
+ef       EF Core ran no command; the trackers saw 0

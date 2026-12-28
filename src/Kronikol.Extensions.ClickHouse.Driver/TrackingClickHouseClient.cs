@@ -424,4 +424,5 @@ internal sealed class ClickHouseClientTracker(SqlTrackingOptionsBase options, IH
     : SqlDiagnosticTracker(options, httpContextAccessor)
 {
     public override string ComponentName => "ClickHouseClientTracker";
+    internal override string PartOf => $"TrackingClickHouseClient ({Options.ServiceName})";
 }

@@ -1,0 +1,23 @@
+##### many-scopes
+truth    WRONG: 3,000 scopes each ran a query on their own context, and every call is dropped for want of an accessor
+console  Warning: SqlTrackingInterceptor (Audit Database) left calls out of 1 scenario(s) (An invite is read): the request being served names the scenario, and the tracker holds no IHttpContextAccessor to read it with.
+page     (5,103 characters, 69 rows)
+page     Tracking Components
+page     Component | Instances | Total Invocations | Active | HttpContextAccessor
+page     SqlTrackingInterceptor (Audit Database) (3000 instances)
+page     # | Invocations | HttpContextAccessor
+page     1 | 1 | —
+page     2 | 1 | —
+page     3 | 1 | —
+page     4 | 1 | —
+page     5 | 1 | —
+page     and 2950 more
+page     3000 | 3000 | 3000 of 3000 | ⚠ 0 of 3000
+page     TestTrackingMessageHandler (Tests) | 1 | 1 | 1 of 1 | 0 of 1
+page     ⚠ Calls Left Out by a Tracker That Could Not Read the Request
+page     The request being served names the scenario, and these trackers could not read it, so their calls are in none. Set HttpContextAccessor = new HttpContextAccessor() on the tracker's options (any instance reads th…
+page     SqlTrackingInterceptor (Audit Database), which holds no accessor, in 1 scenario(s): An invite is read
+recorded Tests -> Invites API: 1
+spans    1 kept, 0 of HttpClient, 0 with no tracked call of its own
+rule     the issue's: says only what is known
+ef       EF Core ran: 3000 on AuditDb; the trackers saw 3000

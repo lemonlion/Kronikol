@@ -1,0 +1,19 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+  <!-- Named for the internals of the core. -p:KronikolSource names the tree it is built on. -->
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <OutputType>Exe</OutputType>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <AssemblyName>Kronikol.Tests.EfCore.Relational</AssemblyName>
+    <RootNamespace>Hosted</RootNamespace>
+    <KronikolSource Condition="'$(KronikolSource)' == ''">$(MSBuildThisFileDirectory)../../../../..</KronikolSource>
+    <NoWarn>$(NoWarn);NU1902;NU1903;NU1904</NoWarn>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../shop/shop.csproj" />
+    <ProjectReference Include="$(KronikolSource)/src/Kronikol/Kronikol.csproj" />
+    <ProjectReference Include="$(KronikolSource)/src/Kronikol.Extensions.EfCore.Relational/Kronikol.Extensions.EfCore.Relational.csproj" />
+    <PackageReference Include="Microsoft.AspNetCore.Mvc.Testing" Version="10.0.16" />
+  </ItemGroup>
+</Project>

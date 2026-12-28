@@ -121,7 +121,7 @@ public static class KafkaTrackingInterceptor
 
     // One tracker per enabled pair and direction: enabling again with the options and accessor it holds keeps it, and a
     // tracker registers only when it first wraps a client, so neither a replaced tracker nor one for a direction the app
-    // never builds is reported as registered but never invoked.
+    // never builds is listed among those that saw no call.
     private static void Enable(
         ConcurrentDictionary<Type, TrackingState> tracking,
         Type client,

@@ -167,17 +167,19 @@ public class MongoDbTrackingSubscriber : ITrackingComponent, IEventSubscriber
                     BuildUri(opInfo, effectiveVerbosity), MongoDbOperationClassifier.GetDiagramLabel(opInfo, effectiveVerbosity),
                     Guid.NewGuid(), Guid.NewGuid())
                 {
-                    Deferred = new DeferredRequest(testInfo, notes, DateTimeOffset.UtcNow, TestPhaseContext.Current)
+                    Deferred = new DeferredRequest(testInfo, notes, DateTimeOffset.UtcNow, TestPhaseContext.Current, UnreadRequests.MissedBy(testInfo, _httpContextAccessor))
                 };
                 return;
             }
             testInfo = DocumentOwnership.ForOperation(testInfo, ownedKey, kind);
         }
-        if (testInfo is null) return;
 
         if (effectiveVerbosity == MongoDbTrackingVerbosity.Summarised &&
             opInfo.Operation == MongoDbOperation.Other)
             return;
+
+        UnreadRequests.NoteFor(this, testInfo, _httpContextAccessor);
+        if (testInfo is null) return;
 
         var pending = new PendingOperation(testInfo.Value, opInfo,
             BuildUri(opInfo, effectiveVerbosity), MongoDbOperationClassifier.GetDiagramLabel(opInfo, effectiveVerbosity),
@@ -199,6 +201,7 @@ public class MongoDbTrackingSubscriber : ITrackingComponent, IEventSubscriber
             var claimed = ClaimedDocument(e.Reply);
             var key = claimed is null ? null : CorrelationKeys.Mongo(_options.ServiceName, claimed);
             var testInfo = DocumentOwnership.ForOperation(deferred.Resolved, key, DocumentOperationKind.Write);
+            NoteIfLeftOut(testInfo, deferred);
             if (testInfo is null) return;
             pending = pending with { TestInfo = testInfo.Value, OpInfo = pending.OpInfo with { DocumentId = claimed }, Deferred = null };
             LogRequest(pending, verbosity => deferred.Notes[verbosity], effectiveVerbosity, deferred.StartedAt, deferred.Phase);
@@ -257,6 +260,7 @@ public class MongoDbTrackingSubscriber : ITrackingComponent, IEventSubscriber
         {
             // A claim that failed took nothing: it is what the resolver said it was, or nothing at all.
             var testInfo = DocumentOwnership.ForOperation(deferred.Resolved, null, DocumentOperationKind.Write);
+            NoteIfLeftOut(testInfo, deferred);
             if (testInfo is null) return;
             pending = pending with { TestInfo = testInfo.Value, Deferred = null };
             LogRequest(pending, verbosity => deferred.Notes[verbosity], effectiveVerbosity, deferred.StartedAt, deferred.Phase);
@@ -300,6 +304,10 @@ public class MongoDbTrackingSubscriber : ITrackingComponent, IEventSubscriber
                 FailureNote(result, message, v, _options.LogResponseContent), [],
                 v == MongoDbTrackingVerbosity.Summarised && pending.OpInfo.Operation == MongoDbOperation.Other)));
     }
+
+    // A claim whose reply named nobody's document is left out, for what could not be read where the command started.
+    private void NoteIfLeftOut(TestIdentity? testInfo, DeferredRequest deferred) =>
+        UnreadRequests.Note(this, testInfo, testInfo is { IsAttributed: true } ? null : deferred.Missed);
 
     // The answer ends the call its request opened (OpenCall): once, under the request's test and phase.
     private void Answer(Guid requestResponseId, RequestResponseLog response)
@@ -427,9 +435,10 @@ public class MongoDbTrackingSubscriber : ITrackingComponent, IEventSubscriber
 
     /// <summary>
     /// What a deferred request half needs to be logged as it was when the command started: its note at each verbosity
-    /// it can be logged at, rendered while the driver's command was still readable.
+    /// it can be logged at, rendered while the driver's command was still readable, and the request its flow was serving when
+    /// that names a scenario this subscriber could not read.
     /// </summary>
-    private sealed record DeferredRequest(TestIdentity? Resolved, IReadOnlyDictionary<MongoDbTrackingVerbosity, string?> Notes, DateTimeOffset StartedAt, TestPhase Phase);
+    private sealed record DeferredRequest(TestIdentity? Resolved, IReadOnlyDictionary<MongoDbTrackingVerbosity, string?> Notes, DateTimeOffset StartedAt, TestPhase Phase, UnreadRequest? Missed);
 
     /// <summary>The document a findAndModify reply says it took, or null when it took nothing.</summary>
     private static string? ClaimedDocument(BsonDocument? reply) =>

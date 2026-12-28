@@ -1,0 +1,27 @@
+BreakfastProvider.Tests.Component.xUnit  Total: 212, Errors: 0, Failed: 0, Skipped: 0, Not Run: 0, Time: 458.029s
+
+console: Warning: 79 tracking component(s) were registered but never invoked: MongoDbTrackingSubscriber (MongoDB), MongoDbTrackingSubscriber (MongoDB), MessageTracker (Breakfast Provider), MessageTracker (Breakfast Provider), MessageTracke... (3115 characters)
+
+585 trackers, 3282 spans, 4598 records
+today's console line: 79 instance(s), 2,935 characters of names; the page's never-invoked list: 0 of 15 names
+the accessor column warns of 1: ['TestTrackingMessageHandler (Caller)']
+      725 CosmosTrackingMessageHandler (CosmosDB) x22 accessor 22
+      442 TestTrackingMessageHandler (Caller) x212 accessor 0
+      248 SqlTrackingInterceptor (Reporting Database (SQL Server)) x22 accessor 22
+      152 TestTrackingMessageHandler (Breakfast Provider) x152 accessor 152
+      117 MessageTracker (Breakfast Provider) x66 accessor 66
+      101 MessageTracker (Event Grid) x15 accessor 15
+       81 SqlTrackingInterceptor (Breakfast Database (SQL Server)) x22 accessor 22
+       41 GrpcTrackingInterceptor (Notification Service (gRPC)) x9 accessor 9
+       40 KafkaTracker (Kafka Broker) x8 accessor 8
+       16 MongoDbTrackingSubscriber (MongoDB) x22 accessor 22
+       12 TrackingClickHouseConnection (ClickHouse) x12 accessor 12
+       12 SqlDiagnosticTrackerForClickHouseWrapping x12 accessor 12
+       12 SpannerTracker (Spanner) x1 accessor 1
+       11 BigQueryTrackingMessageHandler (BigQuery) x1 accessor 1
+        9 GrpcTrackingInterceptor (Breakfast Provider) x9 accessor 9
+recorded by service: {'Breakfast Provider': 568, 'CosmosDB': 269, 'Reporting Database (SQL Server)': 189, 'Google Cloud Pub/Sub': 68, 'Cow Service': 49, 'Notification Service (gRPC)': 41, 'Kitchen Service': 40, 'Kafka Broker': 40, 'Event Grid': 33, 'Breakfast Database (SQL Server)': 31, 'MongoDB': 16, 'Spanner': 12, 'ClickHouse': 12, 'BigQuery': 11, 'Supplier Service': 10, 'Goat Service': 9}
+HTTP client spans: 183: {'own': 105, None: 40, 'around': 38}
+unexplained if the caller's own call counts as around: 0
+their parents: {'Grpc.Net.Client': 40}
+unexplained, by address: {'localhost:58030': 40}

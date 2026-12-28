@@ -5,7 +5,7 @@ namespace Kronikol.Reports;
 
 /// <summary>
 /// Analyses captured log entries and features to produce diagnostic warnings
-/// (e.g. unpaired requests, orphan logs, unused tracking components).
+/// (e.g. unpaired requests, orphan logs, calls missing from their scenario).
 /// </summary>
 public static class ReportDiagnostics
 {
@@ -111,18 +111,14 @@ public static class ReportDiagnostics
             }
         }
 
-        // By name, as the diagnostic report reads them: a suite makes a client for each test and some tests make no call, so
-        // an instance nobody used says nothing where another of its name was used.
-        var neverInvoked = (components ?? TrackingComponentRegistry.GetRegisteredComponents())
-            .GroupBy(c => c.ComponentName)
-            .Where(instances => instances.All(c => !c.WasInvoked))
-            .ToArray();
-        if (neverInvoked.Length > 0)
+        try
         {
-            var names = string.Join(", ", neverInvoked.Select(instances => instances.Count() == 1 ? instances.Key : $"{instances.Key} ({instances.Count()} instances)"));
-            warnings.Add($"Warning: {neverInvoked.Sum(instances => instances.Count())} tracking component(s) were registered but never invoked: {names}. " +
-                "This usually means the component was added to the wrong pipeline or options. " +
-                "Enable DiagnosticMode for details.");
+            warnings.AddRange(TrackerReview.Of(TrackerReview.Made(components ?? TrackingComponentRegistry.GetRegisteredComponents()), features, logs).ConsoleLines().ToArray());
+        }
+        catch (Exception ex)
+        {
+            // It reads what suites and their trackers wrote, and no line of it is worth the run's outputs.
+            warnings.Add($"Info: what the trackers saw could not be told: {ex.GetType().Name}: {ex.Message}");
         }
 
         var assertionFallbacks = Track.DiagnosticLog;

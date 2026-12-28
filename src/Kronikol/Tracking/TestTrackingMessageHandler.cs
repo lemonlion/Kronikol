@@ -34,6 +34,7 @@ public class TestTrackingMessageHandler : DelegatingHandler, ITrackingComponent
     private readonly IReadOnlyCollection<string> _excludedHosts;
     private readonly string? _testDouble;
     private int _invocationCount;
+    private int _synchronousCount;
     private bool _listenerStarted;
 
     /// <summary>The test client <c>CreateTestTrackingClient</c> built this handler for, which records whom it called (#190, O1).</summary>
@@ -62,6 +63,18 @@ public class TestTrackingMessageHandler : DelegatingHandler, ITrackingComponent
     public bool WasInvoked => _invocationCount > 0;
     public int InvocationCount => _invocationCount;
     public bool HasHttpContextAccessor => _httpContextAccessor is not null;
+
+    /// <summary>The name of the client <c>IHttpClientFactory</c> built this handler into; null for one made by hand.</summary>
+    internal string? ClientName => _clientName;
+
+    /// <summary>What entered that client; null for a handler made by hand, whose client nothing counts.</summary>
+    internal ClientEntrance? Entrance { get; set; }
+
+    /// <summary>The synchronous requests passed on, which are not recorded and so are no part of <see cref="InvocationCount"/>.</summary>
+    internal int SynchronousCount => _synchronousCount;
+
+    /// <summary>Whether any request came here, recorded or not.</summary>
+    internal bool HasSeenAny => Volatile.Read(ref _invocationCount) + Volatile.Read(ref _synchronousCount) > 0;
 
     /// <summary>
     /// The name of a party nothing maps. A loopback address is this machine, so it keeps <c>localhost:{port}</c> and one
@@ -111,13 +124,16 @@ public class TestTrackingMessageHandler : DelegatingHandler, ITrackingComponent
                     && effectiveName.Contains(kvp.Key.AsSpan(), StringComparison.Ordinal))
                     return (kvp.Value, false);
             }
-
-            // Record unmatched client name for diagnostic reporting
-            UnmatchedClientNameRegistry.Record(_clientName);
         }
 
         // 4. Port-based mapping, by the port alone whatever the host, or the fallback
-        return _portsToServiceNames.TryGetValue(uri.Port, out var byPort) ? (byPort, false) : FallbackName(uri);
+        if (_portsToServiceNames.TryGetValue(uri.Port, out var byPort))
+            return (byPort, false);
+
+        // Nothing named the call: a suite that names some of its clients hears of the one it missed. A client its port names is not missed.
+        if (_clientName is not null && _clientNamesToServiceNames.Count > 0)
+            UnmatchedClientNameRegistry.Record(_clientName);
+        return FallbackName(uri);
     }
 
     protected override HttpResponseMessage Send(HttpRequestMessage request, CancellationToken cancellationToken)
@@ -125,6 +141,7 @@ public class TestTrackingMessageHandler : DelegatingHandler, ITrackingComponent
         // Forward without tracking. Synchronous callers are typically infrastructure
         // (TestContainers, Docker, config fetches) — not test-initiated requests.
         // The previous .GetAwaiter().GetResult() pattern caused deadlocks (issue #69).
+        Interlocked.Increment(ref _synchronousCount);
         InnerHandler ??= new HttpClientHandler();
         return base.Send(request, cancellationToken);
     }
@@ -150,8 +167,7 @@ public class TestTrackingMessageHandler : DelegatingHandler, ITrackingComponent
         }
 
         // Skip tracking entirely for excluded hosts (e.g. ASP.NET Core TestServer's internal "override.com")
-        if (request.RequestUri is not null && _excludedHosts.Count > 0 &&
-            _excludedHosts.Contains(request.RequestUri.Host, StringComparer.OrdinalIgnoreCase))
+        if (IsExcluded(request.RequestUri))
         {
             return await base.SendAsync(request, cancellationToken).ConfigureAwait(false);
         }
@@ -205,10 +221,14 @@ public class TestTrackingMessageHandler : DelegatingHandler, ITrackingComponent
         if (served?.Scenario is { } scenario)
         {
             currentTestInfo = new TestIdentity(scenario.Name, scenario.Id, AttributionSource.RequestHeader);
+            UnreadRequests.Note(this, currentTestInfo, missed: null);
         }
         else
         {
             var resolved = TestInfoResolver.ResolveWithSource(null, _currentTestInfoFetcher);
+            // A request that names its scenario by now has been recorded: a handler of Kronikol's further out wrote that on it.
+            if (!IsIgnored(request.Headers) && !request.Headers.Contains(TestTrackingHttpHeaders.CurrentTestIdHeader))
+                UnreadRequests.NoteFor(this, resolved, _httpContextAccessor);
             if (resolved is null)
                 return await base.SendAsync(request, cancellationToken).ConfigureAwait(false);
             currentTestInfo = resolved.Value;
@@ -240,8 +260,7 @@ public class TestTrackingMessageHandler : DelegatingHandler, ITrackingComponent
         var requestFocusFields = isTheTestsOwn ? DiagramFocus.ConsumePendingRequestFocus() : null;
         var responseFocusFields = isTheTestsOwn ? DiagramFocus.ConsumePendingResponseFocus() : null;
 
-        var trackingIgnore = requestHeaders.Any(x => string.Equals(x.Key, TestTrackingHttpHeaders.Ignore, StringComparison.OrdinalIgnoreCase))
-                             || !PhaseConfiguration.ShouldTrack(_trackDuringSetup, _trackDuringAction);
+        var trackingIgnore = IsIgnored(request.Headers);
         var currentPhase = TestPhaseContext.Current;
         // What the code that wired the handler says answers its calls wins over what the chain shows; a blank says nothing does.
         var testDouble = _testDouble is null ? chain.AnsweredBy : string.IsNullOrWhiteSpace(_testDouble) ? null : _testDouble;
@@ -323,6 +342,28 @@ public class TestTrackingMessageHandler : DelegatingHandler, ITrackingComponent
         });
 
         return response;
+    }
+
+    private bool IsExcluded(Uri? uri) =>
+        uri is not null && _excludedHosts.Count > 0 && _excludedHosts.Contains(uri.Host, StringComparer.OrdinalIgnoreCase);
+
+    /// <summary>Whether the request is logged as one no diagram shows: its caller marked it so, or its phase is not tracked.</summary>
+    private bool IsIgnored(System.Net.Http.Headers.HttpRequestHeaders headers) =>
+        headers.Contains(TestTrackingHttpHeaders.Ignore) || !PhaseConfiguration.ShouldTrack(_trackDuringSetup, _trackDuringAction);
+
+    /// <summary>
+    /// The scenario whose diagram would show <paramref name="request"/> if it came here, found as <see cref="SendAsync"/> finds
+    /// it: null for one it passes on unrecorded, and for one that is no scenario's.
+    /// </summary>
+    internal TestIdentity? WouldShow(HttpRequestMessage request)
+    {
+        if (request.RequestUri is { IsAbsoluteUri: false } || IsExcluded(request.RequestUri) || IsIgnored(request.Headers))
+            return null;
+
+        var identity = ServedRequest.Of(_httpContextAccessor)?.Scenario is { } scenario
+            ? new TestIdentity(scenario.Name, scenario.Id, AttributionSource.RequestHeader)
+            : TestInfoResolver.ResolveWithSource(null, _currentTestInfoFetcher);
+        return identity is { IsAttributed: true, Id: not TestIdentityScope.UnknownTestId } ? identity : null;
     }
 
     /// <summary>

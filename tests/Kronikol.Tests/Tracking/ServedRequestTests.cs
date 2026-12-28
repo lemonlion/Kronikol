@@ -226,13 +226,13 @@ public class ServedRequestTests
     });
 
     /// <summary>
-    /// Another tool can write the trace header in some other form, or leave it out. The message tracker tells the two apart, in
-    /// the request's flow and in the work's alike.
+    /// Another tool can write the trace header in some other form, or leave it out. The message is the request's scenario's either
+    /// way, in the request's flow and in the work's alike, with a trace id of its own.
     /// </summary>
     [Theory]
-    [InlineData("not-a-guid", AttributionSource.RequestHeader)]
-    [InlineData(null, AttributionSource.TestContext)]
-    public Task A_message_keeps_its_scenario_whatever_its_requests_trace_is(string? trace, AttributionSource source) => InARequest(async (accessor, end) =>
+    [InlineData("not-a-guid")]
+    [InlineData(null)]
+    public Task A_message_keeps_its_scenario_whatever_its_requests_trace_is(string? trace) => InARequest(async (accessor, end) =>
     {
         var flow = CallersFlow.Capture(accessor);
 
@@ -240,7 +240,7 @@ public class ServedRequestTests
         end();
         var cut = await Cut(() => Given(flow, Track));
 
-        Assert.Equal((source, _id, true), whileServed);
+        Assert.Equal((AttributionSource.RequestHeader, _id, true), whileServed);
         Assert.Equal(whileServed, cut);
 
         Task<(AttributionSource?, string, bool OwnTrace)> Track()

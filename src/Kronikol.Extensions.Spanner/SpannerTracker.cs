@@ -31,18 +31,21 @@ public class SpannerTracker : ITrackingComponent
     public bool HasHttpContextAccessor => _httpContextAccessor is not null;
     internal SpannerTrackingOptions Options => _options;
 
+    /// <summary>Counts a call the interceptor saw and passes on unrecorded, so the tracker does not read as one nothing reached.</summary>
+    internal void Saw() => Interlocked.Increment(ref _invocationCount);
+
     public (Guid RequestResponseId, Guid TraceId) LogRequest(
         SpannerOperationInfo operation, string? content, string? rawContent = null)
     {
+        Interlocked.Increment(ref _invocationCount);
+
         if (!PhaseConfiguration.ShouldTrack(_options.TrackDuringSetup, _options.TrackDuringAction))
             return (Guid.Empty, Guid.Empty);
 
         if (_options.ExcludedOperations.Contains(operation.Operation))
             return (Guid.Empty, Guid.Empty);
 
-        Interlocked.Increment(ref _invocationCount);
-
-        var testInfo = TestInfoResolver.ResolveWithSource(_httpContextAccessor, _options.CurrentTestInfoFetcher);
+        var testInfo = TestInfoResolver.ResolveFor(this, _httpContextAccessor, _options.CurrentTestInfoFetcher);
         if (testInfo is null) return (Guid.Empty, Guid.Empty);
 
         var effectiveVerbosity = PhaseConfiguration.GetEffectiveVerbosity(
@@ -116,7 +119,7 @@ public class SpannerTracker : ITrackingComponent
         if (!PhaseConfiguration.ShouldTrack(_options.TrackDuringSetup, _options.TrackDuringAction)) return;
         if (_options.ExcludedOperations.Contains(operation.Operation)) return;
 
-        var testInfo = TestInfoResolver.ResolveWithSource(_httpContextAccessor, _options.CurrentTestInfoFetcher);
+        var testInfo = TestInfoResolver.ResolveFor(this, _httpContextAccessor, _options.CurrentTestInfoFetcher);
         if (testInfo is null) return;
 
         var effectiveVerbosity = PhaseConfiguration.GetEffectiveVerbosity(

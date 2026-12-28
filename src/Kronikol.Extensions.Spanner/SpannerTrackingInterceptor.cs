@@ -39,7 +39,10 @@ public class SpannerTrackingInterceptor : Interceptor, ITrackingComponent
         var opInfo = ClassifyRequest(methodName, request);
 
         if (!ShouldTrack(opInfo))
+        {
+            _tracker.Saw();
             return continuation(request, context);
+        }
 
         var (content, rawContent) = SpannerTracker.RequestContent(request, _options);
         var (reqId, traceId) = _tracker.LogRequest(opInfo, content, rawContent);
@@ -79,7 +82,10 @@ public class SpannerTrackingInterceptor : Interceptor, ITrackingComponent
         var opInfo = ClassifyRequest(methodName, request);
 
         if (!ShouldTrack(opInfo))
+        {
+            _tracker.Saw();
             return continuation(request, context);
+        }
 
         var (content, rawContent) = SpannerTracker.RequestContent(request, _options);
         var (reqId, traceId) = _tracker.LogRequest(opInfo, content, rawContent);

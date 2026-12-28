@@ -647,6 +647,9 @@ public class GrpcTrackingInterceptor : Interceptor, ITrackingComponent
         where TResponse : class
     {
         var identity = TestInfoResolver.ResolveWithSource(_httpContextAccessor, _options.CurrentTestInfoFetcher);
+        var tracked = PhaseConfiguration.ShouldTrack(_options.TrackDuringSetup, _options.TrackDuringAction);
+        if (tracked)
+            UnreadRequests.NoteFor(this, identity, _httpContextAccessor);
         if (identity is null)
             return null;
 
@@ -654,7 +657,7 @@ public class GrpcTrackingInterceptor : Interceptor, ITrackingComponent
             identity.Value,
             CallerTraceId(context) ?? InboundTraceId() ?? Guid.NewGuid(),
             GetCallHeaders(context),
-            PhaseConfiguration.ShouldTrack(_options.TrackDuringSetup, _options.TrackDuringAction),
+            tracked,
             _options.PropagateTestIdentity && identity.Value.IsAttributed);
     }
 

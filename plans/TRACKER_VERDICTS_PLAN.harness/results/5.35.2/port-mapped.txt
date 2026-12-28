@@ -1,0 +1,22 @@
+##### port-mapped
+truth    nothing is wrong: TokenClient is named by its client name and ProjectorClient by its port
+page     ⚠ Unmatched HTTP Client Names :: ProjectorClient | 1
+page     (3,417 characters, 25 rows)
+page     Tracking Components
+page     Component | Instances | Total Invocations | Active | HttpContextAccessor
+page     TestTrackingMessageHandler (Invites API) (2 instances)# | Invocations | HttpContextAccessor
+page     1 | 1 | ✓
+page     2 | 1 | ✓
+page     2 | 2 | 2 of 2 | ✓ 2 of 2
+page     TestTrackingMessageHandler (Tests) | 1 | 1 | 1 of 1 | ⚠ 0 of 1
+page     ⚠ Unmatched HTTP Client Names
+page     These clientName values were passed to TestTrackingMessageHandler but did not match any key in ClientNamesToServiceNames. The handler fell back to PortsToServiceNames, and then to the call's host and port (loca…
+page     Client Name | Requests
+page     ProjectorClient | 1
+page     Fix: Add the exact client name to ClientNamesToServiceNames. For typed HttpClients registered via services.AddHttpClient<TClient>(), the client name is the full type name (e.g. "TenantHierarchyHttpClient").
+recorded Tests -> Invites API: 1
+recorded Invites API -> Projector: 1
+recorded Invites API -> Token Service: 1
+spans    5 kept, 2 of HttpClient, 0 with no tracked call of its own
+rule     the issue's: says only what is known
+ef       EF Core ran no command; the trackers saw 0

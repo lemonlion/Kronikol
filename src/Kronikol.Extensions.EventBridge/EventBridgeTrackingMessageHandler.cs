@@ -56,14 +56,14 @@ public class EventBridgeTrackingMessageHandler : DelegatingHandler, ITrackingCom
             return await base.SendAsync(request, cancellationToken).ConfigureAwait(false);
         }
 
-        var testInfo = TestInfoResolver.ResolveWithSource(_httpContextAccessor, _options.CurrentTestInfoFetcher);
-        if (testInfo is null)
+        if (_options.ExcludedOperations.Contains(ebOp.Operation))
         {
             ReconstructContent(request, requestBody);
             return await base.SendAsync(request, cancellationToken).ConfigureAwait(false);
         }
 
-        if (_options.ExcludedOperations.Contains(ebOp.Operation))
+        var testInfo = TestInfoResolver.ResolveFor(this, _httpContextAccessor, _options.CurrentTestInfoFetcher);
+        if (testInfo is null)
         {
             ReconstructContent(request, requestBody);
             return await base.SendAsync(request, cancellationToken).ConfigureAwait(false);

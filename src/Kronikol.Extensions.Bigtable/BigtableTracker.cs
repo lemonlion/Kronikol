@@ -28,15 +28,15 @@ public class BigtableTracker : ITrackingComponent
     public (Guid RequestResponseId, Guid TraceId) LogRequest(
         BigtableOperationInfo operation, string? content)
     {
+        Interlocked.Increment(ref _invocationCount);
+
         if (!PhaseConfiguration.ShouldTrack(_options.TrackDuringSetup, _options.TrackDuringAction))
             return (Guid.Empty, Guid.Empty);
 
         if (_options.ExcludedOperations.Contains(operation.Operation))
             return (Guid.Empty, Guid.Empty);
 
-        Interlocked.Increment(ref _invocationCount);
-
-        var testInfo = TestInfoResolver.ResolveWithSource(_httpContextAccessor, _options.CurrentTestInfoFetcher);
+        var testInfo = TestInfoResolver.ResolveFor(this, _httpContextAccessor, _options.CurrentTestInfoFetcher);
         if (testInfo is null) return (Guid.Empty, Guid.Empty);
 
         var effectiveVerbosity = PhaseConfiguration.GetEffectiveVerbosity(
@@ -75,7 +75,7 @@ public class BigtableTracker : ITrackingComponent
         if (!PhaseConfiguration.ShouldTrack(_options.TrackDuringSetup, _options.TrackDuringAction)) return;
         if (_options.ExcludedOperations.Contains(operation.Operation)) return;
 
-        var testInfo = TestInfoResolver.ResolveWithSource(_httpContextAccessor, _options.CurrentTestInfoFetcher);
+        var testInfo = TestInfoResolver.ResolveFor(this, _httpContextAccessor, _options.CurrentTestInfoFetcher);
         if (testInfo is null) return;
 
         var effectiveVerbosity = PhaseConfiguration.GetEffectiveVerbosity(

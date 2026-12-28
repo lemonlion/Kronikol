@@ -365,14 +365,17 @@ public class MessageTracker : ITrackingComponent
     private (string TestName, string TestId, Guid TraceId, AttributionSource Source)? GetTestInfo(Guid requestResponseId)
     {
         var pairTrace = requestResponseId == Guid.Empty ? Guid.NewGuid() : requestResponseId;
-        // A trace id another tool wrote in some other form must not fail the call: the identity still
-        // holds, and the call gets a trace id of its own.
-        if (ServedRequest.Of(_httpContextAccessor) is { Scenario: { } scenario, TraceHeader: not null } served)
+        // A request that names the scenario is enough, as for every other tracker: with no trace id, or one another tool
+        // wrote in some other form, the call gets a trace id of its own.
+        if (ServedRequest.Of(_httpContextAccessor) is { Scenario: { } scenario } served)
+        {
+            UnreadRequests.Note(this, new TestIdentity(scenario.Name, scenario.Id, AttributionSource.RequestHeader), missed: null);
             return (scenario.Name, scenario.Id, served.Trace ?? pairTrace, AttributionSource.RequestHeader);
+        }
 
         // The shared chain: the framework context, an explicit scope, the global fallback — and a detached
         // flow, which resolves to nothing unless a scope names its scenario.
-        var who = TestInfoResolver.ResolveWithSource(null, _testInfoFallback);
+        var who = UnreadRequests.NoteFor(this, TestInfoResolver.ResolveWithSource(null, _testInfoFallback), _httpContextAccessor);
         return who is { } identity ? (identity.Name, identity.Id, pairTrace, identity.Source) : null;
     }
 

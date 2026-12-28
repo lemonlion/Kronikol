@@ -4,8 +4,9 @@ namespace Kronikol.Tracking;
 
 /// <summary>
 /// Central registry for all tracking components. Each handler/interceptor auto-registers
-/// itself on construction so that the diagnostic report can detect components that were
-/// wired up but never actually processed any traffic — a strong indicator of misconfiguration.
+/// itself on construction, so that at the end of the run the console and the diagnostic page
+/// can say what each one saw, and which saw nothing. That is ordinary for a client no scenario
+/// uses; the run warns only of a call made for a scenario and missing from it.
 /// </summary>
 public static class TrackingComponentRegistry
 {
@@ -29,11 +30,13 @@ public static class TrackingComponentRegistry
         => [.. _components];
 
     /// <summary>
-    /// Removes all registered components. Call in test setup alongside
+    /// Removes all registered components, and what was noted of the calls they did not record. Call in test setup alongside
     /// <see cref="RequestResponseLogger.Clear"/>.
     /// </summary>
     public static void Clear()
     {
         Interlocked.Exchange(ref _components, []);
+        UnreadRequests.Clear();
+        UntrackedCalls.Clear();
     }
 }

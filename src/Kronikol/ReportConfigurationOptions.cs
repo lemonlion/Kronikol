@@ -583,8 +583,8 @@ public record ReportConfigurationOptions
     /// <summary>
     /// When <c>true</c>, the run also writes <c>DiagnosticReport.html</c> beside its other reports: a page for
     /// troubleshooting the tracking setup, with the options that shape capture, the logged calls per service and
-    /// per test, requests with no response, test ids with no scenario and scenarios with no calls, tracking
-    /// components that were never invoked, and HTTP client names no tracked handler matched. A pass that finds no
+    /// per test, requests with no response, test ids with no scenario and scenarios with no calls, what each tracking
+    /// component saw, the calls of a scenario that none of them recorded, and HTTP client names nothing maps. A pass that finds no
     /// scenarios while calls were logged writes it too, unless the previous run's <c>Run.json</c> lists its own
     /// copy. Default: <c>false</c>.
     /// </summary>

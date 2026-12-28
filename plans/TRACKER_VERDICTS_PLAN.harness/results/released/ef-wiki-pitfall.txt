@@ -1,0 +1,13 @@
+##### ef-wiki-pitfall
+truth    WRONG: as ef-wrong-options, and nothing builds the options the interceptor would be on, so none was ever made
+page     (2,619 characters, 16 rows)
+page     Tracking Components
+page     Component | Instances | Total Invocations | Active | HttpContextAccessor
+page     TestTrackingMessageHandler (Tests) | 1 | 1 | 1 of 1 | 0 of 1
+page     EF Core Commands Without Kronikol's Interceptor
+page     The application ran these on a context whose options hold no Kronikol interceptor. That is right for a context the suite leaves out, or tracks beneath EF Core, as the SqlClient and Npgsql trackers do. A context…
+page     DerivedDb (built with DbContextOptions<IdentityDb>): 1 command(s), in 1 scenario(s): An invite is read
+recorded Tests -> Invites API: 1
+spans    1 kept, 0 of HttpClient, 0 with no tracked call of its own
+rule     the issue's: says only what is known
+ef       EF Core ran: 1 on DerivedDb; the trackers saw 0

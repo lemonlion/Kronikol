@@ -22,6 +22,7 @@
     <Compile Include="..\Kronikol.Tests\Tracking\RequestHeaderAccessor.cs" Link="RequestHeaderAccessor.cs" />
     <Compile Include="..\Kronikol.Tests\History\HistoryGuard.cs" Link="HistoryGuard.cs" />
     <Compile Include="..\Kronikol.Tests\Tracking\FailedCallContract.cs" Link="FailedCallContract.cs" />
+    <Compile Include="..\Kronikol.Tests\Tracking\LostCallContract.cs" Link="LostCallContract.cs" />
   </ItemGroup>
 
 </Project>

@@ -47,7 +47,7 @@ public class S3TrackingMessageHandler : DelegatingHandler, ITrackingComponent
         if (effectiveVerbosity == S3TrackingVerbosity.Summarised && s3Op.Operation == S3Operation.Other)
             return await base.SendAsync(request, cancellationToken).ConfigureAwait(false);
 
-        var testInfo = TestInfoResolver.ResolveWithSource(_httpContextAccessor, _options.CurrentTestInfoFetcher);
+        var testInfo = TestInfoResolver.ResolveFor(this, _httpContextAccessor, _options.CurrentTestInfoFetcher);
         if (testInfo is null)
             return await base.SendAsync(request, cancellationToken).ConfigureAwait(false);
 

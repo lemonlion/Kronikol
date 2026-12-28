@@ -1,0 +1,16 @@
+##### sync-send
+truth    the client WAS used: 1 synchronous request went through the tracker, which does not record those (#69)
+page     (2,904 characters, 18 rows)
+page     Tracking Components
+page     Component | Instances | Total Invocations | Active | HttpContextAccessor
+page     TestTrackingMessageHandler (Tests) | 1 | 1 | 1 of 1 | 0 of 1
+page     TestTrackingMessageHandler (Invites API) | 1 | 0 | 0 of 1 | 1 of 1
+page     Trackers That Saw No Call
+page     Nothing Kronikol records went through these. That is what a client, a database or a publisher looks like when no scenario uses it, and then nothing is wrong.
+page     TestTrackingMessageHandler (Invites API): the HTTP client ProjectorClient was sent 1 synchronous request(s), which Kronikol passes on without recording
+page     If a diagram lacks calls that one of these should have recorded, they went another way:
+page     HTTP: The service sends through a client Kronikol's handler is not on, such as one made with new HttpClient().
+recorded Tests -> Invites API: 1
+spans    3 kept, 1 of HttpClient, 1 with no tracked call of its own http://127.0.0.1:56374/project
+rule     the issue's: "likely a misconfiguration"
+ef       EF Core ran no command; the trackers saw 0

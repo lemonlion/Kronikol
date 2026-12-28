@@ -1,0 +1,2 @@
+today,  a component that says true reads: True
+bool?,  the same source reads:            null, 'does not apply'

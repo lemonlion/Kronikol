@@ -1,0 +1,37 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+  <!-- The core's facts of TRACKER_VERDICTS_PLAN, taken from the source tree, in a project small enough to build in a minute. Named
+       Kronikol.Tests for the internals it reads. -p:Published=<version> builds them on the published packages, for the red run;
+       without it, on the tree KronikolSource names. -p:Existing=true adds the tests that pinned these surfaces before. -->
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <OutputType>Exe</OutputType>
+    <AssemblyName>Kronikol.Tests</AssemblyName>
+    <RootNamespace>Kronikol.Tests</RootNamespace>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <KronikolSource Condition="'$(KronikolSource)' == ''">$(MSBuildThisFileDirectory)../../..</KronikolSource>
+    <Core>$(KronikolSource)/tests/Kronikol.Tests</Core>
+    <NoWarn>$(NoWarn);NU1902;NU1903;NU1904;CS8602;CS8604;xUnit1051</NoWarn>
+    <GenerateProgramFile>false</GenerateProgramFile>
+    <DefaultItemExcludes>$(DefaultItemExcludes);obj*/**;bin*/**</DefaultItemExcludes>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="$(Core)/TrackingComponentRegistryTests.cs" LinkBase="core" />
+    <Compile Include="$(Core)/Reports/DiagnosticPage.cs" LinkBase="core" />
+    <Compile Include="$(Core)/Reports/TrackerVerdictTests.cs" LinkBase="core" />
+    <Compile Include="$(Core)/Tracking/LostCallContract.cs" LinkBase="core" />
+    <!-- these read internals this work adds, so not on a published package -->
+    <Compile Include="$(Core)/Tracking/LostCallTests.cs" LinkBase="core" Condition="'$(Published)' == ''" />
+    <Compile Include="$(Core)/Tracking/ClientEntranceTests.cs" LinkBase="core" Condition="'$(Published)' == ''" />
+    <Compile Include="$(Core)/Reports/DiagnosticReportGeneratorTests.cs" LinkBase="core" Condition="'$(Existing)' == 'true'" />
+    <Compile Include="$(Core)/Reports/ReportDiagnosticsTests.cs" LinkBase="core" Condition="'$(Existing)' == 'true'" />
+    <ProjectReference Include="$(KronikolSource)/src/Kronikol/Kronikol.csproj" Condition="'$(Published)' == ''" />
+    <ProjectReference Include="$(KronikolSource)/src/Kronikol.Extensions.BigQuery/Kronikol.Extensions.BigQuery.csproj" Condition="'$(Published)' == ''" />
+    <PackageReference Include="Kronikol" Version="$(Published)" Condition="'$(Published)' != ''" />
+    <PackageReference Include="Kronikol.Extensions.BigQuery" Version="$(Published)" Condition="'$(Published)' != ''" />
+    <PackageReference Include="Microsoft.AspNetCore.TestHost" Version="10.0.16" />
+    <PackageReference Include="Microsoft.NET.Test.Sdk" Version="18.5.1" />
+    <PackageReference Include="xunit.v3" Version="3.2.2" />
+    <Using Include="Xunit" />
+  </ItemGroup>
+</Project>

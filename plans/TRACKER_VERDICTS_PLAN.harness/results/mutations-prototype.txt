@@ -1,0 +1,32 @@
+2026-12-27, the final facts under each switch of facts/mutants.py, one build of the prototype
+
+no switch:    Kronikol.Tests  Total: 87, Errors: 0, Failed: 0, Skipped: 0, Not Run: 0, Time: 9.792s
+entrance-async             5 failed: A_cache_that_let_one_request_through_is_two_counts_and_no_warning;A_client_whose_requests_a_handler_in_front_answered_is_warned_of_by_name;A_handler_a_filter_puts_first_is_in_front_whichever_was_registered_first;
+entrance-sync              1 failed: A_synchronous_send_answered_in_front_is_no_unused_client;
+entrance-inner             1 failed: A_handler_a_filter_puts_first_is_in_front_whichever_was_registered_first;
+front-names-logging        3 failed: A_client_whose_requests_a_handler_in_front_answered_is_warned_of_by_name;A_handler_a_filter_puts_first_is_in_front_whichever_was_registered_first;A_stub_in_front_of_thirty_clients_is_one_line;
+filter-last                11 failed: A_cache_that_let_one_request_through_is_two_counts_and_no_warning;A_client_no_scenario_uses_is_named_and_nothing_is_called_wrong;A_client_nothing_uses_is_listed_beside_one_that_is_used;
+filter-twice               1 failed: Tracking_a_host_twice_counts_what_enters_a_client_once;
+sync-not-counted           2 failed: A_handler_made_by_hand_and_used_synchronously_is_not_said_to_have_seen_nothing;A_synchronous_send_is_said_to_go_unrecorded;
+some-seen-still-warns      1 failed: A_cache_that_let_one_request_through_is_two_counts_and_no_warning;
+sync-read-as-in-front      1 failed: A_synchronous_send_is_said_to_go_unrecorded;
+clients-merged             7 failed: A_cache_that_let_one_request_through_is_two_counts_and_no_warning;A_client_no_scenario_uses_is_named_and_nothing_is_called_wrong;A_client_nothing_uses_is_listed_beside_one_that_is_used;
+quiet-by-instance          1 failed: A_tracker_one_host_uses_is_not_quiet_for_the_host_that_does_not;
+names-uncapped             2 failed: A_stub_in_front_of_thirty_clients_is_one_line;The_console_names_five_quiet_trackers_and_counts_the_rest;
+names-repeated             1 failed: A_stub_in_front_of_thirty_clients_is_one_line;
+info-beside-its-warning    1 failed: A_quiet_interceptor_beside_a_context_that_ran_commands_untracked_is_warned_of;
+hints-for-all              1 failed: The_places_to_look_are_those_of_the_trackers_listed;
+instances-uncapped         1 failed: A_group_of_thousands_lists_fifty;
+cell-warns-on-wiring       10 failed: A_cache_that_let_one_request_through_is_two_counts_and_no_warning;A_call_lost_because_its_tracker_could_not_read_the_request_is_warned_of;A_call_made_where_no_request_is_served_is_no_accessors_fault;
+all-take-an-accessor       1 failed: A_component_that_never_mentions_an_accessor_needs_none;
+skipped-not-counted        1 failed: A_tracker_told_to_skip_a_phase_is_not_one_nothing_reached;
+ef-not-watched             2 failed: A_context_the_suite_leaves_out_is_a_count_and_no_warning;A_quiet_interceptor_beside_a_context_that_ran_commands_untracked_is_warned_of;
+ef-counts-tracked          1 failed: A_context_the_suite_leaves_out_is_a_count_and_no_warning;
+ef-left-out-warns          1 failed: A_context_the_suite_leaves_out_is_a_count_and_no_warning;
+lost-not-noted             2 failed: A_call_lost_because_its_tracker_could_not_read_the_request_is_warned_of;A_tracker_whose_accessor_sees_no_request_is_not_said_to_hold_none;
+lost-noted-anywhere        3 failed: A_call_lost_because_its_tracker_could_not_read_the_request_is_warned_of;A_call_made_where_no_request_is_served_is_no_accessors_fault;A_tracker_whose_accessor_sees_no_request_is_not_said_to_hold_none;
+lost-by-nobody             2 failed: A_call_lost_because_its_tracker_could_not_read_the_request_is_warned_of;A_tracker_whose_accessor_sees_no_request_is_not_said_to_hold_none;
+accessor-said-missing      1 failed: A_tracker_whose_accessor_sees_no_request_is_not_said_to_hold_none;
+sync-by-hand-quiet         1 failed: A_handler_made_by_hand_and_used_synchronously_is_not_said_to_have_seen_nothing;
+generated-name-whole       1 failed: A_generated_client_is_named_without_its_assembly;
+port-named-unmatched       1 failed: A_client_its_port_names_is_not_one_the_name_map_missed;

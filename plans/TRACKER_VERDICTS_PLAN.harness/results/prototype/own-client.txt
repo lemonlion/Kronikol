@@ -1,0 +1,16 @@
+##### own-client
+truth    WRONG: the app sent 1 request through `new HttpClient()`, which no handler tracks
+page     (2,850 characters, 18 rows)
+page     Tracking Components
+page     Component | Instances | Total Invocations | Active | HttpContextAccessor
+page     TestTrackingMessageHandler (Tests) | 1 | 1 | 1 of 1 | 0 of 1
+page     TestTrackingMessageHandler (Invites API) | 1 | 0 | 0 of 1 | 1 of 1
+page     Trackers That Saw No Call
+page     Nothing Kronikol records went through these. That is what a client, a database or a publisher looks like when no scenario uses it, and then nothing is wrong.
+page     TestTrackingMessageHandler (Invites API): HTTP clients built and sent no request: ProjectorClient
+page     If a diagram lacks calls that one of these should have recorded, they went another way:
+page     HTTP: The service sends through a client Kronikol's handler is not on, such as one made with new HttpClient().
+recorded Tests -> Invites API: 1
+spans    3 kept, 1 of HttpClient, 1 with no tracked call of its own http://127.0.0.1:53425/project
+rule     the issue's: "likely a misconfiguration"
+ef       EF Core ran no command; the trackers saw 0

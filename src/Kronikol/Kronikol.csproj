@@ -94,6 +94,10 @@
 		<InternalsVisibleTo Include="Kronikol.Extensions.TcpTap" />
 		<InternalsVisibleTo Include="Kronikol.Extensions.SQS" />
 		<InternalsVisibleTo Include="Kronikol.Extensions.StorageQueues" />
+		<!-- TestInfoResolver.ResolveFor: a tracker says who it is when it looks a call's scenario up, so the run can name the one that could
+		     not read the request being served (the packages listed above use it too) -->
+		<InternalsVisibleTo Include="Kronikol.Extensions.Bigtable" />
+		<InternalsVisibleTo Include="Kronikol.Extensions.MassTransit" />
 		<!-- MessageTable and CallGraphBuilder: each broker package's tests hold its row of the service card's message table
 		     to the calls its tracker records (Kronikol.Tests.Kafka, listed above, does too) -->
 		<InternalsVisibleTo Include="Kronikol.Tests.EventBridge" />

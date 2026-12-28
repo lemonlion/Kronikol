@@ -1,0 +1,25 @@
+using System.Text.Json;
+using Kronikol.InternalFlow;
+using Kronikol.Tracking;
+
+namespace BreakfastProvider.Tests.Component.xUnit.Infrastructure;
+
+// Scratch only (issue 198's probe): the run's spans, calls and trackers as they are, to try rules on.
+internal static class RawDump
+{
+    public static void Write(string path) => File.WriteAllText(path, JsonSerializer.Serialize(new
+    {
+        spans = InternalFlowSpanStore.GetSpans().Select(s => new
+        {
+            id = s.SpanId.ToString(), parent = s.ParentSpanId.ToString(), trace = s.TraceId.ToString(), source = s.Source.Name, op = s.OperationName,
+            start = s.StartTimeUtc, end = s.StartTimeUtc + s.Duration,
+            host = (s.GetTagItem("server.address") ?? s.GetTagItem("net.peer.name"))?.ToString(), port = s.GetTagItem("server.port")?.ToString(), url = s.GetTagItem("url.full")?.ToString()
+        }),
+        calls = RequestResponseLogger.RequestAndResponseLogs.Select(l => new
+        {
+            type = l.Type.ToString(), service = l.ServiceName, caller = l.CallerName, span = l.ActivitySpanId, at = l.Timestamp, pair = l.RequestResponseId,
+            test = l.TestId, source = l.AttributionSource?.ToString(), category = l.DependencyCategory, marker = l.IsDiagramMarker
+        }),
+        trackers = TrackingComponentRegistry.GetRegisteredComponents().Select(c => new { name = c.ComponentName, type = c.GetType().Name, count = c.InvocationCount, accessor = c.HasHttpContextAccessor })
+    }));
+}

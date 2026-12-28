@@ -36,8 +36,8 @@ public class KafkaTracker : ITrackingComponent
     /// A tracker for <see cref="KafkaTrackingInterceptor"/>, named for its direction and type pair
     /// (<paramref name="role"/>, such as <c>producer &lt;String,String&gt;</c>). It registers with
     /// <see cref="TrackingComponentRegistry"/> only when it first wraps a client (<see cref="EnsureRegistered"/>), so a
-    /// tracker replaced before any client used it, or one for a direction the app never builds, is never reported as
-    /// registered but never invoked.
+    /// tracker replaced before any client used it, or one for a direction the app never builds, is never listed among
+    /// those that saw no call.
     /// </summary>
     internal KafkaTracker(KafkaTrackingOptions options, IHttpContextAccessor? httpContextAccessor, string? role)
     {
@@ -141,7 +141,10 @@ public class KafkaTracker : ITrackingComponent
 
         var (call, messageIds) = ConsumedTrace(Capture(), result.Message?.Headers);
         Interlocked.Increment(ref _invocationCount);
-        if (!_options.TrackConsume || !IsTracked(call.Phase) || call.Test is null)
+        var tracked = _options.TrackConsume && IsTracked(call.Phase);
+        if (tracked)
+            UnreadRequests.Note(this, call.Test, call.Missed);
+        if (!tracked || call.Test is null)
             return new ConsumeScope(identified, entry: null, span: null, previous: null);
 
         var previous = Activity.Current;
@@ -259,12 +262,14 @@ public class KafkaTracker : ITrackingComponent
     internal KafkaCall Capture()
     {
         EnsureListenerStarted();
+        var test = TestInfoResolver.ResolveWithSource(_httpContextAccessor, _options.CurrentTestInfoFetcher);
         return new KafkaCall(
-            TestInfoResolver.ResolveWithSource(_httpContextAccessor, _options.CurrentTestInfoFetcher),
+            test,
             TestPhaseContext.Current,
             DateTimeOffset.UtcNow,
             InboundTraceId() ?? Guid.NewGuid(),
-            W3CIds.Of(Activity.Current));
+            W3CIds.Of(Activity.Current),
+            UnreadRequests.MissedBy(test, _httpContextAccessor));
     }
 
     // The internal-flow listener captures the spans an entry's W3C ids join; the HTTP handler and the gRPC interceptor
@@ -362,6 +367,7 @@ public class KafkaTracker : ITrackingComponent
     // under no scenario.
     private OpenEntry? Open(KafkaCall call, KafkaOperationInfo op, KafkaPayload payload, bool incoming, W3CIds? ids)
     {
+        UnreadRequests.Note(this, call.Test, call.Missed);
         if (call.Test is not { } test)
             return null;
 
@@ -471,9 +477,10 @@ public class KafkaTracker : ITrackingComponent
 
 /// <summary>
 /// What a Kafka call's entries take from the flow that made it, read at the call: its test, phase and time, its Kronikol
-/// trace id (the request being served's, else a new one) and the W3C ids of <see cref="Activity.Current"/>.
+/// trace id (the request being served's, else a new one), the W3C ids of <see cref="Activity.Current"/>, and the scenario the
+/// request being served names when the tracker could not read it.
 /// </summary>
-internal readonly record struct KafkaCall(TestIdentity? Test, TestPhase Phase, DateTimeOffset At, Guid TraceId, W3CIds? Ambient);
+internal readonly record struct KafkaCall(TestIdentity? Test, TestPhase Phase, DateTimeOffset At, Guid TraceId, W3CIds? Ambient, UnreadRequest? Missed = null);
 
 /// <summary>A W3C trace and span id an entry records, and whether the span is recorded (a <c>traceparent</c>'s flags).</summary>
 internal readonly record struct W3CIds(string TraceId, string SpanId, bool Recorded)
