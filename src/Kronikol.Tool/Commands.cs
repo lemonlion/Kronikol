@@ -100,7 +100,19 @@ internal static class Commands
         }
 
         if (Table.FirstOrDefault(e => e.Name == args[0]) is { } command)
-            return command.Run([.. args.Skip(1)], @out, error);
+        {
+            try
+            {
+                return command.Run([.. args.Skip(1)], @out, error);
+            }
+            catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+            {
+                // A file that somebody else holds, a folder that may not be listed. Most verbs say so themselves, with what they
+                // were doing; where one does not, the message still names the file, and a stack trace helps nobody with it.
+                error.WriteLine($"kronikol {args[0]}: {exception.Message}");
+                return 1;
+            }
+        }
 
         error.WriteLine($"Unknown command: {args[0]}");
         error.WriteLine("Run 'kronikol --help' for available commands.");

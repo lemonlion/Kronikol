@@ -1,0 +1,4 @@
+write 500 files: 4.6 s
+open, read and parse each, pass 1: 18.5 s, 37.03 ms a file
+open, read and parse each, pass 2: 0.7 s, 1.50 ms a file
+delete: 0.9 s

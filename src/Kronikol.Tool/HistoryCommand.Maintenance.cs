@@ -467,11 +467,11 @@ internal static partial class HistoryCommand
         {
             try
             {
-                if (args.FromCtrf) reports.AddRange(ImportCtrf(input, args, error).Select(run => ImportedReport.Of(input, run)));
+                if (args.FromCtrf) reports.AddRange(ImportCtrf(input, args, error, ref failed).Select(run => ImportedReport.Of(input, run)));
                 else if (args.FromAllure) reports.AddRange(ImportAllure(input, args, error).Select(run => ImportedReport.Of(input, run)));
                 else reports.AddRange(ImportKronikol(input, args, error, ref staged, ref failed));
             }
-            catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or JsonException or FormatException)
+            catch (Exception exception) when (IsAReadFailure(exception))
             {
                 error.WriteLine($"Skipped {input}: {exception.Message}");
                 failed++;
@@ -837,60 +837,101 @@ internal static partial class HistoryCommand
         return reports;
     }
 
-    private static IEnumerable<(HistoryRoster, HistoryRun)> ImportCtrf(string input, Args args, TextWriter error)
+    /// <summary>What reading a file somebody else wrote may throw: it is not there, or not JSON, or a value in it is of another kind or no time at all.</summary>
+    private static bool IsAReadFailure(Exception exception) =>
+        exception is IOException or UnauthorizedAccessException or JsonException or FormatException or InvalidOperationException or ArgumentOutOfRangeException;
+
+    /// <summary>A folder holds other JSON beside what is looked for, with comments in it and as deep as it likes, which is not said to be none.</summary>
+    private static readonly JsonDocumentOptions AnyJson = new() { MaxDepth = int.MaxValue, CommentHandling = JsonCommentHandling.Skip, AllowTrailingCommas = true };
+
+    private static List<(HistoryRoster, HistoryRun)> ImportCtrf(string input, Args args, TextWriter error, ref int failed)
     {
         var full = Path.GetFullPath(input);
-        var files = File.Exists(full) ? [full]
+        var named = File.Exists(full);
+        var files = named ? [full]
             : Directory.Exists(full) ? FolderSweep.Files(full, "*.json", f => ReportFolders.IsAttachment(full, f)).Where(f => !ReportFolders.IsAttachment(full, f)).OrderBy(f => f, StringComparer.Ordinal).ToArray()
             : throw new FileNotFoundException($"not found: {input}");
 
+        var runs = new List<(HistoryRoster, HistoryRun)>();
+        var left = new List<string>();
         foreach (var file in files)
         {
-            using var document = JsonDocument.Parse(File.ReadAllText(file));
-            var root = document.RootElement;
-            if (root.ValueKind != JsonValueKind.Object || !root.TryGetProperty("results", out var results) || !results.TryGetProperty("tests", out var tests) || tests.ValueKind != JsonValueKind.Array)
-                continue;
-
-            var summary = results.TryGetProperty("summary", out var s) ? s : default;
-            long? start = summary.ValueKind == JsonValueKind.Object && summary.TryGetProperty("start", out var st) && st.ValueKind == JsonValueKind.Number ? st.GetInt64() : null;
-            long? stop = summary.ValueKind == JsonValueKind.Object && summary.TryGetProperty("stop", out var sp) && sp.ValueKind == JsonValueKind.Number ? sp.GetInt64() : null;
-            var at = stop is { } ms ? DateTimeOffset.FromUnixTimeMilliseconds(ms) : start is { } sms ? DateTimeOffset.FromUnixTimeMilliseconds(sms) : DateTimeOffset.UtcNow;
-            var environment = results.TryGetProperty("environment", out var env) && env.ValueKind == JsonValueKind.Object ? env : default;
-            string? Env(string name) => environment.ValueKind == JsonValueKind.Object && environment.TryGetProperty(name, out var v) && v.ValueKind == JsonValueKind.String ? v.GetString() : null;
-
-            var entries = new List<HistoryRosterEntry>();
-            var chars = new List<char>();
-            var attempts = new List<char>();
-            var durations = new List<int?>();
-            var errors = new List<string?>();
-            var errorText = new Dictionary<string, string>(StringComparer.Ordinal);
-            var keys = new Dictionary<string, string>(StringComparer.Ordinal);
-            foreach (var test in tests.EnumerateArray())
+            var text = "";
+            try
             {
-                var name = test.TryGetProperty("name", out var n) ? n.GetString() ?? "" : "";
-                var suite = test.TryGetProperty("suite", out var su) && su.ValueKind == JsonValueKind.String ? su.GetString() ?? "" : "";
-                var stableId = test.TryGetProperty("extra", out var extra) && extra.ValueKind == JsonValueKind.Object && extra.TryGetProperty("stableId", out var sid) && sid.ValueKind == JsonValueKind.String
-                    ? sid.GetString()!
-                    : ScenarioStableId.Compute(args.Suite, suite, name);
-                entries.Add(new HistoryRosterEntry(stableId, name, suite, null));
-                var status = test.TryGetProperty("status", out var stt) ? stt.GetString() : null;
-                chars.Add(status switch { "passed" => HistoryFormat.Passed, "failed" => HistoryFormat.Failed, "skipped" => HistoryFormat.Skipped, _ => HistoryFormat.Unknown });
-                var retries = test.TryGetProperty("retries", out var r) && r.ValueKind == JsonValueKind.Number ? r.GetInt32() : 0;
-                attempts.Add(HistoryFormat.AttemptChar(retries > 0 ? retries + 1 : null));
-                durations.Add(test.TryGetProperty("duration", out var d) && d.ValueKind == JsonValueKind.Number ? (int)Math.Round(d.GetDouble()) : null);
-                var message = status == "failed" && test.TryGetProperty("message", out var m) && m.ValueKind == JsonValueKind.String ? FailureText.Truncate(FailureText.ClusterKey(m.GetString()), HistoryFormat.ErrorKeyLimit - 1) : null;
-                errors.Add(message is null ? null : Key(message, keys, errorText));
+                text = File.ReadAllText(file);
+                using var document = JsonDocument.Parse(text, AnyJson);
+                if (IsCtrf(document.RootElement))
+                    runs.Add(CtrfRun(document.RootElement.GetProperty("results"), args));
             }
-
-            var roster = HistoryRoster.Create(args.Suite, entries);
-            yield return (roster, new HistoryRun
+            catch (Exception exception) when (IsAReadFailure(exception))
             {
-                Id = args.RunId ?? $"ctrf:{(start ?? stop ?? at.ToUnixTimeMilliseconds()).ToString(CultureInfo.InvariantCulture)}:1",
-                Suite = args.Suite, Partial = null, At = at, Branch = args.Branch ?? Env("branchName"), Commit = Env("commit"),
-                Provider = Env("buildName"), Url = Env("buildUrl"), Shards = 1, RosterHash = roster.Hash,
-                Results = new string(chars.ToArray()), Attempts = new string(attempts.ToArray()), Durations = durations, Errors = errors, ErrorText = errorText
-            });
+                // Found, not given, and no JSON: a failing run's empty specifications file, a log. It ended the import of every
+                // document after it. One that says it is a CTRF document, by its name or in what is left of it, has been
+                // damaged: it is named and fails the import, and the others go in, as for a report that cannot be read.
+                if (exception is JsonException && !named && !Path.GetFileName(file).Contains("ctrf", StringComparison.OrdinalIgnoreCase) && !text.Contains("\"CTRF\"", StringComparison.Ordinal))
+                {
+                    left.Add(file);
+                    continue;
+                }
+                error.WriteLine($"Skipped {(named ? input : file)}: {exception.Message}");
+                failed++;
+            }
         }
+        if (left.Count > 0)
+            error.WriteLine($"left {left.Count} {(left.Count == 1 ? "file that is" : "files that are")} not valid JSON: {CliInputs.FirstOf(left)}");
+        return runs;
+
+        // By its shape, which every version of the format has: results in what Semgrep writes is a list, and stopped the import too.
+        // One test is enough: a document with something among them that is none is read, and named for it.
+        static bool IsCtrf(JsonElement root) =>
+            root.ValueKind == JsonValueKind.Object && root.TryGetProperty("results", out var results)
+            && results.ValueKind == JsonValueKind.Object && results.TryGetProperty("tests", out var tests)
+            && tests.ValueKind == JsonValueKind.Array && (tests.GetArrayLength() == 0 || tests.EnumerateArray().Any(test => test.ValueKind == JsonValueKind.Object));
+    }
+
+    /// <summary>The run a CTRF document's <c>results</c> describe.</summary>
+    private static (HistoryRoster, HistoryRun) CtrfRun(JsonElement results, Args args)
+    {
+        var summary = results.TryGetProperty("summary", out var s) ? s : default;
+        long? start = summary.ValueKind == JsonValueKind.Object && summary.TryGetProperty("start", out var st) && st.ValueKind == JsonValueKind.Number ? st.GetInt64() : null;
+        long? stop = summary.ValueKind == JsonValueKind.Object && summary.TryGetProperty("stop", out var sp) && sp.ValueKind == JsonValueKind.Number ? sp.GetInt64() : null;
+        var at = stop is { } ms ? DateTimeOffset.FromUnixTimeMilliseconds(ms) : start is { } sms ? DateTimeOffset.FromUnixTimeMilliseconds(sms) : DateTimeOffset.UtcNow;
+        var environment = results.TryGetProperty("environment", out var env) && env.ValueKind == JsonValueKind.Object ? env : default;
+        string? Env(string name) => environment.ValueKind == JsonValueKind.Object && environment.TryGetProperty(name, out var v) && v.ValueKind == JsonValueKind.String ? v.GetString() : null;
+
+        var entries = new List<HistoryRosterEntry>();
+        var chars = new List<char>();
+        var attempts = new List<char>();
+        var durations = new List<int?>();
+        var errors = new List<string?>();
+        var errorText = new Dictionary<string, string>(StringComparer.Ordinal);
+        var keys = new Dictionary<string, string>(StringComparer.Ordinal);
+        foreach (var test in results.GetProperty("tests").EnumerateArray())
+        {
+            var name = test.TryGetProperty("name", out var n) ? n.GetString() ?? "" : "";
+            var suite = test.TryGetProperty("suite", out var su) && su.ValueKind == JsonValueKind.String ? su.GetString() ?? "" : "";
+            var stableId = test.TryGetProperty("extra", out var extra) && extra.ValueKind == JsonValueKind.Object && extra.TryGetProperty("stableId", out var sid) && sid.ValueKind == JsonValueKind.String
+                ? sid.GetString()!
+                : ScenarioStableId.Compute(args.Suite, suite, name);
+            entries.Add(new HistoryRosterEntry(stableId, name, suite, null));
+            var status = test.TryGetProperty("status", out var stt) ? stt.GetString() : null;
+            chars.Add(status switch { "passed" => HistoryFormat.Passed, "failed" => HistoryFormat.Failed, "skipped" => HistoryFormat.Skipped, _ => HistoryFormat.Unknown });
+            var retries = test.TryGetProperty("retries", out var r) && r.ValueKind == JsonValueKind.Number ? r.GetInt32() : 0;
+            attempts.Add(HistoryFormat.AttemptChar(retries > 0 ? retries + 1 : null));
+            durations.Add(test.TryGetProperty("duration", out var d) && d.ValueKind == JsonValueKind.Number ? (int)Math.Round(d.GetDouble()) : null);
+            var message = status == "failed" && test.TryGetProperty("message", out var m) && m.ValueKind == JsonValueKind.String ? FailureText.Truncate(FailureText.ClusterKey(m.GetString()), HistoryFormat.ErrorKeyLimit - 1) : null;
+            errors.Add(message is null ? null : Key(message, keys, errorText));
+        }
+
+        var roster = HistoryRoster.Create(args.Suite, entries);
+        return (roster, new HistoryRun
+        {
+            Id = args.RunId ?? $"ctrf:{(start ?? stop ?? at.ToUnixTimeMilliseconds()).ToString(CultureInfo.InvariantCulture)}:1",
+            Suite = args.Suite, Partial = null, At = at, Branch = args.Branch ?? Env("branchName"), Commit = Env("commit"),
+            Provider = Env("buildName"), Url = Env("buildUrl"), Shards = 1, RosterHash = roster.Hash,
+            Results = new string(chars.ToArray()), Attempts = new string(attempts.ToArray()), Durations = durations, Errors = errors, ErrorText = errorText
+        });
     }
 
     private static IEnumerable<(HistoryRoster, HistoryRun)> ImportAllure(string input, Args args, TextWriter error)
@@ -899,18 +940,31 @@ internal static partial class HistoryCommand
         if (!Directory.Exists(full))
             throw new DirectoryNotFoundException($"--from-allure takes an allure-results directory: {input}");
         var files = FolderSweep.Files(full, "*-result.json").OrderBy(f => f, StringComparer.Ordinal).ToArray();
-        if (files.Length == 0)
-            yield break;
 
         var latest = new Dictionary<string, (JsonElement Result, int Attempts, long Stop)>(StringComparer.Ordinal);
         var documents = new List<JsonDocument>();
+        var left = new List<string>();
         try
         {
             foreach (var file in files)
             {
-                var document = JsonDocument.Parse(File.ReadAllText(file));
+                JsonDocument document;
+                try
+                {
+                    document = JsonDocument.Parse(File.ReadAllText(file), AnyJson);
+                }
+                catch (JsonException exception)
+                {
+                    // The files are one run between them, which would be recorded without this test as if it were whole.
+                    throw new FormatException($"{file} is damaged, and a run is not imported without one of its tests. {exception.Message}", exception);
+                }
                 documents.Add(document);
                 var root = document.RootElement;
+                if (!IsAllure(root))
+                {
+                    left.Add(file);
+                    continue;
+                }
                 var key = root.TryGetProperty("historyId", out var h) && h.ValueKind == JsonValueKind.String ? h.GetString()!
                     : root.TryGetProperty("fullName", out var f) && f.ValueKind == JsonValueKind.String ? f.GetString()!
                     : root.TryGetProperty("name", out var nm) ? nm.GetString() ?? file : file;
@@ -920,6 +974,11 @@ internal static partial class HistoryCommand
                 else
                     latest[key] = (root, 1, stop);
             }
+
+            if (left.Count > 0)
+                error.WriteLine($"left {left.Count} {(left.Count == 1 ? "file that is" : "files that are")} no Allure result: {CliInputs.FirstOf(left)}");
+            if (latest.Count == 0)
+                yield break;
 
             var entries = new List<HistoryRosterEntry>();
             var chars = new List<char>();
@@ -962,6 +1021,12 @@ internal static partial class HistoryCommand
         {
             foreach (var document in documents) document.Dispose();
         }
+
+        // Other tools name a file *-result.json too, and each of theirs was recorded as a scenario with no name.
+        static bool IsAllure(JsonElement root) =>
+            root.ValueKind == JsonValueKind.Object
+            && (root.TryGetProperty("uuid", out _) || root.TryGetProperty("historyId", out _) || root.TryGetProperty("fullName", out _)
+                || root.TryGetProperty("name", out _) && root.TryGetProperty("status", out _));
     }
 
     private static string Key(string text, Dictionary<string, string> keys, Dictionary<string, string> errorText)

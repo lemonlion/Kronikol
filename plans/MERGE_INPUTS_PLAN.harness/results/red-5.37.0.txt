@@ -1,0 +1,131 @@
+The new facts on the published 5.37.0's code (its two DLLs under this release's facts).
+MergeReadsWhatIsAReportTests: total 132, errors 0, failed 89, skipped 1
+SweepsKnowWhatTheyLookForTests: total 51, errors 0, failed 40, skipped 0
+Reports.Merge.MergeReadsWhatIsAReportTests.A_damaged_shard_is_not_taken_for_a_file_of_a_runs_by_a_name_like_its(name: "History.run.json", ofARun: True)
+Reports.Merge.MergeReadsWhatIsAReportTests.A_damaged_shard_is_not_taken_for_a_file_of_a_runs_by_a_name_like_its(name: "Run.json", ofARun: True)
+Reports.Merge.MergeReadsWhatIsAReportTests.A_damaged_shard_is_not_taken_for_a_file_of_a_runs_by_a_name_like_its(name: "run.json", ofARun: False)
+Reports.Merge.MergeReadsWhatIsAReportTests.A_damaged_shard_is_not_taken_for_a_file_of_a_runs_by_a_name_like_its(name: "run2.json", ofARun: False)
+Reports.Merge.MergeReadsWhatIsAReportTests.A_damaged_shard_is_not_taken_for_a_file_of_a_runs_by_a_name_like_its(name: "service.json", ofARun: True)
+Reports.Merge.MergeReadsWhatIsAReportTests.A_damaged_shard_is_not_taken_for_a_file_of_a_runs_by_a_name_like_its(name: "service2.json", ofARun: False)
+Reports.Merge.MergeReadsWhatIsAReportTests.A_duration_no_run_can_have_is_refused_with_the_file_s_name(seconds: "1.7672616E+12")
+Reports.Merge.MergeReadsWhatIsAReportTests.A_duration_no_run_can_have_is_refused_with_the_file_s_name(seconds: "1E+300")
+Reports.Merge.MergeReadsWhatIsAReportTests.A_file_a_pattern_found_that_holds_no_json_may_be_a_shard_whatever_it_is_called
+Reports.Merge.MergeReadsWhatIsAReportTests.A_file_left_is_shown_where_it_was_found_and_once
+Reports.Merge.MergeReadsWhatIsAReportTests.A_file_named_that_is_no_report_is_refused_for_what_it_is
+Reports.Merge.MergeReadsWhatIsAReportTests.A_file_that_holds_no_json_in_a_reserved_folder_with_no_report_beside_it_is_named
+Reports.Merge.MergeReadsWhatIsAReportTests.A_file_that_holds_no_json_is_left_and_said_in_the_merged_report_too(name: "OrdersSpecs.json", content: "")
+Reports.Merge.MergeReadsWhatIsAReportTests.A_file_that_holds_no_json_is_left_and_said_in_the_merged_report_too(name: "Payments.json", content: "  \n")
+Reports.Merge.MergeReadsWhatIsAReportTests.A_file_that_holds_no_json_is_left_and_said_in_the_merged_report_too(name: "Payments.json", content: "// nothing but a comment")
+Reports.Merge.MergeReadsWhatIsAReportTests.A_file_that_holds_no_json_is_left_and_said_in_the_merged_report_too(name: "Payments.json", content: "404 Not Found")
+Reports.Merge.MergeReadsWhatIsAReportTests.A_file_that_holds_no_json_is_left_and_said_in_the_merged_report_too(name: "Payments.json", content: "<!doctype html><title>404</title>")
+Reports.Merge.MergeReadsWhatIsAReportTests.A_file_that_holds_no_json_is_left_and_said_in_the_merged_report_too(name: "Payments.json", content: "\0\0\0\0\0\0\0\0")
+Reports.Merge.MergeReadsWhatIsAReportTests.A_file_that_holds_no_json_is_left_and_said_in_the_merged_report_too(name: "Payments.json", content: "{ \"id\": 7, \"stat")
+Reports.Merge.MergeReadsWhatIsAReportTests.A_file_that_is_no_report_is_left_and_named_and_the_reports_merge(name: "Orders.Tests.deps.json", content: "{ \"runtimeTarget\": { \"name\": \".NETCoreApp,Ver"···)
+Reports.Merge.MergeReadsWhatIsAReportTests.A_file_that_is_no_report_is_left_and_named_and_the_reports_merge(name: "OrdersSpecs.json", content: "{ \"title\": \"Service Specifications\", \"feature"···)
+Reports.Merge.MergeReadsWhatIsAReportTests.A_file_that_is_no_report_is_left_and_named_and_the_reports_merge(name: "app-log.json", content: "{\"@m\":\"started\"}\n{\"@m\":\"stopped\"}\n")
+Reports.Merge.MergeReadsWhatIsAReportTests.A_file_that_is_no_report_is_left_and_named_and_the_reports_merge(name: "coverage.json", content: "[ { \"line\": 1 } ]")
+Reports.Merge.MergeReadsWhatIsAReportTests.A_file_that_is_no_report_is_left_and_named_and_the_reports_merge(name: "cucumber.json", content: "[ { \"keyword\": \"Feature\", \"elem")
+Reports.Merge.MergeReadsWhatIsAReportTests.A_file_that_is_no_report_is_left_and_named_and_the_reports_merge(name: "envelope.json", content: "{ \"formatVersion\": 1, \"command\": \"failures\","···)
+Reports.Merge.MergeReadsWhatIsAReportTests.A_file_that_is_no_report_is_left_and_named_and_the_reports_merge(name: "manifest-copy.json", content: "{ \"runManifestVersion\": 1, \"run\": \"r\", \"kro"···)
+Reports.Merge.MergeReadsWhatIsAReportTests.A_file_that_is_no_report_is_left_and_named_and_the_reports_merge(name: "nested.json", content: "{ \"inner\": { \"kronikolVersion\": \"5.35.2\", \""···)
+Reports.Merge.MergeReadsWhatIsAReportTests.A_file_that_is_no_report_is_left_and_named_and_the_reports_merge(name: "openapi.json", content: "{ \"openapi\": \"3.1.0\", \"info\": {}, \"paths\":"···)
+Reports.Merge.MergeReadsWhatIsAReportTests.A_file_that_is_no_report_is_left_and_named_and_the_reports_merge(name: "text.json", content: "\"features\"")
+Reports.Merge.MergeReadsWhatIsAReportTests.A_file_that_is_no_report_is_left_and_named_and_the_reports_merge(name: "tsconfig.json", content: "{\n  // the default\n  \"compilerOptions\": { \"st"···)
+Reports.Merge.MergeReadsWhatIsAReportTests.A_folder_without_a_report_says_what_was_looked_for
+Reports.Merge.MergeReadsWhatIsAReportTests.A_json_file_of_another_kind_beside_a_compressed_report_of_its_name_is_left
+Reports.Merge.MergeReadsWhatIsAReportTests.A_manifest_that_cannot_be_read_stops_no_merge(manifest: "[]")
+Reports.Merge.MergeReadsWhatIsAReportTests.A_manifest_that_cannot_be_read_stops_no_merge(manifest: "{ \"run\": \"\\ud800\", \"at\": \"2026-01-01T00:00"···)
+Reports.Merge.MergeReadsWhatIsAReportTests.A_manifest_that_cannot_be_read_stops_no_merge(manifest: "{ \"run\": \"r\", \"at\": \"2026-01-01T00:00:00Z\""···)
+Reports.Merge.MergeReadsWhatIsAReportTests.A_merge_writes_no_schema_over_a_shard
+Reports.Merge.MergeReadsWhatIsAReportTests.A_pattern_reads_the_reports_it_matches
+Reports.Merge.MergeReadsWhatIsAReportTests.A_pattern_that_matches_folders_alone_says_to_pass_the_folder_above_them
+Reports.Merge.MergeReadsWhatIsAReportTests.A_pattern_that_matches_folders_too_says_that_it_left_them
+Reports.Merge.MergeReadsWhatIsAReportTests.A_pattern_with_a_wildcard_folder_says_to_pass_the_folder
+Reports.Merge.MergeReadsWhatIsAReportTests.A_previous_merge_by_an_older_version_is_still_told_as_a_copy(ran: "0.0009791", merged: "0.000979")
+Reports.Merge.MergeReadsWhatIsAReportTests.A_previous_merge_by_an_older_version_is_still_told_as_a_copy(ran: "0.3179662", merged: "0.317966")
+Reports.Merge.MergeReadsWhatIsAReportTests.A_previous_merge_by_an_older_version_is_still_told_as_a_copy(ran: "0.3179662", merged: "0.3179661")
+Reports.Merge.MergeReadsWhatIsAReportTests.A_report_in_a_reserved_folder_that_a_link_leads_to_is_not_said_to_be_left
+Reports.Merge.MergeReadsWhatIsAReportTests.A_report_kept_beside_a_run_whose_own_is_missing_is_named
+Reports.Merge.MergeReadsWhatIsAReportTests.A_report_left_in_a_reserved_folder_with_no_report_beside_it_is_named(reserved: "attachments")
+Reports.Merge.MergeReadsWhatIsAReportTests.A_report_left_in_a_reserved_folder_with_no_report_beside_it_is_named(reserved: "baseline")
+Reports.Merge.MergeReadsWhatIsAReportTests.A_report_left_in_a_reserved_folder_with_no_report_beside_it_is_named(reserved: "runs")
+Reports.Merge.MergeReadsWhatIsAReportTests.A_report_that_is_called_as_a_schema_is_read_and_a_schema_is_not
+Reports.Merge.MergeReadsWhatIsAReportTests.A_run_whose_report_is_not_there_is_named(listed: "Payments.krkl", shard: null, named: True)
+Reports.Merge.MergeReadsWhatIsAReportTests.A_run_whose_report_is_not_there_is_named(listed: "TestRunReport.krkl", shard: null, named: True)
+Reports.Merge.MergeReadsWhatIsAReportTests.A_run_whose_report_the_pattern_does_not_match_is_not_said_to_be_without_one
+Reports.Merge.MergeReadsWhatIsAReportTests.A_shards_shape_that_states_no_version_fails_the_merge(input: "in")
+Reports.Merge.MergeReadsWhatIsAReportTests.A_shards_shape_that_states_no_version_fails_the_merge(input: "in/java/fragment-48708.json")
+Reports.Merge.MergeReadsWhatIsAReportTests.A_specifications_file_is_said_to_be_what_a_run_writes(content: "")
+Reports.Merge.MergeReadsWhatIsAReportTests.A_specifications_file_is_said_to_be_what_a_run_writes(content: "{ \"title\": \"Service Specifications\", \"feature"···)
+Reports.Merge.MergeReadsWhatIsAReportTests.A_specifications_file_with_the_report_s_own_name_is_no_form_of_it
+Reports.Merge.MergeReadsWhatIsAReportTests.A_sweep_of_what_a_merge_wrote_reads_its_data_file_alone
+Reports.Merge.MergeReadsWhatIsAReportTests.A_sweep_of_what_a_run_wrote_reads_its_data_file_alone(failing: False, compressed: False, ownNames: False)
+Reports.Merge.MergeReadsWhatIsAReportTests.A_sweep_of_what_a_run_wrote_reads_its_data_file_alone(failing: False, compressed: False, ownNames: True)
+Reports.Merge.MergeReadsWhatIsAReportTests.A_sweep_of_what_a_run_wrote_reads_its_data_file_alone(failing: False, compressed: True, ownNames: False)
+Reports.Merge.MergeReadsWhatIsAReportTests.A_sweep_of_what_a_run_wrote_reads_its_data_file_alone(failing: True, compressed: False, ownNames: False)
+Reports.Merge.MergeReadsWhatIsAReportTests.A_sweep_of_what_a_run_wrote_reads_its_data_file_alone(failing: True, compressed: True, ownNames: False)
+Reports.Merge.MergeReadsWhatIsAReportTests.A_sweep_of_what_a_run_wrote_reads_its_data_file_alone(failing: True, compressed: True, ownNames: True)
+Reports.Merge.MergeReadsWhatIsAReportTests.An_empty_file_is_accounted_for_by_the_manifest_of_the_run_whose_report_is_there(shard: "TestRunReport.json", empty: "Orders.json", alsoListed: "", accountedFor: False)
+Reports.Merge.MergeReadsWhatIsAReportTests.An_empty_file_is_accounted_for_by_the_manifest_of_the_run_whose_report_is_there(shard: "TestRunReport.json", empty: "Orders.json", alsoListed: "Orders.html", accountedFor: False)
+Reports.Merge.MergeReadsWhatIsAReportTests.An_empty_file_is_accounted_for_by_the_manifest_of_the_run_whose_report_is_there(shard: "TestRunReport.json", empty: "OrdersSpecs.json", alsoListed: "TestRunReport.json", accountedFor: Tru
+Reports.Merge.MergeReadsWhatIsAReportTests.An_empty_file_is_accounted_for_by_the_manifest_of_the_run_whose_report_is_there(shard: "elsewhere/TestRunReport.json", empty: "OrdersSpecs.json", alsoListed: "TestRunReport.json", account
+Reports.Merge.MergeReadsWhatIsAReportTests.An_input_that_held_no_report_is_said_in_the_merged_report_too(input: "in/payments", holds: "in/payments/openapi.json", said: "found no report in ")
+Reports.Merge.MergeReadsWhatIsAReportTests.An_input_that_held_no_report_is_said_in_the_merged_report_too(input: "in/payments", holds: "in/payments/readme.txt", said: "found no report in ")
+Reports.Merge.MergeReadsWhatIsAReportTests.An_input_that_held_no_report_is_said_in_the_merged_report_too(input: "in/payments", holds: null, said: "No files matched: ")
+Reports.Merge.MergeReadsWhatIsAReportTests.An_input_that_held_no_report_is_said_in_the_merged_report_too(input: "in/payments/*.json", holds: "in/payments/openapi.json", said: "found no report in ")
+Reports.Merge.MergeReadsWhatIsAReportTests.An_input_that_held_no_report_is_said_in_the_merged_report_too(input: "in/payments/*.krkl", holds: "in/payments/readme.txt", said: "No files matched: ")
+Reports.Merge.MergeReadsWhatIsAReportTests.An_input_that_held_no_report_is_said_in_the_merged_report_too(input: "in/payments/Reports", holds: null, said: "Input not found: ")
+Reports.Merge.MergeReadsWhatIsAReportTests.An_input_whose_report_may_be_damaged_is_said_once
+Reports.Merge.MergeReadsWhatIsAReportTests.Every_file_that_holds_no_json_is_named
+Reports.Merge.MergeReadsWhatIsAReportTests.Json_of_another_kind_is_not_said_to_be_a_damaged_shard(encoding: "utf-16", content: "[ \"mergeableFormatVersion\", 1 ]")
+Reports.Merge.MergeReadsWhatIsAReportTests.Json_of_another_kind_is_not_said_to_be_a_damaged_shard(encoding: "utf-16", content: "\"a text\"")
+Reports.Merge.MergeReadsWhatIsAReportTests.Json_of_another_kind_is_not_said_to_be_a_damaged_shard(encoding: "utf-8", content: " true\n")
+Reports.Merge.MergeReadsWhatIsAReportTests.Json_of_another_kind_is_not_said_to_be_a_damaged_shard(encoding: "utf-8", content: "/* To learn more about this file see: https://angu"···)
+Reports.Merge.MergeReadsWhatIsAReportTests.Json_of_another_kind_is_not_said_to_be_a_damaged_shard(encoding: "utf-8", content: "42")
+Reports.Merge.MergeReadsWhatIsAReportTests.Json_of_another_kind_is_not_said_to_be_a_damaged_shard(encoding: "utf-8", content: "null")
+Reports.Merge.MergeReadsWhatIsAReportTests.Json_of_another_kind_is_not_said_to_be_a_damaged_shard(encoding: "utf-8", content: "{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{"···)
+Reports.Merge.MergeReadsWhatIsAReportTests.Json_of_another_kind_is_not_said_to_be_a_damaged_shard(encoding: "utf-8-mark", content: "// For format details, see https://aka.ms/devconta"···)
+Reports.Merge.MergeReadsWhatIsAReportTests.Json_of_another_kind_is_not_said_to_be_a_damaged_shard(encoding: "utf-8-mark", content: "[ \"mergeableFormatVersion\", 1 ]")
+Reports.Merge.MergeReadsWhatIsAReportTests.Many_files_that_are_no_report_are_counted_and_the_first_named
+Reports.Merge.MergeReadsWhatIsAReportTests.What_is_no_report_in_a_reserved_folder_is_left_without_a_word(relative: "attachments/openapi.json", content: "{ \"openapi\": \"3.1.0\" }")
+Reports.Merge.MergeReadsWhatIsAReportTests.What_is_no_report_in_a_reserved_folder_is_left_without_a_word(relative: "attachments/response.json", content: "")
+Tool.SweepsKnowWhatTheyLookForTests.A_baseline_folder_that_may_not_be_listed_is_said
+Tool.SweepsKnowWhatTheyLookForTests.A_baseline_folder_with_a_failing_run_s_own_empty_file_has_one_report
+Tool.SweepsKnowWhatTheyLookForTests.A_baseline_folder_with_a_report_and_a_file_that_may_have_been_one_says_so
+Tool.SweepsKnowWhatTheyLookForTests.A_baseline_folder_with_another_json_file_has_one_report(name: "OrdersSpecs.json", content: "{ \"title\": \"S\", \"features\": [] }")
+Tool.SweepsKnowWhatTheyLookForTests.A_baseline_folder_with_another_json_file_has_one_report(name: "Specifications.json", content: "")
+Tool.SweepsKnowWhatTheyLookForTests.A_baseline_folder_with_another_json_file_has_one_report(name: "openapi.json", content: "{ \"openapi\": \"3.1.0\" }")
+Tool.SweepsKnowWhatTheyLookForTests.A_baseline_folder_with_two_reports_says_so
+Tool.SweepsKnowWhatTheyLookForTests.A_baseline_is_found_whatever_it_is_called(name: "Orders.Schema.json")
+Tool.SweepsKnowWhatTheyLookForTests.A_baseline_is_found_whatever_it_is_called(name: "run2.json")
+Tool.SweepsKnowWhatTheyLookForTests.A_baseline_is_found_whatever_it_is_called(name: "service.json")
+Tool.SweepsKnowWhatTheyLookForTests.A_file_that_another_process_holds_is_one_line_with_its_name
+Tool.SweepsKnowWhatTheyLookForTests.A_folder_that_may_not_be_listed_is_named_as_it_was_given(args: ["history", "import", "in", "--from-allure", "--history", ···])
+Tool.SweepsKnowWhatTheyLookForTests.A_folder_that_may_not_be_listed_is_named_as_it_was_given(args: ["history", "import", "in", "--from-ctrf", "--history", ···])
+Tool.SweepsKnowWhatTheyLookForTests.A_folder_that_may_not_be_listed_is_named_as_it_was_given(args: ["history", "import", "in", "--history", "ledger.jsonl"])
+Tool.SweepsKnowWhatTheyLookForTests.A_folder_that_may_not_be_listed_is_named_as_it_was_given(args: ["history", "record", "in", "--history", "ledger.jsonl"])
+Tool.SweepsKnowWhatTheyLookForTests.A_folder_that_may_not_be_listed_is_named_as_it_was_given(args: ["ingest", "in", "-o", "out"])
+Tool.SweepsKnowWhatTheyLookForTests.A_folder_that_may_not_be_listed_is_named_as_it_was_given(args: ["ingest", "in/locked/*.jsonl", "-o", "out"])
+Tool.SweepsKnowWhatTheyLookForTests.A_folder_that_may_not_be_listed_is_named_as_it_was_given(args: ["merge", "in", "-o", "out/r.html"])
+Tool.SweepsKnowWhatTheyLookForTests.A_pattern_for_captures_leaves_them_too_unless_one_is_named
+Tool.SweepsKnowWhatTheyLookForTests.A_sweep_for_captures_leaves_what_kronikol_writes_and_says_so(verb: "export", option: "--dry-run", output: "--out")
+Tool.SweepsKnowWhatTheyLookForTests.A_sweep_for_captures_leaves_what_kronikol_writes_and_says_so(verb: "ingest", option: "--strict", output: "-o")
+Tool.SweepsKnowWhatTheyLookForTests.An_import_of_allure_leaves_a_result_file_of_another_tool(stray: "// made by a script\n{ \"findings\": 0 }")
+Tool.SweepsKnowWhatTheyLookForTests.An_import_of_allure_leaves_a_result_file_of_another_tool(stray: "[]")
+Tool.SweepsKnowWhatTheyLookForTests.An_import_of_allure_leaves_a_result_file_of_another_tool(stray: "{ \"errors\": [], \"results\": [] }")
+Tool.SweepsKnowWhatTheyLookForTests.An_import_of_allure_leaves_a_result_file_of_another_tool(stray: "{ \"name\": \"semgrep\" }")
+Tool.SweepsKnowWhatTheyLookForTests.An_import_of_allure_names_the_result_that_is_damaged
+Tool.SweepsKnowWhatTheyLookForTests.An_import_of_allure_with_no_result_of_allures_says_that_it_found_none
+Tool.SweepsKnowWhatTheyLookForTests.An_import_of_ctrf_fails_for_a_document_that_was_cut_and_takes_the_others(relative: "in/a/ctrf-report.json", length: 4)
+Tool.SweepsKnowWhatTheyLookForTests.An_import_of_ctrf_fails_for_a_document_that_was_cut_and_takes_the_others(relative: "in/a/playwright.json", length: 60)
+Tool.SweepsKnowWhatTheyLookForTests.An_import_of_ctrf_names_a_document_with_a_test_that_is_none
+Tool.SweepsKnowWhatTheyLookForTests.An_import_of_ctrf_names_a_document_with_a_value_it_cannot_read(value: "\"Pays\"", other: "7")
+Tool.SweepsKnowWhatTheyLookForTests.An_import_of_ctrf_names_a_document_with_a_value_it_cannot_read(value: "\"stop\": 1767261605000", other: "\"stop\": 1767261605000.5")
+Tool.SweepsKnowWhatTheyLookForTests.An_import_of_ctrf_names_a_document_with_a_value_it_cannot_read(value: "\"stop\": 1767261605000", other: "\"stop\": 1767261605000000")
+Tool.SweepsKnowWhatTheyLookForTests.An_import_of_ctrf_names_the_files_that_hold_no_json
+Tool.SweepsKnowWhatTheyLookForTests.An_import_of_ctrf_says_nothing_of_json_of_another_kind
+Tool.SweepsKnowWhatTheyLookForTests.An_import_of_ctrf_takes_the_document_behind_a_file_that_is_none(stray: "")
+Tool.SweepsKnowWhatTheyLookForTests.An_import_of_ctrf_takes_the_document_behind_a_file_that_is_none(stray: "<html>404</html>")
+Tool.SweepsKnowWhatTheyLookForTests.An_import_of_ctrf_takes_the_document_behind_a_file_that_is_none(stray: "{ \"errors\": [], \"paths\": {}, \"results\": [] }")
+Tool.SweepsKnowWhatTheyLookForTests.An_import_of_ctrf_takes_the_document_behind_a_file_that_is_none(stray: "{ \"results\": { \"tests\": [ 1, 2 ] } }")
+Tool.SweepsKnowWhatTheyLookForTests.An_import_of_ctrf_takes_the_document_behind_a_file_that_is_none(stray: "{}\n{}\n")

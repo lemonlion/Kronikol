@@ -1,0 +1,47 @@
+== c00
+only in a: [] only in b: []
+differs: TestRunReport.html 577219 577219
+   line 6 (93/93 chars) at 49: '<meta name="generator" content="Kronikol v5.35.2+ba664232d3e7669d41d96dfd4a2cd86e60c65b71" />' | '<meta name="generator" content="Kronikol v5.35.2+895980fe62b1a51fa36daa702e70b5a639b58abb" />'
+   line 75 (466746/466746 chars) at 113: 'stream" data-codec="zstd" data-length="1683765">KLUv/aQ1sRkAvPsCekJyZEMwS9LqwMDAKj4YCQzVGBk1hd30ibYlKbUUSbIl/C' | 'stream" data-codec="zstd" data-length="1683765">KLUv/aQ1sRkAxPsCikJ2ZEMwS9LqwMDAKj4YCQzVGBk1hd30ibYlKbUUSbIl/C'
+differs: TestRunReport.json 358251 358253
+   line 2391 (42/43 chars) at 41: '              "durationSeconds": 0.016141,' | '              "durationSeconds": 0.0161411,'
+   line 4610 (38/39 chars) at 37: '          "durationSeconds": 0.000979,' | '          "durationSeconds": 0.0009791,'
+differs: query.cs 6911 6848
+   line 51 (162/99 chars) at 71: 'IO.Path.GetFullPath(System.IO.Path.Combine(here, @"../../../tool535/.store/kronikol.tool/5.35.2/kronikol.tool/' | 'IO.Path.GetFullPath(System.IO.Path.Combine(here, @"../../../ktool-final/Kronikol.dll")),'
+differs: service.json 9511 9511
+   line 1 (9510/9510 chars) at 287: '.0\\u002B0ef107b1f2fb77bac2dd263cd288d0b3401293c2","sha256":"1e4ea59d4fb8fba8dcbc6f3c18ad3d81ee7bc9f19b311e9d46' | '.0\\u002B0ef107b1f2fb77bac2dd263cd288d0b3401293c2","sha256":"e27d1530a4d8891aa93a1fbebaa567614dc5491e1bd07f6a16'
+== c05
+only in a: [] only in b: []
+differs: TestRunReport.html 577219 577219
+   line 6 (93/93 chars) at 49: '<meta name="generator" content="Kronikol v5.35.2+ba664232d3e7669d41d96dfd4a2cd86e60c65b71" />' | '<meta name="generator" content="Kronikol v5.35.2+895980fe62b1a51fa36daa702e70b5a639b58abb" />'
+   line 75 (466746/466746 chars) at 113: 'stream" data-codec="zstd" data-length="1683765">KLUv/aQ1sRkAvPsCekJyZEMwS9LqwMDAKj4YCQzVGBk1hd30ibYlKbUUSbIl/C' | 'stream" data-codec="zstd" data-length="1683765">KLUv/aQ1sRkAxPsCikJ2ZEMwS9LqwMDAKj4YCQzVGBk1hd30ibYlKbUUSbIl/C'
+differs: TestRunReport.json 358251 358253
+   line 2391 (42/43 chars) at 41: '              "durationSeconds": 0.016141,' | '              "durationSeconds": 0.0161411,'
+   line 4610 (38/39 chars) at 37: '          "durationSeconds": 0.000979,' | '          "durationSeconds": 0.0009791,'
+differs: query.cs 6911 6848
+   line 51 (162/99 chars) at 71: 'IO.Path.GetFullPath(System.IO.Path.Combine(here, @"../../../tool535/.store/kronikol.tool/5.35.2/kronikol.tool/' | 'IO.Path.GetFullPath(System.IO.Path.Combine(here, @"../../../ktool-final/Kronikol.dll")),'
+differs: service.json 9511 9511
+   line 1 (9510/9510 chars) at 287: '.0\\u002B0ef107b1f2fb77bac2dd263cd288d0b3401293c2","sha256":"1e4ea59d4fb8fba8dcbc6f3c18ad3d81ee7bc9f19b311e9d46' | '.0\\u002B0ef107b1f2fb77bac2dd263cd288d0b3401293c2","sha256":"e27d1530a4d8891aa93a1fbebaa567614dc5491e1bd07f6a16'
+== c15
+only in a: [] only in b: []
+differs: TestRunReport.html 577219 577219
+   line 6 (93/93 chars) at 49: '<meta name="generator" content="Kronikol v5.35.2+ba664232d3e7669d41d96dfd4a2cd86e60c65b71" />' | '<meta name="generator" content="Kronikol v5.35.2+895980fe62b1a51fa36daa702e70b5a639b58abb" />'
+   line 75 (466746/466746 chars) at 113: 'stream" data-codec="zstd" data-length="1683765">KLUv/aQ1sRkAvPsCekJyZEMwS9LqwMDAKj4YCQzVGBk1hd30ibYlKbUUSbIl/C' | 'stream" data-codec="zstd" data-length="1683765">KLUv/aQ1sRkAxPsCikJ2ZEMwS9LqwMDAKj4YCQzVGBk1hd30ibYlKbUUSbIl/C'
+differs: TestRunReport.json 358251 358253
+   line 2391 (42/43 chars) at 41: '              "durationSeconds": 0.016141,' | '              "durationSeconds": 0.0161411,'
+   line 4610 (38/39 chars) at 37: '          "durationSeconds": 0.000979,' | '          "durationSeconds": 0.0009791,'
+differs: query.cs 6911 6848
+   line 51 (162/99 chars) at 71: 'IO.Path.GetFullPath(System.IO.Path.Combine(here, @"../../../tool535/.store/kronikol.tool/5.35.2/kronikol.tool/' | 'IO.Path.GetFullPath(System.IO.Path.Combine(here, @"../../../ktool-final/Kronikol.dll")),'
+differs: service.json 9511 9511
+   line 1 (9510/9510 chars) at 287: '.0\\u002B0ef107b1f2fb77bac2dd263cd288d0b3401293c2","sha256":"1e4ea59d4fb8fba8dcbc6f3c18ad3d81ee7bc9f19b311e9d46' | '.0\\u002B0ef107b1f2fb77bac2dd263cd288d0b3401293c2","sha256":"e27d1530a4d8891aa93a1fbebaa567614dc5491e1bd07f6a16'
+== c17
+only in a: [] only in b: []
+differs: TestRunReport.html 577219 577219
+   line 6 (93/93 chars) at 49: '<meta name="generator" content="Kronikol v5.35.2+ba664232d3e7669d41d96dfd4a2cd86e60c65b71" />' | '<meta name="generator" content="Kronikol v5.35.2+895980fe62b1a51fa36daa702e70b5a639b58abb" />'
+   line 75 (466746/466746 chars) at 113: 'stream" data-codec="zstd" data-length="1683765">KLUv/aQ1sRkAvPsCekJyZEMwS9LqwMDAKj4YCQzVGBk1hd30ibYlKbUUSbIl/C' | 'stream" data-codec="zstd" data-length="1683765">KLUv/aQ1sRkAxPsCikJ2ZEMwS9LqwMDAKj4YCQzVGBk1hd30ibYlKbUUSbIl/C'
+differs: TestRunReport.krkl 20619 20618
+   lines 576 652
+differs: query.cs 6911 6848
+   line 51 (162/99 chars) at 71: 'IO.Path.GetFullPath(System.IO.Path.Combine(here, @"../../../tool535/.store/kronikol.tool/5.35.2/kronikol.tool/' | 'IO.Path.GetFullPath(System.IO.Path.Combine(here, @"../../../ktool-final/Kronikol.dll")),'
+differs: service.json 9511 9511
+   line 1 (9510/9510 chars) at 287: '.0\\u002B0ef107b1f2fb77bac2dd263cd288d0b3401293c2","sha256":"7c8c52b4fa94ff09cb1c5b92ddd6c905a38e4edb830bd43068' | '.0\\u002B0ef107b1f2fb77bac2dd263cd288d0b3401293c2","sha256":"fb8f46b484f0eb1304efc0fd88f6c73dc592ef8b1005727ae1'

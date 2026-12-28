@@ -123,7 +123,7 @@ internal static class ListCapRegistry
             HeldBy = "BaselineDiffTests.A_long_tracking_section_says_how_many_rows_it_did_not_list",
             Reason = "diff of two runs: \"… and N more (--json lists every row)\" under Tracking"
         },
-        new("Query/QueryCommand.cs", "found.Take(MaxReportsListed)")
+        new("Query/QueryCommand.cs", "reports.Take(MaxReportsListed)")
         {
             HeldBy = "RetainedRunsTests.A_list_of_more_than_twenty_reports_says_how_many_it_leaves_out",
             Reason = "a directory holding several reports: \"… and N more\""
@@ -149,6 +149,11 @@ internal static class ListCapRegistry
         {
             HeldBy = "IngestCommandTests.Ingest_names_ten_scenarios_whose_steps_ran_at_once_and_counts_the_rest",
             Reason = "ingest: the scenarios whose steps ran at once, \"… and N more\" on a line that opens with how many there are"
+        },
+        new(Tool + "IngestCommand.cs", "files.Take(5)")
+        {
+            HeldBy = "MergeReadsWhatIsAReportTests.Many_files_that_are_no_report_are_counted_and_the_first_named",
+            Reason = "the files a sweep left, by one helper for every verb: the count is in front of them, and the line ends 'and N more'"
         },
         new(Tool + "IngestCommand.cs", "malformed.Take(5)")
         {

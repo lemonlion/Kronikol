@@ -1,0 +1,50 @@
+== r01-defaults: exit 0, read 1 file(s)
+   stderr: left 1 file under attachments/, where a report's attachments are kept: name one explicitly to merge it
+   stderr: skipped 3 files Kronikol writes beside a report (History.run.json, Run.json, service.json) — name one explicitly to have it read
+== r02-plain-json: exit 0, read 1 file(s)
+   stderr: left 1 file under attachments/, where a report's attachments are kept: name one explicitly to merge it
+   stderr: skipped 3 files Kronikol writes beside a report (History.run.json, Run.json, service.json) — name one explicitly to have it read
+== r03-specs-json-passing: exit 1, read 2 file(s)
+   stderr: left 1 file under attachments/, where a report's attachments are kept: name one explicitly to merge it
+   stderr: skipped 3 files Kronikol writes beside a report (History.run.json, Run.json, service.json) — name one explicitly to have it read
+   stderr: Failed to read a report: <work>\real\r03-specs-json-passing\Specifications.json: This report was not produced with GenerateMergeableData enabled, so it lacks the data needed to reconstruct a full combined report. Re-run the tests with ReportConfigurationOptions.GenerateMe
+== r04-specs-json-failing: exit 1, read 2 file(s)
+   stderr: left 1 file under attachments/, where a report's attachments are kept: name one explicitly to merge it
+   stderr: skipped 3 files Kronikol writes beside a report (History.run.json, Run.json, service.json) — name one explicitly to have it read
+   stderr: Failed to read a report: <work>\real\r04-specs-json-failing\Specifications.json: The input does not contain any JSON tokens. Expected the input to start with a valid JSON token, when isFinalBlock is true. LineNumber: 0 | BytePositionInLine: 0.
+== r05-custom-names: exit 1, read 2 file(s)
+   stderr: left 1 file under attachments/, where a report's attachments are kept: name one explicitly to merge it
+   stderr: skipped 3 files Kronikol writes beside a report (History.run.json, Run.json, service.json) — name one explicitly to have it read
+   stderr: Failed to read a report: <work>\real\r05-custom-names\OrdersSpecs.json: This report was not produced with GenerateMergeableData enabled, so it lacks the data needed to reconstruct a full combined report. Re-run the tests with ReportConfigurationOptions.GenerateMergeableDa
+== r06-custom-names-plain: exit 1, read 2 file(s)
+   stderr: left 1 file under attachments/, where a report's attachments are kept: name one explicitly to merge it
+   stderr: skipped 3 files Kronikol writes beside a report (History.run.json, Run.json, service.json) — name one explicitly to have it read
+   stderr: Failed to read a report: <work>\real\r06-custom-names-plain\OrdersSpecs.json: This report was not produced with GenerateMergeableData enabled, so it lacks the data needed to reconstruct a full combined report. Re-run the tests with ReportConfigurationOptions.GenerateMerge
+== r07-everything: exit 1, read 2 file(s)
+   stderr: left 1 file under attachments/, where a report's attachments are kept: name one explicitly to merge it
+   stderr: skipped 4 files Kronikol writes beside a report (History.run.json, Run.json, ctrf-report.json, service.json) — name one explicitly to have it read
+   stderr: Failed to read a report: <work>\real\r07-everything\Specifications.json: The input does not contain any JSON tokens. Expected the input to start with a valid JSON token, when isFinalBlock is true. LineNumber: 0 | BytePositionInLine: 0.
+== r08-not-mergeable: exit 1, read 1 file(s)
+   stderr: left 1 file under attachments/, where a report's attachments are kept: name one explicitly to merge it
+   stderr: skipped 3 files Kronikol writes beside a report (History.run.json, Run.json, service.json) — name one explicitly to have it read
+   stderr: Failed to read a report: <work>\real\r08-not-mergeable\TestRunReport.krkl: This report was not produced with GenerateMergeableData enabled, so it lacks the data needed to reconstruct a full combined report. Re-run the tests with ReportConfigurationOptions.GenerateMergeabl
+
+first root keys of every .json and .krkl
+   a merge  TestRunReport.json           x1  formatVersion, kronikolVersion, mergeableFormatVersion
+   a merge  TestRunReport.krkl           x1  formatVersion, kronikolVersion, mergeableFormatVersion
+   a merge  openapi.json                 x2  openapi
+   a merge  service.json                 x2  formatVersion, run, behaviour
+   a run    History.run.json             x8  historyFormatVersion, generator, roster
+   a run    Orders.json                  x1  formatVersion, kronikolVersion, mergeableFormatVersion
+   a run    Orders.krkl                  x1  formatVersion, kronikolVersion, mergeableFormatVersion
+   a run    OrdersSpecs.json             x2  title, features
+   a run    Run.json                     x8  runManifestVersion, run, at
+   a run    Specifications.json          x2  (empty)
+   a run    Specifications.json          x1  title, features
+   a run    TestRunReport.json           x2  formatVersion, kronikolVersion, mergeableFormatVersion
+   a run    TestRunReport.krkl           x3  formatVersion, kronikolVersion, mergeableFormatVersion
+   a run    TestRunReport.krkl           x1  formatVersion, kronikolVersion, suite
+   a run    TestRunReport.schema.json    x1  $schema, $comment, title
+   a run    ctrf-report.json             x1  reportFormat, specVersion, generatedBy
+   a run    openapi.json                 x9  openapi
+   a run    service.json                 x8  formatVersion, run, behaviour

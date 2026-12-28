@@ -4,6 +4,81 @@ All notable changes to this project will be documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/), and this project adheres to [Semantic Versioning](https://semver.org/).
 
+## [5.37.3] - 2026-12-28
+
+A patch (5.37.2 to 5.37.3): bug fixes, with nothing new to call. Fixes #154 (`plans/MERGE_INPUTS_PLAN.md`). Some folders that stopped a
+merge now merge, and two kinds of file that merged are now refused; both are under Changed.
+
+### Fixed
+
+- **`kronikol merge <folder>` reads the files that are reports, and leaves the rest** (#154). It read every `*.json` under the
+  folder that was not on a list of names, and the first one that was no report stopped the merge: the `Specifications.json` of a
+  run with `SpecificationsDataFormat = Json`, the `*.deps.json` beside every report in a checkout, a `tsconfig.json`, an Allure
+  result. The JSON attachment that the issue reports has been left since 5.28.2. A file is now a report when it has a report's name
+  (`*.krkl`, or a name that ends `TestRunReport.json`) or holds what a report holds, and the merge says what it left:
+
+  ```
+  skipped 4 files Kronikol writes beside a report (History.run.json, Run.json, Specifications.json, service.json)
+  left 2 files that are no Kronikol report: artifacts/orders/openapi.json, artifacts/orders/tsconfig.json
+  ```
+
+  The wiki has [the whole rule](https://github.com/lemonlion/Kronikol/wiki/Merging-Parallel-Reports#what-a-merge-reads).
+- **A merge says what may be missing from it**, on stderr and among the merged report's diagnostics, where whoever reads the report sees it.
+  Each of these passed without a word, or with a line in the job's log alone:
+  - a report in a folder of yours called `runs`, `baseline` or `attachments`. A merge never searches those three, as a report keeps its
+    earlier runs, its baseline and its attached files in them;
+  - an input that is not there, or that holds no report;
+  - a run without its report, which its `Run.json` lists. An upload that still names `TestRunReport.json` leaves the
+    `TestRunReport.krkl` behind that a run has written since 5.0;
+  - folders that a pattern matches. `shards/*` gives the files among them alone.
+- **A file that an older Kronikol merged is a copy of its shards again.** Merges before 5.36.5 read one duration in nineteen 100
+  nanoseconds short. 5.36.5 reads them exactly and compared them so, and a previous merge left beside its shards then added one
+  scenario in nineteen a second time.
+- **A pattern reads the reports among the files it matches.** `shards/*` stopped at the first page. A wildcard in a folder's name, as
+  in `artifacts/*/TestRunReport.krkl`, which PowerShell and cmd hand on as it was typed, is answered with what to pass instead.
+- **Two shards were lost by their names.** On Linux, of two folders whose names differ in case alone one was read. A report called as a
+  schema is, `Orders.Schema.json` for a suite of that name, was skipped.
+- **`kronikol history import --from-ctrf`** takes every document in a folder. The first file that is not JSON ended the import, a
+  failing run's empty specifications file among them, and a file whose `results` is a list, as Semgrep writes it, ended it in an
+  exception. A document that is damaged, or holds a value it cannot, is named and makes the exit 1, and the others go in.
+- **`kronikol history import --from-allure`** leaves a `*-result.json` of another tool, which was recorded as a scenario with no name or
+  ended in an exception, and names the result that is damaged.
+- **`kronikol query diff --baseline`** finds the one report in a `baseline/` folder that holds other JSON too, as a copied reports
+  folder does, whatever the report is called. When several files may be the baseline it lists them. It said in both cases that there
+  was none.
+- **`kronikol ingest` and `kronikol export`** leave the `Failures.jsonl` and `history.jsonl` they find, unless one holds captures. An
+  ingest writes the first itself, so where it writes below its captures the next ingest read each line of it as malformed, and failed
+  with `--strict`.
+- **A file or a folder that cannot be read is one line in every command.** An ingest of a capture that another process holds ended in an
+  exception, as did a `baseline/` folder that may not be listed. A folder is named as it was given, and not in the form Windows
+  is asked in (`\\?\C:\…`). A `durationSeconds` that no duration can have, a timestamp in its place for one, fails the merge with the
+  file's name.
+
+### Changed
+
+- **A merge that finds a file it cannot use leaves it and exits 0**, where it exited 1. One kind of damage falls under this: a plain JSON
+  shard with a name of its own (`CompressTestRunReport` off and `HtmlTestRunReportFileName` set) that arrived empty, or as an error
+  page. Nothing tells it from a file that is no shard, so the merge names every file that is not JSON among what may be missing:
+  `left 1 file that is not valid JSON, and may be a shard that was damaged: …`. Any other damaged shard still fails the merge.
+- **A merge fragment that Kronikol4J wrote fails the merge**, whether it is named or found in a folder; `kronikol4j merge` merges those.
+  It was read as one feature with no name, in which every test had passed. A shard made by hand that states no version is refused with
+  it, and `"mergeableFormatVersion": 1` at its root puts that right.
+
+### Compatibility
+
+From the same shards a merge writes the same report and the same data file as 5.37.2. No option, member or file format changes. Kronikol4J's
+own merge has the issue's fault still, which its ledger and its tracker record.
+
+### Tests
+
+132 and 51 cases in two new classes, `MergeReadsWhatIsAReportTests` and `SweepsKnowWhatTheyLookForTests`, of which 129 fail on 5.37.0,
+run on Windows and Linux. One of them runs the generator with every output switched on, found by reflection, and asks that a sweep of the folder reads the
+data file alone, so an output that is added later is held to it. 96 deliberate breaks of the new code, each caught by a fact. An independent review of
+the finished code found twelve faults before the release, seven of them new with it: eleven are fixed, each with a fact that failed first, and the last
+is in the plan. The published 5.37.0 and this build were run over 42 folders of artifacts and 16 for the other commands, which the plan's
+harness has with both outputs. Checks: the core suite on Windows (13,833 tests, none failed, 3 skipped), and CI on this change over 5.37.1, 32 jobs, the core
+suite on Linux as a user and as root, the browser suites and the Release build among them; 5.37.2 shares no source file with it.
+
 ## [5.37.2] - 2026-12-28
 
 A patch (5.37.1 to 5.37.2): bug fixes in where Back, Forward and a reload put the reader of a report, with nothing new to call or

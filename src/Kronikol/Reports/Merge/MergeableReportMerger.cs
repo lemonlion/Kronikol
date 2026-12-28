@@ -539,8 +539,23 @@ public static class MergeableReportMerger
             WhatItIs(suite, feature, scenario),
             scenario.Attempt?.ToString(CultureInfo.InvariantCulture) ?? "",
             scenario.Result.ToString(),
-            scenario.Duration?.Ticks.ToString(CultureInfo.InvariantCulture) ?? "",
+            ComparedTicks(scenario.Duration),
             scenario.ErrorMessage ?? "");
+
+    /// <summary>
+    /// A duration as every copy of its scenario has it. Until 5.36.5 a merge read one duration in nineteen a tick short and wrote
+    /// it on so, and a merge of that one could cut it again. Both sides are cut here as those versions cut, until nothing more
+    /// comes off, so that a file they merged is still told as a copy of its shards however often it was merged.
+    /// </summary>
+    private static string ComparedTicks(TimeSpan? duration)
+    {
+        if (duration is not { } value)
+            return "";
+
+        while ((long)(value.TotalSeconds * TimeSpan.TicksPerSecond) is var cut && cut != value.Ticks)
+            value = TimeSpan.FromTicks(cut);
+        return value.Ticks.ToString(CultureInfo.InvariantCulture);
+    }
 
     private static DiagramAsCode[] MergeDiagrams(IReadOnlyList<MergeableReport> reports)
     {

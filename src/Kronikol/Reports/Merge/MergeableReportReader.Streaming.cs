@@ -655,6 +655,15 @@ public static partial class MergeableReportReader
         /// <summary>The message of the first gate that refuses the report, in the order they always ran, or null.</summary>
         public string? Failure()
         {
+            // Every report states a version at its root, and its schema asks for one. A file with features and none is somebody
+            // else's: the specifications file, which the advice below would tell to turn on a switch that is on, or a merge
+            // fragment of Kronikol4J's, which has a shard's shape and other keys inside, and read as one feature with no name, no
+            // times and every result Passed.
+            if (MergeableVersion is null && FormatVersion is null && !SawKronikolVersion)
+                return "Not a recognised Kronikol test-run report: it states no version (formatVersion, kronikolVersion or " +
+                       "mergeableFormatVersion at its root)." +
+                       (SawRelationships ? " A merge fragment of Kronikol4J's is merged by kronikol4j merge." : "");
+
             if (MergeableVersion is null && !SawRelationships)
                 return "This report was not produced with GenerateMergeableData enabled, so it lacks the data needed to " +
                        "reconstruct a full combined report. Re-run the tests with ReportConfigurationOptions.GenerateMergeableData = true.";

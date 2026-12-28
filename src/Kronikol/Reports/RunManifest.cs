@@ -171,11 +171,22 @@ public sealed record RunManifest
             using var document = JsonDocument.Parse(stream);
             return Parse(document.RootElement);
         }
-        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or JsonException
+        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or JsonException or InvalidOperationException
                                               or ArgumentException or NotSupportedException or System.Security.SecurityException)
         {
+            // An escape that names half a character (\ud800) is JSON until its text is asked for: InvalidOperationException.
             return null;
         }
+    }
+
+    /// <summary>
+    /// Whether the run wrote <paramref name="fileName"/> beside its report, which is one of <paramref name="reports"/>, the names of
+    /// those that stand in the manifest's folder. Where the run's own is not among them, the file may be what is left of it.
+    /// </summary>
+    internal bool WroteBesideItsReport(string fileName, IEnumerable<string> reports)
+    {
+        var paths = StringComparer.FromComparison(FolderSweep.PathComparison);
+        return Files.Contains(fileName, paths) && reports.Any(report => Files.Contains(report, paths));
     }
 
     private static RunManifest? Parse(JsonElement root)

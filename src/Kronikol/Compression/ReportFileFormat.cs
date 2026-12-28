@@ -152,6 +152,12 @@ internal static class ReportFileFormat
             "it is not a report Kronikol reads: a report is JSON (starting with {, after a byte order mark or none), or that JSON compressed with zstd (Kronikol's TestRunReport.krkl, or a bare zstd frame) or gzip");
     }
 
+    /// <summary>Whether a file that starts with <paramref name="head"/>, four bytes, is in one of the compressed forms, sound or not.</summary>
+    internal static bool IsCompressed(ReadOnlySpan<byte> head) =>
+        (head.Length >= 4 && ((BinaryPrimitives.ReadUInt32LittleEndian(head) & 0xFFFFFFF0) == KronikolMarkerMagic
+                              || BinaryPrimitives.ReadUInt32LittleEndian(head) == ZstdFrameMagic))
+        || (head.Length >= 2 && head[0] == 0x1F && head[1] == 0x8B);
+
     private static ReadOnlySpan<byte> Bom => [0xEF, 0xBB, 0xBF];
 
     /// <summary>The ISIZE field of a gzip stream's trailer: its decoded length modulo 2^32.</summary>

@@ -199,6 +199,8 @@ public class RunManifestTests : IDisposable
     [InlineData("{}")]
     [InlineData("{\"runManifestVersion\":1,\"run\":\"\",\"at\":\"2026-09-18T10:16:11Z\"}")]
     [InlineData("{\"runManifestVersion\":1,\"run\":7,\"at\":\"2026-09-18T10:16:11Z\"}")]
+    [InlineData("{\"runManifestVersion\":1,\"run\":\"\\ud800\",\"at\":\"2026-09-18T10:16:11Z\"}")]
+    [InlineData("{\"runManifestVersion\":1,\"run\":\"gh:1:1\",\"at\":\"2026-09-18T10:16:11Z\",\"files\":[\"\\ud800.json\"]}")]
     [InlineData("{\"runManifestVersion\":1,\"run\":\"gh:1:1\",\"at\":\"yesterday\"}")]
     [InlineData("{\"runManifestVersion\":1,\"run\":\"gh:1:1\",\"at\":\"2026-09-18T10:16:11Z\",\"files\":\"TestRunReport.json\"}")]
     public void Anything_unreadable_is_no_manifest_rather_than_an_exception(string content)
@@ -250,6 +252,8 @@ public class RunManifestTests : IDisposable
     [InlineData("attachments/openapi.json", true)]
     [InlineData("Shard1/Reports/Attachments/TestRunReport.json", true)]
     [InlineData("attachments.json", false)]
+    [InlineData("runs", false)]
+    [InlineData("Shard1/baseline", false)]
     public void A_file_under_a_runs_or_a_baseline_folder_is_reserved_wherever_the_sweep_started(string relative, bool reserved)
     {
         var file = Path.Combine(_dir, relative.Replace('/', Path.DirectorySeparatorChar));

@@ -17,7 +17,8 @@ internal static class FolderSweep
     /// <summary>Whether two names that differ only by case are one here, as <see cref="Directory"/> takes them to be.</summary>
     private static readonly bool IgnoreCase = OperatingSystem.IsWindows() || OperatingSystem.IsMacOS();
 
-    private static readonly StringComparison PathComparison = IgnoreCase ? StringComparison.OrdinalIgnoreCase : StringComparison.Ordinal;
+    /// <summary>How two paths are compared here: two folders whose names differ in case alone are two folders on Linux.</summary>
+    internal static readonly StringComparison PathComparison = IgnoreCase ? StringComparison.OrdinalIgnoreCase : StringComparison.Ordinal;
 
     private static readonly EnumerationOptions Everything = new() { AttributesToSkip = 0, IgnoreInaccessible = false };
 
@@ -34,7 +35,7 @@ internal static class FolderSweep
     /// files are returned all the same, for the caller to count; but a link into it from elsewhere is still followed, as what
     /// it leads to has not been taken, and a folder in it that cannot be listed is nobody's loss.</param>
     /// <param name="unlisted">Told of each folder that could not be listed and why, and the walk goes on without it. Left
-    /// out, the exception is thrown: for a command that gathers every piece, a folder it cannot see may hold one.</param>
+    /// out, an <see cref="IOException"/> is thrown: for a command that gathers every piece, a folder it cannot see may hold one.</param>
     public static IEnumerable<string> Files(string root, string pattern = "*", Func<string, bool>? leftOut = null, Action<string, Exception>? unlisted = null)
     {
         var paths = new RealPaths();
@@ -68,9 +69,11 @@ internal static class FolderSweep
             {
                 if (isLeftOut)
                     continue;
+                // The folder by the path the caller knows it by: the one it was listed with begins with \\?\ on Windows.
+                var said = new IOException(exception.Message.Replace(Exact(folder.Real), folder.Shown, StringComparison.Ordinal), exception);
                 if (unlisted is null)
-                    throw;
-                unlisted(folder.Shown, exception);
+                    throw said;
+                unlisted(folder.Shown, said);
                 continue;
             }
 
@@ -130,6 +133,10 @@ internal static class FolderSweep
             var real = Path.GetDirectoryName(path) is { } above ? Path.Combine(Of(above), Path.GetFileName(path)) : path;
             return _known[path] = LinkTarget(real) is { } target ? Of(target) : real;
         }
+
+        /// <summary>Where a file is, by the folder it is in: two paths that a link makes of one file are one.</summary>
+        /// <param name="path">A full path.</param>
+        public string OfFile(string path) => Path.Combine(Of(Path.GetDirectoryName(path)!), Path.GetFileName(path));
 
         /// <summary>
         /// The folder a link leads to, one step on, as a full path; null for what is no link (a folder kept in the cloud

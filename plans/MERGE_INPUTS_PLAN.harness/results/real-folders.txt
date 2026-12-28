@@ -1,0 +1,29 @@
+Three reports folders of a BreakfastProvider CI run (52089274371: xunit, nunit and tunit external-sut), merged by the published 5.35.2:
+left 12 files under attachments/, where a report's attachments are kept: name one explicitly to merge it
+skipped 9 files Kronikol writes beside a report (History.run.json, Run.json, ctrf-report.json) — name one explicitly to have it read
+Merging 3 report file(s):
+  <work>\ci-artifacts\a\nunit\TestRunReport.krkl
+  <work>\ci-artifacts\a\tunit\TestRunReport.krkl
+  <work>\ci-artifacts\a\xunit\TestRunReport.krkl
+Failed to read a report: <work>\ci-artifacts\a\nunit\TestRunReport.krkl: This report was not produced with GenerateMergeableData enabled, so it lacks the data needed to reconstruct a full combined report. Re-run the tests with ReportConfigurationOptions.GenerateMergeableData = true.
+exit 1
+
+A BreakfastProvider checkout, by the published 5.35.2:
+Merging 43 report file(s):
+Failed to read a report: C:\Code\BreakfastProvider\.claude\settings.json: Not a recognised Kronikol test-run report (missing 'features').
+exit 1
+
+The issue's whole suggestion on two checkouts (issue_rule.py):
+== BreakfastProvider
+{'left': 39, 'has features': 4}
+  still read: java\tests\component-cucumber\target\kronikol-fragments\fragment-24424.json (features)
+  still read: java\tests\component-junit5\target\kronikol-fragments\fragment-48708.json (features)
+  still read: java\tests\component-spock\target\kronikol-fragments\fragment-47880.json (features)
+  still read: java\tests\component-testng\target\kronikol-fragments\fragment-35288.json (features)
+== Kronikol
+{'left': 429, 'has features': 5}
+  still read: plans\FLOW_NESTING_PLAN.harness\trailing-annotation-probe.json (features)
+  still read: tests\Kronikol.Tests\TestData\Reports\all-passing.mergeable.json (features)
+  still read: tests\Kronikol.Tests\TestData\Reports\failing-with-steps.mergeable.json (features)
+  still read: tests\Kronikol.Tests\TestData\Reports\TestRunReport.pin.json (features)
+  still read: tools\query-bench\TestRunReport.query-bench.json (features)

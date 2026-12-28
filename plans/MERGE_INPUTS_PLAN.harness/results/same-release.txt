@@ -1,0 +1,12 @@
+Two shards merged by the published 5.37.1 (a) and by the build of 5.37.3 (b): the files that differ. The page's script is 5.37.2's.
+only in a: [] only in b: []
+differs: TestRunReport.html 577223 578283
+   line 6 (93/93 chars) at 47: '<meta name="generator" content="Kronikol v5.37.1+e6d1d29bb0033c3e54e3ca9c675684a8d9dbbfcb" />' | '<meta name="generator" content="Kronikol v5.37.3+<commit>" />'
+   line 75 (466750/467810 chars) at 95: 'application/octet-stream" data-codec="zstd" data-length="1683765">KLUv/aQ1sRkAxPsCikJ2ZEMwS9LqwMDAKj4YCQzVGBk1' | 'application/octet-stream" data-codec="zstd" data-length="1686745">KLUv/aTZvBkAxPsCikJ2ZEMwS9LqwMDAKj4YCQzVGBk1'
+differs: query.cs 6913 6918
+   line 1 (100/100 chars) at 28: '// Written by Kronikol 5.37.1 beside the report in this directory, and rewritt' | '// Written by Kronikol 5.37.3 beside the report in this directory, and rewritt'
+   line 7 (95/95 chars) at 94: ' prints, because it runs the same engine: the Kronikol 5.37.1' | ' prints, because it runs the same engine: the Kronikol 5.37.3'
+   line 51 (164/169 chars) at 68: 'em.IO.Path.GetFullPath(System.IO.Path.Combine(here, @"../../tools-5.37.1/.store/kronikol.tool/5.37.1/kronikol.' | 'em.IO.Path.GetFullPath(System.IO.Path.Combine(here, @"../../../../../../../../../../../../Code/Kronikol-154b/s'
+   line 52 (93/93 chars) at 55: '    System.IO.Path.Combine(packages, "kronikol", "5.37.1", "lib", "net10.0", "Kronikol.dll"),' | '    System.IO.Path.Combine(packages, "kronikol", "5.37.3", "lib", "net10.0", "Kronikol.dll"),'
+differs: service.json 9511 9511
+   line 1 (9510/9510 chars) at 146: ':null,"suite":null,"framework":null,"kronikolVersion":"5.37.1","report":{"file":"TestRunReport.json","formatVe' | ':null,"suite":null,"framework":null,"kronikolVersion":"5.37.3","report":{"file":"TestRunReport.json","formatVe'

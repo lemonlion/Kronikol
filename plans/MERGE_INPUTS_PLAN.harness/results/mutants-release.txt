@@ -1,0 +1,97 @@
+none unchanged: passes; Total: 243, Errors: 0, Failed: 0; 
+m1 a report's name says nothing: killed; Total: 85, Errors: 0, Failed: 1; A_file_with_a_reports_name_that_is_none_fails_the_merge
+m2 content says nothing: killed; Total: 23, Errors: 0, Failed: 1; A_baseline_folder_with_a_failing_run_s_own_empty_file_has_one_report
+m3 formatVersion is no version: killed; Total: 45, Errors: 0, Failed: 1; A_report_that_cannot_be_merged_still_fails_the_merge_with_the_reason
+m4 kronikolVersion is no version: killed; Total: 46, Errors: 0, Failed: 1; A_report_that_cannot_be_merged_still_fails_the_merge_with_the_reason
+m5 features say report alone: killed; Total: 51, Errors: 0, Failed: 1; A_json_file_of_another_kind_beside_a_compressed_report_of_its_name_is_left
+m6 a version beside features says nothing: killed; Total: 44, Errors: 0, Failed: 1; A_report_that_cannot_be_merged_still_fails_the_merge_with_the_reason
+m7 mergeableFormatVersion says nothing: killed; Total: 111, Errors: 0, Failed: 1; A_report_cut_short_is_still_a_report
+m21 relationships beside features say nothing: killed; Total: 41, Errors: 0, Failed: 1; A_shards_shape_that_states_no_version_fails_the_merge
+m22 a comment makes a file no JSON: killed; Total: 75, Errors: 0, Failed: 1; A_file_that_is_no_report_is_left_and_named_and_the_reports_merge
+m25 a compressed file that does not decode is left: killed; Total: 65, Errors: 0, Failed: 1; A_compressed_file_that_does_not_decode_is_never_left
+m31 a list is read for a report's keys: killed; Total: 77, Errors: 0, Failed: 1; A_file_that_is_no_report_is_left_and_named_and_the_reports_merge
+m65 a text or a number is no JSON: killed; Total: 82, Errors: 0, Failed: 1; A_file_that_is_no_report_is_left_and_named_and_the_reports_merge
+m66 a text or a number is JSON whatever follows it: killed; Total: 38, Errors: 0, Failed: 1; A_file_that_holds_no_json_is_left_and_said_in_the_merged_report_too
+m67 JSON may be no deeper than a report: killed; Total: 131, Errors: 0, Failed: 1; Json_of_another_kind_is_not_said_to_be_a_damaged_shard
+m68 what begins as no report does is no JSON: killed; Total: 77, Errors: 0, Failed: 1; A_file_that_is_no_report_is_left_and_named_and_the_reports_merge
+m32 a file that cannot be opened is no report: killed; Total: 90, Errors: 0, Failed: 1; A_file_that_cannot_be_opened_is_never_left
+m8 the reader takes a file that states no version: killed; Total: 13, Errors: 0, Failed: 1; A_file_named_that_is_no_report_is_refused_for_what_it_is
+m33 any file without a version is said to be Kronikol4J's: killed; Total: 13, Errors: 0, Failed: 1; A_file_named_that_is_no_report_is_refused_for_what_it_is
+m9 a duration is cut, not rounded: killed; Total: 50, Errors: 0, Failed: 1; A_duration_reads_back_to_the_tick
+m34 a duration no run can have is taken: killed; Total: 47, Errors: 0, Failed: 1; A_duration_no_run_can_have_is_refused_with_the_file_s_name
+m27 durations are compared to the tick: killed; Total: 66, Errors: 0, Failed: 1; A_previous_merge_by_an_older_version_is_still_told_as_a_copy
+m35 a duration is cut once and not until nothing comes off: killed; Total: 67, Errors: 0, Failed: 1; A_previous_merge_by_an_older_version_is_still_told_as_a_copy
+m36 durations are not compared at all: killed; Total: 70, Errors: 0, Failed: 1; Two_runs_of_a_scenario_that_took_almost_as_long_are_still_two
+m10 a stray is left without a word: killed; Total: 1, Errors: 0, Failed: 1; A_folder_without_a_report_says_what_was_looked_for
+m24 what may be missing is not said on stderr: killed; Total: 7, Errors: 0, Failed: 1; A_run_whose_report_is_not_there_is_named
+m23 what may be missing is not said in the merged report: killed; Total: 7, Errors: 0, Failed: 1; A_run_whose_report_is_not_there_is_named
+m26 a damaged .json beside a .krkl of its name is a file like any other: killed; Total: 84, Errors: 0, Failed: 1; A_damaged_file_beside_a_compressed_report_of_its_name_is_read_as_that_report
+m37 JSON of another kind beside a .krkl of its name is the report: killed; Total: 51, Errors: 0, Failed: 1; A_json_file_of_another_kind_beside_a_compressed_report_of_its_name_is_left
+m38 a page a pattern finds may be a damaged shard: killed; Total: 2, Errors: 0, Failed: 1; A_sweep_of_what_a_merge_wrote_reads_its_data_file_alone
+m69 only a name with .json in it may be a damaged shard's: killed; Total: 43, Errors: 0, Failed: 1; A_file_a_pattern_found_that_holds_no_json_may_be_a_shard_whatever_it_is_called
+m39 what Kronikol writes is a stray like any other: killed; Total: 55, Errors: 0, Failed: 1; A_sweep_of_what_a_run_wrote_reads_its_data_file_alone
+m70 a name like one of a run's own accounts for a damaged file: killed; Total: 103, Errors: 0, Failed: 1; A_damaged_shard_is_not_taken_for_a_file_of_a_runs_by_a_name_like_its
+m71 and does in any case: killed; Total: 105, Errors: 0, Failed: 1; A_damaged_shard_is_not_taken_for_a_file_of_a_runs_by_a_name_like_its
+m40 a run's manifest accounts for nothing: killed; Total: 59, Errors: 0, Failed: 1; A_sweep_of_what_a_run_wrote_reads_its_data_file_alone
+m41 the manifest accounts for a file whatever report is there, or none: killed; Total: 100, Errors: 0, Failed: 1; An_empty_file_is_accounted_for_by_the_manifest_of_the_run_whose_report_is_there
+m91 a manifest with half a character in it is a crash: killed; Total: 9, Errors: 0, Failed: 1; Anything_unreadable_is_no_manifest_rather_than_an_exception
+m11 a shard in a reserved folder is left without a word: killed; Total: 52, Errors: 0, Failed: 1; A_report_left_in_a_reserved_folder_with_no_report_beside_it_is_named
+m12 a run's own reserved folder is spoken of too: killed; Total: 88, Errors: 0, Failed: 1; A_report_in_a_runs_own_folder_is_left_without_a_word
+m43 whatever lies in a reserved folder is said to be a report left: killed; Total: 17, Errors: 0, Failed: 1; What_is_no_report_in_a_reserved_folder_is_left_without_a_word
+m72 a damaged file in a reserved folder is left without a word: killed; Total: 121, Errors: 0, Failed: 1; A_file_that_holds_no_json_in_a_reserved_folder_with_no_report_beside_it_is_named
+m73 an empty attachment is said to be one: killed; Total: 21, Errors: 0, Failed: 1; What_is_no_report_in_a_reserved_folder_is_left_without_a_word
+m90 a file that has a reserved folder's name is reserved: killed; Total: 22, Errors: 0, Failed: 1; A_shard_whose_own_name_is_that_of_a_reserved_folder_is_read
+m29 a report given by another input is still said to be left: killed; Total: 31, Errors: 0, Failed: 1; A_report_left_in_a_reserved_folder_and_then_given_is_not_said_to_be_left
+m44 a report a link led to is still said to be left: killed; Total: 87, Errors: 0, Failed: 1; A_report_in_a_reserved_folder_that_a_link_leads_to_is_not_said_to_be_left
+m13 a pattern reads all it matches: killed; Total: 2, Errors: 0, Failed: 1; A_sweep_of_what_a_merge_wrote_reads_its_data_file_alone
+m45 a pattern that matches folders is not said to: killed; Total: 69, Errors: 0, Failed: 1; A_pattern_that_matches_folders_alone_says_to_pass_the_folder_above_them
+m74 nor one that matches files as well: killed; Total: 49, Errors: 0, Failed: 1; A_pattern_that_matches_folders_too_says_that_it_left_them
+m75 a run's own folders count among those: killed; Total: 49, Errors: 0, Failed: 1; A_pattern_that_matches_folders_too_says_that_it_left_them
+m46 a wildcard in a folder's name is not said to be the fault: killed; Total: 5, Errors: 0, Failed: 1; A_pattern_with_a_wildcard_folder_says_to_pass_the_folder
+m47 a file two inputs reach is left twice: killed; Total: 6, Errors: 0, Failed: 1; A_file_left_is_shown_where_it_was_found_and_once
+m76 an input that held no report is left without a word: killed; Total: 3, Errors: 0, Failed: 1; A_run_whose_report_the_pattern_does_not_match_is_not_said_to_be_without_one
+m77 and is on stderr: killed; Total: 3, Errors: 0, Failed: 1; A_run_whose_report_the_pattern_does_not_match_is_not_said_to_be_without_one
+m78 and is in the merged report: killed; Total: 93, Errors: 0, Failed: 1; An_input_that_held_no_report_is_said_in_the_merged_report_too
+m79 one that is not there is not in the merged report: killed; Total: 93, Errors: 0, Failed: 1; An_input_that_held_no_report_is_said_in_the_merged_report_too
+m80 one whose report may be damaged is said twice: killed; Total: 12, Errors: 0, Failed: 1; An_input_whose_report_may_be_damaged_is_said_once
+m81 a run without its report is left without a word: killed; Total: 7, Errors: 0, Failed: 1; A_run_whose_report_is_not_there_is_named
+m82 a report there under another name is not the run's: killed; Total: 9, Errors: 0, Failed: 1; A_run_whose_report_is_not_there_is_named
+m83 a report the pattern does not match is said not to be there: killed; Total: 3, Errors: 0, Failed: 1; A_run_whose_report_the_pattern_does_not_match_is_not_said_to_be_without_one
+m84 whatever a manifest lists is the run's report: killed; Total: 10, Errors: 0, Failed: 1; A_run_whose_report_is_not_there_is_named
+m85 a report that ends as a schema does is one: killed; Total: 11, Errors: 0, Failed: 1; A_merge_writes_no_schema_over_a_shard
+m86 a schema is a stray like any other: killed; Total: 122, Errors: 0, Failed: 1; A_report_that_is_called_as_a_schema_is_read_and_a_schema_is_not
+m87 a schema that is named is read: killed; Total: 122, Errors: 0, Failed: 1; A_report_that_is_called_as_a_schema_is_read_and_a_schema_is_not
+m88 a report that is named and ends as a schema does is left: killed; Total: 122, Errors: 0, Failed: 1; A_report_that_is_called_as_a_schema_is_read_and_a_schema_is_not
+m89 a merge may write its schema over a shard: killed; Total: 11, Errors: 0, Failed: 1; A_merge_writes_no_schema_over_a_shard
+m28 any two files that differ in their extension are one report: killed; Total: 64, Errors: 0, Failed: 1; Shards_told_apart_by_their_last_extension_are_all_read
+m30 a separator at the end of the input counts: killed; Total: 91, Errors: 0, Failed: 1; A_report_in_a_runs_own_folder_is_left_without_a_word
+m17 a file that is no JSON fails an import of CTRF: killed; Total: 7, Errors: 0, Failed: 1; An_import_of_ctrf_names_the_files_that_hold_no_json
+m18 a CTRF document that was cut is left like a stray, whatever it is called: killed; Total: 47, Errors: 0, Failed: 1; An_import_of_ctrf_fails_for_a_document_that_was_cut_and_takes_the_others
+m48 a CTRF document that was cut is not known by what is left of it: killed; Total: 48, Errors: 0, Failed: 1; An_import_of_ctrf_fails_for_a_document_that_was_cut_and_takes_the_others
+m49 a file that is given and no JSON is left: killed; Total: 6, Errors: 0, Failed: 1; An_import_of_ctrf_given_a_file_that_is_no_json_fails
+m50 results that is a list is a CTRF document: killed; Total: 14, Errors: 0, Failed: 1; An_import_of_ctrf_takes_the_document_behind_a_file_that_is_none
+m51 tests that are no objects are a CTRF document: killed; Total: 15, Errors: 0, Failed: 1; An_import_of_ctrf_takes_the_document_behind_a_file_that_is_none
+m92 one test that is none makes a document no CTRF document: killed; Total: 50, Errors: 0, Failed: 1; An_import_of_ctrf_names_a_document_with_a_test_that_is_none
+m93 JSON with a comment, or deep, is said to be none: killed; Total: 19, Errors: 0, Failed: 1; An_import_of_allure_leaves_a_result_file_of_another_tool
+m52 a value of another kind ends in a stack trace: killed; Total: 20, Errors: 0, Failed: 1; An_import_of_ctrf_names_a_document_with_a_value_it_cannot_read
+m53 a time out of range ends in a stack trace: killed; Total: 21, Errors: 0, Failed: 1; An_import_of_ctrf_names_a_document_with_a_value_it_cannot_read
+m54 any object is an Allure result: killed; Total: 17, Errors: 0, Failed: 1; An_import_of_allure_leaves_a_result_file_of_another_tool
+m55 a list is an Allure result: killed; Total: 16, Errors: 0, Failed: 1; An_import_of_allure_leaves_a_result_file_of_another_tool
+m56 an Allure result left is not said: killed; Total: 16, Errors: 0, Failed: 1; An_import_of_allure_leaves_a_result_file_of_another_tool
+m57 a damaged Allure result is not named: killed; Total: 2, Errors: 0, Failed: 1; An_import_of_allure_names_the_result_that_is_damaged
+m20 any JSON in baseline/ is a candidate: killed; Total: 23, Errors: 0, Failed: 1; A_baseline_folder_with_a_failing_run_s_own_empty_file_has_one_report
+m58 only a report in baseline/ is a candidate: killed; Total: 5, Errors: 0, Failed: 1; A_baseline_that_is_no_report_is_named
+m98 a damaged file beside a report in baseline/ is left without a word: killed; Total: 1, Errors: 0, Failed: 1; A_baseline_folder_with_a_report_and_a_file_that_may_have_been_one_says_so
+m99 a failing run's own empty file there is one: killed; Total: 23, Errors: 0, Failed: 1; A_baseline_folder_with_a_failing_run_s_own_empty_file_has_one_report
+m59 several reports in baseline/ are said to be none: killed; Total: 1, Errors: 0, Failed: 1; A_baseline_folder_with_a_report_and_a_file_that_may_have_been_one_says_so
+m60 a baseline/ that may not be listed is a crash: killed; Total: 49, Errors: 0, Failed: 1; A_baseline_folder_that_may_not_be_listed_is_said
+m19 an ingest reads what Kronikol wrote: killed; Total: 35, Errors: 0, Failed: 1; A_sweep_for_captures_leaves_what_kronikol_writes_and_says_so
+m94 a capture that has a name Kronikol writes is left: killed; Total: 3, Errors: 0, Failed: 1; A_capture_with_one_of_those_names_is_known_by_any_line_of_it
+m95 such a capture is known by its first line alone: killed; Total: 3, Errors: 0, Failed: 1; A_capture_with_one_of_those_names_is_known_by_any_line_of_it
+m96 a file of spans with one of those names is left: killed; Total: 4, Errors: 0, Failed: 1; A_file_of_spans_that_has_a_name_kronikol_writes_is_read
+m97 one that is named in other letters is another file on Windows: killed; Total: 51, Errors: 0, Failed: 1; A_pattern_for_captures_leaves_them_too_unless_one_is_named
+m61 the copy a failed write leaves is a capture: killed; Total: 95, Errors: 0, Failed: 1; A_sweep_for_captures_leaves_what_kronikol_writes_and_says_so
+m62 one that is named beside a pattern is said to be skipped: killed; Total: 51, Errors: 0, Failed: 1; A_pattern_for_captures_leaves_them_too_unless_one_is_named
+m63 a pattern for captures reads what Kronikol wrote: killed; Total: 51, Errors: 0, Failed: 1; A_pattern_for_captures_leaves_them_too_unless_one_is_named
+m16 a file error no verb expects is a crash: killed; Total: 31, Errors: 0, Failed: 1; A_folder_that_may_not_be_listed_is_named_as_it_was_given
+m64 a folder is named as Windows was asked about it: killed; Total: 85, Errors: 0, Failed: 1; A_folder_that_may_not_be_listed_is_named_as_it_was_given

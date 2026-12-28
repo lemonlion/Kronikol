@@ -1,0 +1,523 @@
+diff --git a/src/Kronikol.Tool/Commands.cs b/src/Kronikol.Tool/Commands.cs
+index 6ddf3b3..9ce00f5 100644
+--- a/src/Kronikol.Tool/Commands.cs
++++ b/src/Kronikol.Tool/Commands.cs
+@@ -100,7 +100,19 @@ internal static class Commands
+         }
+ 
+         if (Table.FirstOrDefault(e => e.Name == args[0]) is { } command)
+-            return command.Run([.. args.Skip(1)], @out, error);
++        {
++            try
++            {
++                return command.Run([.. args.Skip(1)], @out, error);
++            }
++            catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
++            {
++                // A folder that may not be listed, a file that went away while it was read. The message names it, where the
++                // runtime printed a stack trace and gave an exit code no script knows.
++                error.WriteLine($"kronikol {args[0]}: {exception.Message}");
++                return 1;
++            }
++        }
+ 
+         error.WriteLine($"Unknown command: {args[0]}");
+         error.WriteLine("Run 'kronikol --help' for available commands.");
+diff --git a/src/Kronikol.Tool/HistoryCommand.Maintenance.cs b/src/Kronikol.Tool/HistoryCommand.Maintenance.cs
+index 2a2d759..98c0f40 100644
+--- a/src/Kronikol.Tool/HistoryCommand.Maintenance.cs
++++ b/src/Kronikol.Tool/HistoryCommand.Maintenance.cs
+@@ -509,7 +509,7 @@ internal static partial class HistoryCommand
+         var files = File.Exists(full)
+             ? [full]
+             : Directory.Exists(full)
+-                ? QueryCommand.DistinctReports(Directory.EnumerateFiles(full, "*", SearchOption.AllDirectories).Where(f => QueryCommand.IsReportFile(f) && !ReportFolders.IsAttachment(full, f)), error)
++                ? QueryCommand.DistinctReports(ReportFolders.FilesUnder(full).Where(f => QueryCommand.IsReportFile(f) && !ReportFolders.IsAttachment(full, f)), error)
+                 : throw new FileNotFoundException($"not found: {input}");
+ 
+         foreach (var file in files)
+@@ -527,12 +527,24 @@ internal static partial class HistoryCommand
+     {
+         var full = Path.GetFullPath(input);
+         var files = File.Exists(full) ? [full]
+-            : Directory.Exists(full) ? Directory.GetFiles(full, "*.json", SearchOption.AllDirectories).Where(f => !ReportFolders.IsAttachment(full, f)).OrderBy(f => f, StringComparer.Ordinal).ToArray()
++            : Directory.Exists(full) ? ReportFolders.FilesUnder(full, "*.json").Where(f => !ReportFolders.IsAttachment(full, f)).OrderBy(f => f, StringComparer.Ordinal).ToArray()
+             : throw new FileNotFoundException($"not found: {input}");
+ 
+         foreach (var file in files)
+         {
+-            using var document = JsonDocument.Parse(File.ReadAllText(file));
++            JsonDocument parsed;
++            try
++            {
++                parsed = JsonDocument.Parse(File.ReadAllText(file));
++            }
++            catch (JsonException) when (!File.Exists(full) && !Path.GetFileName(file).Contains("ctrf", StringComparison.OrdinalIgnoreCase))
++            {
++                // Found, not given, and no JSON: a failing run's empty specifications file, a log. It ended the import of
++                // everything after it. One whose name says CTRF is a document that was cut, and still does.
++                error.WriteLine($"left {file}, which is no CTRF document");
++                continue;
++            }
++            using var document = parsed;
+             var root = document.RootElement;
+             if (root.ValueKind != JsonValueKind.Object || !root.TryGetProperty("results", out var results) || !results.TryGetProperty("tests", out var tests) || tests.ValueKind != JsonValueKind.Array)
+                 continue;
+@@ -584,7 +596,7 @@ internal static partial class HistoryCommand
+         var full = Path.GetFullPath(input);
+         if (!Directory.Exists(full))
+             throw new DirectoryNotFoundException($"--from-allure takes an allure-results directory: {input}");
+-        var files = Directory.GetFiles(full, "*-result.json", SearchOption.AllDirectories).OrderBy(f => f, StringComparer.Ordinal).ToArray();
++        var files = ReportFolders.FilesUnder(full, "*-result.json").OrderBy(f => f, StringComparer.Ordinal).ToArray();
+         if (files.Length == 0)
+             yield break;
+ 
+diff --git a/src/Kronikol.Tool/HistoryCommand.cs b/src/Kronikol.Tool/HistoryCommand.cs
+index a3c3340..deee131 100644
+--- a/src/Kronikol.Tool/HistoryCommand.cs
++++ b/src/Kronikol.Tool/HistoryCommand.cs
+@@ -512,7 +512,7 @@ internal static partial class HistoryCommand
+             }
+             else if (Directory.Exists(full))
+             {
+-                foreach (var file in Directory.EnumerateFiles(full, HistoryFormat.FragmentFileName, SearchOption.AllDirectories))
++                foreach (var file in ReportFolders.FilesUnder(full, HistoryFormat.FragmentFileName))
+                 {
+                     if (InAStagedRotation(full, file))
+                         staged++;
+diff --git a/src/Kronikol.Tool/IngestCommand.cs b/src/Kronikol.Tool/IngestCommand.cs
+index 5a1b933..9e55850 100644
+--- a/src/Kronikol.Tool/IngestCommand.cs
++++ b/src/Kronikol.Tool/IngestCommand.cs
+@@ -980,6 +980,7 @@ internal static class CliInputs
+     public static List<string> Resolve(IEnumerable<string> inputs, string[] patterns, TextWriter error)
+     {
+         var result = new List<string>();
++        var left = new SortedSet<string>(StringComparer.Ordinal);
+         var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+ 
+         void Add(string path)
+@@ -994,8 +995,15 @@ internal static class CliInputs
+             if (Directory.Exists(input))
+             {
+                 foreach (var pattern in patterns)
+-                    foreach (var f in Directory.EnumerateFiles(input, pattern, SearchOption.AllDirectories).OrderBy(x => x, StringComparer.Ordinal))
+-                        Add(f);
++                    foreach (var f in ReportFolders.FilesUnder(input, pattern).OrderBy(x => x, StringComparer.Ordinal))
++                    {
++                        // What Kronikol writes as JSON lines is no capture, and an ingest writes one under its own output. Read
++                        // back, each line of it was a malformed record in the next report's diagnostics, and failed --strict.
++                        if (WrittenByKronikol.Contains(Path.GetFileName(f), StringComparer.OrdinalIgnoreCase))
++                            left.Add(f);
++                        else
++                            Add(f);
++                    }
+             }
+             else if (File.Exists(input))
+             {
+@@ -1021,6 +1029,11 @@ internal static class CliInputs
+             }
+         }
+ 
++        if (left.Count > 0)
++            error.WriteLine($"left {left.Count} file{(left.Count == 1 ? "" : "s")} Kronikol writes ({string.Join(", ", left.Select(Path.GetFileName).Distinct(StringComparer.Ordinal).Order(StringComparer.Ordinal))}): name one to have it read");
+         return result;
+     }
++
++    /// <summary>The JSON lines files Kronikol writes: a run's failures, and the history ledger.</summary>
++    private static readonly string[] WrittenByKronikol = [ReportGenerator.FailuresDigestJsonlFileName, Kronikol.History.HistoryFormat.FileName];
+ }
+diff --git a/src/Kronikol.Tool/MergeCommand.cs b/src/Kronikol.Tool/MergeCommand.cs
+index 59f9fc9..e663ef9 100644
+--- a/src/Kronikol.Tool/MergeCommand.cs
++++ b/src/Kronikol.Tool/MergeCommand.cs
+@@ -516,7 +516,7 @@ internal static class MergeCommand
+         {
+             if (Directory.Exists(input))
+             {
+-                AddReports(input, Directory.EnumerateFiles(input, "*", SearchOption.AllDirectories)
++                AddReports(input, ReportFolders.FilesUnder(input)
+                     .Where(f => f.EndsWith(".json", StringComparison.OrdinalIgnoreCase) || f.EndsWith(".krkl", StringComparison.OrdinalIgnoreCase)));
+             }
+             else if (File.Exists(input))
+diff --git a/src/Kronikol/Query/QueryCommand.cs b/src/Kronikol/Query/QueryCommand.cs
+index 6f630f9..bf7065d 100644
+--- a/src/Kronikol/Query/QueryCommand.cs
++++ b/src/Kronikol/Query/QueryCommand.cs
+@@ -474,8 +474,16 @@ public static partial class QueryCommand
+         // without this, adopting the convention turns every directory lookup into an ambiguity.
+         // Nor are the runs kept under `runs/`: they are earlier runs of the report above them, opened
+         // with --run, and counted here they would make every lookup from a parent directory ambiguous.
+-        var found = DistinctReports(Directory.EnumerateFiles(path, "*", SearchOption.AllDirectories)
+-            .Where(f => IsReportFile(f) && !ReportFolders.IsReserved(path, f)), error);
++        string[] found;
++        try
++        {
++            found = DistinctReports(ReportFolders.FilesUnder(path).Where(f => IsReportFile(f) && !ReportFolders.IsReserved(path, f)), error);
++        }
++        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
++        {
++            Refuse(error, RefusalKinds.NoReport, $"Could not look for a report under {path}: {exception.Message}");
++            return null;
++        }
+ 
+         switch (found.Length)
+         {
+@@ -649,12 +657,10 @@ public static partial class QueryCommand
+         return null;
+     }
+ 
+-    /// <summary>A file in the <c>baseline/</c> folder that may be its one report: a <c>*.krkl</c>, or a <c>*.json</c> that is not a schema or a file a run writes beside its report.</summary>
++    /// <summary>A file in the <c>baseline/</c> folder that may be its one report, by <see cref="IsAReport"/>, as a merge finds one.</summary>
+     private static bool IsBaselineCandidate(string path) =>
+-        path.EndsWith(".krkl", StringComparison.OrdinalIgnoreCase)
+-        || (path.EndsWith(".json", StringComparison.OrdinalIgnoreCase)
+-            && !path.EndsWith(".schema.json", StringComparison.OrdinalIgnoreCase)
+-            && !ReportFolders.IsWrittenBesideAReport(Path.GetFileName(path)));
++        (path.EndsWith(".krkl", StringComparison.OrdinalIgnoreCase) || path.EndsWith(".json", StringComparison.OrdinalIgnoreCase))
++        && IsAReport(path);
+ 
+     /// <summary>Writes the <c>kronikol query</c> help: every verb, by group, with the flags it accepts.</summary>
+     /// <param name="writer">Where the help goes.</param>
+diff --git a/src/Kronikol/Reports/ReportFolders.cs b/src/Kronikol/Reports/ReportFolders.cs
+index 6ea95ff..00f07c5 100644
+--- a/src/Kronikol/Reports/ReportFolders.cs
++++ b/src/Kronikol/Reports/ReportFolders.cs
+@@ -1,3 +1,5 @@
++using System.IO.Enumeration;
++
+ namespace Kronikol.Reports;
+ 
+ /// <summary>A run kept under <c>runs/</c>: where it is, and what its <c>Run.json</c> says.</summary>
+@@ -69,6 +71,88 @@ public static class ReportFolders
+             || string.Equals(segment, AttachmentsFolderName, StringComparison.OrdinalIgnoreCase));
+     }
+ 
++    /// <summary>
++    /// The files under <paramref name="root"/> and the folders in it whose names match <paramref name="pattern"/>: the one walk
++    /// every sweep takes. .NET's own enters each link to a folder, so a single one that leads back up, of which the
++    /// <c>node_modules</c> pnpm writes hold many, ended the command in a <see cref="PathTooLongException"/>.
++    /// Here a link is not entered when it leads to a folder the walk is in, and a folder several links lead to is entered
++    /// through the first.
++    /// </summary>
++    /// <remarks>
++    /// A folder that cannot be listed throws, as in .NET's walk: a sweep that could not see part of what it was given cannot say
++    /// what is in it. Whoever called it answers in one line, with the folder's name.
++    /// </remarks>
++    internal static IEnumerable<string> FilesUnder(string root, string pattern = "*")
++    {
++        // Two folders whose names differ in case are two folders on Linux.
++        var entered = new HashSet<string>(StringComparer.FromComparison(AttachmentPlacement.PathComparison)) { RealPath(Path.GetFullPath(root)) };
++        return new FileSystemEnumerable<string>(root, (ref FileSystemEntry entry) => entry.ToSpecifiedFullPath(),
++            new EnumerationOptions { RecurseSubdirectories = true, IgnoreInaccessible = false, AttributesToSkip = 0 })
++        {
++            ShouldIncludePredicate = (ref FileSystemEntry entry) => !entry.IsDirectory
++                && FileSystemName.MatchesSimpleExpression(pattern, entry.FileName, ignoreCase: AttachmentPlacement.PathComparison == StringComparison.OrdinalIgnoreCase),
++            ShouldRecursePredicate = (ref FileSystemEntry entry) => (entry.Attributes & FileAttributes.ReparsePoint) == 0 || Enters(entry.ToFullPath())
++        };
++
++        bool Enters(string link)
++        {
++            string leadsTo, standsIn;
++            try
++            {
++                (leadsTo, standsIn) = (RealPath(link), RealPath(Path.GetDirectoryName(link)!));
++            }
++            catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
++            {
++                // Links that lead only to each other, or to nothing.
++                return false;
++            }
++
++            var back = Path.GetRelativePath(leadsTo, standsIn);
++            var leadsBack = !Path.IsPathRooted(back) && back.Split(Path.DirectorySeparatorChar)[0] != "..";
++            return !leadsBack && entered.Add(leadsTo);
++        }
++    }
++
++    /// <summary>
++    /// The folder <paramref name="path"/> names once every link on the way is followed. A relative link is read from the folder it
++    /// stands in, which <see cref="Directory.ResolveLinkTarget"/> does not do: it reads it from the path the link was reached by.
++    /// </summary>
++    private static string RealPath(string path)
++    {
++        char[] separators = [Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar];
++        var real = Path.GetPathRoot(path)!;
++        var left = new Stack<string>(path[real.Length..].Split(separators, StringSplitOptions.RemoveEmptyEntries).Reverse());
++        for (var followed = 0; left.TryPop(out var part);)
++        {
++            if (part is ".")
++                continue;
++            if (part is "..")
++            {
++                real = Path.GetDirectoryName(real) ?? real;
++                continue;
++            }
++
++            var next = Path.Combine(real, part);
++            // Not every reparse point is a link: a folder OneDrive keeps has no target and is a folder like any other.
++            if (new DirectoryInfo(next).LinkTarget is not { } target)
++            {
++                real = next;
++                continue;
++            }
++
++            if (++followed > 63)
++                throw new IOException($"Too many links on the way to {path}");
++            if (Path.IsPathRooted(target))
++            {
++                real = Path.GetPathRoot(Path.GetFullPath(target))!;
++                target = Path.GetFullPath(target)[real.Length..];
++            }
++            foreach (var name in target.Split(separators, StringSplitOptions.RemoveEmptyEntries).Reverse())
++                left.Push(name);
++        }
++        return Path.TrimEndingDirectorySeparator(real);
++    }
++
+     /// <summary>
+     /// The reserved folder <paramref name="file"/> lies under, for a file <see cref="IsReserved"/> is true of: the folder that
+     /// holds it, as a full path with no separator at its end, and its name as it is on disk.
+diff --git a/tests/Kronikol.Tests/Tool/SweepsTests.cs b/tests/Kronikol.Tests/Tool/SweepsTests.cs
+new file mode 100644
+index 0000000..7388c6a
+--- /dev/null
++++ b/tests/Kronikol.Tests/Tool/SweepsTests.cs
+@@ -0,0 +1,237 @@
++using System.Security.AccessControl;
++using System.Security.Principal;
++using Kronikol.Reports;
++using Kronikol.Tool;
++
++namespace Kronikol.Tests.Tool;
++
++/// <summary>
++/// Every verb that looks through a folder takes the same walk and answers for it in the same way (#154): a link back up is not
++/// followed round, a folder it may not list is one line and not a stack trace, and what is not the verb's is left.
++/// </summary>
++[Collection("DiagramsFetcher")]
++public class SweepsTests : IDisposable
++{
++    private readonly string _dir = Directory.CreateTempSubdirectory("kronikol-sweeps").FullName;
++    private readonly string _fixtures = Path.Combine(AppContext.BaseDirectory, "TestData", "Reports");
++    private readonly List<Action> _undo = [];
++
++    public void Dispose()
++    {
++        foreach (var undo in _undo)
++            undo();
++        try { Directory.Delete(_dir, recursive: true); } catch (IOException) { } catch (UnauthorizedAccessException) { }
++        GC.SuppressFinalize(this);
++    }
++
++    private string At(string relative)
++    {
++        var path = Path.Combine(_dir, relative.Replace('/', Path.DirectorySeparatorChar));
++        Directory.CreateDirectory(Path.GetDirectoryName(path)!);
++        return path;
++    }
++
++    private string Shard(string relative, string fixture = "all-passing.mergeable.json")
++    {
++        File.Copy(Path.Combine(_fixtures, fixture), At(relative));
++        return At(relative);
++    }
++
++    private static (int Exit, string Output, string Error) Run(params string[] args)
++    {
++        var (output, error) = (new StringWriter(), new StringWriter());
++        var exit = Commands.Dispatch(args, output, error);
++        return (exit, output.ToString(), error.ToString());
++    }
++
++    /// <summary>A link to a folder. Windows lets anybody make a junction, and a symbolic link only an administrator.</summary>
++    private void Link(string relative, string target)
++    {
++        var link = At(relative);
++        if (OperatingSystem.IsWindows())
++        {
++            using var process = System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo("cmd", ["/c", "mklink", "/J", link, target])
++                { RedirectStandardOutput = true, UseShellExecute = false })!;
++            process.WaitForExit();
++            Assert.Equal(0, process.ExitCode);
++        }
++        else
++        {
++            Directory.CreateSymbolicLink(link, target);
++        }
++        _undo.Add(() => Directory.Delete(link));
++    }
++
++    // ---- the walk
++
++    [Fact]
++    public void A_link_back_up_is_not_followed_round()
++    {
++        Shard("in/orders/TestRunReport.json");
++        Shard("in/payments/TestRunReport.json", "failing-with-steps.mergeable.json");
++        Link("in/orders/node_modules/up", Path.Combine(_dir, "in"));
++        Link("in/orders/node_modules/mid", Path.Combine(_dir, "in", "orders"));
++
++        var files = ReportFolders.FilesUnder(Path.Combine(_dir, "in")).Select(f => Path.GetRelativePath(_dir, f).Replace('\\', '/')).Order(StringComparer.Ordinal);
++
++        Assert.Equal(["in/orders/TestRunReport.json", "in/payments/TestRunReport.json"], files);
++    }
++
++    [Fact]
++    public void Links_that_lead_into_each_other_end()
++    {
++        Shard("a/TestRunReport.json");
++        Shard("b/TestRunReport.json");
++        Link("a/b", Path.Combine(_dir, "b"));
++        Link("b/a", Path.Combine(_dir, "a"));
++
++        // From a, b is entered through the link; its link back to a leads to where the walk began.
++        var files = ReportFolders.FilesUnder(Path.Combine(_dir, "a")).Select(f => Path.GetRelativePath(_dir, f).Replace('\\', '/')).Order(StringComparer.Ordinal);
++
++        Assert.Equal(["a/TestRunReport.json", "a/b/TestRunReport.json"], files);
++    }
++
++    [Fact]
++    public void A_shard_behind_a_link_is_still_found()
++    {
++        Shard("elsewhere/TestRunReport.json");
++        Directory.CreateDirectory(Path.Combine(_dir, "in"));
++        Link("in/orders", Path.Combine(_dir, "elsewhere"));
++
++        Assert.Equal([Path.Combine(_dir, "in", "orders", "TestRunReport.json")], MergeCommand.ResolveInputFiles([Path.Combine(_dir, "in")], new StringWriter()));
++    }
++
++    [Fact]
++    public void The_walk_finds_what_dotnets_does()
++    {
++        foreach (var name in new[] { "a.json", "b/c.txt", "b/.hidden/d.json", "e f/g.krkl", "h/i/j/k" })
++            File.WriteAllText(At("in/" + name), "{}");
++        File.SetAttributes(At("in/b/c.txt"), File.GetAttributes(At("in/b/c.txt")) | FileAttributes.Hidden);
++        var root = Path.Combine(_dir, "in");
++
++        Assert.Equal(Directory.EnumerateFiles(root, "*", SearchOption.AllDirectories).Order(StringComparer.Ordinal), ReportFolders.FilesUnder(root).Order(StringComparer.Ordinal));
++    }
++
++    // ---- a folder that may not be listed
++
++    [Theory]
++    [InlineData("merge", "in", "-o", "out/r.html")]
++    [InlineData("query", "summary", "in")]
++    [InlineData("history", "record", "in", "--history", "ledger.jsonl")]
++    [InlineData("history", "import", "in", "--history", "ledger.jsonl")]
++    [InlineData("ingest", "in", "-o", "out")]
++    [InlineData("export", "in", "--otlp", "http://127.0.0.1:9", "--dry-run")]
++    public void A_folder_that_may_not_be_listed_is_one_line_with_its_name(params string[] args)
++    {
++        Assert.SkipUnless(OperatingSystem.IsWindows(), "the folder is locked with a Windows access rule");
++        Shard("in/orders/TestRunReport.json");
++        var locked = Path.GetDirectoryName(At("in/locked/x"))!;
++        Deny(locked);
++
++        var (exit, _, error) = Run([.. args.Select(a => a is "in" or "out" or "out/r.html" or "ledger.jsonl" ? Path.Combine(_dir, a) : a)]);
++
++        Assert.InRange(exit, 1, 2);
++        Assert.Contains(locked, error, StringComparison.OrdinalIgnoreCase);
++    }
++
++    private void Deny(string folder)
++    {
++        if (!OperatingSystem.IsWindows())
++            return;
++        var directory = new DirectoryInfo(folder);
++        var rule = new FileSystemAccessRule(WindowsIdentity.GetCurrent().User!, FileSystemRights.ListDirectory, AccessControlType.Deny);
++        var acl = directory.GetAccessControl();
++        acl.AddAccessRule(rule);
++        directory.SetAccessControl(acl);
++        _undo.Add(() =>
++        {
++            acl.RemoveAccessRule(rule);
++            directory.SetAccessControl(acl);
++        });
++    }
++
++    // ---- what is not the verb's
++
++    private const string Ctrf = """{ "reportFormat": "CTRF", "results": { "tool": { "name": "t" }, "summary": { "start": 1767261600000, "stop": 1767261605000 }, "tests": [ { "name": "Pays", "status": "passed", "duration": 5 } ] } }""";
++
++    [Fact]
++    public void An_import_of_ctrf_leaves_what_is_no_json_and_takes_the_document_after_it()
++    {
++        File.WriteAllText(At("in/Specifications.json"), "");
++        File.WriteAllText(At("in/app-log.json"), "{}\n{}\n");
++        File.WriteAllText(At("in/ctrf-report.json"), Ctrf);
++
++        var (exit, output, error) = Run("history", "import", Path.Combine(_dir, "in"), "--from-ctrf", "--history", Path.Combine(_dir, "ledger.jsonl"));
++
++        Assert.True(exit == 0, error);
++        Assert.Contains("1 run(s) imported", output, StringComparison.Ordinal);
++        Assert.Contains("Specifications.json, which is no CTRF document", error, StringComparison.Ordinal);
++    }
++
++    [Fact]
++    public void An_import_of_ctrf_still_fails_on_a_document_that_was_cut()
++    {
++        File.WriteAllText(At("in/ctrf-report.json"), Ctrf[..60]);
++
++        var (exit, _, _) = Run("history", "import", Path.Combine(_dir, "in"), "--from-ctrf", "--history", Path.Combine(_dir, "ledger.jsonl"));
++
++        Assert.Equal(1, exit);
++    }
++
++    /// <summary>The run's own files stand in <c>baseline/</c> when a whole reports folder was copied there; one of them made two candidates.</summary>
++    [Fact]
++    public void A_baseline_folder_with_a_specifications_file_has_one_report()
++    {
++        var report = Shard("in/Orders.json");
++        Shard("in/baseline/Orders.json");
++        File.WriteAllText(At("in/baseline/OrdersSpecs.json"), """{ "title": "S", "features": [] }""");
++
++        var (exit, output, error) = Run("query", "diff", report, "--baseline");
++
++        Assert.True(exit == 0, error);
++        Assert.Contains("no change", output, StringComparison.Ordinal);
++    }
++
++    [Fact]
++    public void An_ingest_leaves_what_kronikol_wrote_and_says_so()
++    {
++        File.WriteAllText(At("in/calls.ndjson"), "");
++        foreach (var written in new[] { "in/Reports/Failures.jsonl", "in/Reports/runs/local_1/Failures.jsonl", "in/.kronikol/history.jsonl" })
++            File.WriteAllText(At(written), """{ "scenario": "s0" }""" + "\n");
++
++        var (_, output, error) = Run("ingest", Path.Combine(_dir, "in"), "-o", Path.Combine(_dir, "in", "Reports"), "--allow-empty");
++
++        Assert.Contains("Ingesting 1 capture file(s):", output, StringComparison.Ordinal);
++        Assert.Contains("left 3 files Kronikol writes (Failures.jsonl, history.jsonl)", error, StringComparison.Ordinal);
++    }
++
++    /// <summary>Captures may stand where the report goes.</summary>
++    [Fact]
++    public void An_ingest_reads_the_captures_in_its_output_folder()
++    {
++        File.WriteAllText(At("in/calls.ndjson"), "");
++
++        var (_, output, _) = Run("ingest", Path.Combine(_dir, "in"), "-o", Path.Combine(_dir, "in"), "--allow-empty");
++
++        Assert.Contains("calls.ndjson", output, StringComparison.Ordinal);
++    }
++
++    /// <summary>
++    /// pnpm links packages that need each other by relative links. .NET reads such a link from the path it was reached by, so
++    /// each way round looked like a new folder.
++    /// </summary>
++    [Fact]
++    public void Packages_linked_to_each_other_by_relative_links_are_each_found_twice_at_most()
++    {
++        Assert.SkipWhen(OperatingSystem.IsWindows(), "a relative link needs an administrator on Windows");
++        File.WriteAllText(At("in/store/a/a.json"), "{}");
++        File.WriteAllText(At("in/store/b/b.json"), "{}");
++        Directory.CreateSymbolicLink(At("in/store/a/node_modules/b"), "../../b");
++        Directory.CreateSymbolicLink(At("in/store/b/node_modules/a"), "../../a");
++
++        var files = ReportFolders.FilesUnder(Path.Combine(_dir, "in")).Select(Path.GetFileName).ToArray();
++
++        Assert.InRange(files.Count(f => f == "a.json"), 1, 2);
++        Assert.InRange(files.Count(f => f == "b.json"), 1, 2);
++    }
++}

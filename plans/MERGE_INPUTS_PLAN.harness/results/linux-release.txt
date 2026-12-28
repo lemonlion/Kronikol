@@ -1,0 +1,4 @@
+The core suite on Linux with the change, from CI's run of this code over 5.37.1 (pull request 274).
+
+As root, in the SDK's container: 13828 passed, 0 failed, 201 skipped, 14029 in all. Eleven cases of the two new classes are skipped there: root may list every
+folder and read every file, and one needs a system where an open file cannot be read.

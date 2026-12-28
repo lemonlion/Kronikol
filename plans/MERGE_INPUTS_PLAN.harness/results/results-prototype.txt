@@ -1,0 +1,150 @@
+kronikol: 5.35.2
+== c00: control: two shards
+   $ kronikol merge in -o out\TestRunReport.html
+   exit 0; read 2 file(s); 5 features, 17 scenarios (5 failed), 70 calls on the component diagram, diagnostics [], suite None
+== c01: #154's repro: a JSON attachment
+   $ kronikol merge in -o out\TestRunReport.html
+   exit 0; read 2 file(s); 5 features, 17 scenarios (5 failed), 70 calls on the component diagram, diagnostics [], suite None
+== c02: an attachment that is not valid JSON
+   $ kronikol merge in -o out\TestRunReport.html
+   exit 0; read 2 file(s); 5 features, 17 scenarios (5 failed), 70 calls on the component diagram, diagnostics [], suite None
+== c03: Specifications.json of a passing run (hand-written: has a features key)
+   $ kronikol merge in -o out\TestRunReport.html
+   exit 0; read 2 file(s); 5 features, 17 scenarios (5 failed), 70 calls on the component diagram, diagnostics [], suite None
+   stderr: left 1 file that is no Kronikol report: in\orders\Specifications.json
+== c04: Specifications.json of a failing run (empty)
+   $ kronikol merge in -o out\TestRunReport.html
+   exit 0; read 2 file(s); 5 features, 17 scenarios (5 failed), 70 calls on the component diagram, diagnostics ['Other'], suite None
+   stderr: left 1 file that holds no JSON, and may be a shard that was damaged: in\orders\Specifications.json
+== c05: a plain shard with a custom report name (HtmlTestRunReportFileName = Orders)
+   $ kronikol merge in -o out\TestRunReport.html
+   exit 0; read 2 file(s); 5 features, 17 scenarios (5 failed), 70 calls on the component diagram, diagnostics [], suite None
+== c06: the same folder merged twice, the first merge written inside it
+   $ kronikol merge in -o in\merged\TestRunReport.html
+   exit 0; read 2 file(s); 5 features, 17 scenarios (5 failed), 70 calls on the component diagram, diagnostics [], suite None
+   $ kronikol merge in -o out\TestRunReport.html
+   exit 0; read 3 file(s); 5 features, 17 scenarios (5 failed), 70 calls on the component diagram, diagnostics ['Other'], suite None
+   stderr: skipped 1 file Kronikol writes beside a report (service.json)
+== c07: one of two shards under the user's own folder named runs
+   $ kronikol merge in -o out\TestRunReport.html
+   exit 0; read 1 file(s); 4 features, 11 scenarios (0 failed), 36 calls on the component diagram, diagnostics [], suite None
+   stderr: left 1 file under runs/, which is never searched, and no report stands beside that folder: in\runs\payments\TestRunReport.json — name a file or its folder to merge it
+== c08: the issue's workaround as PowerShell and cmd pass it: a wildcard folder, not expanded
+   $ kronikol merge in/*/TestRunReport.json -o out\TestRunReport.html
+   exit 1; read nothing; no merged data file
+   stderr: Input not found: in/*/TestRunReport.json (only the last part of a path may hold a wildcard; pass the folder above it, which is searched recursively)
+   stderr: No report to merge: nothing given is a TestRunReport.krkl, a TestRunReport.json or another file that holds a Kronikol report.
+== c09: a last-segment glob over a reports folder that holds the HTML
+   $ kronikol merge in/orders/* -o out\TestRunReport.html
+   exit 0; read 1 file(s); 4 features, 11 scenarios (0 failed), 36 calls on the component diagram, diagnostics ['Other'], suite None
+   stderr: left 1 file that holds no JSON, and may be a shard that was damaged: in\orders\TestRunReport.html
+== c10: a *.json glob over a reports folder that holds Run.json
+   $ kronikol merge in/orders/*.json -o out\TestRunReport.html
+   exit 0; read 1 file(s); 4 features, 11 scenarios (0 failed), 36 calls on the component diagram, diagnostics [], suite None
+   stderr: skipped 1 file Kronikol writes beside a report (Run.json)
+== c11: a subfolder the user cannot list
+   $ kronikol merge in -o out\TestRunReport.html
+   exit 1; read nothing; no merged data file
+   stderr: kronikol merge: Access to the path '<case>\in\locked' is denied.
+== c12: merged twice, one scenario of 0.3179662 s
+   $ kronikol merge in -o in\merged\TestRunReport.html
+   exit 0; read 2 file(s); 5 features, 17 scenarios (5 failed), 70 calls on the component diagram, diagnostics [], suite None
+   $ kronikol merge in -o out\TestRunReport.html
+   exit 0; read 3 file(s); 5 features, 17 scenarios (5 failed), 70 calls on the component diagram, diagnostics ['Other'], suite None
+   stderr: skipped 1 file Kronikol writes beside a report (service.json)
+== c13: merged twice, the first merge sorting between its shards
+   $ kronikol merge in -o in\merged\TestRunReport.html
+   exit 0; read 2 file(s); 5 features, 17 scenarios (5 failed), 70 calls on the component diagram, diagnostics [], suite None
+   $ kronikol merge in -o out\TestRunReport.html
+   exit 0; read 3 file(s); 5 features, 17 scenarios (5 failed), 106 calls on the component diagram, diagnostics ['Other'], suite None
+   stderr: skipped 1 file Kronikol writes beside a report (service.json)
+== c14: merged twice, shards of two test projects
+   $ kronikol merge in -o in\merged\TestRunReport.html
+   exit 0; read 2 file(s); 5 features, 17 scenarios (5 failed), 70 calls on the component diagram, diagnostics ['Other'], suite None
+   $ kronikol merge in -o out\TestRunReport.html
+   exit 0; read 3 file(s); 5 features, 34 scenarios (10 failed), 140 calls on the component diagram, diagnostics ['Other', 'Other'], suite None
+   stderr: skipped 1 file Kronikol writes beside a report (service.json)
+== c15: a shard saved as UTF-16 with a byte order mark
+   $ kronikol merge in -o out\TestRunReport.html
+   exit 0; read 2 file(s); 5 features, 17 scenarios (5 failed), 70 calls on the component diagram, diagnostics [], suite None
+== c16: a shard with a UTF-8 byte order mark
+   $ kronikol merge in -o out\TestRunReport.html
+   exit 0; read 2 file(s); 5 features, 17 scenarios (5 failed), 70 calls on the component diagram, diagnostics [], suite None
+== c17: a gzip shard named .krkl (Kronikol4J's form)
+   $ kronikol merge in -o out\TestRunReport.html
+   exit 0; read 2 file(s); 5 features, 17 scenarios (5 failed), 70 calls on the component diagram, diagnostics [], suite None
+== c18: a checkout: the reports where a run writes them, under bin/ (kronikol merge ./tests)
+   $ kronikol merge in -o out\TestRunReport.html
+   exit 0; read 2 file(s); 5 features, 17 scenarios (5 failed), 70 calls on the component diagram, diagnostics [], suite None
+   stderr: left 4 files that are no Kronikol report: in\tests\Orders.Tests\bin\Debug\net10.0\Orders.Tests.deps.json, in\tests\Orders.Tests\bin\Debug\net10.0\Orders.Tests.runtimeconfig.json, in\tests\Orders.Tests\bin\Debug\net10.0\appsettings.json, in\tests\Orders.Tests\bin\Debug\net10.0\xunit.runner.json
+== c19: an Allure result beside the report
+   $ kronikol merge in -o out\TestRunReport.html
+   exit 0; read 2 file(s); 5 features, 17 scenarios (5 failed), 70 calls on the component diagram, diagnostics [], suite None
+   stderr: left 1 file that is no Kronikol report: in\orders\allure-results\0c4d-result.json
+== c20: a JSON-lines log named .json
+   $ kronikol merge in -o out\TestRunReport.html
+   exit 0; read 2 file(s); 5 features, 17 scenarios (5 failed), 70 calls on the component diagram, diagnostics [], suite None
+   stderr: left 1 file that is no Kronikol report: in\orders\app-log.json
+== c21: an appsettings.json with comments
+   $ kronikol merge in -o out\TestRunReport.html
+   exit 0; read 2 file(s); 5 features, 17 scenarios (5 failed), 70 calls on the component diagram, diagnostics [], suite None
+   stderr: left 1 file that is no Kronikol report: in\orders\appsettings.json
+== c22: a JSON array
+   $ kronikol merge in -o out\TestRunReport.html
+   exit 0; read 2 file(s); 5 features, 17 scenarios (5 failed), 70 calls on the component diagram, diagnostics [], suite None
+   stderr: left 1 file that is no Kronikol report: in\orders\coverage-summary.json
+== c23: a Cucumber JSON report (an array with elements)
+   $ kronikol merge in -o out\TestRunReport.html
+   exit 0; read 2 file(s); 5 features, 17 scenarios (5 failed), 70 calls on the component diagram, diagnostics [], suite None
+   stderr: left 1 file that is no Kronikol report: in\orders\cucumber.json
+== c24: a shard cut at half its length (must fail)
+   $ kronikol merge in -o out\TestRunReport.html
+   exit 1; read 2 file(s); no merged data file
+   stderr: Failed to read a report: <case>\in\orders\TestRunReport.json: Expected start of a property name or value, but instead reached end of data. LineNumber: 1827 | BytePositionInLine: 11.
+== c25: a TestRunReport.json that is empty (must fail)
+   $ kronikol merge in -o out\TestRunReport.html
+   exit 1; read 2 file(s); no merged data file
+   stderr: Failed to read a report: <case>\in\orders\TestRunReport.json: The input does not contain any JSON tokens. Expected the input to start with a valid JSON token, when isFinalBlock is true. LineNumber: 0 | BytePositionInLine: 0.
+== c26: a TestRunReport.krkl that is empty (must fail)
+   $ kronikol merge in -o out\TestRunReport.html
+   exit 1; read 2 file(s); no merged data file
+   stderr: Failed to read a report: <case>\in\orders\TestRunReport.krkl: The input does not contain any JSON tokens. Expected the input to start with a valid JSON token, when isFinalBlock is true. LineNumber: 0 | BytePositionInLine: 0.
+== c27: a salvaged TestRunReport2.json beside the TestRunReport.json it could not replace
+   $ kronikol merge in -o out\TestRunReport.html
+   exit 0; read 3 file(s); 5 features, 17 scenarios (5 failed), 70 calls on the component diagram, diagnostics ['Other'], suite None
+== c28: a folder with no report at all, only a stray JSON
+   $ kronikol merge in -o out\TestRunReport.html
+   exit 1; read nothing; no merged data file
+   stderr: left 1 file that is no Kronikol report: in\appsettings.json
+   stderr: No report to merge: nothing given is a TestRunReport.krkl, a TestRunReport.json or another file that holds a Kronikol report.
+== c29: a folder with no JSON at all
+   $ kronikol merge in -o out\TestRunReport.html
+   exit 1; read nothing; no merged data file
+   stderr: No report to merge: nothing given is a TestRunReport.krkl, a TestRunReport.json or another file that holds a Kronikol report.
+== c30: a report written without GenerateMergeableData
+   $ kronikol merge in -o out\TestRunReport.html
+   exit 1; read 2 file(s); no merged data file
+   stderr: Failed to read a report: <case>\in\orders\TestRunReport.json: This report was not produced with GenerateMergeableData enabled, so it lacks the data needed to reconstruct a full combined report. Re-run the tests with ReportConfigurationOptions.GenerateMergeableData = true.
+== c31: a plain shard with a name of its own that arrived empty
+   $ kronikol merge in -o out\TestRunReport.html
+   exit 0; read 1 file(s); 4 features, 11 scenarios (0 failed), 36 calls on the component diagram, diagnostics ['Other'], suite None
+   stderr: left 1 file that holds no JSON, and may be a shard that was damaged: in\payments\Payments.json
+== c32: a plain shard with a name of its own that is an error page
+   $ kronikol merge in -o out\TestRunReport.html
+   exit 0; read 1 file(s); 4 features, 11 scenarios (0 failed), 36 calls on the component diagram, diagnostics ['Other'], suite None
+   stderr: left 1 file that holds no JSON, and may be a shard that was damaged: in\payments\Payments.json
+== c33: a plain shard with a name of its own, cut after its first keys (must fail)
+   $ kronikol merge in -o out\TestRunReport.html
+   exit 1; read 2 file(s); no merged data file
+   stderr: Failed to read a report: <case>\in\payments\Payments.json: Expected end of string, but instead reached end of data. LineNumber: 0 | BytePositionInLine: 93.
+== c34: a Kronikol4J merge fragment beside the shards
+   $ kronikol merge in -o out\TestRunReport.html
+   exit 1; read 3 file(s); no merged data file
+   stderr: Failed to read a report: <case>\in\java\fragment-48708.json: Not a recognised Kronikol test-run report: it states no version (formatVersion, kronikolVersion or mergeableFormatVersion at its root). A merge fragment of Kronikol4J's is merged by kronikol4j merge.
+== c35: the same folder merged twice, the first time by an older version
+   $ kronikol merge in -o in\merged\TestRunReport.html   (by the older version)
+   exit 0; read 2 file(s); 5 features, 17 scenarios (5 failed), 70 calls on the component diagram, diagnostics [], suite None
+   $ kronikol merge in -o out\TestRunReport.html
+   exit 0; read 3 file(s); 5 features, 17 scenarios (5 failed), 70 calls on the component diagram, diagnostics ['Other'], suite None
+   stderr: skipped 1 file Kronikol writes beside a report (service.json)
+-- 36 cases in 58 s

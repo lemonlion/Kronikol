@@ -34,28 +34,9 @@ public static partial class MergeableReportReader
         Kronikol.Compression.ReportForm? form = null;
         var report = Read(() =>
         {
-            var file = File.OpenRead(path);
-            try
-            {
-                // A UTF-16 or UTF-32 file, which File.ReadAllText read before 4.30.0, still reads as text decoded by its mark.
-                Span<byte> head = stackalloc byte[2];
-                if (file.ReadAtLeast(head, 2, throwOnEndOfStream: false) == 2 && (head[0], head[1]) is (0xFF, 0xFE) or (0xFE, 0xFF))
-                {
-                    file.Position = 0;
-                    form ??= Kronikol.Compression.ReportForm.Json;
-                    return Utf8TextStreams.FromMarkedText(file);
-                }
-                file.Position = 0;
-
-                var content = Kronikol.Compression.ReportFileFormat.Open(file);
-                form ??= content.Form;
-                return Utf8TextStreams.Sanitize(content.Stream, file);
-            }
-            catch
-            {
-                file.Dispose();
-                throw;
-            }
+            var json = OpenJson(path, out var opened);
+            form ??= opened;
+            return json;
         });
         return form == Kronikol.Compression.ReportForm.Json ? report : report with { FileCompressed = true };
     }
@@ -669,7 +650,14 @@ public static partial class MergeableReportReader
             : [];
 
     /// <summary>The duration a run wrote as seconds, to the tick: <see cref="TimeSpan.FromSeconds(double)"/> cuts, so 0.143 came back a tick short and was written on as 0.1429999.</summary>
-    private static TimeSpan DurationOf(double seconds) => TimeSpan.FromTicks((long)Math.Round(seconds * TimeSpan.TicksPerSecond));
+    /// <exception cref="FormatException">No duration is that long: what is in the file is a time, or in another unit.</exception>
+    private static TimeSpan DurationOf(double seconds)
+    {
+        var ticks = Math.Round(seconds * TimeSpan.TicksPerSecond);
+        return Math.Abs(ticks) < long.MaxValue
+            ? TimeSpan.FromTicks((long)ticks)
+            : throw new FormatException(string.Create(CultureInfo.InvariantCulture, $"A durationSeconds of {seconds} is longer than any duration can be."));
+    }
 
     private static int? ReadInt(JsonElement parent, string name) =>
         parent.TryGetProperty(name, out var v) && v.ValueKind == JsonValueKind.Number ? v.GetInt32() : null;

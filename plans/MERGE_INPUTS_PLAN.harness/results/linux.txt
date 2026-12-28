@@ -1,0 +1,24 @@
+The new facts on Linux (mcr.microsoft.com/dotnet/sdk:10.0, as root):
+    Kronikol.Tests.Tool.SweepsTests.A_folder_that_may_not_be_listed_is_one_line_with_its_name(args: ["merge", "in", "-o", "out/r.html"]) [SKIP]
+      the folder is locked with a Windows access rule
+    Kronikol.Tests.Tool.SweepsTests.A_folder_that_may_not_be_listed_is_one_line_with_its_name(args: ["query", "summary", "in"]) [SKIP]
+      the folder is locked with a Windows access rule
+    Kronikol.Tests.Tool.SweepsTests.A_folder_that_may_not_be_listed_is_one_line_with_its_name(args: ["history", "record", "in", "--history", "ledger.jsonl"]) [SKIP]
+      the folder is locked with a Windows access rule
+    Kronikol.Tests.Tool.SweepsTests.A_folder_that_may_not_be_listed_is_one_line_with_its_name(args: ["history", "import", "in", "--history", "ledger.jsonl"]) [SKIP]
+      the folder is locked with a Windows access rule
+    Kronikol.Tests.Tool.SweepsTests.A_folder_that_may_not_be_listed_is_one_line_with_its_name(args: ["ingest", "in", "-o", "out"]) [SKIP]
+      the folder is locked with a Windows access rule
+    Kronikol.Tests.Tool.SweepsTests.A_folder_that_may_not_be_listed_is_one_line_with_its_name(args: ["export", "in", "--otlp", "http://127.0.0.1:9", "--dry-run"]) [SKIP]
+      the folder is locked with a Windows access rule
+   Kronikol.Tests  Total: 85, Errors: 0, Failed: 0, Skipped: 6, Not Run: 0, Time: 31.900s
+exit 0
+Two shards in folders whose names differ in case, merged by the published 5.35.2:
+Merging 1 report file(s):
+  /w/c/linux/TestRunReport.json
+exit 0
+and by the prototype:
+Merging 2 report file(s):
+  /w/c/Linux/TestRunReport.json
+  /w/c/linux/TestRunReport.json
+exit 0
