@@ -141,6 +141,44 @@ public class StepPhaseHooksTests
         scenario.AfterStep();
     }
 
+    private sealed class Answers : HttpMessageHandler
+    {
+        protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken) =>
+            Task.FromResult(new HttpResponseMessage(System.Net.HttpStatusCode.OK) { Content = new StringContent("{}") });
+    }
+
+    /// <summary>What a scenario logged, in order: each request's path, each step's bar and the boundary, as <c>|</c>.</summary>
+    private static string Story(string id) => string.Join(' ', RequestResponseLogger.RequestAndResponseLogs
+        .Where(l => l.TestId == id && (l.IsActionStart || l.IsOverrideStart || (l.Type == RequestResponseType.Request && !l.IsDiagramMarker)))
+        .Select(l => l.IsActionStart ? "|" : l.IsOverrideStart ? "bar" : l.Uri.AbsolutePath.Trim('/')));
+
+    // #196, its own shape: one client for the run, as a suite makes in [BeforeTestRun]. A [BeforeScenario] hook calls with it, and the scenario starts with a
+    // When (plans/SETUP_BOUNDARY_PLAN.md 4.2). The boundary is each scenario's, whichever ran over that client before.
+    [Fact]
+    public async Task Over_one_client_each_scenario_that_starts_with_a_When_has_its_hooks_call_before_the_boundary()
+    {
+        using var client = new HttpClient(new TestTrackingMessageHandler(new ReqNRollTestTrackingMessageHandlerOptions
+        {
+            CallerName = "Test",
+            FixedNameForReceivingService = "Shop",
+        })
+        { InnerHandler = new Answers() });
+
+        foreach (var _ in new[] { "the first scenario", "the second" })
+        {
+            using var scenario = new Scenario();
+            await client.GetAsync("http://shop.test/seed", Xunit.TestContext.Current.CancellationToken);
+            scenario.BeforeStep(StepDefinitionKeyword.When, StepDefinitionType.When);
+            await client.GetAsync("http://shop.test/act", Xunit.TestContext.Current.CancellationToken);
+            scenario.AfterStep();
+            scenario.BeforeStep(StepDefinitionKeyword.Then, StepDefinitionType.Then);
+            await client.GetAsync("http://shop.test/check", Xunit.TestContext.Current.CancellationToken);
+            scenario.AfterStep();
+
+            Assert.Equal("seed bar | act bar check", Story(scenario.Id));
+        }
+    }
+
     [Fact]
     public void A_first_position_And_reads_the_type_Reqnroll_resolved()
     {

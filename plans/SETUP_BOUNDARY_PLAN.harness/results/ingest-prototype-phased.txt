@@ -1,0 +1,101 @@
+# ingest --separate-setup --phase-from-steps, prototype
+5 of 17 scenarios have a Setup partition
+s I1 Given calls, When calls                                     SETUP BOX in the box: 2  outside: 2
+        | test>api GET: /given
+        | api>test OK
+          test>api GET: /act
+          api>test OK
+s I10 no Given, calls with no timestamp                          -         in the box: 0  outside: 4
+          test>api GET: /act
+          api>test OK
+          test>api GET: /check
+          api>test OK
+s I11 When Then Given When, no hook                              -         in the box: 0  outside: 6
+          test>api GET: /act
+          api>test OK
+          test>api GET: /given
+          api>test OK
+          test>api GET: /act2
+          api>test OK
+s I12 a Background When, then Given When                         SETUP BOX in the box: 4  outside: 2
+        | test>api GET: /login
+        | api>test OK
+        | test>api GET: /given
+        | api>test OK
+          test>api GET: /act
+          api>test OK
+s I13 a Background Given When, then Given When                   SETUP BOX in the box: 6  outside: 2
+        | test>api GET: /background
+        | api>test OK
+        | test>api GET: /login
+        | api>test OK
+        | test>api GET: /given
+        | api>test OK
+          test>api GET: /act
+          api>test OK
+s I14 a hook call the capturer phased Setup                      SETUP BOX in the box: 2  outside: 2
+        | test>api GET: /hook
+        | api>test OK
+          test>api GET: /act
+          api>test OK
+s I15 When and Then with no call, then Given When                -         in the box: 0  outside: 4
+          test>api GET: /given
+          api>test OK
+          test>api GET: /act2
+          api>test OK
+s I16 a Background with no call, the act stamped early           -         in the box: 0  outside: 4
+          test>api GET: /act
+          api>test OK
+          test>api GET: /check
+          api>test OK
+s I17 a Background Given and When call, then only a Then         -         in the box: 0  outside: 6
+          test>api GET: /background
+          api>test OK
+          test>api GET: /act
+          api>test OK
+          test>api GET: /check
+          api>test OK
+s I2 a hook calls, no Given                                      -         in the box: 0  outside: 4
+          test>api GET: /hook
+          api>test OK
+          test>api GET: /act
+          api>test OK
+s I3 no Given and no call before the When                        -         in the box: 0  outside: 2
+          test>api GET: /act
+          api>test OK
+s I4 a hook calls, a Then first                                  -         in the box: 0  outside: 4
+          test>api GET: /hook
+          api>test OK
+          test>api GET: /act
+          api>test OK
+s I5 no Given, the capturer phased its calls                     SETUP BOX in the box: 2  outside: 2
+        | test>api GET: /seed
+        | api>test OK
+          test>api GET: /act
+          api>test OK
+s I6 a hook calls, then When Then Given When                     -         in the box: 0  outside: 8
+          test>api GET: /hook
+          api>test OK
+          test>api GET: /act
+          api>test OK
+          test>api GET: /given
+          api>test OK
+          test>api GET: /act2
+          api>test OK
+s I7 a Background Given calls, then When                         -         in the box: 0  outside: 4
+          test>api GET: /background
+          api>test OK
+          test>api GET: /act
+          api>test OK
+s I8 a Background Given and When call, then When                 -         in the box: 0  outside: 6
+          test>api GET: /background
+          api>test OK
+          test>api GET: /login
+          api>test OK
+          test>api GET: /act
+          api>test OK
+s I9 no Given, the call stamped 0.4 ms early                     -         in the box: 0  outside: 4
+          test>api GET: /act
+          api>test OK
+          test>api GET: /check
+          api>test OK

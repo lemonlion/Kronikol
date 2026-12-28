@@ -7,7 +7,7 @@ namespace Kronikol.Tests.Ingestion;
 
 /// <summary>
 /// <c>plans/INGEST_FIDELITY_PLAN.md</c> S4 (T2 to T4): with <see cref="ReportConfigurationOptions.SeparateSetup"/> on, an
-/// ingested test gets the Setup/Action boundary its run would have drawn in-process, from its steps first and else from
+/// ingested test gets a Setup/Action boundary, from its steps first and else from
 /// its calls' phases, unless the capture carries its own. <c>--phase-from-steps</c> promised the partition from 3.0.45
 /// and only ever tagged the calls: the partition is drawn at a <c>Phase</c> marker, which ingest made only from a raw
 /// <c>kind: marker</c> record.
@@ -107,11 +107,137 @@ public class IngestSetupBoundaryTests : IDisposable
         Assert.Equal(0, Count(Ingest("unphased-separated", unphasedCalls, tests, separateSetup: true)[id], PartitionStatement));
     }
 
+    /// <summary>
+    /// The paths the Setup partition holds in a test of these steps and calls, or null where it has none. A step lasts a second and starts on it, the first
+    /// at one second, with <paramref name="stepsAt"/> ms added to each, or with <c>@ms</c> starts there and has no duration. A <c>*</c> marks a
+    /// Background's. A call is <c>path@ms</c>, its time left out for one with no timestamp, and the phase its capturer wrote after a colon.
+    /// </summary>
+    private string? SetupHolds(string steps, string calls, bool phaseFromSteps, double stepsAt = 0)
+    {
+        const string id = "a-shape";
+        var tests = new List<TestRunRecord> { new() { Event = "start", TestId = id, TestName = "a shape", Feature = "shapes.test.ts", Timestamp = T0 } };
+        foreach (var (word, at, i) in steps.Split(' ', StringSplitOptions.RemoveEmptyEntries).Select((step, i) => (step.Split('@')[0], step.Split('@').ElementAtOrDefault(1), i)))
+            tests.Add(new()
+            {
+                Event = "step", TestId = id, Text = $"step {i}", Keyword = word.TrimStart('*'), Status = "passed", DurationMs = at is null ? 1000 : null,
+                Background = word[0] == '*' ? true : null, Timestamp = T0.AddMilliseconds(at is null ? 1000 * (i + 1) + stepsAt : Ms(at)),
+            });
+        tests.Add(new() { Event = "end", TestId = id, Status = "passed", DurationMs = 9000, Timestamp = T0.AddMilliseconds(9000) });
+
+        var records = calls.Split(' ').SelectMany(call =>
+        {
+            var (path, rest) = (call[..call.IndexOf('@')], call[(call.IndexOf('@') + 1)..].Split(':'));
+            var made = Call(id, "GET", "/" + path, "api", rest[0].Length == 0 ? 0 : Ms(rest[0]), rest.ElementAtOrDefault(1));
+            return rest[0].Length == 0 ? made.Select(r => r with { Timestamp = null }) : made;
+        });
+
+        using var store = RequestResponseLogger.IsolateForTests();
+        var diagram = Ingest(Guid.NewGuid().ToString("N"), records, tests, separateSetup: true, phaseFromSteps)[id];
+        Assert.InRange(RequestResponseLogger.RequestAndResponseLogs.Count(l => l.IsActionStart), 0, 1);
+        if (Count(diagram, PartitionStatement) == 0)
+            return null;
+        var setup = PartitionOf(diagram);
+        return string.Join(' ', System.Text.RegularExpressions.Regex.Matches(setup, "GET: /([^\\s\\\\]+)").Select(m => m.Groups[1].Value));
+
+        static double Ms(string text) => double.Parse(text, System.Globalization.CultureInfo.InvariantCulture);
+    }
+
+    // #196 (plans/SETUP_BOUNDARY_PLAN.md 4.4): the boundary went to the first Action step after a Setup one with no thought of an Action step before that, so
+    // the partition held the first act, and the page's Setup filter took it off the page. None is drawn once an act has run, whether the steps say so or the
+    // calls' own phases, which --phase-from-steps would else have bring the same partition back.
+    [Theory]
+    [InlineData("When Then Given When", "hook@300 act@1200 given@3200 act2@4200")]
+    [InlineData("When Then Given When", "act@1200 given@3200 act2@4200")]
+    [InlineData("When Then Given When", "given@3200 act2@4200")]
+    [InlineData("When Given When Given When", "given@2200 act2@3200 given2@4200 act3@5200")]
+    [InlineData("Then Given When", "check@1200 given@2200 act@3200")]
+    [InlineData("When@1000 Then@2000 Given@3000 When@3000", "given@3000:Setup act2@3000:Action")]
+    [InlineData("", "act@1200:Action given@3200:Setup act2@4200:Action")]
+    public void Once_an_act_has_run_no_partition_is_drawn(string steps, string calls)
+    {
+        Assert.Null(SetupHolds(steps, calls, phaseFromSteps: false));
+        Assert.Null(SetupHolds(steps, calls, phaseFromSteps: true));
+    }
+
+    // The Given began at 3000.4 ms, and a capture in whole milliseconds writes the call it made then as 3000 (#240, F35). It is that Given's, so no call says
+    // that what came before the act was setup, one with no time least of all.
+    [Theory]
+    [InlineData("given@3000:Setup act2@4200:Action", false)]
+    [InlineData("given@3000:Setup act2@4200:Action", true)]
+    [InlineData("act@ given@3000:Setup act2@4200:Action", false)]
+    [InlineData("act@ given@3000:Setup act2@4200:Action", true)]
+    public void A_late_Givens_call_written_a_moment_before_it_is_no_setup(string calls, bool phaseFromSteps) =>
+        Assert.Null(SetupHolds("When Then Given When", calls, phaseFromSteps, stepsAt: 0.4));
+
+    // With a Given first the partition ends at the first act, and not at a later one.
+    [Theory]
+    [InlineData("Given When Then", "given@1200 act@2200 check@3200")]
+    [InlineData("Given Then", "given@1200 check@2200")]
+    [InlineData("Given When Given When", "given@1200 act@2200 given2@3200 act2@4200")]
+    public void After_a_Given_the_partition_ends_at_the_first_When_or_Then(string steps, string calls)
+    {
+        Assert.Equal("given", SetupHolds(steps, calls, phaseFromSteps: false));
+        Assert.Equal("given", SetupHolds(steps, calls, phaseFromSteps: true));
+    }
+
+    // Where the capturer phased its calls, they say which came before the first act: a hook's are drawn apart, with a later Given or without one.
+    [Theory]
+    [InlineData("When Then", "hook@300:Setup act@1200:Action", "hook")]
+    [InlineData("When Then", "seed@1200:Setup act@1500:Action", "seed")]
+    [InlineData("When Then Given When", "hook@300:Setup act@1200:Action given@3200:Setup act2@4200:Action", "hook")]
+    [InlineData("When Then", "hook@300:Setup seed@600 act@1200:Action", "hook seed")]
+    [InlineData("When Then", "hook@300:Setup act@1200 check@2200:Action", "hook")]
+    [InlineData("When Then Given When", "hook@300:Setup act@1200 check@2200:Action given@3200:Setup act2@4200:Action", "hook")]
+    [InlineData("When", "hook@300:Setup late@2500 check@3000:Action", "hook")]
+    [InlineData("When Then Given When", "hook@300:Setup act2@4200:Action", "hook")]
+    [InlineData("When Then Given When", "hook@300:Setup given@3200:Setup act2@4200:Action", "hook")]
+    [InlineData("When Then Given When", "hook@300:Setup", "hook")]
+    public void The_calls_phases_draw_the_partition_round_what_came_before_the_first_act(string steps, string calls, string holds)
+    {
+        Assert.Equal(holds, SetupHolds(steps, calls, phaseFromSteps: false));
+        Assert.Equal(holds, SetupHolds(steps, calls, phaseFromSteps: true));
+    }
+
+    // One of two capturers phases no calls, so the steps say that an act came before the first call phased Action. This one began at 1000.4 ms, and its call is
+    // written as 1000 (#240, F35).
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void An_unphased_act_written_a_moment_before_its_step_ends_the_partition(bool phaseFromSteps) =>
+        Assert.Equal("hook", SetupHolds("When Then", "hook@300:Setup act@1000 check@2200:Action", phaseFromSteps, stepsAt: 0.4));
+
+    // Two programs write the calls and the steps, each on its own clock, so a call before the first When is not drawn as a hook's: it can be the When's own,
+    // stamped early or not at all. A Background a tests file marks opens no phase window, so with no Given of the scenario's own it draws none either.
+    [Theory]
+    [InlineData("When Then", "hook@300 act@1200", null)]
+    [InlineData("When Then", "act@ check@", null)]
+    [InlineData("Then", "hook@300 act@1200", null)]
+    [InlineData("*Given When Then", "background@1200 act@2200", null)]
+    [InlineData("*Given *When When", "background@1200 login@2200 act@3200", null)]
+    [InlineData("*Given *When Then", "background@1200 act@2200 check@3200", null)]
+    [InlineData("*When Given When", "login@1200 given@2200 act@3200", "login given")]
+    [InlineData("*Given *When Given When", "background@1200 login@2200 given@3200 act@4200", "background login given")]
+    public void With_no_Given_of_the_scenarios_own_the_steps_draw_none_and_with_one_all_before_the_When_is_setup(string steps, string calls, string? holds)
+    {
+        Assert.Equal(holds, SetupHolds(steps, calls, phaseFromSteps: false));
+        Assert.Equal(holds, SetupHolds(steps, calls, phaseFromSteps: true));
+    }
+
+    // The act's call stamped 0.4 ms before its step, with no Given, and with a Background that made no call.
+    [Theory]
+    [InlineData("When Then", "act@1000 check@2200")]
+    [InlineData("*Given When Then", "act@2000 check@3200")]
+    public void An_act_stamped_a_moment_before_its_step_is_not_drawn_as_setup(string steps, string calls)
+    {
+        Assert.Null(SetupHolds(steps, calls, phaseFromSteps: false, stepsAt: 0.4));
+        Assert.Null(SetupHolds(steps, calls, phaseFromSteps: true, stepsAt: 0.4));
+    }
+
     [Fact]
     public void A_first_step_that_is_a_when_draws_no_boundary()
     {
-        // The in-process rule (TestTrackingMessageHandlerTests: no marker when the first step is a When): a boundary only
-        // after something happened in setup. --phase-from-steps tags both calls Action, so the phases say nothing either.
+        // In-process a framework's first When draws one, as the framework says each step as it starts (#196). Here only the clocks say what came
+        // before it, so a boundary needs a Setup step. --phase-from-steps tags both calls Action, so the phases say nothing either.
         const string id = "starts-with-a-when";
         var calls = Calls(id, ("GET", "/cards/1", "cards", 1500), ("POST", "/charges", "psp", 3500));
 
@@ -274,8 +400,10 @@ public class IngestSetupBoundaryTests : IDisposable
         File.WriteAllLines(capture, records.Select(r => r.ToJson()));
         var options = IngestPipeline.DefaultOptions();
         options.ReportsFolderPath = Path.Combine(_dir, name);
-        options.GenerateComponentDiagram = false;
-        options.WriteRunSummaryToConsole = false;
+        // Only the data file is read, and each case here ingests twice.
+        options.GenerateSpecificationsReport = options.GenerateTestRunReport = options.GenerateSpecificationsData = options.GenerateLabsReport = false;
+        options.GenerateComponentDiagram = options.GenerateFailuresDigest = options.GenerateServiceCard = options.GenerateHistoryFragment = false;
+        options.WriteAgentInstructions = options.WriteQueryScript = options.WriteRunSummaryToConsole = false;
         options.SeparateSetup = separateSetup;
 
         var result = IngestPipeline.Run(new IngestRequest

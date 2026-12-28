@@ -41,13 +41,14 @@ public class TestCountTests
 
     [Fact]
     public void An_assembly_is_the_sum_of_its_scenario_methods() =>
-        Assert.Equal(1 + 2 + 3 + 2 + 4 + 1 + typeof(StepPhaseScenarioTests).GetMethods().Count(m => m.GetCustomAttributes(typeof(ScenarioAttribute), false).Length > 0),
+        Assert.Equal(1 + 2 + 3 + 2 + 4 + 1 + new[] { typeof(StepPhaseScenarioTests), typeof(ScenarioSetUpBoundaryTests) }
+                .SelectMany(type => type.GetMethods()).Count(m => m.GetCustomAttributes(typeof(ScenarioAttribute), false).Length > 0),
             typeof(CountedScenarios).Assembly.CountNumberOfTestsInAssembly());
 }
 
 /// <summary>
 /// The scenario methods the count reads. The class is abstract, so xUnit never runs them. The only others in this assembly
-/// are <see cref="StepPhaseScenarioTests"/>'s, which the scope beside them runs.
+/// are <see cref="StepPhaseScenarioTests"/>'s and <see cref="ScenarioSetUpBoundaryTests"/>'s, which the scope beside them runs.
 /// </summary>
 public abstract class CountedScenarios
 {

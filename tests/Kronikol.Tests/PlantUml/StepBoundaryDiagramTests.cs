@@ -33,6 +33,13 @@ public class StepBoundaryDiagramTests
         StepCollector.CompleteStep(id, passed: true);
     }
 
+    private static void FrameworkStep(string id, string keyword, Action body)
+    {
+        var frame = StepCollector.StartFrame(id, keyword, $"{keyword} step", phaseKeyword: keyword);
+        body();
+        StepCollector.CompleteFrame(id, frame, passed: true);
+    }
+
     private static List<RequestResponseLog> Logs(string id) => RequestResponseLogger.RequestAndResponseLogs.Where(l => l.TestId == id).ToList();
 
     private static string Source(string id, bool separateSetup = true, bool collapse = false) =>
@@ -72,6 +79,230 @@ public class StepBoundaryDiagramTests
             new("A test", id, "GET", "", uri, [], "Shop", "Test", RequestResponseType.Request, trace, request, false) { SetupVariant = setup, ActionVariant = action },
             new("A test", id, "GET", "", uri, [], "Shop", "Test", RequestResponseType.Response, trace, request, false, System.Net.HttpStatusCode.OK) { SetupVariant = setup, ActionVariant = action },
         ];
+    }
+
+    /// <summary>What the diagram's arrows say, in order: a request's label, and <c>answer</c> for one that goes back.</summary>
+    private static string[] Arrows(string source) =>
+        [.. Regex.Matches(source, @"(?m)^\w+ -(?:\[[^\]]*\])?(-?)> \w+: ?(.*?)\r?$").Select(m => m.Groups[1].Length > 0 ? "answer" : m.Groups[2].Value)];
+
+    /// <summary>
+    /// A call that is drawn in the action and, where <paramref name="leftOut"/> says so, left out in setup, as a SQL statement classed Other is at Summarised.
+    /// EF Core's tracker says so on the request and the answer. The one that SqlClient, Npgsql, MySqlConnector, Oracle, ClickHouse and SQLite share says so on
+    /// the request alone (<paramref name="saidOnce"/>).
+    /// </summary>
+    private static void Query(string id, string label, bool leftOut = false, string? body = null, bool saidOnce = false)
+    {
+        var trace = Guid.NewGuid();
+        var request = Guid.NewGuid();
+        var uri = new Uri($"http://db.local/{label}");
+        foreach (var type in new[] { RequestResponseType.Request, RequestResponseType.Response })
+            RequestResponseLogger.Log(new("A test", id, "GET", body, uri, [], "DB", "Test", type, trace, request, false)
+            {
+                SetupVariant = new PhaseVariant(HttpMethod.Get, uri, body, [], Skip: leftOut && !(saidOnce && type == RequestResponseType.Response)),
+                ActionVariant = new PhaseVariant(HttpMethod.Get, uri, body, [], Skip: false),
+            });
+    }
+
+    // #196 (plans/SETUP_BOUNDARY_PLAN.md 4.2): a scenario that seeds in a hook and starts with a When.
+    [Fact]
+    public void A_message_before_a_frameworks_first_When_is_inside_the_partition_and_the_scenarios_own_are_outside_it()
+    {
+        var id = NewTestId();
+        var tracker = Tracker(id);
+
+        Send(tracker, "seeded");
+        FrameworkStep(id, "When", () => Send(tracker, "worked"));
+        FrameworkStep(id, "Then", () => Send(tracker, "checked"));
+
+        var source = Source(id);
+        var setup = SetupPartition(source);
+        Assert.Contains("seeded", setup);
+        Assert.DoesNotContain("When step", setup);
+        Assert.DoesNotContain("worked", setup);
+        Assert.DoesNotContain("checked", setup);
+        Assert.Contains("worked", source);
+    }
+
+    [Fact]
+    public void A_frameworks_When_first_with_no_call_before_it_draws_no_partition()
+    {
+        var id = NewTestId();
+        var tracker = Tracker(id);
+
+        FrameworkStep(id, "When", () => Send(tracker, "worked"));
+        FrameworkStep(id, "Then", () => Send(tracker, "checked"));
+
+        Assert.False(Partition.IsMatch(Source(id)), Source(id));
+    }
+
+    // A Given after the act is no setup of the test's, so its calls stay out too.
+    [Fact]
+    public void Before_a_frameworks_When_Then_Given_When_the_partition_holds_the_hooks_message_alone()
+    {
+        var id = NewTestId();
+        var tracker = Tracker(id);
+
+        Send(tracker, "seeded");
+        foreach (var (keyword, label) in new[] { ("When", "first-act"), ("Then", "checked"), ("Given", "arranged-late"), ("When", "second-act") })
+            FrameworkStep(id, keyword, () => Send(tracker, label));
+
+        var setup = SetupPartition(Source(id));
+        Assert.Contains("seeded", setup);
+        Assert.DoesNotContain("bus: /first-act", setup);
+        Assert.DoesNotContain("arranged-late", setup);
+    }
+
+    // The scenario's own explicit call goes on deciding what the box holds where it has no Given.
+    [Fact]
+    public void An_explicit_StartAction_in_a_later_step_of_a_scenario_with_no_Given_takes_the_partition_with_it()
+    {
+        var id = NewTestId();
+        var tracker = Tracker(id);
+
+        Send(tracker, "seeded");
+        FrameworkStep(id, "When", () => Send(tracker, "logged-in"));
+        FrameworkStep(id, "When", () =>
+        {
+            DefaultTrackingDiagramOverride.StartAction(id);
+            Send(tracker, "worked");
+        });
+
+        var setup = SetupPartition(Source(id));
+        Assert.Contains("seeded", setup);
+        Assert.Contains("logged-in", setup);
+        Assert.DoesNotContain("worked", setup);
+    }
+
+    // A hook's call has no phase of its own, so its place decides which of its two notes is drawn, with the partition or without it.
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void A_call_before_a_frameworks_first_When_is_drawn_at_its_Setup_variant(bool separateSetup)
+    {
+        var id = NewTestId();
+
+        foreach (var log in VariantCall(id, "hook"))
+            RequestResponseLogger.Log(log);
+        FrameworkStep(id, "When", () =>
+        {
+            foreach (var log in VariantCall(id, "act"))
+                RequestResponseLogger.Log(log);
+        });
+
+        var source = Source(id, separateSetup);
+        var (setup, action) = (source.IndexOf("at-setup", StringComparison.Ordinal), source.IndexOf("at-action", StringComparison.Ordinal));
+        Assert.True(setup >= 0 && setup < action, source);
+        Assert.Equal(separateSetup, Partition.IsMatch(source));
+    }
+
+    // K1: the partition was opened for a call that was then not drawn, or for its answer alone, which was.
+    [Theory]
+    [InlineData(true, false)]
+    [InlineData(false, false)]
+    [InlineData(true, true)]
+    [InlineData(false, true)]
+    public void A_setup_whose_only_call_is_left_out_draws_no_partition(bool inAGiven, bool saidOnce)
+    {
+        var id = NewTestId();
+
+        if (inAGiven)
+        {
+            FrameworkStep(id, "Given", () => Query(id, "seeded", leftOut: true, saidOnce: saidOnce));
+        }
+        else
+        {
+            Query(id, "seeded", leftOut: true, saidOnce: saidOnce);
+            DefaultTrackingDiagramOverride.StartAction(id);
+        }
+
+        FrameworkStep(id, "When", () => Query(id, "worked"));
+
+        var source = Source(id);
+        Assert.False(Partition.IsMatch(source), source);
+        Assert.Equal(["GET: /worked", "answer"], Arrows(source));
+    }
+
+    // A call is two records, each with a variant for either phase, and its answer can come after the boundary, where the other one holds. The page has both or
+    // neither, by the phase the call was made in.
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void An_answer_that_comes_after_the_boundary_is_drawn_if_its_call_is(bool leftOutInSetup)
+    {
+        var id = NewTestId();
+        var (trace, pair, uri) = (Guid.NewGuid(), Guid.NewGuid(), new Uri("http://db.local/seeded"));
+        void Half(RequestResponseType type) => RequestResponseLogger.Log(new("A test", id, "GET", null, uri, [], "DB", "Test", type, trace, pair, false)
+        {
+            SetupVariant = new PhaseVariant(HttpMethod.Get, uri, null, [], Skip: leftOutInSetup),
+            ActionVariant = new PhaseVariant(HttpMethod.Get, uri, null, [], Skip: !leftOutInSetup),
+        });
+
+        FrameworkStep(id, "Given", () => Half(RequestResponseType.Request));
+        FrameworkStep(id, "When", () =>
+        {
+            Half(RequestResponseType.Response);
+            Query(id, "worked");
+        });
+
+        string[] worked = ["GET: /worked", "answer"];
+        Assert.Equal(leftOutInSetup ? worked : ["GET: /seeded", "answer", .. worked], Arrows(Source(id)));
+    }
+
+    // K2, K3: with one that is drawn the partition holds it, and the bar of a step whose only call is left out keeps its place inside. What the setup leaves
+    // out, the action draws.
+    [Fact]
+    public void A_setup_with_a_call_left_out_and_one_drawn_holds_the_one_and_both_steps_bars()
+    {
+        var id = NewTestId();
+
+        FrameworkStep(id, "Given", () => Query(id, "drawn"));
+        FrameworkStep(id, "And", () => Query(id, "seeded", leftOut: true));
+        FrameworkStep(id, "When", () => Query(id, "worked", leftOut: true));
+
+        Assert.Equal(["GET: /drawn", "answer", "GET: /worked", "answer"], Arrows(Source(id)));
+        var setup = SetupPartition(Source(id));
+        Assert.Contains("GET: /drawn", setup);
+        Assert.Contains("Given step", setup);
+        Assert.Contains("And step", setup);
+        Assert.DoesNotContain("GET: /seeded", setup);
+        Assert.DoesNotContain("When step", setup);
+    }
+
+    [Fact]
+    public void A_setup_with_its_first_call_left_out_holds_the_one_that_is_drawn()
+    {
+        var id = NewTestId();
+
+        Query(id, "seeded", leftOut: true);
+        Query(id, "drawn");
+        DefaultTrackingDiagramOverride.StartAction(id);
+        FrameworkStep(id, "When", () => Query(id, "worked"));
+
+        var setup = SetupPartition(Source(id));
+        Assert.Contains("GET: /drawn", setup);
+        Assert.DoesNotContain("GET: /seeded", setup);
+        Assert.DoesNotContain("GET: /worked", setup);
+    }
+
+    // K4: a big setup call splits the diagram, and the part after it has a setup call that is left out and nothing else of the setup.
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void The_last_part_of_a_split_setup_whose_only_call_is_left_out_draws_no_partition(bool saidOnce)
+    {
+        var id = NewTestId();
+        var big = string.Concat(Enumerable.Range(0, 400).Select(_ => Guid.NewGuid().ToString("N")));
+
+        Query(id, "drawn", body: big);
+        Query(id, "seeded", leftOut: true, saidOnce: saidOnce);
+        DefaultTrackingDiagramOverride.StartAction(id);
+        FrameworkStep(id, "When", () => Query(id, "worked"));
+
+        var parts = PlantUmlCreator.GetPlantUmlImageTagsPerTestId(Logs(id), separateSetup: true, maxEncodedDiagramLength: 2000).Single().PlantUmls.Select(p => p.PlainText).ToArray();
+        Assert.True(parts.Length > 1, "the big call splits the diagram");
+        Assert.Contains("GET: /drawn", SetupPartition(parts[0]));
+        var last = Assert.Single(parts, p => p.Contains("GET: /worked"));
+        Assert.False(Partition.IsMatch(last), last);
     }
 
     // F5: a Given that only sends a message had no setup call to the handler, so no boundary and no partition.
@@ -269,6 +500,39 @@ public class StepBoundaryDiagramTests
         Assert.Contains(Logs(id), l => l.IsActionStart);
         var source = Source(id, separateSetup: false, collapse: true);
         Assert.Equal(1, source.Split('\n').Count(l => l.StartsWith("loop ", StringComparison.Ordinal)));
+    }
+
+    // A boundary that gave way to an explicit one is not on the page either. With no bar between them, the run would be folded in two halves.
+    [Theory]
+    [InlineData("Given")]
+    [InlineData(null)]
+    public void A_boundary_that_gave_way_does_not_end_a_run_of_identical_calls_in_the_partition(string? seededIn)
+    {
+        var id = NewTestId();
+        var tracker = Tracker(id);
+        void Seed() { Send(tracker, "ready"); Send(tracker, "ready"); }
+        var options = StepCollector.Options;
+        try
+        {
+            StepCollector.Options = new StepTrackingOptions { ShowStepDelimiters = false };
+            if (seededIn is null)
+                Seed();
+            else
+                FrameworkStep(id, seededIn, Seed);
+            FrameworkStep(id, "When", () =>
+            {
+                Send(tracker, "ready");
+                DefaultTrackingDiagramOverride.StartAction(id);
+                Send(tracker, "worked");
+            });
+        }
+        finally
+        {
+            StepCollector.Options = options;
+        }
+
+        Assert.Equal(2, Logs(id).Count(l => l.IsActionStart));
+        Assert.Contains("loop ×3", SetupPartition(Source(id, collapse: true)));
     }
 
     // review4/D1, C02: a call that takes its phase variant from its place needs the marker, so it stays.

@@ -1,0 +1,28 @@
+## 5.35.2
+S03 Given seeds the database, When fetches
+   drawn box: yes
+   the filter takes out: test> muffinDB: Insert: /main/Muffins | muffinDB-> test: OK
+S06 a hook seeds and there is no Given
+   drawn box: none
+   the filter takes out: test> muffinDB: Insert: /main/Muffins | muffinDB-> test: OK
+S13 a hook seeds and a Then is the first step
+   drawn box: none
+   the filter takes out: nothing
+## prototype
+S03 Given seeds the database, When fetches
+   drawn box: yes
+   the filter takes out: test> muffinDB: Insert: /main/Muffins | muffinDB-> test: OK
+S06 a hook seeds and there is no Given
+   drawn box: yes
+   the filter takes out: test> muffinDB: Insert: /main/Muffins | muffinDB-> test: OK
+S13 a hook seeds and a Then is the first step
+   drawn box: none
+   the filter takes out: nothing
+
+## ingested, 5.35.2 then the prototype
+I11 When Then Given When, no hook
+   drawn box: yes
+   the filter takes out: test> api: GET: /act | api-> test: OK | test> api: GET: /given | api-> test: OK
+I11 When Then Given When, no hook
+   drawn box: none
+   the filter takes out: nothing

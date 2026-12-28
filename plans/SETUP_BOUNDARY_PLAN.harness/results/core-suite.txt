@@ -1,0 +1,9 @@
+# tests/Kronikol.Tests (built from 895980fe) with the sixth cut's Kronikol.dll, in four parts at once, 2026-12-28.
+# Part H is the classes that run the history action's shell scripts.
+part 0:    Kronikol.Tests  Total: 5271, Errors: 0, Failed: 2, Skipped: 1, Not Run: 0
+    Kronikol.Tests.Tracking.StepBoundaryTests.When_Then_Given_When_draws_none(adapter: True) [FAIL]
+    Kronikol.Tests.Tracking.StepBoundaryTests.A_When_first_draws_none(adapter: True) [FAIL]
+part 1:    Kronikol.Tests  Total: 4172, Errors: 0, Failed: 0, Skipped: 0, Not Run: 0
+part 2:    Kronikol.Tests  Total: 3163, Errors: 0, Failed: 0, Skipped: 1, Not Run: 0
+part H:    Kronikol.Tests  Total: 147, Errors: 0, Failed: 0, Skipped: 0, Not Run: 0
+# 12,753 tests: 12,749 passed, 2 skipped, 2 failed.

@@ -130,6 +130,32 @@ public class BDDfyStepPhaseTests : IDisposable
         Assert.Equal(1, Boundaries());
     }
 
+    // #196 (plans/SETUP_BOUNDARY_PLAN.md 4.2): a story's by-name Setup method is a step with no keyword, so it says nothing, and the first When draws the
+    // boundary after what it did. Where the story has a Given, that Given still backs the one boundary.
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void What_a_Setup_method_sends_is_before_the_boundary(bool withAGiven)
+    {
+        var tracker = new MessageTracker(new MessageTrackerOptions { CallerName = "Test", ServiceName = "Bus", CurrentTestInfoFetcher = () => ("A story", _id) });
+        object? Send(string label)
+        {
+            tracker.TrackSendEvent("bus", label, new Uri($"bus://shop/{label}"));
+            return null;
+        }
+
+        Execute(ExecutionOrder.Initialize, () => Send("seeded"));
+        if (withAGiven)
+            Execute(ExecutionOrder.SetupState, () => Send("arranged"));
+        Execute(ExecutionOrder.Transition, () => Send("worked"));
+        Execute(ExecutionOrder.Assertion, () => Send("checked"));
+
+        var story = RequestResponseLogger.RequestAndResponseLogs
+            .Where(l => l.TestId == _id && (l.IsActionStart || (l.Type == RequestResponseType.Request && !l.IsDiagramMarker)))
+            .Select(l => l.IsActionStart ? "|" : l.Uri.AbsolutePath.Trim('/'));
+        Assert.Equal(withAGiven ? "seeded arranged | worked checked" : "seeded | worked checked", string.Join(' ', story));
+    }
+
     // The option is about step attributes: BDDfy's own steps go on saying their word.
     [Fact]
     public void A_step_keeps_its_phase_with_WhenTriggersAction_off()

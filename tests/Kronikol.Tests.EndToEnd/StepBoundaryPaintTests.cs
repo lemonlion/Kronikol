@@ -220,4 +220,50 @@ public class StepBoundaryPaintTests : DiagramNotePlaywrightBase
 
         Assert.Contains("/first-act", await PaintedAsync());
     }
+
+    /// <summary>A step a framework's adapter opens, as Reqnroll's, LightBDD's and BDDfy's do.</summary>
+    private static void FrameworkStep(string id, MessageTracker tracker, string keyword, string message)
+    {
+        var frame = StepCollector.StartFrame(id, keyword, message, phaseKeyword: keyword);
+        Sends(tracker, message);
+        StepCollector.CompleteFrame(id, frame, passed: true);
+    }
+
+    // #196 (plans/SETUP_BOUNDARY_PLAN.md 4.2): a scenario that seeds in a hook and has no Given. The page's own filter always took the hook's call for setup,
+    // while the picture drew it as part of the action. Now the box holds what the filter takes out.
+    [Fact]
+    public async Task A_hooks_call_before_a_frameworks_first_When_is_in_the_frame_and_the_filter_takes_it_out()
+    {
+        var source = SourceOfScript((id, tracker) =>
+        {
+            Sends(tracker, "seeded");
+            FrameworkStep(id, tracker, "When", "first-act");
+            FrameworkStep(id, tracker, "Then", "checked");
+            FrameworkStep(id, tracker, "Given", "arranged-late");
+            FrameworkStep(id, tracker, "When", "second-act");
+        });
+
+        await FilterTakesOutAsync("StepBoundaryHook.html", source, ["seeded"], ["first-act", "checked", "arranged-late", "second-act"]);
+        Assert.False(await PaintsSetupAsync());
+    }
+
+    // With nothing before the first When there is no setup to frame, whatever comes later.
+    [Fact]
+    public async Task A_frameworks_When_Then_Given_When_with_no_hook_paints_no_frame()
+    {
+        var source = SourceOfScript((id, tracker) =>
+        {
+            FrameworkStep(id, tracker, "When", "first-act");
+            FrameworkStep(id, tracker, "Then", "checked");
+            FrameworkStep(id, tracker, "Given", "arranged-late");
+            FrameworkStep(id, tracker, "When", "second-act");
+        });
+        Assert.DoesNotMatch(@"(?m)^partition\b.*\bSetup\s*$", source);
+
+        await OpenAsync("StepBoundaryFrameworkNoFrame.html", source);
+
+        Assert.False(await PaintsSetupAsync());
+        Assert.Contains("/first-act", await PaintedAsync());
+        Assert.Contains("/second-act", await PaintedAsync());
+    }
 }

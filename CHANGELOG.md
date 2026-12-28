@@ -4,6 +4,75 @@ All notable changes to this project will be documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/), and this project adheres to [Semantic Versioning](https://semver.org/).
 
+## [5.37.2] - 2026-12-28
+
+A patch (5.37.1 to 5.37.2): bug fixes to what a diagram draws as a test's setup, with nothing new to call. Closes #196
+(`plans/SETUP_BOUNDARY_PLAN.md`). Both defects #196 reports were fixed in 5.31.0, whose plan had found them on its own: with one HTTP
+client for the run, only the first scenario had a box, and a Given that only seeded a database had none. This is the rest of what it
+asks for, and what was wrong beside it. A Setup box is drawn only with `SeparateSetup = true` (`kronikol ingest --separate-setup`); the
+lines that name `SetupVerbosity` hold without it too.
+
+### Fixed
+
+- **A scenario that sets up in a hook and has no Given had no Setup box**, on Reqnroll, LightBDD and BDDfy (#196). The boundary needed a
+  Given step, so what a `[BeforeScenario]` hook, `OnScenarioSetUp` or a BDDfy `Setup` method called was drawn as part of the action,
+  while the page's own Setup filter hid it as setup. The boundary is now the scenario's first When, whatever came before it.
+- **The Setup box could hold the act**, and the page's Setup filter then hid that act. For When, Then, Given, When, `kronikol ingest`
+  ended the box at the second When, so it held the first act and its checks. So did the path for a framework with no adapter of its
+  own (a custom `CurrentStepTypeFetcher`), and there an act over a second HTTP client went into the box too. Neither draws a box now
+  once the test has acted. Where only some of an ingested test's calls carry a phase, one with none counts as an act once the first
+  When or Then step has begun: until now the box went on to the first call that said `Action`.
+- **An empty Setup box** was drawn where the suite's `SetupVerbosity` leaves out every call the box would hold, as `Summarised` does with a
+  SQL statement classed `Other` (`PRAGMA`, `DBCC`, `LOCK TABLE`). One was also drawn at the start of a split diagram's next part, where
+  only such calls were left.
+- **A SQL statement left out that way still had its answer drawn, alone**, on SqlClient, Npgsql, MySqlConnector, Oracle, ClickHouse and
+  SQLite, whose shared tracker marked the statement as left out and not its answer. A call and its answer are now drawn or left out
+  together, by the phase the call was made in, whichever tracker logged them and whenever the answer came.
+- **A run of identical calls was drawn as a loop and a call beside it** where an explicit `StartAction()` had replaced a boundary inside
+  the run. That needs `CollapseConsecutiveIdenticalCalls` and step bars switched off. The replaced boundary is on no page, so it no longer
+  ends the run.
+
+### Changed
+
+- **Some scenarios gain a box, and a few lose a wrong one.** On the three adapters, a scenario that starts with a When and made calls before
+  it gains one. An ingested test that acted before its first Given loses the box that held the act, and so does a test on a custom fetcher
+  whose act went over another HTTP client than its Given did. With two such clients called at the same time, which call is seen first now
+  decides whether there is a box.
+- **Those calls before a first When take the suite's `SetupVerbosity`**, where one is set, with `SeparateSetup` off as well, as they do in a
+  scenario with a Given. At `Summarised` a SQL statement classed `Other` is then left out of the diagram, where it was drawn before.
+- **A hook's own `[WhenStep]` is in the box** of a scenario that starts with a When, as it is of one that starts with a Given: what a hook
+  does is setup, whatever its step attributes say. The box ended at that `[WhenStep]` before.
+- **A `[BeforeStep]` hook that calls `StartAction()` at each scenario's first When or Then**, the workaround #196 gives, can go. It does no
+  harm. Keep it for a scenario that starts with a Then, which still has no box, as its act may have run by then.
+- **The `dotnet new kronikol-*` templates pin Kronikol 5.37.0**, from 5.35.3, so a new project starts on it.
+- Unchanged: every other box, arrow for arrow; a call's recorded phase (a hook's calls still read `Unknown`); an explicit `StartAction()`,
+  wherever it decided before; suites of step attributes; and history, whose fingerprints hold no boundary.
+
+### Known limits
+
+- An ingested scenario whose hook makes calls and that has no Given has no box, unless the capturer writes each call's `phase`: only the
+  clocks of two files say what came before the When, and a call stamped a moment early can be the When's own.
+- A framework with a custom fetcher has a boundary only where the client that acts also made a call in a Given step. Starting its steps
+  through `StepCollector.StartStep` gives it the boundary of step attributes, whatever its calls go through.
+
+### Compatibility
+
+Report output moves on those shapes alone. Kronikol4J draws a boundary only at an explicit `startAction`, so no golden fixture moves; its
+ledger has the line.
+
+### Tests
+
+- 52 of the 244 cases in the changed classes fail on 5.37.0's library: `StepBoundaryTests`, `StepBoundaryHandlerTests`,
+  `StepBoundaryDiagramTests`, `IngestSetupBoundaryTests`, `StepPhaseHooksTests` (Reqnroll's real hooks), `BDDfyStepPhaseTests`, LightBDD's
+  `ScenarioSetUpBoundaryTests`, SQLite's statements over a real in-memory database, and `StepBoundaryPaintTests` in a browser.
+- 34 deliberate breaks, each caught.
+- 21,000 tests made at random, each drawn by 5.37.0 and by this, and held against a second writing of the rule
+  (`plans/SETUP_BOUNDARY_PLAN.harness/random/`): every box is the rule's, none holds an act Kronikol had seen, and nothing else in a
+  diagram moved but an answer without its call.
+- #196's own shape, 43 Reqnroll scenarios in parallel over one client: of the 39 that leave the boundary to Kronikol 33 have a box, for 27
+  on 5.37.0 and 1 on 5.9.1. The other six made no call before their first act, or start with a Then.
+- An independent review of the finished change found five more faults, two of them older than it. Each is fixed, with facts of its own.
+
 ## [5.37.1] - 2026-12-28
 
 A patch (5.37.0 to 5.37.1): `kronikol merge --ci-summary` takes its diagrams' pictures from the PlantUML server the merged

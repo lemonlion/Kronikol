@@ -1,0 +1,13 @@
+<Project>
+  <!-- Stops the repository's own props: these probes take published packages and build nothing of the repository. -->
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <IsPackable>false</IsPackable>
+    <LangVersion>latest</LangVersion>
+    <NoWarn>$(NoWarn);CS1591;CS0618</NoWarn>
+    <ManagePackageVersionsCentrally>false</ManagePackageVersionsCentrally>
+    <KronikolVersion Condition="'$(KronikolVersion)' == ''">5.35.2</KronikolVersion>
+  </PropertyGroup>
+</Project>

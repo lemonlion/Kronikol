@@ -1,0 +1,23 @@
+# count_first_acts.py on the reference consumer's in-memory lanes, CI run 52089274371 (2026-12-27), Kronikol 5.14.0
+== reqnroll-in-memory-report/decoded.json
+    214  scenarios
+    178  first phase word GIVEN
+     36  first phase word WHEN
+      3  with calls before the first step's
+      1    of them, no Setup step before the first act: no box today
+         e.g. 3 call(s): The menu endpoint should return all menu items with availability status
+            3 x Breakfast Provider > CosmosDB
+== lightbdd-in-memory-report/decoded.json
+    187  scenarios
+    153  first phase word GIVEN
+      3  with calls before the first step's
+     34  first phase word WHEN
+== bddfy-in-memory-report/decoded.json
+    212  scenarios
+    140  first phase word GIVEN
+     72  first phase word WHEN
+     10  with calls before the first step's
+      2    of them, no Setup step before the first act: no box today
+         e.g. 3 call(s): Menu endpoint should return all menu items with availability
+         e.g. 3 call(s): Listing orders when none exist should return an empty page
+            6 x Breakfast Provider > CosmosDB

@@ -1,0 +1,10 @@
+F1 one client: Given calls, When calls                             boundary, before it: given
+F2 the same client, the next test                                  boundary, before it: given
+F3 two clients: one arranges, the other acts                       no boundary
+F4 the Given seeds without the client, When calls                  no boundary
+F5 a hook seeds before any step, When calls                        no boundary
+F6 When, Then, Given, When                                         no boundary
+F7 no Given: When seeds without the client, Then, When             no boundary
+F8 Given on one client, When without either, Then on the other     no boundary
+F9 a hook calls while the fetcher still says THEN, Given, When     boundary, before it: hook, given
+F10 Given on one client, When on the other, Then on the first      no boundary
