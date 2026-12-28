@@ -255,8 +255,8 @@ internal static partial class HistoryCommand
 
     /// <summary>
     /// Folds every <c>History.run.json</c> under the inputs into the ledger: one line per run, eight shards
-    /// of one run becoming one line, a run already recorded left alone. The fragments are read in path
-    /// order so the fold is the same on every machine.
+    /// of one run becoming one line, a run already recorded left alone. The runs are appended in the order of
+    /// their fragments' paths; the shards of one run in an order of their own (<see cref="HistoryFold"/>).
     /// </summary>
     private static int Record(IReadOnlyList<string> inputs, string? explicitLedger, bool acceptRenames, Func<string, string?> getEnv, TextWriter @out, TextWriter error)
     {
@@ -277,7 +277,7 @@ internal static partial class HistoryCommand
         {
             try
             {
-                fragments.Add((file, HistoryFragment.Parse(File.ReadAllText(file))));
+                fragments.Add((file, HistoryFragment.Read(file) with { Place = HistoryFragment.PlaceOf(file) }));
             }
             catch (Exception exception) when (exception is FormatException or IOException or UnauthorizedAccessException)
             {
@@ -307,20 +307,12 @@ internal static partial class HistoryCommand
             ? (f.Path, f.Fragment with { Run = f.Fragment.Run with { Generator = wrote } })
             : f).ToList();
 
-        // The consumer's earlier patterns are in the ledger alone, so a run that only wrote a fragment bridged none of them:
-        // each is bridged here from the fragment's raw calls, before the fold, which folds them as any bridge (Q18), from
-        // the windows the run's line is read against: its own stream's, and on a pull request its target's.
-        if (fragments.Any(f => f.Fragment.RawCalls is not null) && HistoryLedgerReader.Read(ledger, DefaultWindow).Ledger is { } windowLedger)
-        {
-            var target = CiMetadataDetector.PullRequestTarget(getEnv);
+        // The consumer's earlier patterns are in the ledger alone, so a run that read none bridged none of them: each is
+        // bridged here from the fragment's raw calls, before the fold, which folds them as any bridge (Q18).
+        if (fragments.Any(f => f.Fragment.RawCalls is not null) && HistoryLedgerReader.Read(ledger, DefaultWindow).Ledger is { } held)
             fragments = fragments.Select(f => f.Fragment.RawCalls is null
                 ? f
-                : (f.Path, f.Fragment with
-                {
-                    Run = HistoryBridges.WithWindowRules(f.Fragment.Run, f.Fragment.RawCalls,
-                        HistoryBridges.WindowRules(windowLedger, f.Fragment.Run, [target], DefaultWindow))
-                })).ToList();
-        }
+                : (f.Path, f.Fragment with { Run = HistoryBridges.WithRules(f.Fragment.Run, f.Fragment.RawCalls, held.RulesOf(f.Fragment.Run.Suite)) })).ToList();
 
         // A newer Kronikol's fragment folds, its members carried as they were, but by this tool's rules: the History action
         // installs the tool its folder's VERSION file names, which a package upgrade does not move.

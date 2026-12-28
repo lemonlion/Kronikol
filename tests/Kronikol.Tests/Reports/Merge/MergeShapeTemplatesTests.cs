@@ -122,7 +122,7 @@ public class MergeShapeTemplatesTests : IDisposable
         }, "5.17.0");
         var ledger = HistoryLedgerReader.Read(path, 51).Ledger!;
 
-        var (_, bridged) = MergeCommand.HistoryRunOf(merged, ledger, [], 50);
+        var (_, bridged) = MergeCommand.HistoryRunOf(merged, ledger);
 
         Assert.NotNull(run.ShapeSet);
         Assert.True(bridged.Bridge?.ContainsKey(HistoryBridge.RuleKey(InteractionShape.Version, earlier.Hash)) == true,

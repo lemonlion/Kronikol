@@ -48,6 +48,7 @@ $P write b 2551 2436 59078 gh:19000000001:1
 | `results/limit.txt` | The size limit over seven cases, the size counted beside the size written; the readings compared before and after, and after a cut to exactly the window; which branches stay; the forms of the rule that were wrong | 0, 5.3 |
 | `results/recorded-again.txt`, `results/older-report.txt` | What today's code does with a dropped run recorded again, and with a report older than the runs a ledger keeps | 5.3 |
 | `scripts/refusal.sh`, `scripts/r0-guard.sh.txt`, `scripts/r0-after-push.sh.txt`, `results/refusal.txt` | The action's own `record.sh` against an origin that refuses a file past a size, as GitHub does: today, with the prototype limit after `record`, with R0's guard and the released tool, and with a `prune` that empties its file and dies | 5.0, 5.3 |
+| `acceptance/`, `results/r1-acceptance.txt` | What a release is held to, by the product's own code: the end of a run and its fragment on the stand-in shard, against another checkout with `-p:Kronikol=<folder>`; and two shards' fragments given to released tools | 7, 13 |
 | `scripts/wiki-recipe.sh`, `results/wiki-recipe.txt` | The record step of the wiki's hand-written recipe, taken from the page byte for byte: a first run, a later one, the same again, and a ledger the origin refuses, before and after R0's loop was in it | 13 |
 
 The ledger of one large suite beside 18 small ones, and that of two services, are the runs of `smaller` BreakfastProvider and stand-in

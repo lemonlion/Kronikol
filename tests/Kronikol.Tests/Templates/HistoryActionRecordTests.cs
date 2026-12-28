@@ -52,7 +52,7 @@ public class HistoryActionRecordTests
     {
         HistoryWorld.SkipWithoutBashOrGit();
         using var world = new HistoryWorld();
-        Assert.True(HistoryWorld.Record(JobWithFragments(world, 1, "A", "B"), FromWorkspace).Succeeded);
+        HistoryWorld.Record(JobWithFragments(world, 1, "A", "B"), FromWorkspace).MustSucceed();
 
         var record = HistoryWorld.Record(JobWithFragments(world, 2, "A", "B"), FromWorkspace);
 
@@ -68,7 +68,7 @@ public class HistoryActionRecordTests
     {
         HistoryWorld.SkipWithoutBashOrGit();
         using var world = new HistoryWorld();
-        Assert.True(HistoryWorld.Record(JobWithFragments(world, 1, "A", "B"), FromWorkspace).Succeeded);
+        HistoryWorld.Record(JobWithFragments(world, 1, "A", "B"), FromWorkspace).MustSucceed();
         var tip = world.Origin.Tip(HistoryWorld.Branch);
 
         var again = HistoryWorld.Record(JobWithFragments(world, 1, "A", "B"), FromWorkspace);
@@ -115,7 +115,7 @@ public class HistoryActionRecordTests
         for (var race = 0; race < Races; race++)
         {
             using var world = new HistoryWorld();
-            Assert.True(HistoryWorld.Record(JobWithFragments(world, 1, "A", "B"), FromWorkspace).Succeeded);
+            HistoryWorld.Record(JobWithFragments(world, 1, "A", "B"), FromWorkspace).MustSucceed();
 
             await RaceAsync(world, 2);
 
@@ -146,7 +146,7 @@ public class HistoryActionRecordTests
     {
         HistoryWorld.SkipWithoutBashOrGit();
         using var world = new HistoryWorld();
-        Assert.True(HistoryWorld.Record(JobWithFragments(world, 1, "A"), FromWorkspace).Succeeded);
+        HistoryWorld.Record(JobWithFragments(world, 1, "A"), FromWorkspace).MustSucceed();
         world.Origin.RefusePushesTo(HistoryWorld.Branch, "push declined due to repository rule violations");
 
         var record = HistoryWorld.Record(JobWithFragments(world, 2, "A"), FromWorkspace);
@@ -176,7 +176,7 @@ public class HistoryActionRecordTests
     {
         HistoryWorld.SkipWithoutBashOrGit();
         using var world = new HistoryWorld(http: true);
-        Assert.True(HistoryWorld.Record(JobWithFragments(world, 1, "A"), FromWorkspace).Succeeded);
+        HistoryWorld.Record(JobWithFragments(world, 1, "A"), FromWorkspace).MustSucceed();
         var job = JobWithFragments(world, 2, "A");
         job.Github["token"] = HttpOrigin.ReadOnlyToken;
         var before = world.Http!.Requests.Count;
@@ -421,7 +421,7 @@ public class HistoryActionRecordTests
         using var world = new HistoryWorld();
         var job = JobWithFragments(world, 1, "A");
         job.GitConfigGlobal = new MachineConfig(Path.Combine(world.Root, "machine")).ConvertsLineEndings().Path;
-        Assert.True(HistoryWorld.Record(job, FromWorkspace).Succeeded);
+        HistoryWorld.Record(job, FromWorkspace).MustSucceed();
 
         var second = JobWithFragments(world, 2, "A");
         second.GitConfigGlobal = job.GitConfigGlobal;
@@ -569,8 +569,8 @@ public class HistoryActionRecordTests
         var shard2 = world.Job(7, job: "shard2");
         HistoryFixtures.Fragment(Path.Combine(shard1.Workspace, "Reports"), "A", "gh:7:1", "PP", ids[..2]);
         HistoryFixtures.Fragment(Path.Combine(shard2.Workspace, "Reports"), "A", "gh:7:1", "PF", ids[2..]);
-        Assert.True(HistoryWorld.Save(shard1).Succeeded);
-        Assert.True(HistoryWorld.Save(shard2).Succeeded);
+        HistoryWorld.Save(shard1).MustSucceed();
+        HistoryWorld.Save(shard2).MustSucceed();
 
         var record = HistoryWorld.Record(world.Job(7, job: "history"));
 
@@ -589,7 +589,7 @@ public class HistoryActionRecordTests
         var reports = Path.Combine(job.Workspace, "Reports");
         HistoryFixtures.Fragment(reports, "A", "gh:7:1", "PPP", at: new DateTimeOffset(2026, 9, 29, 10, 0, 30, TimeSpan.Zero));
         HistoryFixtures.Fragment(Path.Combine(reports, "runs", "gh_7_1"), "A", "gh:7:1", "PFP", at: new DateTimeOffset(2026, 9, 29, 10, 0, 0, TimeSpan.Zero));
-        Assert.True(HistoryWorld.Save(job).Succeeded);
+        HistoryWorld.Save(job).MustSucceed();
 
         var record = HistoryWorld.Record(world.Job(7, job: "history"));
 
@@ -606,12 +606,12 @@ public class HistoryActionRecordTests
         using var world = new HistoryWorld();
         var first = world.Job(7, attempt: 1);
         HistoryFixtures.Fragment(Path.Combine(first.Workspace, "Reports"), "A", "gh:7:1", "PF");
-        Assert.True(HistoryWorld.Save(first).Succeeded);
-        Assert.True(HistoryWorld.Record(world.Job(7, attempt: 1, job: "history")).Succeeded);
+        HistoryWorld.Save(first).MustSucceed();
+        HistoryWorld.Record(world.Job(7, attempt: 1, job: "history")).MustSucceed();
 
         var rerun = world.Job(7, attempt: 2);
         HistoryFixtures.Fragment(Path.Combine(rerun.Workspace, "Reports"), "A", "gh:7:2", "PP");
-        Assert.True(HistoryWorld.Save(rerun).Succeeded);
+        HistoryWorld.Save(rerun).MustSucceed();
         var record = HistoryWorld.Record(world.Job(7, attempt: 2, job: "history"));
 
         Assert.True(record.Succeeded, record.ToString());

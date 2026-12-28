@@ -54,17 +54,20 @@ internal static partial class CallOperation
     internal static (string Target, string? Operation) Parts(string? method, string uri, string? dependencyCategory, string? requestContent, HistoryShapeRules? rules, bool queryKeys) =>
         Parts(Untemplated(method, uri, dependencyCategory, requestContent, queryKeys), rules);
 
-    /// <summary>The parts of an <see cref="Untemplated"/> call under <paramref name="rules"/>.</summary>
-    internal static (string Target, string? Operation) Parts((string Path, string? Head, string? Operation) call, HistoryShapeRules? rules)
+    /// <summary>
+    /// The parts of an <see cref="Untemplated"/> call under <paramref name="rules"/>, its head from <paramref name="heads"/>
+    /// when the caller keys many calls, or some calls under many rules.
+    /// </summary>
+    internal static (string Target, string? Operation) Parts((string Path, string? Head, string? Operation) call, HistoryShapeRules? rules, StatementHeads? heads = null)
     {
         var path = InteractionShape.Template(call.Path, rules);
-        return (call.Head is null ? path : path + " " + InteractionShape.StatementHead(call.Head, rules), call.Operation);
+        return (call.Head is null ? path : path + " " + (heads?.Of(call.Head, rules) ?? InteractionShape.StatementHead(call.Head, rules)), call.Operation);
     }
 
-    /// <summary>The key of an <see cref="Untemplated"/> call under <paramref name="rules"/>.</summary>
-    internal static string Key((string Path, string? Head, string? Operation) call, HistoryShapeRules? rules)
+    /// <summary>The key of an <see cref="Untemplated"/> call under <paramref name="rules"/>, its head from <paramref name="heads"/> when given.</summary>
+    internal static string Key((string Path, string? Head, string? Operation) call, HistoryShapeRules? rules, StatementHeads? heads = null)
     {
-        var (target, operation) = Parts(call, rules);
+        var (target, operation) = Parts(call, rules, heads);
         return operation is null ? target : target + " " + operation;
     }
 

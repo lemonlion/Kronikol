@@ -254,7 +254,7 @@ internal static class MergeCommand
         }
 
         var branch = CiMetadataDetector.PullRequestTarget(getEnvironmentVariable);
-        var (roster, run) = HistoryRunOf(merged, ledger, [branch], window);
+        var (roster, run) = HistoryRunOf(merged, ledger);
         History.HistoryQuarantineList? quarantine = null;
         History.HistoryAliases? aliases = null;
         try
@@ -277,16 +277,15 @@ internal static class MergeCommand
 
     /// <summary>
     /// The merged run as the history analysis reads it (#192 R2, plan 3.9): built with the rules the shards recorded, where
-    /// it was built under none against runs recorded under them, and, given a ledger, bridged to the patterns the window
-    /// of <paramref name="streams"/> was recorded under, as query history bridges a run it rebuilds from a report.
+    /// it was built under none against runs recorded under them, and, given a ledger, bridged to the patterns the lines of
+    /// its suite were recorded under, as query history bridges a run it rebuilds from a report.
     /// </summary>
-    internal static (History.HistoryRoster Roster, History.HistoryRun Run) HistoryRunOf(MergeableReport merged, History.HistoryLedger? ledger = null,
-        IEnumerable<string?>? streams = null, int window = 0)
+    internal static (History.HistoryRoster Roster, History.HistoryRun Run) HistoryRunOf(MergeableReport merged, History.HistoryLedger? ledger = null)
     {
         var built = History.HistoryRunBuilder.Build(merged.Features, merged.Interactions, merged.Suite, merged.CiMetadata,
             new DateTimeOffset(merged.EndTime.ToUniversalTime()),
             new History.HistoryBuildOptions { ServiceId = merged.ServiceId, ShapeRules = History.HistoryShapeRules.Create(merged.ShapeTemplates) });
-        var run = ledger is null ? built.Run : Kronikol.Query.ReportHistory.BridgedToWindow(built.Run, built.RawCalls, ledger, streams ?? [], window);
+        var run = ledger is null ? built.Run : Kronikol.Query.ReportHistory.Bridged(built.Run, built.RawCalls, ledger);
         return (built.Roster, run);
     }
 

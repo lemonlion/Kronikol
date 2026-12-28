@@ -1,5 +1,6 @@
 using System.Security.Cryptography;
 using System.Text;
+using System.Text.RegularExpressions;
 
 namespace Kronikol.History;
 
@@ -439,18 +440,32 @@ public sealed record HistoryLine(HistoryLineKind Kind, int? Version = null, stri
 /// <param name="Roster">The run's roster.</param>
 /// <param name="Run">The run.</param>
 /// <param name="Shapes">The run's distinct calls, when recorded; null on a fragment from before 3.17.0.</param>
-public sealed record HistoryFragment(int Version, HistoryRoster Roster, HistoryRun Run, HistoryShapes? Shapes = null)
+public sealed partial record HistoryFragment(int Version, HistoryRoster Roster, HistoryRun Run, HistoryShapes? Shapes = null)
 {
     /// <summary>The fragment as indented JSON — a person opens the artifact, so it is readable.</summary>
     public static string Write(HistoryRoster roster, HistoryRun run, string generator, HistoryShapes? shapes = null) =>
         HistoryJson.Fragment(roster, run, generator, shapes);
 
-    /// <summary>The fragment with the run's calls before any rule, which <c>history record</c> bridges the window's patterns from (Q18).</summary>
-    internal static string Write(HistoryRoster roster, HistoryRun run, string generator, HistoryShapes? shapes, HistoryRawCalls? rawCalls) =>
-        HistoryJson.Fragment(roster, run, generator, shapes, rawCalls);
+    /// <summary>
+    /// The fragment with the run's calls before any rule, where a reader can need them (<see cref="RawCalls"/>), and the host
+    /// the tests ran on (<see cref="Host"/>).
+    /// </summary>
+    internal static string Write(HistoryRoster roster, HistoryRun run, string generator, HistoryShapes? shapes, HistoryRawCalls? rawCalls, string? host = null) =>
+        HistoryJson.Fragment(roster, run, generator, shapes, rawCalls, host);
 
     /// <summary>Parses a fragment; throws <see cref="FormatException"/> when it is not one.</summary>
     public static HistoryFragment Parse(string json) => HistoryJson.ParseFragment(json);
+
+    /// <summary>
+    /// The fragment in a file, read from its bytes: a string of it is twice the file's size, and a large suite's fragment was
+    /// 31 MB (#246). Throws <see cref="FormatException"/> when it is not one.
+    /// </summary>
+    internal static HistoryFragment Read(string path)
+    {
+        var bytes = File.ReadAllBytes(path);
+        // Saved again by a shell that writes UTF-16, it is read as text, which its mark says how to.
+        return bytes is [0xFF, 0xFE, ..] or [0xFE, 0xFF, ..] ? Parse(File.ReadAllText(path)) : HistoryJson.ParseFragment(bytes);
+    }
 
     /// <summary>
     /// The Kronikol that wrote the fragment, its version, as the fragment names it; null for a fragment that names none.
@@ -459,8 +474,38 @@ public sealed record HistoryFragment(int Version, HistoryRoster Roster, HistoryR
     public string? Generator { get; init; }
 
     /// <summary>
-    /// The run's calls before any rule, by roster position (#192 R1, Q18); null on a fragment from before R1. Read by
-    /// <c>history record</c> alone, and never written to the ledger.
+    /// The run's calls before any rule, by roster position (#192 R1, Q18), which a reader that has a ledger fingerprints the
+    /// run under the consumer's earlier templates from: <c>history record</c>, <c>import</c> and <c>gate</c>, <c>query
+    /// history</c>, and the history line of <c>query failures</c>. Only a run that read no ledger and has templates carries
+    /// them (plans/HISTORY_SIZE_PLAN.md 5.1): one that read its ledger has bridged every rule its suite's lines were made
+    /// under. Null on any other, and never written to the ledger.
     /// </summary>
     internal HistoryRawCalls? RawCalls { get; init; }
+
+    /// <summary>
+    /// What the tests ran on (<see cref="HistoryHost"/>); null on a fragment from before it was written, and never written to
+    /// the ledger. <see cref="HistoryFold"/> orders the shards of one run by it after <see cref="Place"/>.
+    /// </summary>
+    internal string? Host { get; init; }
+
+    /// <summary>
+    /// Where the fragment was found (<see cref="PlaceOf"/>), set by whoever read it from a file; null when nobody did.
+    /// <see cref="HistoryFold"/> orders the shards of one run by it first. Written nowhere.
+    /// </summary>
+    internal string? Place { get; init; }
+
+    /// <summary>
+    /// The place a fragment's path names: the path, without the eight random hex digits the history action's <c>save</c> puts at
+    /// the end of each artifact's name (<c>kronikol-history-test-1-0a1b2c3d</c>). Those move from run to run, and with them
+    /// the order the shards of one run were folded in. The attempt in front of them is always written as the first, and not
+    /// taken out: <c>test-1</c> sorts before <c>test-windows-1</c>, as it always has, where <c>test</c> would sort behind it.
+    /// </summary>
+    internal static string PlaceOf(string path)
+    {
+        ArgumentNullException.ThrowIfNull(path);
+        return SavedAtRandom().Replace(path, "-1");
+    }
+
+    [GeneratedRegex(@"(?<=(?:^|[\\/])kronikol-history-[^\\/]+)-[0-9]+-[0-9a-f]{8}(?=[\\/]|$)", RegexOptions.CultureInvariant)]
+    private static partial Regex SavedAtRandom();
 }

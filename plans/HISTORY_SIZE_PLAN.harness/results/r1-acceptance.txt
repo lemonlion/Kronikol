@@ -1,0 +1,36 @@
+The stand-in shard on 5.36.3 and on R1 (built before its version was moved), in turn, on one machine in one quarter of an hour:
+
+5.36.3, 2,436 scenarios, 59,078 calls; the end of the run up to its fragment on the disk
+  read its ledger, no templates              33,354,857 bytes   3,484, 3,312, 3,253, 3,292, 3,243 ms, median 3,292   3,760 MB allocated
+  read its ledger, its templates edited      33,355,298 bytes   6,267, 6,379, 7,892, 11,128, 10,866 ms, median 7,892   6,399 MB allocated
+  read no ledger, no templates               33,354,857 bytes   6,188, 5,726, 3,674, 3,941, 3,916 ms, median 3,941   3,741 MB allocated
+  read no ledger, with templates             33,355,092 bytes   3,828, 4,468, 3,999, 3,457, 4,638 ms, median 3,999   3,741 MB allocated
+
+R1, 2,436 scenarios, 59,078 calls; the end of the run up to its fragment on the disk
+  read its ledger, no templates               1,909,521 bytes   1,271, 1,377, 1,115, 1,244, 1,042 ms, median 1,244   1,037 MB allocated
+  read its ledger, its templates edited       1,909,786 bytes   1,447, 1,464, 1,873, 1,608, 1,713 ms, median 1,608   1,404 MB allocated
+  read no ledger, no templates                1,909,521 bytes   1,001, 1,147, 983, 1,294, 1,689 ms, median 1,147   1,017 MB allocated
+  read no ledger, with templates             33,355,125 bytes   1,897, 2,852, 2,361, 1,823, 1,804 ms, median 1,897   1,631 MB allocated
+
+5.36.3, 2,436 scenarios, 59,078 calls; the end of the run up to its fragment on the disk
+  read its ledger, no templates              33,354,857 bytes   6,022, 5,224, 5,589, 5,253, 4,828 ms, median 5,253   3,760 MB allocated
+  read its ledger, its templates edited      33,355,298 bytes   11,035, 12,240, 10,524, 10,510, 10,319 ms, median 10,524   6,399 MB allocated
+  read no ledger, no templates               33,354,857 bytes   5,628, 5,562, 5,120, 4,187, 6,547 ms, median 5,562   3,741 MB allocated
+  read no ledger, with templates             33,355,092 bytes   7,655, 6,223, 5,916, 5,145, 5,273 ms, median 5,916   3,741 MB allocated
+
+R1, 2,436 scenarios, 59,078 calls; the end of the run up to its fragment on the disk
+  read its ledger, no templates               1,909,521 bytes   1,450, 1,512, 1,394, 1,399, 1,123 ms, median 1,399   1,037 MB allocated
+  read its ledger, its templates edited       1,909,786 bytes   1,705, 1,711, 1,719, 1,750, 1,749 ms, median 1,719   1,404 MB allocated
+  read no ledger, no templates                1,909,521 bytes   1,311, 1,230, 1,311, 1,108, 1,260 ms, median 1,260   1,017 MB allocated
+  read no ledger, with templates             33,355,125 bytes   1,431, 1,336, 1,295, 1,228, 1,346 ms, median 1,336   1,631 MB allocated
+
+Two shards' fragments of one run that read no ledger, 2,551 scenarios with 55,000 calls and 2,436 with 59,078:
+  5.36.3  30,743,501 and 33,354,569 bytes
+  R1       1,888,901 and  1,910,524 bytes
+
+history record of both by released tools; the two ledgers compared line by line, the time and the generator aside:
+  4.20.0: 4 lines from each, the same
+  5.14.0: 4 lines from each, the same
+  5.28.2: 4 lines from each, the same
+  5.35.2: 4 lines from each, the same
+  5.36.3: 4 lines from each, the same

@@ -35,13 +35,6 @@ public sealed record HistoryBuildOptions
     /// </summary>
     internal bool Bridges { get; init; }
 
-    /// <summary>
-    /// The consumer's patterns the runs of the window were fingerprinted under, each as compiled from a run line that
-    /// recorded them (null for runs made under none): a run bridges each, so an edit of them is compared through it
-    /// rather than read across with no verdict (#192 R1). Read from the ledger before the run is built.
-    /// </summary>
-    internal IReadOnlyList<HistoryShapeRules?>? WindowRules { get; init; }
-
     /// <summary>The earlier ways of computing a scenario's id the run writes aliases for; <see cref="ScenarioStableId.EarlierRules"/> when null.</summary>
     internal IReadOnlyList<Func<string?, Feature, Scenario, string>>? EarlierIds { get; init; }
 
@@ -101,6 +94,8 @@ public static class HistoryRunBuilder
         var errorText = new Dictionary<string, string>(StringComparer.Ordinal);
         var errorKeys = new Dictionary<string, string>(StringComparer.Ordinal);
 
+        // A statement's head is templated once for the run, whatever the number of calls that make it and of rules it is read under.
+        var heads = new StatementHeads();
         var logsByTest = options.Shapes
             ? logs.Where(l => l is not null).GroupBy(l => l!.TestId, StringComparer.Ordinal).ToDictionary(g => g.Key, g => g.ToArray(), StringComparer.Ordinal)
             : null;
@@ -118,7 +113,7 @@ public static class HistoryRunBuilder
             {
                 var own = logsByTest.TryGetValue(scenario.Id, out var list) ? list : [];
                 rawCalls[i] = InteractionShape.RawCalls(own);
-                var scenarioCalls = InteractionShape.Calls(rawCalls[i], options.ShapeRules, InteractionShape.Version);
+                var scenarioCalls = InteractionShape.Calls(rawCalls[i], options.ShapeRules, InteractionShape.Version, heads);
                 var (set, ordered, count) = InteractionShape.Fingerprint(scenarioCalls);
                 shapeSet[i] = set;
                 shapeOrdered[i] = ordered;
@@ -154,25 +149,20 @@ public static class HistoryRunBuilder
         }
 
         // The run under every earlier rule Kronikol keeps, so a run in the window made by one is compared with these
-        // rather than read across with no verdict (#190 R0). A fragment does not know its window, so every kept rule
-        // is bridged here; a ledger append keeps only those its window holds (HistoryBridges.ForWindow).
-        // And under the consumer's earlier patterns the window holds, at every kept version, so an edit of them costs no
-        // quiet run either (#192 R1).
+        // rather than read across with no verdict (#190 R0). A fragment does not know its window, and two shards on two
+        // versions fold through one of these bridges, so every kept rule is bridged here; a ledger append keeps only those
+        // its window holds (HistoryBridges.ForWindow). A rule none of the run's calls is marked for reads the run as the
+        // current one does, and costs nothing to say so (plans/HISTORY_SIZE_PLAN.md 5.1 b). The consumer's earlier
+        // patterns are in the ledger alone, and are bridged by whoever has read it (HistoryBridges.WithRules).
         Dictionary<string, HistoryBridge>? bridge = null;
         if (logsByTest is not null && options.Bridges)
         {
             bridge = new Dictionary<string, HistoryBridge>(StringComparer.Ordinal);
-            var patterns = new List<HistoryShapeRules?> { options.ShapeRules };
-            foreach (var earlier in options.WindowRules ?? [])
-                if (!patterns.Exists(p => string.Equals(p?.Hash, earlier?.Hash, StringComparison.Ordinal)))
-                    patterns.Add(earlier);
             foreach (var version in InteractionShape.KeptVersions)
-                foreach (var rules in patterns)
-                {
-                    var key = HistoryBridge.RuleKey(version, rules?.Hash);
-                    if (key != HistoryBridge.RuleKey(InteractionShape.Version, options.ShapeRules?.Hash))
-                        bridge[key] = HistoryBridges.Under(version, rules, rawCalls, InteractionShape.RenamedDependencies(logs, version), shapeSet, shapeOrdered, calls);
-                }
+                if (version != InteractionShape.Version)
+                    bridge[HistoryBridge.RuleKey(version, options.ShapeRules?.Hash)] = InteractionShape.ReadsAsTheCurrentRule(version, rawCalls)
+                        ? new HistoryBridge()
+                        : HistoryBridges.Under(version, options.ShapeRules, rawCalls, InteractionShape.RenamedDependencies(logs, version), shapeSet, shapeOrdered, calls, heads);
         }
 
         var run = new HistoryRun
@@ -205,7 +195,8 @@ public static class HistoryRunBuilder
             Aliases = aliases,
             ServiceId = string.IsNullOrWhiteSpace(options.ServiceId) ? null : options.ServiceId.Trim()
         };
-        // The raw calls ride in the fragment alone, for history record to bridge the window's patterns from (Q18).
+        // For whoever has read a ledger to bridge the consumer's earlier patterns from: this process, or a reader of the
+        // fragment, which carries them only where one can need them (HistoryFragment.RawCalls).
         return new HistoryBuildResult(roster, run, shapes) { RawCalls = logsByTest is null ? null : HistoryRawCalls.Create(rawCalls) };
     }
 

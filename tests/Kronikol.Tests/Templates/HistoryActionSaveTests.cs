@@ -81,7 +81,7 @@ public class HistoryActionSaveTests
         HistoryFixtures.Fragment(Under(first, "Reports"), "A", "gh:7:1", "P");
         HistoryFixtures.Fragment(Under(second, "Reports"), "B", "gh:7:1", "P");
 
-        Assert.True(HistoryWorld.Save(first).Succeeded);
+        HistoryWorld.Save(first).MustSucceed();
         var save = HistoryWorld.Save(second);
 
         Assert.True(save.Succeeded, save.ToString());
@@ -98,7 +98,7 @@ public class HistoryActionSaveTests
         HistoryFixtures.Fragment(Under(first, "Reports"), "A", "gh:7:1", "F");
         HistoryFixtures.Fragment(Under(rerun, "Reports"), "A", "gh:7:2", "P");
 
-        Assert.True(HistoryWorld.Save(first).Succeeded);
+        HistoryWorld.Save(first).MustSucceed();
         var save = HistoryWorld.Save(rerun);
 
         Assert.True(save.Succeeded, save.ToString());

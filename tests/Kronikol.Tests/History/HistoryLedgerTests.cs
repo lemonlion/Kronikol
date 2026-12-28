@@ -338,6 +338,29 @@ public class HistoryLedgerTests : IDisposable
         Assert.Equal(1, read.Ledger.Stats.DamagedLines);
     }
 
+    [Theory]
+    [InlineData("\"shards\":1", "\"shards\":1e99")]
+    [InlineData("\"durations\":[1000]", "\"durations\":[1000.5]")]
+    [InlineData("\"slots\":[0]", "\"slots\":[\"0\"]")]
+    public void A_line_whose_members_are_of_another_type_is_damage_and_not_a_stop(string written, string mistyped)
+    {
+        // Valid JSON no writer of a ledger writes: the member's own exception went past the reader, and history was off for the
+        // run where a torn line costs one line (#246, found on the way).
+        var roster = Roster("Suite", "a1b2");
+        HistoryLedgerWriter.Append(LedgerPath, roster, Run(roster, "gh:1:1", "P"), "3.9.0");
+        var lines = File.ReadAllLines(LedgerPath);
+        var at = Array.FindIndex(lines, l => l.Contains(written, StringComparison.Ordinal));
+        Assert.True(at > 0, "no line holds " + written);
+        File.WriteAllLines(LedgerPath, [.. lines, lines[at].Replace(written, mistyped, StringComparison.Ordinal).Replace("gh:1:1", "gh:2:1", StringComparison.Ordinal)]);
+
+        var read = HistoryLedgerReader.Read(LedgerPath, 50);
+
+        Assert.Equal(HistoryReadOutcome.Read, read.Outcome);
+        Assert.Equal(["gh:1:1"], read.Ledger!.Runs("Suite").Select(r => r.Id));
+        Assert.Equal(1, read.Ledger.Stats.DamagedLines);
+        Assert.Contains(HistoryLedgerReader.Verify(LedgerPath), f => f.Contains("unreadable", StringComparison.Ordinal));
+    }
+
     [Fact]
     public void An_append_after_a_torn_tail_starts_on_a_fresh_line()
     {
@@ -505,7 +528,8 @@ public class HistoryLedgerTests : IDisposable
         Assert.Equal(8, run.Shards);
         Assert.Equal(16, roster.Count);
         Assert.Equal(16, run.Results.Length);
-        Assert.Equal("PPPFPPPFPPPFPPPF", run.Results);
+        // By feature, name and id, whichever shard each came from: every shard's first scenario, then every shard's second.
+        Assert.Equal("PPPPPPPPPFPFPFPF", run.Results);
         Assert.Equal(16, run.Durations!.Count);
         Assert.Equal(16, run.ShapeSet!.Count);
         Assert.Equal(16, run.Errors!.Count);

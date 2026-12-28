@@ -866,10 +866,11 @@ public record ReportConfigurationOptions
     /// (<c>/a b/</c> where the request had <c>%20</c>), and a pattern that holds a <c>%XX</c> escape is reported
     /// as a diagnostic naming what to match instead (5.17.0). The rules have a hash, recorded on the run line as
     /// <c>shapeRules</c>, and since 5.17.0 their patterns too (<c>shapeTemplates</c>): a run fingerprints its
-    /// calls under every earlier set of patterns its history window holds as well, and is compared through
-    /// that, so editing or removing a rule costs no quiet run, in process or through <c>kronikol history
-    /// record</c> (the fragment carries the run's calls before any rule for it). Only an edit away from rules
-    /// last used before 5.17.0, whose lines recorded no patterns, costs one. A pattern that does not compile,
+    /// calls under every earlier set of patterns the last runs of its suite were made under as well, and is compared
+    /// through that, so editing a rule costs no quiet run, in process or through <c>kronikol history record</c>: the
+    /// fragment of a run that read no ledger carries its calls before any rule for it, while it has rules. An edit away
+    /// from rules last used before 5.17.0, whose lines recorded no patterns, costs one, and so does removing the last
+    /// rule in a run that read no ledger. A pattern that does not compile,
     /// or that runs past 250 ms on some text, is skipped and reported as a
     /// <see cref="Reports.DiagnosticKind.HistoryShapeTemplate"/> diagnostic; it never fails the run. A fold of
     /// shards given different rules keeps its fingerprints under a rule every shard reaches. The same rules fold

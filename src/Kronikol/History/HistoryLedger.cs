@@ -163,6 +163,40 @@ public sealed class HistoryLedger
         }
     }
 
+    /// <summary>
+    /// The rules the run lines of a suite were fingerprinted under, each once: every pair of a built-in version Kronikol keeps
+    /// and the consumer's patterns (none among them) that one of the last runs of any of its branches was made under, since a
+    /// gate may be told to read any of them. As far back as a reader looks, and no further: a set of patterns long gone would
+    /// be fingerprinted under at the end of every run for as long as the ledger lives. What a run bridges
+    /// (<see cref="HistoryBridges.WithRules"/>). A line that recorded its patterns' hash and not the patterns (from before
+    /// 5.17.0) is left out, as nothing can be made under them.
+    /// </summary>
+    internal IReadOnlyList<HistoryRule> RulesOf(string? suite)
+    {
+        if (!_lines.TryGetValue(SuiteKey(suite), out var lines))
+            return [];
+
+        var rules = new List<HistoryRule>();
+        var compiled = new Dictionary<string, HistoryShapeRules?>(StringComparer.Ordinal);
+        foreach (var (version, hash) in lines.Rules)
+        {
+            if (!InteractionShape.KeptVersions.Contains(version))
+                continue;
+            if (hash is null)
+            {
+                rules.Add(new HistoryRule(version, null));
+                continue;
+            }
+
+            if (!compiled.TryGetValue(hash, out var patterns))
+                compiled[hash] = patterns = lines.Templates.GetValueOrDefault(hash) is { Count: > 0 } templates
+                                            && HistoryShapeRules.Create(templates) is { } made && string.Equals(made.Hash, hash, StringComparison.Ordinal) ? made : null;
+            if (patterns is not null)
+                rules.Add(new HistoryRule(version, patterns));
+        }
+        return rules;
+    }
+
     /// <summary>A suite's run lines by their place among its runs, from the source read again; null when it cannot be.</summary>
     private string?[]? Reload(string suiteKey)
     {
@@ -206,6 +240,9 @@ public sealed class HistoryLedger
         return null;
     }
 
+    /// <summary>Whether the file holds a run line of the suite, in the read's window or before it.</summary>
+    internal bool HasLinesOf(string? suite) => _lines.ContainsKey(SuiteKey(suite));
+
     /// <summary>The key a suite is stored under.</summary>
     public static string SuiteKey(string? suite) => suite ?? "";
 
@@ -228,6 +265,32 @@ internal sealed class HistorySuiteLines
 
     /// <summary>The places whose line was tried and could not be parsed.</summary>
     public HashSet<int> Unreadable { get; } = [];
+
+    /// <summary>The runs of a branch whose rules are kept: as far back as a reader looks by default, or the read's own window when that is further.</summary>
+    public int RulesWindow { get; init; } = new HistoryAnalysisOptions().Window;
+
+    private readonly Dictionary<string, Queue<(int Version, string? Hash)?>> _lastRules = new(StringComparer.Ordinal);
+
+    /// <summary>The rules the last lines of each branch were fingerprinted under, each once: the built-in version, and the hash of the consumer's patterns or null.</summary>
+    public IReadOnlyList<(int Version, string? Hash)> Rules => _lastRules.Values.SelectMany(branch => branch).OfType<(int Version, string? Hash)>().Distinct().ToList();
+
+    /// <summary>The consumer's patterns by their hash, from the first line that recorded each.</summary>
+    public Dictionary<string, IReadOnlyList<HistoryShapeTemplate>> Templates { get; } = new(StringComparer.Ordinal);
+
+    /// <summary>Takes the rule of one run line of <paramref name="stream"/>, by a search of its text (<see cref="HistoryJson.PeekRule"/>).</summary>
+    public void TakeRule(string line, string stream)
+    {
+        if (!_lastRules.TryGetValue(stream, out var last))
+            _lastRules[stream] = last = new Queue<(int, string?)?>();
+        var made = HistoryJson.PeekRule(line);
+        last.Enqueue(made);
+        if (RulesWindow > 0 && last.Count > RulesWindow)
+            last.Dequeue();
+        if (made is not { } rule)
+            return;
+        if (rule.Hash is { } hash && !Templates.ContainsKey(hash) && HistoryJson.PeekTemplates(line) is { Count: > 0 } templates)
+            Templates[hash] = templates;
+    }
 }
 
 /// <summary>How a read ended.</summary>
@@ -392,13 +455,14 @@ public static class HistoryLedgerReader
                     if (!kept.TryGetValue(key, out var queue))
                     {
                         kept[key] = queue = new Queue<(int, string)>();
-                        index[key] = new HistorySuiteLines();
+                        index[key] = new HistorySuiteLines { RulesWindow = window <= 0 ? 0 : Math.Max(window, new HistoryAnalysisOptions().Window) };
                     }
                     // Every run line is indexed by id and stream, which the peek already paid for: what a
                     // run is read against is a stream's runs before its own line, not the suite's last ones.
                     var entries = index[key].Entries;
                     queue.Enqueue((entries.Count, line));
                     entries.Add((id, branch is { Length: > 0 } ? branch : HistoryRun.LocalStream));
+                    index[key].TakeRule(line, entries[^1].Stream);
                     if (window > 0 && queue.Count > window)
                         queue.Dequeue();
                     break;

@@ -683,3 +683,26 @@ claims a shortening only when the file came out shorter, since a ledger of one r
   from nuget.org. The run that passes the limit is refused without the guard and pushed at 470,362 bytes with it. A prune that empties
   the file and dies changes nothing on the branch.
 - **The wiki's hand-written recipe** has the same loop, and its step was run from the page's own text (`wiki-recipe.txt`).
+
+### R1, 5.36.4, a patch (2026-12-28)
+
+As designed in 5.1, with what building it and its review changed:
+
+- **How far back the rules of a suite are looked for.** 5.1 a said every line of its suite. A set of templates long gone would then be
+  bridged at the end of every run for as long as the ledger lives, about a second and 0.9 MB a set on the stand-in. A run now bridges the
+  rules of the last 50 runs of each branch, or as many as it reads when that is more. No reader looks back further by default.
+- **What counts as having read its ledger.** A ledger that holds no line of the suite says nothing of its templates, so a run that read
+  one still carries its raw calls.
+- **Place keeps the attempt, written as the first.** Cutting `-<attempt>-<hex>` whole would have swapped legs whose names extend one
+  another (`test` and `test-windows`), as `-` sorts before `/`, and with them the positions every ledger holds.
+- **A merged report finds its run's line again.** The line is in the fold's order and the report in its shards'. `HistoryFold.InTheOrderOf`
+  puts the one in the other's.
+- **A line of the wrong types** is damage now, and a fragment saved again as UTF-16 is still read.
+- **Legs that share a suite name** (Q9): the order being steady, the leg that fails alone reads `broke` in its own gate on every run,
+  where chance made it `flaky`. Said in the changelog and on the wiki's matrix paragraph.
+
+Acceptance (`r1-acceptance.txt`): the stand-in shard's fragment is 1.9 MB, from 33.4. Its history is read and written in 1.2 to 1.4 s
+where 5.36.3 takes 3.3 to 5.3 s, and after an edit of the templates in 1.6 to 1.7 s for 7.9 to 10.5 s. Five released tools write the same
+ledger from both versions' fragments. Tests: 83 cases in two new classes and what the older ones gained. 38 mutants, each caught. Five
+survived the first round, and each got the fact it was missing. The core suite (13,229 passed, 2 skipped)
+and the browser suite (2,201) were run in Release on the released tree.

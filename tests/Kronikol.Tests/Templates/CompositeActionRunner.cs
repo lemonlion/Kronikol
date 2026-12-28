@@ -294,6 +294,9 @@ internal sealed record ActionRun(
 {
     public bool Succeeded => Outcome == "success";
 
+    /// <summary>For a phase that sets the scene of a fact: its log says why, when it did not succeed.</summary>
+    public void MustSucceed() => Assert.True(Succeeded, ToString());
+
     public IReadOnlyList<string> Warnings => Annotations.Where(a => a.Kind == "warning").Select(a => a.Message).ToList();
 
     public IReadOnlyList<string> Errors => Annotations.Where(a => a.Kind == "error").Select(a => a.Message).ToList();

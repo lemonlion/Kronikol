@@ -2,10 +2,10 @@ namespace Kronikol.History;
 
 /// <summary>
 /// One call as the history templater takes it in, before any rule: what every kept rule makes a call line from
-/// (<see cref="InteractionShape.Calls(IReadOnlyList{HistoryRawCall}, HistoryShapeRules?, int)"/>). The fragment carries
-/// the run's, so <c>history record</c>, which has the ledger, fingerprints the run under the consumer's patterns the
-/// ledger's window was fingerprinted under, as a run that reads its ledger does from its logs
-/// (plans/CALL_OPERATION_AND_ORIGIN_PLAN.md 4.8, Q18). The ledger never holds one.
+/// (<see cref="InteractionShape.Calls(IReadOnlyList{HistoryRawCall}, HistoryShapeRules?, int, StatementHeads?)"/>). The
+/// fragment of a run that read no ledger and has patterns of the consumer's carries the run's, so <c>history record</c>,
+/// which has the ledger, fingerprints the run under the patterns its suite's lines were made under, as a run that reads its
+/// ledger does from its logs (plans/CALL_OPERATION_AND_ORIGIN_PLAN.md 4.8, Q18). The ledger never holds one.
 /// </summary>
 /// <param name="Caller">Who made the call.</param>
 /// <param name="Service">What was called.</param>

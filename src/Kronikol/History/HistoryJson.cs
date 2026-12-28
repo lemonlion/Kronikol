@@ -75,8 +75,11 @@ public static class HistoryJson
     public static string Fragment(HistoryRoster roster, HistoryRun run, string generator, HistoryShapes? shapes = null) =>
         Fragment(roster, run, generator, shapes, rawCalls: null);
 
-    /// <summary>A fragment document, indented, with the run's calls before any rule (<see cref="HistoryRawCalls"/>).</summary>
-    internal static string Fragment(HistoryRoster roster, HistoryRun run, string generator, HistoryShapes? shapes, HistoryRawCalls? rawCalls)
+    /// <summary>
+    /// A fragment document, indented, with the run's calls before any rule (<see cref="HistoryRawCalls"/>) and the host it
+    /// ran on (<see cref="HistoryHost"/>).
+    /// </summary>
+    internal static string Fragment(HistoryRoster roster, HistoryRun run, string generator, HistoryShapes? shapes, HistoryRawCalls? rawCalls, string? host = null)
     {
         ArgumentNullException.ThrowIfNull(roster);
         ArgumentNullException.ThrowIfNull(run);
@@ -86,6 +89,8 @@ public static class HistoryJson
             writer.WriteStartObject();
             writer.WriteNumber("historyFormatVersion", HistoryFormat.Version);
             writer.WriteString("generator", generator);
+            if (host is { Length: > 0 })
+                writer.WriteString("host", host);
             if (run.PartialThreshold is { } threshold)
                 writer.WriteNumber("partialThreshold", threshold);
             writer.WritePropertyName("roster");
@@ -466,7 +471,9 @@ public static class HistoryJson
             using var document = JsonDocument.Parse(line);
             return ParseElement(document.RootElement);
         }
-        catch (JsonException exception)
+        // A member of another type than the line's writer gives it is as much damage as a torn line: a reader skips the line
+        // and counts it, where the type's own exception went past every reader.
+        catch (Exception exception) when (exception is JsonException or InvalidOperationException)
         {
             throw new FormatException("Not a ledger line: " + exception.Message, exception);
         }
@@ -490,6 +497,54 @@ public static class HistoryJson
     /// </summary>
     internal static (HistoryLineKind? Kind, string? Id, string? Suite, bool SuiteIsNull, string? Branch) PeekRun(string line) =>
         Peek(line, throughBranch: true);
+
+    /// <summary>
+    /// The rule a run line's fingerprints were made by: the built-in version, and the hash of the consumer's patterns or null
+    /// for none. Searched for and not read up to, since both stand behind the arrays that are the bulk of the line; a string
+    /// in the line cannot hold either name in its quotes, which JSON escapes. Null for a line that names no version, whose
+    /// fingerprints (before 3.14.0) nothing Kronikol keeps can be compared with.
+    /// </summary>
+    internal static (int Version, string? Hash)? PeekRule(string line)
+    {
+        const string versionName = "\"shapeVersion\":";
+        const string rulesName = "\"shapeRules\":\"";
+        var at = line.IndexOf(versionName, StringComparison.Ordinal);
+        if (at < 0)
+            return null;
+        at += versionName.Length;
+        var end = at;
+        while (end < line.Length && char.IsAsciiDigit(line[end]))
+            end++;
+        if (!int.TryParse(line.AsSpan(at, end - at), NumberStyles.None, CultureInfo.InvariantCulture, out var version))
+            return null;
+
+        at = line.IndexOf(rulesName, StringComparison.Ordinal);
+        if (at < 0)
+            return (version, null);
+        at += rulesName.Length;
+        end = line.IndexOf('"', at);
+        return end > at ? (version, line[at..end]) : (version, null);
+    }
+
+    /// <summary>The consumer's patterns a run line records, read alone (<see cref="PeekRule"/>); null when it records none.</summary>
+    internal static IReadOnlyList<HistoryShapeTemplate>? PeekTemplates(string line)
+    {
+        const string name = "\"shapeTemplates\":";
+        var at = line.IndexOf(name, StringComparison.Ordinal);
+        if (at < 0)
+            return null;
+        try
+        {
+            // One value is read, and what follows it on the line is never looked at.
+            var reader = new Utf8JsonReader(Encoding.UTF8.GetBytes(line, at + name.Length, line.Length - at - name.Length));
+            using var templates = JsonDocument.ParseValue(ref reader);
+            return TemplatesOf(templates.RootElement);
+        }
+        catch (Exception exception) when (exception is JsonException or InvalidOperationException)
+        {
+            return null;
+        }
+    }
 
     private static (HistoryLineKind? Kind, string? Id, string? Suite, bool SuiteIsNull, string? Branch) Peek(string line, bool throughBranch)
     {
@@ -581,47 +636,75 @@ public static class HistoryJson
         try
         {
             using var document = JsonDocument.Parse(json);
-            var root = document.RootElement;
-            if (root.ValueKind != JsonValueKind.Object
-                || !root.TryGetProperty("historyFormatVersion", out var versionElement)
-                || !root.TryGetProperty("roster", out var rosterElement)
-                || !root.TryGetProperty("run", out var runElement))
-                throw new FormatException("Not a Kronikol history fragment: it needs historyFormatVersion, roster and run.");
+            return ParseFragment(document.RootElement);
+        }
+        catch (Exception exception) when (exception is JsonException or InvalidOperationException)
+        {
+            throw new FormatException("Not a Kronikol history fragment: " + exception.Message, exception);
+        }
+    }
 
-            if (versionElement.ValueKind != JsonValueKind.Number || !versionElement.TryGetInt32(out var version))
-                throw new FormatException("The fragment declares a historyFormatVersion that is not a number.");
-
-            var roster = ParseElement(rosterElement).Roster ?? throw new FormatException("The fragment's roster is not a roster.");
-            var run = ParseElement(runElement).Run ?? throw new FormatException("The fragment's run is not a run.");
-            var shapes = root.TryGetProperty("shapes", out var shapesElement) && shapesElement.ValueKind == JsonValueKind.Object
-                ? ParseElement(shapesElement).Shapes ?? throw new FormatException("The fragment's shapes are not a shapes line.")
-                : null;
-            if (run.Bridge is { Count: > 0 } && root.TryGetProperty("bridgeShapes", out var bridgeShapesElement) && bridgeShapesElement.ValueKind == JsonValueKind.Array)
-            {
-                // The bridges' calls, which the run line names by hash, are held on the bridges again as they were when
-                // the run made them.
-                var byHash = bridgeShapesElement.EnumerateArray().Where(e => e.ValueKind == JsonValueKind.Object)
-                    .Select(e => ParseElement(e).Shapes).OfType<HistoryShapes>()
-                    .GroupBy(s => s.Hash, StringComparer.Ordinal).ToDictionary(g => g.Key, g => g.First(), StringComparer.Ordinal);
-                run = run with
-                {
-                    Bridge = run.Bridge.ToDictionary(p => p.Key,
-                        p => p.Value.ShapesHash is { } hash && byHash.TryGetValue(hash, out var held) ? p.Value with { Shapes = held } : p.Value,
-                        StringComparer.Ordinal)
-                };
-            }
-            if (root.TryGetProperty("partialThreshold", out var threshold) && threshold.ValueKind == JsonValueKind.Number)
-                run = run with { PartialThreshold = threshold.GetDouble() };
-            return new HistoryFragment(version, roster, run, shapes)
-            {
-                Generator = root.TryGetProperty("generator", out var generator) && generator.ValueKind == JsonValueKind.String ? generator.GetString() : null,
-                RawCalls = ParseRawCalls(root, roster.Ids.Count)
-            };
+    /// <summary>
+    /// Parses a fragment's bytes as they are in its file, without a string of the whole document. A byte that is no UTF-8 costs
+    /// a character and not the run, as it did when the file was read as text.
+    /// </summary>
+    internal static HistoryFragment ParseFragment(byte[] utf8)
+    {
+        ArgumentNullException.ThrowIfNull(utf8);
+        var body = utf8.AsMemory(utf8.AsSpan().StartsWith(Encoding.UTF8.Preamble) ? Encoding.UTF8.Preamble.Length : 0);
+        try
+        {
+            using var document = JsonDocument.Parse(body);
+            return ParseFragment(document.RootElement);
         }
         catch (JsonException exception)
         {
             throw new FormatException("Not a Kronikol history fragment: " + exception.Message, exception);
         }
+        catch (InvalidOperationException)
+        {
+            return ParseFragment(Encoding.UTF8.GetString(body.Span));
+        }
+    }
+
+    private static HistoryFragment ParseFragment(JsonElement root)
+    {
+        if (root.ValueKind != JsonValueKind.Object
+            || !root.TryGetProperty("historyFormatVersion", out var versionElement)
+            || !root.TryGetProperty("roster", out var rosterElement)
+            || !root.TryGetProperty("run", out var runElement))
+            throw new FormatException("Not a Kronikol history fragment: it needs historyFormatVersion, roster and run.");
+
+        if (versionElement.ValueKind != JsonValueKind.Number || !versionElement.TryGetInt32(out var version))
+            throw new FormatException("The fragment declares a historyFormatVersion that is not a number.");
+
+        var roster = ParseElement(rosterElement).Roster ?? throw new FormatException("The fragment's roster is not a roster.");
+        var run = ParseElement(runElement).Run ?? throw new FormatException("The fragment's run is not a run.");
+        var shapes = root.TryGetProperty("shapes", out var shapesElement) && shapesElement.ValueKind == JsonValueKind.Object
+            ? ParseElement(shapesElement).Shapes ?? throw new FormatException("The fragment's shapes are not a shapes line.")
+            : null;
+        if (run.Bridge is { Count: > 0 } && root.TryGetProperty("bridgeShapes", out var bridgeShapesElement) && bridgeShapesElement.ValueKind == JsonValueKind.Array)
+        {
+            // The bridges' calls, which the run line names by hash, are held on the bridges again as they were when
+            // the run made them.
+            var byHash = bridgeShapesElement.EnumerateArray().Where(e => e.ValueKind == JsonValueKind.Object)
+                .Select(e => ParseElement(e).Shapes).OfType<HistoryShapes>()
+                .GroupBy(s => s.Hash, StringComparer.Ordinal).ToDictionary(g => g.Key, g => g.First(), StringComparer.Ordinal);
+            run = run with
+            {
+                Bridge = run.Bridge.ToDictionary(p => p.Key,
+                    p => p.Value.ShapesHash is { } hash && byHash.TryGetValue(hash, out var held) ? p.Value with { Shapes = held } : p.Value,
+                    StringComparer.Ordinal)
+            };
+        }
+        if (root.TryGetProperty("partialThreshold", out var threshold) && threshold.ValueKind == JsonValueKind.Number)
+            run = run with { PartialThreshold = threshold.GetDouble() };
+        return new HistoryFragment(version, roster, run, shapes)
+        {
+            Generator = OptionalString(root, "generator"),
+            Host = OptionalString(root, "host"),
+            RawCalls = ParseRawCalls(root, roster.Ids.Count)
+        };
     }
 
     private static HistoryLine ParseElement(JsonElement element)
@@ -735,16 +818,20 @@ public static class HistoryJson
             Bridge = element.TryGetProperty("bridge", out var bridge) && bridge.ValueKind == JsonValueKind.Object ? ParseBridges(bridge) : null,
             ServiceId = element.TryGetProperty("serviceId", out var serviceId) && serviceId.ValueKind == JsonValueKind.String ? serviceId.GetString() : null,
             Generator = OptionalString(element, "generator"),
-            ShapeTemplates = element.TryGetProperty("shapeTemplates", out var templates) && templates.ValueKind == JsonValueKind.Array
-                ? templates.EnumerateArray()
-                    .Where(t => t.ValueKind == JsonValueKind.Object)
-                    .Select(t => new HistoryShapeTemplate(OptionalString(t, "pattern") ?? "", OptionalString(t, "placeholder") ?? ""))
-                    .ToArray()
-                : null,
+            ShapeTemplates = element.TryGetProperty("shapeTemplates", out var templates) ? TemplatesOf(templates) : null,
             Aliases = element.TryGetProperty("aliases", out var aliases) && aliases.ValueKind == JsonValueKind.Object ? AliasesOf(aliases) : null,
             Unknown = UnknownMembers(element, RunMembers)
         };
     }
+
+    /// <summary>A run line's <c>shapeTemplates</c>; null when they are no list.</summary>
+    private static IReadOnlyList<HistoryShapeTemplate>? TemplatesOf(JsonElement templates) =>
+        templates.ValueKind == JsonValueKind.Array
+            ? templates.EnumerateArray()
+                .Where(t => t.ValueKind == JsonValueKind.Object)
+                .Select(t => new HistoryShapeTemplate(OptionalString(t, "pattern") ?? "", OptionalString(t, "placeholder") ?? ""))
+                .ToArray()
+            : null;
 
     /// <summary>
     /// A run line's aliases, old id to new; null when none. A name given twice is read once, its later value, as a JSON

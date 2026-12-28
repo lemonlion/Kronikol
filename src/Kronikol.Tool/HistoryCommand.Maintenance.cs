@@ -89,7 +89,7 @@ internal static partial class HistoryCommand
 
         if (!ReportHistory.TryBuild(index, args.Suite, error, out var roster, out var run, out var fromFragment, out var shapes, out var rawCalls))
             return 2;
-        run = ReportHistory.BridgedToWindow(run, rawCalls, ledger, [args.Branch ?? CiMetadataDetector.PullRequestTarget(getEnv)], args.Window ?? DefaultWindow);
+        run = ReportHistory.Bridged(run, rawCalls, ledger);
 
         var quarantine = LoadQuarantineOrNull(ledgerPath);
         var aliases = LoadAliasesOrNull(ledgerPath);
@@ -491,7 +491,7 @@ internal static partial class HistoryCommand
             // ledger's line keeps only those its window holds, as record's does (#192 R1). The ledger as it stands, since
             // the runs imported before this one are in its window.
             if ((line.Bridge is { Count: > 0 } || rawCalls is not null) && HistoryLedgerReader.Read(ledgerPath, DefaultWindow).Ledger is { } read)
-                line = HistoryBridges.ForWindow(ReportHistory.BridgedToWindow(line, rawCalls, read, [], DefaultWindow), read.PriorRuns(line.Suite, line.Stream, line.Id, DefaultWindow));
+                line = HistoryBridges.ForWindow(ReportHistory.Bridged(line, rawCalls, read), read.PriorRuns(line.Suite, line.Stream, line.Id, DefaultWindow));
             var result = HistoryLedgerWriter.Append(ledgerPath, roster, line, Commands.Version, shapes: shapes);
             var label = $"{run.Id}  {run.Suite ?? "(no suite)"}  {Scenarios(line)}  {run.At.ToString("yyyy-MM-dd'T'HH:mm:ss'Z'", CultureInfo.InvariantCulture)}";
             switch (result.Outcome)

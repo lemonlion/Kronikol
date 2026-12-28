@@ -8,10 +8,10 @@ namespace Kronikol.Tests.History;
 
 /// <summary>
 /// The run's calls as the templater takes them in, before any rule, carried by the fragment (plans/CALL_OPERATION_AND_ORIGIN_PLAN.md
-/// 4.8, Q18). A run that only writes a fragment does not know the consumer's patterns its ledger's window was
-/// fingerprinted under, so <c>history record</c>, which has the ledger, bridges an edit of them from these, as a run
-/// that reads its ledger bridges it from its logs. They stay in the fragment: the ledger, which a public repository
-/// publishes on its data branch, holds only what the rules made of them.
+/// 4.8, Q18). A run that read no ledger does not know the consumer's patterns an earlier run was fingerprinted under, so
+/// <c>history record</c>, which has the ledger, bridges an edit of them from these, as a run that reads its ledger bridges
+/// it from its logs. They stay in the fragment: the ledger, which a public repository publishes on its data branch, holds
+/// only what the rules made of them. Which runs carry them is <see cref="HistoryFragmentWeightTests"/>' subject.
 /// </summary>
 public class HistoryRawCallsTests : IDisposable
 {
@@ -124,11 +124,14 @@ public class HistoryRawCallsTests : IDisposable
             category: DependencyCategories.SqlServer)
     ];
 
-    private static HistoryBuildResult Build(RequestResponseLog[] logs, HistoryShapeRules? rules, IReadOnlyList<HistoryShapeRules?>? window = null) =>
+    private static HistoryBuildResult Build(RequestResponseLog[] logs, HistoryShapeRules? rules) =>
         HistoryRunBuilder.Build(Features("s1", "s2"), logs, "Suite", null, At, new HistoryBuildOptions
         {
-            Durations = true, Shapes = true, ErrorKeys = true, Bridges = true, ShapeRules = rules, WindowRules = window
+            Durations = true, Shapes = true, ErrorKeys = true, Bridges = true, ShapeRules = rules
         });
+
+    /// <summary>The rule at every kept version, as a ledger whose lines were made under it at each would name it.</summary>
+    private static HistoryRule[] AtEveryVersion(HistoryShapeRules? rules) => InteractionShape.KeptVersions.Select(version => new HistoryRule(version, rules)).ToArray();
 
     [Fact]
     public void A_fragment_carries_the_runs_untemplated_calls()
@@ -176,16 +179,16 @@ public class HistoryRawCallsTests : IDisposable
     }
 
     [Fact]
-    public void A_bridge_made_from_a_fragment_is_the_one_the_run_makes_with_its_window_in_hand()
+    public void A_bridge_made_from_a_fragment_is_the_one_the_run_makes_with_its_ledger_in_hand()
     {
         var logs = Corpus("s1", "s2", 7);
-        // In process, the run read its ledger and bridged the window's earlier patterns from its logs.
-        var inProcess = Build(logs, Wide, window: [Narrow]).Run;
-        // In the fragment flow it could not, and record does it from the fragment.
+        // In process, the run read its ledger and bridged its suite's earlier patterns from its logs.
         var written = Build(logs, Wide);
+        var inProcess = HistoryBridges.WithRules(written.Run, written.RawCalls, AtEveryVersion(Narrow));
+        // In the fragment flow it could not, and record does it from the fragment.
         var fragment = HistoryFragment.Parse(HistoryFragment.Write(written.Roster, written.Run, "5.17.0", written.Shapes, written.RawCalls));
 
-        var recorded = HistoryBridges.WithWindowRules(fragment.Run, fragment.RawCalls, [Narrow]);
+        var recorded = HistoryBridges.WithRules(fragment.Run, fragment.RawCalls, AtEveryVersion(Narrow));
 
         foreach (var version in InteractionShape.KeptVersions)
         {
@@ -207,7 +210,7 @@ public class HistoryRawCallsTests : IDisposable
     {
         var built = Build(Corpus("s1", "s2", 7), Wide);
 
-        var recorded = HistoryBridges.WithWindowRules(built.Run, null, [Narrow]);
+        var recorded = HistoryBridges.WithRules(built.Run, null, AtEveryVersion(Narrow));
 
         Assert.Same(built.Run, recorded);
     }

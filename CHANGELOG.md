@@ -4,25 +4,74 @@ All notable changes to this project will be documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/), and this project adheres to [Semantic Versioning](https://semver.org/).
 
-## [Unreleased]
+## [5.36.4] - 2026-12-28
 
-A change to a CI template, which no package carries (`plans/HISTORY_SIZE_PLAN.md` R0, #246). Copy the folder
-`templates/github-actions/kronikol-history` again, or reference the next release tag, to get it.
+A patch (5.36.3 to 5.36.4): bug fixes and performance work, with nothing new to call (`plans/HISTORY_SIZE_PLAN.md` R1, #246). Two of
+the fixes change what you can see, named under Changed. It also carries a change to the history action that was on `main` before it
+(R0): copy the folder `templates/github-actions/kronikol-history` again, or reference this release's tag, to get that one.
 
 ### Fixed
 
-- **The history action records again on a ledger GitHub refuses.** GitHub blocks a push that holds a file over 100 MiB. A
+- **`History.run.json` no longer grows with every call a run made.** A fragment carried the run's calls before any rule, so
+  that whoever records it could compare the run across an edit of `HistoryShapeTemplates`. On a shard of 2,436 scenarios and
+  59,078 calls they were 31.4 of its 33.4 MB. A run that read its ledger has made that comparison itself, for every rule any of
+  the last runs of its suite was made under, on any branch, so its fragment no longer carries them. Nor does the fragment of a
+  suite with no templates. A run that read no ledger and has templates still carries them. That shard's fragment is now 1.9 MB.
+- **The end of a run no longer fingerprints every call seven times.** A run also reads its calls under each earlier rule
+  Kronikol keeps, and templated every statement again for each. It now templates each statement once, and does no work for a
+  rule none of its calls is recorded differently under. For that shard, reading the history and writing the fragment took 3.3 s
+  and takes 1.2 s on the same machine, and 7.9 s and 1.6 s in the run after an edit of the templates.
+- **The shards of one run fold in an order of their own,** by feature, name and id. They were folded in the order of their
+  paths, and the history action puts eight random digits in each artifact's name, so one unchanged suite in four shards wrote
+  up to 24 different scenario lists into its ledger.
+- **Two legs of a matrix no longer take each other's results.** They hold the same scenarios, so each scenario has two
+  positions in the run's line, and which leg was at the first depended on those random digits: a scenario that passed on one
+  leg and failed on the other in every run read `broke` on one and `fixed` on the other. The legs now go by where their
+  fragments were found, then by the host they ran on, which the fragment names (`"host": "net10.0 linux x64"`), then by what
+  they recorded.
+- **The `history:` line of `kronikol query failures` names the calls that changed.** It said "a different set" only.
+- **A ledger line that is valid JSON of the wrong types is skipped and counted as damaged,** as a torn line is. It switched
+  history off for the run that read it, and stopped the tool.
+- **The history action records again on a ledger GitHub refuses** (R0). GitHub blocks a push that holds a file over 100 MiB. A
   ledger only grows, so once a run took it past that, that run's push and every later one was refused and no run was
   recorded any more. Within 5 MiB of the limit the `record` phase now keeps the last 50 runs of each suite, which is as far
   back as a run reads by default, or 25, 12 and so on where 50 do not fit. It uses the released tool's `history prune`, on a
   copy that is taken over only when it came out whole. Its warning names the commit that still holds the rest.
-- **The size warning says what the size is heading for:** that GitHub refuses a file over 100 MiB, and how many bytes are
-  left. It named a plan file.
+- **The action's size warning says what the size is heading for** (R0): that GitHub refuses a file over 100 MiB, and how many
+  bytes are left. It named a plan file.
+
+### Changed
+
+- A suite whose runs are folded from shards writes its scenario list once more, on the first run recorded by this version.
+- **Legs that share a suite name: a leg that fails alone now reads `broke` in its own gate on every run.** A leg's own report
+  is read against the first leg's positions in the ledger. While the order was random that came out as `flaky`, which the gate
+  passes over; now it comes out the same way each time. Legs that ran in one job always read so. Give each leg a `SuiteName` of
+  its own, as the wiki asks. Reading each leg against itself is a change of its own.
+- `HistoryFold.Fold` orders the shards of a run itself, and no longer by the order it is given them in.
+- A ledger that holds runs folded in the old order keeps them for up to 50 runs, and with them some false `flaky` where
+  matrix legs share a suite name.
+
+### Compatibility
+
+An older `kronikol history record` folds the new fragments as it folds its own: 4.20.0, 5.14.0, 5.28.2 and 5.35.2 each wrote
+the same ledger from both. It passes over `host`, and orders shards as it did. One case reads no behaviour verdict for one run:
+a suite that takes its **last** template away, in a run that read no ledger.
 
 ### Known limits
 
-`history prune` keeps the last runs of a *suite*, so where many branches are recorded, a ledger shortened this way holds
-fewer than 50 runs of the default branch. The size limit that replaces this guard keeps them per branch.
+The action's `history prune` keeps the last runs of a *suite*, so where many branches are recorded, a ledger shortened by it holds
+fewer than 50 runs of the default branch. The size limit that is to replace that step (`plans/HISTORY_SIZE_PLAN.md` R3) keeps them
+per branch.
+
+### Tests
+
+- `HistoryFoldOrderTests` (33 cases): one roster for 2 to 16 shards in any order and any split, the legs of a matrix told apart by
+  place, by host and by content, a leg with a kept retry, where each position went, and a merged report's order.
+- `HistoryFragmentWeightTests` (50 cases): who carries raw calls, an edit of the templates read across with and without them by
+  `gate`, `record`, `import` and `query history`, a statement templated once, and every kept rule's lines the same as before.
+- `HistoryActionRecordTests` has eleven cases against an origin that refuses a file past a size, as GitHub does.
+- 38 deliberate breaks of the library and eight of the action's step, each caught. An independent review found six faults before
+  the release; each is fixed and has its fact.
 
 ## [5.36.3] - 2026-12-28
 

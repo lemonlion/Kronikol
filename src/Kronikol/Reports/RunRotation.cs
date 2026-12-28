@@ -512,7 +512,7 @@ internal static class RunRotation
         {
             try
             {
-                var fragment = HistoryFragment.Parse(File.ReadAllText(fragmentPath));
+                var fragment = HistoryFragment.Read(fragmentPath);
                 runId = fragment.Run.Id;
                 at = fragment.Run.At;
                 suite = fragment.Run.Suite;

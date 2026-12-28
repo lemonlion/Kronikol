@@ -94,7 +94,7 @@ public class HistoryActionGateTests
         var job = world.Job(6);
         Report(job, "Reports", "PF");
 
-        Assert.True(HistoryWorld.Read(job).Succeeded);
+        HistoryWorld.Read(job).MustSucceed();
         var gate = HistoryWorld.Gate(job, new Dictionary<string, string> { ["reports"] = "Reports", ["test-outcome"] = "failure" });
 
         Assert.True(gate.Succeeded, gate.ToString());

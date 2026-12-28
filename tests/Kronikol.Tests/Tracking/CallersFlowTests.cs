@@ -84,6 +84,7 @@ public class CallersFlowTests
             ["CallersFlow.Given"] = "is what the others are given by",
             ["CompressedPage.PieceBytesOverride"] = forTests,
             ["HistoryLedger.ReloadCounter"] = forTests,
+            ["InteractionShape.HeadCounter"] = forTests,
             ["JsonWindow.CapForTests"] = forTests,
             ["ReportDiagnosticsScope.ActiveCollector"] = writing,
             ["ReportGenerator.ActiveReportsDirectory"] = writing,

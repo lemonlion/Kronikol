@@ -51,7 +51,7 @@ public class HistoryRecordRawCallsTests : IDisposable
     }
 
     /// <summary>A run's fragment beside the report it describes, which import, gate and query history read.</summary>
-    private string Report(int run, HistoryShapeRules rules, string path = "menu")
+    private string Report(int run, HistoryShapeRules rules, string path = "menu", bool failed = false)
     {
         var directory = Fragment(run, rules, path);
         var id = HistoryFragment.Parse(File.ReadAllText(Path.Combine(directory, HistoryFormat.FragmentFileName))).Roster.Ids[0];
@@ -62,7 +62,7 @@ public class HistoryRecordRawCallsTests : IDisposable
               "startTime": "2026-10-28T09:00:00Z", "endTime": "2026-10-28T13:00:00Z",
               "ciMetadata": { "provider": "GitHubActions", "buildNumber": "{{run}}", "branch": "main", "commitSha": "abc1234", "pipelineUrl": null, "repository": "o/r", "runId": "{{run}}", "runAttempt": "1" },
               "features": [ { "name": "Cache", "labels": [], "scenarios": [
-                { "id": "t1", "stableId": "{{id}}", "name": "Read the menu", "result": "Passed", "durationSeconds": 0.1, "labels": [], "categories": [], "steps": [], "httpInteractions": [] }
+                { "id": "t1", "stableId": "{{id}}", "name": "Read the menu", "result": "{{(failed ? "Failed" : "Passed")}}", "durationSeconds": 0.1, "labels": [], "categories": [], "steps": [], "httpInteractions": [] }
               ] } ]
             }
             """);
@@ -143,6 +143,23 @@ public class HistoryRecordRawCallsTests : IDisposable
 
         Assert.Equal(0, QueryCommand.Run(["history", report, "--history", Ledger, "--json"], output, error, _ => null, workingDirectory: _dir));
         Assert.Equal(changed, output.ToString().Contains("\"behaviour-changed\"", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public void Query_failures_names_the_call_that_changed()
+    {
+        // Its history line read the run's fingerprints and not its calls, so it said "a different set" and never which.
+        for (var n = 1; n <= 3; n++)
+            Record(Fragment(n, Narrow));
+
+        var report = Report(4, Wide, "orders", failed: true);
+        Directory.CreateDirectory(Path.Combine(_dir, ".kronikol"));
+        File.Copy(Ledger, Path.Combine(_dir, ".kronikol", HistoryFormat.FileName));
+        var (output, error) = (new StringWriter(), new StringWriter());
+
+        Assert.True(QueryCommand.Run(["failures", report], output, error, _ => null, workingDirectory: _dir) == 0, error.ToString());
+        // The line is cut in the middle, and the call that went is at its end.
+        Assert.Contains("/menu/key-{tenant} 200 · ", output.ToString(), StringComparison.Ordinal);
     }
 
     [Fact]

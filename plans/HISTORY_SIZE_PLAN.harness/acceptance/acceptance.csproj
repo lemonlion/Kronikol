@@ -1,0 +1,25 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    What each release of plans/HISTORY_SIZE_PLAN.md is held to, by the product's own code and not by a prototype. Another
+    checkout is measured with -p:Kronikol=<its folder>, which is how "before" and "after" come from one machine and one hour.
+  -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net10.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <IsPackable>false</IsPackable>
+    <AssemblyName>Kronikol.Tests.PlantUml.Ikvm</AssemblyName>
+    <RootNamespace>HistorySizeAcceptance</RootNamespace>
+    <InvariantGlobalization>true</InvariantGlobalization>
+    <NoWarn>$(NoWarn);CS1591</NoWarn>
+    <Kronikol Condition="'$(Kronikol)' == ''">../../..</Kronikol>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Compile Include="../probe/Suite.cs" />
+    <ProjectReference Include="$(Kronikol)/src/Kronikol/Kronikol.csproj" />
+  </ItemGroup>
+
+</Project>

@@ -21,7 +21,7 @@ public class HistoryActionCredentialTests
     private static HistoryWorld WorldWithABranch()
     {
         var world = new HistoryWorld(http: true);
-        Assert.True(HistoryWorld.Record(JobWithFragment(world, 1), new Dictionary<string, string> { ["path"] = "." }).Succeeded);
+        HistoryWorld.Record(JobWithFragment(world, 1), new Dictionary<string, string> { ["path"] = "." }).MustSucceed();
         return world;
     }
 
@@ -78,7 +78,7 @@ public class HistoryActionCredentialTests
         job.GitConfigGlobal = machine.Path;
         var before = world.Http!.Requests.Count;
 
-        Assert.True(HistoryWorld.Read(job).Succeeded);
+        HistoryWorld.Read(job).MustSucceed();
         var record = HistoryWorld.Record(job, new Dictionary<string, string> { ["path"] = "." });
 
         Assert.True(record.Succeeded, record.ToString());

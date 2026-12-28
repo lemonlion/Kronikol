@@ -263,9 +263,10 @@ public static partial class InteractionShape
     /// <summary>
     /// The calls of <see cref="Calls(IEnumerable{RequestResponseLog}, HistoryShapeRules, int)"/> as a rule takes them in,
     /// before any rule (<see cref="HistoryRawCall"/>): what a fragment carries, so <c>history record</c> fingerprints a
-    /// run under rules the run did not know.
+    /// run under rules the run did not know. <paramref name="heads"/> holds what a statement's head templates to, for a
+    /// caller that reads one run's calls under rule after rule.
     /// </summary>
-    internal static IReadOnlyList<ShapeCall> Calls(IReadOnlyList<HistoryRawCall> calls, HistoryShapeRules? rules, int version)
+    internal static IReadOnlyList<ShapeCall> Calls(IReadOnlyList<HistoryRawCall> calls, HistoryShapeRules? rules, int version, StatementHeads? heads = null)
     {
         ArgumentNullException.ThrowIfNull(calls);
         if (!KeptVersions.Contains(version))
@@ -276,7 +277,7 @@ public static partial class InteractionShape
         {
             if (version >= 12)
             {
-                shaped.Add(new ShapeCall(call.Caller, call.Service, call.Method, CallOperation.Key((call.Path, call.Head, call.Operation), rules), call.Status));
+                shaped.Add(new ShapeCall(call.Caller, call.Service, call.Method, CallOperation.Key((call.Path, call.Head, call.Operation), rules, heads), call.Status));
                 continue;
             }
 
@@ -287,7 +288,7 @@ public static partial class InteractionShape
             {
                 if (call.Absent11)
                     continue;
-                shaped.Add(new ShapeCall(call.Caller, call.Service, call.Method, CallOperation.Key((call.Path, call.Head, call.Operation), rules),
+                shaped.Add(new ShapeCall(call.Caller, call.Service, call.Method, CallOperation.Key((call.Path, call.Head, call.Operation), rules, heads),
                     call.Unanswered11 ? null : status11));
                 continue;
             }
@@ -298,7 +299,7 @@ public static partial class InteractionShape
                 if (call.Absent10)
                     continue;
                 shaped.Add(new ShapeCall(call.Caller, call.Service, call.Method10 ?? call.Method,
-                    CallOperation.Key((call.Path10 ?? call.Path, call.Head, call.Operation), rules), call.Unanswered10 ? null : status11));
+                    CallOperation.Key((call.Path10 ?? call.Path, call.Head, call.Operation), rules, heads), call.Unanswered10 ? null : status11));
                 continue;
             }
 
@@ -309,7 +310,7 @@ public static partial class InteractionShape
                 if (call.Absent9)
                     continue;
                 shaped.Add(new ShapeCall(call.Caller, call.Service, call.Method9 ?? call.Method,
-                    CallOperation.Key((call.Path9 ?? call.Path, call.Head, call.Operation), rules), call.Unanswered9 ? null : status11));
+                    CallOperation.Key((call.Path9 ?? call.Path, call.Head, call.Operation), rules, heads), call.Unanswered9 ? null : status11));
                 continue;
             }
 
@@ -319,7 +320,7 @@ public static partial class InteractionShape
                 if (call.Absent8)
                     continue;
                 shaped.Add(new ShapeCall(call.Caller, call.Service, call.Method8 ?? call.Method,
-                    CallOperation.Key((call.Path8 ?? call.Path, call.Head, call.Operation), rules), call.Unanswered8 ? null : status11));
+                    CallOperation.Key((call.Path8 ?? call.Path, call.Head, call.Operation), rules, heads), call.Unanswered8 ? null : status11));
                 continue;
             }
 
@@ -329,12 +330,40 @@ public static partial class InteractionShape
                 continue;
             var target = Template(call.Path7 ?? call.Path, rules, rawBytes: false);
             if ((call.Head7 ?? call.Head) is { } head)
-                target += " " + StatementHead(head, rules);
+                target += " " + (heads?.Of(head, rules) ?? StatementHead(head, rules));
             shaped.Add(new ShapeCall(call.Caller, version < 7 ? call.Service6 ?? call.Service : call.Service, call.Method7 ?? call.Method, target,
                 call.Unanswered8 ? null : status11));
         }
         return shaped;
     }
+
+    /// <summary>
+    /// Whether <paramref name="version"/> reads every call of <paramref name="positions"/> as the current rule does, so that
+    /// a run's fingerprints under it are its own and no call need be keyed to find that out. From 8 on the rules key a call
+    /// alike, and differ only at one that carries a mark: how its tracker recorded it before the rule moved
+    /// (<see cref="RequestResponseLog.RecordedBefore9"/> to <see cref="RequestResponseLog.RecordedBefore12"/>). Rules 6 and 7
+    /// key every call in their own way.
+    /// </summary>
+    internal static bool ReadsAsTheCurrentRule(int version, IEnumerable<IReadOnlyList<HistoryRawCall>> positions)
+    {
+        if (version < 8)
+            return false;
+        foreach (var calls in positions)
+            foreach (var call in calls)
+                if (Marked(call, version))
+                    return false;
+        return true;
+    }
+
+    private static bool Marked(HistoryRawCall call, int version) => version switch
+    {
+        Version => false,
+        11 => call.Absent11 || call.Unanswered11 || call.Status11 is not null,
+        10 => call.Absent10 || call.Unanswered10 || call.Status11 is not null || call.Method10 is not null || call.Path10 is not null,
+        9 => call.Absent9 || call.Unanswered9 || call.Status11 is not null || call.Method9 is not null || call.Path9 is not null,
+        8 => call.Absent8 || call.Unanswered8 || call.Status11 is not null || call.Method8 is not null || call.Path8 is not null,
+        _ => throw new ArgumentOutOfRangeException(nameof(version), version, "what a kept rule reads otherwise is written here when the rule moves")
+    };
 
     /// <summary>
     /// The calls in a log stream before any rule (<see cref="HistoryRawCall"/>), in request order, each paired with its
@@ -490,10 +519,17 @@ public static partial class InteractionShape
     /// The templated first line of a statement, cut to a length a shape can carry: what tells one statement on a
     /// connection from another (the warm-up rule's shapes use it too, <see cref="Reports.WarmUpCalls"/>).
     /// </summary>
-    internal static string StatementHead(string content, HistoryShapeRules? rules) =>
+    internal static string StatementHead(string content, HistoryShapeRules? rules)
+    {
+        if (HeadCounter.Value is { } counter)
+            Interlocked.Increment(ref counter.Value);
         // Templated before it is cut: cut first, an id straddling the limit kept its first characters, and
         // a scenario writing a fresh id read as behaviour-changed on every run.
-        FailureText.Truncate(TemplateStatement(StatementLine(content), rules), HeadLength);
+        return FailureText.Truncate(TemplateStatement(StatementLine(content), rules), HeadLength);
+    }
+
+    /// <summary>Counts the statement heads templated in the flow that set it, for the facts that hold a run to one for each.</summary>
+    internal static readonly AsyncLocal<System.Runtime.CompilerServices.StrongBox<int>?> HeadCounter = new();
 
     /// <summary>
     /// The part of a statement <see cref="StatementHead"/> templates: its first line, cut. Read again it is unchanged,
@@ -566,5 +602,25 @@ public static partial class InteractionShape
     {
         var hash = SHA256.HashData(Encoding.UTF8.GetBytes(text ?? ""));
         return Convert.ToHexString(hash)[..8].ToLowerInvariant();
+    }
+}
+
+/// <summary>
+/// What each statement met in one piece of work templates to, under each set of the consumer's rules. A run reads its calls
+/// under every rule Kronikol keeps, and those rules differ in much, but not in what a statement's head templates to: worked
+/// out again for each rule it was most of what a run of 59,078 calls spent on its history at its end
+/// (plans/HISTORY_SIZE_PLAN.md 5.1 b).
+/// </summary>
+internal sealed class StatementHeads
+{
+    private readonly Dictionary<(string Head, string? Rules), string> _heads = [];
+
+    /// <summary><see cref="InteractionShape.StatementHead"/> of <paramref name="head"/> under <paramref name="rules"/>, worked out once.</summary>
+    public string Of(string head, HistoryShapeRules? rules)
+    {
+        var key = (head, rules?.Hash);
+        if (!_heads.TryGetValue(key, out var templated))
+            _heads[key] = templated = InteractionShape.StatementHead(head, rules);
+        return templated;
     }
 }

@@ -63,7 +63,7 @@ public sealed class HistoryRunContext
     /// the fold keeps any shard's <c>true</c>, so the whole run's line was marked partial, nothing was then reported absent, and
     /// a merge read past that line. Whether a whole run is partial is judged when its line is appended.
     /// </summary>
-    public string Fragment() => HistoryFragment.Write(Roster, Run with { Partial = HostPartial, PartialThreshold = HostThreshold }, Generator, Shapes, _rawCalls);
+    public string Fragment() => HistoryFragment.Write(Roster, Run with { Partial = HostPartial, PartialThreshold = HostThreshold }, Generator, Shapes, _rawCalls, HistoryHost.Current);
 
     /// <summary><see cref="ReportConfigurationOptions.HistoryPartialRun"/>: what the host said of this run, null when it said nothing.</summary>
     private bool? HostPartial { get; init; }
@@ -71,7 +71,7 @@ public sealed class HistoryRunContext
     /// <summary>The threshold the host set, where it set one: what <c>history record</c> judges the fragment's line under.</summary>
     private double? HostThreshold { get; init; }
 
-    // The run's calls before any rule, which the fragment alone carries (#192 R1, Q18).
+    // The run's calls before any rule, which the fragment alone carries, and only where a reader of it can need them.
     private readonly HistoryRawCalls? _rawCalls;
 
     /// <summary>
@@ -111,12 +111,16 @@ public sealed class HistoryRunContext
             if (location.Source == HistoryLocationSource.Disabled)
                 return null;
 
-            // The ledger is read before the run is built: the run bridges the consumer's earlier patterns its window holds,
-            // which only the ledger records (#192 R1).
+            // The ledger is read before the run is built: the run bridges the consumer's earlier patterns the lines of its suite
+            // were made under, which only the ledger records (#192 R1).
             HistoryLedger? ledger = null;
+            var readItsLedger = false;
             if (location.Path is { } readPath)
             {
                 var read = HistoryLedgerReader.Read(readPath, Math.Max(options.HistoryWindow, 1));
+                // Read, and with a line of this suite in it: a ledger that holds none says nothing of what an earlier run of the
+                // suite was made under, and may not be the one the run is recorded in.
+                readItsLedger = read is { Outcome: HistoryReadOutcome.Read, Ledger: { } held } && held.HasLinesOf(suite);
                 switch (read.Outcome)
                 {
                     case HistoryReadOutcome.Read:
@@ -156,11 +160,11 @@ public sealed class HistoryRunContext
             var built = HistoryRunBuilder.Build(features, logs, suite, ci, at, build,
                 string.IsNullOrWhiteSpace(options.HistoryRunId) ? null : options.HistoryRunId.Trim());
             var (roster, run, shapes) = built;
-            // The consumer's earlier patterns the runs this line is read against were fingerprinted under, bridged from its
-            // raw calls as `history record` bridges a fragment's (#192 R1): the windows of its own stream and of the streams
-            // its verdicts read, each as far back as the analysis reads it.
+            // The consumer's earlier patterns, bridged from the run's raw calls: every rule a line of its suite was made under,
+            // on any branch and as far back as a reader looks, so no reader of the fragment needs the calls themselves, a gate
+            // told to read another branch included (#192 R1, plans/HISTORY_SIZE_PLAN.md 5.1 a).
             if (options.HistoryShapes && ledger is not null)
-                run = HistoryBridges.WithWindowRules(run, built.RawCalls, HistoryBridges.WindowRules(ledger, run, [branch, compareBranch], window));
+                run = HistoryBridges.WithRules(run, built.RawCalls, ledger.RulesOf(run.Suite));
             // The Kronikol that recorded the run (#192 R1), so a change that shipped without moving the rule can be read
             // for what it was afterwards.
             run = run with { Generator = generator };
@@ -215,8 +219,12 @@ public sealed class HistoryRunContext
             // The ledger's line keeps only the bridges its window can use; the fragment keeps every kept rule's, since
             // `history record` folds it into a ledger this run did not read (#190 R0).
             var ledgerRun = ledger is null ? run : HistoryBridges.ForWindow(run, BridgeWindow(ledger, run, verdicts, window));
+            // A run that read no ledger knows nothing of the templates an earlier run had, so its fragment carries the calls
+            // before any rule for a reader that does; one with no templates of its own does not, since only a suite that has
+            // just taken its last ones away would need them (plans/HISTORY_SIZE_PLAN.md Q1). They were most of the file.
+            var rawCalls = readItsLedger || shapeRules is null ? null : built.RawCalls;
             return new HistoryRunContext(location, roster, run, shapes, verdicts, ledger, writeLedger && location.Path is not null && ledger is not null, generator, quarantine, aliases, ledgerRun,
-                built.RawCalls)
+                rawCalls)
                 { HostPartial = options.HistoryPartialRun, HostThreshold = options.HistoryPartialThreshold is 0.10 ? null : options.HistoryPartialThreshold };
         }
         catch (Exception exception)

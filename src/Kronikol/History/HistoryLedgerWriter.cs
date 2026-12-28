@@ -423,9 +423,15 @@ public static class HistoryLedgerWriter
 }
 
 /// <summary>
-/// Folds fragments into runs: shards sharing a suite and a run id become one line, in fragment order
-/// (§5.4). The caller decides the order of the fragments it hands over — by artifact path, so the fold
-/// is deterministic across machines.
+/// Folds fragments into runs: shards sharing a suite and a run id become one line (§5.4). The runs come in the
+/// order their first fragments were given in. The positions of a run made of several fragments come in an order of their
+/// own, whatever the order those were given in: by feature, name and id, and the holders of one id by where their fragments
+/// were found, then the host they ran on, then what they recorded (plans/HISTORY_SIZE_PLAN.md 5.1 c). A run of one fragment
+/// keeps its report's.
+///
+/// <para>The order the fragments were found in is not one to keep: the history action puts random digits in each
+/// artifact's name, so an unchanged suite in four shards wrote twenty-four rosters, and two legs of a matrix, which hold the
+/// same scenarios, took each other's positions from run to run and read <c>broke</c> and <c>fixed</c> for it.</para>
 /// </summary>
 public static class HistoryFold
 {
@@ -579,35 +585,129 @@ public static class HistoryFold
                     r => HistoryBridges.Entry(bridgeCells[r], lineSet, lineOrdered, HistoryBridges.FoldDeps(oldestFirst.Select(a => a.Run), foldRule!, r), line.Calls),
                     StringComparer.Ordinal)
             };
-        return new HistoryFragment(oldestFirst.Max(a => a.Version), combined, line, combinedShapes);
+        // Found where the newest attempt was, and run where it was: a leg with a kept retry sorts among the others as it does
+        // in a run without one.
+        return new HistoryFragment(oldestFirst.Max(a => a.Version), combined, line, combinedShapes) { Host = oldestFirst[^1].Host, Place = oldestFirst[^1].Place };
     }
 
-    private static HistoryFoldedRun FoldGroup(List<HistoryFragment> shards)
+    /// <summary>
+    /// One position of a run being folded: which shard it is from and where it stood there, and what the shard recorded, under
+    /// the rule the folded line claims and under each rule it bridges.
+    /// </summary>
+    private sealed record Held(int Shard, int Position, HistoryRosterEntry Entry, char Result, char Attempt, int? Duration, int Calls, string ShapeSet, string ShapeOrdered,
+        IReadOnlyList<string> Lines, string? Error, IReadOnlyList<HistoryBridges.Cell> Bridged);
+
+    /// <summary>
+    /// The shards of a run in an order that does not depend on the one they were given in: by place, by host, and those that
+    /// tie on both by what their lines say, the one that ended first in front. What the folded line takes from one shard alone
+    /// (the pipeline's link, the commit) it takes from the first of these.
+    /// </summary>
+    private static int[] InOrder(IReadOnlyList<HistoryFragment> given)
     {
-        if (shards.Count == 1)
+        var texts = new string?[given.Count];
+        string TextOf(int shard) => texts[shard] ??= HistoryJson.RunLine(given[shard].Run) + "\n" + HistoryJson.RosterLine(given[shard].Roster);
+        var order = Enumerable.Range(0, given.Count).ToArray();
+        Array.Sort(order, (a, b) =>
         {
-            var only = shards[0];
-            return new HistoryFoldedRun(only.Roster, only.Run with { Shards = Math.Max(1, only.Run.Shards) }, only.Shapes);
+            var by = string.CompareOrdinal(given[a].Place, given[b].Place);
+            if (by == 0) by = string.CompareOrdinal(given[a].Host, given[b].Host);
+            if (by == 0) by = given[a].Run.At.CompareTo(given[b].Run.At);
+            if (by == 0 && a != b) by = string.CompareOrdinal(TextOf(a), TextOf(b));
+            return by != 0 ? by : a.CompareTo(b);
+        });
+        return order;
+    }
+
+    /// <summary>Whether nothing but what they recorded tells two shards apart: a matrix's legs on one host, or the shards of one suite.</summary>
+    private static bool Tied(HistoryFragment a, HistoryFragment b) =>
+        string.Equals(a.Place, b.Place, StringComparison.Ordinal) && string.Equals(a.Host, b.Host, StringComparison.Ordinal);
+
+    /// <summary>
+    /// The positions of a folded run in their order (<paramref name="held"/> comes shard by shard, the shards in theirs): by
+    /// the feature and the name of the id, the least of what its holders call it, then by the id. Among the holders of one id
+    /// the shards' order stands, and each shard's own order for an id it holds twice. Shards nothing tells apart are ordered
+    /// for that id by what they recorded there, and what they call it by itself, so that two that name it differently do not
+    /// swap names, and with them a roster line, whenever their results do.
+    /// </summary>
+    private static List<Held> InOrder(IReadOnlyList<Held> held, IReadOnlyList<HistoryFragment> shards)
+    {
+        var ids = held.GroupBy(h => h.Entry.StableId, StringComparer.Ordinal)
+            .Select(g => (Id: g.Key, Holders: g.ToList(), Label: g.Select(h => h.Entry).Aggregate((least, next) => CompareLabels(next, least) < 0 ? next : least)))
+            .ToList();
+        ids.Sort((a, b) => CompareLabels(a.Label, b.Label) is var by and not 0 ? by : string.CompareOrdinal(a.Id, b.Id));
+
+        var ordered = new List<Held>(held.Count);
+        foreach (var (_, holders, _) in ids)
+        {
+            for (var from = 0; from < holders.Count;)
+            {
+                var to = from + 1;
+                while (to < holders.Count && Tied(shards[holders[to].Shard], shards[holders[from].Shard]))
+                    to++;
+                var tied = holders.GetRange(from, to - from);
+                from = to;
+                if (tied[0].Shard == tied[^1].Shard)
+                {
+                    ordered.AddRange(tied);
+                    continue;
+                }
+
+                var names = tied.Select(h => h.Entry).ToList();
+                names.Sort((a, b) => CompareLabels(a, b) is var by and not 0 ? by : string.CompareOrdinal(a.Source, b.Source));
+                var recorded = tied.GroupBy(h => h.Shard).Select(g => g.ToList()).ToList();
+                recorded.Sort(CompareRecorded);
+                ordered.AddRange(recorded.SelectMany(h => h).Select((h, i) => h with { Entry = names[i] }));
+            }
+        }
+        return ordered;
+    }
+
+    private static int CompareLabels(HistoryRosterEntry a, HistoryRosterEntry b) =>
+        string.CompareOrdinal(a.Feature, b.Feature) is var by and not 0 ? by : string.CompareOrdinal(a.Name, b.Name);
+
+    /// <summary>What two shards recorded for one id, position by position: a pass, a failure, then no verdict, and then everything else a line holds of it.</summary>
+    private static int CompareRecorded(List<Held> a, List<Held> b)
+    {
+        static int Rank(char result) => result switch { HistoryFormat.Passed => 0, HistoryFormat.Failed => 1, _ => 2 };
+        for (var i = 0; i < a.Count && i < b.Count; i++)
+        {
+            var (x, y) = (a[i], b[i]);
+            var by = Rank(x.Result).CompareTo(Rank(y.Result));
+            if (by == 0) by = x.Result.CompareTo(y.Result);
+            if (by == 0) by = string.CompareOrdinal(x.ShapeSet, y.ShapeSet);
+            if (by == 0) by = string.CompareOrdinal(x.ShapeOrdered, y.ShapeOrdered);
+            if (by == 0) by = x.Calls.CompareTo(y.Calls);
+            if (by == 0) by = Nullable.Compare(x.Duration, y.Duration);
+            if (by == 0) by = x.Attempt.CompareTo(y.Attempt);
+            if (by == 0) by = string.CompareOrdinal(x.Error, y.Error);
+            for (var rule = 0; by == 0 && rule < x.Bridged.Count; rule++)
+            {
+                by = string.CompareOrdinal(x.Bridged[rule].Set, y.Bridged[rule].Set);
+                if (by == 0) by = string.CompareOrdinal(x.Bridged[rule].Ordered, y.Bridged[rule].Ordered);
+                if (by == 0) by = Nullable.Compare(x.Bridged[rule].Calls, y.Bridged[rule].Calls);
+            }
+            if (by != 0)
+                return by;
+        }
+        return a.Count.CompareTo(b.Count);
+    }
+
+    private static HistoryFoldedRun FoldGroup(List<HistoryFragment> given)
+    {
+        if (given.Count == 1)
+        {
+            var only = given[0];
+            return new HistoryFoldedRun(only.Roster, only.Run with { Shards = Math.Max(1, only.Run.Shards) }, only.Shapes)
+                { Positions = [(only, Enumerable.Range(0, only.Roster.Count).ToArray())] };
         }
 
-        var entries = new List<HistoryRosterEntry>();
-        var results = new StringBuilder();
-        var attempts = new StringBuilder();
-        var durations = new List<int?>();
-        var calls = new List<int>();
-        var shapeSet = new List<string>();
-        var shapeOrdered = new List<string>();
-        // Each shard's call sets index its own shapes list; the folded run gets one list over all of
-        // them, so the calls are resolved to their lines here and re-indexed once the list is known.
-        var callLines = new List<IReadOnlyList<string>>();
-        var anyCallSets = false;
-        var errors = new List<string?>();
-        var errorText = new Dictionary<string, string>(StringComparer.Ordinal);
-        var errorKeys = new Dictionary<string, string>(StringComparer.Ordinal);
+        var order = InOrder(given);
+        var shards = order.Select(i => given[i]).ToList();
         var deps = new SortedSet<string>(StringComparer.Ordinal);
         var anyDurations = false;
         var anyCalls = false;
         var anyShapes = false;
+        var anyCallSets = false;
         var anyErrors = false;
         bool? partial = null;
         var everyShardSaidNo = true;
@@ -616,45 +716,25 @@ public static class HistoryFold
         // shards' bridges, #192 R1), the rules it bridges besides, and each position as its shard made it under each.
         var foldRule = HistoryBridges.FoldRule(shards.Select(s => s.Run));
         var bridgeRules = foldRule is null ? [] : HistoryBridges.FoldBridges(shards.Select(s => s.Run), foldRule);
-        var bridgeCells = bridgeRules.ToDictionary(r => r, _ => new List<HistoryBridges.Cell>(), StringComparer.Ordinal);
 
-        foreach (var shard in shards)
+        var gathered = new List<Held>();
+        for (var s = 0; s < shards.Count; s++)
         {
-            var roster = shard.Roster;
+            var shard = shards[s];
             var run = shard.Run;
-            entries.AddRange(roster.Entries());
-            results.Append(run.Results.PadRight(roster.Count, HistoryFormat.Absent)[..roster.Count]);
-            attempts.Append((run.Attempts.Length == 0 ? new string(HistoryFormat.AttemptUnknown, roster.Count) : run.Attempts).PadRight(roster.Count, HistoryFormat.AttemptUnknown)[..roster.Count]);
-
-            for (var i = 0; i < roster.Count; i++)
+            var i = 0;
+            foreach (var entry in shard.Roster.Entries())
             {
-                durations.Add(run.DurationAt(i));
+                // Each shard's call sets index its own shapes list; the folded run gets one list over all of them, so the
+                // calls are resolved to their lines here and indexed again once the list is known.
                 IReadOnlyList<string> own = run.CallSetAt(i) is { } set && shard.Shapes is { } shardShapes
                     ? set.Select(shardShapes.At).Where(line => line is not null).Select(line => line!).ToArray()
                     : [];
                 var under = foldRule is null || run.ShapeSet is null ? new HistoryBridges.Cell(run.ShapeSetAt(i), run.ShapeOrderedAt(i), own) : HistoryBridges.CellUnder(run, foldRule, i, own);
-                calls.Add(under.Calls ?? run.CallsAt(i) ?? 0);
-                shapeSet.Add(under.Set ?? "");
-                shapeOrdered.Add(under.Ordered ?? "");
-                callLines.Add(under.Lines ?? []);
-                foreach (var rule in bridgeRules)
-                    bridgeCells[rule].Add(HistoryBridges.CellUnder(run, rule, i, own));
-
-                var text = run.ErrorAt(i);
-                if (text is null)
-                {
-                    errors.Add(null);
-                }
-                else
-                {
-                    if (!errorKeys.TryGetValue(text, out var key))
-                    {
-                        key = "e" + (errorKeys.Count + 1).ToString(System.Globalization.CultureInfo.InvariantCulture);
-                        errorKeys[text] = key;
-                        errorText[key] = text;
-                    }
-                    errors.Add(key);
-                }
+                gathered.Add(new Held(s, i, entry, run.ResultAt(i), i < run.Attempts.Length ? run.Attempts[i] : HistoryFormat.AttemptUnknown, run.DurationAt(i),
+                    under.Calls ?? run.CallsAt(i) ?? 0, under.Set ?? "", under.Ordered ?? "", under.Lines ?? [], run.ErrorAt(i),
+                    bridgeRules.Select(rule => HistoryBridges.CellUnder(run, rule, i, own)).ToArray()));
+                i++;
             }
 
             anyDurations |= run.Durations is not null;
@@ -669,6 +749,30 @@ public static class HistoryFold
             // the append resolves the run against the ledger.
             if (run.Partial == true) partial = true;
             threshold ??= run.PartialThreshold;
+        }
+
+        var held = InOrder(gathered, shards);
+        var went = shards.Select(s => new int[s.Roster.Count]).ToArray();
+        for (var at = 0; at < held.Count; at++)
+            went[held[at].Shard][held[at].Position] = at;
+
+        var errorText = new Dictionary<string, string>(StringComparer.Ordinal);
+        var errorKeys = new Dictionary<string, string>(StringComparer.Ordinal);
+        var errors = new List<string?>(held.Count);
+        foreach (var position in held)
+        {
+            if (position.Error is not { } text)
+            {
+                errors.Add(null);
+                continue;
+            }
+            if (!errorKeys.TryGetValue(text, out var key))
+            {
+                key = "e" + (errorKeys.Count + 1).ToString(System.Globalization.CultureInfo.InvariantCulture);
+                errorKeys[text] = key;
+                errorText[key] = text;
+            }
+            errors.Add(key);
         }
 
         // A fingerprint is comparable only with one the same rule made, and the rule is the pair of the
@@ -687,11 +791,11 @@ public static class HistoryFold
         }
 
         var first = shards[0].Run;
-        var folded = HistoryRoster.Create(first.Suite, entries);
-        var foldedShapes = anyCallSets ? HistoryShapes.Create(callLines.SelectMany(lines => lines)) : null;
+        var folded = HistoryRoster.Create(first.Suite, held.Select(h => h.Entry).ToList());
+        var foldedShapes = anyCallSets ? HistoryShapes.Create(held.SelectMany(h => h.Lines)) : null;
         var index = foldedShapes is null ? null : foldedShapes.Calls.Select((line, i) => (line, i)).ToDictionary(p => p.line, p => p.i, StringComparer.Ordinal);
         var callSets = index is null ? null
-            : callLines.Select(lines => (IReadOnlyList<int>)lines.Select(line => index[line]).OrderBy(i => i).ToArray()).ToArray();
+            : held.Select(h => (IReadOnlyList<int>)h.Lines.Select(line => index[line]).OrderBy(i => i).ToArray()).ToArray();
         var run2 = new HistoryRun
         {
             Id = first.Id,
@@ -705,12 +809,12 @@ public static class HistoryFold
             Url = first.Url,
             Shards = shards.Count,
             RosterHash = folded.Hash,
-            Results = results.ToString(),
-            Attempts = attempts.ToString(),
-            Durations = anyDurations ? durations : null,
-            Calls = anyCalls ? calls : null,
-            ShapeSet = anyShapes ? shapeSet : null,
-            ShapeOrdered = anyShapes ? shapeOrdered : null,
+            Results = string.Concat(held.Select(h => h.Result)),
+            Attempts = string.Concat(held.Select(h => h.Attempt)),
+            Durations = anyDurations ? held.Select(h => h.Duration).ToArray() : null,
+            Calls = anyCalls ? held.Select(h => h.Calls).ToArray() : null,
+            ShapeSet = anyShapes ? held.Select(h => h.ShapeSet).ToArray() : null,
+            ShapeOrdered = anyShapes ? held.Select(h => h.ShapeOrdered).ToArray() : null,
             ShapeVersion = !anyShapes ? null : foldRule is null ? shards.Select(s => s.Run.ShapeVersion).FirstOrDefault(v => v is not null) : HistoryBridges.Parts(foldRule).Version,
             ShapeRules = !anyShapes ? null : foldRule is null ? shapedShards.Select(s => s.Run.ShapeRules).FirstOrDefault() : HistoryBridges.Parts(foldRule).ShapeRules,
             ShapesHash = foldedShapes?.Hash,
@@ -728,11 +832,54 @@ public static class HistoryFold
         if (bridgeRules.Count > 0 && run2.ShapeSet is { } foldedSet && run2.ShapeOrdered is { } foldedOrdered)
             run2 = run2 with
             {
-                Bridge = bridgeRules.ToDictionary(r => r,
-                    r => HistoryBridges.Entry(bridgeCells[r], foldedSet, foldedOrdered, HistoryBridges.FoldDeps(shards.Select(s => s.Run), foldRule!, r), run2.Calls),
+                Bridge = bridgeRules.Select((rule, n) => (rule, n)).ToDictionary(r => r.rule,
+                    r => HistoryBridges.Entry(held.Select(h => h.Bridged[r.n]).ToArray(), foldedSet, foldedOrdered, HistoryBridges.FoldDeps(shards.Select(s => s.Run), foldRule!, r.rule), run2.Calls),
                     StringComparer.Ordinal)
             };
-        return new HistoryFoldedRun(folded, run2, foldedShapes) { Note = note };
+        return new HistoryFoldedRun(folded, run2, foldedShapes)
+        {
+            Note = note,
+            // In the order the fragments were given in, which is the caller's own.
+            Positions = given.Select((fragment, i) => (fragment, (IReadOnlyList<int>)went[Array.IndexOf(order, i)])).ToArray()
+        };
+    }
+
+    /// <summary>
+    /// A run's line with its positions in the order of <paramref name="to"/>, for a reader whose report holds the same scenarios
+    /// in an order of its own: a merged report's is its shards', and the line of a folded run has the fold's. The first
+    /// holder of an id goes to the first, and so on. Null when the two do not hold the same scenarios.
+    /// </summary>
+    internal static HistoryRun? InTheOrderOf(HistoryRun run, HistoryRoster from, HistoryRoster to)
+    {
+        if (from.Ids.SequenceEqual(to.Ids, StringComparer.Ordinal))
+            return run;
+        if (from.Count != to.Count)
+            return null;
+        var at = new Dictionary<(string Id, int Slot), int>(from.Count);
+        for (var i = 0; i < from.Count; i++)
+            at.TryAdd((from.Ids[i], from.Slots[i]), i);
+        var order = new int[to.Count];
+        for (var i = 0; i < order.Length; i++)
+            if (!at.TryGetValue((to.Ids[i], to.Slots[i]), out order[i]))
+                return null;
+
+        IReadOnlyList<T>? Moved<T>(IReadOnlyList<T>? list) => list is null || list.Count != order.Length ? list : order.Select(i => list[i]).ToArray();
+        return run with
+        {
+            RosterHash = to.Hash,
+            Results = string.Concat(order.Select(run.ResultAt)),
+            Attempts = run.Attempts.Length != order.Length ? run.Attempts : string.Concat(order.Select(i => run.Attempts[i])),
+            Durations = Moved(run.Durations),
+            Calls = Moved(run.Calls),
+            ShapeSet = Moved(run.ShapeSet),
+            ShapeOrdered = Moved(run.ShapeOrdered),
+            CallSets = Moved(run.CallSets),
+            Errors = Moved(run.Errors),
+            Bridge = run.Bridge?.ToDictionary(p => p.Key, p => p.Value with
+            {
+                ShapeSet = Moved(p.Value.ShapeSet), ShapeOrdered = Moved(p.Value.ShapeOrdered), CallSets = Moved(p.Value.CallSets), Calls = Moved(p.Value.Calls)
+            }, StringComparer.Ordinal)
+        };
     }
 
     /// <summary>The Kronikol that recorded the newest of the lines being folded, as a run line names it (#192 R1).</summary>
@@ -783,6 +930,13 @@ public sealed record HistoryFoldedRun(HistoryRoster Roster, HistoryRun Run, Hist
 {
     /// <summary>Something the fold had to give up, in words; null when it gave up nothing. Shards fingerprinted under different templating rules lose their fingerprints (3.25.0).</summary>
     public string? Note { get; init; }
+
+    /// <summary>
+    /// Each fragment the run was folded from, in the order given, and for each of its positions the position it took in the
+    /// folded run: what lets a reader of one shard's report find its own scenarios on the line, where several shards hold
+    /// the same one (plans/HISTORY_SIZE_PLAN.md 5.1 c).
+    /// </summary>
+    internal IReadOnlyList<(HistoryFragment Fragment, IReadOnlyList<int> Positions)> Positions { get; init; } = [];
 
     /// <summary>The pair a caller that has no use for the shapes takes.</summary>
     public void Deconstruct(out HistoryRoster roster, out HistoryRun run)

@@ -225,10 +225,11 @@ internal static class HistoryBridges
     /// <summary>
     /// The run's fingerprints, calls and dependency pairs under a kept rule, from each position's raw calls; an empty
     /// entry when the rule changes none of the fingerprints. <paramref name="renamed"/> is what the version renames
-    /// (<see cref="InteractionShape.RenamedDependencies"/>), which no pattern changes.
+    /// (<see cref="InteractionShape.RenamedDependencies"/>), which no pattern changes; <paramref name="heads"/> what the
+    /// run's statements template to, shared by every rule it is read under.
     /// </summary>
     public static HistoryBridge Under(int version, HistoryShapeRules? rules, IReadOnlyList<IReadOnlyList<HistoryRawCall>> positions,
-        IReadOnlyDictionary<string, string>? renamed, IReadOnlyList<string> ownSet, IReadOnlyList<string> ownOrdered, IReadOnlyList<int>? ownCalls = null)
+        IReadOnlyDictionary<string, string>? renamed, IReadOnlyList<string> ownSet, IReadOnlyList<string> ownOrdered, IReadOnlyList<int>? ownCalls, StatementHeads heads)
     {
         var set = new string[positions.Count];
         var ordered = new string[positions.Count];
@@ -237,7 +238,7 @@ internal static class HistoryBridges
         var differs = false;
         for (var i = 0; i < positions.Count; i++)
         {
-            var calls = InteractionShape.Calls(positions[i], rules, version);
+            var calls = InteractionShape.Calls(positions[i], rules, version, heads);
             (set[i], ordered[i], counts[i]) = InteractionShape.Fingerprint(calls);
             lines[i] = calls.Select(c => c.ToString()).Distinct(StringComparer.Ordinal).ToArray();
             differs |= !string.Equals(set[i], ownSet[i], StringComparison.Ordinal) || !string.Equals(ordered[i], ownOrdered[i], StringComparison.Ordinal);
@@ -263,68 +264,50 @@ internal static class HistoryBridges
     }
 
     /// <summary>
-    /// <paramref name="run"/> with a bridge under each rule of <paramref name="windowRules"/> it lacks, at every kept
-    /// version, made from the fragment's raw calls: what <c>history record</c> adds for the consumer's earlier patterns,
-    /// which a run that only wrote a fragment could not know (plans/CALL_OPERATION_AND_ORIGIN_PLAN.md 4.8, Q18). The run
-    /// as it was when it carries no raw calls (a fragment from before #192 R1) or no fingerprints.
+    /// <paramref name="run"/> with a bridge under each of <paramref name="rules"/> it lacks, made from its raw calls: the rules
+    /// the lines of its suite were made under (<see cref="HistoryLedger.RulesOf"/>), which hold the consumer's earlier
+    /// patterns. A run that read its ledger makes them at its end; for one that did not, a reader that has a ledger makes
+    /// them from the fragment (plans/CALL_OPERATION_AND_ORIGIN_PLAN.md 4.8, Q18). Each pair of version and patterns a line was
+    /// made under, and not every version crossed with every set of patterns: with three earlier sets that was a fragment of
+    /// 20 MB where the pairs are 4.6 (plans/HISTORY_SIZE_PLAN.md 5.1). The run as it was when there are no raw calls or no
+    /// fingerprints.
     /// </summary>
-    public static HistoryRun WithWindowRules(HistoryRun run, HistoryRawCalls? raw, IReadOnlyList<HistoryShapeRules?> windowRules)
+    public static HistoryRun WithRules(HistoryRun run, HistoryRawCalls? raw, IReadOnlyList<HistoryRule> rules)
     {
         ArgumentNullException.ThrowIfNull(run);
-        ArgumentNullException.ThrowIfNull(windowRules);
+        ArgumentNullException.ThrowIfNull(rules);
         if (raw is null || run.ShapeSet is not { } ownSet || run.ShapeOrdered is not { } ownOrdered || raw.Order.Count != ownSet.Count)
             return run;
 
         var own = HistoryBridge.RuleKey(run.ShapeVersion, run.ShapeRules);
         Dictionary<string, HistoryBridge>? bridge = null;
         IReadOnlyList<HistoryRawCall>[]? positions = null;
-        foreach (var version in InteractionShape.KeptVersions)
-            foreach (var rules in windowRules)
+        var heads = new StatementHeads();
+        foreach (var (version, patterns) in rules)
+        {
+            var key = HistoryBridge.RuleKey(version, patterns?.Hash);
+            if (key == own || (bridge ?? run.Bridge)?.ContainsKey(key) == true)
+                continue;
+
+            // What a version renames no pattern changes, so the run's own bridge to the version has it; a version the run
+            // made no bridge to is not one its calls can be read under.
+            IReadOnlyDictionary<string, string>? renamed = null;
+            if (version != run.ShapeVersion)
             {
-                var key = HistoryBridge.RuleKey(version, rules?.Hash);
-                if (key == own || (bridge ?? run.Bridge)?.ContainsKey(key) == true)
+                if (run.Bridge?.GetValueOrDefault(HistoryBridge.RuleKey(version, run.ShapeRules)) is not { } sameVersion)
                     continue;
-
-                // What a version renames no pattern changes, so the run's own bridge to the version has it; a version the run
-                // made no bridge to is not one its fragment can be read under.
-                IReadOnlyDictionary<string, string>? renamed = null;
-                if (version != run.ShapeVersion)
-                {
-                    if (run.Bridge?.GetValueOrDefault(HistoryBridge.RuleKey(version, run.ShapeRules)) is not { } sameVersion)
-                        continue;
-                    renamed = sameVersion.Deps;
-                }
-
-                positions ??= Enumerable.Range(0, raw.Order.Count).Select(raw.At).ToArray();
-                bridge ??= new Dictionary<string, HistoryBridge>(run.Bridge ?? new Dictionary<string, HistoryBridge>(), StringComparer.Ordinal);
-                bridge[key] = Under(version, rules, positions, renamed, ownSet, ownOrdered, run.Calls);
+                renamed = sameVersion.Deps;
             }
+
+            positions ??= Enumerable.Range(0, raw.Order.Count).Select(raw.At).ToArray();
+            bridge ??= new Dictionary<string, HistoryBridge>(run.Bridge ?? new Dictionary<string, HistoryBridge>(), StringComparer.Ordinal);
+            bridge[key] = Under(version, patterns, positions, renamed, ownSet, ownOrdered, run.Calls, heads);
+        }
         return bridge is null ? run : run with { Bridge = bridge };
     }
-
-    /// <summary>
-    /// The consumer's patterns the runs a line of <paramref name="run"/> is read against were fingerprinted under,
-    /// compiled from the lines that recorded them (#192 R1), and null for runs made under none: the last
-    /// <paramref name="window"/> runs of the run's own stream and of each of <paramref name="streams"/>, the streams its
-    /// verdicts read, as the analysis reads them, which reaches past the suite's last lines when another stream's runs
-    /// crowd them (#95). A hash whose patterns no line records (every line before R1) cannot be bridged, and an edit away
-    /// from it costs what it cost before.
-    /// </summary>
-    public static IReadOnlyList<HistoryShapeRules?> WindowRules(HistoryLedger ledger, HistoryRun run, IEnumerable<string?> streams, int window)
-    {
-        ArgumentNullException.ThrowIfNull(ledger);
-        ArgumentNullException.ThrowIfNull(run);
-        ArgumentNullException.ThrowIfNull(streams);
-        var rules = new List<HistoryShapeRules?>();
-        var runs = streams.Append(run.Stream).OfType<string>().Where(s => s.Length > 0).Distinct(StringComparer.Ordinal)
-            .SelectMany(stream => ledger.PriorRuns(run.Suite, stream, run.Id, window))
-            .Where(r => r.ShapeSet is not null).ToList();
-        if (runs.Any(r => r.ShapeRules is null))
-            rules.Add(null);
-        foreach (var hash in runs.Select(r => r.ShapeRules).OfType<string>().Distinct(StringComparer.Ordinal))
-            if (runs.FirstOrDefault(r => r.ShapeRules == hash && r.ShapeTemplates is { Count: > 0 })?.ShapeTemplates is { } templates
-                && HistoryShapeRules.Create(templates) is { } compiled && string.Equals(compiled.Hash, hash, StringComparison.Ordinal))
-                rules.Add(compiled);
-        return rules;
-    }
 }
+
+/// <summary>A rule runs were fingerprinted under: a built-in version Kronikol keeps, and the consumer's patterns, null for none.</summary>
+/// <param name="Version">The built-in version (<see cref="InteractionShape.KeptVersions"/>).</param>
+/// <param name="Patterns">The consumer's patterns as a line recorded them, compiled.</param>
+internal sealed record HistoryRule(int Version, HistoryShapeRules? Patterns);

@@ -42,8 +42,7 @@ public static partial class QueryCommand
 
         if (!fromFragment)
             ReportHistory.AdoptOwnLine(ref ledger, ledgerPath, options.HistoryReadWindow, roster, ref run, ref shapes, ref fromFragment);
-        var bridgeAnalysis = ReportHistory.AnalysisOptions(options, getEnv);
-        run = ReportHistory.BridgedToWindow(run, rawCalls, ledger, [bridgeAnalysis.Branch, bridgeAnalysis.CompareBranch], bridgeAnalysis.Window);
+        run = ReportHistory.Bridged(run, rawCalls, ledger);
 
         // Under --count the text answer is one bare number, so the caveats go to stderr - the same rule
         // WriteProvenance applies to the provenance notes.
@@ -473,12 +472,12 @@ internal static class ReportHistory
                 return null;
             if (!fromFragment)
                 AdoptOwnLine(ref ledger, path, 50, roster, ref run, ref shapes, ref fromFragment);
-            run = BridgedToWindow(run, rawCalls, ledger, [], new HistoryAnalysisOptions().Window);
+            run = Bridged(run, rawCalls, ledger);
             HistoryQuarantineList? quarantine = null;
             HistoryAliases? aliases = null;
             try { quarantine = HistoryQuarantineList.Load(HistoryQuarantineList.PathBeside(path)); } catch (Exception e) when (IsBenign(e)) { }
             try { aliases = HistoryAliases.Load(HistoryAliases.PathBeside(path)); } catch (Exception e) when (IsBenign(e)) { }
-            return HistoryAnalyzer.Analyse(ledger, roster, run, new HistoryAnalysisOptions(), quarantine, aliases);
+            return HistoryAnalyzer.Analyse(ledger, roster, run, new HistoryAnalysisOptions(), quarantine, aliases, shapes: shapes);
         }
         catch (Exception exception) when (IsBenign(exception))
         {
@@ -534,7 +533,7 @@ internal static class ReportHistory
 
     /// <summary>
     /// <see cref="TryBuild(ReportIndex, string?, TextWriter, out HistoryRoster, out HistoryRun, out bool, out HistoryShapes?)"/>
-    /// with the fragment's raw calls (#192 R1, Q18), which <see cref="BridgedToWindow"/> bridges the ledger's earlier
+    /// with the fragment's raw calls (#192 R1, Q18), which <see cref="Bridged"/> bridges the ledger's earlier
     /// patterns from; null for a run rebuilt from the report, or a fragment from before R1.
     /// </summary>
     public static bool TryBuild(ReportIndex index, string? suiteOverride, TextWriter error, out HistoryRoster roster, out HistoryRun run, out bool fromFragment,
@@ -560,7 +559,7 @@ internal static class ReportHistory
         {
             try
             {
-                var fragment = HistoryFragment.Parse(File.ReadAllText(fragmentPath));
+                var fragment = HistoryFragment.Read(fragmentPath);
                 if (fragment.Roster.Ids.SequenceEqual(ids, StringComparer.Ordinal)
                     && (suiteOverride is null || string.Equals(fragment.Run.Suite, suiteOverride, StringComparison.Ordinal)))
                 {
@@ -646,12 +645,12 @@ internal static class ReportHistory
     }
 
     /// <summary>
-    /// <paramref name="run"/> bridged to the consumer's earlier patterns <paramref name="ledger"/>'s window was
-    /// fingerprinted under, from the fragment's raw calls, as <c>history record</c> bridges them: a run that only wrote its
-    /// fragment could not know them (#192 R1, Q18). The run as it is without raw calls.
+    /// <paramref name="run"/> bridged to the consumer's earlier patterns the lines of its suite in <paramref name="ledger"/>
+    /// were fingerprinted under, from the fragment's raw calls: a run that only wrote its fragment could not know them
+    /// (#192 R1, Q18). The run as it is without raw calls, which one that read its ledger has no need of.
     /// </summary>
-    public static HistoryRun BridgedToWindow(HistoryRun run, HistoryRawCalls? rawCalls, HistoryLedger ledger, IEnumerable<string?> streams, int window) =>
-        rawCalls is null ? run : HistoryBridges.WithWindowRules(run, rawCalls, HistoryBridges.WindowRules(ledger, run, streams, window));
+    public static HistoryRun Bridged(HistoryRun run, HistoryRawCalls? rawCalls, HistoryLedger ledger) =>
+        rawCalls is null ? run : HistoryBridges.WithRules(run, rawCalls, ledger.RulesOf(run.Suite));
 
     /// <summary>
     /// A report read without its fragment gets a run id minted HERE, and a local id is salted by the
@@ -680,9 +679,10 @@ internal static class ReportHistory
     }
 
     /// <summary>
-    /// The ledger's own line for a run rebuilt from a report: same suite, same scenarios in the same
-    /// order, and - for a local id - the same second and the same results, whatever the salt. Null when
-    /// the ledger does not hold it.
+    /// The ledger's own line for a run rebuilt from a report: same suite and same scenarios, put in the report's
+    /// order, since the line of a run folded from shards has an order of its own and a merged report has its
+    /// shards'; for a local id, the same scenarios in the same order, the same second and the same results,
+    /// whatever the salt. Null when the ledger does not hold it.
     /// </summary>
     public static HistoryRun? OwnLine(HistoryLedger ledger, HistoryRoster roster, HistoryRun rebuilt)
     {
@@ -694,9 +694,7 @@ internal static class ReportHistory
             // a shard's report read against it would take each position from somebody else's results. The
             // rebuilt run keeps the id, so the analyzer still finds where it stands.
             if (string.Equals(candidate.Id, rebuilt.Id, StringComparison.Ordinal))
-                return ledger.Roster(candidate.RosterHash) is { } folded && folded.Ids.SequenceEqual(roster.Ids, StringComparer.Ordinal)
-                    ? candidate
-                    : null;
+                return ledger.Roster(candidate.RosterHash) is { } folded ? HistoryFold.InTheOrderOf(candidate, folded, roster) : null;
             var stampEnd = rebuilt.Id.LastIndexOf(':');
             var sameSecond = rebuilt.Id.StartsWith("local:", StringComparison.Ordinal)
                              && candidate.Id.Length > stampEnd

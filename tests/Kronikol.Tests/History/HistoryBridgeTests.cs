@@ -341,7 +341,8 @@ public class HistoryBridgeTests : IDisposable
 
         var whole = After(9, Now("t1", Prices), Mapped("t2", Orders, "Orders API"));
         var bridge = folded.Run.Bridge!["6"];
-        Assert.Equal(whole.Run.Bridge!["6"].ShapeSet, bridge.ShapeSet);
+        // By scenario: a run folded from shards has an order of its own (plans/HISTORY_SIZE_PLAN.md 5.1 c).
+        Assert.Equal(whole.Roster.Ids.Zip(whole.Run.Bridge!["6"].ShapeSet!).Order(), folded.Roster.Ids.Zip(bridge.ShapeSet!).Order());
         Assert.Equal(whole.Run.Bridge["6"].Shapes!.Calls, bridge.Shapes!.Calls);
         Assert.Equal(whole.Run.Bridge["6"].Deps, bridge.Deps);
     }
