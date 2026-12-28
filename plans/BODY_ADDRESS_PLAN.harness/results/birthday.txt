@@ -1,0 +1,3 @@
+n = 23,650: 112 of 1600 runs hold a shared address = 7.0%; the birthday bound says 6.3% (one standard error 0.6%)
+n = 77,000: 204 of 400 runs hold a shared address = 51.0%; the birthday bound says 49.9% (one standard error 2.5%)
+two or more of three such runs: 1.1%; given that the first held one: 12.2%

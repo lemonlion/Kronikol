@@ -210,8 +210,23 @@ def scenarios(report):
     return found
 
 
-def body_hash(content):
-    return "b:" + hashlib.sha1(content.encode("utf-8")).hexdigest()[:8]
+def body_addresses(report):
+    """Every distinct body's b: address, by its text: the first eight digits of the SHA-1 of its UTF-8, sixteen where two
+    bodies of the report share those, as the tool prints them. Every body is hashed, so one that UTF-8 cannot hold, half a
+    surrogate pair, must not stop the rest."""
+    whole = {}
+    for scenario in scenarios(report):
+        for interaction in scenario.get("httpInteractions") or []:
+            content = interaction.get("content")
+            if isinstance(content, str) and content not in whole:
+                whole[content] = hashlib.sha1(content.encode("utf-8", "replace")).hexdigest()
+    sharing = {}
+    for digest in set(whole.values()):
+        sharing.setdefault(digest[:8], []).append(digest)
+    digits = {}
+    for short, digests in sharing.items():
+        digits[short] = 8 if len(digests) == 1 else 16 if len({digest[:16] for digest in digests}) == len(digests) else 40
+    return {content: "b:" + digest[:digits[digest[:8]]] for content, digest in whole.items()}
 
 
 def size(text):
@@ -459,7 +474,7 @@ def cmd_grep(_path, report, args):
     if not args:
         die('What are you looking for? grep <report> "4173"')
     needle, values = args[0], "--values" in args
-    lines, seen = [], set()
+    lines, seen, addresses = [], set(), None
 
     for index, scenario in enumerate(scenarios(report)):
         for path, _, step in walk_steps(scenario):
@@ -475,17 +490,17 @@ def cmd_grep(_path, report, args):
             if not content or needle.lower() not in content.lower():
                 continue
 
-            digest = body_hash(content)
-            if digest in seen:
+            if content in seen:
                 continue
-            seen.add(digest)
+            seen.add(content)
 
             if values:
                 for found in paths_containing(content, needle)[:4]:
                     lines.append(f"s{index}/i{i:<5} body       {found}")
             else:
                 at = content.lower().index(needle.lower())
-                lines.append(f"s{index}/i{i:<5} body       {digest} {size(content)}  …{one_line(content[max(0, at - 30):at + 60], 80)}…")
+                addresses = addresses or body_addresses(report)
+                lines.append(f"s{index}/i{i:<5} body       {addresses[content]} {size(content)}  …{one_line(content[max(0, at - 30):at + 60], 80)}…")
 
     if not lines:
         emit([f'"{needle}" was not found'], "this fallback searches steps, uris and bodies")
@@ -587,7 +602,7 @@ def cmd_http(_path, report, args):
 
     text = pretty(content)
     if len(text.encode("utf-8")) > BUDGET:
-        emit(lines + [f"body: {size(content)} · {body_hash(content)}",
+        emit(lines + [f"body: {size(content)} · {body_addresses(report)[content]}",
                       "too big to print — use --keys, --path $.a.b, or --out FILE"])
         return
 

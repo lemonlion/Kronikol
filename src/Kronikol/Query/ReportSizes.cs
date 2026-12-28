@@ -31,7 +31,7 @@ internal sealed class ReportSizes
     private readonly long[] _stored = new long[PartNames.Length];
     private readonly long[] _wrapperStored = new long[PartNames.Length];
     private readonly long[] _wrapperDecoded = new long[PartNames.Length];
-    private readonly HashSet<string> _bodyHashes = new(StringComparer.Ordinal);
+    private readonly HashSet<BodyDigest> _bodyHashes = [];
     private readonly List<(long Stored, long Decoded)> _scenarios = [];
 
     private ReportSizes()
@@ -164,7 +164,7 @@ internal sealed class ReportSizes
         public long DecodedAdjust;
         // A payload object's: whether it is a wrapper, the whitespace inside it, and what it decodes to.
         public long Whitespace;
-        public string? Hash;
+        public BodyDigest Digest;
         public long DecodedBytes = -1;
     }
 
@@ -384,7 +384,7 @@ internal sealed class ReportSizes
                         break;
                     }
                 if (frame.Part == Bodies)
-                    Body(frame.Hash ?? "", frame.DecodedBytes);
+                    Body(frame.Digest, frame.DecodedBytes);
             }
         }
 
@@ -409,11 +409,10 @@ internal sealed class ReportSizes
             if (frame is { Role: Role.Payload, IsObject: true })
             {
                 // Inside a wrapper.
-                if (name == "$h" && reader.TokenType == JsonTokenType.String)
-                    frame.Hash = reader.GetString();
-                else if (name == "$z" && reader.TokenType == JsonTokenType.String)
+                if (name == "$z" && reader.TokenType == JsonTokenType.String)
                 {
                     var text = ReportPayloads.Inflate(reader.GetString()!);
+                    frame.Digest = BodyDigest.Of(text);
                     frame.DecodedBytes = JsonEncodedText.Encode(text, Encoder).EncodedUtf8Bytes.Length + 2;
                 }
                 return;
@@ -423,11 +422,11 @@ internal sealed class ReportSizes
             {
                 // A body's own bytes are its token, quotes included; the comma and colon before it are its key's.
                 var utf8 = reader.ValueIsEscaped ? Encoding.UTF8.GetBytes(reader.GetString()!) : reader.ValueSpan.ToArray();
-                Body(ReportPayloads.Address(utf8), reader.BytesConsumed - reader.TokenStartIndex);
+                Body(BodyDigest.Of(utf8), reader.BytesConsumed - reader.TokenStartIndex);
             }
         }
 
-        private void Body(string hash, long decoded)
+        private void Body(BodyDigest hash, long decoded)
         {
             sizes.BodyCount++;
             if (sizes._bodyHashes.Add(hash))

@@ -1,5 +1,4 @@
 using System.IO.Compression;
-using System.Security.Cryptography;
 using System.Text;
 using System.Text.Encodings.Web;
 using System.Text.Json;
@@ -22,10 +21,10 @@ namespace Kronikol.Reports;
 /// 18% of its saving where it had 22% and 26%, and a report of large payloads, a Docker lane's, keeps 61% where it had
 /// 62% while its zip falls by 33% where it fell by 24% (<c>plans/V4_PLAN.md</c> section 7, after 4.0.1;
 /// <c>plans/V4_PLAN.harness/zip_cost.py</c>).</para>
-/// <para><c>$h</c> is the <c>b:</c> address <c>kronikol query</c> gives the text and <c>$n</c> its length as the
-/// query index counts it (UTF-16 code units), so the index is built without inflating anything and an address does
-/// not move when the option does. The keys start with <c>$</c> because a scanner that predates them reads a plain
-/// key inside an interaction as the interaction's own field.</para>
+/// <para><c>$h</c> is the <c>b:</c> address <c>kronikol query</c> gives the text, unless two bodies of the report share
+/// it (#239), and <c>$n</c> its length as the query index counts it (UTF-16 code units), so the index inflates only bodies
+/// that share an address, and an address does not move when the option does. The keys start with <c>$</c> because a scanner
+/// that predates them reads a plain key inside an interaction as the interaction's own field.</para>
 /// <para>One instance serves one file: it counts what it wrapped, and a file holding a wrapper declares
 /// <see cref="CompressedFormatVersion"/>.</para>
 /// </remarks>
@@ -82,23 +81,10 @@ internal sealed class ReportPayloads(bool compress)
         Compressed++;
         return new Dictionary<string, object?>
         {
-            ["$h"] = Address(utf8),
+            ["$h"] = BodyDigest.Of(utf8).Address(),
             ["$n"] = text.Length,
             ["$z"] = z
         };
-    }
-
-    /// <summary>
-    /// The <c>b:</c> address of a text: the first four bytes of the SHA-1 of its UTF-8, as hex. The query index gives
-    /// every body this address (<c>ReportScanner.HashBody</c> calls this), so the one a wrapper carries is the one the
-    /// plain text would have had. Here rather than in <c>Kronikol.Query</c>, which is built for .NET 10 only, because
-    /// the writer runs on every target framework.
-    /// </summary>
-    internal static string Address(ReadOnlySpan<byte> utf8)
-    {
-        Span<byte> hash = stackalloc byte[SHA1.HashSizeInBytes];
-        SHA1.HashData(utf8, hash);
-        return "b:" + Convert.ToHexString(hash)[..8].ToLowerInvariant();
     }
 
     private static byte[] Gzip(byte[] utf8)

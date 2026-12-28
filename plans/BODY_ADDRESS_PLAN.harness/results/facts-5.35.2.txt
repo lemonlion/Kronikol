@@ -1,0 +1,106 @@
+The 67 facts of BodyAddressTests and UnreadableValueTests, compiled with the release and run on 2026-12-28 against 5.35.2: its sources, built
+under the version number the facts were compiled with, and its query.py for T21 and T21b (README). 51 fail, each with what 5.35.2 answered.
+T19 fails because the type it tests is new. The other 16 pass, as they guard what 5.35.2 already did: T01 (4), T16, T17, T18c where no address is shared (5), T20, T21b, T23 (2) and T23b.
+
+A_report_with_a_value_that_cannot_be_read_is_refused_by_every_command(call: "{\"type\":\"Response\",\"content\":\"HALF\"}", what: "half of a pair in a body")
+        System.InvalidOperationException : Cannot read incomplete UTF-16 JSON text as string with missing low surrogate.
+A_report_with_a_value_that_cannot_be_read_is_refused_by_every_command(call: "{\"type\":\"Response\",\"serviceName\":5}", what: "a number for a name")
+        System.InvalidOperationException : Cannot get the value of a token type 'Number' as a string.
+A_report_with_a_value_that_cannot_be_read_is_refused_by_every_command(call: "{\"type\":\"Response\",\"serviceName\":\"HALF\"}", what: "half of a pair in a name")
+        System.InvalidOperationException : Cannot read incomplete UTF-16 JSON text as string with missing low surrogate.
+T02_diff_compares_the_bodies_and_not_their_addresses(pair: "large")
+        Assert.DoesNotContain() Failure: Sub-string found | String: ···" b:079b36da\n+ s1/i1 b:079b36da\n\nbyte-identical\n\n" | Found: "byte-identical"
+T02_diff_compares_the_bodies_and_not_their_addresses(pair: "lengths")
+        Assert.DoesNotContain() Failure: Sub-string found | String: ···" b:29ae2b2d\n+ s1/i1 b:29ae2b2d\n\nbyte-identical\n\n" | Found: "byte-identical"
+T02_diff_compares_the_bodies_and_not_their_addresses(pair: "one length")
+        Assert.DoesNotContain() Failure: Sub-string found | String: ···" b:e57c72a2\n+ s1/i1 b:e57c72a2\n\nbyte-identical\n\n" | Found: "byte-identical"
+T02_diff_compares_the_bodies_and_not_their_addresses(pair: "statements")
+        Assert.DoesNotContain() Failure: Sub-string found | String: ···" b:57865307\n+ s1/i1 b:57865307\n\nbyte-identical\n\n" | Found: "byte-identical"
+T03_two_runs_print_two_bodies_under_two_addresses(pair: "large")
+        Assert.DoesNotContain() Failure: Sub-string found | String: ···"b36da\ncall: a GET /x (response)\n\nbyte-identical\n\n" | Found: "byte-identical"
+T03_two_runs_print_two_bodies_under_two_addresses(pair: "lengths")
+        Assert.DoesNotContain() Failure: Sub-string found | String: ···"e2b2d\ncall: a GET /x (response)\n\nbyte-identical\n\n" | Found: "byte-identical"
+T03_two_runs_print_two_bodies_under_two_addresses(pair: "one length")
+        Assert.DoesNotContain() Failure: Sub-string found | String: ···"c72a2\ncall: a GET /x (response)\n\nbyte-identical\n\n" | Found: "byte-identical"
+T03_two_runs_print_two_bodies_under_two_addresses(pair: "statements")
+        Assert.DoesNotContain() Failure: Sub-string found | String: ···"65307\ncall: a GET /x (response)\n\nbyte-identical\n\n" | Found: "byte-identical"
+T03b_two_runs_print_one_body_under_one_address_whatever_length_each_needs
+        Assert.Contains() Failure: Sub-string not found | String: "- old.json s0/i1 b:e57c72a2\n+ new.json s0/i1 b:e"··· | Not found: "- old.json s0/i1 b:e57c72a2c76be980"
+T03c_two_runs_never_print_one_address_as_the_start_of_another_bodys
+        Assert.Contains() Failure: Sub-string not found | String: "- old.json s0/i1 b:e57c72a2\n+ new.json s0/i1 b:e"··· | Not found: "- old.json s0/i1 b:e57c72a2c76be980 "
+T03d_a_damaged_side_keeps_the_address_its_report_knows_it_by
+        Assert.NotEqual() Failure: Strings are equal | Expected: Not "b:079b36da" | Actual: "b:079b36da"
+T04_body_prints_the_payload_the_call_carried
+        Assert.Equal() Failure: Strings differ | Expected: "DECLINED" | Actual: "APPROVED"
+T05_an_address_two_bodies_share_is_refused_and_each_is_named(verb: "body")
+        Assert.Equal() Failure: Values differ | Expected: 2 | Actual: 0
+T05_an_address_two_bodies_share_is_refused_and_each_is_named(verb: "diff")
+        Assert.Equal() Failure: Values differ | Expected: 2 | Actual: 0
+T05_an_address_two_bodies_share_is_refused_and_each_is_named(verb: "http")
+        Assert.Equal() Failure: Values differ | Expected: 2 | Actual: 0
+T05b_the_refusal_is_of_the_kind_ambiguous
+        Assert.Equal() Failure: Values differ | Expected: 2 | Actual: 0
+T06_any_longer_form_finds_the_body_and_nothing_else_does
+        body alone.json b:e57c72a28 exited 2: No body b:e57c72a28 in this report.
+T07_grep_searches_both_bodies
+        Assert.Contains() Failure: Sub-string not found | String: "s0/i1 ×2 body b:e57c72a2 37 B {"id""··· | Not found: "b:e57c72a2c76be980 37 B"
+T08_values_reads_each_calls_own_body
+        Assert.Contains() Failure: Sub-string not found | String: "$.status across 2 response bodies (1 distinct bodi"··· | Not found: "2 response bodies (2 distinct bodies)"
+T09_where_keeps_the_calls_whose_own_body_matches(status: "APPROVED", call: "s0/i0")
+        Assert.Equal() Failure: Collections differ | Expected: <generated> ["s0/i0"] | Actual: IListSelectIterator<JsonNode, string> ["s0/i0", "s1/i0"]
+T09_where_keeps_the_calls_whose_own_body_matches(status: "DECLINED", call: "s1/i0")
+        Assert.Equal() Failure: Collections differ | Expected: <generated> ["s1/i0"] | Actual: IListSelectIterator<JsonNode, string> []
+T10_group_by_tells_two_statements_and_two_bodies_apart
+        Assert.Equal() Failure: Values differ | Expected: 2 | Actual: 1
+T11_group_folds_only_requests_with_one_body
+        Assert.Contains() Failure: Sub-string not found | String: "s0/i0-i1 a GET /x "··· | Not found: "2 groups"
+T12_compare_counts_and_names_the_body_that_differs
+        Assert.Contains() Failure: Sub-string not found | String: "s0 One [Passed] 1s\ns1 Other [Passed] 1s\n\nsteps"··· | Not found: "bodies: 1 vs 1, 0 byte-identical"
+T13_diff_pairs_each_statement_with_itself
+        diff old.json new.json --body s0/i1 exited 2: No call in new.json s0 matches old.json s0/i1, db QUERY /x: s0 makes no db QUERY call to that URI or to one shaped like it. | s0's db QUERY calls: s0/i0 /x, s0/i2 /x | `kronikol query interactions new.json s0 --service db` lists them; `http <report> <address> --body --out FILE` saves
+T14_the_counts_of_distinct_bodies_count_the_texts(compressed: False)
+        Assert.Equal() Failure: Values differ | Expected: 2 | Actual: 1
+T14_the_counts_of_distinct_bodies_count_the_texts(compressed: True)
+        Assert.Equal() Failure: Values differ | Expected: 2 | Actual: 1
+T15_two_compressed_bodies_on_one_address_are_two(krkl: False)
+        Assert.Contains() Failure: Sub-string not found | String: "- s0/i1 b:079b36da\n+ s1/i1 b:079b36da\n\nbyte-iden"··· | Not found: "$.kind: "orders" → "refund""
+T15_two_compressed_bodies_on_one_address_are_two(krkl: True)
+        Assert.Contains() Failure: Sub-string not found | String: "- s0/i1 b:079b36da\n+ s1/i1 b:079b36da\n\nbyte-iden"··· | Not found: "$.kind: "orders" → "refund""
+T18_a_damaged_payload_is_no_other_body_and_keeps_the_digits_its_wrapper_gives
+        Assert.Equal() Failure: Values differ | Expected: 4 | Actual: 2
+T18b_a_wrapper_without_an_address_or_a_length_is_the_body_its_text_is
+        Assert.Single() Failure: The collection contained 2 items | Collection: [["b:079b36da"] = BodyEntry { First = Slice { Offset = 645, Length = 9103, Exists = True }, Hash = "b:079b36da", Length = 9041, Occurrences = ["s0/i1", "s1/i1", "s3/i1"] }, ["c118"] = BodyEntry { First = Slice { Offset = 10895, Length = 148, Exists = True },
+T18c_however_a_payload_is_spelled_the_scan_knows_its_text_without_inflating_it(spelling: "escaped", shared: True)
+        Assert.Equal() Failure: Values differ | Expected: 2 | Actual: 1
+T18c_however_a_payload_is_spelled_the_scan_knows_its_text_without_inflating_it(spelling: "lines", shared: True)
+        Assert.Equal() Failure: Values differ | Expected: 2 | Actual: 1
+T18c_however_a_payload_is_spelled_the_scan_knows_its_text_without_inflating_it(spelling: "space after it", shared: True)
+        Assert.Equal() Failure: Values differ | Expected: 2 | Actual: 1
+T18d_two_payloads_under_one_wrong_address_have_an_address_each
+        Assert.Contains() Failure: Sub-string not found | String: "wrong.json 1.4 KB Kronikol 5.35.2\n2026-12-27T10:"··· | Not found: "2 distinct bodies"
+T19_an_address_is_as_long_as_the_bodies_that_share_its_start_need
+        System.TypeLoadException : Could not load type 'Kronikol.Reports.BodyDigest' from assembly 'Kronikol, Version=5.35.3.0, Culture=neutral, PublicKeyToken=null'.
+T21_the_fallback_script_finds_both_bodies_under_the_addresses_the_tool_prints
+        Assert.Contains() Failure: Sub-string not found | String: "s0/i1 body b:e57c72a2 37 B …{"id":"0027"··· | Not found: "b:e57c72a2c76be980 37 B"
+T22_diff_says_when_only_the_writing_differs(one: "one\ntwo", other: "one\r\ntwo")
+        Assert.Contains() Failure: Sub-string not found | String: "- s0/i1 b:d9822126 7 B\n+ s1/i1 b:d21fd97b 8 B\n"··· | Not found: "the bytes differ, but no value does: the two are o"···
+T22_diff_says_when_only_the_writing_differs(one: "{\"a\":1,\"b\":2}", other: "{ \"a\": 1, \"b\": 2 }")
+        Assert.Contains() Failure: Sub-string not found | String: "- s0/i1 b:4acc71e0 13 B\n+ s1/i1 b:33d3ecdc 18 "··· | Not found: "the bytes differ, but no value does: the two are o"···
+T22_diff_says_when_only_the_writing_differs(one: "{\"a\":1,\"b\":2}", other: "{\"b\":2,\"a\":1}")
+        Assert.Contains() Failure: Sub-string not found | String: "- s0/i1 b:4acc71e0 13 B\n+ s1/i1 b:bdf293b9 13 "··· | Not found: "the bytes differ, but no value does: the two are o"···
+T22_diff_says_when_only_the_writing_differs(one: "{\"a\":1}", other: "{\"a\":1.0}")
+        Assert.Contains() Failure: Sub-string not found | String: "- s0/i1 b:9f89c740 7 B\n+ s1/i1 b:5fa46a3f 9 B\n"··· | Not found: "the bytes differ, but no value does: the two are o"···
+T22b_no_footer_of_body_names_a_flag_body_refuses
+        Assert.DoesNotContain() Failure: Sub-string found | String: ···".<one of these> for a value · --body for all 37 B\n" | Found: "--body"
+T22c_a_key_one_body_repeats_is_a_difference(one: "{\"a\":1,\"a\":2}", other: "{\"a\":2,\"a\":1}", row: "$.a: 1, 2 → 2, 1")
+        Assert.Contains() Failure: Sub-string not found | String: "- s0/i1 b:7bc31c4a 13 B\n+ s1/i1 b:8cbbb881 13 "··· | Not found: "$.a: 1, 2 → 2, 1"
+T22c_a_key_one_body_repeats_is_a_difference(one: "{\"id\":7,\"status\":\"FAILED\"}", other: "{\"id\":7,\"status\":\"OK\",\"status\":\"FAILED\"}", row: "$.status: \"FAILED\" → \"OK\", \"FAILED\"")
+        Assert.Contains() Failure: Sub-string not found | String: "- s0/i1 b:47062007 26 B\n+ s1/i1 b:b609a843 40 "··· | Not found: "$.status: "FAILED" → "OK", "FAILED""
+T22c_a_key_one_body_repeats_is_a_difference(one: "{\"id\":7,\"status\":\"OK\",\"status\":\"FAILED\"}", other: "{\"id\":7,\"status\":\"FAILED\"}", row: "$.status: \"OK\", \"FAILED\" → \"FAILED\"")
+        Assert.Contains() Failure: Sub-string not found | String: "- s0/i1 b:b609a843 40 B\n+ s1/i1 b:47062007 26 "··· | Not found: "$.status: "OK", "FAILED" → "FAILED""
+T22d_a_key_both_bodies_repeat_alike_is_none
+        Assert.Equal() Failure: Strings differ | Expected: "1" | Actual: "2"
+T22e_the_footer_of_keys_names_a_way_to_the_whole_body_that_works(verb: "body")
+        Assert.Contains() Failure: Sub-string not found | String: "--path $.<one of these> for a value · --body for a"··· | Not found: "--out F for all 8.8 KB"
+T22e_the_footer_of_keys_names_a_way_to_the_whole_body_that_works(verb: "http")
+        Assert.Contains() Failure: Sub-string not found | String: "--path $.<one of these> for a value · --body for a"··· | Not found: "--out F for all 8.8 KB"

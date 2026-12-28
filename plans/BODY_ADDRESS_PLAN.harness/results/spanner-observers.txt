@@ -1,0 +1,5 @@
+Output of probes/spanner-observers/spanner-observers.cs on 2026-12-27, on 5.35.2's Kronikol.Extensions.Spanner.
+
+1 in flight: the failure is drawn on another call in 0 of 1000 runs
+2 in flight: the failure is drawn on another call in 478 of 1000 runs
+5 in flight: the failure is drawn on another call in 786 of 1000 runs

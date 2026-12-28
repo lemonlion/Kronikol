@@ -1654,7 +1654,7 @@ public class QueryCommandTests : IDisposable
     }
 
     [Fact]
-    public void Diff_identical_bodies_answers_from_the_index()
+    public void Diff_of_two_identical_bodies_says_byte_identical()
     {
         var output = Run("diff", Report(), "s3/i0", "s3/i2");
 

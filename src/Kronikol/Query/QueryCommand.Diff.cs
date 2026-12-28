@@ -1,5 +1,6 @@
 using System.Text;
 using System.Text.Json;
+using Kronikol.Reports;
 using Kronikol.Tracking;
 
 namespace Kronikol.Query;
@@ -60,12 +61,9 @@ public static partial class QueryCommand
         switch (address.Kind)
         {
             case AddressKind.Body:
-                if (!index.Bodies.TryGetValue(address.BodyHash!, out var entry))
-                {
-                    Refuse(error, RefusalKinds.NotFound, $"No body {address.BodyHash} in this report.");
+                if (!TryBody(index, address, error, out var entry))
                     return false;
-                }
-                body = new BodyRef(address.BodyHash!, address.BodyHash!, entry.Length, PayloadReader.Read(index, entry.First));
+                body = new BodyRef(entry.Hash, entry.Hash, entry.Length, PayloadReader.Read(index, entry.First));
                 return true;
 
             case AddressKind.Interaction:
@@ -210,8 +208,13 @@ public static partial class QueryCommand
         if (pairing.OldCount > 1 || pairing.NewCount > 1)
             note($"! {keyText} is made {pairing.OldCount}× in {leftLabel} {oldScenario.Address} and {pairing.NewCount}× in {rightLabel} {match.Address}; this is the {Nth(pairing.Position)}, matched in order");
 
-        writer.Data("left", CallSide(left, oldScenario, oldInteraction));
-        writer.Data("right", CallSide(right, match, newInteraction));
+        // Read before the sides are described, since two bodies are told apart by their texts and not by their addresses.
+        var (leftRef, rightRef) = AtOneLength(
+            new BodyRef($"{leftLabel} {oldAddress}", oldHash, oldInteraction.BodyLength, PayloadReader.Read(left, oldInteraction.Body)),
+            new BodyRef($"{rightLabel} {newAddress}", newHash, newInteraction.BodyLength, PayloadReader.Read(right, newInteraction.Body)));
+
+        writer.Data("left", CallSide(left, oldScenario, oldInteraction, leftRef.Hash));
+        writer.Data("right", CallSide(right, match, newInteraction, rightRef.Hash));
         writer.Data("pairing", pairing.OnShape
             ? new { on = "shape", position = pairing.Position, old = pairing.OldCount, @new = pairing.NewCount, shape = pairing.Shape }
             : new { on = "uri", position = pairing.Position, old = pairing.OldCount, @new = pairing.NewCount });
@@ -222,13 +225,36 @@ public static partial class QueryCommand
             ? $"call: {CallPairing.Describe(oldInteraction, pairing.Target)} → {RecordedUri.Visible(CallPairing.Target(pairing.PartnerCall!))}  ({half})"
             : $"call: {CallPairing.Describe(oldInteraction, pairing.Target)}  ({half})";
 
-        var leftRef = new BodyRef($"{leftLabel} {oldAddress}", oldHash, oldInteraction.BodyLength, PayloadReader.Read(left, oldInteraction.Body));
-        var rightRef = new BodyRef($"{rightLabel} {newAddress}", newHash, newInteraction.BodyLength, PayloadReader.Read(right, newInteraction.Body));
         return EmitBodyDiff(writer, options, error, leftRef, rightRef, call);
     }
 
+    /// <summary>
+    /// Two bodies of two reports, under addresses that are equal exactly when the texts are (#239). Each report settles its
+    /// own, so one text can be eight digits in one and sixteen in the other, and two texts can be one address, or one the
+    /// start of the other. Both sides take the longer form, and sixteen digits, or the whole hash, where that leaves two
+    /// texts looking alike.
+    /// </summary>
+    private static (BodyRef Left, BodyRef Right) AtOneLength(BodyRef left, BodyRef right)
+    {
+        if (left.Content is not { } a || right.Content is not { } b)
+            return (left, right);
+        var same = string.Equals(a, b, StringComparison.Ordinal);
+        BodyDigest one = BodyDigest.Of(a), other = same ? one : BodyDigest.Of(b);
+
+        for (var digits = Math.Max(left.Hash.Length, right.Hash.Length) - 2; ; digits = digits < BodyDigest.Long ? BodyDigest.Long : BodyDigest.Whole)
+        {
+            var (leftHash, rightHash) = (Lengthened(left.Hash, one, digits), Lengthened(right.Hash, other, digits));
+            if ((leftHash == rightHash) == same || digits == BodyDigest.Whole)
+                return (left with { Hash = leftHash }, right with { Hash = rightHash });
+        }
+
+        // An address its text does not begin with is a damaged payload's, whose report knows it by that one alone.
+        static string Lengthened(string hash, BodyDigest digest, int digits) =>
+            digest.Address(hash.Length - 2) == hash ? digest.Address(digits) : hash;
+    }
+
     /// <summary>One side of a call pairing, as <c>--json</c> names it.</summary>
-    private static object CallSide(ReportIndex index, ScenarioEntry scenario, InteractionEntry entry) => new
+    private static object CallSide(ReportIndex index, ScenarioEntry scenario, InteractionEntry entry, string bodyHash) => new
     {
         report = index.Path,
         address = entry.Address(scenario),
@@ -236,7 +262,7 @@ public static partial class QueryCommand
         service = entry.ServiceName,
         method = entry.Method,
         uri = entry.Uri,
-        bodyHash = entry.BodyHash,
+        bodyHash,
         bodyLength = entry.BodyLength
     };
 
@@ -294,9 +320,17 @@ public static partial class QueryCommand
     private static int EmitBodyDiff(QueryWriter writer, QueryOptions options, TextWriter error,
         BodyRef left, BodyRef right, string? call = null)
     {
-        if (left.Hash == right.Hash)
+        if (left.Content is null || right.Content is null)
         {
-            // The index already knows, without reading anything.
+            // On stderr, not through the writer: nothing is flushed on a non-zero exit, so this message
+            // was written into a buffer that was then thrown away - the failure reported nothing at all.
+            Refuse(error, RefusalKinds.Unreadable, "A body could not be read back from the report.");
+            return 1;
+        }
+
+        // The texts decide, never the addresses, which two reports can give to two bodies (#239).
+        if (string.Equals(left.Content, right.Content, StringComparison.Ordinal))
+        {
             if (options.Count)
             {
                 writer.Count(0);
@@ -313,14 +347,6 @@ public static partial class QueryCommand
             writer.Data("byteIdentical", true);
             writer.Footer("");
             return 0;
-        }
-
-        if (left.Content is null || right.Content is null)
-        {
-            // On stderr, not through the writer: nothing is flushed on a non-zero exit, so this message
-            // was written into a buffer that was then thrown away - the failure reported nothing at all.
-            Refuse(error, RefusalKinds.Unreadable, "A body could not be read back from the report.");
-            return 1;
         }
 
         // The line diff lists twenty lines and counts the rest. Its marker was a row, so the footer, total and --count said
@@ -347,6 +373,19 @@ public static partial class QueryCommand
                 + (before != after ? $": {before ?? "(no footnote)"} → {after ?? "(no footnote)"}" : ""));
         }
         writer.Line();
+        if (differences == 0)
+        {
+            // Two texts whose values are the same: "0 paths differ" read as identical, which they are not. The verdict's own
+            // words stay out of the line, for whoever searches for them. No view to name: --out writes both pretty-printed,
+            // and so alike. The JSON goes on to its empty list and a total of 0.
+            writer.Data("byteIdentical", false);
+            if (!options.Json)
+            {
+                writer.Line("the bytes differ, but no value does: the two are only written differently");
+                writer.Footer("");
+                return 0;
+            }
+        }
         // No flags to repeat: a body diff is addressed positionally, so the text footer's `next` is
         // appended to the original command, addresses and all. The JSON argv rebuilds them from the
         // envelope, which is why it does not need them here.
@@ -416,17 +455,10 @@ public static partial class QueryCommand
         switch (a.ValueKind)
         {
             case JsonValueKind.Object:
-                foreach (var property in a.EnumerateObject())
-                {
-                    var childPath = PathEngine.Append(path, property.Name);
-                    if (b.TryGetProperty(property.Name, out var other))
-                        DiffElements(rows, property.Value, other, childPath);
-                    else
-                        rows.Add(Removed(childPath, RenderOrShape(property.Value)));
-                }
-                foreach (var property in b.EnumerateObject())
-                    if (!a.TryGetProperty(property.Name, out _))
-                        rows.Add(Added(PathEngine.Append(path, property.Name), RenderOrShape(property.Value)));
+                // Every value of a name, as JSON lets an object repeat one, and a lookup by name finds the last of them alone.
+                ILookup<string, JsonElement> left = ByName(a), right = ByName(b);
+                foreach (var name in left.Concat(right).Select(values => values.Key).Distinct(StringComparer.Ordinal))
+                    DiffProperty(rows, [.. left[name]], [.. right[name]], PathEngine.Append(path, name));
                 break;
 
             case JsonValueKind.Array:
@@ -438,6 +470,24 @@ public static partial class QueryCommand
                     rows.Add(Changed(path, RenderScalar(a), RenderScalar(b)));
                 break;
         }
+    }
+
+    private static ILookup<string, JsonElement> ByName(JsonElement element) =>
+        element.EnumerateObject().ToLookup(p => p.Name, p => p.Value, StringComparer.Ordinal);
+
+    /// <summary>What an object holds under one name on each side: a value and a value, nearly always, or none, or several.</summary>
+    private static void DiffProperty(List<DiffRow> rows, JsonElement[] before, JsonElement[] after, string path)
+    {
+        if (before is [var one] && after is [var other])
+            DiffElements(rows, one, other, path);
+        else if (after.Length == 0)
+            rows.Add(Removed(path, All(before)));
+        else if (before.Length == 0)
+            rows.Add(Added(path, All(after)));
+        else if (before.Length != after.Length || before.Zip(after).Any(pair => !JsonElement.DeepEquals(pair.First, pair.Second)))
+            rows.Add(Changed(path, All(before), All(after)));
+
+        static string All(JsonElement[] values) => string.Join(", ", values.Select(RenderOrShape));
     }
 
     private static void DiffArrays(List<DiffRow> rows, JsonElement a, JsonElement b, string path)

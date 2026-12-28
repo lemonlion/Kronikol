@@ -1,0 +1,21 @@
+Output of probes/population.py on 2026-12-27, on the 18 lanes of BreakfastProvider's CI run 52089274371 of the same day (written by Kronikol 5.14.0).
+
+bddfy-external-sut-report        587 bodies     394 distinct  one length:  1.52% of pairs  8,192 characters or more:   5  shared addresses: 0 (expected 0.0000)  5.14.0
+bddfy-in-docker-report         2,188 bodies   1,233 distinct  one length:  0.95% of pairs  8,192 characters or more:   8  shared addresses: 0 (expected 0.0002)  5.14.0
+bddfy-in-memory-report         2,386 bodies   1,343 distinct  one length:  0.98% of pairs  8,192 characters or more:  13  shared addresses: 0 (expected 0.0002)  5.14.0
+lightbdd-external-sut-report     589 bodies     396 distinct  one length:  1.31% of pairs  8,192 characters or more:   6  shared addresses: 0 (expected 0.0000)  5.14.0
+lightbdd-in-docker-report      2,174 bodies   1,237 distinct  one length:  0.93% of pairs  8,192 characters or more:   6  shared addresses: 0 (expected 0.0002)  5.14.0
+lightbdd-in-memory-report      2,356 bodies   1,324 distinct  one length:  1.00% of pairs  8,192 characters or more:  11  shared addresses: 0 (expected 0.0002)  5.14.0
+nunit-external-sut-report        587 bodies     394 distinct  one length:  1.43% of pairs  8,192 characters or more:   5  shared addresses: 0 (expected 0.0000)  5.14.0
+nunit-in-docker-report         2,180 bodies   1,230 distinct  one length:  1.00% of pairs  8,192 characters or more:   5  shared addresses: 0 (expected 0.0002)  5.14.0
+nunit-in-memory-report         2,386 bodies   1,338 distinct  one length:  0.92% of pairs  8,192 characters or more:   7  shared addresses: 0 (expected 0.0002)  5.14.0
+reqnroll-external-sut-report     567 bodies     389 distinct  one length:  1.46% of pairs  8,192 characters or more:   7  shared addresses: 0 (expected 0.0000)  5.14.0
+reqnroll-in-docker-report      2,139 bodies   1,213 distinct  one length:  0.99% of pairs  8,192 characters or more:   7  shared addresses: 0 (expected 0.0002)  5.14.0
+reqnroll-in-memory-report      2,305 bodies   1,303 distinct  one length:  0.91% of pairs  8,192 characters or more:  11  shared addresses: 0 (expected 0.0002)  5.14.0
+tunit-external-sut-report        589 bodies     395 distinct  one length:  1.54% of pairs  8,192 characters or more:   5  shared addresses: 0 (expected 0.0000)  5.14.0
+tunit-in-docker-report         2,188 bodies   1,233 distinct  one length:  0.89% of pairs  8,192 characters or more:   5  shared addresses: 0 (expected 0.0002)  5.14.0
+tunit-in-memory-report         2,390 bodies   1,339 distinct  one length:  0.98% of pairs  8,192 characters or more:   7  shared addresses: 0 (expected 0.0002)  5.14.0
+xunit-external-sut-report        589 bodies     395 distinct  one length:  1.39% of pairs  8,192 characters or more:   8  shared addresses: 0 (expected 0.0000)  5.14.0
+xunit-in-docker-report         2,186 bodies   1,236 distinct  one length:  0.91% of pairs  8,192 characters or more:   8  shared addresses: 0 (expected 0.0002)  5.14.0
+xunit-in-memory-report         2,386 bodies   1,342 distinct  one length:  1.02% of pairs  8,192 characters or more:  12  shared addresses: 0 (expected 0.0002)  5.14.0
+all of them, merged           30,772 bodies  14,793 distinct  one length:  1.14% of pairs  8,192 characters or more:  53  shared addresses: 0 (expected 0.0255)

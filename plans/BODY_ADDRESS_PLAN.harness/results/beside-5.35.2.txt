@@ -1,0 +1,85 @@
+### B1: the footer names --body
+$ kronikol query body run.json s0/i3 --keys
+b:e57c72a2  37 B  at 2 address(es)
+  s0/i3  (the response to s0/i2)
+  s1/i3  (the response to s1/i2)
+
+$.id  string = 00276302
+$.status  string = APPROVED
+--path $.<one of these> for a value · --body for all 37 B
+[exit 0]
+
+### B1: and body refuses it
+$ kronikol query body run.json s0/i3 --body
+
+[stderr] body does not read --body, so it is refused rather than ignored: an ignored flag makes an answer look filtered, sorted or counted when it is not.
+--body is read by: http, diff.
+body reads: --keys, --path, --lines, --offset, --limit, --max-bytes, --out, --describe, --run.
+[exit 2]
+
+### B2: spacing
+$ kronikol query diff formatting.json s0/i1 s0/i3
+- s0/i1  b:4acc71e0  13 B
++ s0/i3  b:33d3ecdc  18 B
+
+paths differ: nothing at --offset 0 · 0 paths differ in total
+[exit 0]
+
+### B2: key order
+$ kronikol query diff formatting.json s0/i1 s0/i5
+- s0/i1  b:4acc71e0  13 B
++ s0/i5  b:bdf293b9  13 B
+
+paths differ: nothing at --offset 0 · 0 paths differ in total
+[exit 0]
+
+### B2: 1 against 1.0
+$ kronikol query diff formatting.json s0/i1 s0/i7
+- s0/i1  b:4acc71e0  13 B
++ s0/i7  b:43e2d86f  15 B
+
+paths differ: nothing at --offset 0 · 0 paths differ in total
+[exit 0]
+
+### B2: --count
+$ kronikol query diff formatting.json s0/i1 s0/i3 --count
+0
+[exit 0]
+
+### B4: 211 bytes of UTF-8 in 111 characters
+$ kronikol query body accents.json s0/i1 --keys
+b:8d6e9d78  111 B  at 1 address(es)
+  s0/i1  (the response to s0/i0)
+
+$.name  string = éééééééééééééééééééééééééééééééééééééééééééééééééééééééééééé…
+--path $.<one of these> for a value · --body for all 211 B
+[exit 0]
+
+### B6: one request answered 200, then 500
+$ kronikol query interactions answers.json
+s0/i0     bank             GET /status                                                    OK               → 11 B b:022d91f2
+s0/i2     bank             GET /status                                                    InternalServerError           → 16 B b:995a1a8d
+2 calls
+[exit 0]
+
+### B6: folded into one row, with no status
+$ kronikol query interactions answers.json --group
+s0/i0-i2       bank             GET /status                                                     ×2
+1 groups
+[exit 0]
+
+### services has no column of distinct bodies
+$ kronikol query services run.json
+service                  calls errors     bytes      p50      max  statuses
+shop                         2      0     159 B              0 ms  OK×2
+bank                         2      0      74 B              0 ms  OK×2
+db                           2      0      76 B              0 ms  OK×2
+3 services · a service missing here was never called
+[exit 0]
+
+### query.py: two bodies hold the needle
+$ query.py grep run.json "id"
+s0/i3     body       b:e57c72a2 37 B  …{"id":"00276302","status":"APPROVED"}…
+1 hits
+[exit 0]
+

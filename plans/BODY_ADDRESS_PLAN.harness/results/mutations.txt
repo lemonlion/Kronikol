@@ -1,0 +1,36 @@
+Output of run-mutants.sh on 2026-12-28 on the sources of the release: each mutant of mutate.py, what it breaks, and the facts of
+BodyAddressTests (T..) and UnreadableValueTests that caught it. 32 of 32 are caught.
+
+none                    the sources as they are, which no fact may catch                                           67 facts, all pass
+never-lengthen          every body keeps 8 digits                                                                  67 facts, caught by T02 T03b T05 T05b T06 T07 T08 T09 T10 T11 T12 T13 T14 T15 T18c T19
+never-forty             16 digits even where two bodies share them                                                 67 facts, caught by T19
+lengthen-all            every body gets 16 digits                                                                  67 facts, caught by T03d T06 T16 T17 T18 T18c T20 T23
+address-and-length      the index is keyed by address and length (the issue's second suggestion)                   67 facts, caught by T02 T03b T04 T05 T05b T06 T07 T08 T09 T10 T11 T12 T14 T16
+ignore-trailer          a compressed body is keyed by $h and $n alone                                              67 facts, caught by T14 T15 T18 T18c T18d
+inflate-all             the scan inflates every compressed body                                                    67 facts, caught by T03d T17 T18 T18c
+no-join                 one text stored in two forms stays two entries                                             67 facts, caught by T16
+appended                a joined body's occurrences are appended, not put back in file order                       67 facts, caught by T16
+stale-call              the calls of a joined body still lead to the entry it had                                  67 facts, caught by T16
+damaged-by-text         a damaged payload is named by the hash of what could be read alone                         67 facts, caught by T18
+trust-any-hash          a $h that is no address is believed                                                        67 facts, caught by T18b
+next-call-inherits      a call that carries no body gets the last one read before it                               67 facts, caught by T12 T16 T18b T18c T23 T23b
+damaged-short           two damaged payloads under one $h take 8 digits of what could be read, not all the rest    67 facts, caught by T18d
+white-space-kept        white space at the end of a $z counts as base64                                            67 facts, caught by T18c
+escapes-kept            a $z spelled with escapes is read as it stands in the file                                 67 facts, caught by T18c
+unhandled-value         a value the JSON reader cannot give is not caught (found beside)                           67 facts, caught by UnreadableValueTests
+read-the-file           settling reads the file and not the copy the scan decoded                                  67 facts, caught by T15
+no-longer-form          an address longer than the printed one is not found                                        67 facts, caught by T03d T06
+no-shorter-form         one shorter than the printed one is not found, and a shared one is not refused             67 facts, caught by T05 T05b T06 T15 T18
+seven-digits            an address of 7 digits is accepted                                                         67 facts, caught by T06
+prefix-unchecked        the digits past the printed ones are not checked                                           67 facts, caught by T06
+sizes-cut               sizes counts by the first 8 digits                                                         67 facts, caught by T14
+diff-by-address         diff compares the addresses                                                                67 facts, caught by T03 T03d
+one-address-both-sides  across two runs each side prints the address its own report gives                          67 facts, caught by T03 T03b T03c T03d
+lengths-as-settled      the same, only where the two have different lengths                                        67 facts, caught by T03b T03c
+damaged-side-renamed    a damaged side takes the address of what could be read of it                               67 facts, caught by T03d
+no-false                no byteIdentical: false where only the writing differs                                     67 facts, caught by T22
+verdict-in-the-line     the line for two bodies only written differently holds the words byte-identical            67 facts, caught by T22
+last-of-a-name          of a key an object repeats only the last value is compared                                 67 facts, caught by T22c
+first-match             a shared address answers with the first of its bodies                                      67 facts, caught by T05 T05b T15 T18 T18d
+body-flag               body --keys names --body again (B1)                                                        67 facts, caught by T22b
+budget-unasked          the footer of --keys names the whole body where the budget refuses it                      67 facts, caught by T22e

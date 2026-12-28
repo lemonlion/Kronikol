@@ -21,7 +21,7 @@ the .NET 10 SDK.
 | interaction | `s3/i47` | ordinal within the scenario, in capture order |
 | step | `s3/2`, `s3/b0` | the same value the report's `stepPath` carries; `b` prefixes a background step |
 | assertion / sub-step | `s3/2.1` | dotted path under its step; a call made in a sub-step carries it as its `stepPath` |
-| body | `b:4bdea521` | first 8 hex of SHA-1 of the content — stable across runs and scenarios. `http` and `body` both take this and `s3/i47` |
+| body | `b:4bdea521` | first 8 hex of SHA-1 of the content, or 16 where two bodies of the report share those — stable across runs and scenarios, and the longer form finds the same body anywhere. `http` and `body` both take this and `s3/i47` |
 | diagram | `s3/d0` | |
 | note within a diagram | `s3/d0/n12` | |
 | scenario by cross-run identity | `sid:1a2b3c4d5e6f7a8b` | its `stableId`, as `steps` prints it. The `sid:` prefix is **required**: `diff`'s second positional is a report path unless it parses as an address, and a bare sixteen-hex form would capture hash-named artifact paths |
@@ -411,7 +411,8 @@ the flags that window it — instead of refusing.
 ### `body <report> b:4bdea521 | s3/i47 [same payload flags]`
 The same views, addressed by content **or** by location, plus every address the body occurs at. Two
 identical bodies are one entry: reading it once is reading all of them. The list of addresses stops at
-twelve, with the same line as `http b:…`'s.
+twelve, with the same line as `http b:…`'s. An address two bodies share is refused here, by `http` and by
+`diff` (exit 2, `ambiguous`), and each is named by its longer address, which any of the three takes.
 
 Both address kinds work here and in `http`, because both are addresses a listing hands you and neither
 tells you which verb it belongs to. `body s3/i47` is the payload that call carried; `http b:4bdea521`
@@ -541,15 +542,17 @@ $.total: 4173 → 3902
 5 paths differ
 ```
 
-- Identical hashes answer `byte-identical` from the index without reading anything.
+- `byte-identical` means the bytes: they are compared, never the addresses. Two bodies that hold the same values
+  written differently (spacing, key order, `1` and `1.0`) answer `the bytes differ, but no value does`, with
+  `"byteIdentical": false` under `--json`.
 - An added/removed subtree is one row with a shape summary (`{sku, price, qty}`, `[3 elements]`), never a dump.
 - An array where one insert shifted everything collapses to one honest row
   (`$.items: elements shifted/reordered — 9 vs 10, 8 identical`) instead of a page of misleading per-index rows.
 - Non-JSON bodies fall back to a line diff (`line 12:  - … / + …`) of at most twenty lines; past them,
   `… N more line(s) differ: --out both bodies and diff the files`. The footer, `--count` and `--json`'s
   `total` count every line that differs (before 4.31.0, the twenty and a marker row).
-- Two integers are compared by their digits, so Int64 values past 2^53 that differ are reported; a number with a
-  fraction or an exponent is compared as a double.
+- Two numbers are compared by their exact value, however each is written: Int64 values past 2^53 that differ are
+  reported, and so are `0.1` and `0.1000000000000000055`, while `1`, `1.0` and `1E0` are one value.
 - A capped body (a document, then `... (N more documents not shown)`) is diffed as its document, and the
   capped note names both footnotes when they differ.
 - Two scenario addresses are refused with a pointer at `compare`.
@@ -567,7 +570,8 @@ uncut list, `--count` the number of rows it holds, and `--offset`/`--limit` are 
 and path and query (the host and port are ignored), the n-th of several for the n-th; a response through
 the request it answers. When no call has that URI, the one whose URI differs only in an id, a timestamp
 or a number (`/orders/{id}`), with a `!` note. The `+` label is the partner's own address and a `call:`
-line names it; `--json` adds `left`, `right` and `pairing` (`on: uri | shape`). When nothing pairs — the
+line names it. Both sides print their body's address at one length, so the two are equal exactly when the bodies
+are, and each finds its body in its own report. `--json` adds `left`, `right` and `pairing` (`on: uri | shape`). When nothing pairs — the
 new scenario makes no such call, or makes it fewer times — it exits 2 with the calls it did make, rather
 than diffing whatever sits at the same ordinal (which, under concurrent calls, is another call: #115).
 `--body`'s value is a call address; a `b:` hash is refused (two bodies in one report are

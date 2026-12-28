@@ -1,0 +1,34 @@
+Output of probes/scan-cost/scan-cost.cs on 2026-12-27: both builds in one process, scanning in turn, on a busy machine. The figure to
+read is the ratio, the median over neighbouring scans; the control says how far from 1 it strays by itself.
+
+control: 5.35.2 against itself
+large-compressed.json      8.0 MB     16.45 ms ->   16.48 ms (medians)   ratio 1.004 over 337 pairs   allocated 4.26 -> 4.26 MB
+breakfast-provider.krkl    0.3 MB     38.37 ms ->   38.98 ms (medians)   ratio 1.006 over 151 pairs   allocated 11.16 -> 11.16 MB
+
+5.35.2 -> the prototype
+large.krkl                 5.2 MB    230.94 ms ->  232.51 ms (medians)   ratio 0.992 over 26 pairs   allocated 37.62 -> 37.43 MB
+large-plain.json          32.1 MB    232.90 ms ->  233.97 ms (medians)   ratio 1.008 over 21 pairs   allocated 4.62 -> 4.42 MB
+breakfast-provider.krkl    0.3 MB     46.91 ms ->   47.26 ms (medians)   ratio 1.003 over 106 pairs   allocated 11.16 -> 11.08 MB
+large-compressed.json      8.0 MB     17.80 ms ->   19.36 ms (medians)   ratio 1.080 over 256 pairs   allocated 4.26 -> 4.77 MB
+
+What option D (16 digits for every body) needs on every scan, the inflating of each body stored compressed. The prototype with the switches
+of its mutate.py in it, first with none on, then with inflate-all:
+large-compressed.json      8.0 MB     18.77 ms ->   20.02 ms (medians)   ratio 1.068 over 250 pairs   allocated 4.26 -> 4.77 MB
+large-compressed.json      8.0 MB     17.37 ms ->  218.95 ms (medians)   ratio 12.564 over 31 pairs   allocated 4.26 -> 130.91 MB
+
+From the first check, by the process's CPU time over batches of scans, the first prototype, which keyed a compressed body by the SHA-1 of
+its stored $z:
+5.35.2     large-compressed.json   10.3 ms, 14.6 ms (two rounds)
+prototype  large-compressed.json   28.3 ms
+
+The release, measured at the end of the day on a busier machine (2026-12-28), against the published 5.35.2. large-escaped.json is
+large-compressed.json with the plus signs of its base64 escaped, as System.Text.Json writes them unless told not to:
+large-compressed.json      8.0 MB     22.98 ms ->   25.46 ms (medians)   ratio 1.109 over 111 pairs   allocated 4.26 -> 4.77 MB
+large.krkl                 5.2 MB    372.26 ms ->  378.04 ms (medians)   ratio 1.024 over 20 pairs   allocated 37.62 -> 37.43 MB
+large-plain.json          32.1 MB    288.38 ms ->  286.34 ms (medians)   ratio 0.984 over 20 pairs   allocated 4.62 -> 4.43 MB
+breakfast-provider.krkl    0.3 MB     61.92 ms ->   62.92 ms (medians)   ratio 1.037 over 44 pairs   allocated 11.24 -> 11.17 MB
+large-compressed.json      8.0 MB     21.16 ms ->   24.08 ms (medians)   ratio 1.144 over 102 pairs   allocated 4.26 -> 4.77 MB
+large-escaped.json         8.5 MB     43.64 ms ->   45.97 ms (medians)   ratio 1.050 over 106 pairs   allocated 4.26 -> 4.77 MB
+control: 5.35.2 against itself
+large-compressed.json      8.0 MB     17.66 ms ->   18.05 ms (medians)   ratio 1.017 over 83 pairs   allocated 4.26 -> 4.26 MB
+breakfast-provider.krkl    0.3 MB     52.57 ms ->   51.46 ms (medians)   ratio 1.014 over 21 pairs   allocated 11.24 -> 11.24 MB

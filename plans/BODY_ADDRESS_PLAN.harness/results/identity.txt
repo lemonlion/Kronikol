@@ -1,0 +1,17 @@
+Output of probes/identity.py on 2026-12-28, the published 5.35.2 against the sources of the release: 14 reports, 366 commands. The first eight are
+checked in; the last six are BreakfastProvider's lanes from its CI run 52089274371 (README).
+
+CALL_OPERATION_AND_ORIGIN_PLAN.harness/stand-ins/jest-ingest-TestRunReport.krkl: 9 addresses, 28 commands, 0 answers differ
+examples-5.8.0/LightBDD.xUnit3/TestRunReport.krkl: 14 addresses, 28 commands, 0 answers differ
+examples-5.8.0/ReqNRoll.xUnit3/TestRunReport.krkl: 13 addresses, 28 commands, 0 answers differ
+examples-5.8.0/xUnit3/TestRunReport.krkl: 0 addresses, 12 commands, 0 answers differ
+TestData/Compression/failing-with-steps.krkl: 15 addresses, 28 commands, 0 answers differ
+TestData/Reports/TestRunReport.pin.json: 2 addresses, 18 commands, 0 answers differ
+TestData/Reports/all-passing.mergeable.json: 17 addresses, 28 commands, 0 answers differ
+TestData/Reports/failing-with-steps.mergeable.json: 15 addresses, 28 commands, 0 answers differ
+BreakfastProvider/bddfy-in-memory-report/TestRunReport.krkl: 134 addresses, 28 commands, 0 answers differ
+BreakfastProvider/lightbdd-in-docker-report/TestRunReport.krkl: 131 addresses, 28 commands, 0 answers differ
+BreakfastProvider/nunit-external-sut-report/TestRunReport.krkl: 141 addresses, 28 commands, 0 answers differ
+BreakfastProvider/reqnroll-in-memory-report/TestRunReport.krkl: 129 addresses, 28 commands, 0 answers differ
+BreakfastProvider/tunit-in-docker-report/TestRunReport.krkl: 131 addresses, 28 commands, 0 answers differ
+BreakfastProvider/xunit-in-memory-report/TestRunReport.krkl: 128 addresses, 28 commands, 0 answers differ

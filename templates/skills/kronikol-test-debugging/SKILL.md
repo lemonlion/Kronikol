@@ -163,8 +163,9 @@ matters.
   payload, not a copy of it. Focus fields, phase variants, GraphQL query-only mode and user-supplied
   formatting processors all change what a note shows, and a processor can *add* information that exists
   nowhere else. So if the user quotes something you cannot find, `note s3/d0` is where it is.
-- **`b:` addresses are content hashes.** The same hash means byte-identical: read it once, and know that
-  every other address carrying that hash holds exactly the same bytes.
+- **`b:` addresses are content hashes.** One address is one body in a report: read it once, and know that
+  every call carrying it holds exactly the same bytes. It is 8 digits, or 16 where two bodies share the first 8.
+  Across two runs, `diff` compares the bytes.
 - **Ordinals are per-file.** `s3/i47` means nothing in another run. Across runs use `sid:<stableId>`
   (printed by `steps`, and an address in its own right — the `sid:` prefix is required) and `b:` hashes.
   Within one run, `id:<test id>` is a scenario by the id its test framework or host gave it, matched exactly;
@@ -317,7 +318,7 @@ s1/i8     Dessert Provider POST /cake       OK   0 ms  body 66 B b:29de67fa  →
 ```
 $.batchId  string = 8c96e4b8-8eb0-47f7-a357-b37d8bbb8f07
 $.ingredients[]  array (3)
---path $.<one of these> for a value · --body for all 109 B
+--path $.<one of these> for a value · without --keys for all 109 B
 ```
 
 Three commands, well under a kilobyte, and the answer is in the third: the API really did return three

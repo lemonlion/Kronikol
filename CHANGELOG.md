@@ -4,6 +4,63 @@ All notable changes to this project will be documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/), and this project adheres to [Semantic Versioning](https://semver.org/).
 
+## [5.35.5] - 2026-12-28
+
+A patch (5.35.4 to 5.35.5): bug fixes in `kronikol query`, with nothing new to call (`plans/BODY_ADDRESS_PLAN.md`, #239).
+
+### Fixed
+
+- **Two different bodies that share a `b:` address are two bodies to every command (#239).** The query index filed a body under
+  the first 8 digits of its SHA-1 and took those for the body itself, so of two bodies that share them the second was read as
+  the first. `grep` answered that a text only the second holds is not in the report, `values` and `--where` read the wrong
+  body, `--group-by route` counted a `DELETE` as a `SELECT`, `body <call>` printed another call's payload, `diff`, `compare`
+  and `--group` took the two for one, and `summary` and `sizes` counted one body too few. Nothing in any of those answers said
+  so. A question about one body almost never met it. A large run often held such a pair: 6% of runs of 23,650 distinct bodies
+  do, and half of those of 77,000. The index now knows a body by its whole hash.
+- **An address two bodies share is refused, and each of them has its own.** The two print 16 digits; every other address keeps
+  its 8. `body`, `http` and `diff` answer the shared 8 digits with exit 2 and the kind `ambiguous`, and name both bodies with a
+  call that carries each. Any longer form of an address finds its body, up to the whole hash, so the 16 digits printed for one
+  run work in a run that needed only 8.
+- **`diff` compares the two bodies, never their addresses.** Across two runs both sides print their address at one length, so
+  the two, and the two `bodyHash` of `--json`, are equal exactly when the bodies are.
+- **`diff` says when two bodies differ only in how they are written.** Two bodies with the same values and other spacing, key
+  order, line ends or number forms (`1` and `1.0`) read `0 paths differ`, as if they were the same bytes. The answer is now
+  `the bytes differ, but no value does: the two are only written differently`, and `--json` carries `"byteIdentical": false`.
+  `--count` and `total` stay 0, since they count paths.
+- **`diff` compares every value of a key that an object repeats.** It looked a key up by its name, which finds the last value
+  alone, so `{"id":7,"status":"FAILED"}` against `{"id":7,"status":"OK","status":"FAILED"}` read `0 paths differ`.
+- **The footer of `--keys` names a way to the whole body that works.** Under `body` it named `--body`, a flag `body` refuses, and
+  for a body past the output budget `body` and `http` both named a way that is refused. It is now `without --keys`, or `--out F`
+  past the budget.
+- **A report with a value the JSON reader cannot give is refused with the reason**, exit 1: half of a surrogate pair in a text, or
+  a number where a text belongs. `kronikol query`, `card` and `ctrf` stopped with an unhandled exception. Kronikol writes no such
+  report.
+- **The skill's `query.py`** searches both bodies of a shared address, and prints addresses by the same rule.
+- The command reference said that identical hashes are answered from the index without reading anything, and that numbers with a
+  fraction are compared as doubles. Both bodies are always read, and every number has been compared by its exact value since
+  4.20.5.
+
+### Compatibility
+
+- The report file was right all along, so this version answers rightly about a report any version wrote, with no run to repeat.
+- A script that expects exactly 8 digits after `b:` meets 16 in a report with a shared address, for the bodies that share it.
+- An older tool does not know a 16-digit address and answers `No body … in this report`. The `query.cs` an earlier run left
+  beside its report is one.
+- Kronikol writes nothing new into a report. The instructions beside each run and the optional JSON schema say one thing more
+  about addresses.
+- A scan takes as long as before for a `.krkl` and for a plain JSON report. Where a run writes large bodies compressed one by
+  one (`CompressTestRunReport = false`), it takes about 10% longer: 2 to 3 ms for 3,000 of them.
+
+### Tests
+
+- `BodyAddressTests` (64 facts), on real collisions between ordinary bodies, and `UnreadableValueTests` (3): 51 of them
+  fail on 5.35.2.
+- Mutations: 32, each caught by a fact (`plans/BODY_ADDRESS_PLAN.harness/results/mutations.txt`).
+- On 14 reports without a shared address, six of them BreakfastProvider's, 366 commands answer as the published 5.35.2 does, byte
+  for byte, but for the footer of `--keys`.
+- Checks: the core suite on Windows (13,012 passed, 2 skipped), and the whole of CI, 33 jobs with the core suite on Linux, the
+  end-to-end suite and the Release build of `release.slnf` among them, run before the change was put on top of 5.35.4.
+
 ## [5.35.4] - 2026-12-28
 
 A patch (5.35.3 to 5.35.4): bug fixes, with nothing new to call. Fixes #233 (`plans/RECORDED_ADDRESS_PLAN.md` R1). Two of them change what an ingested run, or a run beside the live OTLP tap, records for some addresses; they are named under Changed.

@@ -1,0 +1,47 @@
+The test suites on the release, 2026-12-28.
+
+Windows, on the sources as released: the core suite (tests/Kronikol.Tests, Debug) in five parts, none of 624 classes left out.
+
+part1      2,349 passed, 0 skipped
+part2      2,559 passed, 0 skipped
+part3      3,824 passed, 2 skipped
+part4      2,037 passed, 0 skipped
+part5      2,243 passed, 0 skipped
+together  13,012 passed, 2 skipped, none failed
+
+GitHub's CI on the change before it was put on top of 5.35.4 (run 52191641060): 33 of 33 jobs passed. Passed and skipped, as
+each job prints them:
+
+Adapter Tests                                     684    0
+Assertion Tracking Tests                        2,136    0
+Core Tests                                     12,814    6
+Core Tests as root (Linux container)           12,669  151
+E2E (Diagram Interactions)                        125    4
+E2E (Diagram Notes)                                70    0
+E2E (Note JSON-YAML Toggle)                        76    0
+E2E (Popups & Flows)                               58    0
+E2E (Remainder)                                 1,293   32
+E2E (Scenarios & Navigation)                       72    0
+E2E (Search & Filters)                            272    6
+E2E (Steps & Statement Limits)                     53    0
+E2E (Toolbar & Reports)                           138    0
+Example.Api BDD Tests                              11    0
+Example.Api NUnit4 Tests                            2    0
+Example.Api ReqNRoll Tests                         35    0
+Example.Api TUnit Tests (MTP)                   passed, by a runner that prints its totals another way
+Example.Api xUnit Tests                             7    0
+Extension Tests                                 1,308    1
+Integration (BDDfy)                                30    0
+Integration (LightBDD)                             30    0
+Integration (NUnit4)                               30    0
+Integration (Remainder)                            44    0
+Integration (ReqNRoll)                             72    0
+Integration (xUnit)                                60    0
+PlantUml IKVM Tests                               170    0
+Playwright Adapter Tests                           20    0
+Release Build (packable projects)               a build
+Remaining Unit Tests (auto-discovered)         15,394    0
+Tap On Every Interface (Windows)                    4    0
+Template Actions (Windows)                        362    0
+Template Actions (macOS)                          362    0
+Template Scaffolds Build & Pack                     9    0
