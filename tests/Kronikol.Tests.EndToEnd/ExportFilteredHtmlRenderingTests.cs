@@ -76,6 +76,29 @@ public class ExportFilteredHtmlRenderingTests : PlaywrightTestBase
     }
 
     [Fact]
+    public async Task A_height_the_page_holds_a_diagram_at_stays_out_of_the_export()
+    {
+        // The page holds a diagram's box at a height while it draws it again, and from @R2@ one the reader returned into
+        // until it is drawn. The export draws its diagrams with settings of its own, and kept that height for good.
+        await Page.GotoReportAsync(GenerateReport("ExportRender_HeldHeight.html"));
+        await Page.Locator("details.feature").First.WaitForAsync();
+
+        var styles = await Page.EvaluateAsync<string[]>("""
+            () => {
+                const box = document.querySelector('.plantuml-browser');
+                box.style.minHeight = '1705px';
+                box.style.boxSizing = 'border-box';
+                const copy = document.createElement('div');
+                copy.innerHTML = export_undrawn(box.closest('details.feature'));
+                return [...copy.querySelectorAll('.plantuml-browser')].map(b => b.style.minHeight + b.style.boxSizing);
+            }
+            """);
+
+        Assert.NotEmpty(styles);
+        Assert.All(styles, style => Assert.Equal("", style));
+    }
+
+    [Fact]
     public async Task Exported_filtered_report_carries_the_diagram_payload()
     {
         // The direct statement of the defect: the export referenced sources it did not ship.

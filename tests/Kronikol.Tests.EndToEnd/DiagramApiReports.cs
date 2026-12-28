@@ -59,11 +59,15 @@ internal static class DiagramApiReports
         },
     ];
 
-    /// <summary>A scenario of the report: its id, its name and its calls; an outline's row when <c>Outline</c> names it.</summary>
-    internal sealed record Scenario(string Id, string Name, RequestResponseLog[] Calls, string? Outline = null, string? Row = null);
+    /// <summary>
+    /// A scenario of the report: its id, its name and its calls; an outline's row when <c>Outline</c> names it. It passed,
+    /// unless <c>Error</c> says what failed it.
+    /// </summary>
+    internal sealed record Scenario(string Id, string Name, RequestResponseLog[] Calls, string? Outline = null, string? Row = null,
+        string Feature = "Orders", string? Error = null);
 
     /// <summary>
-    /// Writes a report of one feature holding <paramref name="scenarios"/>, each diagram drawn by the generator from its
+    /// Writes a report of <paramref name="scenarios"/> under their features, each diagram drawn by the generator from its
     /// calls with internal-flow links on its labels, and returns its URL. Rows of one outline are grouped as the report
     /// groups them. <paramref name="partHeight"/> is the height past which the page draws a diagram in parts.
     /// <paramref name="rendering"/> is where the diagrams are drawn: in the page unless given (a server's draws an <c>img</c>).
@@ -82,21 +86,18 @@ internal static class DiagramApiReports
                 diagrams.Add(new DiagramAsCode(scenario.Id, "", plantUml.PlainText));
         }
 
-        var features = new[]
+        var features = scenarios.GroupBy(s => s.Feature).Select(feature => new Feature
         {
-            new Feature
+            DisplayName = feature.Key,
+            Scenarios = feature.Select(s => new Kronikol.Reports.Scenario
             {
-                DisplayName = "Orders",
-                Scenarios = scenarios.Select(s => new Kronikol.Reports.Scenario
-                {
-                    Id = s.Id, DisplayName = s.Name, IsHappyPath = true, Result = ExecutionResult.Passed,
-                    Duration = TimeSpan.FromSeconds(1), OutlineId = s.Outline,
-                    ExampleValues = s.Row is null ? null : new Dictionary<string, string> { ["tier"] = s.Row },
-                    ExampleFlatValues = s.Row is null ? null : new Dictionary<string, string> { ["tier"] = s.Row },
-                    Steps = [new ScenarioStep { Keyword = "When", Text = "the orders are read", Status = ExecutionResult.Passed }]
-                }).ToArray()
-            }
-        };
+                Id = s.Id, DisplayName = s.Name, IsHappyPath = true, Result = s.Error is null ? ExecutionResult.Passed : ExecutionResult.Failed,
+                ErrorMessage = s.Error, Duration = TimeSpan.FromSeconds(1), OutlineId = s.Outline,
+                ExampleValues = s.Row is null ? null : new Dictionary<string, string> { ["tier"] = s.Row },
+                ExampleFlatValues = s.Row is null ? null : new Dictionary<string, string> { ["tier"] = s.Row },
+                Steps = [new ScenarioStep { Keyword = "When", Text = "the orders are read", Status = ExecutionResult.Passed }]
+            }).ToArray()
+        }).ToArray();
 
         var path = ReportGenerator.GenerateHtmlReport(
             diagrams.ToArray(), features,

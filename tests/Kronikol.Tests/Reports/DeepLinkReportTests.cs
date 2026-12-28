@@ -69,14 +69,17 @@ public class DeepLinkReportTests
         Assert.Contains("reveal_url_anchor(anchor)", parse);
         var reveal = ExtractFunctionBody(content, "reveal_url_anchor");
         Assert.Contains("setAttribute('open', '')", reveal);
-        // centred, or from its top when taller than the window below the bar (5.2.0)
-        Assert.Contains("jump_into_view(target, target.getBoundingClientRect().height > room ? 'start' : 'center')", reveal);
+        Assert.Contains("jump_into_view(target)", reveal);
         // At once, never smoothly: a smooth scroll is aimed at the content-visibility placeholders of the
         // features it crosses and ends past the scenario (plans/DOORSTEP_PLAN.md F28; the browser facts
         // are StableIdDeepLinkTests in the end-to-end project).
         var jump = ExtractFunctionBody(content, "jump_into_view");
         Assert.Contains("behavior: 'instant'", jump);
         Assert.DoesNotContain("'smooth'", jump);
+        // centred, or from its top when taller than the window below the bar (5.2.0), asked once it is laid out: a card the
+        // browser has not drawn answers with its placeholder's height
+        Assert.Contains("target.getBoundingClientRect().height > room ? 'start' : 'center'", jump);
+        Assert.True(jump.IndexOf("lay_out(target)", StringComparison.Ordinal) < jump.IndexOf("getBoundingClientRect().height > room", StringComparison.Ordinal));
     }
 
     [Fact]

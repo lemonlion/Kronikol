@@ -1334,7 +1334,8 @@
         var root = document.documentElement;
         if (!anchoringHeld++) root.style.overflowAnchor = 'none';
         requestAnimationFrame(function() {
-            setTimeout(function() { if (!--anchoringHeld) root.style.overflowAnchor = ''; }, 0);
+            // (off still while a landing is held, which gives it back itself: hold_landing)
+            setTimeout(function() { if (!--anchoringHeld && !window._landing) root.style.overflowAnchor = ''; }, 0);
         });
     }
 
@@ -1353,8 +1354,11 @@
     // The reader's place before a zoom: the point of a picture under the pointer, as a fraction of the picture; with no
     // pointer over the box, what is in the middle of the window (a picture's point, or the element there). A point
     // between two parts of a diagram, in the space that parts them, is taken in the nearest part (until 5.7.3 nothing
-    // kept it, though the browser's own scroll anchoring was held off).
+    // kept it, though the browser's own scroll anchoring was held off). None while the page holds a place it brought the
+    // reader to (hold_landing, report-url-hash-function.js): no reader zooms then, a press lets go of it first, and it is
+    // the zoom each picture gets as it is first drawn, which would move the page from under that place.
     function placeBefore(box, pics, x, y) {
+        if (window._landing) return null;
         if (typeof x !== 'number' || typeof y !== 'number') {
             x = window.innerWidth / 2;
             y = window.innerHeight / 2;

@@ -36,3 +36,83 @@ Thirteen, each caught. Run in Chromium, but the last in all three.
 | a click reads nothing | R28 Actual: 180; R26 Actual: 1200 |
 | leave always reads | R23 Actual: -1249 |
 | leave reads again whenever the page has scrolled | R32(engine: "firefox") Actual: -20410.499481201172; R32(engine: "webkit") Actual: -20776 |
+
+## R2's facts, on the released 5.37.2 and on R2
+
+Each on a built library with one release's scripts swapped in. Where only one number stands, it is Chromium's.
+
+| Fact | 5.37.2 | R2 |
+|---|---|---|
+| R19 (nine rows: whole, parts, wide parts; a reload, two, another page) | the diagram never drawn | the same line, within 1 px |
+| R20 (three engines) | 2,954 px; 1,477 in Firefox; held in WebKit on this machine, whose ten frames outlast the drawing | 0 |
+| R21 (the wheel, found in the page, hidden by the page, a script in the first frames) | green; the last asks for a landing that is not there | green |
+| R24 (three engines) | 1,355 px in WebKit, green in the others | 0 |
+| R29 (three engines) | 198 px in Firefox and WebKit (on R1 in place for Chromium) | 0 |
+| R33 (three engines) | 3 px after three reloads in WebKit | 0 |
+| R34 (Back in three engines; growing at the press; a reload) | 1,477, 1,477 and 1,343 px | 0 |
+| R35 | 1,028 px, at the first of its three readings | 0 |
+| R36 (a link among wide diagrams; a Summary row; a match in a tall error; a match left by a tab) | 1,477 px in the last; in the others the scenario above was no longer near the window | 0 |
+| R37 (a click, the keyboard) | green | green |
+| R38 | the diagram never drawn | the same share of it, within 0.5% |
+| R39 (three engines) | 187, 186 and 96 px | 0 |
+| R40 (three engines; two rows) | 363 and 82 px in WebKit, 81 in Chromium's second | 0 |
+| R41 (an address typed in, found in the page) | green | green |
+| R42 (three engines) | green in Firefox and WebKit; in Chromium the browser's own anchoring moves the page before the fact reads it | 0 |
+| R43 (three engines) | 1,636 px in Chromium, 1,763 in WebKit; in Firefox the step had its place, and other scenarios were shown there | 0 |
+| R44 (a phone turned on its side, at once in Chromium and WebKit, and between Back and Forward) | green | green; 378 px down a window of 390 until P19 |
+| `A_sid_link_far_down_to_a_scenario_taller_than_the_window_lands_on_its_title` (three engines) | -697, -717 and -717 px | on its title |
+| `A_height_the_page_holds_a_diagram_at_stays_out_of_the_export` | `1705px` | none |
+
+## Mutations of R2
+
+Thirty-seven, each caught. In Chromium, but for those marked with an engine, which show there alone.
+
+| Rule taken out | Facts that fail |
+|---|---|
+| a landing is not held | R20 2,954 px |
+| the browser anchors too while one is | R34 2,954 and 1,477 px |
+| the zoom gives the browser's anchoring back during a landing | R36: 3,056 and 5,013 px, in two runs of six; since then the fact asks for the state as well |
+| the status line can be the anchor | R39 187 px |
+| a scroll in the first frames is taken for the reader's | R24 -217 px |
+| one is undone at any address | R21 4,769 px |
+| a scroll no script made lets nothing go | R21 6,246 px |
+| no press lets a landing go | R37 -1,678 px, both rows |
+| an arrival lets nothing go | R41 320 px |
+| what shows no more is held | R21 -298 px |
+| a page grown too short is the reader's scroll | R40 363 px in Firefox and WebKit, 82 in WebKit |
+| known by where it stands now alone; by where it stood alone | R40 363 px in Firefox and WebKit; 82 px in WebKit |
+| known by the end of the page and not by its height | R41 400 px |
+| the diagram's height is not saved; not given back | R19, five rows; R35 1,423 px |
+| a box still waiting does not count as drawn | R35 231 px |
+| the height is given up with time; never | R35 1,423 px; `2411px` left on the box |
+| a diagram at another height is left as many pixels down | R38, 32% of it |
+| a part keeps its address | R19 in parts, both rows |
+| the zoom keeps a place of its own during a landing | R19 in wide parts: another line |
+| nothing is laid out before it is aimed at | the tall link, -699 px |
+| nor, on the way back, what the place is in | R43 in three engines: the step has its place, and other scenarios are shown there |
+| the scenario is given back inside the press; in the next frame; never | R4 10 px; R42 -400 px in Firefox and WebKit; R20: `content-visibility` left on it |
+| a place is kept to a whole pixel; no hair on top | R33, 1 px each in WebKit |
+| what is under the bar is the place while a landing is held | R34 1,477 and 1,765 px |
+| a held place is saved where it stands | R34 288 px |
+| a held place with no address of its own goes by the bar | R36 1,477 px |
+| a Summary row only scrolls; a match in a tall place is not held | R36 4,431 px; 1,477 px |
+| a landing stands as far down a lower window; a saved place knows no window | R44 378 and 510 px of a window of 390 |
+| the export keeps this page's heights | the export's fact |
+
+Four more survived every fact on the way, and are gone from the patch: a rule for a reload in the first frames (the held place
+covers it), a second threshold of half a pixel, the height written on a scenario as it is given back, and a count of the landings
+that had laid one out.
+
+## The independent review of R2 and R3
+
+By an agent with the code and its intent and none of the measurements, on the state of 18:35. Its probes are in `review-r2/`.
+
+| | Finding | In | Was | Now |
+|---|---|---|---|---|
+| 1 | The first press of a fold button holds the page of a large report: the title of every card above the reader is measured | R3 | 22.5 s at the end of 2,000 scenarios, Chromium | 45 ms |
+| 2 | Expand all throws the reader where the features are closed, as a title in one has a box | R3 | 7,500 to 13,900 px, three engines | 0 px |
+| 3 | A page left alone moves by itself a minute after a reload | R2 | 2,842 px, WebKit | 0 px after 66 s |
+| 4 | Expand all after Collapse all is slow with the diagrams drawn | R3 | 635 and 686 ms, 72 diagrams | 23 ms |
+| 5 | An emptied filter that had opened a scenario slows what follows | R3 | 114 to 357 ms | 131 and 126 ms, before and after |
+| 6 | An export can hold a closed scenario at the height it had open | R2 | 1,750 px, WebKit | 46 px |
+| 7 | Collapse all features moves the title under a feature's last pixel | R3 | 61 px | 0 px |

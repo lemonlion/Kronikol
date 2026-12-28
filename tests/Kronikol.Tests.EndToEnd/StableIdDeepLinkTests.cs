@@ -294,6 +294,47 @@ public class StableIdDeepLinkTests : PlaywrightTestBase
             "The linked scenario's title should be on screen once the page has stopped scrolling");
     }
 
+    [Theory]
+    [InlineData("chromium")]
+    [InlineData("firefox")]
+    [InlineData("webkit")]
+    public Task A_sid_link_far_down_to_a_scenario_taller_than_the_window_lands_on_its_title(string engine) => InEngineAsync(engine, async page =>
+    {
+        // A scenario taller than the window is landed on from its top, a shorter one in the middle (5.2.0). One the browser
+        // had never drawn counted as its placeholder, so until @R2@ a tall one far down was centred, its title above the
+        // window (plans/BACK_LANDING_PLAN.md F7).
+        var features = Enumerable.Range(1, 40).Select(f => new Feature
+        {
+            DisplayName = $"Feature {f:00}",
+            Scenarios = [.. Enumerable.Range(1, 3).Select(s => new Scenario
+            {
+                Id = $"f{f}s{s}", DisplayName = $"Scenario {f:00}.{s}", Result = ExecutionResult.Passed,
+                Steps = [.. Enumerable.Range(1, (f, s) == (30, 2) ? 80 : 1).Select(k => new ScenarioStep { Keyword = "Then", Text = $"tray {k} bakes", Status = ExecutionResult.Passed })]
+            })]
+        }).ToArray();
+        var url = Generate($"SidDeepLinkTall_{engine}.html", features);
+
+        await page.GotoReportAsync(url + "#sid-" + Sid("Feature 30", "Scenario 30.2"));
+        await page.WaitForFunctionAsync("""
+            () => {
+                if (!(parseInt(document.documentElement.getAttribute('data-kron-nav') || '0', 10) > 0)) return false;
+                const k = scrollY + '|' + document.documentElement.scrollHeight, now = performance.now(), last = window.__still;
+                if (!last || last.k !== k) { window.__still = { k, since: now }; return false; }
+                return now - last.since >= 800;
+            }
+            """, null, new() { PollingInterval = 200, Timeout = 60000 });
+
+        var card = await page.EvaluateAsync<double[]>("""
+            () => {
+                const s = [...document.querySelectorAll('details.scenario')].find(s => s.querySelector('summary').textContent.includes('Scenario 30.2'));
+                const title = s.querySelector('summary').getBoundingClientRect(), bar = document.querySelector('.toolbar-row.report-nav').getBoundingClientRect();
+                return [s.getBoundingClientRect().height, title.top - bar.bottom];
+            }
+            """);
+        Assert.True(card[0] > ViewportHeight, $"premise: the scenario is taller than the window ({card[0]} px)");
+        Assert.InRange(card[1], 0, 60);
+    });
+
     [Fact]
     public async Task At_a_phone_width_a_sid_link_lands_on_the_page_the_folded_filters_leave()
     {

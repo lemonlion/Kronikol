@@ -840,44 +840,6 @@ public class BackForwardRestoreTests : BackForwardTestBase
     }
 
     [Fact]
-    public Task R29_A_reload_while_the_last_one_still_puts_the_page_back_keeps_the_place() => InEngineAsync("chromium", async page =>
-    {
-        // A page loaded again can be too short for the place at first, its scenarios and diagrams still to come, and stands
-        // short of it. A second reload in those frames took that for the place. The page is made too short by hiding its last
-        // features as it scrolls to the place.
-        await OpenAsync(page, GenerateLongReport("BackNav_R29.html"));
-        await page.Mouse.ClickAsync(4, 400);
-        const string top = "document.querySelectorAll('details.feature')[50].getBoundingClientRect().top";
-        await page.EvaluateAsync("() => scrollBy(0, " + top + " - 300)");
-        await ScrollSettledAsync(page);
-        var was = await page.EvaluateAsync<double>("() => " + top);
-        Assert.InRange(was, 0, ViewportHeight);
-
-        await page.AddInitScriptAsync("""
-            (() => {
-                if (sessionStorage.getItem('again')) return;
-                const to = window.scrollTo;
-                window.scrollTo = function () {
-                    if (!sessionStorage.getItem('again') && document.querySelector('details.feature')) {
-                        sessionStorage.setItem('again', 'asked');
-                        [...document.querySelectorAll('details.feature')].slice(52).forEach(f => { f.style.display = 'none'; });
-                        requestAnimationFrame(() => { sessionStorage.setItem('again', '' + document.querySelectorAll('details.feature')[50].getBoundingClientRect().top); location.reload(); });
-                    }
-                    return to.apply(this, arguments);
-                };
-            })();
-            """);
-        await page.EvaluateAsync("() => { location.reload(); }");
-        await page.WaitForFunctionAsync("() => +sessionStorage.getItem('again') > 0 && document.querySelectorAll('details.feature:not([style*=none])').length === 60 && +(document.documentElement.getAttribute('data-kron-nav') || 0) > 0",
-            null, new() { PollingInterval = 200, Timeout = 60000 });
-        await ScrollSettledAsync(page);
-
-        var between = await page.EvaluateAsync<double>("() => +sessionStorage.getItem('again')");
-        Assert.True(between - was > 50, $"premise: the page stood short of the place as it was reloaded again ({between} for {was})");
-        Assert.InRange(await page.EvaluateAsync<double>("() => " + top) - was, -2, 2);
-    });
-
-    [Fact]
     public async Task R30_A_place_at_a_rules_title_is_kept_by_the_rule_not_by_its_feature()
     {
         // neither a rule nor a feature has an id, and the place went by the feature's top, far above the second rule's title

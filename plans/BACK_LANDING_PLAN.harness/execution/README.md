@@ -16,3 +16,15 @@ sources in the folder `KRONIKOL_235` names.
 - `lib.js`, `builder-cost.js`, `glide-click.js`, `glide-click-ff.js`: the independent review's probes of its first two
   findings (typing in the search's dialog; a filter pressed while the page glides).
 - `release.py`: fills a release's version in.
+
+For R2:
+
+- `swapall.js`: the same as `swap.ps1` for a report that is already written, in its compressed page.
+- `land.js`, `tall.js`: the plan's probes again, with `--dir` for the folder of pages and a way back within the page.
+- `last.js`: links to the last scenario, where the page's end is in the window. They stand right without the status line's rule
+  (P10), which had it taken for useless; `end.js` is the case it is for, a reload near the end of the page, with every hold, let
+  go and scroll written down and what called each. `oof.js`: which elements Chromium can take for an anchor though the root says
+  there are none.
+- `press-grows.js`: the page growing at the very press. `drift.js`: where a title stands after each of several reloads.
+- `review-r2/`: the independent review's probes. `lib.js` serves the diagram engine from this machine's copy, `make.js` makes the
+  page with three diagrams in each scenario.

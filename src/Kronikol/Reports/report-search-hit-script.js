@@ -235,7 +235,7 @@
         return opened(section).then(function () {
             if (!live(me)) return null;
             chooseView(flame);
-            flame.scrollIntoView({ block: 'center', inline: 'nearest' });
+            centre(flame);
             return api && api.whenDrawn ? api.whenDrawn(flame, { timeout: 15000 }) : frame();
         }).then(function () { return live(me) ? flame : null; });
     }
@@ -262,7 +262,7 @@
         }
         // near, so it is drawn and laid out, then waited for
         function drawnNow() {
-            host.scrollIntoView({ block: 'center', inline: 'nearest' });
+            centre(host);
             // a diagram not shown is never drawn: nothing to wait for
             if (!host.getClientRects().length) return frame();
             return api && api.whenDrawn ? api.whenDrawn(host, { timeout: 15000 }) : frame();
@@ -354,14 +354,14 @@
 
     // ---- told: centred, marked, focused, said ----
 
-    // The place centred in the window, as a jump settles it; a place taller than the window (a long error, a whole picture)
-    // has the words the marks found (a rect or a range) brought to the middle instead, and any earlier jump's settling is
-    // stopped, which would pull the page back to the scenario.
+    // The place centred in the window, as a jump puts it; in a place taller than the window (a long error, a whole picture)
+    // the words the marks found (a rect or a range) are brought to the middle instead. It is held there (hold_landing), and
+    // no longer where the link's own jump had put its scenario.
     function centre(el, target) {
         var r = target && (target.getBoundingClientRect ? target.getBoundingClientRect() : target);
         if (el.getBoundingClientRect().height > window.innerHeight * 0.8 && r && typeof r.top === 'number' && (r.width || r.height)) {
-            if (typeof _jump_aims === 'number') _jump_aims++;
             window.scrollBy(0, r.top + r.height / 2 - window.innerHeight / 2);
+            if (typeof hold_landing === 'function') hold_landing(el, el.getBoundingClientRect().top);
             return;
         }
         if (typeof jump_into_view === 'function') jump_into_view(el, 'center');
