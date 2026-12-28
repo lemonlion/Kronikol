@@ -235,7 +235,7 @@ public class MergeWritesWhatARunWritesTests : IDisposable
     {
         var merged = MergeableReportRenderer.MergeFiles([Shard("a", tests: [new("Never ended", Defaulted: true), new("Places an order")])]);
 
-        Assert.Equal(new string([HistoryFormat.Unknown, 'P']), MergeCommand.HistoryRunOf(merged).Run.Results);
+        Assert.Equal(new string([HistoryFormat.Unknown, 'P']), Assert.Single(MergeCommand.HistoryRunsOf(merged)).Run.Results);
     }
 
     // ─── A part of a suite ─────────────────────────────────────
@@ -319,25 +319,29 @@ public class MergeWritesWhatARunWritesTests : IDisposable
     }
 
     /// <summary>
-    /// What the merged file says of the whole: the suites' numbers together, and not the one number that two suites of one size agree on. A merge of
-    /// that file is then judged by it.
+    /// What the merged file says of the whole, the suites' numbers together and not the one number that two suites of one size agree on, and of each suite, so that
+    /// a merge of that file still knows which one lacks a shard, and that the shard completes it.
     /// </summary>
     [Fact]
-    public void A_merged_file_says_how_many_tests_its_suites_have_together()
+    public void A_merged_file_says_how_many_tests_each_of_its_suites_has()
     {
-        var (shop, half, whole) = (Shard("shop", Of(2), tests: [new("A"), new("B")]), Shard("half", Of(2), suite: "Billing.Tests", tests: new Test("C")), Shard("whole", Of(2), suite: "Billing.Tests", tests: [new("C"), new("D")]));
+        var (shop, half, other) = (Shard("shop", Of(2), tests: [new("A"), new("B")]), Shard("half", Of(2), suite: "Billing.Tests", tests: new Test("C")), Shard("other", Of(2), suite: "Billing.Tests", tests: new Test("D")));
 
         var lacking = Path.Combine(Merge([shop, half]).Folder, "Combined.json");
         Assert.Equal(4, (int)Root(lacking)["reportOptions"]!["expectedTestCount"]!);
-        Assert.Contains("the merged reports hold 3 of 4 tests", Merge([lacking]).Output, StringComparison.Ordinal);
+        Assert.Equal(["Billing.Tests 2", "Shop.Tests 2"], Root(lacking)["suites"]!.AsArray().Select(row => $"{row!["suite"]} {row["expectedTestCount"]}"));
+        Assert.Contains("Specifications not written: Billing.Tests: 1 of 2 tests.", Merge([lacking]).Output, StringComparison.Ordinal);
+        Assert.Equal(["A", "B", "C", "D"], Specified(Merge([lacking, other]).Folder));
 
-        var complete = Merge([shop, whole]).Folder;
-        Assert.Equal(["A", "B", "C", "D"], Specified(Merge([Path.Combine(complete, "Combined.json")]).Folder));
+        // A row without a number, as a suite that never said has, is not judged.
+        var quiet = Path.Combine(Merge([shop, Shard("quiet", suite: "Quiet.Tests", tests: new Test("E"))]).Folder, "Combined.json");
+        Assert.Equal(["Quiet.Tests ", "Shop.Tests 2"], Root(quiet)["suites"]!.AsArray().Select(row => $"{row!["suite"]} {row["expectedTestCount"]}"));
+        Assert.Equal(["A", "B", "E"], Specified(Merge([quiet]).Folder));
         // Where one of them never said, nobody knows the whole's, and one that cannot say counts as well.
         var old = Shard("old", suite: "Old.Tests", tests: new Test("F"));
         Edit(old, root => root.Remove("reportOptions"));
         Assert.False(Root(Path.Combine(Merge([shop, old]).Folder, "Combined.json"))["reportOptions"]!.AsObject().ContainsKey("expectedTestCount"));
-        Assert.False(Root(Path.Combine(Merge([shop, Shard("quiet", suite: "Quiet.Tests", tests: new Test("E"))]).Folder, "Combined.json"))["reportOptions"]!.AsObject().ContainsKey("expectedTestCount"));
+        Assert.False(Root(quiet)["reportOptions"]!.AsObject().ContainsKey("expectedTestCount"));
     }
 
     /// <summary>A number in the options file is the whole merge's, and has the last word over the suites' own as every option there has.</summary>
