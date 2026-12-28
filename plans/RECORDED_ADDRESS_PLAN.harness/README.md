@@ -57,6 +57,7 @@ a Linux shell. The Linux runs used Microsoft's `dotnet/sdk:10.0` and `11.0` imag
 |---|---|
 | `results/r2-red.txt` | Its facts without its fix: eight as CI ran them, and six more, added while its CI was queued, as they ran here. |
 | `probes/fold-history.sh`, `probes/fold.ndjson`, `results/fold-history.txt` | What history says when `--merge-duplicates` starts folding a call it drew twice: ten runs into one ledger, six by the older tool. Run again with the fold's last form, by the published 5.35.4 and this release's build, on this feed and on one whose span view names the path alone: the same output. |
+| `probes/fold-pairs.py`, `probes/fold-pairs.sh`, `results/fold-pairs.txt` | Fifteen pairs of a wire and a span view, ten of them one call and five of them two, through the published 5.35.4 and 5.36.2: 28 calls drawn and then the 20 there are, and nine exported `url.full` that are no URL and then none. |
 
 ## The prototype
 

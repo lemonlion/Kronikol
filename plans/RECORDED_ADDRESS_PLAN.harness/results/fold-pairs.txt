@@ -1,0 +1,66 @@
+calls there are: 20
+
+== kronikol 5.35.4
+calls drawn: 28
+s0/i0     shop             GET /products/a%20b
+s0/i2     shop             GET /products/a%20b
+s0/i4     shop             GET /products/caf%C3%A9
+s0/i6     shop             GET /products/caf%C3%A9
+s0/i8     shop             GET /orders/7%20
+s0/i10    shop             GET /orders/7%20
+s0/i12    shop             GET /orders%20queue
+s0/i14    shop             GET /orders%20queue
+s0/i16    shop             GET /items/1%202
+s0/i18    shop             GET /items/1%202
+s0/i20    shop             GET /user:7%20
+s0/i22    shop             GET /user:7%20
+s0/i24    shop             GET /shop/Order%20Lines
+s0/i26    shop             GET /shop/Order%20Lines
+s0/i28    shop             GET /a//b
+s0/i30    shop             GET /a//b
+s0/i32    shop             GET /trial
+s0/i34    shop             GET /p/%E2%82%AC
+s0/i36    shop             GET /p/%E2%82%AC
+s0/i38    shop             GET /a//b
+s0/i40    shop             GET /f/a%2Fb
+s0/i42    shop             GET /f/a/b
+s0/i44    shop             GET /g/x
+s0/i46    shop             GET /g/x%20
+s0/i48    shop             GET /h/a%20b
+s0/i50    shop             GET /h/a%2520b
+s0/i52    shop             GET unknown
+s0/i54    shop             GET /only
+url.full of the 15 spans exported: 9 hold a space or a character no URL may hold
+  'http://shop/products/a b'
+  'http://shop/products/café'
+  'http://unknown/orders/7 '
+  'aws-sqs://broker/orders queue'
+  'http://shop/items/1 2'
+  'redis://db0/user:7 '
+  'mongodb:///shop/Order Lines'
+  'http://shop/p/€'
+  'http://shop/h/a b'
+
+== kronikol 5.36.2
+calls drawn: 20
+s0/i0     shop             GET /products/a%20b
+s0/i2     shop             GET /products/caf%C3%A9
+s0/i4     shop             GET /orders/7%20
+s0/i6     shop             GET /orders%20queue
+s0/i8     shop             GET /items/1%202
+s0/i10    shop             GET /user:7%20
+s0/i12    shop             GET /shop/Order%20Lines
+s0/i14    shop             GET /a//b
+s0/i16    shop             GET /trial
+s0/i18    shop             GET /p/%E2%82%AC
+s0/i20    shop             GET /a//b
+s0/i22    shop             GET /c//d
+s0/i24    shop             GET /f/a%2Fb
+s0/i26    shop             GET /f/a/b
+s0/i28    shop             GET /g/x
+s0/i30    shop             GET /g/x%20
+s0/i32    shop             GET /h/a%20b
+s0/i34    shop             GET /h/a%2520b
+s0/i36    shop             GET unknown
+s0/i38    shop             GET /only
+url.full of the 15 spans exported: 0 hold a space or a character no URL may hold

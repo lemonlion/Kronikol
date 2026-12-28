@@ -528,6 +528,11 @@ F13 is filed as #255. The others are in ROADMAP's Appendix C.
   Reading this plan against the code while CI was queued found two more things: the fold did not see a path alone (§5.5), and §8 still said a
   null makes a line malformed, which the review had changed.
 
+- **2026-12-28, after publishing.** The published 5.36.2 draws the 20 calls of fifteen pairs where 5.35.4 drew 28, and exports no `url.full` that is
+  no URL where 5.35.4 exported nine of fifteen (`results/fold-pairs.txt`). Its history output is the recorded one. Running the history action's lane
+  again once it could install the tool showed that the lane had not been able to pass since 2026-11-04: it saved every `History.run.json` of the
+  checkout, and `STEP_PHASE_PLAN.harness` holds 58. It takes its own leg's now, and its last check counts a leg that passed in an earlier attempt.
+
 ## Appendix A. The comment that closed #233
 
 > Fixed in 5.35.4. `kronikol query`, `Failures.md` and `diff --body` now read an address that ends in `%20` as the run recorded it, from reports
