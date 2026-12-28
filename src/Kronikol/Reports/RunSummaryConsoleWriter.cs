@@ -79,7 +79,8 @@ public sealed record RunSummaryPreviousRun(string Directory, int Failed);
 /// to the same exposure as the report it derives from.</para>
 ///
 /// <para><b>The console is not a reliable channel</b> and this is not the only one. Under <c>dotnet test</c> a test
-/// process's stdout belongs to its runner. Measured on the .NET 10 SDK at its default verbosity (2026-12-28,
+/// process's stdout belongs to its runner. On a CI the package's VSTest logger prints a run's last lines all the same
+/// (<see cref="RunEndOutput"/>). Without it, measured on the .NET 10 SDK at its default verbosity (2026-12-28,
 /// plans/CI_DELIVERY_PLAN.md 2.1): under VSTest a failing MSTest run's last lines are shown, and nothing of xUnit v2,
 /// xUnit v3 or NUnit 4; on Microsoft.Testing.Platform a failing run's are shown and a passing one's are not, or neither
 /// where MSBuild starts it (<c>TestingPlatformDotnetTestSupport</c>). On CI a test program run by itself
@@ -279,7 +280,7 @@ public static class RunSummaryConsoleWriter
     ///
     /// <para>The runner reads the step's stdout and its stderr alike, and neither is a way around a test runner that
     /// keeps both: measured on the .NET&#160;10 SDK, <c>dotnet test</c> under NUnit&#160;4 let a library's stderr through
-    /// while swallowing its stdout, and under xUnit&#160;2 swallowed both.</para>
+    /// while swallowing its stdout, and under xUnit&#160;2 swallowed both. The logger is one (<see cref="RunEndOutput"/>).</para>
     /// </summary>
     public static void Write(RunSummary summary, CiEnvironment environment, Action<string> write, Action<string> writeAnnotation)
         => Write(summary, environment, write, writeAnnotation,

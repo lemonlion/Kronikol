@@ -220,7 +220,10 @@ v2 and v3), BDDfy and MSTest, on the prototype's core with 5.35.2's adapters, ea
   FriendlyName 'kronikol'", exit 1, no test run. The targets register it only when its file is there or is about to be built. With
   the file taken away and `--no-build`, the prototype's run was untouched.
 - **It cannot find one lying beside the test assembly** when a runsettings file sets `TestAdapterLoadingStrategy` to `Explicit`: the
-  same message, and no test run (RUN, `results/edges.txt`).
+  same message, and no test run (RUN, `results/edges.txt`). The same goes for a `DesignMode` that is true, from a file or after `--`
+  (RUN, `results/consoles.txt`): VSTest then takes the caller for an IDE, which says where its extensions are.
+- **A test platform that takes no logger warns about one.** Microsoft.Testing.Platform 1.9.1, started by MSBuild, prints MTP0001 when
+  `VSTestLogger` is set, and `-warnaserror` makes that an error (READ, its targets file; RUN by the reviewer).
 - **It stops the run over a logger that throws while starting** (SOURCED, `TestLoggerManager.cs`). The logger must not throw.
 - **A mistake in the targets file stops every consumer's build.** The first prototype had `--` inside an XML comment, and all
   five projects failed with MSB4024.
@@ -287,7 +290,9 @@ The lines go to the first of these that applies:
 
 **What goes through it:** the CI commands, the debug section, the pointer with GitHub's annotation, and warnings. The counts printed
 on every run ("Report diagnostics: 40 log entries…") stay on `Console.Out`. Both come from one list of strings today, told apart by
-how they start (`Warning:`, `⚠`). **So a green run on CI prints one line a project,** the pointer, as its option has always said.
+how they start (`Warning:`, `⚠`). One that starts so is a count all the same: that the span store is empty, which every suite that
+records no spans is told on every run, since the option behind it is on by default. **So a green run on CI prints one line a
+project,** the pointer, as its option has always said, and a line for each warning about that run.
 
 **A failure to write costs the lines, never the run.** Every write is caught, and falls to `Console.Out`.
 
@@ -299,8 +304,10 @@ how they start (`Warning:`, `⚠`). **So a green run on CI prints one line a pro
 `vstest.console` supplies. It is not a package. `Kronikol` carries it under `tasks/netstandard2.0/`, as
 `Kronikol.AssertionTracking` carries its weaver. Its name for `--logger` is `kronikol`.
 
-- **Start:** make a folder in the system's temp folder and set the variable. If that fails, do nothing further.
-- **Run start:** write the run's test assemblies to `sources`.
+- **Start:** name a folder in the system's temp folder in the variable. VSTest raises a logger's events on a thread of its own, so by
+  the first of them a test host's environment may be settled.
+- **Run start:** make the folder and write the run's test assemblies to `sources`. Not before: a listing starts a logger too, and
+  hears of no run, so its folder would stay.
 - **Run complete:** print every file's lines, each command as a raw write of its own (§5.1), then delete the folder. The line break
   before a command is also what GitHub needs, which reads one only at the start of a line.
 - **It never throws.** Every entry point catches everything.
@@ -316,7 +323,10 @@ It composes nothing. The library writes the finished lines, so the logger does n
 - adds `;kronikol` to `VSTestLogger` in a target before `VSTest`. It has to be a target: a logger named on the command line makes
   the property global, and only a target can add to it (RUN);
 - does so on CI only (`TF_BUILD` or `GITHUB_ACTIONS`), under `--no-build` only when the DLL is in the output, and not at all when the
-  run's settings file or its command-line settings name `TestAdapterLoadingStrategy`, where VSTest might not find it (§2.7).
+  run's settings file or its command-line settings name `TestAdapterLoadingStrategy` or set `DesignMode` to true, where VSTest does not
+  look beside the test assembly (§2.7);
+- leaves a project alone that MSBuild runs on Microsoft.Testing.Platform (`TestingPlatformDotnetTestSupport`). That platform brings a
+  `VSTest` target of its own, and 1.9.1 warns about a logger in it (MTP0001), which `-warnaserror` makes an error.
 
 One property, `KronikolTestLogger`, says whether the logger is registered: unset, on CI only; `true`, everywhere; `false`, never.
 MSBuild reads it from the environment too, so a pipeline can set it as a variable. It does not silence Kronikol: what rule 2 prints
@@ -399,8 +409,8 @@ on stderr and still exits 0, since the merged report is there. The two public me
 | Case | What to do |
 |---|---|
 | A green run on the testing platform under SDK 10, or under SDK 11 with a platform before 2.3 | the step below with `condition: succeeded()`, since a red run posts its own; or SDK 11 with a current framework |
-| `dotnet test x.dll`, `vstest.console`, `VSTest@3` | `--logger kronikol` (`/logger:kronikol`): the DLL is beside the test assembly |
-| A settings file with `TestAdapterLoadingStrategy` | the step below, with `condition: succeededOrFailed()` |
+| `dotnet test x.dll`, `vstest.console`, `VSTest@3` | `--logger:kronikol`, with a colon, which all three take (RUN; with a blank, `vstest.console` takes `kronikol` for a test file and stops): the DLL is beside the test assembly |
+| Run settings with `TestAdapterLoadingStrategy`, or `DesignMode` true | the step below, with `condition: succeededOrFailed()` |
 | A step with `target: commands: restricted` | the same, in a step that is not restricted. The tests' own step logs two warnings a project |
 
 `fallback-step.sh` posts the summary of every report this build wrote, under its project and framework. It takes a summary only when
@@ -460,11 +470,11 @@ their failure from the environment, and import `src/Kronikol/build/Kronikol.targ
 |---|---|
 | T13 | xUnit v2, xUnit v3, NUnit 4 and MSTest, red and green, with an agent's variables and `--logger "trx;LogFileName=…"`: one section command and one upload (0 today) |
 | T14 | The same with GitHub's variables: one `::notice` at the start of a line on a red run, none on a green one |
-| T15 | Off CI nothing is added, and with `KronikolTestLogger=true` the pointer is printed; on CI with `false` no logger is registered |
+| T15 | Off CI nothing is added, and with `KronikolTestLogger=true` the pointer is printed; on CI with `false` no logger is registered. MSBuild is asked in one process for twenty ways to start a run, the two of T16 and §2.7's others among them |
 | T16 | With the DLL removed from the output and `--no-build`, and with a settings file naming `TestAdapterLoadingStrategy`, the tests run (both stop without their guard) |
-| T17 | The packed `Kronikol` holds the DLL and both targets files; MSBuild evaluates each; the DLL references nothing but netstandard and the object model |
+| T17 | The packed `Kronikol` holds the DLL and both targets files, each the file T15 evaluates; the DLL references nothing but netstandard and the object model; no folder of any package is written with a backslash, which a pack on Linux turns into a doubled slash |
 | T18 | No adapter's dependency on `Kronikol` excludes `buildTransitive` (guard) |
-| T19 | The logger, driven through `TestLoggerEvents`: an unwritable temp folder, a locked file and an empty run throw nothing and print nothing |
+| T19 | The logger, driven through `TestLoggerEvents`: an unwritable temp folder, a locked file and an empty run throw nothing and print nothing; a listing leaves no folder; a run of chosen tests is for their assembly |
 | T20 | Four loggers printing at once into one pipe lose no command (`torn/`) |
 | T21 | A process that inherits the variable without the run's test assembly beside it does not write to the folder; one whose base directory is named by another path to the same place does |
 | T22 | A CI step in the templates lane packs `Kronikol` and an adapter, builds a consumer on them and finds both commands in its `dotnet test` output (`package-flow/`) |
@@ -563,6 +573,21 @@ legs then each carry Kronikol's notice in `gh run view`; today none does. Azure 
 - **2026-12-28, R1 released as 5.38.1.** As designed above, with the changes the review made, each written into §5. 91 deliberate breaks,
   each caught, one of them by the new lane alone (`tests/Kronikol.Tests.RunEnd`). The agent's own code took every command of a merge, an
   ingest and a passing TUnit program, on Windows and from a Linux container job (`results/agentcheck-r1.txt`).
+- **2026-12-28, R2 reviewed.** A third independent review, of R2's code, named nine faults, and the pull request's own CI two more.
+  Each was checked against the source or a real run, and given a fact that failed first where one could. Three could fail a consumer's
+  step: a logger named to a testing platform that takes none (MTP0001), run settings with `DesignMode` true (§2.7), and the advice to
+  write `--logger kronikol`, which `vstest.console` takes for a test file (§5.7). A listing left the logger's folder behind, a green
+  run said that it had no spans, and the README promised that no pipeline needs a step. From CI: packed on Linux, as releases are, the
+  logger lay in `tasks/netstandard2.0//`, and so did the weavers' files in every release before; and the logger's own facts moved the
+  temp folder of the builds the lane started beside them. What the review had not got to was run afterwards
+  (`results/consoles.txt`): the logger works in the .NET Framework `vstest.console.exe` of Visual Studio 2022 and 18, which Azure
+  DevOps' `VSTest` task starts, and its file is skipped there when the task's default pattern takes it for a test assembly. A listing,
+  `--blame`, code coverage, two assemblies in one run and MSBuild's own output mode are right too. The first CI logs with the logger in
+  them showed a line nobody had read: the warning about components that were never invoked named every unused instance, one name 18
+  times over in an example suite, also where another of that name was used. It names a component once now, and only where no instance of
+  it was used, as the diagnostic report has done. Left as it is: publishing a test
+  project that refers to another on a different Kronikol version finds two files for one path (NETSDK1152), as it does for the test
+  adapters.
 
 ## Appendix A. Harness
 

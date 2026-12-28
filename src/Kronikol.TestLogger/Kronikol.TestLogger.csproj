@@ -1,0 +1,26 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- Kronikol's VSTest logger (plans/CI_DELIVERY_PLAN.md 5.2). It runs inside vstest.console, on whatever runtime and test
+       platform the SDK brings, so it is netstandard2.0 and has nothing beside it: the platform's object model is what
+       vstest.console has loaded already. The Kronikol package carries it, under tasks\, and it is no package of its own. -->
+  <PropertyGroup>
+    <TargetFramework>netstandard2.0</TargetFramework>
+    <IsPackable>false</IsPackable>
+    <GenerateDocumentationFile>false</GenerateDocumentationFile>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <!-- The oldest platform a .NET 10 SDK user can bring to it is newer than this one. -->
+    <PackageReference Include="Microsoft.TestPlatform.ObjectModel" Version="17.8.0" PrivateAssets="all" ExcludeAssets="runtime" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="Kronikol.Tests.RunEnd" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- One write for each text, as the library writes to a stdout of its own, and what the two agree on. -->
+    <Compile Include="..\Kronikol\Reports\RunEndStdout.cs;..\Kronikol\Reports\RunEndFolderFormat.cs" Link="%(Filename)%(Extension)" />
+  </ItemGroup>
+
+</Project>

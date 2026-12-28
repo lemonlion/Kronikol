@@ -11,6 +11,8 @@
     <!-- For the ZstdSharp copy in Compression\Zstd alone, which is a translation of C and unsafe throughout; a fact
          holds every other file free of unsafe code (plans/REPORT_FORMAT_PLAN.md 4.10). -->
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <!-- An assembly outside lib/: the VSTest logger below, which is VSTest's to load and no reference of the consumer's. -->
+    <NoWarn>$(NoWarn);NU5100</NoWarn>
   </PropertyGroup>
 
 	<ItemGroup>
@@ -127,6 +129,25 @@
 	<ItemGroup>
 		<None Include="..\..\THIRD-PARTY-NOTICES.md" Pack="true" PackagePath="\" Link="THIRD-PARTY-NOTICES.md" />
 	</ItemGroup>
+
+	<!-- The VSTest logger that prints a run's last lines where the caller of dotnet test hears them, and the targets that
+	     register it on a CI (plans/CI_DELIVERY_PLAN.md 5.2, 5.3). The reference builds it, and restores it with this project;
+	     nothing here uses the assembly, nothing beside this project's output carries it, and PrivateAssets keeps it out of
+	     the package's dependencies and of whatever references this project. -->
+	<ItemGroup>
+		<ProjectReference Include="..\Kronikol.TestLogger\Kronikol.TestLogger.csproj" PrivateAssets="all" Private="false" />
+		<None Include="build\Kronikol.targets" Pack="true" PackagePath="build/;buildTransitive/" />
+	</ItemGroup>
+
+	<!-- Packed from where it was built, which an artifacts path or a configuration moves. -->
+	<Target Name="_KronikolPackTestLogger" BeforeTargets="GenerateNuspec">
+		<MSBuild Projects="..\Kronikol.TestLogger\Kronikol.TestLogger.csproj" Targets="GetTargetPath" RemoveProperties="TargetFramework;TargetFrameworks">
+			<Output TaskParameter="TargetOutputs" ItemName="_KronikolTestLoggerAssembly" />
+		</MSBuild>
+		<ItemGroup>
+			<_PackageFiles Include="@(_KronikolTestLoggerAssembly->'%(FullPath)')" PackagePath="tasks/netstandard2.0/" />
+		</ItemGroup>
+	</Target>
 
 	<ItemGroup>
 		<EmbeddedResource Include="PlantUml\plantuml-render.js" />

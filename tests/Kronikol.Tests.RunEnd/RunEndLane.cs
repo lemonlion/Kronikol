@@ -26,6 +26,9 @@ public sealed class LaneRun
     internal IReadOnlyList<AgentCommand> Uploads => Commands.Where(c => c.IsUpload).ToArray();
     internal IReadOnlyList<GitHubCommand> Notices => GitHubCommand.In(Output).Where(c => c.Name == "notice").ToArray();
 
+    /// <summary>How many times the line that says where the reports are was printed.</summary>
+    internal int Pointers => Output.Split('\n').Count(l => l.Contains("Kronikol: reports written to ", StringComparison.Ordinal));
+
     public string? Read(string file) => Path.Combine(Reports, file) is var path && File.Exists(path) ? File.ReadAllText(path) : null;
 
     public override string ToString() => $"{Name}: exit code {ExitCode}{Environment.NewLine}{Output}";
@@ -59,6 +62,40 @@ public static class RunEndLane
     /// <summary><c>dotnet test</c> on the fixture's project, already built.</summary>
     public static LaneRun Test(string fixture, Ci ci, bool fail, string[]? arguments = null, Action<Dictionary<string, string>>? environment = null) =>
         Run(fixture, "test", ci, fail, ["test", ProjectArgument(fixture), Project(fixture), "--no-build", "--artifacts-path", ArtifactsRoot, .. arguments ?? []], environment);
+
+    /// <summary>The same, on a copy of the fixture's output that <paramref name="change"/> has been at.</summary>
+    public static LaneRun TestACopy(string fixture, Ci ci, Action<string> change)
+    {
+        Build(fixture);
+        var copy = Path.Combine(ArtifactsRoot, "copies", $"{fixture}.{Interlocked.Increment(ref s_runs)}") + Path.DirectorySeparatorChar;
+        if (Directory.Exists(copy))
+            Directory.Delete(copy, recursive: true);
+        foreach (var file in Directory.EnumerateFiles(OutputOf(fixture), "*", SearchOption.AllDirectories))
+        {
+            var to = Path.Combine(copy, Path.GetRelativePath(OutputOf(fixture), file));
+            Directory.CreateDirectory(Path.GetDirectoryName(to)!);
+            File.Copy(file, to);
+        }
+        change(copy);
+        return Test(fixture, ci, fail: false, [$"-p:OutDir={copy}"]);
+    }
+
+    /// <summary><c>dotnet test</c> on the fixture's assembly: no project, so none of its targets.</summary>
+    public static LaneRun TestTheAssembly(string fixture, Ci ci, bool fail, string[] arguments) =>
+        Run(fixture, "assembly", ci, fail, ["test", Path.Combine(OutputOf(fixture), fixture + ".dll"), .. arguments], null);
+
+    /// <summary><c>dotnet test</c> on a solution of every fixture under VSTest, already built.</summary>
+    public static LaneRun TestAll(Ci ci, bool fail)
+    {
+        foreach (var fixture in Directory.GetDirectories(Path.Combine(FixturesRoot, "VsTest")).Select(Path.GetFileName))
+            Build(fixture!);
+        return Run("RunEnd.xUnit2", "all", ci, fail, ["test", Path.Combine(FixturesRoot, "VsTest", "All.slnx"), "--no-build", "--artifacts-path", ArtifactsRoot],
+            // A folder each: the four would write over one another's reports.
+            environment => environment["RUN_END_REPORTS_EACH"] = "1");
+    }
+
+    /// <summary>Where a fixture is built to.</summary>
+    public static string OutputOf(string fixture) => Path.Combine(ArtifactsRoot, "bin", fixture, "debug");
 
     /// <summary><c>dotnet run</c> on the fixture's project, already built: the test program is its own process.</summary>
     public static LaneRun RunDirectly(string fixture, Ci ci, bool fail, Action<Dictionary<string, string>>? environment = null) =>

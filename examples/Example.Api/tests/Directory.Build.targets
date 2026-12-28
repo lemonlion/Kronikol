@@ -1,0 +1,12 @@
+<Project>
+  <!--
+    What the Kronikol package brings to a suite and a project reference does not: its targets, which register the VSTest
+    logger on a CI (plans/CI_DELIVERY_PLAN.md 5.3). With them a suite here says at its end what a consumer's does: on GitHub
+    Actions a failing run's annotation and "Debug this run" in the log, and the line that says where the reports are. The
+    logger is taken from where building Kronikol leaves it.
+  -->
+  <PropertyGroup>
+    <KronikolTestLoggerPath>$(MSBuildThisFileDirectory)..\..\..\src\Kronikol.TestLogger\bin\$(Configuration)\netstandard2.0\Kronikol.TestLogger.dll</KronikolTestLoggerPath>
+  </PropertyGroup>
+  <Import Project="$(MSBuildThisFileDirectory)..\..\..\src\Kronikol\build\Kronikol.targets" />
+</Project>

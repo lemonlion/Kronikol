@@ -245,6 +245,8 @@ Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Kronikol.Tests.HybridCache"
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Kronikol.Tests.RunEnd", "tests\Kronikol.Tests.RunEnd\Kronikol.Tests.RunEnd.csproj", "{8716C862-DD3A-4903-9AC3-78F916C936BE}"
 EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Kronikol.TestLogger", "src\Kronikol.TestLogger\Kronikol.TestLogger.csproj", "{F9618754-DA0E-4A54-B0FE-B8037E8F268F}"
+EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|Any CPU = Debug|Any CPU
@@ -1671,6 +1673,18 @@ Global
 		{8716C862-DD3A-4903-9AC3-78F916C936BE}.Release|x64.Build.0 = Release|Any CPU
 		{8716C862-DD3A-4903-9AC3-78F916C936BE}.Release|x86.ActiveCfg = Release|Any CPU
 		{8716C862-DD3A-4903-9AC3-78F916C936BE}.Release|x86.Build.0 = Release|Any CPU
+		{F9618754-DA0E-4A54-B0FE-B8037E8F268F}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{F9618754-DA0E-4A54-B0FE-B8037E8F268F}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{F9618754-DA0E-4A54-B0FE-B8037E8F268F}.Debug|x64.ActiveCfg = Debug|Any CPU
+		{F9618754-DA0E-4A54-B0FE-B8037E8F268F}.Debug|x64.Build.0 = Debug|Any CPU
+		{F9618754-DA0E-4A54-B0FE-B8037E8F268F}.Debug|x86.ActiveCfg = Debug|Any CPU
+		{F9618754-DA0E-4A54-B0FE-B8037E8F268F}.Debug|x86.Build.0 = Debug|Any CPU
+		{F9618754-DA0E-4A54-B0FE-B8037E8F268F}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{F9618754-DA0E-4A54-B0FE-B8037E8F268F}.Release|Any CPU.Build.0 = Release|Any CPU
+		{F9618754-DA0E-4A54-B0FE-B8037E8F268F}.Release|x64.ActiveCfg = Release|Any CPU
+		{F9618754-DA0E-4A54-B0FE-B8037E8F268F}.Release|x64.Build.0 = Release|Any CPU
+		{F9618754-DA0E-4A54-B0FE-B8037E8F268F}.Release|x86.ActiveCfg = Release|Any CPU
+		{F9618754-DA0E-4A54-B0FE-B8037E8F268F}.Release|x86.Build.0 = Release|Any CPU
 	EndGlobalSection
 	GlobalSection(SolutionProperties) = preSolution
 		HideSolutionNode = FALSE
@@ -1756,6 +1770,7 @@ Global
 		{5A76099D-A3D5-4B82-BFFA-7F2CC7A5915B} = {0AB3BF05-4346-4AA6-1389-037BE0695223}
 		{9DC95BC1-68CC-475A-B555-CEAE01E14C7E} = {0AB3BF05-4346-4AA6-1389-037BE0695223}
 		{8716C862-DD3A-4903-9AC3-78F916C936BE} = {0AB3BF05-4346-4AA6-1389-037BE0695223}
+		{F9618754-DA0E-4A54-B0FE-B8037E8F268F} = {827E0CD3-B72D-47B6-A68D-7590B98EB39B}
 	EndGlobalSection
 	GlobalSection(ExtensibilityGlobals) = postSolution
 		SolutionGuid = {800A06E3-2498-445E-A515-7CF26A36503F}

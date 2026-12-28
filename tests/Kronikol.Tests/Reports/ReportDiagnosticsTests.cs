@@ -236,6 +236,38 @@ public class ReportDiagnosticsTests : IDisposable
         Assert.DoesNotContain(warnings, w => w.Contains("never invoked") && w.Contains("Handler (All Invoked)"));
     }
 
+    /// <summary>
+    /// A suite makes a client for each test, and some tests make no call. An instance nobody used says nothing where another
+    /// of its name was used; the diagnostic report has read it so all along, and a CI's log has this line on every run.
+    /// </summary>
+    [Fact]
+    public void An_unused_instance_beside_a_used_one_is_not_warned_of()
+    {
+        var logs = new[] { MakeLog("t1", RequestResponseType.Request, Guid.NewGuid()) };
+
+        var warnings = ReportDiagnostics.Analyse(logs, [], false, true, null, components:
+        [
+            new StubComponent("TestTrackingMessageHandler (Caller)", wasInvoked: false), new StubComponent("TestTrackingMessageHandler (Caller)", wasInvoked: true),
+            new StubComponent("TestTrackingMessageHandler (Caller)", wasInvoked: false),
+        ]);
+
+        Assert.DoesNotContain(warnings, w => w.Contains("never invoked"));
+    }
+
+    [Fact]
+    public void A_component_nobody_used_is_named_once()
+    {
+        var logs = new[] { MakeLog("t1", RequestResponseType.Request, Guid.NewGuid()) };
+
+        var warnings = ReportDiagnostics.Analyse(logs, [], false, true, null, components:
+        [
+            new StubComponent("SqlTrackingInterceptor (DB)", wasInvoked: false), new StubComponent("RedisTracker", wasInvoked: false),
+            new StubComponent("SqlTrackingInterceptor (DB)", wasInvoked: false), new StubComponent("Handler", wasInvoked: true),
+        ]);
+
+        Assert.Contains(warnings, w => w.StartsWith("Warning: 3 tracking component(s) were registered but never invoked: SqlTrackingInterceptor (DB) (2 instances), RedisTracker. ", StringComparison.Ordinal));
+    }
+
     // The two facts below give the diagnostics their components: the registry is the process's, and a test in another
     // collection (WebApplicationFactoryClientsTests makes hundreds of handlers it never uses) can register one between
     // this class's Clear and its read, which turned "none" into one and "2" into 3 (5.7.3).

@@ -21,7 +21,7 @@ public static class CiArtifactPublisher
         int retentionDays = 1)
     {
         var handoff = environment == CiEnvironment.AzureDevOps
-            ? AzureDevOpsHandoff.ForOne(Environment.GetEnvironmentVariable, [], section: false, upload: artifactName)
+            ? AzureDevOpsHandoff.ForOne(Environment.GetEnvironmentVariable, [], section: false, upload: artifactName, RunEndOutput.Current.PrintsIn)
             : null;
         if (handoff?.NotApplied is { } problem)
             Console.Error.WriteLine(RunEndOutput.BreakCommands(problem));

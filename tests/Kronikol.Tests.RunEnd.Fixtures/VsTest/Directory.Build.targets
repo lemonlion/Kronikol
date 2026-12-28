@@ -1,0 +1,11 @@
+<Project>
+  <!--
+    What the Kronikol package brings to a suite and a project reference does not: its targets, which register the VSTest
+    logger on a CI (plans/CI_DELIVERY_PLAN.md 5.3). The logger is taken from where building Kronikol leaves it.
+  -->
+  <PropertyGroup>
+    <KronikolTestLoggerPath Condition="'$(ArtifactsPath)' != ''">$(ArtifactsPath)\bin\Kronikol.TestLogger\$(Configuration.ToLowerInvariant())\Kronikol.TestLogger.dll</KronikolTestLoggerPath>
+    <KronikolTestLoggerPath Condition="'$(ArtifactsPath)' == ''">$(MSBuildThisFileDirectory)..\..\..\src\Kronikol.TestLogger\bin\$(Configuration)\netstandard2.0\Kronikol.TestLogger.dll</KronikolTestLoggerPath>
+  </PropertyGroup>
+  <Import Project="$(MSBuildThisFileDirectory)..\..\..\src\Kronikol\build\Kronikol.targets" />
+</Project>

@@ -508,3 +508,9 @@ jobs:
           name: scaffold-crash
           path: ${{ runner.temp }}/tpl-crash
           if-no-files-found: ignore
+
+      # The logger in the package and the targets that register it, which no project reference in this repository brings: a
+      # suite on the packed adapter alone, tested as a pipeline tests it (plans/CI_DELIVERY_PLAN.md, T22).
+      - name: Test a suite on the packed logger
+        if: matrix.templates-build
+        run: bash tests/Kronikol.Tests.RunEnd.Fixtures/Packed/check.sh "$RUNNER_TEMP/packed-logger"

@@ -353,8 +353,10 @@ public record ReportConfigurationOptions
     /// follows it. Default: <c>true</c>.
     /// </summary>
     /// <remarks>
-    /// The console is a best-effort channel, not a guaranteed one. Under <c>dotnet test</c> the runner holds the test
-    /// process's output, and what it shows of a run's last lines differs. Measured on the .NET 10 SDK at its default
+    /// On Azure DevOps and GitHub Actions the block is in the output of <c>dotnet test</c>: under VSTest a logger in this
+    /// package prints it. The MSBuild property <c>KronikolTestLogger</c> says where that is registered: unset, on a CI only;
+    /// <c>true</c>, on every machine; <c>false</c>, nowhere. Without it the console is a best-effort channel: the runner holds the
+    /// test process's output, and what it shows of a run's last lines differs. Measured on the .NET 10 SDK at its default
     /// verbosity (2026-12-28): under VSTest, a failing MSTest run's are shown, and nothing of xUnit v2, xUnit v3 or
     /// NUnit 4; on Microsoft.Testing.Platform (TUnit), a failing run's are shown and a passing one's are not, or neither where
     /// MSBuild starts it (<c>TestingPlatformDotnetTestSupport</c>). On CI a test program run by itself (<c>dotnet run</c>)
@@ -473,9 +475,9 @@ public record ReportConfigurationOptions
     /// <para><b>Why both channels, measured.</b> The step summary is not the job log: content written only
     /// to <c>$GITHUB_STEP_SUMMARY</c> is absent from <c>gh run view --log</c>, which is the command an
     /// agent reaches for, and no API returns a job summary at all - so a summary-only block reaches agents
-    /// only through a person who pastes it. And the console alone is not enough either: under <c>dotnet test</c> most
-    /// runners keep a run's last lines to themselves. That is why this writes to two places and why the files beside
-    /// the report remain the channel that always works.</para>
+    /// only through a person who pastes it. And the console alone is not enough either: a few runs' last
+    /// lines are kept by what runs them (<see cref="WriteRunSummaryToConsole"/>). That is why this writes to two places and why
+    /// the files beside the report remain the channel that always works.</para>
     ///
     /// <para>Silent on a green run and off CI: a block that speaks on every run is a block people learn to
     /// skip. Default: <c>true</c>.</para>

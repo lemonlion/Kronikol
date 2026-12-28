@@ -42,6 +42,9 @@ internal sealed record RunEndProcess
     /// </summary>
     public bool RunsTests => LoadedAssembly("Microsoft.Testing.Platform") is not null || LoadedAssembly("xunit.v3.core") is not null;
 
+    /// <summary>Where this process's assemblies are.</summary>
+    public string BaseDirectory { get; init; } = AppContext.BaseDirectory;
+
     /// <summary>The test project's name, or null where nothing here says it.</summary>
     public string? Project { get; init; }
 
@@ -88,6 +91,7 @@ internal sealed record RunEndProcess
             UnderDotnetTest = arguments.Contains("--dotnet-test-pipe"),
             UnderMsBuild = arguments.Contains("--internal-msbuild-node"),
             IgnoresExitCode = arguments.Contains("--ignore-exit-code"),
+            BaseDirectory = baseDirectory,
             Project = project,
         };
     }

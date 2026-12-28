@@ -381,6 +381,39 @@ public class RunEndOutputTests : IDisposable
         Assert.StartsWith("Kronikol: reports written to ", lines[^1]);
     }
 
+    /// <summary>
+    /// <see cref="ReportConfigurationOptions.InternalFlowTracking"/> is on unless switched off, so a suite that records no spans is
+    /// told so by every run it has. It is that run's count of spans, and no news for a CI's log.
+    /// </summary>
+    [Fact]
+    public void A_run_with_no_spans_says_nothing_of_them()
+    {
+        var lines = new List<string>();
+        string console;
+        using (var scoped = new ThreadScopedConsole())
+        {
+            Run(failing: false, o => o.InternalFlowTracking = true, RunEndOutput.To(lines.Add), env: name => name == "KRONIKOL_HISTORY" ? "off" : null);
+            console = scoped.Text;
+        }
+
+        // Its line is one or the other, as other facts of this process have left spans or have not.
+        Assert.Contains("InternalFlowSpanStore", console);
+        Assert.DoesNotContain(lines, l => l.Contains("InternalFlowSpanStore", StringComparison.Ordinal));
+        Assert.StartsWith("Kronikol: reports written to ", lines[^1]);
+    }
+
+    [Theory]
+    [InlineData("Report diagnostics: 40 log entries across 3 test(s).", false)]
+    [InlineData("InternalFlowSpanStore: 12 span(s).", false)]
+    [InlineData("Warning: InternalFlowSpanStore has 0 spans — activity diagrams will be empty.", false)]
+    [InlineData("Warning: 2 unpaired request(s) detected (no matching response with same RequestResponseId).", true)]
+    // Somebody handed an ingest a file of spans, and it held none.
+    [InlineData("Warning: no spans were supplied to the ingest — activity diagrams will be empty.", true)]
+    public void Only_a_warning_about_this_run_is_news(string line, bool news)
+    {
+        Assert.Equal(news, ReportDiagnostics.IsNews(line));
+    }
+
     // ─── A write that fails (T12) ─────────────────────────────
 
     [Fact]

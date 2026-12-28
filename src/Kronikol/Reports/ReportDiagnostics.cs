@@ -17,6 +17,16 @@ public static class ReportDiagnostics
     public static string[] Analyse(RequestResponseLog[] logs, Feature[] features, bool includeSourceDiscovery) =>
         Analyse(logs, features, includeSourceDiscovery, internalFlowTracking: true);
 
+    /// <summary>
+    /// Whether <paramref name="line"/>, one of <see cref="Analyse(RequestResponseLog[], Feature[], bool, bool)"/>'s, tells whoever
+    /// runs the tests something about this run: a warning. The others are counts, for the tests' own output. So is the span
+    /// store's line when it is empty: the option behind it is on unless switched off, and a suite that records no spans has
+    /// that line in every run.
+    /// </summary>
+    internal static bool IsNews(string line) => line.StartsWith("Warning:", StringComparison.Ordinal) && line != NoSpans;
+
+    private const string NoSpans = "Warning: InternalFlowSpanStore has 0 spans — activity diagrams will be empty.";
+
     public static string[] Analyse(RequestResponseLog[] logs, Feature[] features,
         bool includeSourceDiscovery = false, bool internalFlowTracking = true) =>
         Analyse(logs, features, includeSourceDiscovery, internalFlowTracking, suppliedSpans: null);
@@ -86,7 +96,7 @@ public static class ReportDiagnostics
         {
             var totalSpans = InternalFlowSpanStore.GetSpans().Length;
             if (totalSpans == 0)
-                warnings.Add("Warning: InternalFlowSpanStore has 0 spans — activity diagrams will be empty.");
+                warnings.Add(NoSpans);
             else
                 warnings.Add($"InternalFlowSpanStore: {totalSpans} span(s).");
         }
@@ -101,13 +111,16 @@ public static class ReportDiagnostics
             }
         }
 
-        var unused = components is null
-            ? TrackingComponentRegistry.GetUnusedComponents()
-            : components.Where(c => !c.WasInvoked).ToList();
-        if (unused.Count > 0)
+        // By name, as the diagnostic report reads them: a suite makes a client for each test and some tests make no call, so
+        // an instance nobody used says nothing where another of its name was used.
+        var neverInvoked = (components ?? TrackingComponentRegistry.GetRegisteredComponents())
+            .GroupBy(c => c.ComponentName)
+            .Where(instances => instances.All(c => !c.WasInvoked))
+            .ToArray();
+        if (neverInvoked.Length > 0)
         {
-            var names = string.Join(", ", unused.Select(c => c.ComponentName));
-            warnings.Add($"Warning: {unused.Count} tracking component(s) were registered but never invoked: {names}. " +
+            var names = string.Join(", ", neverInvoked.Select(instances => instances.Count() == 1 ? instances.Key : $"{instances.Key} ({instances.Count()} instances)"));
+            warnings.Add($"Warning: {neverInvoked.Sum(instances => instances.Count())} tracking component(s) were registered but never invoked: {names}. " +
                 "This usually means the component was added to the wrong pipeline or options. " +
                 "Enable DiagnosticMode for details.");
         }
