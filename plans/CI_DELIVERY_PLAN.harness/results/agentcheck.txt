@@ -1,0 +1,73 @@
+Microsoft's Azure Pipelines agent 5.283.1 (its own command manager), Windows 11, 2026-12-28
+
+== the released Kronikol 5.35.2 under dotnet test, default verbosity (consumers/)
+kx3.default.1.ado.out: the agent acted on 0 line(s); summary sections 0; uploads started 0; step result from commands: unchanged
+kx2.default.1.ado.out: the agent acted on 0 line(s); summary sections 0; uploads started 0; step result from commands: unchanged
+knu.default.1.ado.out: the agent acted on 0 line(s); summary sections 0; uploads started 0; step result from commands: unchanged
+kms.default.1.ado.out: the agent acted on 16 line(s); summary sections 1; uploads started 15; step result from commands: unchanged
+  section "ci-summary-491c5585363e4ff1888cac161e3f10cf.md" from a file that exists
+kx3m.default.1.ado.out: the agent acted on 16 line(s); summary sections 1; uploads started 15; step result from commands: unchanged
+  section "ci-summary-e5343cbe69f14dd6a936de58c86e56ab.md" from a file that exists
+ktu.default.1.ado.out: the agent acted on 16 line(s); summary sections 1; uploads started 15; step result from commands: unchanged
+  section "ci-summary-51c6b131548e45be91995c042a25c53a.md" from a file that exists
+
+== the prototype, the same way
+kx2.default.1.ado.out: the agent acted on 2 line(s); summary sections 1; uploads started 1; step result from commands: unchanged
+  section "Kronikol - kx2 - 00.05.02" from a file that exists
+kx2.default.0.ado.out: the agent acted on 2 line(s); summary sections 1; uploads started 1; step result from commands: unchanged
+  section "Kronikol - kx2 - 00.05.23" from a file that exists
+kx3.default.1.ado.out: the agent acted on 2 line(s); summary sections 1; uploads started 1; step result from commands: unchanged
+  section "Kronikol - kx3 - 00.05.11" from a file that exists
+kx3.default.0.ado.out: the agent acted on 2 line(s); summary sections 1; uploads started 1; step result from commands: unchanged
+  section "Kronikol - kx3 - 00.05.40" from a file that exists
+knu.default.1.ado.out: the agent acted on 2 line(s); summary sections 1; uploads started 1; step result from commands: unchanged
+  section "Kronikol - knu - 00.05.02" from a file that exists
+knu.default.0.ado.out: the agent acted on 2 line(s); summary sections 1; uploads started 1; step result from commands: unchanged
+  section "Kronikol - knu - 00.05.22" from a file that exists
+kms.default.1.ado.out: the agent acted on 2 line(s); summary sections 1; uploads started 1; step result from commands: unchanged
+  section "Kronikol - kms - 00.04.55" from a file that exists
+kms.default.0.ado.out: the agent acted on 2 line(s); summary sections 1; uploads started 1; step result from commands: unchanged
+  section "Kronikol - kms - 00.05.14" from a file that exists
+kx3m.default.1.ado.out: the agent acted on 2 line(s); summary sections 1; uploads started 1; step result from commands: unchanged
+  section "Kronikol - kx3m - 00.06.43" from a file that exists
+kx3m.default.0.ado.out: the agent acted on 0 line(s); summary sections 0; uploads started 0; step result from commands: unchanged
+
+== hand-made lines (cases.sh)
+== on the host
+01-summary-file-missing.txt: the agent acted on 1 line(s); summary sections 0; uploads started 0; step result from commands: Failed
+  ##[Error]Unable to process command '##vso[task.uploadsummary]C:/Code/Kronikol-177/obj/lab/ac/work/reports/Gone.md' successfully. Please reference documentation (http://go.microsoft.com/fwlink/?LinkId=817296)
+  ##[Error]Value cannot be null. (Parameter 'Cannot upload task attachment file, attachment file location is not specified or attachment file does not exist on disk.')
+02-artifact-file-missing.txt: the agent acted on 1 line(s); summary sections 0; uploads started 0; step result from commands: Failed
+  ##[Error]Unable to process command '##vso[artifact.upload containerfolder=TestReports;artifactname=TestReports]C:/Code/Kronikol-177/obj/lab/ac/work/reports/Gone.html' successfully. Please reference documentation (http://go.microsoft.com/fwlink/?LinkId=817296)
+  ##[Error]Path does not exist: C:/Code/Kronikol-177/obj/lab/ac/work/reports/Gone.html
+05-two-projects-one-name.txt: the agent acted on 2 line(s); summary sections 2; uploads started 0; step result from commands: unchanged
+  section "CiSummary.md" from a file that exists
+  section "CiSummary.md" from a file that exists
+06-named-section.txt: the agent acted on 1 line(s); summary sections 1; uploads started 0; step result from commands: unchanged
+  section "Kronikol - Shop.Tests" from a file that exists
+07-name-with-colon.txt: the agent acted on 1 line(s); summary sections 0; uploads started 0; step result from commands: Failed
+  ##[Error]Unable to process command '##vso[task.addattachment type=Distributedtask.Core.Summary;name=Kronikol a:b]C:/Code/Kronikol-177/obj/lab/ac/work/reports/CiSummary.md' successfully. Please reference documentation (http://go.microsoft.com/fwlink/?LinkId=817.
+  ##[Error]Name contains invalid characters. (", <, >, |, , , , , , , , , , 	, 
+, , , , , , , , , , , , , , , , , , , , , , :, *, ?, \, /)
+08-artifact-name-with-bracket.txt: the agent acted on 1 line(s); summary sections 0; uploads started 0; step result from commands: Failed
+  ##[Error]Unable to process command '##vso[artifact.upload containerfolder=Shop];artifactname=Shop]]C:/Code/Kronikol-177/obj/lab/ac/work/reports/CiSummary.md' successfully. Please reference documentation (http://go.microsoft.com/fwlink/?LinkId=817296)
+  ##[Error]Artifact Name is required.
+09-artifact-name-escaped.txt: the agent acted on 1 line(s); summary sections 0; uploads started 1; step result from commands: unchanged
+10-a-whole-folder.txt: the agent acted on 1 line(s); summary sections 0; uploads started 1; step result from commands: unchanged
+== a container job, whose work folder is /__w
+03-container-temp-folder.txt: the agent acted on 1 line(s); summary sections 0; uploads started 0; step result from commands: Failed
+  ##[Error]Unable to process command '##vso[task.uploadsummary]/tmp/ci-summary-0123.md' successfully. Please reference documentation (http://go.microsoft.com/fwlink/?LinkId=817296)
+  ##[Error]Value cannot be null. (Parameter 'Cannot upload task attachment file, attachment file location is not specified or attachment file does not exist on disk.')
+04-container-work-folder.txt: the agent acted on 1 line(s); summary sections 1; uploads started 0; step result from commands: unchanged
+  section "CiSummary.md" from a file that exists
+== a classic release pipeline
+10-a-whole-folder.txt: the agent acted on 1 line(s); summary sections 0; uploads started 0; step result from commands: Failed
+  ##[Error]Unable to process command '##vso[artifact.upload containerfolder=TestReports;artifactname=TestReports]C:/Code/Kronikol-177/obj/lab/ac/work/reports' successfully. Please reference documentation (http://go.microsoft.com/fwlink/?LinkId=817296)
+  ##[Error]Uploading server artifact is not supported in Release.
+06-named-section.txt: the agent acted on 1 line(s); summary sections 1; uploads started 0; step result from commands: unchanged
+  section "Kronikol - Shop.Tests" from a file that exists
+== a step in restricted mode
+10-a-whole-folder.txt: the agent acted on 1 line(s); summary sections 0; uploads started 0; step result from commands: unchanged
+  ##[Warning]##vso[artifact.upload] is not allowed in this step due to policy restrictions. Please reference documentation (http://go.microsoft.com/fwlink/?LinkId=817296)
+06-named-section.txt: the agent acted on 1 line(s); summary sections 0; uploads started 0; step result from commands: unchanged
+  ##[Warning]##vso[task.addattachment] is not allowed in this step due to policy restrictions. Please reference documentation (http://go.microsoft.com/fwlink/?LinkId=817296)

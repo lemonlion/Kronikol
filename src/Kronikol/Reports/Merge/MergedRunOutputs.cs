@@ -166,8 +166,33 @@ public static class MergedRunOutputs
         };
 
         var ci = CiEnvironmentDetector.Detect(getEnv);
+        // The merge's stdout is the step's own, so what is written to it is heard.
+        var said = RunEndOutput.To(output.WriteLine);
+        var postsDebugSection = options.WriteCiDebugSection && !options.WriteCiSummary && summary.Failures.Count > 0 && ci != CiEnvironment.None;
+        // A merge's artifact keeps the name it was given: it is the one report of the build a pipeline fetches by name.
+        var handoff = ci == CiEnvironment.AzureDevOps
+            ? AzureDevOpsHandoff.ForOne(getEnv, ["merged report"], section: options.WriteCiSummary || postsDebugSection,
+                upload: options.PublishCiArtifacts ? options.CiArtifactName : null)
+            : null;
+        // Said on stderr rather than in the report, which is written by now, and never the merge's exit code: the merged
+        // report is there.
+        if (handoff?.NotApplied is { } notHandedOver)
+            error.WriteLine("⚠ WARNING: " + RunEndOutput.BreakCommands(notHandedOver));
         // Who reads the CI text, and from where: as for a run, off the runner (plans/CI_SUMMARY_AUDIENCE_PLAN.md).
-        var reader = CiReader.Detect(getEnv, options);
+        var reader = CiReader.Detect(getEnv, options, handoff?.ArtifactName);
+
+        // Handing something to the CI costs a line on stderr when it fails, like the files above, and is no file of the merge's.
+        void HandOver(string what, Action hand)
+        {
+            try
+            {
+                hand();
+            }
+            catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or NotSupportedException)
+            {
+                error.WriteLine($"Could not hand over {what}: {RunEndOutput.BreakCommands(exception.Message)}");
+            }
+        }
 
         if (options.WriteCiSummary)
         {
@@ -180,39 +205,41 @@ public static class MergedRunOutputs
             if (noPictures is not null && report.Diagrams.Length > 0)
                 error.WriteLine($"⚠ WARNING: CiSummary.md shows its diagrams as their source, without pictures: {noPictures}.");
 
-            Attempt("CiSummary.md", () =>
+            string? markdown = null;
+            Attempt(ReportGenerator.CiSummaryFileName, () =>
             {
                 // The merged report carries each scenario's diagram source whole, so the summary shows the
                 // one form rather than a truncated preview beside a full one.
-                var markdown = CiSummaryGenerator.GenerateMarkdown(
+                markdown = CiSummaryGenerator.GenerateMarkdown(
                         report.Features, report.Diagrams, report.Diagrams, report.StartTime, report.EndTime,
                         options.MaxCiSummaryDiagrams, options.DiagramFormat, plantUmlServer ?? "", noPictures)
                     + RunSummaryConsoleWriter.BuildCiSummarySection(summary, reader);
 
-                File.WriteAllText(Path.Combine(directory, "CiSummary.md"), markdown);
-                CiSummaryWriter.Write(markdown, ci, getEnv, File.AppendAllText, output.WriteLine);
+                File.WriteAllText(Path.Combine(directory, ReportGenerator.CiSummaryFileName), markdown);
             });
+            if (markdown is { } text)
+                HandOver("the job summary", () => CiSummaryWriter.Write(text, ci, getEnv, File.AppendAllText, said.Command, handoff));
         }
-        else if (options.WriteCiDebugSection && summary.Failures.Count > 0 && ci != CiEnvironment.None)
+        else if (postsDebugSection)
         {
             // A failing merge on CI says how to debug itself on both channels, exactly as a failing run
             // does: the job summary is what people read, and the log is what `gh run view --log` shows.
             var section = RunSummaryConsoleWriter.BuildCiSummarySection(summary, reader);
-            output.WriteLine(section);
-            CiSummaryWriter.Write(section, ci, getEnv, File.AppendAllText, output.WriteLine);
+            said.Say(section);
+            HandOver("the job summary", () => CiSummaryWriter.Write(section, ci, getEnv, File.AppendAllText, said.Command, handoff));
         }
 
         if (options.PublishCiArtifacts)
         {
             // The files the merge carried beside the merged report, which it links.
-            CiArtifactPublisher.Publish(CiArtifactPublisher.ReportFiles(directory), ci, options.CiArtifactName, options.CiArtifactRetentionDays,
-                getEnv, File.AppendAllText, output.WriteLine, File.Exists,
-                CiArtifactPublisher.AttachmentFiles(directory, AttachmentLinks(report)));
+            HandOver("the reports", () => CiArtifactPublisher.Publish(CiArtifactPublisher.ReportFiles(directory), ci, options.CiArtifactRetentionDays,
+                getEnv, File.AppendAllText, said, handoff,
+                CiArtifactPublisher.AttachmentFiles(directory, AttachmentLinks(report))));
         }
 
         // Last, so it is the final thing the merge says.
         if (options.WriteRunSummaryToConsole)
-            RunSummaryConsoleWriter.Write(summary, ci, output.WriteLine, output.WriteLine, reader);
+            RunSummaryConsoleWriter.Write(summary, ci, said.Say, said.Command, reader);
 
         return written;
     }

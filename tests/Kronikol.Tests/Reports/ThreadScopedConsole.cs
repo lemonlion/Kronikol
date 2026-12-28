@@ -6,6 +6,7 @@ namespace Kronikol.Tests.Reports;
 /// pick them out. This captures only what the creating thread writes: report generation prints its
 /// diagnostics synchronously on the caller's thread, while a test in another collection printing meanwhile
 /// writes on its own thread and passes straight through to the writer that was installed before.
+/// <c>closed</c> is a console that is gone: whatever the creating thread writes to it throws.
 /// </summary>
 internal sealed class ThreadScopedConsole : IDisposable
 {
@@ -13,8 +14,11 @@ internal sealed class ThreadScopedConsole : IDisposable
     private readonly StringWriter _captured = new();
     private readonly int _thread = Environment.CurrentManagedThreadId;
 
-    public ThreadScopedConsole()
+    private readonly bool _closed;
+
+    public ThreadScopedConsole(bool closed = false)
     {
+        _closed = closed;
         _previous = Console.Out;
         Console.SetOut(new Router(this));
     }
@@ -24,7 +28,10 @@ internal sealed class ThreadScopedConsole : IDisposable
 
     public void Dispose() => Console.SetOut(_previous);
 
-    private TextWriter Target => Environment.CurrentManagedThreadId == _thread ? _captured : _previous;
+    private TextWriter Target =>
+        Environment.CurrentManagedThreadId != _thread ? _previous
+        : _closed ? throw new ObjectDisposedException("console")
+        : _captured;
 
     private sealed class Router(ThreadScopedConsole owner) : TextWriter
     {

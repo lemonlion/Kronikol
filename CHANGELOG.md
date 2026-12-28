@@ -4,6 +4,76 @@ All notable changes to this project will be documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/), and this project adheres to [Semantic Versioning](https://semver.org/).
 
+## [5.38.1] - 2026-12-28
+
+A patch (5.38.0 to 5.38.1): bug fixes, with nothing new to call. It is the first half of #177 (`plans/CI_DELIVERY_PLAN.md` R1): what
+Kronikol hands Azure DevOps is right wherever it arrives. Getting it there under `dotnet test` is a release of its own, which follows.
+
+Azure DevOps fails a step over a logging command it cannot carry out, whatever the tests did. Under `dotnet test` most of
+Kronikol's commands are heard by nobody, so nobody had found that several of them would fail the step. Everything here is about
+Azure DevOps except where it says otherwise. A pipeline can notice some of it: see Changed behaviour.
+
+### Fixed
+
+- **A summary no longer fails the step in a container job.** It was handed over in the system's temp folder, which the agent does
+  not share with a container. `kronikol merge --ci-summary` did it, and so did a failing `kronikol merge` or `kronikol ingest`, and
+  a failing test run where the agent heard it. It goes through the agent's own temp folder now (`AGENT_TEMPDIRECTORY`), which a
+  container job shares and the agent empties after each job.
+- **Where that folder is not there, nothing is printed, and the run says why.** That is so in a container the pipeline starts itself
+  with `docker run`, and in a build elsewhere that sets `TF_BUILD` for what it switches on. A run records an `OptionNotApplied`
+  diagnostic, on its labs page and in its data file. A merge says it on stderr and still succeeds. The same goes for a folder that
+  cannot be written, and for one whose name the console cannot print.
+- **An upload no longer fails the step in a classic release pipeline,** which takes none. The summary is still posted. Nor is anything
+  uploaded where `SYSTEM_HOSTTYPE` is missing, which the agent sets for every step: a container that was passed the folder and not the
+  agent's `SYSTEM_` variables knows neither that it is in a build nor in which job.
+- **`PublishCiArtifacts` uploads one folder with one command.** It sent a command for each file, 15 for a run of two scenarios, and
+  a different folder of the build's container for `runs/` and for `attachments/`. The artifact holds the same files in the same
+  places. A file that cannot be read is left out, with a warning, and the rest go up.
+- **Each run's artifact has a name of its own,** such as `TestReports-Shop.Tests-net10.0`. Every test project uploaded to
+  `TestReports`, so two of them in one build wrote over each other, and so would the publish step this project's wiki gives, which
+  used the same name. The name also holds the stage, the job and its matrix leg where the pipeline names them, the attempt after a
+  re-run, and a number where a job runs the project again. A letter the console cannot print is a `_` in it, with a few digits that
+  keep two such projects apart.
+- **A `;`, a `]` or a `%` in `CiArtifactName` reaches the agent as it is.** A `]` failed the step, and a `;` cut the name short.
+- **The summary has a title on the build's page:** `Kronikol - Shop.Tests net10.0`, with the stage, the job and the attempt after it as
+  in the artifact's name. It was `ci-summary-` and 32 digits, after a file that then stayed in the temp folder of a self-hosted agent
+  for good.
+- **A passing run started with `dotnet run` hands over what it has.** TUnit, and MSTest and NUnit on Microsoft.Testing.Platform, put
+  a writer of their own in the console's place and show nobody what a passing run wrote to it. On CI, Kronikol writes its last
+  lines to the process's own stdout, so the commands arrive, and on GitHub Actions too the line that says where the reports are.
+- **`CiSummary.md` says an artifact holds the reports only where the upload is known to have been heard.** It said so whenever the
+  option was on, also in the runs whose upload nobody heard, which are the ones whose `CiSummary.md` a pipeline posts itself.
+- **A failing run leaves its "Debug this run" section in `CiSummary.md`** beside the report, with default options. Where the agent does
+  not hear the command, a step of the pipeline posts that file, and there was none. A run with nothing to say there removes the one
+  an earlier run left.
+- **Text that quotes a CI command is not one.** A warning quotes paths, component names and exception messages, and both CIs act on
+  such a line: Azure DevOps on `##vso[…]` anywhere in it, GitHub Actions on `##[…]` anywhere and on `::error::` at its start. Each is
+  broken with a blank before it is printed.
+- **A line that cannot be written costs that line.** It could end the run before its `Run.json`.
+- **A failing `kronikol merge` on GitHub Actions no longer fails over a job summary it cannot write.** It says so on stderr, as it does
+  for a file of its own.
+
+### Changed behaviour
+
+- **A script that fetches a test run's artifact by the name `TestReports` has to change.** `kronikol merge --publish-artifacts` still
+  uploads under exactly `CiArtifactName`, and so does `CiArtifactPublisher.Publish` under the name it is given.
+- **An artifact for each project and framework,** where there was one for all of them.
+- **A red step can turn green, and a passing test program can print a line more on CI:** both are the fixes above.
+- **An upload that fails after the agent has read the command fails the step the tests ran in,** as a publish step's own would. That was
+  so before; the option's documentation now says it.
+
+### Tests
+
+- `AzureDevOpsHandoffTests` reads each command as the agent does, with a port of the agent's own parser, and looks at the file or the
+  folder it names. 38 of its first 44 cases failed on 5.37.0; the other six hold what must not change.
+- `RunEndOutputTests` holds where each kind of process writes, and that no text a run quotes is a command to a port of either CI's
+  parser.
+- `Kronikol.Tests.RunEnd`, a new project, runs a TUnit suite with `dotnet run` and `dotnet test`, and an xUnit v3 one with
+  `dotnet test`, and reads what reaches the caller.
+- An independent review of the code found eight faults, each fixed with a case that failed before. 91 deliberate breaks, each
+  caught. The commands of a merge and an ingest, on Windows and in a Linux container job, were handed to the agent's own published
+  code (5.283.1), which took every one.
+
 ## [5.38.0] - 2026-12-28
 
 A minor (5.37.4 to 5.38.0): two kinds of ledger line, `HistoryLineKind.Scenarios` and `Sets`, and `HistoryLedger.CallsOf` are new

@@ -645,7 +645,8 @@ internal static class IngestCommand
             // the only pointer an ingest user sees (`WriteRunSummaryToConsole` is off above) and the one
             // channel where a workflow annotation is guaranteed to survive: `ingest` runs as a CI step and
             // owns its stdout, which the library pointer under VSTest does not.
-            RunSummaryConsoleWriter.Write(summary, CiEnvironmentDetector.Detect(), @out.WriteLine);
+            var said = RunEndOutput.To(@out.WriteLine);
+            RunSummaryConsoleWriter.Write(summary, CiEnvironmentDetector.Detect(), said.Say, said.Command);
 
             return 0;
         }

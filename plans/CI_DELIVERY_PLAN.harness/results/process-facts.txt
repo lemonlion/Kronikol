@@ -1,0 +1,16 @@
+How xUnit v3's test program is started, SDK 10.0.405, xunit.v3 3.2.2: its entry assembly, base folder, command line and VSTest variables.
+== under dotnet test (VSTest)
+entry x3
+base C:\Code\Kronikol-177\obj\lab\args\x3\bin\Release\net10.0\
+C:\Code\Kronikol-177\obj\lab\args\x3\bin\Release\net10.0\x3.dll
+@@
+C:\Users\...\AppData\Local\Temp\tmpljen2y.tmp
+env VSTEST_DOTNET_ROOT_PATH
+env VSTEST_MSBUILD_NOLOGO
+env VSTEST_ARTIFACTS_DIRECTORY
+env VSTEST_DOTNET_ROOT_ARCHITECTURE
+== under dotnet run
+entry x3
+base C:\Code\Kronikol-177\obj\lab\args\x3\bin\Release\net10.0\
+C:\Code\Kronikol-177\obj\lab\args\x3\bin\Release\net10.0\x3.dll
+Under VSTest, with a second deps.json put beside it, the first file APP_CONTEXT_DEPS_FILES names (entry assembly testhost each time): x2 -> x2.deps.json, nu -> nu.deps.json, ms -> ms.deps.json.

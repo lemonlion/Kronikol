@@ -1,0 +1,101 @@
+Windows 11, .NET SDK 10.0.405, the versions Kronikol's templates pin (make.sh ... old). 2026-12-28
+ms built: exit 0
+x3 built: exit 0
+x2 built: exit 0
+nu built: exit 0
+msm built: exit 0
+num built: exit 0
+tu built: exit 0
+x3m built: exit 0
+
+-- no logger
+ms   sdk10                  fail=0 exit=0 hook-ran=1 reached: nothing
+x2   sdk10                  fail=0 exit=0 hook-ran=1 reached: nothing
+nu   sdk10                  fail=0 exit=0 hook-ran=1 reached: console-err>out
+x3   sdk10                  fail=0 exit=0 hook-ran=1 reached: nothing
+ms   sdk10,v-normal         fail=0 exit=0 hook-ran=1 reached: raw-out>out raw-err>out
+x2   sdk10,v-normal         fail=0 exit=0 hook-ran=1 reached: console-out>out console-err>out raw-out>out raw-err>out
+nu   sdk10,v-normal         fail=0 exit=0 hook-ran=1 reached: console-err>out raw-out>out raw-err>out
+ms   sdk10                  fail=1 exit=1 hook-ran=1 reached: console-out>out console-err>out
+x3   sdk10,v-normal         fail=0 exit=0 hook-ran=1 reached: console-err>out raw-err>out
+x2   sdk10                  fail=1 exit=1 hook-ran=1 reached: nothing
+nu   sdk10                  fail=1 exit=1 hook-ran=1 reached: console-err>out
+ms   sdk10,v-normal         fail=1 exit=1 hook-ran=1 reached: console-out>out console-err>out raw-out>out raw-err>out
+x2   sdk10,v-normal         fail=1 exit=1 hook-ran=1 reached: console-out>out console-err>out raw-out>out raw-err>out
+nu   sdk10,v-normal         fail=1 exit=1 hook-ran=1 reached: console-err>out raw-out>out raw-err>out
+x3   sdk10                  fail=1 exit=1 hook-ran=1 reached: nothing
+ms   sdk10,capture-off      fail=1 exit=1 hook-ran=1 reached: console-out>out console-err>out raw-out>out
+x2   sdk10,capture-off      fail=1 exit=1 hook-ran=1 reached: console-out>out raw-out>out
+nu   sdk10,capture-off      fail=1 exit=1 hook-ran=1 reached: console-err>out raw-out>out
+x3   sdk10,v-normal         fail=1 exit=1 hook-ran=1 reached: console-err>out raw-err>out
+ms   sdk10,trx              fail=1 exit=1 hook-ran=1 reached: console-out>out console-err>out
+x2   sdk10,trx              fail=1 exit=1 hook-ran=1 reached: nothing
+nu   sdk10,trx              fail=1 exit=1 hook-ran=1 reached: console-err>out
+x3   sdk10,capture-off      fail=1 exit=1 hook-ran=1 reached: nothing
+x3   sdk10,trx              fail=1 exit=1 hook-ran=1 reached: nothing
+msm  sdk10                  fail=0 exit=0 hook-ran=1 reached: nothing
+x3m  sdk10                  fail=0 exit=0 hook-ran=1 reached: nothing
+tu   sdk10                  fail=0 exit=0 hook-ran=1 reached: nothing
+num  sdk10                  fail=0 exit=0 hook-ran=1 reached: nothing
+msm  sdk10,dotnet-run       fail=0 exit=0 hook-ran=1 reached: raw-out>out raw-err>err
+x3m  sdk10,dotnet-run       fail=0 exit=0 hook-ran=1 reached: console-out>out raw-out>out console-err>err raw-err>err
+tu   sdk10,dotnet-run       fail=0 exit=0 hook-ran=1 reached: raw-out>out raw-err>err
+num  sdk10,dotnet-run       fail=0 exit=0 hook-ran=1 reached: console-err>out raw-out>out raw-err>err
+msm  sdk10                  fail=1 exit=2 hook-ran=1 reached: console-out>out console-err>out raw-out>out raw-err>out
+x3m  sdk10                  fail=1 exit=2 hook-ran=1 reached: console-out>out console-err>out raw-out>out raw-err>out
+tu   sdk10                  fail=1 exit=2 hook-ran=1 reached: console-out>out console-err>out raw-out>out raw-err>out
+num  sdk10                  fail=1 exit=2 hook-ran=1 reached: console-err>out raw-out>out raw-err>out
+msm  sdk10,dotnet-run       fail=1 exit=2 hook-ran=1 reached: console-out>out console-err>out raw-out>out raw-err>err
+x3m  sdk10,dotnet-run       fail=1 exit=2 hook-ran=1 reached: console-out>out raw-out>out console-err>err raw-err>err
+tu   sdk10,dotnet-run       fail=1 exit=2 hook-ran=1 reached: console-out>out console-err>out raw-out>out raw-err>err
+num  sdk10,dotnet-run       fail=1 exit=2 hook-ran=1 reached: console-err>out raw-out>out raw-err>err
+msm  sdk10,detailed         fail=0 exit=0 hook-ran=1 reached: console-out>out console-err>out
+x3m  sdk10,detailed         fail=0 exit=0 hook-ran=1 reached: nothing
+tu   sdk10,detailed         fail=0 exit=0 hook-ran=1 reached: console-out>out console-err>out
+num  sdk10,detailed         fail=0 exit=0 hook-ran=1 reached: nothing
+
+-- the logger registered by the targets file
+ms   sdk10+logger           fail=0 exit=0 hook-ran=1 reached: delivered>out
+nu   sdk10+logger           fail=0 exit=0 hook-ran=1 reached: console-err>out delivered>out
+x2   sdk10+logger           fail=0 exit=0 hook-ran=1 reached: delivered>out
+x3   sdk10+logger           fail=0 exit=0 hook-ran=1 reached: delivered>out
+ms   sdk10+logger,v-normal  fail=0 exit=0 hook-ran=1 reached: raw-out>out raw-err>out delivered>out
+x2   sdk10+logger,v-normal  fail=0 exit=0 hook-ran=1 reached: console-out>out console-err>out raw-out>out raw-err>out delivered>out
+nu   sdk10+logger,v-normal  fail=0 exit=0 hook-ran=1 reached: console-err>out raw-out>out raw-err>out delivered>out
+x3   sdk10+logger,v-normal  fail=0 exit=0 hook-ran=1 reached: console-err>out raw-err>out delivered>out
+ms   sdk10+logger           fail=1 exit=1 hook-ran=1 reached: console-out>out console-err>out delivered>out
+x2   sdk10+logger           fail=1 exit=1 hook-ran=1 reached: delivered>out
+nu   sdk10+logger           fail=1 exit=1 hook-ran=1 reached: console-err>out delivered>out
+x3   sdk10+logger           fail=1 exit=1 hook-ran=1 reached: delivered>out
+x2   sdk10+logger,v-normal  fail=1 exit=1 hook-ran=1 reached: console-out>out console-err>out raw-out>out raw-err>out delivered>out
+ms   sdk10+logger,v-normal  fail=1 exit=1 hook-ran=1 reached: console-out>out console-err>out raw-out>out raw-err>out delivered>out
+nu   sdk10+logger,v-normal  fail=1 exit=1 hook-ran=1 reached: console-err>out raw-out>out raw-err>out delivered>out
+nu   sdk10+logger,capture-off fail=1 exit=1 hook-ran=1 reached: console-err>out raw-out>out delivered>out
+ms   sdk10+logger,capture-off fail=1 exit=1 hook-ran=1 reached: console-out>out console-err>out raw-out>out delivered>out
+x3   sdk10+logger,v-normal  fail=1 exit=1 hook-ran=1 reached: console-err>out raw-err>out delivered>out
+x2   sdk10+logger,capture-off fail=1 exit=1 hook-ran=1 reached: console-out>out raw-out>out delivered>out
+ms   sdk10+logger,trx       fail=1 exit=1 hook-ran=1 reached: console-out>out console-err>out delivered>out
+nu   sdk10+logger,trx       fail=1 exit=1 hook-ran=1 reached: console-err>out delivered>out
+x2   sdk10+logger,trx       fail=1 exit=1 hook-ran=1 reached: delivered>out
+x3   sdk10+logger,capture-off fail=1 exit=1 hook-ran=1 reached: delivered>out
+x3   sdk10+logger,trx       fail=1 exit=1 hook-ran=1 reached: delivered>out
+x3m  sdk10+logger           fail=0 exit=0 hook-ran=1 reached: nothing
+tu   sdk10+logger           fail=0 exit=0 hook-ran=1 reached: nothing
+num  sdk10+logger           fail=0 exit=0 hook-ran=1 reached: nothing
+msm  sdk10+logger           fail=0 exit=0 hook-ran=1 reached: nothing
+tu   sdk10+logger,dotnet-run fail=0 exit=0 hook-ran=1 reached: raw-out>out raw-err>err
+num  sdk10+logger,dotnet-run fail=0 exit=0 hook-ran=1 reached: console-err>out raw-out>out raw-err>err
+x3m  sdk10+logger,dotnet-run fail=0 exit=0 hook-ran=1 reached: console-out>out raw-out>out console-err>err raw-err>err
+msm  sdk10+logger,dotnet-run fail=0 exit=0 hook-ran=1 reached: raw-out>out raw-err>err
+x3m  sdk10+logger           fail=1 exit=2 hook-ran=1 reached: console-out>out console-err>out raw-out>out raw-err>out
+num  sdk10+logger           fail=1 exit=2 hook-ran=1 reached: console-err>out raw-out>out raw-err>out
+tu   sdk10+logger           fail=1 exit=2 hook-ran=1 reached: console-out>out console-err>out raw-out>out raw-err>out
+msm  sdk10+logger           fail=1 exit=2 hook-ran=1 reached: console-out>out console-err>out raw-out>out raw-err>out
+x3m  sdk10+logger,dotnet-run fail=1 exit=2 hook-ran=1 reached: console-out>out raw-out>out console-err>err raw-err>err
+num  sdk10+logger,dotnet-run fail=1 exit=2 hook-ran=1 reached: console-err>out raw-out>out raw-err>err
+tu   sdk10+logger,dotnet-run fail=1 exit=2 hook-ran=1 reached: console-out>out console-err>out raw-out>out raw-err>err
+msm  sdk10+logger,dotnet-run fail=1 exit=2 hook-ran=1 reached: console-out>out console-err>out raw-out>out raw-err>err
+x3m  sdk10+logger,detailed  fail=0 exit=0 hook-ran=1 reached: nothing
+num  sdk10+logger,detailed  fail=0 exit=0 hook-ran=1 reached: nothing
+tu   sdk10+logger,detailed  fail=0 exit=0 hook-ran=1 reached: console-out>out console-err>out
+msm  sdk10+logger,detailed  fail=0 exit=0 hook-ran=1 reached: console-out>out console-err>out

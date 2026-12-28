@@ -82,7 +82,7 @@ row still moves no version; 1.14 is a patch.
 
 | # | Finding | Basis | Where |
 |---|---|---|---|
-| F1 | Every Azure DevOps channel the library has is a line on the test host's stdout, which `dotnet test` swallows: 0 of 8 VSTest projects at the default verbosity, 3 of 8 at `normal`, 0 of 3 TUnit projects under `dotnet run`, 0 of 6 under the SDK's Microsoft.Testing.Platform mode by default (3 of 3 TUnit with `--output Detailed`). GitHub's channels are files | RUN | §3.1 |
+| F1 | **Moved to `CI_DELIVERY_PLAN.md` on 2026-12-28 (#177), whose §2.1 corrects this row: a failing MSTest run, and a failing run on the testing platform, are heard.** Every Azure DevOps channel the library has is a line on the test host's stdout, which `dotnet test` swallows: 0 of 8 VSTest projects at the default verbosity, 3 of 8 at `normal`, 0 of 3 TUnit projects under `dotnet run`, 0 of 6 under the SDK's Microsoft.Testing.Platform mode by default (3 of 3 TUnit with `--output Detailed`). GitHub's channels are files | RUN | §3.1 |
 | F2 | `ado:<build id>:1` whatever the attempt; `ciMetadata.runAttempt` always null on Azure DevOps. A re-run job's fragment becomes a duplicate or a phantom shard | RUN; DOC for the variable | §3.2 |
 | F3 | For a GitHub repository built by Azure Pipelines the pull-request target is `main` while runs record under `refs/heads/main`, so every pull request reads against a stream with no runs | DOC | §3.3 |
 | F4 | An Azure DevOps artifact carries less than GitHub's: top-level files of six extensions, never `attachments/`; `merge --publish-artifacts` never uploads `runs/`; every job uploads into one container name, through the upload path Microsoft now discourages | READ, DOC | §3.4 |
@@ -99,7 +99,7 @@ row still moves no version; 1.14 is a patch.
 | Slice | What | Bump | Roadmap |
 |---|---|---|---|
 | S0 | The half day on a real organisation: `s0-probe.yml`, ledger rows marked S0 | none | 2.4, first; the owner's hand |
-| S1 | The library on Azure DevOps: the attempt (F2), the pull-request target (F3), what an artifact carries (F4), the summary posted from the reports directory (F1), `##vso[` and `##[` neutralised in run-derived output on every provider (F6), the run link (F11), the statements of F7 | **patch** | **1.14** (new, rule 1) |
+| S1 | The library on Azure DevOps: the attempt (F2), the pull-request target (F3), what an artifact carries (F4), ~~the summary posted from the reports directory (F1)~~ (done in 5.38.1 through the agent's temp folder, `CI_DELIVERY_PLAN.md` R1), `##vso[ and `##[` neutralised in run-derived output on every provider (F6), the run link (F11), the statements of F7 | **patch** | **1.14** (new, rule 1) |
 | S2 | Reports on Azure DevOps: the recipe and `kronikol-reports.yml` (publish each reports directory, post its summary, annotate a failure) | none | 2.4 |
 | S3 | Tier 0 history on Azure Pipelines: the recipe and the history templates around 2.3's scripts (`HISTORY_ACTION_PLAN.md` §4.2), with the Azure DevOps side of their interface | none | 2.4, after 2.3's S2 |
 | S4 | The pull-request link on Azure Repos, the sibling of 2.2 | none | 2.4, pending Q3 |

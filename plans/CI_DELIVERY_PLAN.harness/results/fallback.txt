@@ -1,0 +1,7 @@
+fallback-step.sh over eight layouts (two frameworks, the artifacts layout twice, a folder of its own name; and an older build's report, a run that wrote no summary, a kept run, which must not be posted), and the agent's verdict:
+posted.txt: the agent acted on 5 line(s); summary sections 5; uploads started 0; step result from commands: unchanged
+  section "Kronikol - Cart.Tests release" from a file that exists
+  section "Kronikol - Pay.Tests release" from a file that exists
+  section "Kronikol - Custom.Tests net10.0" from a file that exists
+  section "Kronikol - Shop.Tests net10.0" from a file that exists
+  section "Kronikol - Shop.Tests net11.0" from a file that exists

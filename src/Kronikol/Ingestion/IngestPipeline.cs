@@ -450,7 +450,10 @@ public static class IngestPipeline
     /// <see cref="IngestRequest.StrictParsing"/> is set (otherwise they are skipped and reported in
     /// <see cref="IngestResult.Diagnostics"/>).
     /// </summary>
-    public static IngestResult Run(IngestRequest request)
+    public static IngestResult Run(IngestRequest request) => Run(request, Environment.GetEnvironmentVariable);
+
+    /// <summary>The same, with the environment the run reads its CI and its history from handed in, as <see cref="ReportGenerator"/> takes it.</summary>
+    internal static IngestResult Run(IngestRequest request, Func<string, string?> getEnv)
     {
         ArgumentNullException.ThrowIfNull(request);
         var options = request.Options ?? DefaultOptions();
@@ -473,7 +476,7 @@ public static class IngestPipeline
         IngestResult? result = null;
         try
         {
-            return result = RunCore(request, options, decodedAttachments);
+            return result = RunCore(request, options, decodedAttachments, getEnv);
         }
         finally
         {
@@ -505,7 +508,7 @@ public static class IngestPipeline
         }
     }
 
-    private static IngestResult RunCore(IngestRequest request, ReportConfigurationOptions options, string? decodedAttachments)
+    private static IngestResult RunCore(IngestRequest request, ReportConfigurationOptions options, string? decodedAttachments, Func<string, string?> getEnv)
     {
         var diagnostics = new ReportDiagnosticsCollector();
         // The host's entries go in first, so they reach the report's diagnostics section (the collector is
@@ -710,12 +713,14 @@ public static class IngestPipeline
             // this repo is playwright-bdd on node.js - so writing RunEnvironment.Current here named the
             // machine doing the reading and called it the machine that ran the tests.
             ReportGenerator.CreateStandardReportsWithDiagramsInEnvironment(synthesised.Features, synthesised.Start, synthesised.End, options, cucumber?.Environment ?? RunEnvironment.Unrecorded,
-                Environment.GetEnvironmentVariable,
+                getEnv,
                 beforeFirstWrite: request.CleanAttachments ? directory => CleanAttachmentsFolder(directory, diagnostics) : null,
                 attachments: attachmentContext,
                 spans: DistinctSpans(request.Spans, diagnostics),
                 // The ledger of the project the ingest is run in, never that of whatever checkout holds the tool's build.
-                historyBaseDirectory: Directory.GetCurrentDirectory());
+                historyBaseDirectory: Directory.GetCurrentDirectory(),
+                // Nor is this process the one that ran the tests.
+                ciTitle: [string.IsNullOrWhiteSpace(options.SuiteName) ? "ingested report" : options.SuiteName.Trim()]);
         }
 
         DefaultDiagramsFetcher.Reset();

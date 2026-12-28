@@ -1,0 +1,354 @@
+diff --git a/src/Kronikol.TestLogger/Kronikol.TestLogger.csproj b/src/Kronikol.TestLogger/Kronikol.TestLogger.csproj
+new file mode 100644
+index 00000000..b933d0b6
+--- /dev/null
++++ b/src/Kronikol.TestLogger/Kronikol.TestLogger.csproj
+@@ -0,0 +1,11 @@
++<Project Sdk="Microsoft.NET.Sdk">
++  <!-- PROTOTYPE (plans/CI_DELIVERY_PLAN.md). Loaded by vstest.console, whose runtime is the SDK's, so netstandard2.0 and nothing beside it; shipped inside the Kronikol package, never on its own. -->
++  <PropertyGroup>
++    <TargetFramework>netstandard2.0</TargetFramework>
++    <IsPackable>false</IsPackable>
++    <GenerateDocumentationFile>false</GenerateDocumentationFile>
++  </PropertyGroup>
++  <ItemGroup>
++    <PackageReference Include="Microsoft.TestPlatform.ObjectModel" Version="17.8.0" PrivateAssets="all" ExcludeAssets="runtime" />
++  </ItemGroup>
++</Project>
+diff --git a/src/Kronikol.TestLogger/RunEndLogger.cs b/src/Kronikol.TestLogger/RunEndLogger.cs
+new file mode 100644
+index 00000000..91b804d0
+--- /dev/null
++++ b/src/Kronikol.TestLogger/RunEndLogger.cs
+@@ -0,0 +1,62 @@
++using System;
++using System.Collections.Generic;
++using System.IO;
++using System.Linq;
++using System.Text;
++using Microsoft.VisualStudio.TestPlatform.ObjectModel;
++using Microsoft.VisualStudio.TestPlatform.ObjectModel.Client;
++
++namespace Kronikol.TestLogger;
++
++/// <summary>
++/// Prints what Kronikol says at the end of a run from <c>vstest.console</c>, the process that writes to the caller's
++/// stdout, where the test host's own is captured. It names a folder in the environment its test hosts inherit; Kronikol
++/// leaves its lines there before the runner hears that the run is over. PROTOTYPE.
++/// </summary>
++[FriendlyName("kronikol")]
++[ExtensionUri("logger://kronikol/run-end/v1")]
++public sealed class RunEndLogger : ITestLoggerWithParameters
++{
++    private const string FolderVariable = "KRONIKOL_RUN_END";
++    private const string SourcesFileName = "sources";
++    private string? _folder;
++
++    public void Initialize(TestLoggerEvents events, Dictionary<string, string?> parameters) => Start(events);
++
++    public void Initialize(TestLoggerEvents events, string testRunDirectory) => Start(events);
++
++    private void Start(TestLoggerEvents events)
++    {
++        // A logger that throws here stops the test run, so nothing it cannot do may.
++        try
++        {
++            _folder = Directory.CreateDirectory(Path.Combine(Path.GetTempPath(), "kronikol-run-end-" + Guid.NewGuid().ToString("N"))).FullName;
++            Environment.SetEnvironmentVariable(FolderVariable, _folder);
++        }
++        catch (Exception e) when (e is IOException or UnauthorizedAccessException or NotSupportedException)
++        {
++            return;
++        }
++
++        events.TestRunStart += (_, e) => Quietly(() =>
++            File.WriteAllLines(Path.Combine(_folder, SourcesFileName), (e.TestRunCriteria.Sources ?? []).Select(Path.GetFullPath)));
++        events.TestRunComplete += (_, _) => Quietly(Deliver);
++    }
++
++    private void Deliver()
++    {
++        var text = new StringBuilder();
++        foreach (var file in Directory.GetFiles(_folder!, "*.txt").OrderBy(f => f, StringComparer.Ordinal))
++            text.Append(File.ReadAllText(file));
++        // One write: the projects of a solution are tested side by side, and share this stdout.
++        if (text.Length > 0)
++            Console.Out.Write(text.ToString());
++        Directory.Delete(_folder!, recursive: true);
++    }
++
++    private static void Quietly(Action action)
++    {
++        try { action(); }
++        catch (Exception e) when (e is IOException or UnauthorizedAccessException) { }
++    }
++}
+diff --git a/src/Kronikol/Kronikol.csproj b/src/Kronikol/Kronikol.csproj
+index 0915e80d..3297ba79 100644
+--- a/src/Kronikol/Kronikol.csproj
++++ b/src/Kronikol/Kronikol.csproj
+@@ -121,6 +121,13 @@
+ 		<Compile Remove="Compression\Zstd\**" />
+ 	</ItemGroup>
+ 
++	<!-- PROTOTYPE: the run-end logger, shipped inside this package with the targets that register it. -->
++	<ItemGroup>
++		<ProjectReference Include="..\Kronikol.TestLogger\Kronikol.TestLogger.csproj" ReferenceOutputAssembly="false" SkipGetTargetFrameworkProperties="true" UndefineProperties="TargetFramework" />
++		<None Include="build\Kronikol.targets" Pack="true" PackagePath="build\;buildTransitive\" />
++		<None Include="..\Kronikol.TestLogger\bin\$(Configuration)\netstandard2.0\Kronikol.TestLogger.dll" Pack="true" PackagePath="tasks\netstandard2.0\" Visible="false" />
++	</ItemGroup>
++
+ 	<ItemGroup>
+ 		<None Include="..\..\THIRD-PARTY-NOTICES.md" Pack="true" PackagePath="\" Link="THIRD-PARTY-NOTICES.md" />
+ 	</ItemGroup>
+diff --git a/src/Kronikol/Reports/CiArtifactPublisher.cs b/src/Kronikol/Reports/CiArtifactPublisher.cs
+index c36e998d..48b48980 100644
+--- a/src/Kronikol/Reports/CiArtifactPublisher.cs
++++ b/src/Kronikol/Reports/CiArtifactPublisher.cs
+@@ -66,26 +66,26 @@ internal static void Publish(
+         Action<string, string> appendFile,
+         Action<string> writeLine,
+         Func<string, bool> fileExists,
+-        IReadOnlyList<(string Path, string Folder)>? retained = null)
++        IReadOnlyList<(string Path, string Folder)>? retained = null,
++        string? folderInArtifact = null)
+     {
+         switch (environment)
+         {
+             case CiEnvironment.AzureDevOps:
+-                foreach (var path in reportFilePaths)
++                // One folder, one command: the agent keeps the folders inside it, and links the artifact once.
++                var staged = AzureDevOpsHandoff.NewFolder(getEnvVar);
++                var inside = folderInArtifact is null ? staged : Path.Combine(staged, AzureDevOpsHandoff.Name(folderInArtifact));
++                var copied = 0;
++                foreach (var (path, folder) in reportFilePaths.Select(p => (p, "")).Concat(retained ?? []))
+                 {
+                     if (!fileExists(path)) continue;
+-                    writeLine($"##vso[artifact.upload containerfolder={artifactName};artifactname={artifactName}]{path}");
+-                }
+-
+-                // The runs kept under runs/ (an earlier attempt of this same run, on CI), and the report's own
+-                // attachment copies: each file under the folder it has on disk, so the artifact opens with --run
+-                // and links its screenshots exactly as the directory does. GitHub Actions is handed the directory,
+-                // and uploads them with it.
+-                foreach (var (path, folder) in retained ?? [])
+-                {
+-                    if (!fileExists(path)) continue;
+-                    writeLine($"##vso[artifact.upload containerfolder={artifactName}/{folder};artifactname={artifactName}]{path}");
++                    var to = Path.Combine(inside, folder.Replace('/', Path.DirectorySeparatorChar), Path.GetFileName(path));
++                    Directory.CreateDirectory(Path.GetDirectoryName(to)!);
++                    File.Copy(path, to, overwrite: true);
++                    copied++;
+                 }
++                var name = AzureDevOpsHandoff.Escape(artifactName);
++                if (copied > 0) writeLine($"##vso[artifact.upload containerfolder={name};artifactname={name}]{AzureDevOpsHandoff.Escape(staged)}");
+                 break;
+ 
+             case CiEnvironment.GitHubActions:
+diff --git a/src/Kronikol/Reports/CiSummaryWriter.cs b/src/Kronikol/Reports/CiSummaryWriter.cs
+index 9bc088f3..d22853be 100644
+--- a/src/Kronikol/Reports/CiSummaryWriter.cs
++++ b/src/Kronikol/Reports/CiSummaryWriter.cs
+@@ -14,7 +14,8 @@ internal static void Write(
+         CiEnvironment environment,
+         Func<string, string?> getEnvVar,
+         Action<string, string> appendFile,
+-        Action<string> writeLine)
++        Action<string> writeLine,
++        string? sectionName = null)
+     {
+         switch (environment)
+         {
+@@ -27,9 +28,10 @@ internal static void Write(
+             }
+             case CiEnvironment.AzureDevOps:
+             {
+-                var tempPath = Path.Combine(Path.GetTempPath(), $"ci-summary-{Guid.NewGuid():N}.md");
+-                appendFile(tempPath, markdown);
+-                writeLine($"##vso[task.uploadsummary]{tempPath}");
++                var name = AzureDevOpsHandoff.Name(sectionName ?? "Kronikol");
++                var path = Path.Combine(AzureDevOpsHandoff.NewFolder(getEnvVar), "CiSummary.md");
++                appendFile(path, markdown);
++                writeLine($"##vso[task.addattachment type=Distributedtask.Core.Summary;name={name}]{AzureDevOpsHandoff.Escape(path)}");
+                 break;
+             }
+             case CiEnvironment.None:
+diff --git a/src/Kronikol/Reports/ReportGenerator.cs b/src/Kronikol/Reports/ReportGenerator.cs
+index c9bde8ea..f3c6db95 100644
+--- a/src/Kronikol/Reports/ReportGenerator.cs
++++ b/src/Kronikol/Reports/ReportGenerator.cs
+@@ -1,4 +1,4 @@
+-﻿using Kronikol.Naming;
++using Kronikol.Naming;
+ using Kronikol.History;
+ using System.Globalization;
+ using System.Diagnostics;
+@@ -753,8 +753,10 @@ string BuildFlowScript(InternalFlowTab startTab) =>
+             includeSourceDiscovery: options.ActivitySourceDiscovery,
+             internalFlowTracking: options.InternalFlowTracking,
+             suppliedSpans: suppliedSpans?.Count);
++        var say = RunEndOutput.Writer(getEnv, CiEnvironmentDetector.Detect(getEnv));
++        var project = RunEndOutput.ProjectName(getEnv, suite);
+         foreach (var message in diagnostics)
+-            Console.WriteLine(message);
++            say(message);
+ 
+         // Isolated as the output list is: written after it, an exception here ended the run before Run.json.
+         if (options.DiagnosticMode)
+@@ -827,7 +829,7 @@ string BuildFlowScript(InternalFlowTab startTab) =>
+ 
+             // Written even when CiSummary.md could not be: on GitHub the job summary is the channel that survives.
+             if (markdown is { } summary)
+-                RunIsolated("the CI job summary", () => CiSummaryWriter.Write(summary, ciEnvironment, getEnv, File.AppendAllText, Console.WriteLine));
++                RunIsolated("the CI job summary", () => CiSummaryWriter.Write(summary, ciEnvironment, getEnv, File.AppendAllText, say, $"Kronikol - {project} - {runEndedAt:HH.mm.ss}"));
+         }
+ 
+         // The last file the run writes, after every other one: Run.json, naming the run and listing what
+@@ -855,10 +857,10 @@ string BuildFlowScript(InternalFlowTab startTab) =>
+             {
+                 RunIsolated("the CI artifact list", () =>
+                     CiArtifactPublisher.Publish(CiArtifactPublisher.ReportFiles(ciReportsDir), ciEnvironment, options.CiArtifactName, options.CiArtifactRetentionDays,
+-                        getEnv, File.AppendAllText, Console.WriteLine, File.Exists,
++                        getEnv, File.AppendAllText, say, File.Exists,
+                         // The attachments Run.json lists, beside the kept runs.
+                         [.. CiArtifactPublisher.RetainedFiles(ciReportsDir),
+-                            .. CiArtifactPublisher.AttachmentFiles(ciReportsDir, RunFileCollector.Current?.Snapshot().Attachments ?? [])]));
++                            .. CiArtifactPublisher.AttachmentFiles(ciReportsDir, RunFileCollector.Current?.Snapshot().Attachments ?? [])], project));
+             }
+         }
+ 
+@@ -875,14 +877,14 @@ [.. CiArtifactPublisher.RetainedFiles(ciReportsDir),
+             RunIsolated("the CI debug section", () =>
+             {
+                 var debugSection = RunSummaryConsoleWriter.BuildCiSummarySection(runSummary, ciReader);
+-                Console.WriteLine(debugSection);
+-                CiSummaryWriter.Write(debugSection, ciEnvironment, getEnv, File.AppendAllText, Console.WriteLine);
++                say(debugSection);
++                CiSummaryWriter.Write(debugSection, ciEnvironment, getEnv, File.AppendAllText, say, $"Kronikol - {project} - {runEndedAt:HH.mm.ss}");
+             });
+         }
+ 
+         // Last, so it is the final thing the run says.
+         if (options.WriteRunSummaryToConsole)
+-            RunIsolated("the run summary", () => RunSummaryConsoleWriter.Write(runSummary, ciEnvironment, Console.WriteLine, Console.WriteLine, ciReader));
++            RunIsolated("the run summary", () => RunSummaryConsoleWriter.Write(runSummary, ciEnvironment, say, say, ciReader));
+     }
+ 
+     /// <summary>
+diff --git a/src/Kronikol/Reports/RunEndOutput.cs b/src/Kronikol/Reports/RunEndOutput.cs
+new file mode 100644
+index 00000000..e2e479d1
+--- /dev/null
++++ b/src/Kronikol/Reports/RunEndOutput.cs
+@@ -0,0 +1,80 @@
++using System.Reflection;
++
++namespace Kronikol.Reports;
++
++/// <summary>
++/// Where the lines a run says at its end go, the CI commands among them. A test host's stdout is not the step's: under
++/// VSTest it is captured by <c>vstest.console</c>, so the lines go to the folder Kronikol's logger named there, and the
++/// logger prints them; a test program that is its own process writes past <see cref="Console.Out"/>, which test
++/// frameworks redirect. PROTOTYPE for plans/CI_DELIVERY_PLAN.md.
++/// </summary>
++internal static class RunEndOutput
++{
++    /// <summary>Names the folder the logger reads, set in the process the test host is started from.</summary>
++    internal const string FolderVariable = "KRONIKOL_RUN_END";
++
++    /// <summary>The logger's list of the test assemblies it runs, one path a line: a child process of a test that inherits
++    /// the variable is not one of them, and keeps its lines to itself.</summary>
++    internal const string SourcesFileName = "sources";
++
++    internal static bool InVsTestHost =>
++        Assembly.GetEntryAssembly()?.GetName().Name?.StartsWith("testhost", StringComparison.OrdinalIgnoreCase) == true;
++
++    /// <summary>The logger's folder and the test assembly it runs here, or null when no logger is listening for this process.</summary>
++    internal static (string Folder, string TestAssembly)? Listener(Func<string, string?> getEnv)
++    {
++        try
++        {
++            if (getEnv(FolderVariable) is not { Length: > 0 } folder || !File.Exists(Path.Combine(folder, SourcesFileName)))
++                return null;
++            var here = Path.TrimEndingDirectorySeparator(AppContext.BaseDirectory);
++            var comparison = OperatingSystem.IsWindows() ? StringComparison.OrdinalIgnoreCase : StringComparison.Ordinal;
++            return File.ReadAllLines(Path.Combine(folder, SourcesFileName))
++                .Where(source => string.Equals(Path.GetDirectoryName(source), here, comparison))
++                .Select(source => ((string, string)?)(folder, source)).FirstOrDefault();
++        }
++        catch (Exception e) when (e is IOException or UnauthorizedAccessException) { return null; }
++    }
++
++    /// <summary>The test project's name, as the logger, the test program or the run's suite gives it.</summary>
++    internal static string ProjectName(Func<string, string?> getEnv, string? suite) =>
++        Listener(getEnv) is { } listener ? Path.GetFileNameWithoutExtension(listener.TestAssembly)
++        : !InVsTestHost && Assembly.GetEntryAssembly()?.GetName().Name is { Length: > 0 } entry ? entry
++        : suite ?? "tests";
++
++    internal static Action<string> Writer(Func<string, string?> getEnv, CiEnvironment ci)
++    {
++        if (Listener(getEnv) is { } listener)
++        {
++            var file = Path.Combine(listener.Folder, $"{Environment.ProcessId}-{Guid.NewGuid():N}.txt");
++            return line => File.AppendAllText(file, line + "\n");
++        }
++
++        return ci == CiEnvironment.None || InVsTestHost ? Console.WriteLine : PastTheFramework;
++    }
++
++    private static void PastTheFramework(string line)
++    {
++        Console.Out.Flush();
++        using var stdout = Console.OpenStandardOutput();
++        stdout.Write(Console.OutputEncoding.GetBytes(line + Environment.NewLine));
++        stdout.Flush();
++    }
++}
++
++/// <summary>What the Azure Pipelines agent needs of a file and of a command's text. PROTOTYPE.</summary>
++internal static class AzureDevOpsHandoff
++{
++    /// <summary>A new folder the agent can read until the job ends and then empties: its own temp folder, which a container
++    /// job shares with it, where the system's is the container's alone and a command naming it fails the step.</summary>
++    internal static string NewFolder(Func<string, string?> getEnv)
++    {
++        var root = getEnv("AGENT_TEMPDIRECTORY") is { Length: > 0 } agent && Directory.Exists(agent) ? agent : Path.GetTempPath();
++        return Directory.CreateDirectory(Path.Combine(root, "kronikol-" + Guid.NewGuid().ToString("N")[..12])).FullName;
++    }
++
++    internal static string Escape(string text) => text.Replace("%", "%AZP25").Replace(";", "%3B").Replace("\r", "%0D").Replace("\n", "%0A").Replace("]", "%5D");
++
++    /// <summary>A section's name: the agent refuses a character its own system forbids in a file name.</summary>
++    internal static string Name(string text) => string.Concat(text.Select(c => c < ' ' || "\"<>|:*?\\/%;]".Contains(c) ? '_' : c)).Trim();
++}
+diff --git a/src/Kronikol/build/Kronikol.targets b/src/Kronikol/build/Kronikol.targets
+new file mode 100644
+index 00000000..e9e6f815
+--- /dev/null
++++ b/src/Kronikol/build/Kronikol.targets
+@@ -0,0 +1,25 @@
++<Project>
++
++  <!-- Under dotnet test, a test host's stdout never reaches the caller, so what Kronikol says at the end of a run (the
++       CI commands, the pointer) is printed by a VSTest logger, in the process whose stdout the caller reads. PROTOTYPE.
++       KronikolTestLogger: unset, on CI only; true, everywhere; false, never. -->
++  <PropertyGroup>
++    <_KronikolTestLoggerFile>$(MSBuildThisFileDirectory)..\tasks\netstandard2.0\Kronikol.TestLogger.dll</_KronikolTestLoggerFile>
++    <_KronikolOnCi Condition="'$(TF_BUILD)' != '' Or '$(GITHUB_ACTIONS)' != ''">true</_KronikolOnCi>
++  </PropertyGroup>
++
++  <ItemGroup Condition="'$(IsTestProject)' == 'true' And '$(KronikolTestLogger)' != 'false'">
++    <None Include="$(_KronikolTestLoggerFile)" Link="Kronikol.TestLogger.dll" CopyToOutputDirectory="PreserveNewest" Visible="false" Pack="false" />
++  </ItemGroup>
++
++  <!-- In a target, because a logger named on the command line makes VSTestLogger a global property, which only a target can add to. -->
++  <Target Name="_KronikolAddTestLogger"
++          BeforeTargets="VSTest"
++          Condition="'$(IsTestProject)' == 'true' And '$(KronikolTestLogger)' != 'false' And ('$(KronikolTestLogger)' == 'true' Or '$(_KronikolOnCi)' == 'true')">
++    <!-- A test run stops on a logger it cannot find, so an output built without it (an old bin folder with no build step) is left alone. -->
++    <PropertyGroup Condition="'$(VSTestNoBuild)' != 'true' Or Exists('$(TargetDir)Kronikol.TestLogger.dll')">
++      <VSTestLogger>$(VSTestLogger);kronikol</VSTestLogger>
++    </PropertyGroup>
++  </Target>
++
++</Project>

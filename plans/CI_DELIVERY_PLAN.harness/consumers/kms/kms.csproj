@@ -1,0 +1,4 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup><TargetFramework>net10.0</TargetFramework><Nullable>enable</Nullable><ImplicitUsings>enable</ImplicitUsings><IsPackable>false</IsPackable><IsTestProject>true</IsTestProject><NoWarn>$(NoWarn);xUnit1000;NUnit1028;TUnit0042;MSTEST0001</NoWarn></PropertyGroup>
+  <ItemGroup><Compile Include="../Say.cs" /><PackageReference Include="Microsoft.NET.Test.Sdk" Version="18.3.0" /><PackageReference Include="MSTest.TestFramework" Version="4.2.2" /><PackageReference Include="MSTest.TestAdapter" Version="4.2.2" /><PackageReference Include="Kronikol.MSTest" Version="5.35.2" /></ItemGroup>
+</Project>

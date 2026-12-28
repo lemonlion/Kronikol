@@ -59,7 +59,7 @@ public static class DefaultDiagramsFetcher
                 // unreachable, but a report with no diagrams still beats no report at all.
                 var cause = Unwrap(ex);
                 ReportDiagnosticsScope.Record(DiagnosticKind.RenderFailure, "No diagram could be produced", cause);
-                Console.WriteLine($"WARNING: no diagram could be produced: {cause.GetType().Name}: {cause.Message}");
+                RunEndOutput.Current.Say($"WARNING: no diagram could be produced: {cause.GetType().Name}: {cause.Message}");
                 return _diagrams = [];
             }
         };
@@ -107,7 +107,7 @@ public static class DefaultDiagramsFetcher
     {
         var cause = Unwrap(exception);
         ReportDiagnosticsScope.Record(DiagnosticKind.RenderFailure, $"{what} failed", cause, testId);
-        Console.WriteLine($"WARNING: {what} failed for scenario {testId}: {cause.GetType().Name}: {cause.Message}");
+        RunEndOutput.Current.Say($"WARNING: {what} failed for scenario {testId}: {cause.GetType().Name}: {cause.Message}");
         return new DiagramAsCode(testId, string.Empty, RenderErrorPlantUml(cause));
     }
 
@@ -173,7 +173,7 @@ public static class DefaultDiagramsFetcher
                 {
                     var cause = Unwrap(inner);
                     ReportDiagnosticsScope.Record(DiagnosticKind.RenderFailure, "Building the diagram failed", cause, group.Key);
-                    Console.WriteLine($"WARNING: could not build the diagram for scenario {group.Key}: {cause.GetType().Name}: {cause.Message}");
+                    RunEndOutput.Current.Say($"WARNING: could not build the diagram for scenario {group.Key}: {cause.GetType().Name}: {cause.Message}");
                     var placeholder = RenderErrorPlantUml(cause);
                     result.Add(new PlantUmlCreator.PlantUmlForTest(
                         group.Key,

@@ -1,0 +1,27 @@
+# agentcheck/tool.sh and tool-container.sh on R1 as built, 2026-12-28 (agent 5.283.1). Windows 11:
+ingest: exit 0, stderr: 0 line(s)
+merge: exit 0, stderr: 0 line(s)
+merge-default: exit 0, stderr: 0 line(s)
+merge-odd-folder: exit 0, stderr: 0 line(s)
+release-merge: exit 0, stderr: 1 line(s)
+merge.txt: the agent acted on 2 line(s); summary sections 1; uploads started 1; step result from commands: unchanged
+  section "Kronikol - merged report - Staging Smoke linux" from a file that exists
+merge-default.txt: the agent acted on 1 line(s); summary sections 1; uploads started 0; step result from commands: unchanged
+  section "Kronikol - merged report - Staging Smoke linux" from a file that exists
+merge-odd-folder.txt: the agent acted on 2 line(s); summary sections 1; uploads started 1; step result from commands: unchanged
+  section "Kronikol - merged report - Staging Smoke linux" from a file that exists
+ingest.txt: the agent acted on 1 line(s); summary sections 1; uploads started 0; step result from commands: unchanged
+  section "Kronikol - ingested report - Staging Smoke linux" from a file that exists
+== a classic release pipeline
+release-merge.txt: the agent acted on 1 line(s); summary sections 1; uploads started 0; step result from commands: unchanged
+  section "Kronikol - merged report - Staging Smoke linux" from a file that exists
+⚠ WARNING: The reports were not uploaded: Azure DevOps takes no artifact in a classic release pipeline (SYSTEM_HOSTTYPE is release) and fails the step over one.
+
+# a container job, in mcr.microsoft.com/dotnet/sdk:10.0-alpine; c-partly was given the folder and no SYSTEM_ variable:
+c-ingest.txt: the agent acted on 1 line(s); summary sections 1; uploads started 0; step result from commands: unchanged
+  section "Kronikol - ingested report - Smoke" from a file that exists
+c-merge.txt: the agent acted on 2 line(s); summary sections 1; uploads started 1; step result from commands: unchanged
+  section "Kronikol - merged report - Smoke" from a file that exists
+c-partly.txt: the agent acted on 1 line(s); summary sections 1; uploads started 0; step result from commands: unchanged
+  section "Kronikol - merged report" from a file that exists
+⚠ WARNING: The reports were not uploaded: SYSTEM_HOSTTYPE is not set, so nothing here says that this is a build, where Azure DevOps takes an artifact, nor which of its jobs, which the artifact is named for. Pass the agent's variables into this container: SYSTEM_HOSTTYPE, SYSTEM_STAGENAME, SYSTEM_PHASENAME, SYSTEM_JOBNAME, SYSTEM_JOBID, SYSTEM_STAGEATTEMPT, SYSTEM_PHASEATTEMPT and SYSTEM_JOBATTEMPT.

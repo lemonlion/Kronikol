@@ -1,0 +1,8 @@
+Kronikol's own templates on the prototype core (5.35.2 adapters), dotnet test at default verbosity, SDK 10.0.405, Windows 11. 2026-12-28
+lightbdd-xunit2: build 0, test exit 0, 'Kronikol: reports written' 1 time(s), report on disk 1
+lightbdd-xunit3: build 0, test exit 0, 'Kronikol: reports written' 1 time(s), report on disk 1
+reqnroll-xunit2: build 0, test exit 0, 'Kronikol: reports written' 1 time(s), report on disk 1
+reqnroll-xunit3: build 0, test exit 0, 'Kronikol: reports written' 1 time(s), report on disk 1
+bddfy-xunit3: build 0, test exit 0, 'Kronikol: reports written' 1 time(s), report on disk 1
+mstest: build 0, test exit 0, 'Kronikol: reports written' 1 time(s), report on disk 1
+done

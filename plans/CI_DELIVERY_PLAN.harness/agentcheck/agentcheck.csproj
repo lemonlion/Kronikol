@@ -1,0 +1,8 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup><OutputType>Exe</OutputType><TargetFramework>net10.0</TargetFramework><Nullable>disable</Nullable><ImplicitUsings>enable</ImplicitUsings><NoWarn>$(NoWarn);MSB3277;CS1701;CS1702;SYSLIB0051</NoWarn><AgentBin Condition="'$(AgentBin)' == ''">bin-of-the-agent</AgentBin></PropertyGroup>
+  <ItemGroup>
+    <Reference Include="$(AgentBin)/Agent.Worker.dll" /><Reference Include="$(AgentBin)/Agent.Sdk.dll" /><Reference Include="$(AgentBin)/Microsoft.VisualStudio.Services.Agent.dll" />
+    <Reference Include="$(AgentBin)/Microsoft.TeamFoundation.DistributedTask.WebApi.dll" /><Reference Include="$(AgentBin)/Microsoft.VisualStudio.Services.WebApi.dll" /><Reference Include="$(AgentBin)/Microsoft.VisualStudio.Services.Common.dll" /><Reference Include="$(AgentBin)/Microsoft.TeamFoundation.DistributedTask.Pipelines.WebApi.dll" Condition="Exists('$(AgentBin)/Microsoft.TeamFoundation.DistributedTask.Pipelines.WebApi.dll')" />
+    <None Include="en-US/strings.json" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+</Project>

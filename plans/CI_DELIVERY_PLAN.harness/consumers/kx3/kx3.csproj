@@ -1,0 +1,4 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup><TargetFramework>net10.0</TargetFramework><Nullable>enable</Nullable><ImplicitUsings>enable</ImplicitUsings><IsPackable>false</IsPackable><IsTestProject>true</IsTestProject><NoWarn>$(NoWarn);xUnit1000;NUnit1028;TUnit0042;MSTEST0001</NoWarn><OutputType>Exe</OutputType></PropertyGroup>
+  <ItemGroup><Compile Include="../Say.cs" /><PackageReference Include="Microsoft.NET.Test.Sdk" Version="18.3.0" /><PackageReference Include="xunit.v3" Version="3.2.2" /><PackageReference Include="xunit.runner.visualstudio" Version="3.1.5" /><PackageReference Include="Kronikol.xUnit3" Version="5.35.2" /></ItemGroup>
+</Project>

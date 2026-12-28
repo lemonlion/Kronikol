@@ -1,0 +1,24 @@
+Kronikol 5.35.2 from nuget.org, WriteCiSummary and PublishCiArtifacts on, SDK 10.0.405, Windows 11, 2026-12-27.
+<project>.<how>.<1 red, 0 green>.<ado|gh>
+kms.default.0.ado                  exit 0 | summary command 0, upload commands 0, ::notice 0, pointer 0
+kms.default.1.ado                  exit 1 | summary command 1, upload commands 15, ::notice 0, pointer 1
+kms.v-normal.1.ado                 exit 1 | summary command 1, upload commands 39, ::notice 0, pointer 1
+knu.default.0.ado                  exit 0 | summary command 0, upload commands 0, ::notice 0, pointer 0
+knu.default.1.ado                  exit 1 | summary command 0, upload commands 0, ::notice 0, pointer 0
+knu.v-normal.1.ado                 exit 1 | summary command 0, upload commands 0, ::notice 0, pointer 0
+kx2.default.0.ado                  exit 0 | summary command 0, upload commands 0, ::notice 0, pointer 0
+kx2.default.1.ado                  exit 1 | summary command 0, upload commands 0, ::notice 0, pointer 0
+kx2.default.1.gh                   exit 1 | summary command 0, upload commands 0, ::notice 0, pointer 0
+kx2.v-normal.1.ado                 exit 1 | summary command 1, upload commands 39, ::notice 0, pointer 1
+kx3.default.0.ado                  exit 0 | summary command 0, upload commands 0, ::notice 0, pointer 0
+kx3.default.1.ado                  exit 1 | summary command 0, upload commands 0, ::notice 0, pointer 0
+kx3.default.1.gh                   exit 1 | summary command 0, upload commands 0, ::notice 0, pointer 0
+kx3.v-normal.1.ado                 exit 1 | summary command 0, upload commands 0, ::notice 0, pointer 0
+kx3m.default.0.ado                 exit 0 | summary command 0, upload commands 0, ::notice 0, pointer 0
+kx3m.default.1.ado                 exit 2 | summary command 1, upload commands 15, ::notice 0, pointer 1
+kx3m.dotnet-run.0.ado              exit 0 | summary command 1, upload commands 39, ::notice 0, pointer 1
+ktu.default.0.ado                  exit 0 | summary command 0, upload commands 0, ::notice 0, pointer 0
+ktu.default.1.ado                  exit 2 | summary command 1, upload commands 15, ::notice 0, pointer 1
+ktu.default.1.gh                   exit 2 | summary command 0, upload commands 0, ::notice 1, pointer 1
+ktu.dotnet-run.0.ado               exit 0 | summary command 0, upload commands 0, ::notice 0, pointer 0
+ktu.dotnet-run.1.ado               exit 2 | summary command 1, upload commands 39, ::notice 0, pointer 1

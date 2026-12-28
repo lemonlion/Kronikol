@@ -1,0 +1,6 @@
+Windows 11, SDK 10.0.405, 2026-12-28. The package-flow check (package-flow/run.sh).
+<dependency id="Flow.Core" version="1.0.0" exclude="Build,Analyzers" />
+TF_BUILD='', green: 0 line delivered
+TF_BUILD='', red: 0 line delivered
+TF_BUILD='True', green: 1 line delivered
+TF_BUILD='True', red: 1 line delivered
