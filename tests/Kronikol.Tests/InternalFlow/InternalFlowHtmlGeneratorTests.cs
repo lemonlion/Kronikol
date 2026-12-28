@@ -2,6 +2,7 @@ using System.Diagnostics;
 using System.Text.Json;
 using Kronikol.ComponentDiagram;
 using Kronikol.InternalFlow;
+using Kronikol.Reports;
 using Kronikol.Tracking;
 
 namespace Kronikol.Tests.InternalFlow;
