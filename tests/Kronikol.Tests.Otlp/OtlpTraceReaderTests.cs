@@ -88,8 +88,32 @@ public class OtlpTraceReaderTests
     }
 
     [Fact]
+    public void A_span_with_text_that_cannot_be_decoded_is_read_and_so_are_the_others_of_its_export()
+    {
+        // OpenTelemetry JS cuts an attribute at attributeValueLengthLimit with substring, which can leave half an emoji, and
+        // its JSON exporter writes the half as an escape. Reading one threw, and the tap lost every span of the export.
+        const string json = """
+        {"resourceSpans":[{"resource":{"attributes":[]},"scopeSpans":[{"spans":[
+          {"traceId":"4bf92f3577b34da6a3ce929d0e0e4736","spanId":"00f067aa0ba902b7","name":"INSERT","attributes":[{"key":"db.statement","value":{"stringValue":"insert 'Great \ud83d"}}]},
+          {"traceId":"4bf92f3577b34da6a3ce929d0e0e4736","spanId":"00f067aa0ba902b8","name":"other \ud83d\ude00"}]}]}]}
+        """;
+
+        var spans = OtlpTraceReader.ReadJson(OtlpGoldens.Utf8(json));
+
+        Assert.Equal(2, spans.Count);
+        // What the protobuf exporter sends in its place, and what the protobuf reader makes of bytes that are no text.
+        Assert.Equal("insert 'Great \uFFFD", spans[0].Attribute("db.statement"));
+        Assert.Equal("other 😀", spans[1].Name);
+
+        byte[] notUtf8 = [.. OtlpGoldens.Utf8(json[..json.IndexOf("INSERT", StringComparison.Ordinal)]), 0xf0, 0x9f, .. OtlpGoldens.Utf8(json[json.IndexOf("INSERT", StringComparison.Ordinal)..])];
+        Assert.Equal("\uFFFDINSERT", OtlpTraceReader.ReadJson(notUtf8)[0].Name);
+        Assert.Single(OtlpTraceReader.ReadJsonLines(new StringReader(json.ReplaceLineEndings("")), "spans.jsonl", malformed: null), span => span.Name == "INSERT");
+    }
+
+    [Fact]
     public void Malformed_input_yields_no_spans_instead_of_throwing()
     {
+        Assert.Empty(OtlpTraceReader.ReadJson(Encoding.UTF8.GetBytes("[]")));
         Assert.Empty(OtlpTraceReader.ReadJson(Encoding.UTF8.GetBytes("{ not json")));
         Assert.Empty(OtlpTraceReader.ReadJson(Encoding.UTF8.GetBytes("{}")));
         Assert.Empty(OtlpTraceReader.ReadProtobuf([0xff, 0xff, 0xff]));

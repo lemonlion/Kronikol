@@ -30,7 +30,7 @@ public static partial class GraphQlBodyFormatter
         JsonDocument doc;
         try
         {
-            doc = JsonDocument.Parse(content);
+            doc = JsonDocument.Parse(JsonText.Readable(content));
         }
         catch (JsonException)
         {

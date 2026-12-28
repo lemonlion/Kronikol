@@ -492,7 +492,7 @@ public static class SpanToInteractionMapper
             return null;
         if (cap is not { } limit || value.Length <= limit)
             return value;
-        return $"{value[..limit]}\n\n…truncated ({value.Length} chars total)";
+        return RequestResponseLogger.Capped(value, limit);
     }
 
     private static string? FirstWord(string? value)

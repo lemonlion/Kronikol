@@ -96,7 +96,7 @@ internal static class GraphQlOperationReader
                 writer.WritePropertyName("extensions");
                 try
                 {
-                    using var parsed = JsonDocument.Parse(extensions);
+                    using var parsed = JsonDocument.Parse(JsonText.Readable(extensions));
                     parsed.RootElement.WriteTo(writer);
                 }
                 catch (JsonException)
@@ -134,7 +134,7 @@ internal static class GraphQlOperationReader
             return false;
         try
         {
-            using var document = JsonDocument.Parse(content, new JsonDocumentOptions { CommentHandling = JsonCommentHandling.Skip, AllowTrailingCommas = true });
+            using var document = JsonDocument.Parse(JsonText.Readable(content), new JsonDocumentOptions { CommentHandling = JsonCommentHandling.Skip, AllowTrailingCommas = true });
             var elements = 0;
             foreach (var element in document.RootElement.EnumerateArray())
             {

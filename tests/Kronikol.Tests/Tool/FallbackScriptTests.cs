@@ -349,6 +349,98 @@ public class FallbackScriptTests : IDisposable
     }
 
     [Fact]
+    public void It_shows_a_value_in_a_type_wrapper_as_the_tool_does()
+    {
+        // As a level of its own, a wrapper at the depth the script stops at read "object (1 keys)" (#168).
+        Assert.SkipWhen(!PythonProbe.IsAvailable, "no python on PATH");
+        const string item = """{"Item":{"price":{"N":"1000.50"},"name":{"S":"Ready"},"live":{"BOOL":true},"gone":{"NULL":true}}}""";
+        var report = TypedValueReport.Write(Path.Combine(_directory, "TestRunReport.json"),
+            ("MongoDB", """{ "loan" : { "terms" : { "At" : { "$date" : "2026-12-27T09:41:43.138Z" }, "Id" : { "$oid" : "65a1b2c3d4e5f60718293a4b" }, "Amount" : { "$numberDecimal" : "1000.50" }, "filter" : { "$gt" : 5 } } }, "sort" : { } }"""),
+            ("DynamoDB", item), ("CosmosDB", item),
+            ("MongoDB", """{ "never" : { "$date" : { "$numberLong" : "-62135596800000" } }, "old" : { "$date" : 1798364503138 }, "last" : { "$date" : { "$numberLong" : "8640000000000000" } }, "early" : { "$date" : { "$numberLong" : "-62135596800001" } }, "no" : { "$date" : { "$numberLong" : 5 } }, "on" : { "$date" : true } }"""));
+
+        foreach (var (address, shown) in new[]
+                 {
+                     ("s0/i1", new[] { "$.loan.terms.At  date = 2026-12-27T09:41:43.138Z", "$.loan.terms.Id  objectId = 65a1b2c3d4e5f60718293a4b", "$.loan.terms.Amount  decimal = 1000.50", "$.loan.terms.filter  object (1 keys)", "$.sort  object (0 keys)" }),
+                     ("s0/i3", ["$.Item.price  number = 1000.50", "$.Item.name  string = Ready", "$.Item.live  boolean = true", "$.Item.gone  null = null"]),
+                     // How MongoDB writes a date ISO 8601 has no year for, and Kronikol a DateTime that was never set.
+                     ("s0/i7", ["$.never  date = 0001-01-01T00:00:00Z", "$.old  date = 2026-12-27T09:41:43.138Z", "$.last  date = 8640000000000 s since 1970", "$.early  date = -62135596801.999 s since 1970"])
+                 })
+        {
+            var script = Lines(PythonProbe.Run(ScriptPath, "http", report, address, "--keys"));
+            var tool = Lines(Tool("http", report, address, "--keys"));
+            foreach (var line in shown)
+            {
+                Assert.Contains(line, tool);
+                Assert.Contains(line, script);
+            }
+        }
+        foreach (var output in new[] { PythonProbe.Run(ScriptPath, "http", report, "s0/i7", "--keys"), Tool("http", report, "s0/i7", "--keys") })
+        {
+            Assert.Contains("$.no.$date.$numberLong  ", output);
+            Assert.Contains("$.on.$date  ", output);
+        }
+        // In another service's body those are ordinary members.
+        Assert.Contains("$.Item.price.N  ", PythonProbe.Run(ScriptPath, "http", report, "s0/i5", "--keys"));
+    }
+
+    [Fact]
+    public void It_runs_on_a_python_older_than_the_one_that_reads_krkl()
+    {
+        // A JSON report needs nothing newer than 3.8, and str.removeprefix, which came with 3.9, stopped every --path there.
+        Assert.DoesNotMatch(@"\.remove(prefix|suffix)\(", File.ReadAllText(ScriptPath));
+    }
+
+    [Fact]
+    public void It_shows_half_a_character_as_the_tool_does()
+    {
+        // Half an emoji, as JavaScript's slice leaves one: neither .NET nor UTF-8 can hold it, and both readers crashed.
+        Assert.SkipWhen(!PythonProbe.IsAvailable, "no python on PATH");
+        var report = TypedValueReport.Write(Path.Combine(_directory, "TestRunReport.json"), (null, """{"v":"abc\uD83D","k\ud83d":5}"""));
+
+        foreach (var (flags, line) in new[] { (new[] { "--path", "$.v" }, """abc\ud83d"""), (["--path", """$.k\ud83d"""], "5") })
+        {
+            Assert.Contains(line, Lines(PythonProbe.Run(ScriptPath, ["http", report, "s0/i1", .. flags])));
+            Assert.Contains(line, Lines(Tool("http", report, ["s0/i1", .. flags])));
+        }
+        Assert.Contains("""= abc\ud83d""", PythonProbe.Run(ScriptPath, "http", report, "s0/i1", "--keys"));
+        Assert.Contains("""\ud83d""", PythonProbe.Run(ScriptPath, "http", report, "s0/i1"));
+    }
+
+    [Fact]
+    public void It_reads_a_key_that_begins_with_a_dollar()
+    {
+        // The path was stripped of every $ and dot it began with, so $.$type looked for a key named type.
+        Assert.SkipWhen(!PythonProbe.IsAvailable, "no python on PATH");
+        var report = TypedValueReport.Write(Path.Combine(_directory, "TestRunReport.json"), ("MongoDB", """{"$type":"Order","list":[{"$id":5}]}"""));
+
+        foreach (var (path, value) in new[] { ("$.$type", "Order"), ("$.list[0].$id", "5"), ("list[0].$id", "5") })
+        {
+            Assert.Contains(value, Lines(PythonProbe.Run(ScriptPath, "http", report, "s0/i1", "--path", path)));
+            Assert.Contains(value, Lines(Tool("http", report, "s0/i1", "--path", path)));
+        }
+    }
+
+    [Theory]
+    [InlineData("$.list[*].id")]
+    [InlineData("$..id")]
+    [InlineData("$.list.*")]
+    [InlineData("$.list['a.b']")]
+    [InlineData("$.list.length()")]
+    public void It_refuses_a_path_only_the_tool_reads(string path)
+    {
+        // It said there was nothing at $[*].total, of a body full of totals.
+        Assert.SkipWhen(!PythonProbe.IsAvailable, "no python on PATH");
+        var report = TypedValueReport.Write(Path.Combine(_directory, "TestRunReport.json"), (null, """{"list":[{"id":5}]}"""));
+
+        var (output, error, exit) = PythonProbe.RunFull(ScriptPath, "http", report, "s0/i1", "--path", path);
+
+        Assert.Equal(2, exit);
+        Assert.DoesNotContain("nothing at", output);
+        Assert.Contains("kronikol query", error);
+    }
+
+    [Fact]
     public void It_says_why_a_call_failed_as_the_tool_does()
     {
         Assert.SkipWhen(!PythonProbe.IsAvailable, "no python on PATH");

@@ -24,6 +24,18 @@ public class CucumberMessagesReaderTests
     }
 
     [Fact]
+    public void An_envelope_that_holds_half_a_character_is_read()
+    {
+        // cucumber-js writes its messages with JSON.stringify, which gives half an emoji as an escape.
+        var messages = CucumberMessagesReader.Read(new StringReader(
+            """{"pickle":{"id":"p1","name":"Says \ud83d\ude00 and \ud83d","steps":[]}}"""));
+
+        Assert.Equal("Says 😀 and \uFFFD", Assert.Single(messages.Pickles).Name);
+        Assert.Equal(0, messages.MalformedLines);
+        Assert.Empty(messages.Warnings);
+    }
+
+    [Fact]
     public void Reads_the_producer_metadata()
     {
         var messages = CucumberFixtures.Read();

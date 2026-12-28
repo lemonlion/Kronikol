@@ -907,26 +907,6 @@ public class QueryCommandTests : IDisposable
     }
 
     [Fact]
-    public void Path_recursive_descent_is_refused_with_the_wildcard_to_use()
-    {
-        // #168 F7: the parser skipped every dot, so `$..price` was read as `$.price` and quietly matched nothing.
-        var (_, error, exit) = RunFull("http", Report(), "s3/i11", "--path", "$..price");
-
-        Assert.Equal(2, exit);
-        Assert.Contains("recursive descent (`..`) is not supported", error);
-        Assert.Contains("`$[*].price`", error);
-    }
-
-    [Fact]
-    public void Path_recursive_descent_inside_a_path_names_the_wildcard_there()
-    {
-        var (_, error, exit) = RunFull("http", Report(), "s3/i11", "--path", "$.items..price");
-
-        Assert.Equal(2, exit);
-        Assert.Contains("`$.items[*].price`", error);
-    }
-
-    [Fact]
     public void Where_never_orders_a_non_number_against_a_number_and_counts_it()
     {
         // #168 F7: ordered as text, an array or an object ("[…", { "$numberDecimal" : … }) came after every number,
@@ -939,10 +919,10 @@ public class QueryCommandTests : IDisposable
     }
 
     [Fact]
-    public void Where_does_not_order_an_extended_json_decimal_against_a_number_as_text()
+    public void Where_orders_an_extended_json_decimal_as_the_number_it_holds()
     {
         // The issue's own question: relaxed extended JSON writes a decimal as { "$numberDecimal" : "…" }, and as text
-        // "{" comes after every digit, so `> 500` held for a decimal of 12. It is not a number, so it fails the clause.
+        // "{" comes after every digit, so `> 500` held for a decimal of 12. It is read as the number it holds.
         var start = new DateTimeOffset(2026, 1, 1, 10, 0, 0, TimeSpan.Zero);
         var logs = new List<RequestResponseLog>();
         logs.AddRange(Pair("t0", "mongo", "Find ← loans", "mongodb:///app/loans", "{}", HttpStatusCode.OK, start,
@@ -952,8 +932,8 @@ public class QueryCommandTests : IDisposable
         var report = Write("Decimals.json", BuildFeatures(false), logs.ToArray());
 
         Assert.Equal("1", Run("interactions", report, "s0", "--where", "$.CurrentAmount > 500", "--count").Trim());
-        Assert.Contains("1 value was not a number for --where \"$.CurrentAmount > 500\", and failed it",
-            Run("interactions", report, "s0", "--where", "$.CurrentAmount > 500"));
+        Assert.Equal("1", Run("interactions", report, "s0", "--where", "$.CurrentAmount < 500", "--count").Trim());
+        Assert.DoesNotContain("not a number", Run("interactions", report, "s0", "--where", "$.CurrentAmount > 500"));
     }
 
     [Fact]
@@ -1060,7 +1040,6 @@ public class QueryCommandTests : IDisposable
 
     // ─── The #168 audit (after 4.20.2) ──────────────
 
-    /// <summary>Thirty totals of 600 and one decimal, which an ordering against a number cannot compare.</summary>
     /// <summary>One service named two ways by its callers (F7), calling one path written two ways.</summary>
     private string CaseReport()
     {
@@ -1099,6 +1078,7 @@ public class QueryCommandTests : IDisposable
         Assert.Contains(grouped.Split('\n'), l => l.StartsWith("/Orders/1 ", StringComparison.Ordinal));
     }
 
+    /// <summary>Thirty totals of 600 and one that is a word, which an ordering against a number cannot compare.</summary>
     private string ManyTotalsReport()
     {
         var start = new DateTimeOffset(2026, 1, 1, 10, 0, 0, TimeSpan.Zero);
@@ -1107,7 +1087,7 @@ public class QueryCommandTests : IDisposable
             logs.AddRange(Pair("t0", "mongo", "Find ← loans", "mongodb:///app/loans", "{}", HttpStatusCode.OK, start.AddSeconds(i),
                 responseBody: "{ \"total\" : 600 }"));
         logs.AddRange(Pair("t0", "mongo", "Find ← loans", "mongodb:///app/loans", "{}", HttpStatusCode.OK, start.AddSeconds(31),
-            responseBody: "{ \"total\" : { \"$numberDecimal\" : \"700\" } }"));
+            responseBody: "{ \"total\" : \"n/a\" }"));
         return Write("ManyTotals.json", BuildFeatures(false), logs.ToArray());
     }
 
@@ -1179,37 +1159,16 @@ public class QueryCommandTests : IDisposable
         var report = Write("Codes.json", BuildFeatures(false), logs.ToArray());
 
         Assert.Equal("1", Run("interactions", report, "s0", "--where", "$.code > \"500\"", "--count").Trim());
+        // A bare one is a number, and reads the string as the number it writes (#168, plans/TYPED_VALUES_PLAN.md Q1).
         var (bare, bareError, _) = RunFull("interactions", report, "s0", "--where", "$.code > 500", "--count");
-        Assert.Equal("0", bare.Trim());
-        Assert.Contains("1 value was not a number", bareError);
-    }
-
-    [Theory]
-    [InlineData("$.a..b..c", "`$.a[*].b[*].c`")]
-    [InlineData("$.items[*]..price", "`$.items[*].price`")]
-    [InlineData("$...price", "`$[*].price`")]
-    public void Path_recursive_descent_suggests_a_path_that_parses(string path, string suggestion)
-    {
-        var (_, error, exit) = RunFull("http", Report(), "s3/i11", "--path", path);
-
-        Assert.Equal(2, exit);
-        Assert.Contains(suggestion, error);
-    }
-
-    [Fact]
-    public void Path_recursive_descent_with_nothing_after_it_suggests_no_path()
-    {
-        var (_, error, exit) = RunFull("http", Report(), "s3/i11", "--path", "$..");
-
-        Assert.Equal(2, exit);
-        Assert.Contains("recursive descent (`..`) is not supported", error);
-        Assert.DoesNotContain("`$[*].`", error);
+        Assert.Equal("1", bare.Trim());
+        Assert.Contains("1 string was read as the number it writes", bareError);
     }
 
     [Fact]
     public void An_empty_key_is_written_as_a_path_that_parses_back()
     {
-        // An empty key was written `.`, so `$..x` came out, and since 4.20.1 that path is refused.
+        // An empty key was written `.`, so `$..x` came out, which is every x in the body.
         var start = new DateTimeOffset(2026, 1, 1, 10, 0, 0, TimeSpan.Zero);
         var logs = Pair("t0", "api", HttpMethod.Get, "http://api/odd", "{}", HttpStatusCode.OK, start, responseBody: "{\"\":{\"x\":1}}");
         var report = Write("EmptyKey.json", BuildFeatures(false), logs);

@@ -41,10 +41,13 @@ public static partial class QueryCommand
             }
         }
 
-        bool Matches(double value) => wanted.Any(n =>
-            absolute is { } a ? Math.Abs(value - n) <= a
-            : percent is { } p ? Math.Abs(value - n) <= Math.Abs(n) * p / 100
-            : Math.Abs(value - n) <= Math.Max(Math.Abs(value), Math.Abs(n)) * 1e-9);
+        bool Matches((double Value, string Text) found) => wanted.Any(n =>
+        {
+            var apart = Math.Abs(found.Value - n.Value);
+            return absolute is { } a ? apart <= a
+                : percent is { } p ? apart <= Math.Abs(n.Value) * p / 100
+                : apart <= Math.Max(Math.Abs(found.Value), Math.Abs(n.Value)) * 1e-9 && !AreTwoWholeNumbers(found, n);
+        });
 
         // Does any numeric token in this text match, and which token was it?
         string? TokenIn(string text)
@@ -127,7 +130,7 @@ public static partial class QueryCommand
                     {
                         case JsonValueKind.Object:
                             foreach (var property in element.EnumerateObject())
-                                Walk(property.Value, PathEngine.Append(path, property.Name));
+                                Walk(property.Value, PathEngine.Append(path, JsonText.NameOf(property)));
                             break;
                         case JsonValueKind.Array:
                             var i = 0;
@@ -135,12 +138,13 @@ public static partial class QueryCommand
                                 Walk(item, $"{path}[{i++}]");
                             break;
                         case JsonValueKind.Number:
-                            if (element.TryGetDouble(out var value) && Matches(value))
+                            if (element.TryGetDouble(out var value) && Matches((value, element.GetRawText())))
                                 Found($"{where,-16} body       {path} = {element.GetRawText()}{Approx(element.GetRawText())}");
                             break;
                         case JsonValueKind.String:
-                            if (TokenIn(element.GetString() ?? "") is { } token)
-                                Found($"{where,-16} body       {path} = \"{QueryWriter.OneLine(element.GetString(), 40)}\"{Approx(token)}");
+                            var text = JsonText.Of(element);
+                            if (TokenIn(text) is { } token)
+                                Found($"{where,-16} body       {path} = \"{QueryWriter.OneLine(text, 40)}\"{Approx(token)}");
                             break;
                     }
                 }
@@ -197,19 +201,28 @@ public static partial class QueryCommand
     /// The numeric readings of one token: comma-as-thousands (<c>4,173.00</c> → 4173.00) and
     /// comma-as-decimal (<c>4.173,00</c> → 4173.00). Matching either is a hit.
     /// </summary>
-    private static IEnumerable<double> Interpretations(string token)
+    private static IEnumerable<(double Value, string Text)> Interpretations(string token)
     {
         var plain = token.Replace(",", "").Replace("_", "").Replace(" ", "");
         var parsedPlain = double.TryParse(plain, NumberStyles.Float, CultureInfo.InvariantCulture, out var us);
         if (parsedPlain)
-            yield return us;
+            yield return (us, plain);
 
         if (token.Contains(','))
         {
             var european = token.Replace(".", "").Replace("_", "").Replace(" ", "").Replace(',', '.');
             if (double.TryParse(european, NumberStyles.Float, CultureInfo.InvariantCulture, out var eu)
                 && (!parsedPlain || eu != us))
-                yield return eu;
+                yield return (eu, european);
         }
     }
+
+    /// <summary>
+    /// Whether two numbers within one part in a billion are two whole numbers and not one. That part is for the last digits
+    /// of a fraction, which a double could not hold: of a 19-digit id it is a billion other ids (#168). One written as a
+    /// double, <c>1.2345678901234568E18</c>, is every whole number that double stands for, as it is to a clause.
+    /// </summary>
+    private static bool AreTwoWholeNumbers((double Value, string Text) a, (double Value, string Text) b) =>
+        ExactNumber.TryParse(a.Text, out var one) && ExactNumber.TryParse(b.Text, out var other) && one.IsWhole && other.IsWhole && !one.Equals(other)
+        && !(a.Value == b.Value && (ScalarValue.WritesADouble(a.Text) || ScalarValue.WritesADouble(b.Text)));
 }

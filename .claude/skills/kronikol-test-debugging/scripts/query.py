@@ -23,7 +23,7 @@ Usage:
 
 Only in the real tool (not missing from the report — missing from this fallback):
     values (aggregation), interactions, flow, assertions, annotations, body, note,
-    diagram, compare, diff, and the extended --path grammar ([*], ['a.b'], .length()).
+    diagram, compare, diff, and the extended --path grammar ([*], ..name, ['a.b'], .length()).
 """
 
 import base64
@@ -33,6 +33,7 @@ import json
 import os
 import re
 import sys
+from datetime import datetime, timedelta
 from urllib.parse import quote
 
 BUDGET = 6000
@@ -229,8 +230,13 @@ def body_addresses(report):
     return {content: "b:" + digest[:digits[digest[:8]]] for content, digest in whole.items()}
 
 
+def utf8(text):
+    """The bytes a text is written in. Half of an emoji that a service cut is no text to UTF-8, and is written as its escape, \\ud83d, as the tool prints it."""
+    return text.encode("utf-8", "backslashreplace")
+
+
 def size(text):
-    count = len(text.encode("utf-8"))
+    count = len(utf8(text))
     return f"{count} B" if count < 1024 else f"{count / 1024:.1f} KB"
 
 
@@ -274,7 +280,7 @@ def walk_steps(scenario):
 def emit(lines, footer=""):
     written = 0
     for line in lines:
-        cost = len(line.encode("utf-8")) + 1
+        cost = len(utf8(line)) + 1
         if written + cost > BUDGET:
             print(f"… truncated at {BUDGET} bytes")
             break
@@ -593,7 +599,7 @@ def cmd_http(_path, report, args):
         return
 
     if "--keys" in args:
-        emit(lines + [""] + keys(content), "--path $.<one of these> for a value")
+        emit(lines + [""] + keys(content, interaction.get("dependencyCategory")), "--path $.<one of these> for a value")
         return
 
     if "--path" in args:
@@ -601,7 +607,7 @@ def cmd_http(_path, report, args):
         return
 
     text = pretty(content)
-    if len(text.encode("utf-8")) > BUDGET:
+    if len(utf8(text)) > BUDGET:
         emit(lines + [f"body: {size(content)} · {body_addresses(report)[content]}",
                       "too big to print — use --keys, --path $.a.b, or --out FILE"])
         return
@@ -617,7 +623,44 @@ def pretty(content):
     return f"{text}\n{footnote}" if footnote else text
 
 
-def keys(content, max_depth=3):
+# The types that MongoDB's Extended JSON, and DynamoDB in its own calls, wrap around a value JSON has no type for.
+MONGODB = {"$numberDecimal": "decimal", "$numberDouble": "double", "$numberLong": "long", "$numberInt": "int",
+           "$date": "date", "$oid": "objectId", "$uuid": "uuid", "$symbol": "symbol"}
+DYNAMODB = {"N": "number", "S": "string", "B": "binary"}
+
+
+def wrapped(node, category):
+    """The type and the value of a one-key type wrapper, as the tool reads it, or None: {"$date": "…"} is one value, not a level."""
+    if len(node) != 1:
+        return None
+    (key, value), = node.items()
+    dynamodb = (category or "").lower() == "dynamodb"
+    if dynamodb and key == "BOOL" and isinstance(value, bool):
+        return "boolean", str(value).lower()
+    if dynamodb and key == "NULL" and value is True:
+        return "null", "null"
+    kind = MONGODB.get(key) or (DYNAMODB.get(key) if dynamodb else None)
+    if kind == "date":
+        value = moment(value)
+    return (kind, value) if kind and isinstance(value, str) else None
+
+
+def moment(value):
+    """A MongoDB date's text: as it is written, or, where it is milliseconds since 1970, as Kronikol writes a DateTime that was never set, the moment they count to."""
+    if isinstance(value, str):
+        return value
+    count = value.get("$numberLong") if isinstance(value, dict) and len(value) == 1 else str(value)
+    if not isinstance(count, str) or not re.fullmatch("[+-]?[0-9]+", count):
+        return None
+    seconds, rest = divmod(int(count), 1000)
+    fraction = f".{rest:03}" if rest else ""
+    try:
+        return (datetime(1970, 1, 1) + timedelta(seconds=seconds)).isoformat() + fraction + "Z"
+    except OverflowError:
+        return f"{seconds}{fraction} s since 1970"
+
+
+def keys(content, category=None, max_depth=3):
     document, _ = body_json(content)
     if document is NOT_JSON:
         return [f"(not JSON — {size(content)} of text)"]
@@ -625,8 +668,10 @@ def keys(content, max_depth=3):
     found = []
 
     def walk(node, path, depth):
-        if isinstance(node, dict):
-            if depth >= max_depth:
+        if isinstance(node, dict) and wrapped(node, category):
+            found.append("{}  {} = {}".format(path, *(one_line(part, 60) for part in wrapped(node, category))))
+        elif isinstance(node, dict):
+            if depth >= max_depth or not node:
                 found.append(f"{path}  object ({len(node)} keys)")
                 return
             for key, value in node.items():
@@ -642,20 +687,29 @@ def keys(content, max_depth=3):
     return found
 
 
+def member(node, name):
+    """What a key holds. One with half an emoji in it answers to the escape it is shown with."""
+    if isinstance(node, dict) and name not in node:
+        name = next((key for key in node if utf8(key).decode("utf-8") == name), name)
+    return node[name]
+
+
 def pick(content, path):
+    if re.search(r"\.\.|\.\*|\[\*\]|\['|\(\)", path):
+        die(f"{path}: this script reads $.a.b[2] alone; [*], .*, ..name, ['a.b'] and .length() need the tool, kronikol query")
     node, _ = body_json(content)
     if node is NOT_JSON:
         return f"(not JSON — {size(content)} of text)"
     try:
-        for part in path.lstrip("$.").split("."):
+        for part in (path[1:] if path.startswith("$") else path).split("."):
             while "[" in part:
                 name, rest = part.split("[", 1)
                 if name:
-                    node = node[name]
+                    node = member(node, name)
                 index, part = rest.split("]", 1)
                 node = node[int(index)]
             if part:
-                node = node[part]
+                node = member(node, part)
     except (KeyError, IndexError, TypeError, ValueError):
         return f"(nothing at {path})"
     return json.dumps(node, indent=2) if isinstance(node, (dict, list)) else node
@@ -675,7 +729,7 @@ def main():
     # Piped on Windows, Python writes the console's code page, which has no arrows: every `http` line crashed.
     for stream in (sys.stdout, sys.stderr):
         try:
-            stream.reconfigure(encoding="utf-8")
+            stream.reconfigure(encoding="utf-8", errors="backslashreplace")
         except (AttributeError, ValueError):
             pass
 

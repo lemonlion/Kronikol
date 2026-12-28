@@ -428,6 +428,17 @@ public class ProxyTapTests
     }
 
     [Fact]
+    public async Task A_body_is_not_cut_inside_a_character()
+    {
+        // Half an emoji is no text, and the note of a call that held one could not be drawn.
+        await using var upstream = new StubUpstream((_, _) => (200, [], "text/plain", null, null));
+        await using var tap = new Kronikol.Extensions.ProxyTap.ProxyTap(Options(upstream, new ListSink(), o => o.BodyCapBytes = 3));
+
+        Assert.Equal("ab\n\n…truncated (6 chars total)", tap.CapturedBody(Encoding.UTF8.GetBytes("ab😀cd"), null));
+        Assert.Equal("abc\n\n…truncated (6 chars total)", tap.CapturedBody(Encoding.UTF8.GetBytes("abc😀d"), null));
+    }
+
+    [Fact]
     public async Task Secrets_never_reach_the_report_data_file_and_the_report_renders_the_hop()
     {
         await using var upstream = new StubUpstream(JsonOk);

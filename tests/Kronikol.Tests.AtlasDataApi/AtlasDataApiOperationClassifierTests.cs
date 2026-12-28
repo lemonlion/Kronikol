@@ -62,6 +62,16 @@ public class AtlasDataApiOperationClassifierTests
 
     // ── Classify: body extraction ──
 
+    [Theory]
+    [InlineData("""{"collection":"users \ud83d"}""")] // half an emoji: JSON that .NET parses and will not read
+    [InlineData("""{"database":5}""")]
+    [InlineData("[]")]
+    public void Classify_BodyThatCannotBeRead_DoesNotFailTheCall(string body)
+    {
+        // The classifier runs inside the application's own request, so what it threw was thrown at the application.
+        Assert.Equal(AtlasDataApiOperation.InsertOne, AtlasDataApiOperationClassifier.Classify(CreateActionRequest("insertOne"), body).Operation);
+    }
+
     [Fact]
     public void Classify_ExtractsDataSourceFromBody()
     {

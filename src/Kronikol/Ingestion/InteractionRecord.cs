@@ -266,7 +266,7 @@ public sealed record InteractionRecord
 
     /// <summary>Parses one NDJSON line.</summary>
     public static InteractionRecord FromJson(string json) =>
-        JsonSerializer.Deserialize<InteractionRecord>(json, JsonOptions)
+        JsonSerializer.Deserialize<InteractionRecord>(JsonText.Readable(json), JsonOptions)
         ?? throw new JsonException("The line did not contain an interaction object.");
 
     /// <summary>
