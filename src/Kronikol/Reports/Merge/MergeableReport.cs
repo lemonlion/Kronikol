@@ -91,6 +91,28 @@ public sealed record MergeableReport
     internal string? NoPlantUmlServerBecause { get; init; }
 
     /// <summary>
+    /// The options the run was given that are not at their defaults (<see cref="ReportOptionsData"/>), by path: a merge's, the ones its reports agree
+    /// on. Null when the file does not say, which is every file written before 5.39.0.
+    /// </summary>
+    internal IReadOnlyDictionary<string, string>? OptionsSet { get; init; }
+
+    /// <summary>The options the merged reports differ on, each left at its default.</summary>
+    internal IReadOnlyList<string> OptionsDiffering { get; init; } = [];
+
+    /// <summary>
+    /// What the report's run was told its report looks like, as far as the file says: its titles, its look, its start states. Of a merged report, what
+    /// its reports agree on, option by option; one they differ on is at its default. <see cref="MergeableReportRenderer.Render"/> draws with these
+    /// when it is given no options, so change what you want on them and pass them on. New ones each time.
+    /// </summary>
+    public ReportConfigurationOptions RunOptions()
+    {
+        var options = ReportOptionsData.Apply(OptionsSet ?? new Dictionary<string, string>(), new ReportConfigurationOptions());
+        if (PlantUmlServer is not null)
+            options.PlantUmlServerBaseUrl = PlantUmlServer;
+        return options;
+    }
+
+    /// <summary>
     /// Every captured interaction in the contained run, keyed to its scenario by
     /// <see cref="RequestResponseLog.TestId"/>. Empty for a file written before 3.1.0, which carried
     /// no traffic at all - the merged report could then be read but not debugged, and every

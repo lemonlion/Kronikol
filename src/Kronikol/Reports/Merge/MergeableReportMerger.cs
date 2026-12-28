@@ -28,6 +28,8 @@ public static class MergeableReportMerger
         var templateDiagnostics = new List<DiagnosticEntry>();
         var shapeTemplates = MergeShapeTemplates(reports, templateDiagnostics);
         var (plantUmlServer, noPlantUmlServerBecause) = MergePlantUmlServer(reports);
+        // A report that cannot say votes neither way on how a page looks, where on the server it keeps the pictures out.
+        var optionsSet = ReportOptionsData.Agreed(reports.Select(r => r.OptionsSet), out var optionsDiffering);
 
         return new MergeableReport
         {
@@ -72,6 +74,8 @@ public static class MergeableReportMerger
             ShapeTemplates = shapeTemplates,
             PlantUmlServer = plantUmlServer,
             NoPlantUmlServerBecause = noPlantUmlServerBecause,
+            OptionsSet = optionsSet,
+            OptionsDiffering = optionsDiffering,
             PayloadsCompressed = reports.Any(r => r.PayloadsCompressed),
             FileCompressed = reports.Any(r => r.FileCompressed),
             StepPaths = MergeByScenario(reports.Select(r => r.StepPaths)),
