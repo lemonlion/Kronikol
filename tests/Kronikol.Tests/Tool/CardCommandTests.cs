@@ -273,11 +273,21 @@ public class CardCommandTests : IDisposable
         Assert.Equal(File.ReadAllText(Path.Combine(_directory, "service.json")), Run(Report()).Out);
     }
 
-    // 5.3.5: the run's id and end from the Run.json beside the report, when it lists the report and is not older than it.
+    /// <summary>The run's data file as every Kronikol before the key wrote it: it does not say which run it is (#230).</summary>
+    private void AsAnOlderLibraryWroteIt()
+    {
+        var root = System.Text.Json.Nodes.JsonNode.Parse(File.ReadAllText(Report()))!.AsObject();
+        Assert.True(root.Remove("runIds"));
+        File.WriteAllText(Report(), root.ToJsonString());
+    }
+
+    // 5.3.5: the run's id and end from the Run.json beside the report, when it lists the report and is not older than it. A report
+    // says its own since #230, so the manifest is asked only about one that does not.
     [Fact]
     public void The_run_id_comes_from_the_manifest_beside_the_report_that_lists_it()
     {
-        WriteRun(_directory);
+        WriteRun(_directory, json: true);
+        AsAnOlderLibraryWroteIt();
         var manifest = RunManifest.TryRead(_directory)!;
 
         var run = Card(Run(Report()).Out).GetProperty("run");
@@ -289,7 +299,8 @@ public class CardCommandTests : IDisposable
     [Fact]
     public void An_earlier_runs_manifest_beside_a_later_report_gives_no_id()
     {
-        WriteRun(_directory);
+        WriteRun(_directory, json: true);
+        AsAnOlderLibraryWroteIt();
         var manifest = RunManifest.TryRead(_directory)!;
         (manifest with { At = Start.AddMinutes(-5) }).Write(_directory);
 
@@ -300,9 +311,10 @@ public class CardCommandTests : IDisposable
     }
 
     [Fact]
-    public void A_report_with_no_manifest_beside_it_gives_no_id()
+    public void A_report_that_does_not_say_and_has_no_manifest_beside_it_gives_no_id()
     {
-        WriteRun(_directory);
+        WriteRun(_directory, json: true);
+        AsAnOlderLibraryWroteIt();
         File.Delete(Path.Combine(_directory, RunManifest.FileName));
 
         Assert.Equal(JsonValueKind.Null, Card(Run(Report()).Out).GetProperty("run").GetProperty("id").ValueKind);

@@ -1,4 +1,5 @@
 using System.Globalization;
+using System.Text.RegularExpressions;
 using Kronikol.History;
 using Kronikol.Reports;
 
@@ -255,8 +256,8 @@ internal static partial class HistoryCommand
 
     /// <summary>
     /// Folds every <c>History.run.json</c> under the inputs into the ledger: one line per run, eight shards
-    /// of one run becoming one line, a run already recorded left alone. The runs are appended in the order of
-    /// their fragments' paths; the shards of one run in an order of their own (<see cref="HistoryFold"/>).
+    /// of one run becoming one line, a run already recorded left alone. The runs are appended in the order they
+    /// ended; the shards of one run are laid in an order of their own (<see cref="HistoryFold"/>).
     /// </summary>
     private static int Record(IReadOnlyList<string> inputs, string? explicitLedger, bool acceptRenames, Func<string, string?> getEnv, TextWriter @out, TextWriter error)
     {
@@ -331,11 +332,12 @@ internal static partial class HistoryCommand
         var duplicates = 0;
         var failed = 0;
 
-        foreach (var foldedRun in folded)
+        // In the order they ended: two attempts recorded together, or several runs, go in as they ran whatever their folders are called.
+        foreach (var foldedRun in folded.OrderBy(f => f.Run.At))
         {
             var (roster, run, shapes) = foldedRun;
             var line = run;
-            var previous = LastFullRoster(ledger, run);
+            var previous = LastFullRoster(HistoryLedgerReader.Read(ledger, DefaultWindow).Ledger, run);
             // The ids Kronikol itself changed, which the line names (Q15): no rename to suggest, and no scenario missing.
             if (previous is not null && HistoryAliases.With(null, [line]) is { } own)
                 previous = own.Apply(previous);
@@ -388,7 +390,7 @@ internal static partial class HistoryCommand
             if (line.Bridge is { Count: > 0 } && HistoryLedgerReader.Read(ledger, DefaultWindow).Ledger is { } read)
                 line = HistoryBridges.ForWindow(line, new[] { line.Stream, CiMetadataDetector.PullRequestTarget(getEnv) }
                     .OfType<string>().Distinct(StringComparer.Ordinal)
-                    .SelectMany(stream => read.PriorRuns(line.Suite, stream, line.Id, DefaultWindow)));
+                    .SelectMany(stream => read.PriorRuns(line, stream, DefaultWindow)));
 
             var result = HistoryLedgerWriter.Append(ledger, roster, line, Commands.Version, shapes: shapes);
             var label = $"{run.Id}  {run.Suite ?? "(no suite)"}  {Scenarios(line)}"
@@ -422,15 +424,50 @@ internal static partial class HistoryCommand
     /// <summary>The folder a reports directory keeps its earlier runs in (plans/EVIDENCE_SURVIVES_A_RERUN_PLAN.md S4).</summary>
     private const string RunsFolderName = ReportFolders.RunsFolderName;
 
-    /// <summary>The reports directory a fragment belongs to: its own, or - for one retained under runs/&lt;name&gt;/ - the directory above runs/.</summary>
-    private static (string Directory, bool Retained) ReportsDirectoryOf(string fragmentPath)
+    /// <summary>The directory above a file's folder when that lies directly below one called <c>runs</c>; else null.</summary>
+    private static string? AboveRuns(string path) =>
+        Path.GetDirectoryName(Path.GetDirectoryName(path)) is { } parent && string.Equals(Path.GetFileName(parent), RunsFolderName, StringComparison.OrdinalIgnoreCase)
+            ? Path.GetDirectoryName(parent)
+            : null;
+
+    /// <summary>
+    /// The folders below one called <c>runs</c> that hold what the folder above it kept: an earlier attempt of the run on top there, whatever
+    /// the folder is called, or a run a rotation moved, by the name it gives a run of that id, as every other folder there of the same run has.
+    /// What else lies there somebody put there, the legs of a matrix or a pipeline's shards numbered from 1, and is a folder like any other
+    /// (plans/RUN_IDENTITY_PLAN.md 5.10). Where nothing says the id a file's run goes by, a file on top decides: that is how a rotation leaves them.
+    /// </summary>
+    private static HashSet<string> KeptFolders(IEnumerable<(string Path, string? Suite, string Id, bool Known)> files)
     {
-        var directory = Path.GetDirectoryName(fragmentPath) ?? "";
-        var parent = Path.GetDirectoryName(directory);
-        return parent is not null && string.Equals(Path.GetFileName(parent), RunsFolderName, StringComparison.OrdinalIgnoreCase) && Path.GetDirectoryName(parent) is { } above
-            ? (above, true)
-            : (directory, false);
+        var all = files.ToList();
+        var onTop = all.ToLookup(f => Path.GetDirectoryName(f.Path), f => (f.Suite, f.Id), StringComparer.Ordinal);
+        return all.Where(f => AboveRuns(f.Path) is not null)
+            .GroupBy(f => (Above: AboveRuns(f.Path), f.Suite, f.Id))
+            .Where(run => onTop[run.Key.Above].Contains((run.Key.Suite, run.Key.Id))
+                          || run.All(f => IsNamedByARotation(f.Path, f.Id) || !f.Known && onTop.Contains(run.Key.Above)))
+            .SelectMany(run => run.Select(f => Path.GetDirectoryName(f.Path)!))
+            .ToHashSet(StringComparer.Ordinal);
     }
+
+    /// <summary>The reports directory a fragment or a report belongs to: its own, or - for one a rotation kept in runs/&lt;name&gt;/ - the directory above runs/.</summary>
+    private static (string Directory, bool Kept) PlaceOf(string path, HashSet<string> keptFolders) =>
+        Path.GetDirectoryName(path) is { } directory && keptFolders.Contains(directory) ? (AboveRuns(path)!, true) : (Path.GetDirectoryName(path) ?? "", false);
+
+    /// <summary>
+    /// Whether the folder a file is in has the name a rotation gives a run of that id: its sanitised form, or that with the -2, -3 it adds
+    /// where one is there. An id minted off CI ends in a hash that only its own machine and folder give, and a report that does not say its
+    /// id was given another here, so the time in it decides.
+    /// </summary>
+    private static bool IsNamedByARotation(string path, string runId)
+    {
+        var (folder, name) = (Path.GetFileName(Path.GetDirectoryName(path)) ?? "", HistoryRunId.DirectoryName(runId));
+        if (!folder.StartsWith(MintedOffCi().IsMatch(runId) ? name[..^8] : name, StringComparison.OrdinalIgnoreCase) || folder.Length < name.Length)
+            return false;
+        return folder.Length == name.Length
+               || folder[name.Length] == '-' && int.TryParse(folder.AsSpan(name.Length + 1), NumberStyles.None, CultureInfo.InvariantCulture, out var number) && number > 1;
+    }
+
+    [GeneratedRegex("^local:[0-9]{8}T[0-9]{6}Z:[0-9a-f]{8}$", RegexOptions.CultureInvariant)]
+    private static partial Regex MintedOffCi();
 
     /// <summary>
     /// One fragment per reports directory and run. A retained fragment with the id of the fragment on top
@@ -441,38 +478,35 @@ internal static partial class HistoryCommand
     private static List<HistoryFragment> Attempts(List<(string Path, HistoryFragment Fragment)> fragments,
         out Dictionary<(string? Suite, string Id), int> attemptCounts, out int retainedSkipped)
     {
+        static (string? Suite, string Id) RunOf((string Path, HistoryFragment Fragment) f) => (f.Fragment.Run.Suite, f.Fragment.Run.Id);
+
         attemptCounts = [];
-        retainedSkipped = 0;
+        var kept = KeptFolders(fragments.Select(f => (f.Path, f.Fragment.Run.Suite, f.Fragment.Run.Id, Known: true)));
+        // Below runs/ of a folder that holds another run's fragment, and named by no rotation: left alone as well, with all that is below it.
+        var folders = fragments.Select(f => Path.GetDirectoryName(f.Path)).ToHashSet(StringComparer.Ordinal);
+        var others = fragments.Where(f => !PlaceOf(f.Path, kept).Kept && AboveRuns(f.Path) is { } above && folders.Contains(above))
+            .Select(f => Path.GetDirectoryName(f.Path) + Path.DirectorySeparatorChar).ToList();
+        var left = fragments.Where(f => !others.Exists(folder => f.Path.StartsWith(folder, StringComparison.Ordinal))).ToList();
+        retainedSkipped = fragments.Count - left.Count;
+
         var result = new List<HistoryFragment>();
-        foreach (var group in fragments.GroupBy(f => ReportsDirectoryOf(f.Path).Directory, StringComparer.Ordinal))
+        foreach (var group in left.GroupBy(f => PlaceOf(f.Path, kept).Directory, StringComparer.Ordinal))
         {
-            var tops = group.Where(f => !ReportsDirectoryOf(f.Path).Retained).ToList();
-            var retained = group.Where(f => ReportsDirectoryOf(f.Path).Retained).ToList();
+            var tops = group.Where(f => !PlaceOf(f.Path, kept).Kept).ToList();
+            var retained = group.Where(f => PlaceOf(f.Path, kept).Kept).ToList();
+            // Retained runs given by name, with nothing on top of them, are read as they are, and the attempts of one run as attempts: the newest
+            // stands on top of the others. Until #230 they folded as shards, which gave each scenario a second place.
             if (tops.Count == 0)
-            {
-                // Retained runs given by name, with nothing on top of them: read as they are.
-                result.AddRange(retained.Select(f => f.Fragment));
-                continue;
-            }
+                tops = [.. retained.GroupBy(RunOf).Select(run => run.MaxBy(f => f.Fragment.Run.At))];
 
             foreach (var top in tops)
             {
-                var earlier = retained.Where(f => string.Equals(f.Fragment.Run.Id, top.Fragment.Run.Id, StringComparison.Ordinal)
-                                                  && string.Equals(f.Fragment.Run.Suite, top.Fragment.Run.Suite, StringComparison.Ordinal))
-                    .OrderBy(f => f.Fragment.Run.At).Select(f => f.Fragment).ToList();
-                if (earlier.Count == 0)
-                {
-                    result.Add(top.Fragment);
-                    continue;
-                }
-                earlier.Add(top.Fragment);
-                result.Add(HistoryFold.Attempts(earlier));
-                var key = (top.Fragment.Run.Suite, top.Fragment.Run.Id);
-                attemptCounts[key] = Math.Max(attemptCounts.GetValueOrDefault(key), earlier.Count);
+                var attempts = retained.Where(f => f.Path != top.Path && RunOf(f) == RunOf(top)).OrderBy(f => f.Fragment.Run.At).Append(top).Select(f => f.Fragment).ToList();
+                result.Add(attempts.Count == 1 ? top.Fragment : HistoryFold.Attempts(attempts));
+                if (attempts.Count > 1)
+                    attemptCounts[RunOf(top)] = Math.Max(attemptCounts.GetValueOrDefault(RunOf(top)), attempts.Count);
             }
-
-            retainedSkipped += retained.Count(f => !tops.Any(t => string.Equals(t.Fragment.Run.Id, f.Fragment.Run.Id, StringComparison.Ordinal)
-                                                                  && string.Equals(t.Fragment.Run.Suite, f.Fragment.Run.Suite, StringComparison.Ordinal)));
+            retainedSkipped += retained.Count(f => !tops.Exists(top => RunOf(top) == RunOf(f)));
         }
         return result;
     }
@@ -539,13 +573,15 @@ internal static partial class HistoryCommand
     /// <summary>The previous roster with every aliased id replaced by its current one, so a rename is not a missing scenario.</summary>
     private static HistoryRoster WithAliases(HistoryRoster previous, HistoryAliases aliases) => aliases.Apply(previous);
 
-    private static HistoryRoster? LastFullRoster(string ledger, HistoryRun run)
+    private static HistoryRoster? LastFullRoster(HistoryLedger? held, HistoryRun run)
     {
-        var read = HistoryLedgerReader.Read(ledger, DefaultWindow);
-        if (read.Ledger is not { } held)
+        if (held is null)
             return null;
+        // An earlier attempt of the same CI run is no run before it, and holds what the suite holds.
+        if (held.WholeAttemptBefore(run) is { } attempt && held.Roster(attempt.RosterHash) is { } attempted)
+            return HistoryAnalyzer.TestsOf(attempted, attempt);
         // Its own stream's, as a run in process reads it (HistoryAnalyzer): another branch's scenarios are none this run can be missing.
-        var runs = held.PriorRuns(run.Suite, run.Stream, run.Id, DefaultWindow);
+        var runs = held.PriorRuns(run, run.Stream, DefaultWindow);
         // Its tests: a scenario it recorded as not a test is none this run can be missing (HistoryAnalyzer.TestsOf).
         for (var i = runs.Count - 1; i >= 0; i--)
             if (runs[i].Partial != true && held.Roster(runs[i].RosterHash) is { } roster)
@@ -784,7 +820,8 @@ internal static partial class HistoryCommand
         writer.WriteLine("  rename   <old-sid> <new-sid>                  alias an old stableId to its replacement (.kronikol/aliases.json); record suggests them");
         writer.WriteLine("  doctor [<reports-dir>...]                     the ledger, its companions, the merge attribute and what is expired or damaged;");
         writer.WriteLine("                                                with a reports directory, the runs kept under runs/ and what a killed rotation left");
-        writer.WriteLine("  import   <report|dir>... [--from-ctrf|--from-allure] [--suite NAME] [--branch NAME] [--run-id ID]   runs from reports the run did not write");
+        writer.WriteLine("  import   <report|dir>... [--from-ctrf|--from-allure] [--suite NAME] [--branch NAME] [--run-id ID]   runs from reports the run did not write:");
+        writer.WriteLine("                                                the reports of one run are one line, as record makes one of fragments; --run-id names the line");
         writer.WriteLine();
         writer.WriteLine("  --history FILE   the ledger, instead of $KRONIKOL_HISTORY or the .kronikol/history.jsonl above the working directory");
         writer.WriteLine("  record --accept-renames   write the rename aliases record suggests");

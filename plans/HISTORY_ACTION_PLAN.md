@@ -1064,7 +1064,9 @@ moves nothing.
    the library. The action documents today's behaviour. The read step could do it without the library,
    by leaving `gh:<run>:*` lines out of the copy it hands the tests (`s7` D shows the effect). That is
    not recommended: CI's reading would then differ from `kronikol query history` on the same ledger,
-   and 2.4 would need the same filter under another name.
+   and 2.4 would need the same filter under another name. **Answered 2026-12-27: they are left out,**
+   by every reader alike, since 5.36.5 (Q1 of [`RUN_IDENTITY_PLAN.md`](RUN_IDENTITY_PLAN.md), measured
+   there with the answer both ways).
 7. **Where quarantine and aliases live for a team on a data branch.** On the branch, beside the ledger,
    or on `main`? **Recommended: on the branch.** It is the resolver's one rule, and no new option. The
    README gives the commands: fetch, `git worktree add`, `kronikol history quarantine ... --history`,

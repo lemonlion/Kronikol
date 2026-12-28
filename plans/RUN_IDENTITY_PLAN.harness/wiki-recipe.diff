@@ -1,0 +1,75 @@
+--- a/Merging-Parallel-Reports.md
++++ b/Merging-Parallel-Reports.md
+@@ -34,7 +34,7 @@
+ 
+ > The mergeable file is larger than the standard report because it embeds the precomputed diagram/flame payloads. It is only produced when the data format is JSON (the default).
+ 
+-Upload each runner's `TestRunReport.json` as a build artifact (see [CI Artifact Upload](CI-Artifact-Upload)). Give each runner's artifact a distinct name/path so they don't overwrite one another.
++Upload each runner's data file as a build artifact (see [CI Artifact Upload](CI-Artifact-Upload)): `TestRunReport.krkl`, which a run writes by default from 5.0.0, or `TestRunReport.json` where `CompressTestRunReport` is `false` and in every release before 5.0.0. Give each runner's artifact a distinct name/path so they don't overwrite one another.
+ 
+ ---
+ 
+@@ -214,7 +214,10 @@
+         uses: actions/upload-artifact@v7
+         with:
+           name: report-shard-${{ matrix.shard }}
+-          path: '**/Reports/TestRunReport.json'
++          # the data file: .krkl by default from 5.0.0, .json with CompressTestRunReport = false
++          path: |
++            **/Reports/TestRunReport.krkl
++            **/Reports/TestRunReport.json
+ 
+   merge:
+     needs: test
+@@ -232,7 +235,8 @@
+           name: combined-report
+           path: |
+             TestRunReport.html
+-            # the merged data file - keep it, it is the baseline
++            # the merged data file - keep it, it is the baseline (.krkl when a shard was, else .json)
++            TestRunReport.krkl
+             TestRunReport.json
+             TestRunReport.schema.json
+             # since 3.6.0 the digest, the instruction files and the schema are
+@@ -250,7 +254,7 @@
+ 
+ ### Keeping the combined run as a baseline
+ 
+-`kronikol query diff --baseline` looks for `<reports>/baseline/TestRunReport.json` beside the report it
++`kronikol query diff --baseline` looks for `<reports>/baseline/TestRunReport.krkl` or `.json` beside the report it
+ was given, and falls back to `$KRONIKOL_BASELINE`. Both recipes below download the last successful run's
+ merged data file into that folder before querying, so a PR build can say what its own changes broke.
+ 
+@@ -268,7 +272,7 @@
+           mkdir -p ./Reports/baseline
+           gh run download "$run_id" --name combined-report --dir ./Reports/baseline
+ 
+-      - run: kronikol query diff ./Reports/TestRunReport.json --baseline
++      - run: kronikol query diff ./Reports --baseline
+ ```
+ 
+ The shards keep `CiArtifactRetentionDays = 1`; only the combined artifact needs the longer retention,
+@@ -289,7 +293,7 @@
+           artifact: combined-report
+           path: $(Build.SourcesDirectory)/Reports/baseline
+ 
+-      - script: kronikol query diff ./Reports/TestRunReport.json --baseline
++      - script: kronikol query diff ./Reports --baseline
+ ```
+ 
+ If the baseline is somewhere else entirely, name it once instead of moving it:
+--- a/Marking-New-and-Changed-Tests.md
++++ b/Marking-New-and-Changed-Tests.md
+@@ -123,8 +123,10 @@
+ An adapter in the test process takes a test's tags from the test code ([[Tags and Attributes]]), so they cannot be
+ added from outside the run. Tag the report's data instead, and build the report again from it:
+ 
+-1. Set `GenerateMergeableData = true` in the project's `ReportConfigurationOptions`. The run's `TestRunReport.json`
+-   then holds everything a report is built from ([[Merging Parallel Reports]]).
++1. Set `GenerateMergeableData = true` and `CompressTestRunReport = false` in the project's `ReportConfigurationOptions`.
++   The run's `TestRunReport.json` then holds everything a report is built from ([[Merging Parallel Reports]]). From 5.0.0 a
++   run writes a compressed `TestRunReport.krkl` in its place unless told not to, which `jq` cannot read; `kronikol decode`
++   writes out the JSON of one.
+ 2. After the run, add the tags to `TestRunReport.json` and render it with `kronikol merge`:
+ 
+ ```bash

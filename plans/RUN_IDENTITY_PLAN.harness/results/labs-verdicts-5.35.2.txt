@@ -1,0 +1,28 @@
+##### gh/m-before
+Place order    broke              passed in gh:9006:1 (abc6), failing now
+Refund order   fixed              failed the previous 2 runs, passing now
+Track order    behaviour-changed  same status, different calls: calls 1 in gh:9006:1 to 2 now
+New scenario   new                first seen in this stream
+Old scenario   not in the run     
+Cancel order   stable             passed in every one of the last 7 runs with a verdict
+List orders    stable             calls 1 in gh:9006:1 to 2 now; a count verdict needs the new count held for 2 runs; passed in every one of the last 7 runs with a verdict
+Absent since the previous run: 1 Orders › Old scenario last seen in gh:9006:1 New dependencies
+New dependencies: 1 Shop Api>Pricing no earlier run in the window made this call Every scenario
+##### gitlab/m-before
+Place order    broke              passed in gitlab:9006:1, failing now
+Refund order   fixed              failed the previous 2 runs, passing now
+Track order    behaviour-changed  same status, different calls: calls 1 in gitlab:9006:1 to 2 now
+New scenario   new                first seen in this stream
+Old scenario   not in the run     
+Cancel order   stable             passed in every one of the last 7 runs with a verdict
+List orders    stable             calls 1 in gitlab:9006:1 to 2 now; a count verdict needs the new count held for 2 runs; passed in every one of the last 7 runs with a verdict
+Absent since the previous run: 1 Orders › Old scenario last seen in gitlab:9006:1 New dependencies
+New dependencies: 1 Shop Api>Pricing no earlier run in the window made this call Every scenario
+##### gitlab/m-after
+Place order    failing            failing since gitlab:9007:1, 2 runs
+Refund order   stable             passed in every one of the last 8 runs with a verdict
+Track order    stable             passed in every one of the last 8 runs with a verdict
+New scenario   stable             passed in every one of the last 2 runs with a verdict
+Old scenario   not in the run     
+Cancel order   slower             1000 ms now and 1000 ms last run, against a p95 of 100 ms over 6 runs at this run's speed
+List orders    behaviour-changed  the same calls made a different number of times: calls 1 to 2 in gitlab:9007:1 and now, constant over the 6 runs before

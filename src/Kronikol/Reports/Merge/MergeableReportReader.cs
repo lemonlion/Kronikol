@@ -158,7 +158,7 @@ public static partial class MergeableReportReader
         // The data file writes an unknown duration as 0 (its schema says so), which reads back as no duration: until
         // 4.7.3 it read as a measured zero, and every such scenario had a "0ms" badge in the merged report.
         Duration = se.TryGetProperty("durationSeconds", out var d) && d.ValueKind == JsonValueKind.Number && d.GetDouble() > 0
-            ? TimeSpan.FromSeconds(d.GetDouble())
+            ? DurationOf(d.GetDouble())
             : null,
         IsHappyPath = se.TryGetProperty("isHappyPath", out var hp) && hp.ValueKind == JsonValueKind.True
                       || ReadStringArray(se, "labels")?.Any(ScenarioTags.IsHappyPathLabel) == true,
@@ -227,7 +227,7 @@ public static partial class MergeableReportReader
             // value where a scenario does not, and a status this build does not know is not a pass.
             Status = ReadStepStatus(s, notes),
             Duration = s.TryGetProperty("durationSeconds", out var sd) && sd.ValueKind == JsonValueKind.Number
-                ? TimeSpan.FromSeconds(sd.GetDouble())
+                ? DurationOf(sd.GetDouble())
                 : null,
             // Written by both step mappers since 3.0.47 and read by neither until 3.1.0: merging a
             // sharded run silently threw away every step's failure message and every step's location,
@@ -667,6 +667,9 @@ public static partial class MergeableReportReader
         parent.TryGetProperty(name, out var arr) && arr.ValueKind == JsonValueKind.Array
             ? arr.EnumerateArray()
             : [];
+
+    /// <summary>The duration a run wrote as seconds, to the tick: <see cref="TimeSpan.FromSeconds(double)"/> cuts, so 0.143 came back a tick short and was written on as 0.1429999.</summary>
+    private static TimeSpan DurationOf(double seconds) => TimeSpan.FromTicks((long)Math.Round(seconds * TimeSpan.TicksPerSecond));
 
     private static int? ReadInt(JsonElement parent, string name) =>
         parent.TryGetProperty(name, out var v) && v.ValueKind == JsonValueKind.Number ? v.GetInt32() : null;

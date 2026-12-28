@@ -1,0 +1,98 @@
+id	what it does	facts run	result
+M01	a history ends at the first of the run's own lines	136	caught by 3: A_history_ends_at_the_newest_of_the_runs_ids_without_its_others, A_local_shard_run_again_alone_reads_the_same_whichever_process_ended_first, An_older_shard_left_in_a_merge_does_not_take_the_run_back_to_its_day
+M02	the run's other own lines are counted	136	caught by 4: A_history_ends_at_the_newest_of_the_runs_ids_without_its_others, A_window_is_filled_with_earlier_runs_and_not_with_the_runs_own, A_local_shard_run_again_alone_reads_the_same_whichever_process_ended_first, Two_local_shards_are_no_earlier_runs_of_their_merge
+M03	only one id is the run's	136	caught by 5: A_history_ends_at_the_newest_of_the_runs_ids_without_its_others, A_window_is_filled_with_earlier_runs_and_not_with_the_runs_own, One_that_says_is_believed_where_the_ledger_has_a_line_of_it, A_local_shard_run_again_alone_reads_the_same_whichever_process_ended_first
+M04	a line is read in the report's place whatever its results	136	caught by 1: A_line_with_the_reports_id_and_other_results_is_not_read_in_its_place
+M05	a line of any second holds what the report does	136	caught by 4: An_earlier_runs_fragment_with_the_same_results_is_still_that_runs, It_is_no_other_run, It_is_the_run_that_holds_what_it_holds, Looking_for_a_run_the_read_let_go_parses_no_line_of_another_second
+M06	the content match does not compare results	136	caught by 4: A_result_the_line_calls_no_verdict_agrees_with_what_the_report_gives, It_is_no_other_run, It_is_that_run_in_whatever_order_the_line_has_its_scenarios, Rows_that_share_an_id_are_matched_whichever_of_them_has_no_verdict
+M07	a line under another CI run's id can be found by content	136	caught by 1: It_is_no_other_run
+M08	an older report goes by its CI id alone where that has a line	136	caught by 1: It_is_every_line_that_holds_its_run
+M09	an older report goes by its content alone where that has a line	138	caught by 1: It_is_the_line_its_ci_gives_beside_the_one_that_holds_what_it_holds
+M10	the gate does not look for its line	100	caught by 3: A_report_that_says_its_id_is_no_earlier_run_of_itself_under_an_id_a_tool_made, A_run_under_the_id_its_ci_gives_and_under_its_own_is_one_run, An_older_merge_is_the_run_of_the_shards_beside_it
+M11	a merge writes the id older shards agree on	30	caught by 1: An_older_librarys_shards_count_under_the_ids_their_ci_gives
+M12	a merge orders its ids by name	30	caught by 1: A_merge_says_every_runs_id_the_newest_last
+M13	a fragment is believed whatever its id	136	caught by 1: An_earlier_runs_fragment_with_the_same_results_is_still_that_runs
+M14	a fragment is believed whatever its results	136	caught by 1: Another_runs_fragment_beside_a_report_is_not_read
+M15	a run is a first run when the newest run ended after it	136	caught by 1: A_run_being_generated_is_read_against_a_run_that_a_fast_clock_stamped_after_it
+M16	the first-run rule sits in PriorRuns, where record and import judge a partial line	136	caught by 2: A_report_older_than_everything_the_ledger_keeps_reads_as_a_first_run_and_says_why, A_report_whose_line_was_pruned_reads_as_a_first_run
+M17	every imported report is a run of its own	100	caught by 26: A_copy_of_a_report_leaves_its_attempts_where_they_were, A_leg_that_runs_a_part_of_anothers_tests_is_a_shard, A_merge_in_its_runs_own_folder_takes_no_attempt_from_it, A_merged_report_beside_its_shards_adds_nothing_and_is_said
+M18	a merge beside its shards is one more shard	100	caught by 9: A_copy_of_a_report_leaves_its_attempts_where_they_were, A_merge_in_its_runs_own_folder_takes_no_attempt_from_it, A_merged_report_beside_its_shards_adds_nothing_and_is_said, A_copy_and_a_merge_of_tests_that_took_no_time_are_known_by_how_they_lie
+M19	a kept attempt is a shard as well	100	caught by 2: A_copy_of_a_report_leaves_its_attempts_where_they_were, A_merge_in_its_runs_own_folder_takes_no_attempt_from_it
+M20	a report that says its id is looked for by content	100	caught by 1: Two_frameworks_runs_that_ended_in_one_second_both_go_in
+M21	attempts are compared as text	136	caught by 1: Only_an_earlier_attempt_of_the_same_github_run_is_one
+M22	a line left twice counts twice	136	caught by 1: A_line_left_twice_counts_once_everywhere
+M23	a line left half written is a record of the run	136	caught by 1: A_run_whose_line_was_left_half_written_is_recorded_again_and_read_by_its_whole_line
+M24	a line left half written stands for the run	136	caught by 1: A_run_whose_line_was_left_half_written_is_recorded_again_and_read_by_its_whole_line
+M25	an earlier attempt is an earlier run	136	caught by 2: A_re_run_fails_the_gate_on_a_failure_its_first_attempt_recorded, Every_attempt_is_recorded_and_the_next_run_reads_them_all
+M26	the scanner takes an object's values for ids	30	caught by 1: What_is_not_a_list_of_ids_says_nothing
+M27	the merge does not read the ids	30	caught by 7: A_card_names_the_run_of_a_data_file_alone_and_of_a_merge_of_one_run, A_merge_of_one_runs_shards_says_its_id_once, A_merge_says_every_runs_id_the_newest_last, A_shard_dropped_as_a_copy_adds_no_id
+M28	a card goes by the manifest beside the report	54	caught by 2: A_card_goes_by_what_the_report_says_and_not_by_another_runs_manifest, A_card_names_the_run_of_a_data_file_alone_and_of_a_merge_of_one_run
+M29	a card of several runs has the first one's id	54	caught by 1: A_card_of_several_runs_names_none_and_of_an_older_report_the_one_its_manifest_does
+M30	a merge's labs page names no run	30	caught by 1: The_labs_page_of_a_merge_names_the_newest_of_its_runs
+M31	how long a scenario took is not compared	105	caught by 1: Two_legs_whose_tests_call_nothing_are_told_apart_by_how_long_they_took
+M32	a kept attempt is laid under whichever report is on top	100	caught by 1: A_merge_in_its_runs_own_folder_takes_no_attempt_from_it
+M33	--run-id takes the runs a folder keeps as well	100	caught by 3: A_run_id_that_is_given_with_a_folder_is_the_run_on_tops, An_older_kept_run_is_none_of_the_newer_one_beside_it, An_older_kept_run_is_none_of_the_run_on_top
+M34	runs are imported in the order of their paths	100	caught by 3: A_kept_run_of_another_id_is_a_run_of_its_own, A_run_of_one_quick_test_is_no_part_of_a_later_run, A_report_with_no_scenario_does_not_stop_an_import
+M35	an older fragment's Kronikol is not named on its line	371	caught by 1: An_import_of_a_folder_writes_the_line_a_record_of_it_does
+M36	a merge of several runs is imported as one	100	caught by 3: A_merge_of_several_runs_is_not_imported_and_says_which_they_are, A_merge_of_two_suites_runs_is_there_once_they_are, A_refused_merge_that_alone_holds_a_shard_is_no_success
+M37	a refused merge exits 0	100	caught by 3: A_merge_of_several_runs_is_not_imported_and_says_which_they_are, A_merge_of_two_suites_runs_is_there_once_they_are, A_refused_merge_that_alone_holds_a_shard_is_no_success
+M38	the ledger is read again for every run	100	caught by 1: An_import_reads_the_ledger_once_for_each_run_it_adds
+M39	a run is judged by the ledger as the import found it	100	caught by 5: A_merge_of_several_runs_is_not_imported_and_says_which_they_are, A_merge_of_two_suites_runs_is_there_once_they_are, A_refused_merge_that_alone_holds_a_shard_is_no_success, An_older_merge_of_several_runs_is_known_by_the_reports_beside_it
+M40	an attempt's own clock can put it over the one on top	100	caught by 1: An_import_of_a_folder_writes_the_line_a_record_of_it_does
+M41	attempts are lost with a report that is left out	100	caught by 1: A_copy_of_a_report_leaves_its_attempts_where_they_were
+M42	raw calls are not bridged to the window's earlier patterns	100	caught by 1: An_import_of_a_folder_writes_the_line_a_record_of_it_does
+M43	an unfinished rotation's copy is an attempt	100	caught by 1: A_rotation_left_unfinished_is_left_alone_and_said
+M44	record folds the kept attempts it is given as shards	123	caught by 1: Record_reads_the_attempts_it_is_given_without_the_run_on_top_as_attempts
+M45	a run writes no id	30	caught by 9: A_card_goes_by_what_the_report_says_and_not_by_another_runs_manifest, A_card_names_the_run_of_a_data_file_alone_and_of_a_merge_of_one_run, A_data_file_says_the_id_its_run_is_recorded_under, A_merge_of_one_runs_shards_says_its_id_once
+M46	a merge writes no ids	30	caught by 5: A_card_names_the_run_of_a_data_file_alone_and_of_a_merge_of_one_run, A_merge_of_one_runs_shards_says_its_id_once, A_merge_says_every_runs_id_the_newest_last, A_shard_dropped_as_a_copy_adds_no_id
+M47	a re-run's line is judged without its earlier attempt	123	caught by 1: The_shard_that_ran_again_is_a_part_of_the_run_its_first_attempt_was
+M48	a re-run reads itself without its earlier attempt	136	caught by 1: The_shard_that_ran_again_is_a_part_of_the_run_its_first_attempt_was
+M49	a partial attempt says what the suite holds	136	caught by 1: The_shard_that_ran_again_is_a_part_of_the_run_its_first_attempt_was
+M50	a read keeps the window alone	136	caught by 1: A_merge_of_two_recorded_runs_takes_one_read_of_the_ledger
+M51	a merge cuts a duration to the tick below	371	caught by 1: A_merge_is_its_shards_whatever_their_durations
+M52	a report that says nothing is looked for in the ledger alone	100	caught by 5: A_merge_is_its_shards_whatever_their_durations, An_older_merge_is_the_run_of_the_shards_beside_it, An_older_merge_of_several_runs_is_known_by_the_reports_beside_it, An_older_merge_of_two_attempts_is_neither_of_them
+M53	any folder below one called runs was kept by a rotation	371	caught by 4: A_given_id_takes_the_legs_of_a_folder_called_runs, A_leg_below_a_folder_called_runs_keeps_its_own_attempts, Matrix_legs_below_a_folder_called_runs_are_shards, Shards_numbered_below_a_folder_called_runs_are_shards
+M54	one folder of a run with a rotation's name makes the others there its attempts	371	caught by 1: Shards_numbered_below_a_folder_called_runs_are_shards
+M55	a line an older import made is an earlier run	371	caught by 2: A_report_that_says_its_id_is_no_earlier_run_of_itself_under_an_id_a_tool_made, A_run_under_the_id_its_ci_gives_and_under_its_own_is_one_run
+M56	a report that cannot be read is no failure	100	caught by 1: A_shard_that_cannot_be_read_fails_the_import
+M57	a merge's ids are looked for under its own suite	371	caught by 5: A_merge_of_several_runs_is_not_imported_and_says_which_they_are, A_merge_of_two_suites_runs_is_there_once_they_are, A_refused_merge_that_alone_holds_a_shard_is_no_success, An_older_merge_of_several_runs_is_known_by_the_reports_beside_it
+M58	a run older than its window is always a first run	371	caught by 1: A_report_older_than_its_window_is_read_against_the_runs_before_it
+M59	what a re-run's other jobs left failing is not named	371	caught by 2: A_re_run_of_one_job_names_the_failure_that_stands_in_another, The_newest_attempt_is_the_one_with_the_highest_number
+M60	shards are ordered by their reports' paths	105	caught by 1: Shards_are_laid_together_in_the_order_a_record_lays_them
+M61	a report whose every scenario another has is a part of it, whatever chance would give	100	caught by 2: A_retry_of_one_quick_test_stays_with_the_leg_it_ran_in, A_smaller_leg_of_quick_tests_is_a_shard
+M62	a later attempt is an earlier run	371	caught by 1: A_later_attempt_recorded_first_is_no_earlier_run
+M63	a duration an older merge cut is another's	100	caught by 1: A_merge_that_cut_its_shards_durations_is_still_its_shards
+M64	a report can be a part of a run that did not run when it did	100	caught by 1: An_older_run_that_took_as_long_as_a_later_one_is_no_part_of_it
+M65	a folded run's line is read in its own order	138	caught by 1: A_merged_report_is_read_by_its_runs_line_whatever_order_that_has
+M66	what a scenario called is not compared	100	caught by 1: Two_legs_whose_tests_took_no_time_are_two_shards
+M67	a call two reports share says no more than how long the test took	100	caught by 2: A_merge_without_one_of_its_shards_is_known_by_what_the_other_has, An_older_shard_is_the_run_of_the_merge_beside_it
+M68	a duration in whole milliseconds says as much as one known to the microsecond	100	caught by 1: A_smaller_leg_of_quick_tests_is_a_shard
+M69	a duration known to the microsecond says as little as one in whole milliseconds	105	caught by 1: A_merge_without_one_of_its_shards_is_known_by_what_the_other_has
+M70	that two reports began and ended together says nothing	100	caught by 2: A_copy_and_a_merge_of_tests_that_took_no_time_are_known_by_how_they_lie, A_merge_without_one_of_its_shards_is_known_by_what_the_other_has
+M71	a leg of quick tests that began and ended with another is its copy	105	caught by 1: Two_legs_whose_tests_took_no_time_are_two_shards
+M72	that several reports make up another between them says nothing	100	caught by 1: A_copy_and_a_merge_of_tests_that_took_no_time_are_known_by_how_they_lie
+M73	a scenario of a merge answers two of the same id	100	caught by 1: A_copy_and_a_merge_of_tests_that_took_no_time_are_known_by_how_they_lie
+M74	what a report has in common with a merge it is no part of is taken from the merge	100	caught by 1: Two_merges_that_share_a_shard_are_both_their_shards
+M75	an older shard beside a merge that says its run is a run of its own	100	caught by 1: An_older_shard_is_the_run_of_the_merge_beside_it
+M76	an older merge of several runs is a run of its own	100	caught by 2: An_older_merge_of_several_runs_is_known_by_the_reports_beside_it, An_older_merge_of_two_attempts_is_neither_of_them
+M77	whatever their CI variables say, two reports can be of one run	100	caught by 1: A_report_of_one_ci_run_is_never_another_ones
+M78	two attempts cannot be in one merge	100	caught by 1: An_older_merge_of_two_attempts_is_neither_of_them
+M79	a line under the id the CI variables give is another run's	371	caught by 1: A_run_under_the_id_its_ci_gives_and_under_its_own_is_one_run
+M80	a line under any CI id is never found by content	371	caught by 1: A_run_under_the_id_its_ci_gives_and_under_its_own_is_one_run
+M81	an attempt below its run's report is one by its folder's name alone	371	caught by 1: A_folder_below_the_report_of_its_run_is_an_attempt_whatever_it_is_called
+M82	a folder numbered 1 was kept by a rotation	371	caught by 1: Shards_numbered_below_a_folder_called_runs_are_shards
+M83	a local run's folder is known by a hash only its own machine gives	378	caught by 1: An_older_kept_run_is_none_of_the_newer_one_beside_it
+M84	a kept report that does not say its id is a shard of the run on top	371	caught by 1: An_older_kept_run_is_none_of_the_run_on_top
+M85	the Run.json beside a kept report is not asked which run it is	100	caught by 1: An_older_kept_run_is_none_of_the_run_on_top
+M86	a given id names the oldest of the runs a folder keeps	100	caught by 2: A_run_id_that_is_given_with_a_folder_is_the_run_on_tops, An_older_kept_run_is_none_of_the_newer_one_beside_it
+M87	a merge with attempts of its own is a shard	100	caught by 1: A_merge_in_its_runs_own_folder_takes_no_attempt_from_it
+M88	of a report and its copy the one that has its calls can go	105	caught by 1: Of_a_report_and_its_copy_the_one_with_the_calls_stays
+M89	what a refused merge alone holds is not missed	100	caught by 1: A_refused_merge_that_alone_holds_a_shard_is_no_success
+M90	an import takes the baseline for a run	100	caught by 1: An_import_leaves_the_baseline_alone
+M91	a report from before stable ids fails an import	100	caught by 1: A_report_from_before_stable_ids_is_left_out_and_said
+M92	attempts are in the order they were recorded	371	caught by 1: The_newest_attempt_is_the_one_with_the_highest_number
+M93	record appends its runs in the order of their folders	371	caught by 1: Runs_recorded_together_go_in_in_the_order_they_ended
+M94	a run recorded behind later ones is read against them	371	caught by 1: An_old_report_reads_the_same_once_it_is_in_a_ledger_that_began_later
+M95	a pull request's failures are read against its own branch	371	caught by 1: The_failures_of_a_pull_request_are_read_against_its_target
+M96	a line read in the report's place forgets the run's other ids	371	caught by 2: A_report_that_says_its_id_is_no_earlier_run_of_itself_under_an_id_a_tool_made, A_run_under_the_id_its_ci_gives_and_under_its_own_is_one_run
+M97	a leg below another run's report is recorded with it	378	caught by 1: A_leg_below_another_runs_report_is_no_run_to_a_record_and_one_to_an_import

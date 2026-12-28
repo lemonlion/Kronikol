@@ -139,7 +139,8 @@ public static class HistoryLedgerWriter
                     var line = lines[i].TrimEnd('\r');
                     if (line.Length == 0) continue;
                     var (kind, id, suite, suiteIsNull) = HistoryJson.Peek(line);
-                    if (kind == HistoryLineKind.Run && string.Equals(id, run.Id, StringComparison.Ordinal) && SameSuite(suite, suiteIsNull, run.Suite))
+                    if (kind == HistoryLineKind.Run && string.Equals(id, run.Id, StringComparison.Ordinal) && SameSuite(suite, suiteIsNull, run.Suite)
+                        && HistoryLedgerReader.IsWhole(line))
                         at = i;
                 }
 
@@ -249,8 +250,9 @@ public static class HistoryLedgerWriter
                     presentShapes.Add(id);
                 if (kind == HistoryLineKind.Shapes && shapes is not null && string.Equals(id, shapes.Hash, StringComparison.Ordinal))
                     shapesPresent = true;
+                // A line a killed writer left half written is skipped by every reader, so it does not hold the run (#230).
                 if (kind == HistoryLineKind.Run && string.Equals(id, run.Id, StringComparison.Ordinal)
-                    && SameSuite(suite, suiteIsNull, run.Suite))
+                    && SameSuite(suite, suiteIsNull, run.Suite) && HistoryLedgerReader.IsWhole(line))
                     return new HistoryAppendResult(HistoryAppendOutcome.Duplicate, $"run {run.Id} of suite {run.Suite ?? "(null)"} is already in the ledger", attempts);
             }
 

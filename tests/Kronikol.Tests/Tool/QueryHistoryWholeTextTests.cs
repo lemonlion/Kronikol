@@ -83,12 +83,15 @@ public class QueryHistoryWholeTextTests : IDisposable
         return report;
     }
 
-    /// <summary>A report of the two scenarios, the first failed with <paramref name="storedError"/>, on CI run 99.</summary>
-    private static string ReportJson(string storedError) => $$"""
+    /// <summary>
+    /// A report of the two scenarios, the first failed with <paramref name="storedError"/>, on CI run 99; or off CI, where
+    /// <paramref name="localRunEnded"/> says when: the fragment beside a report is read as its run's only when it is (#230).
+    /// </summary>
+    private static string ReportJson(string storedError, string? localRunEnded = null) => $$"""
         {
           "kronikolVersion": "3.9.0", "formatVersion": 1, "suite": "Suite",
-          "startTime": "2026-09-12T10:00:00Z", "endTime": "2026-09-12T10:05:00Z",
-          "ciMetadata": { "provider": "GitHubActions", "buildNumber": "42", "branch": "main", "commitSha": "abc1234", "pipelineUrl": null, "repository": "o/r", "runId": "99", "runAttempt": "1" },
+          "startTime": "2026-09-01T00:00:00Z", "endTime": "{{localRunEnded ?? "2026-09-12T10:05:00Z"}}",
+          "ciMetadata": {{(localRunEnded is not null ? "null" : """{ "provider": "GitHubActions", "buildNumber": "42", "branch": "main", "commitSha": "abc1234", "pipelineUrl": null, "repository": "o/r", "runId": "99", "runAttempt": "1" }""")}},
           "features": [ { "name": "Checkout", "labels": [], "scenarios": [
             { "id": "t0", "stableId": "{{PayId}}", "name": "Pay by card", "result": "Failed", "durationSeconds": 0.1, "errorMessage": {{JsonSerializer.Serialize(storedError)}}, "labels": [], "categories": [], "steps": [], "httpInteractions": [] },
             { "id": "t1", "stableId": "{{RefundId}}", "name": "Refund an order", "result": "Passed", "durationSeconds": 0.05, "labels": [], "categories": [], "steps": [], "httpInteractions": [] } ] } ]
@@ -109,9 +112,9 @@ public class QueryHistoryWholeTextTests : IDisposable
         var directory = Path.Combine(_dir, "reports");
         Directory.CreateDirectory(directory);
         var now = HistoryShapes.Create(Now);
-        File.WriteAllText(Path.Combine(directory, HistoryFormat.FragmentFileName), HistoryFragment.Write(roster, RunLine(roster, "local:20260922T080715Z:14e947b5", 100, "FP", LongError, now, Now), "3.9.0", now));
+        File.WriteAllText(Path.Combine(directory, HistoryFormat.FragmentFileName), HistoryFragment.Write(roster, RunLine(roster, "local:20260905T040000Z:14e947b5", 100, "FP", LongError, now, Now), "3.9.0", now));
         var report = Path.Combine(directory, "TestRunReport.json");
-        File.WriteAllText(report, ReportJson(LongError));
+        File.WriteAllText(report, ReportJson(LongError, localRunEnded: "2026-09-05T04:00:00Z"));
 
         var (output, error, exit) = Query("failures", report);
 

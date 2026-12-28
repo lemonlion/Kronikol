@@ -1,0 +1,169 @@
+The reviewer's sequences on 5.35.2 and on 5.36.5 (probes/review/).
+
+##### one-shard-rerun-locally
+new | shard a's line first | merge: history: 1 still failing (against 7 earlier runs on local) | gate exit 0, gate: passed
+new | shard b's line first | merge: history: 1 still failing (against 7 earlier runs on local) | gate exit 0, gate: passed
+
+##### one-shard-rerun-locally-old
+old | shard a's line first | merge: history: 1 still failing (against 9 earlier runs on local) | gate exit 0, gate: passed
+old | shard b's line first | merge: history: 1 still failing (against 9 earlier runs on local) | gate exit 0, gate: passed
+
+##### older-shard-in-the-merge
+ledger: local:20261201T100001Z:3964755f local:20261201T100002Z:3964755f local:20261202T100001Z:3964755f local:20261202T100002Z:3964755f local:20261203T100001Z:3964755f local:20261203T100002Z:3964755f local:20261204T100001Z:3964755f local:20261205T100001Z:3964755f local:20261206T100001Z:3964755f local:20261207T100001Z:3964755f
+5.36.5, today's shard A alone           | history: 1 still failing (against 9 earlier runs on local) | gate exit 0, gate: passed
+5.36.5, today's A with B of 3 December  | history: 1 still failing (against 8 earlier runs on local) | gate exit 0, gate: passed
+5.35.2,    today's A with B of 3 December  | history: 1 still failing (against 10 earlier runs on local) | gate exit 0, gate: passed
+
+##### import-shards
+### library old, tool KOLD: history import <two shard reports, no fragments>
+imported   local:20261207T100001Z:2141902c  Shop.Tests  7 scenarios  2026-12-07T10:00:01Z
+imported   local:20261207T100009Z:2141902c  Shop.Tests  7 scenarios  2026-12-07T10:00:09Z
+    ledger: local:20261207T100001Z:2141902c local:20261207T100009Z:2141902c
+### library new, tool KNEW: history import <two shard reports, no fragments>
+imported   gitlab:9007:1  Shop.Tests  14 scenarios from 2 shards  2026-12-07T10:00:09Z
+    ledger: gitlab:9007:1
+### library old, tool KNEW: history import <two shard reports, no fragments>
+imported   local:20261207T100001Z:3ccd1ed7  Shop.Tests  7 scenarios  2026-12-07T10:00:01Z
+imported   local:20261207T100009Z:3ccd1ed7  Shop.Tests  7 scenarios  2026-12-07T10:00:09Z
+    ledger: local:20261207T100001Z:3ccd1ed7 local:20261207T100009Z:3ccd1ed7
+### library new, tool KOLD: history import <two shard reports, no fragments>
+imported   local:20261207T100001Z:2141902c  Shop.Tests  7 scenarios  2026-12-07T10:00:01Z
+imported   local:20261207T100009Z:2141902c  Shop.Tests  7 scenarios  2026-12-07T10:00:09Z
+    ledger: local:20261207T100001Z:2141902c local:20261207T100009Z:2141902c
+
+##### import-shards-actions
+### 5.35.2, Actions: import of two shard reports
+imported   gh:9007:1  Shop.Tests  7 scenarios  2026-12-07T10:00:01Z
+duplicate  gh:9007:1  Shop.Tests  7 scenarios  2026-12-07T10:00:09Z
+### 5.35.2, Actions: record of the same two shards' fragments
+recorded   gh:9007:1  Shop.Tests  14 scenarios from 2 shards
+1 run(s) recorded, 0 already there, 0 failed, from 2 fragment(s) → <path>
+
+##### import-merge-then-shards
+### 5.36.5: import the merged report, then each shard's
+not imported  <SW>\import-merge-then-shards\m\Combined.krkl: a merge of 2 runs (local:20261207T10
+imported   local:20261207T100001Z:3964755f  Shop.Tests  7 scenarios  2026-12-07T10:00:01Z
+imported   local:20261207T100009Z:3964755f  Shop.Tests  7 scenarios  2026-12-07T10:00:09Z
+    ledger: local:20261207T100001Z:3964755f local:20261207T100009Z:3964755f
+### 5.36.5: import the merged report, then record the shards' fragments
+not imported  <SW>\import-merge-then-shards\m\Combined.krkl: a merge of 2 runs (local:20261207T10
+recorded   local:20261207T100001Z:3964755f  Shop.Tests  7 scenarios
+recorded   local:20261207T100009Z:3964755f  Shop.Tests  7 scenarios  partial
+    ledger: local:20261207T100001Z:3964755f local:20261207T100009Z:3964755f
+history: 1 always failing (2 runs recorded in the local stream; flakiness and duration verdicts need 5)
+s6  Orders › Place order
+  always-failing     FF         failed in every one of the last 2 runs with a verdict
+
+##### two-frameworks
+library old, folders with their fragments, tool 5.35.2:
+    imported   build:77:net10.0  Shop.Tests  2 scenarios  2026-12-07T10:00:00Z
+    imported   build:77:net8.0  Shop.Tests  2 scenarios  2026-12-07T10:00:00Z
+library old, folders with their fragments, tool 5.36.5:
+    imported   build:77:net10.0  Shop.Tests  2 scenarios  2026-12-07T10:00:00Z
+    imported   build:77:net8.0  Shop.Tests  2 scenarios  2026-12-07T10:00:00Z
+library old, the data files alone      , tool 5.35.2:
+    imported   local:20261207T100000Z:2141902c  Shop.Tests  2 scenarios  2026-12-07T10:00:00Z
+    duplicate  local:20261207T100000Z:2141902c  Shop.Tests  2 scenarios  2026-12-07T10:00:00Z
+library old, the data files alone      , tool 5.36.5:
+    imported   local:20261207T100000Z:3ccd1ed7  Shop.Tests  4 scenarios from 2 shards  2026-12-07T10:00:00Z
+library new, folders with their fragments, tool 5.35.2:
+    imported   build:77:net10.0  Shop.Tests  2 scenarios  2026-12-07T10:00:00Z
+    imported   build:77:net8.0  Shop.Tests  2 scenarios  2026-12-07T10:00:00Z
+library new, folders with their fragments, tool 5.36.5:
+    imported   build:77:net10.0  Shop.Tests  2 scenarios  2026-12-07T10:00:00Z
+    imported   build:77:net8.0  Shop.Tests  2 scenarios  2026-12-07T10:00:00Z
+library new, the data files alone      , tool 5.35.2:
+    imported   local:20261207T100000Z:2141902c  Shop.Tests  2 scenarios  2026-12-07T10:00:00Z
+    duplicate  local:20261207T100000Z:2141902c  Shop.Tests  2 scenarios  2026-12-07T10:00:00Z
+library new, the data files alone      , tool 5.36.5:
+    imported   build:77:net10.0  Shop.Tests  2 scenarios  2026-12-07T10:00:00Z
+    imported   build:77:net8.0  Shop.Tests  2 scenarios  2026-12-07T10:00:00Z
+
+##### one-shard-of-several
+recorded   gitlab:9007:1  Shop.Tests  20 scenarios from 3 shards
+### old library, 5.36.5    tool
+one shard's report alone, before the record          exit 1, gate: FAILED (new-failures 1 > 0) | history: 1 broke (3 runs recorded in the local stream; flakiness and duration verdicts need 5)
+one shard's report alone, after it                   exit 0, gate: passed | history: 1 still failing (4 runs recorded in the local stream; flakiness and duration verdicts need 5)
+a merge of two of the three shards, before           exit 1, gate: FAILED (new-failures 1 > 0) | history: 1 broke (3 runs recorded in the local stream; flakiness and duration verdicts need 5)
+a merge of two of the three shards, after            exit 0, gate: passed | history: 1 still failing (4 runs recorded in the local stream; flakiness and duration verdicts need 5)
+a merge of all three, after                          exit 1, gate: FAILED (new-failures 1 > 0) | history: 1 broke (3 runs recorded in the local stream; flakiness and duration verdicts need 5)
+query history on the one shard: history: 1 still failing (4 runs recorded in the local stream; flakiness and duration verdicts need 5)
+
+##### one-shard-of-several-new
+recorded   gitlab:9007:1  Shop.Tests  20 scenarios from 3 shards
+### new library, 5.36.5    tool
+one shard's report alone, before the record          exit 1, gate: FAILED (new-failures 1 > 0) | history: 1 broke (3 runs recorded in the local stream; flakiness and duration verdicts need 5)
+one shard's report alone, after it                   exit 1, gate: FAILED (new-failures 1 > 0) | history: 1 broke (3 runs recorded in the local stream; flakiness and duration verdicts need 5)
+a merge of two of the three shards, before           exit 1, gate: FAILED (new-failures 1 > 0) | history: 1 broke (3 runs recorded in the local stream; flakiness and duration verdicts need 5)
+a merge of two of the three shards, after            exit 1, gate: FAILED (new-failures 1 > 0) | history: 1 broke (3 runs recorded in the local stream; flakiness and duration verdicts need 5)
+a merge of all three, after                          exit 1, gate: FAILED (new-failures 1 > 0) | history: 1 broke (3 runs recorded in the local stream; flakiness and duration verdicts need 5)
+query history on the one shard: history: 1 broke (3 runs recorded in the local stream; flakiness and duration verdicts need 5)
+
+##### later-fragment
+library old, tool 5.35.2 | report: FAIL | run local:20261203T100000Z:8205513e | gate exit 0, pass rate 0.50
+ gate: passed
+
+library old, tool 5.36.5    | report: FAIL | run local:20261202T100000Z:8205513e | gate exit 1, pass rate 0.50
+ gate: FAILED (new-failures 1 > 0)
+
+library new, tool 5.35.2 | report: FAIL | run local:20261203T100000Z:3964755f | gate exit 0, pass rate 0.50
+ gate: passed
+
+library new, tool 5.36.5    | report: FAIL | run local:20261202T100000Z:3964755f | gate exit 1, pass rate 0.50
+ gate: FAILED (new-failures 1 > 0)
+
+##### ledger-damaged-by-import
+ledger: custom:1:1 custom:2:1 custom:3:1 custom:7:1
+5.36.5, before the import      | history: 1 broke (3 runs recorded in the main stream; flakiness and duration verdicts need 5) | gate exit 1, gate: FAILED (new-failures 1 > 0)
+imported   gh:9007:1  Shop.Tests  2 scenarios  2026-12-07T10:00:00Z
+ledger: custom:1:1 custom:2:1 custom:3:1 custom:7:1 gh:9007:1
+5.36.5, after 5.35.2's import  | history: 1 broke (3 runs recorded in the main stream; flakiness and duration verdicts need 5) | gate exit 1, gate: FAILED (new-failures 1 > 0)
+
+##### line-left-twice
+ledger: local:20261201T100000Z:8205513e local:20261202T100000Z:8205513e local:20261203T100000Z:8205513e local:20261203T100000Z:8205513e
+5.35.2 | history: 1 still failing (4 runs recorded in the local stream; flakiness and duration verdicts need 5)
+  failing            PPFFF      failing since local:20261203T100000Z:8205513e, 3 runs
+--- query history s0
+Unhandled exception. System.ArgumentException: An item with the same key has already been added. Key: local:20261203T100000Z:8205513e
+exit 127
+5.36.5    | history: 1 still failing (3 runs recorded in the local stream; flakiness and duration verdicts need 5)
+  failing            PPFF       failing since local:20261203T100000Z:8205513e, 2 runs
+--- query history s0
+! mergeable-format report
+s0  Orders › Place order  sid:3c59ea8691f1394e
+verdict: failing
+evidence: failing since local:20261203T100000Z:8205513e, 2 runs
+runs seen: 3 · verdicts: 4 · failed 2 · flips 1 · failing episodes 1 · flip rate 0.33 · fail rate 0.50 · last failed 1 run(s) ago
+failing since: local:20261203T100000Z:8205513e · 2 run(s)
+duration: 100 ms · p95 of earlier full runs, at this run's speed 100 ms
+calls: 1
+stream: local · 3 earlier run(s) in the window
+last runs, oldest first (this run last):
+  P  local:20261201T100000Z:8205513e 2026-12-01T10:00:00Z  100 ms
+  P  local:20261202T100000Z:8205513e 2026-12-02T10:00:00Z  100 ms
+exit 0
+--- verify
+1 finding(s) in <SW>/line-left-twice/h.jsonl:
+  line 7: run local:20261203T100000Z:8205513e of suite Shop.Tests appears more than once
+A damaged line is skipped by every reader; `kronikol history compact` rewrites the file without it.
+
+##### pruned-known-failure
+h | 5.35.2 | history: 1 always failing (2 runs recorded in the main stream; flakiness and duration verdicts need 5) | gate exit 0, gate: passed
+h | with-the-rule | history: 1 always failing (2 runs recorded in the main stream; flakiness and duration verdicts need 5) | gate exit 0, gate: passed
+pruned | 5.35.2 | history: 1 always failing (2 runs recorded in the main stream; flakiness and duration verdicts need 5) | gate exit 0, gate: passed
+pruned | with-the-rule | history: nothing changed (this run ended before gh:9005:1 (2026-12-05), the oldest run of the main stream it could be read against, so it reads as a first run) | gate exit 1, gate: FAILED (new-failures 1 > 0)
+--- does compact drop a line left twice, as verify says it does?
+compacted <SW>/pruned-known-failure/dup.jsonl: 3 run(s) kept in format v1, error text k
+after compact: local:20261201T100000Z:8205513e local:20261202T100000Z:8205513e local:20261203T100000Z:8205513e
+
+##### retry-that-fails-again
+##### Place order fails, then: fail (kept: 1)
+record  5.35.2     "results":"FP" "attempts":"22"
+record  5.36.5     "results":"FP" "attempts":"22"
+import  5.35.2     "results":"FP" "attempts":"--"
+import  5.36.5     "results":"FP" "attempts":"22"
+##### Place order fails, then: pass (kept: 1)
+record  5.35.2     "results":"PP" "attempts":"22"
+record  5.36.5     "results":"PP" "attempts":"22"
+import  5.35.2     "results":"FP" "attempts":"--"
+import  5.36.5     "results":"PP" "attempts":"22"

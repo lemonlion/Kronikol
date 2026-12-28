@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
@@ -58,6 +59,14 @@ internal sealed class ReportIndex : IDisposable
     }
     public string? StartTime { get; set; }
     public string? EndTime { get; set; }
+
+    /// <summary>When the run began and when it ended, to the second as the file writes them; null where one is missing or is no time.</summary>
+    public DateTimeOffset? Started => TimeOf(StartTime);
+    public DateTimeOffset? Ended => TimeOf(EndTime);
+
+    private static DateTimeOffset? TimeOf(string? written) =>
+        DateTimeOffset.TryParse(written, CultureInfo.InvariantCulture, DateTimeStyles.AssumeUniversal | DateTimeStyles.AdjustToUniversal, out var time) ? time : null;
+
     /// <summary>
     /// Run identity, from the report's <c>ciMetadata</c> and <c>environment</c> blocks (3.1.0+).
     /// <see cref="CiProvider"/> is <c>None</c> on a report generated off CI and null on a file written
@@ -91,6 +100,9 @@ internal sealed class ReportIndex : IDisposable
 
     /// <summary>The run's declared service id (#190), or null when the report declares none.</summary>
     public string? ServiceId { get; set; }
+
+    /// <summary>The ids the file's run is recorded under (<c>runIds</c>, #230), the newest last: several for a merge of several runs, none for a file that does not say.</summary>
+    public List<string> RunIds { get; } = [];
 
     /// <summary>The report carries the parties block (#190): the run declared something. Its rows are <see cref="Parties"/>.</summary>
     public bool HasParties { get; set; }

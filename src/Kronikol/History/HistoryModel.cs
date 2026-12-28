@@ -181,6 +181,31 @@ public sealed record HistoryRun
     /// </summary>
     public required string Id { get; init; }
 
+    /// <summary>
+    /// The ids the run is known to be recorded under, <see cref="Id"/> among them (#230): the ones its report says, more than one for
+    /// a merge of runs that each went by an id of their own, or the ones a ledger was found to hold it under. Null while nothing says.
+    /// Never written on a line.
+    /// </summary>
+    internal IReadOnlyList<string>? Ids { get; init; }
+
+    /// <summary>
+    /// The id the run's CI variables give (<see cref="HistoryRunBuilder.CiRunId"/>), which is not the one it goes by where its host set one;
+    /// null off CI, and on a run read from a ledger. An import that did not know the host's recorded the run under this one (#230). Never written.
+    /// </summary>
+    internal string? CiId { get; init; }
+
+    /// <summary>Whether a ledger line with <paramref name="id"/> is this run's own.</summary>
+    internal bool IsRecordedAs(string? id) =>
+        id is not null && (string.Equals(id, Id, StringComparison.Ordinal) || Ids?.Contains(id, StringComparer.Ordinal) == true);
+
+    /// <summary>
+    /// Whether a ledger line with <paramref name="id"/> ends this run's history: the one under the id it goes by, the newest of its
+    /// own, or an earlier attempt of the same CI run, which tested the same commit and is no run before this one
+    /// (plans/RUN_IDENTITY_PLAN.md 5.4, 5.7). Its other own lines end nothing: they are left out where they stand.
+    /// </summary>
+    internal bool EndsHistory(string? id) =>
+        id is not null && (string.Equals(id, Id, StringComparison.Ordinal) || HistoryRunBuilder.IsEarlierAttempt(id, Id));
+
     /// <summary>The suite; null when it did not resolve, and recorded as such rather than as a name.</summary>
     public required string? Suite { get; init; }
 

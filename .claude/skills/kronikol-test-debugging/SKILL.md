@@ -226,9 +226,12 @@ matters.
   - `! a scenario listing has no per-step form` (`scenarios`) and `! the failure digest is per scenario`
     (`failures`) — you gave a step address to a verb that answers per scenario. It scoped to the
     scenario, which is the nearest true answer, and the line names the verb that answers for the step.
-  - `! no History.run.json beside the report` (`history`) — the run's own line of history is not next
-    to the report, so the ledger is read against the report's results alone: status, attempt and
+  - `! no History.run.json beside the report` (`history`) — the run's own line of history is not next to
+    the report, and the ledger has no line of this report alone, so its results are read alone: status, attempt and
     duration verdicts still hold, behaviour verdicts (`behaviour-changed`, `reordered`) are off.
+  - `! the History.run.json beside the report is not this report's`, `! the History.run.json beside the report cannot be read` or
+    `! the History.run.json beside the report is of another suite than --suite names` (`history`) — there is one, and it is not
+    used, so the same verdicts are off. Not this report's is another run's that shared the folder, or one shard's beside a merge.
   - `! <report> describes <run> — reading <other run> from the ledger instead` (`history --run`) — the
     report on disk is a different run from the one `--run` named (usually the green re-run that
     overwrote the failing one). Verdicts, series and the stored text of each error are the

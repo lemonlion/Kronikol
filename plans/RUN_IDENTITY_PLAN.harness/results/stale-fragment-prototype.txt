@@ -1,0 +1,12 @@
+##### run 1 with history, run 2 without it, runs kept: off
+the report on top        FAIL Place order
+beside it                History.run.json
+query history            history: 1 broke (1 run recorded in the local stream; flakiness and duration verdicts need 5)
+                         run local:20261202T100000Z:27d5e662
+history gate             exit 1, pass rate 0.50, gate: FAILED (new-failures 1 > 0)
+##### run 1 with history, run 2 without it, runs kept: 5
+the report on top        FAIL Place order
+beside it                runs
+query history            history: 1 broke (1 run recorded in the local stream; flakiness and duration verdicts need 5)
+                         run local:20261202T100000Z:27d5e662
+history gate             exit 1, pass rate 0.50, gate: FAILED (new-failures 1 > 0)

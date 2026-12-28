@@ -4,6 +4,99 @@ All notable changes to this project will be documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/), and this project adheres to [Semantic Versioning](https://semver.org/).
 
+## [5.36.5] - 2026-12-28
+
+A patch (5.36.4 to 5.36.5): bug fixes, with nothing new to call. Closes #230 (`plans/RUN_IDENTITY_PLAN.md`). One new key a reader of the data file may meet, `runIds`, and several readings change, named under Changed behaviour.
+
+### Fixed
+
+- **A run read after it is recorded is no longer read as an earlier run of itself** (#230). A report's data file did not say which run
+  it was, so `kronikol merge --history`, `kronikol history gate`, `kronikol history import` and `kronikol query` each worked out an
+  id, and agreed with the ledger only where the id came from GitHub Actions' or Azure DevOps' own variables. With a `HistoryRunId`,
+  on a provider Kronikol does not detect, or off CI, a test that had just broken then read `still failing`, every other verdict went
+  with it, and **the gate passed the regression** (exit 0). A run's data file now says the id the run is recorded under, as
+  `runIds`, in every format; a merged report says every one of its runs'; and every reader finds a report's own lines by one rule. A
+  report an earlier Kronikol wrote does not say its id: it goes by its CI variables, and by the ledger's line that ended in the same
+  second with the same scenarios and the same results (Known limits has what that cannot find).
+- **A merge after "Re-run failed jobs" reads the same whichever file comes first.** The merged run then holds shards of two attempts,
+  and took its id from the first file: the same two files read `1 broke`, exit 1, in one order and `1 still failing`, exit 0, in the
+  other. Off CI, where each process of a sharded run goes by an id of its own, a merge counted every shard's line as an earlier run.
+- **A re-run on GitHub Actions leaves out its own earlier attempts.** They tested the same commit, so running a red gate again turned
+  it green with nothing fixed (`plans/HISTORY_ACTION_PLAN.md` F10). That holds for the ids Kronikol derives itself: a `HistoryRunId` that
+  has the attempt in it names two runs.
+- **`history import` makes runs of reports as `history record` makes them of fragments.** It recorded a run a second time under
+  another id, called a sharded run's second shard a duplicate of the first and lost it, and of a retry that passed kept the failure.
+  The reports of one run, given together, are now one line. One that a retry left under `runs/` is an earlier attempt of the report on
+  top, and a merged report beside its shards is left out and said: it is known by the calls and the durations it shares with them. A
+  `baseline/` folder is left alone, as `record` leaves it. A report that cannot be read counts as failed, and the exit is 1. With
+  `--run-id` and a reports folder the oldest run the folder kept went in under the id, and the run on top was called its duplicate: the
+  id is the run on top's now. An import reads the ledger once for each run it adds.
+- **`query history` and the gate read a report by its own results.** A line with the report's id was read in the report's place
+  whatever it said, so a re-run that passed read as its first attempt's failure.
+- **Another run's `History.run.json` is not read as the report's.** A run that writes none (`GenerateHistoryFragment = false`, history
+  off) leaves the one before it where runs are not kept, and the gate passed the run on the earlier one's results.
+- **A report older than every run it would be read against is no longer read against them.** Where the whole window ended after it,
+  it is read against the runs further back that had ended by then, and where the ledger holds none, as a first run, which it says.
+- **A merge keeps a duration to the tick.** It read 0.143 s as 0.1429999.
+- **A run line that `merge=union` left twice counts once.** It counted twice, and `kronikol query history <report> s0` stopped with an
+  unhandled `ArgumentException`. `prune` and `compact` write it once.
+- **A run whose line was left half written is recorded again.** Every reader skips such a line, and the writer took it for the run's
+  record, so the run could never be recorded.
+- **`history record` given only the runs kept under `runs/` lays the attempts of one run over each other.** It folded them as shards,
+  which gave each scenario a second place in the line. A matrix leg that lies below a folder called `runs` is a shard, with its own
+  retries laid under it, and several runs recorded together go in in the order they ended, not that of their folders' names.
+- **`kronikol query failures` reads a pull request against the branch it targets**, as the run itself and `query history` do. It read
+  it against its own stream, so what had just broken was `unknown`.
+
+### Changed behaviour
+
+- **The gate can fail where it passed:** a recorded run with a regression, on every id; a re-run of a GitHub Actions run whose failure
+  persists; a report older than what the ledger keeps, whose failures nothing there can call old; and
+  `--fail-on behaviour-change` or `flaky` on a recorded report copied without its `History.run.json`, which now has its behaviour
+  verdicts and its retries.
+- **A re-run that passes no longer reads `fixed` in its own report**, and one that fails reads `broke` where it read `failing since` its
+  own first attempt. The ledger still has a line for every attempt, and the next push reads them all.
+- **`history import` folds the shards of one run into one line, and refuses a merge of several runs**, naming them: as one line it would
+  be counted again with each of them. `--run-id` still makes one line of it. The exit is 1 where a merge that was refused holds what no
+  line of its runs has, and where a report could not be read. A report from before 3.0.47, which carries no `stableId`, is named by its
+  path and is no failure.
+- **`service.json`'s `run.id` and `run.at`** are the report's own, so a merge of one run and a report copied alone have them. A merge of
+  several runs has neither. `behaviourHash` does not move.
+
+### If your ledger already holds a run twice
+
+An import before this release may have written a run under two ids. A report of the whole run now reads right, and later runs go on
+counting it twice until one of the lines is deleted by hand. The extra line is under an id beginning `local:` (or `gh:` where the run has
+a `HistoryRunId`), with the `at` of the run's own; an import of a sharded run left one for each shard. A shard that an import called a
+duplicate and lost comes back when its run's line is deleted and all of the run's reports are imported again, together.
+
+### Known limits
+
+A data file that an earlier Kronikol wrote is found in the ledger by what it holds, where its CI variables do not say which run it is. No
+line holds what one shard's report of a sharded run does, nor that of a run that was retried in part, nor a merge of shards that were each
+recorded as a run of their own off CI. Read alone, once they are recorded, those three still count their own run as an earlier one.
+Reports written by this release say which run they are, and have none of it.
+
+### Compatibility
+
+Every run writes the new key, 40 to 60 bytes, so data files change by it, and Kronikol4J's ledger records that the port does not write
+it. The formats' versions do not move: earlier releases of `kronikol query` and `kronikol merge` skip a key they do not know. The public
+`GenerateTestRunReportData` writes none, and a run's own line in the ledger, its digest and its report are as they were, a re-run's apart.
+
+### Tests
+
+- Five classes, 273 cases. `RunIdentityTests` reads one run with every reader before and after it is recorded, for five places an id
+  comes from, for a report that says its id and for one that does not, and compares the whole readings. `RunIdentityLookupTests`,
+  `RunIdentityFileTests` and `RunIdentityImportTests` hold the rule that finds a report's own lines, the key in every format, and that
+  an import writes what a record writes.
+- 97 deliberate breaks, each caught.
+- Two independent reviews found 30 faults before the release, in the code and in the texts. Each is corrected, and each of the code's has a
+  fact that failed first, most of them in `RunIdentityReviewTests`.
+- 500 folders of months made at random, 1,643 runs, each imported as what its runs were; and 120 more, imported and recorded into the
+  same ledger byte for byte.
+- A run's line in the ledger, its digest, its manifest and its fragment are what 5.36.4 wrote, byte for byte, on GitHub Actions, under a
+  `HistoryRunId` and off CI, the digest of a re-run apart.
+
 ## [5.36.4] - 2026-12-28
 
 A patch (5.36.3 to 5.36.4): bug fixes and performance work, with nothing new to call (`plans/HISTORY_SIZE_PLAN.md` R1, #246). Two of

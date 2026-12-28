@@ -157,7 +157,7 @@ public static class MergeableReportRenderer
         {
             var labsHistory = options.EmbedHistoryInReport ? history : null;
             File.WriteAllText(LabsPagePath(destination), LabsReportGenerator.Build(new LabsPage(title, report.Features, report.Suite ?? "", labsHistory,
-                report.Diagnostics, Path.GetFileName(destination), EndedAt: new DateTimeOffset(report.EndTime.ToUniversalTime()),
+                report.Diagnostics, Path.GetFileName(destination), RunId: report.RunIds.Count > 0 ? report.RunIds[^1] : null, EndedAt: new DateTimeOffset(report.EndTime.ToUniversalTime()),
                 CustomCss: options.CustomCss, CustomFaviconBase64: options.CustomFaviconBase64, CustomLogoHtml: options.CustomLogoHtml)));
         }
 
@@ -260,7 +260,9 @@ public static class MergeableReportRenderer
             // The shards' parties, merged (#190); none when no shard declared anything.
             parties: report.Parties is { } rows ? new Kronikol.Parties.PartyTable(rows, report.ServiceId, Declared: true, []) : null,
             // The shards' rules, when they agree (#192): a query of the merged file templates routes as their runs did.
-            shapeTemplates: report.ShapeTemplates);
+            shapeTemplates: report.ShapeTemplates,
+            // Every run the report was merged from, so that whoever reads the file alone knows its own lines of the ledger (#230).
+            runIds: report.RunIds);
     }
 
     /// <summary>

@@ -72,7 +72,19 @@ public static partial class HistoryAnalyzer
         // The prior runs: the last `window` of the stream that were appended before the current run's own
         // line, oldest first. The line may already be there, and on a later read of the same report there
         // are runs after it: those are not its history (#95).
-        var prior = ledger.PriorRuns(current.Suite, stream, current.Id, options.Window).ToList();
+        var prior = ledger.PriorRuns(current, stream, options.Window).ToList();
+        // Where every one of those ended after the run did, none is its past, which is the runs further back that had ended by then. Where
+        // there are none it is a report from before what a pruned ledger keeps, or from before one that was started later (#230), read against
+        // the ledger's last runs, or recorded behind them. The whole window's ends, never two runs': machines' clocks differ, and the order
+        // is the ledger's (§5.13).
+        HistoryRun? oldest = null;
+        if (prior.Count > 0 && prior.TrueForAll(r => r.At > current.At))
+        {
+            oldest = prior[0];
+            prior = ledger.PriorRuns(current, stream, options.Window, endedBy: current.At).ToList();
+            if (prior.Count > 0)
+                oldest = null;
+        }
         // The aliases Kronikol wrote when it changed what an id is computed from are read as the file's are (Q15): those
         // of the runs this stream's window holds, which reach past the suite's last lines when another stream crowds it.
         aliases = HistoryAliases.With(aliases, prior.Append(current));
@@ -82,7 +94,9 @@ public static partial class HistoryAnalyzer
         var priorShapes = prior.Select(r => r.ShapesHash is { } hash ? ledger.Shapes(hash) : null).ToArray();
         var previousFull = LastFull(prior, priorRosters);
         // The previous roster as its ids now are: a rename, or a change to what an id is computed from, misses no scenario.
-        var previousTests = TestsOf(previousFull.Roster, previousFull.Run);
+        var previousTests = ledger.WholeAttemptBefore(current) is { } attempt && ledger.Roster(attempt.RosterHash) is { } attempted
+            ? TestsOf(attempted, attempt)
+            : TestsOf(previousFull.Roster, previousFull.Run);
         var partial = current.Partial ?? IsPartial(roster, previousTests is not null && aliases is not null ? aliases.Apply(previousTests) : previousTests, current.PartialThreshold ?? options.PartialThreshold);
 
         // A partial run's speed is the median of whichever scenarios its filter left, so a full run is not
@@ -125,17 +139,19 @@ public static partial class HistoryAnalyzer
         if (partial)
         {
             var settled = new HashSet<(string, int)>();
-            for (var r = prior.Count - 1; r >= 0; r--)
+            // The run's own earlier attempts first: a job that was not run again is where the last of them left it.
+            foreach (var (seen, seenRoster, runsAgo) in ledger.AttemptsBefore(current).Reverse().Select(a => (a, ledger.Roster(a.RosterHash), 0))
+                         .Concat(Enumerable.Range(0, prior.Count).Reverse().Select(r => (prior[r], priorRosters[r], prior.Count - r))))
             {
-                if (priorRosters[r] is not { } priorRoster) continue;
-                var results = prior[r].Results;
+                if (seenRoster is not { } priorRoster) continue;
+                var results = seen.Results;
                 for (var i = 0; i < priorRoster.Count && i < results.Length; i++)
                 {
                     if (!HistoryFormat.IsRealVerdict(results[i])) continue;
                     var id = aliases?.Current(priorRoster.Ids[i]) ?? priorRoster.Ids[i];
                     if (!settled.Add((id, priorRoster.Slots[i]))) continue;
                     if (results[i] == HistoryFormat.Failed && !currentIds.Contains((id, priorRoster.Slots[i])) && !currentIds.Contains((priorRoster.Ids[i], priorRoster.Slots[i])))
-                        outside.Add(new FailingOutside(priorRoster.Ids[i], priorRoster.Slots[i], priorRoster.Names[i], priorRoster.Features[i], prior[r].Id, prior.Count - r));
+                        outside.Add(new FailingOutside(priorRoster.Ids[i], priorRoster.Slots[i], priorRoster.Names[i], priorRoster.Features[i], seen.Id, runsAgo));
                 }
             }
         }
@@ -145,7 +161,7 @@ public static partial class HistoryAnalyzer
 
         var newDeps = prior.Count == 0 ? [] : NewDependencies(prior, current);
 
-        var coldStart = prior.Count < options.MinRuns;
+        var coldStart = oldest is not null || prior.Count < options.MinRuns;
         return new HistoryVerdicts
         {
             Suite = current.Suite,
@@ -154,11 +170,13 @@ public static partial class HistoryAnalyzer
             RunsRecorded = prior.Count,
             MinRuns = options.MinRuns,
             ColdStart = coldStart,
-            ColdStartMessage = coldStart
+            ColdStartMessage = oldest is not null
+                ? $"this run ended before {oldest.Id} ({oldest.At.UtcDateTime.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)}), the oldest run of the {stream} stream it could be read against, so it reads as a first run"
+                : coldStart
                 ? $"{prior.Count.ToString(CultureInfo.InvariantCulture)} run{(prior.Count == 1 ? "" : "s")} recorded in the {stream} stream; flakiness and duration verdicts need {options.MinRuns.ToString(CultureInfo.InvariantCulture)}"
                 : null,
             Partial = partial,
-            PreviousFullCount = TestsOf(previousFull.Roster, previousFull.Run)?.Count,
+            PreviousFullCount = previousTests?.Count,
             FailingOutside = outside,
             Scenarios = scenarios,
             Absent = absent,

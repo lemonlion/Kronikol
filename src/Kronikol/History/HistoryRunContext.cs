@@ -237,7 +237,7 @@ public sealed class HistoryRunContext
     /// <summary>The runs a later reading of this run's line compares it with: its own stream's window, and the streams it was read against.</summary>
     private static IEnumerable<HistoryRun> BridgeWindow(HistoryLedger ledger, HistoryRun run, HistoryVerdicts? verdicts, int window) =>
         new[] { run.Stream, verdicts?.Stream, verdicts?.Compare?.Stream }.OfType<string>().Distinct(StringComparer.Ordinal)
-            .SelectMany(stream => ledger.PriorRuns(run.Suite, stream, run.Id, window));
+            .SelectMany(stream => ledger.PriorRuns(run, stream, window));
 
     private readonly HistoryRun _ledgerRun;
 

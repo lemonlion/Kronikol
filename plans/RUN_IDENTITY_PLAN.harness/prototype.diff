@@ -1,0 +1,928 @@
+diff --git a/src/Kronikol.Tool/HistoryCommand.Maintenance.cs b/src/Kronikol.Tool/HistoryCommand.Maintenance.cs
+index 2a2d759e..37ade3bd 100644
+--- a/src/Kronikol.Tool/HistoryCommand.Maintenance.cs
++++ b/src/Kronikol.Tool/HistoryCommand.Maintenance.cs
+@@ -85,6 +85,8 @@ private static int Gate(Args args, Func<string, string?> getEnv, TextWriter @out
+ 
+         if (!ReportHistory.TryBuild(index, args.Suite, error, out var roster, out var run, out var fromFragment, out var shapes, out var rawCalls))
+             return 2;
++        if (!fromFragment)
++            ReportHistory.AdoptOwnLine(ref ledger, ledgerPath, args.Window ?? DefaultWindow, roster, ref run, ref shapes, ref fromFragment);
+         run = ReportHistory.BridgedToWindow(run, rawCalls, ledger, [args.Branch ?? CiMetadataDetector.PullRequestTarget(getEnv)], args.Window ?? DefaultWindow);
+ 
+         var quarantine = LoadQuarantineOrNull(ledgerPath);
+@@ -450,6 +452,7 @@ private static int Import(Args args, Func<string, string?> getEnv, TextWriter @o
+             return 2;
+ 
+         var runs = new List<(HistoryRoster Roster, HistoryRun Run, HistoryShapes? Shapes, HistoryRawCalls? RawCalls)>();
++        var reports = new List<(string Path, HistoryFragment Fragment)>();
+         var failed = 0;
+         foreach (var input in args.Inputs)
+         {
+@@ -457,7 +460,7 @@ private static int Import(Args args, Func<string, string?> getEnv, TextWriter @o
+             {
+                 if (args.FromCtrf) runs.AddRange(ImportCtrf(input, args, error).Select(p => (p.Item1, p.Item2, (HistoryShapes?)null, (HistoryRawCalls?)null)));
+                 else if (args.FromAllure) runs.AddRange(ImportAllure(input, args, error).Select(p => (p.Item1, p.Item2, (HistoryShapes?)null, (HistoryRawCalls?)null)));
+-                else runs.AddRange(ImportKronikol(input, args, error));
++                else reports.AddRange(ImportKronikol(input, args, error));
+             }
+             catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or JsonException or FormatException)
+             {
+@@ -466,6 +469,14 @@ private static int Import(Args args, Func<string, string?> getEnv, TextWriter @o
+             }
+         }
+ 
++        var refused = 0;
++        runs.AddRange(RunsOf(reports, ledgerPath, args, @out, ref refused));
++        if (runs.Count == 0 && refused > 0)
++        {
++            @out.WriteLine($"0 run(s) imported, 0 already there, 0 failed, {refused} not imported → {ledgerPath}");
++            return 1;
++        }
++
+         if (runs.Count == 0)
+         {
+             error.WriteLine(args.FromCtrf ? "No CTRF document found under the inputs (a *.json with reportFormat CTRF)."
+@@ -487,9 +498,9 @@ private static int Import(Args args, Func<string, string?> getEnv, TextWriter @o
+             // ledger's line keeps only those its window holds, as record's does (#192 R1). The ledger as it stands, since
+             // the runs imported before this one are in its window.
+             if ((line.Bridge is { Count: > 0 } || rawCalls is not null) && HistoryLedgerReader.Read(ledgerPath, DefaultWindow).Ledger is { } read)
+-                line = HistoryBridges.ForWindow(ReportHistory.BridgedToWindow(line, rawCalls, read, [], DefaultWindow), read.PriorRuns(line.Suite, line.Stream, line.Id, DefaultWindow));
++                line = HistoryBridges.ForWindow(ReportHistory.BridgedToWindow(line, rawCalls, read, [], DefaultWindow), read.PriorRuns(line.Suite, line.Stream, line, DefaultWindow));
+             var result = HistoryLedgerWriter.Append(ledgerPath, roster, line, Commands.Version, shapes: shapes);
+-            var label = $"{run.Id}  {run.Suite ?? "(no suite)"}  {Scenarios(line)}  {run.At.ToString("yyyy-MM-dd'T'HH:mm:ss'Z'", CultureInfo.InvariantCulture)}";
++            var label = $"{run.Id}  {run.Suite ?? "(no suite)"}  {Scenarios(line)}{(run.Shards > 1 ? $" from {run.Shards} shards" : "")}  {run.At.ToString("yyyy-MM-dd'T'HH:mm:ss'Z'", CultureInfo.InvariantCulture)}";
+             switch (result.Outcome)
+             {
+                 case HistoryAppendOutcome.Appended: imported++; @out.WriteLine($"imported   {label}"); break;
+@@ -498,12 +509,60 @@ private static int Import(Args args, Func<string, string?> getEnv, TextWriter @o
+             }
+         }
+ 
+-        @out.WriteLine($"{imported} run(s) imported, {duplicates} already there, {failed} failed → {ledgerPath}");
++        @out.WriteLine($"{imported} run(s) imported, {duplicates} already there, {failed} failed{(refused > 0 ? $", {refused} not imported" : "")} → {ledgerPath}");
+         @out.WriteLine("Imported runs carry results, attempts and durations; behaviour verdicts need the History.run.json a Kronikol run writes.");
+-        return failed > 0 ? 1 : 0;
++        // A merge of several runs beside their own reports is only redundant; one whose runs are not there is not imported.
++        var missing = refused > 0 && HistoryLedgerReader.Read(ledgerPath, 0).Ledger is { } after
++                      && reports.Exists(r => args.RunId is null && r.Fragment.Run.Ids is { Count: > 1 } ids && ids.Any(id => !after.Records(r.Fragment.Run with { Id = id, Ids = null })));
++        return failed > 0 || missing ? 1 : 0;
++    }
++
++    /// <summary>
++    /// The runs the reports are of, as <c>history record</c> makes them of fragments: reports of one reports directory with one
++    /// id are attempts, laid over each other oldest first, and reports of one suite and id are the shards of one run. A report
++    /// another one holds whole is left out, so a merged report imported beside its shards is one run. A merge of several runs is
++    /// refused, since one line for it would count each of them again when its own report or fragment came.
++    /// </summary>
++    private static IEnumerable<(HistoryRoster, HistoryRun, HistoryShapes?, HistoryRawCalls?)> RunsOf(List<(string Path, HistoryFragment Fragment)> reports,
++        string ledgerPath, Args args, TextWriter @out, ref int refused)
++    {
++        var holding = args.RunId is null && reports.Exists(r => r.Fragment.Run.Ids is null) ? HistoryLedgerReader.Read(ledgerPath, 0).Ledger : null;
++        var known = new List<(string Path, HistoryFragment Fragment)>();
++        foreach (var (path, fragment) in reports)
++        {
++            if (args.RunId is null && fragment.Run.Ids is { Count: > 1 } several)
++            {
++                refused++;
++                @out.WriteLine($"not imported  {path}: a merge of {several.Count} runs ({string.Join(", ", several)}). Import the reports of the runs themselves, or name the one line it is to be with --run-id.");
++                continue;
++            }
++            // Only a report an older Kronikol wrote does not say its id: the ledger may hold its run under one it does not know.
++            known.Add((path, holding is not null && fragment.Run.Ids is null
++                ? fragment with { Run = ReportHistory.FoundIn(holding, fragment.Roster, fragment.Run) with { Ids = null } }
++                : fragment));
++        }
++
++        return known.GroupBy(r => (r.Fragment.Run.Suite, r.Fragment.Run.Id)).SelectMany(run =>
++        {
++            var all = run.ToList();
++            var shards = all
++                .Where((report, i) => !all.Where((other, j) => i != j && (other.Fragment.Roster.Count > report.Fragment.Roster.Count
++                    || (other.Fragment.Roster.Count == report.Fragment.Roster.Count && j < i))).Any(other => HoldsWhole(other.Fragment, report.Fragment)))
++                .GroupBy(r => ReportsDirectoryOf(r.Path).Directory, StringComparer.Ordinal)
++                .Select(directory => HistoryFold.Attempts([.. directory.Select(r => r.Fragment).OrderBy(f => f.Run.At)]))
++                .ToList();
++            return HistoryFold.Fold(shards).Select(f => (f.Roster, f.Run, f.Shapes, shards.Count == 1 ? shards[0].RawCalls : null));
++        }).ToList();
++    }
++
++    /// <summary>Whether <paramref name="whole"/> holds every scenario of <paramref name="part"/> with the result it has there.</summary>
++    private static bool HoldsWhole(HistoryFragment whole, HistoryFragment part)
++    {
++        var held = whole.Roster.Ids.Select((id, i) => (id, whole.Run.ResultAt(i))).GroupBy(p => p).ToDictionary(g => g.Key, g => g.Count());
++        return part.Roster.Ids.Select((id, i) => (id, part.Run.ResultAt(i))).GroupBy(p => p).All(g => held.GetValueOrDefault(g.Key) >= g.Count());
+     }
+ 
+-    private static IEnumerable<(HistoryRoster, HistoryRun, HistoryShapes?, HistoryRawCalls?)> ImportKronikol(string input, Args args, TextWriter error)
++    private static IEnumerable<(string Path, HistoryFragment Fragment)> ImportKronikol(string input, Args args, TextWriter error)
+     {
+         var full = Path.GetFullPath(input);
+         var files = File.Exists(full)
+@@ -519,7 +578,8 @@ private static int Import(Args args, Func<string, string?> getEnv, TextWriter @o
+             using var loaded = index;
+             if (!ReportHistory.TryBuild(index, args.Suite, error, out var roster, out var run, out _, out var shapes, out var rawCalls))
+                 continue;
+-            yield return (roster, run with { Branch = args.Branch ?? run.Branch, Id = args.RunId ?? run.Id }, shapes, rawCalls);
++            run = run with { Branch = args.Branch ?? run.Branch, Id = args.RunId ?? run.Id, Ids = args.RunId is null ? run.Ids : null };
++            yield return (file, new HistoryFragment(HistoryFormat.Version, roster, run, shapes) { RawCalls = rawCalls });
+         }
+     }
+ 
+diff --git a/src/Kronikol.Tool/HistoryCommand.cs b/src/Kronikol.Tool/HistoryCommand.cs
+index a3c3340d..9660f05c 100644
+--- a/src/Kronikol.Tool/HistoryCommand.cs
++++ b/src/Kronikol.Tool/HistoryCommand.cs
+@@ -396,7 +396,7 @@ private static int Record(IReadOnlyList<string> inputs, string? explicitLedger,
+             if (line.Bridge is { Count: > 0 } && HistoryLedgerReader.Read(ledger, DefaultWindow).Ledger is { } read)
+                 line = HistoryBridges.ForWindow(line, new[] { line.Stream, CiMetadataDetector.PullRequestTarget(getEnv) }
+                     .OfType<string>().Distinct(StringComparer.Ordinal)
+-                    .SelectMany(stream => read.PriorRuns(line.Suite, stream, line.Id, DefaultWindow)));
++                    .SelectMany(stream => read.PriorRuns(line.Suite, stream, line, DefaultWindow)));
+ 
+             var result = HistoryLedgerWriter.Append(ledger, roster, line, Commands.Version, shapes: shapes);
+             var label = $"{run.Id}  {run.Suite ?? "(no suite)"}  {Scenarios(line)}"
+@@ -542,7 +542,7 @@ private static bool InAStagedRotation(string root, string file) =>
+         if (read.Ledger is not { } held)
+             return null;
+         // Its own stream's, as a run in process reads it (HistoryAnalyzer): another branch's scenarios are none this run can be missing.
+-        var runs = held.PriorRuns(run.Suite, run.Stream, run.Id, DefaultWindow);
++        var runs = held.PriorRuns(run.Suite, run.Stream, run, DefaultWindow);
+         // Its tests: a scenario it recorded as not a test is none this run can be missing (HistoryAnalyzer.TestsOf).
+         for (var i = runs.Count - 1; i >= 0; i--)
+             if (runs[i].Partial != true && held.Roster(runs[i].RosterHash) is { } roster)
+diff --git a/src/Kronikol.Tool/MergeCommand.cs b/src/Kronikol.Tool/MergeCommand.cs
+index 9355c78b..0dd3df23 100644
+--- a/src/Kronikol.Tool/MergeCommand.cs
++++ b/src/Kronikol.Tool/MergeCommand.cs
+@@ -244,6 +244,7 @@ public static int Run(IReadOnlyList<string> args, TextWriter @out, TextWriter er
+ 
+         var branch = CiMetadataDetector.PullRequestTarget(getEnvironmentVariable);
+         var (roster, run) = HistoryRunOf(merged, ledger, [branch], window);
++        run = ReportHistory.FoundIn(ref ledger, full, window + 1, roster, run);
+         History.HistoryQuarantineList? quarantine = null;
+         History.HistoryAliases? aliases = null;
+         try
+@@ -274,8 +275,11 @@ internal static (History.HistoryRoster Roster, History.HistoryRun Run) HistoryRu
+     {
+         var built = History.HistoryRunBuilder.Build(merged.Features, merged.Interactions, merged.Suite, merged.CiMetadata,
+             new DateTimeOffset(merged.EndTime.ToUniversalTime()),
+-            new History.HistoryBuildOptions { ServiceId = merged.ServiceId, ShapeRules = History.HistoryShapeRules.Create(merged.ShapeTemplates) });
+-        var run = ledger is null ? built.Run : Kronikol.Query.ReportHistory.BridgedToWindow(built.Run, built.RawCalls, ledger, streams ?? [], window);
++            new History.HistoryBuildOptions { ServiceId = merged.ServiceId, ShapeRules = History.HistoryShapeRules.Create(merged.ShapeTemplates) },
++            merged.RunIds.Count > 0 ? merged.RunIds[^1] : null);
++        var run = built.Run with { Ids = merged.RunIds.Count > 0 ? merged.RunIds : null };
++        if (ledger is not null)
++            run = Kronikol.Query.ReportHistory.BridgedToWindow(run, built.RawCalls, ledger, streams ?? [], window);
+         return (built.Roster, run);
+     }
+ 
+diff --git a/src/Kronikol/History/HistoryAnalyzer.cs b/src/Kronikol/History/HistoryAnalyzer.cs
+index 3afec977..7d53d6b1 100644
+--- a/src/Kronikol/History/HistoryAnalyzer.cs
++++ b/src/Kronikol/History/HistoryAnalyzer.cs
+@@ -72,7 +72,14 @@ private static HistoryVerdicts AnalyseStream(HistoryLedger ledger, HistoryRoster
+         // The prior runs: the last `window` of the stream that were appended before the current run's own
+         // line, oldest first. The line may already be there, and on a later read of the same report there
+         // are runs after it: those are not its history (#95).
+-        var prior = ledger.PriorRuns(current.Suite, stream, current.Id, options.Window).ToList();
++        var prior = ledger.PriorRuns(current.Suite, stream, current, options.Window).ToList();
++        // A run the ledger holds no line for has no place in it, and is read against its last runs, as the run being
++        // generated is. When every one of them ended after it did, none is its past: a report from before what a pruned
++        // ledger keeps, or from before one that was started later (#246). The whole window's times, never two neighbours':
++        // the order is the ledger's (5.13).
++        var oldest = prior.Count > 0 && !ledger.Places(current) && prior.TrueForAll(r => r.At > current.At) ? prior[0] : null;
++        if (oldest is not null)
++            prior.Clear();
+         // The aliases Kronikol wrote when it changed what an id is computed from are read as the file's are (Q15): those
+         // of the runs this stream's window holds, which reach past the suite's last lines when another stream crowds it.
+         aliases = HistoryAliases.With(aliases, prior.Append(current));
+@@ -154,7 +161,9 @@ private static HistoryVerdicts AnalyseStream(HistoryLedger ledger, HistoryRoster
+             RunsRecorded = prior.Count,
+             MinRuns = options.MinRuns,
+             ColdStart = coldStart,
+-            ColdStartMessage = coldStart
++            ColdStartMessage = oldest is not null
++                ? $"this run ended before {oldest.Id} ({oldest.At.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)}), the oldest run of the {stream} stream it could be read against, so it reads as a first run"
++                : coldStart
+                 ? $"{prior.Count.ToString(CultureInfo.InvariantCulture)} run{(prior.Count == 1 ? "" : "s")} recorded in the {stream} stream; flakiness and duration verdicts need {options.MinRuns.ToString(CultureInfo.InvariantCulture)}"
+                 : null,
+             Partial = partial,
+diff --git a/src/Kronikol/History/HistoryBridges.cs b/src/Kronikol/History/HistoryBridges.cs
+index d49ee043..bbae068f 100644
+--- a/src/Kronikol/History/HistoryBridges.cs
++++ b/src/Kronikol/History/HistoryBridges.cs
+@@ -317,7 +317,7 @@ public static HistoryRun WithWindowRules(HistoryRun run, HistoryRawCalls? raw, I
+         ArgumentNullException.ThrowIfNull(streams);
+         var rules = new List<HistoryShapeRules?>();
+         var runs = streams.Append(run.Stream).OfType<string>().Where(s => s.Length > 0).Distinct(StringComparer.Ordinal)
+-            .SelectMany(stream => ledger.PriorRuns(run.Suite, stream, run.Id, window))
++            .SelectMany(stream => ledger.PriorRuns(run.Suite, stream, run, window))
+             .Where(r => r.ShapeSet is not null).ToList();
+         if (runs.Any(r => r.ShapeRules is null))
+             rules.Add(null);
+diff --git a/src/Kronikol/History/HistoryLedger.cs b/src/Kronikol/History/HistoryLedger.cs
+index f0e6b12a..2ed5aad6 100644
+--- a/src/Kronikol/History/HistoryLedger.cs
++++ b/src/Kronikol/History/HistoryLedger.cs
+@@ -120,7 +120,7 @@ public IReadOnlyList<HistoryRun> Runs(string? suite, string stream) =>
+     /// parsed when it is asked for, from the source read again: that costs a second scan, and only for a
+     /// request the window cannot answer, where keeping every line would cost memory on every run.
+     /// </remarks>
+-    internal IReadOnlyList<HistoryRun> PriorRuns(string? suite, string stream, string currentRunId, int window)
++    internal IReadOnlyList<HistoryRun> PriorRuns(string? suite, string stream, HistoryRun current, int window)
+     {
+         if (!_lines.TryGetValue(SuiteKey(suite), out var lines))
+             return [];
+@@ -128,9 +128,10 @@ internal IReadOnlyList<HistoryRun> PriorRuns(string? suite, string stream, strin
+         lock (_gate)
+         {
+             var entries = lines.Entries;
+-            // The run's own line ends its history, and the first of them when merge=union left it twice:
+-            // that is when it was recorded.
+-            var end = entries.FindIndex(e => string.Equals(e.Id, currentRunId, StringComparison.Ordinal));
++            // The run's own line ends its history, and the first of them when merge=union left it twice: that is when it
++            // was recorded. The other lines of a merged report's runs are left out where they stand: they are this run too,
++            // and which of them was appended first is only which process ended first.
++            var end = entries.FindIndex(e => current.EndsHistory(e.Id));
+             if (end < 0)
+                 end = entries.Count;
+ 
+@@ -140,7 +141,9 @@ internal IReadOnlyList<HistoryRun> PriorRuns(string? suite, string stream, strin
+             for (var ordinal = end - 1; ordinal >= 0 && (window <= 0 || prior.Count < window); ordinal--)
+             {
+                 var entry = entries[ordinal];
+-                if (!string.Equals(entry.Stream, stream, StringComparison.Ordinal) || lines.Unreadable.Contains(ordinal))
++                // A line merge=union left twice is one run, where it was first.
++                if (!string.Equals(entry.Stream, stream, StringComparison.Ordinal) || lines.Unreadable.Contains(ordinal)
++                    || current.IsRecordedAs(entry.Id) || (entry.Id is not null && lines.FirstOf(entry.Id) != ordinal))
+                     continue;
+ 
+                 if (!lines.Parsed.TryGetValue(ordinal, out var run))
+@@ -163,6 +166,18 @@ internal IReadOnlyList<HistoryRun> PriorRuns(string? suite, string stream, strin
+         }
+     }
+ 
++    /// <summary>Whether a line of the run's suite is the run's own, however far back it is.</summary>
++    internal bool Records(HistoryRun run) =>
++        _lines.TryGetValue(SuiteKey(run.Suite), out var lines) && lines.Entries.Exists(e => run.IsRecordedAs(e.Id));
++
++    /// <summary>Whether a line of the run's suite says where the run's history ends.</summary>
++    internal bool Places(HistoryRun run) =>
++        _lines.TryGetValue(SuiteKey(run.Suite), out var lines) && lines.Entries.Exists(e => run.EndsHistory(e.Id));
++
++    /// <summary>The place of the first line of the suite with <paramref name="id"/>, or -1.</summary>
++    internal int PlaceOf(string? suite, string id) =>
++        _lines.TryGetValue(SuiteKey(suite), out var lines) ? lines.FirstOf(id) : -1;
++
+     /// <summary>A suite's run lines by their place among its runs, from the source read again; null when it cannot be.</summary>
+     private string?[]? Reload(string suiteKey)
+     {
+@@ -228,6 +243,21 @@ internal sealed class HistorySuiteLines
+ 
+     /// <summary>The places whose line was tried and could not be parsed.</summary>
+     public HashSet<int> Unreadable { get; } = [];
++
++    private Dictionary<string, int>? _first;
++
++    /// <summary>The place of the first line with an id, or -1.</summary>
++    public int FirstOf(string id)
++    {
++        if (_first is null)
++        {
++            _first = new Dictionary<string, int>(StringComparer.Ordinal);
++            for (var i = 0; i < Entries.Count; i++)
++                if (Entries[i].Id is { } held)
++                    _first.TryAdd(held, i);
++        }
++        return _first.GetValueOrDefault(id, -1);
++    }
+ }
+ 
+ /// <summary>How a read ended.</summary>
+diff --git a/src/Kronikol/History/HistoryLedgerWriter.cs b/src/Kronikol/History/HistoryLedgerWriter.cs
+index 3f36f6e3..4b201aaa 100644
+--- a/src/Kronikol/History/HistoryLedgerWriter.cs
++++ b/src/Kronikol/History/HistoryLedgerWriter.cs
+@@ -369,6 +369,9 @@ private static HistoryRewriteResult Rewrite(string path, int window, string gene
+             // Append order across suites is what the file had; the per-suite lists are already in it, so
+             // the rewrite interleaves by the original position of each run.
+             var order = OriginalOrder(text);
++            // A line merge=union left twice is written once, where it was first.
++            var once = new HashSet<(string?, string)>();
++            dropped += kept.RemoveAll(k => !once.Add((k.Run.Suite, k.Run.Id)));
+             kept.Sort((a, b) => order.GetValueOrDefault((a.Run.Suite, a.Run.Id), int.MaxValue).CompareTo(order.GetValueOrDefault((b.Run.Suite, b.Run.Id), int.MaxValue)));
+ 
+             var referenced = kept.Select(k => k.Run.RosterHash).ToHashSet(StringComparer.Ordinal);
+diff --git a/src/Kronikol/History/HistoryModel.cs b/src/Kronikol/History/HistoryModel.cs
+index 4c8273fe..1f8ad731 100644
+--- a/src/Kronikol/History/HistoryModel.cs
++++ b/src/Kronikol/History/HistoryModel.cs
+@@ -180,6 +180,25 @@ public sealed record HistoryRun
+     /// </summary>
+     public required string Id { get; init; }
+ 
++    /// <summary>
++    /// The ids the run is known to be recorded under, <see cref="Id"/> among them: the ones its report says, more than one for a
++    /// merge of shards that each went by an id of their own, or of a re-run's shards with those it did not run again; or the
++    /// ones it was found under in a ledger. Null while nothing says. Never written on a line.
++    /// </summary>
++    internal IReadOnlyList<string>? Ids { get; init; }
++
++    /// <summary>Whether a ledger line with <paramref name="id"/> is this run's own.</summary>
++    internal bool IsRecordedAs(string? id) =>
++        id is not null && (string.Equals(id, Id, StringComparison.Ordinal) || Ids?.Contains(id, StringComparer.Ordinal) == true);
++
++    /// <summary>
++    /// Whether a ledger line with <paramref name="id"/> ends this run's history: the line it goes by, or an earlier attempt of the
++    /// same CI run, which tested the same commit and is no run before this one (RUN_IDENTITY_PLAN Q1; the switch is the prototype's).
++    /// </summary>
++    internal bool EndsHistory(string? id) =>
++        string.Equals(id, Id, StringComparison.Ordinal)
++        || (Environment.GetEnvironmentVariable("KRONIKOL_PROTO_Q1") == "yes" && HistoryRunBuilder.IsEarlierAttempt(id, Id));
++
+     /// <summary>The suite; null when it did not resolve, and recorded as such rather than as a name.</summary>
+     public required string? Suite { get; init; }
+ 
+diff --git a/src/Kronikol/History/HistoryRunBuilder.cs b/src/Kronikol/History/HistoryRunBuilder.cs
+index f3a1145c..82f8f17a 100644
+--- a/src/Kronikol/History/HistoryRunBuilder.cs
++++ b/src/Kronikol/History/HistoryRunBuilder.cs
+@@ -226,7 +226,25 @@ public static HistoryBuildResult Build(IReadOnlyList<Feature> features, IReadOnl
+     public static string RunId(CiMetadata? ci, DateTimeOffset at) => RunId(ci, at, LocalSalt());
+ 
+     /// <summary>The run's identity with the local salt injected, for tests.</summary>
+-    public static string RunId(CiMetadata? ci, DateTimeOffset at, string salt)
++    public static string RunId(CiMetadata? ci, DateTimeOffset at, string salt) =>
++        CiRunId(ci) ?? $"local:{at.ToUniversalTime().ToString("yyyyMMdd'T'HHmmss'Z'", CultureInfo.InvariantCulture)}:{InteractionShape.Hash8(salt)}";
++
++    /// <summary>Whether <paramref name="id"/> is an earlier attempt of the GitHub Actions run <paramref name="of"/> is an attempt of.</summary>
++    internal static bool IsEarlierAttempt(string? id, string of)
++    {
++        var cut = of.LastIndexOf(':');
++        return id is not null && of.StartsWith("gh:", StringComparison.Ordinal) && cut > 3
++               && string.CompareOrdinal(id, 0, of, 0, cut + 1) == 0
++               && int.TryParse(id.AsSpan(cut + 1), NumberStyles.None, CultureInfo.InvariantCulture, out var attempt)
++               && int.TryParse(of.AsSpan(cut + 1), NumberStyles.None, CultureInfo.InvariantCulture, out var mine)
++               && attempt < mine;
++    }
++
++    /// <summary>Whether an id is of the form <see cref="CiRunId"/> gives.</summary>
++    internal static bool IsCiRunId(string id) => id.StartsWith("gh:", StringComparison.Ordinal) || id.StartsWith("ado:", StringComparison.Ordinal);
++
++    /// <summary>The identity a CI provider's metadata gives, the same whoever reads it; null off CI and on a provider Kronikol does not detect.</summary>
++    internal static string? CiRunId(CiMetadata? ci)
+     {
+         switch (ci?.Provider)
+         {
+@@ -236,8 +254,7 @@ public static string RunId(CiMetadata? ci, DateTimeOffset at, string salt)
+             case CiEnvironment.AzureDevOps when !string.IsNullOrWhiteSpace(ci.RunId ?? ci.BuildNumber):
+                 return $"ado:{(ci.RunId ?? ci.BuildNumber)!.Trim()}:1";
+             default:
+-                var stamp = at.ToUniversalTime().ToString("yyyyMMdd'T'HHmmss'Z'", CultureInfo.InvariantCulture);
+-                return $"local:{stamp}:{InteractionShape.Hash8(salt)}";
++                return null;
+         }
+     }
+ 
+diff --git a/src/Kronikol/History/HistoryRunContext.cs b/src/Kronikol/History/HistoryRunContext.cs
+index cb2a0fa1..330c0bae 100644
+--- a/src/Kronikol/History/HistoryRunContext.cs
++++ b/src/Kronikol/History/HistoryRunContext.cs
+@@ -229,7 +229,7 @@ private HistoryRunContext(HistoryLocation location, HistoryRoster roster, Histor
+     /// <summary>The runs a later reading of this run's line compares it with: its own stream's window, and the streams it was read against.</summary>
+     private static IEnumerable<HistoryRun> BridgeWindow(HistoryLedger ledger, HistoryRun run, HistoryVerdicts? verdicts, int window) =>
+         new[] { run.Stream, verdicts?.Stream, verdicts?.Compare?.Stream }.OfType<string>().Distinct(StringComparer.Ordinal)
+-            .SelectMany(stream => ledger.PriorRuns(run.Suite, stream, run.Id, window));
++            .SelectMany(stream => ledger.PriorRuns(run.Suite, stream, run, window));
+ 
+     private readonly HistoryRun _ledgerRun;
+ 
+diff --git a/src/Kronikol/Query/QueryCommand.History.cs b/src/Kronikol/Query/QueryCommand.History.cs
+index 9c59bfad..a5ccf5fc 100644
+--- a/src/Kronikol/Query/QueryCommand.History.cs
++++ b/src/Kronikol/Query/QueryCommand.History.cs
+@@ -562,10 +562,11 @@ public static bool TryBuild(ReportIndex index, string? suiteOverride, TextWriter
+             {
+                 var fragment = HistoryFragment.Parse(File.ReadAllText(fragmentPath));
+                 if (fragment.Roster.Ids.SequenceEqual(ids, StringComparer.Ordinal)
++                    && IsOf(fragment, index)
+                     && (suiteOverride is null || string.Equals(fragment.Run.Suite, suiteOverride, StringComparison.Ordinal)))
+                 {
+                     roster = fragment.Roster;
+-                    run = fragment.Run;
++                    run = fragment.Run with { Ids = [fragment.Run.Id] };
+                     shapes = fragment.Shapes;
+                     rawCalls = fragment.RawCalls;
+                     fromFragment = true;
+@@ -593,10 +594,7 @@ public static bool TryBuild(ReportIndex index, string? suiteOverride, TextWriter
+         for (var i = 0; i < index.Scenarios.Count; i++)
+         {
+             var scenario = index.Scenarios[i];
+-            // A scenario that is not a test is N, as the run's own fragment records it: rebuilt from a file without the
+-            // flag, an ingest's fold scenario was imported as a pass (plans/RUN_WINDOW_PLAN.md R1).
+-            results[i] = scenario.NotATest ? HistoryFormat.NotATest
+-                : Enum.TryParse<ExecutionResult>(scenario.Result, ignoreCase: true, out var parsed) ? HistoryFormat.ResultChar(parsed) : HistoryFormat.Unknown;
++            results[i] = ResultOf(scenario);
+             attempts[i] = HistoryFormat.AttemptChar(scenario.Attempt);
+             durations[i] = scenario.DurationSeconds > 0 ? (int)Math.Round(scenario.DurationSeconds * 1000, MidpointRounding.AwayFromZero) : null;
+             if (results[i] == HistoryFormat.Failed)
+@@ -621,7 +619,10 @@ public static bool TryBuild(ReportIndex index, string? suiteOverride, TextWriter
+             : DateTimeOffset.UtcNow;
+         run = new HistoryRun
+         {
+-            Id = HistoryRunBuilder.RunId(ci, at),
++            // The report says which run it is, or which runs a merge put together; an older one does not, and then the CI
++            // run's id is the best guess, which a host's own HistoryRunId makes wrong (AdoptOwnLine).
++            Id = index.RunIds.Count > 0 ? index.RunIds[^1] : HistoryRunBuilder.RunId(ci, at),
++            Ids = index.RunIds.Count > 0 ? index.RunIds : null,
+             Suite = suite,
+             Partial = null,
+             At = at,
+@@ -654,60 +655,111 @@ public static HistoryRun BridgedToWindow(HistoryRun run, HistoryRawCalls? rawCal
+         rawCalls is null ? run : HistoryBridges.WithWindowRules(run, rawCalls, HistoryBridges.WindowRules(ledger, run, streams, window));
+ 
+     /// <summary>
+-    /// A report read without its fragment gets a run id minted HERE, and a local id is salted by the
+-    /// minting process's own directory - so it never equals the id the run recorded itself under, and the
+-    /// run would be read against its own ledger line: a scenario that broke reads `failing since` its own
+-    /// run. When the ledger holds that line it is the better reading anyway: it is the run's own,
+-    /// fingerprints included, so behaviour verdicts come back with it.
++    /// Whether the fragment beside a report is that report's run: the one it says, or, for a report that does not say, the
++    /// one its CI metadata gives, or one that ended in the same second; and its results are the report's. A run that writes no
++    /// fragment leaves the one before it where the runs are not kept, and a run whose data file could not be written leaves the
++    /// report before it: the report was then read as another run.
++    /// </summary>
++    private static bool IsOf(HistoryFragment fragment, ReportIndex index)
++    {
++        var run = fragment.Run;
++        var named = index.RunIds.Count > 0 ? index.RunIds.Contains(run.Id, StringComparer.Ordinal)
++            : string.Equals(run.Id, HistoryRunBuilder.CiRunId(CiOf(index)), StringComparison.Ordinal)
++              || !DateTimeOffset.TryParse(index.EndTime, CultureInfo.InvariantCulture, DateTimeStyles.AssumeUniversal | DateTimeStyles.AdjustToUniversal, out var end)
++              || run.At.ToUnixTimeSeconds() == end.ToUnixTimeSeconds();
++        return named && index.Scenarios.Select((scenario, i) => Agree(run.ResultAt(i), ResultOf(scenario))).All(same => same);
++    }
++
++    /// <summary>A scenario's result as a history line records it, read back from a report.</summary>
++    private static char ResultOf(ScenarioEntry scenario) =>
++        // A scenario that is not a test is N, as the run's own fragment records it: rebuilt from a file without the
++        // flag, an ingest's fold scenario was imported as a pass (plans/RUN_WINDOW_PLAN.md R1).
++        scenario.NotATest ? HistoryFormat.NotATest
++            : Enum.TryParse<ExecutionResult>(scenario.Result, ignoreCase: true, out var parsed) ? HistoryFormat.ResultChar(parsed) : HistoryFormat.Unknown;
++
++    /// <summary>
++    /// Whether a line and a report agree on a scenario: a line says when a result was defaulted, or was no test's, which its
++    /// report writes as a pass (the second until 5.2.6).
++    /// </summary>
++    private static bool Agree(char recorded, char reported) =>
++        recorded == reported || recorded is HistoryFormat.Unknown or HistoryFormat.NotATest || reported == HistoryFormat.Unknown;
++
++    /// <summary>
++    /// A report read without its fragment, found in the ledger (<see cref="FoundIn"/>). Read under an id of the reader's own
++    /// making the run would be read against its own line: a scenario that broke reads <c>failing since</c> its own run. When the
++    /// line it goes by holds what the report does, in the report's order, it is the better reading anyway: it is the run's own,
++    /// fingerprints included, so behaviour verdicts come back with it. Otherwise only its place is taken: a fold of shards has
++    /// another order, and a merge of a re-run's shards with those it did not run again has results no one line has.
+     /// </summary>
+     public static void AdoptOwnLine(ref HistoryLedger ledger, string ledgerPath, int window, HistoryRoster roster, ref HistoryRun run, ref HistoryShapes? shapes, ref bool fromFragment)
+     {
+-        var own = OwnLine(ledger, roster, run);
+-        // The reader's window: a report older than the oldest run it was given is looked for in the whole
+-        // ledger before it is read as a run nobody recorded.
+-        if (own is null && window > 0 && ledger.Runs(run.Suite) is { Count: > 0 } kept && run.At < kept[0].At
+-            && HistoryLedgerReader.Read(ledgerPath, 0).Ledger is { } whole && OwnLine(whole, roster, run) is { } older)
++        run = FoundIn(ref ledger, ledgerPath, window, roster, run);
++        var found = run;
++        var line = LineOf(ledger, found);
++        if (line is not null && string.Equals(line.Results, found.Results, StringComparison.Ordinal)
++            && ledger.Roster(line.RosterHash) is { } theirs && theirs.Ids.SequenceEqual(roster.Ids, StringComparer.Ordinal))
+         {
+-            ledger = whole;
+-            own = older;
++            run = line with { Ids = found.Ids };
++            shapes = line.ShapesHash is { } shapesHash ? ledger.Shapes(shapesHash) : null;
++            fromFragment = line.ShapeSet is not null;
+         }
++    }
+ 
+-        if (own is null)
+-            return;
+-        run = own;
+-        shapes = own.ShapesHash is { } shapesHash ? ledger.Shapes(shapesHash) : null;
+-        fromFragment = own.ShapeSet is not null;
++    /// <summary>
++    /// The run under the ids the ledger holds it as, found once for every reader. One the report says, or its fragment, is
++    /// believed when a line has it. A report that does not say goes by the id its CI metadata gives and by every line that holds
++    /// what the report holds (<see cref="Holds"/>), both, since an import by an older tool may have left the run in the ledger
++    /// under each, and by the first of them, where the run was recorded. The run as it is when no line is its own.
++    /// </summary>
++    public static HistoryRun FoundIn(HistoryLedger ledger, HistoryRoster roster, HistoryRun run)
++    {
++        var recorded = ledger.Records(run);
++        if (recorded && run.Ids is not null)
++            return run;
++        var own = ledger.Runs(run.Suite).Where(r => Holds(ledger, r, roster, run)).Select(r => r.Id).ToList();
++        if (recorded)
++            own.Add(run.Id);
++        if (own.Count == 0)
++            return run;
++        var first = own.Distinct(StringComparer.Ordinal).OrderBy(id => ledger.PlaceOf(run.Suite, id)).First();
++        return run with { Id = first, Ids = [.. own.Concat(run.Ids ?? []).Distinct(StringComparer.Ordinal)] };
+     }
+ 
+     /// <summary>
+-    /// The ledger's own line for a run rebuilt from a report: same suite, same scenarios in the same
+-    /// order, and - for a local id - the same second and the same results, whatever the salt. Null when
+-    /// the ledger does not hold it.
++    /// The same over the reader's window: a report older than the oldest run it was given is looked for in the whole ledger,
++    /// which <paramref name="ledger"/> then is, before it is read as a run nobody recorded.
+     /// </summary>
+-    public static HistoryRun? OwnLine(HistoryLedger ledger, HistoryRoster roster, HistoryRun rebuilt)
++    public static HistoryRun FoundIn(ref HistoryLedger ledger, string ledgerPath, int window, HistoryRoster roster, HistoryRun run)
+     {
+-        var runs = ledger.Runs(rebuilt.Suite);
+-        for (var i = runs.Count - 1; i >= 0; i--)
++        var found = FoundIn(ledger, roster, run);
++        if (LineOf(ledger, found) is null && window > 0 && ledger.Runs(run.Suite) is { Count: > 0 } kept && run.At < kept[0].At
++            && HistoryLedgerReader.Read(ledgerPath, 0).Ledger is { } whole && FoundIn(whole, roster, run) is var older && LineOf(whole, older) is not null)
+         {
+-            var candidate = runs[i];
+-            // The same id is not enough: on CI the ledger's line for an id is the FOLD of every shard, and
+-            // a shard's report read against it would take each position from somebody else's results. The
+-            // rebuilt run keeps the id, so the analyzer still finds where it stands.
+-            if (string.Equals(candidate.Id, rebuilt.Id, StringComparison.Ordinal))
+-                return ledger.Roster(candidate.RosterHash) is { } folded && folded.Ids.SequenceEqual(roster.Ids, StringComparer.Ordinal)
+-                    ? candidate
+-                    : null;
+-            var stampEnd = rebuilt.Id.LastIndexOf(':');
+-            var sameSecond = rebuilt.Id.StartsWith("local:", StringComparison.Ordinal)
+-                             && candidate.Id.Length > stampEnd
+-                             && string.CompareOrdinal(candidate.Id, 0, rebuilt.Id, 0, stampEnd + 1) == 0;
+-            if (sameSecond
+-                && string.Equals(candidate.Results, rebuilt.Results, StringComparison.Ordinal)
+-                && ledger.Roster(candidate.RosterHash) is { } theirs
+-                && theirs.Ids.SequenceEqual(roster.Ids, StringComparer.Ordinal))
+-                return candidate;
++            ledger = whole;
++            return older;
+         }
+-        return null;
++        return found;
++    }
++
++    private static HistoryRun? LineOf(HistoryLedger ledger, HistoryRun run) =>
++        ledger.Runs(run.Suite).FirstOrDefault(r => string.Equals(r.Id, run.Id, StringComparison.Ordinal));
++
++    /// <summary>
++    /// Whether a line holds what the report does: a run that ended in the same second with the same result for each of the
++    /// same scenarios, in any order, rows that share an id taken together. What an id says better, for a report that does not
++    /// say its own. Never a line under an id CI gives: the report's own CI metadata would have given it too, so that line is
++    /// another run's.
++    /// </summary>
++    internal static bool Holds(HistoryLedger ledger, HistoryRun line, HistoryRoster roster, HistoryRun report)
++    {
++        if (HistoryRunBuilder.IsCiRunId(line.Id) || line.At.ToUnixTimeSeconds() != report.At.ToUnixTimeSeconds() || line.Results.Length != report.Results.Length
++            || ledger.Roster(line.RosterHash) is not { } theirs || theirs.Count != roster.Count)
++            return false;
++        static ILookup<string, char> ById(HistoryRoster of, HistoryRun run) =>
++            of.Ids.Select((id, i) => (id, Result: run.ResultAt(i))).OrderBy(p => p.Result).ToLookup(p => p.id, p => p.Result, StringComparer.Ordinal);
++        var recorded = ById(theirs, line);
++        var reported = ById(roster, report);
++        return recorded.Count == reported.Count && recorded.All(g => reported[g.Key].ToArray() is var mine && g.ToArray() is var its && mine.Length == its.Length && its.Zip(mine).All(p => Agree(p.First, p.Second)));
+     }
+ 
+     /// <summary>
+diff --git a/src/Kronikol/Query/ReportIndex.cs b/src/Kronikol/Query/ReportIndex.cs
+index 0042c24a..5be642a9 100644
+--- a/src/Kronikol/Query/ReportIndex.cs
++++ b/src/Kronikol/Query/ReportIndex.cs
+@@ -92,6 +92,9 @@ internal void SettleAssertionMarks()
+     /// <summary>The run's declared service id (#190), or null when the report declares none.</summary>
+     public string? ServiceId { get; set; }
+ 
++    /// <summary>The ids the file's run is recorded under (<c>runIds</c>), oldest first; empty for a file that does not say.</summary>
++    public List<string> RunIds { get; } = [];
++
+     /// <summary>The report carries the parties block (#190): the run declared something. Its rows are <see cref="Parties"/>.</summary>
+     public bool HasParties { get; set; }
+ 
+diff --git a/src/Kronikol/Query/ReportScanner.cs b/src/Kronikol/Query/ReportScanner.cs
+index a2f481e5..aa396c2b 100644
+--- a/src/Kronikol/Query/ReportScanner.cs
++++ b/src/Kronikol/Query/ReportScanner.cs
+@@ -355,6 +355,8 @@ private static Dictionary<string, string> BuildKnownNames()
+                 "serviceId", "parties", "kindSource", "note", "callerDependencyCategory", "attributionSource",
+                 // The run's templating rules (#192).
+                 "shapeTemplates", "pattern", "placeholder",
++                // The ids the run is recorded under (#230).
++                "runIds",
+                 "background", "interactions",
+                 // A compressed payload's keys (#85).
+                 "$h", "$n", "$z",
+@@ -703,6 +705,13 @@ private void Value(ref Utf8JsonReader reader, long windowStart)
+                 }
+             }
+ 
++            if (_path.Count == 2 && _path[^1] == "runIds")
++            {
++                if (reader.TokenType == JsonTokenType.String && reader.GetString() is { Length: > 0 } runId)
++                    index.RunIds.Add(runId);
++                return;
++            }
++
+             // Run identity sits one level down, and before `features` - so it is in the index by the
+             // time any scenario is, whatever the file's size.
+             if (_path.Count == 2 && _path[^1] == "ciMetadata")
+diff --git a/src/Kronikol/Reports/Merge/MergeableReport.cs b/src/Kronikol/Reports/Merge/MergeableReport.cs
+index 0b3e183c..945ec7a6 100644
+--- a/src/Kronikol/Reports/Merge/MergeableReport.cs
++++ b/src/Kronikol/Reports/Merge/MergeableReport.cs
+@@ -74,6 +74,12 @@ public sealed record MergeableReport
+     /// <summary>The run's HistoryShapeTemplates as its file records them (#192), or null when it recorded none.</summary>
+     public IReadOnlyList<History.HistoryShapeTemplate>? ShapeTemplates { get; init; }
+ 
++    /// <summary>
++    /// The ids the contained runs are recorded under in the history ledger, oldest first (#230): the run's own for a shard,
++    /// every shard's for a merge. Empty when the file does not say, which is every file written before it could.
++    /// </summary>
++    internal IReadOnlyList<string> RunIds { get; init; } = [];
++
+     /// <summary>
+     /// Every captured interaction in the contained run, keyed to its scenario by
+     /// <see cref="RequestResponseLog.TestId"/>. Empty for a file written before 3.1.0, which carried
+diff --git a/src/Kronikol/Reports/Merge/MergeableReportMerger.cs b/src/Kronikol/Reports/Merge/MergeableReportMerger.cs
+index f500a921..640571e1 100644
+--- a/src/Kronikol/Reports/Merge/MergeableReportMerger.cs
++++ b/src/Kronikol/Reports/Merge/MergeableReportMerger.cs
+@@ -52,6 +52,7 @@ public static MergeableReport Merge(IReadOnlyList<MergeableReport> reports)
+                 .Select(r => r.WholeTestVisualization)
+                 .FirstOrDefault(v => v != WholeTestFlowVisualization.None),
+             CiMetadata = ReconcileCiMetadata(reports),
++            RunIds = RunIdsOf(reports),
+ 
+             // Only when every shard agrees, for the same reason `Suite` above is: there is no single
+             // answer otherwise, and the merging machine's own environment is not one of the candidates.
+@@ -633,4 +634,20 @@ private static IEnumerable<DiagnosticEntry> DisagreementDiagnostics(IReadOnlyLis
+     /// </summary>
+     private static CiMetadata? ReconcileCiMetadata(IReadOnlyList<MergeableReport> reports) =>
+         reports.Select(r => r.CiMetadata).FirstOrDefault(m => m is not null);
++
++    /// <summary>
++    /// The ids the shards' runs are recorded under, each once, the one that ended last at the end: a merged report is all of
++    /// those runs, so its history ends where the first of them was recorded. A shard that does not say goes by the id its CI
++    /// metadata gives, the one its run took unless the host set its own, so that a re-run's shards and those it did not run
++    /// again are told apart. Where no shard says and they all give one id, none is written: the merged file's own CI
++    /// metadata gives it, and a reader can still find the run under an id the host set.
++    /// </summary>
++    private static IReadOnlyList<string> RunIdsOf(IReadOnlyList<MergeableReport> reports)
++    {
++        var ids = reports.OrderBy(r => r.EndTime)
++            .SelectMany(r => r.RunIds.Count > 0 ? r.RunIds : History.HistoryRunBuilder.CiRunId(r.CiMetadata) is { } given ? [given] : [])
++            .ToList();
++        var distinct = ids.Where((id, i) => ids.LastIndexOf(id) == i).ToList();
++        return distinct.Count == 1 && reports.All(r => r.RunIds.Count == 0) ? [] : distinct;
++    }
+ }
+diff --git a/src/Kronikol/Reports/Merge/MergeableReportReader.Streaming.cs b/src/Kronikol/Reports/Merge/MergeableReportReader.Streaming.cs
+index bb854178..23b2ad4c 100644
+--- a/src/Kronikol/Reports/Merge/MergeableReportReader.Streaming.cs
++++ b/src/Kronikol/Reports/Merge/MergeableReportReader.Streaming.cs
+@@ -46,7 +46,7 @@ public static partial class MergeableReportReader
+     private static readonly HashSet<string> RootFields = new(StringComparer.Ordinal)
+     {
+         "kronikolVersion", "suite", "startTime", "endTime", "componentRelationships", "wholeTestVisualization", "ciMetadata",
+-        "environment", "serviceId", "parties", "shapeTemplates", "diagnostics"
++        "environment", "serviceId", "parties", "shapeTemplates", "runIds", "diagnostics"
+     };
+ 
+     /// <summary>A feature's own keys the model reads; <c>scenarios</c> is walked.</summary>
+@@ -505,6 +505,7 @@ private static MergeableReport Build(JsonElement root, bool infersAssertions, Li
+             ServiceId = GetString(root, "serviceId"),
+             Parties = ReadParties(root),
+             ShapeTemplates = ReadShapeTemplates(root),
++            RunIds = [.. EnumerateArray(root, "runIds").Where(id => id.ValueKind == JsonValueKind.String).Select(id => id.GetString()!).Where(id => id.Length > 0)],
+             Interactions = all.Interactions.ToArray(),
+             StepPaths = all.StepPaths,
+             WarmUp = all.WarmUpCalls.Count == 0 && all.WarmUpScenarios.Count == 0
+diff --git a/src/Kronikol/Reports/Merge/MergeableReportRenderer.cs b/src/Kronikol/Reports/Merge/MergeableReportRenderer.cs
+index 3b2178ef..b074fb39 100644
+--- a/src/Kronikol/Reports/Merge/MergeableReportRenderer.cs
++++ b/src/Kronikol/Reports/Merge/MergeableReportRenderer.cs
+@@ -157,7 +157,7 @@ internal static string RenderCarried(MergeableReport report, string outputPath,
+         {
+             var labsHistory = options.EmbedHistoryInReport ? history : null;
+             File.WriteAllText(LabsPagePath(destination), LabsReportGenerator.Build(new LabsPage(title, report.Features, report.Suite ?? "", labsHistory,
+-                report.Diagnostics, Path.GetFileName(destination), EndedAt: new DateTimeOffset(report.EndTime.ToUniversalTime()),
++                report.Diagnostics, Path.GetFileName(destination), RunId: report.RunIds.Count > 0 ? report.RunIds[^1] : null, EndedAt: new DateTimeOffset(report.EndTime.ToUniversalTime()),
+                 CustomCss: options.CustomCss, CustomFaviconBase64: options.CustomFaviconBase64, CustomLogoHtml: options.CustomLogoHtml)));
+         }
+ 
+@@ -260,7 +260,9 @@ internal static void WriteCompressed(MergeableReport report, Stream destination)
+             // The shards' parties, merged (#190); none when no shard declared anything.
+             parties: report.Parties is { } rows ? new Kronikol.Parties.PartyTable(rows, report.ServiceId, Declared: true, []) : null,
+             // The shards' rules, when they agree (#192): a query of the merged file templates routes as their runs did.
+-            shapeTemplates: report.ShapeTemplates);
++            shapeTemplates: report.ShapeTemplates,
++            // Every shard's run, so a reader of the merged file knows which lines of the ledger are its own (#230).
++            runIds: report.RunIds);
+     }
+ 
+     /// <summary>
+diff --git a/src/Kronikol/Reports/ReportGenerator.cs b/src/Kronikol/Reports/ReportGenerator.cs
+index c9bde8ea..91d52336 100644
+--- a/src/Kronikol/Reports/ReportGenerator.cs
++++ b/src/Kronikol/Reports/ReportGenerator.cs
+@@ -590,7 +590,7 @@ string BuildFlowScript(InternalFlowTab startTab) =>
+                 Add($"{options.HtmlTestRunReportFileName}.{testRunDataExtension}", () =>
+                 {
+                     var model = BuildRunMergeableModel(features, startRunTime, endRunTime, diagrams, dataLogs, perBoundarySegments, wholeTestSegments, ciMetadata, options, reportDiagnostics, suite, environment, attribution.Value, suppliedSpans?.Count, warmUp,
+-                        compressPayloads: !compressed && options.CompressTestRunReportPayloads, parties: parties, shapeTemplates: RunsTemplates(options));
++                        compressPayloads: !compressed && options.CompressTestRunReportPayloads, parties: parties, shapeTemplates: RunsTemplates(options), runIds: [runId]);
+                     if (compressed)
+                         WriteCompressedReport(model, $"{options.HtmlTestRunReportFileName}.{testRunDataExtension}");
+                     else
+@@ -602,7 +602,7 @@ string BuildFlowScript(InternalFlowTab startTab) =>
+             else
+             {
+                 Add($"{options.HtmlTestRunReportFileName}.{testRunDataExtension}", () => GenerateTestRunReportData(features, startRunTime, endRunTime, $"{options.HtmlTestRunReportFileName}.{testRunDataExtension}", options.TestRunReportDataFormat, diagrams, dataLogs, reportDiagnostics, options.TestRunReportFullStepDetail, ciMetadata, suite, environment, attribution.Value, options.CompressTestRunReportPayloads, warmUp,
+-                    compressedFile: WritesCompressedReport(options), parties: parties, shapeTemplates: RunsTemplates(options)));
++                    compressedFile: WritesCompressedReport(options), parties: parties, shapeTemplates: RunsTemplates(options), runIds: [runId]));
+             }
+         }
+ #pragma warning restore CS0618
+@@ -5357,7 +5357,7 @@ public static string GenerateTestRunReportData(Feature[] features, DateTime star
+     internal static string GenerateTestRunReportData(Feature[] features, DateTime startTime, DateTime endTime, string fileName, DataFormat format, DefaultDiagramsFetcher.DiagramAsCode[]? diagrams, RequestResponseLog[]? trackedLogs, IReadOnlyList<DiagnosticEntry>? diagnostics, bool fullStepDetail, CiMetadata? ciMetadata, string? suite, RunEnvironment? environment,
+         (Dictionary<string, List<string?>> StepPaths, Dictionary<string, List<ScenarioAnnotation>> Annotations)? attribution,
+         bool compressPayloads = false, WarmUpResult? warmUp = null, bool compressedFile = false, PartyTable? parties = null,
+-        IReadOnlyList<HistoryShapeTemplate>? shapeTemplates = null)
++        IReadOnlyList<HistoryShapeTemplate>? shapeTemplates = null, IReadOnlyList<string>? runIds = null)
+     {
+         var diagramLookup = diagrams?.ToLookup(d => d.TestRuntimeId, d => d.CodeBehind);
+         // Diagram markers belong to the diagram, not the interaction list: exported as-is they read as
+@@ -5371,11 +5371,11 @@ internal static string GenerateTestRunReportData(Feature[] features, DateTime st
+         return format switch
+         {
+             // Every payload as text: the file is compressed whole (plans/REPORT_FORMAT_PLAN.md 4.2, Q14).
+-            DataFormat.Json when compressedFile => WriteCompressedReport(BuildTestRunReportModel(features, startTime, endTime, diagramLookup, logLookup, diagnostics, fullStepDetail, durations, stepPaths, annotations, ciMetadata, suite, environment, compressPayloads: false, warmUp, parties, shapeTemplates), fileName),
++            DataFormat.Json when compressedFile => WriteCompressedReport(BuildTestRunReportModel(features, startTime, endTime, diagramLookup, logLookup, diagnostics, fullStepDetail, durations, stepPaths, annotations, ciMetadata, suite, environment, compressPayloads: false, warmUp, parties, shapeTemplates, runIds), fileName),
+             // Streamed for the reason the mergeable file is (plans/LARGE_SHARDS_MERGE_PLAN.md 5.6).
+-            DataFormat.Json => WriteFile(stream => SerializeReportJson(BuildTestRunReportModel(features, startTime, endTime, diagramLookup, logLookup, diagnostics, fullStepDetail, durations, stepPaths, annotations, ciMetadata, suite, environment, compressPayloads, warmUp, parties, shapeTemplates), stream), fileName),
+-            DataFormat.Xml => WriteFile(GenerateTestRunReportXml(features, startTime, endTime, diagramLookup, logLookup, diagnostics, durations, stepPaths, annotations, ciMetadata, suite, environment, warmUp, parties, shapeTemplates), fileName),
+-            DataFormat.Yaml => WriteFile(GenerateTestRunReportYaml(features, startTime, endTime, diagramLookup, logLookup, diagnostics, durations, stepPaths, annotations, ciMetadata, suite, environment, warmUp, parties, shapeTemplates), fileName),
++            DataFormat.Json => WriteFile(stream => SerializeReportJson(BuildTestRunReportModel(features, startTime, endTime, diagramLookup, logLookup, diagnostics, fullStepDetail, durations, stepPaths, annotations, ciMetadata, suite, environment, compressPayloads, warmUp, parties, shapeTemplates, runIds), stream), fileName),
++            DataFormat.Xml => WriteFile(GenerateTestRunReportXml(features, startTime, endTime, diagramLookup, logLookup, diagnostics, durations, stepPaths, annotations, ciMetadata, suite, environment, warmUp, parties, shapeTemplates, runIds), fileName),
++            DataFormat.Yaml => WriteFile(GenerateTestRunReportYaml(features, startTime, endTime, diagramLookup, logLookup, diagnostics, durations, stepPaths, annotations, ciMetadata, suite, environment, warmUp, parties, shapeTemplates, runIds), fileName),
+             _ => throw new ArgumentOutOfRangeException(nameof(format))
+         };
+     }
+@@ -5725,7 +5725,7 @@ internal static Dictionary<Guid, double> ComputeInteractionDurations(RequestResp
+     /// The standard data file's model: what <see cref="SerializeReportJson(Dictionary{string, object}, Stream)"/> writes as JSON, and a compressed report
+     /// streams into its file (plans/REPORT_FORMAT_PLAN.md 4.5).
+     /// </summary>
+-    private static Dictionary<string, object?> BuildTestRunReportModel(Feature[] features, DateTime startTime, DateTime endTime, ILookup<string, string>? diagramLookup, ILookup<string, RequestResponseLog>? logLookup, IReadOnlyList<DiagnosticEntry>? diagnostics = null, bool fullStepDetail = true, IReadOnlyDictionary<Guid, double>? durations = null, IReadOnlyDictionary<string, List<string?>>? stepPaths = null, IReadOnlyDictionary<string, List<ScenarioAnnotation>>? annotations = null, CiMetadata? ciMetadata = null, string? suite = null, RunEnvironment? environment = null, bool compressPayloads = false, WarmUpResult? warmUp = null, PartyTable? parties = null, IReadOnlyList<HistoryShapeTemplate>? shapeTemplates = null)
++    private static Dictionary<string, object?> BuildTestRunReportModel(Feature[] features, DateTime startTime, DateTime endTime, ILookup<string, string>? diagramLookup, ILookup<string, RequestResponseLog>? logLookup, IReadOnlyList<DiagnosticEntry>? diagnostics = null, bool fullStepDetail = true, IReadOnlyDictionary<Guid, double>? durations = null, IReadOnlyDictionary<string, List<string?>>? stepPaths = null, IReadOnlyDictionary<string, List<ScenarioAnnotation>>? annotations = null, CiMetadata? ciMetadata = null, string? suite = null, RunEnvironment? environment = null, bool compressPayloads = false, WarmUpResult? warmUp = null, PartyTable? parties = null, IReadOnlyList<HistoryShapeTemplate>? shapeTemplates = null, IReadOnlyList<string>? runIds = null)
+     {
+         var payloads = new ReportPayloads(compressPayloads);
+         // Resolved ONCE and used for both the key and the ids under it. Writing `suite ?? RunSuite.Current`
+@@ -5753,6 +5753,7 @@ internal static Dictionary<Guid, double> ComputeInteractionDurations(RequestResp
+         if (MapEnvironmentJson(environment) is { } environmentJson)
+             data["environment"] = environmentJson;
+ 
++        AddRunIdsJson(data, runIds);
+         AddPartiesJson(data, parties);
+         AddShapeTemplatesJson(data, shapeTemplates);
+ 
+@@ -5909,7 +5910,8 @@ private static object[] BuildFeaturesJsonModel(Feature[] features, ILookup<strin
+         WarmUpResult? warmUp = null,
+         bool compressPayloads = false,
+         PartyTable? parties = null,
+-        IReadOnlyList<HistoryShapeTemplate>? shapeTemplates = null)
++        IReadOnlyList<HistoryShapeTemplate>? shapeTemplates = null,
++        IReadOnlyList<string>? runIds = null)
+     {
+         var diagramLookup = diagrams?.ToLookup(d => d.TestRuntimeId, d => d.CodeBehind);
+ 
+@@ -5959,7 +5961,7 @@ private static object[] BuildFeaturesJsonModel(Feature[] features, ILookup<strin
+             relationships, internalFlowSegmentData, wholeTestFlow,
+             options.WholeTestFlowVisualization, ciMetadata, diagnostics, trackedLogs,
+             stepPathsOverride: attribution?.StepPaths, annotationsOverride: attribution?.Annotations,
+-            suite: suite, environment: environment, compressPayloads: compressPayloads, warmUp: warmUp, parties: parties, shapeTemplates: shapeTemplates);
++            suite: suite, environment: environment, compressPayloads: compressPayloads, warmUp: warmUp, parties: parties, shapeTemplates: shapeTemplates, runIds: runIds);
+     }
+ 
+     /// <summary>
+@@ -6025,7 +6027,8 @@ internal static string GenerateMergeableReportJson(
+         bool compressPayloads = false,
+         WarmUpResult? warmUp = null,
+         PartyTable? parties = null,
+-        IReadOnlyList<HistoryShapeTemplate>? shapeTemplates = null)
++        IReadOnlyList<HistoryShapeTemplate>? shapeTemplates = null,
++        IReadOnlyList<string>? runIds = null)
+     {
+         var payloads = new ReportPayloads(compressPayloads);
+         // A merge hands in the shards' marks, None included, and never has them recomputed here.
+@@ -6094,12 +6097,24 @@ internal static string GenerateMergeableReportJson(
+         if (MapEnvironmentJson(environment) is { } environmentJson)
+             data["environment"] = environmentJson;
+ 
++        AddRunIdsJson(data, runIds);
+         AddPartiesJson(data, parties);
+         AddShapeTemplatesJson(data, shapeTemplates);
+ 
+         return data;
+     }
+ 
++    /// <summary>
++    /// <c>runIds</c> (#230): the ids the file's run is recorded under in the history ledger, so that a reader of the file alone
++    /// knows which lines are its own. Every run has one; a merge writes each shard's, and a caller of the writer that gives
++    /// none writes none.
++    /// </summary>
++    private static void AddRunIdsJson(Dictionary<string, object?> data, IReadOnlyList<string>? runIds)
++    {
++        if (runIds is { Count: > 0 })
++            data["runIds"] = runIds;
++    }
++
+     /// <summary>
+     /// <c>serviceId</c> and <c>parties</c> (#190), only when the run declared something: a report that declares nothing
+     /// keeps its bytes, and its readers resolve the table from the calls themselves.
+@@ -6440,7 +6455,7 @@ private static object MapStepJsonFull(ScenarioStep step) => step.IsAssertion
+         s.TableReferenceFormattedValue
+     };
+ 
+-    private static string GenerateTestRunReportXml(Feature[] features, DateTime startTime, DateTime endTime, ILookup<string, string>? diagramLookup, ILookup<string, RequestResponseLog>? logLookup, IReadOnlyList<DiagnosticEntry>? diagnostics = null, IReadOnlyDictionary<Guid, double>? durations = null, IReadOnlyDictionary<string, List<string?>>? stepPaths = null, IReadOnlyDictionary<string, List<ScenarioAnnotation>>? annotations = null, CiMetadata? ciMetadata = null, string? suite = null, RunEnvironment? environment = null, WarmUpResult? warmUp = null, PartyTable? parties = null, IReadOnlyList<HistoryShapeTemplate>? shapeTemplates = null)
++    private static string GenerateTestRunReportXml(Feature[] features, DateTime startTime, DateTime endTime, ILookup<string, string>? diagramLookup, ILookup<string, RequestResponseLog>? logLookup, IReadOnlyList<DiagnosticEntry>? diagnostics = null, IReadOnlyDictionary<Guid, double>? durations = null, IReadOnlyDictionary<string, List<string?>>? stepPaths = null, IReadOnlyDictionary<string, List<ScenarioAnnotation>>? annotations = null, CiMetadata? ciMetadata = null, string? suite = null, RunEnvironment? environment = null, WarmUpResult? warmUp = null, PartyTable? parties = null, IReadOnlyList<HistoryShapeTemplate>? shapeTemplates = null, IReadOnlyList<string>? runIds = null)
+     {
+         var resolvedSuite = suite ?? RunSuite.Current;
+         var doc = new XDocument(
+@@ -6456,6 +6471,7 @@ private static string GenerateTestRunReportXml(Feature[] features, DateTime star
+                         new XElement("Os", xmlEnvironment.Os),
+                         new XElement("Runtime", xmlEnvironment.Runtime))
+                     : null,
++                runIds is { Count: > 0 } ? new XElement("RunIds", runIds.Select(id => new XElement("RunId", id))) : null,
+                 PartiesReport.Xml(parties),
+                 Recorded(shapeTemplates) is { } xmlRules
+                     ? new XElement("ShapeTemplates", xmlRules.Select(t =>
+@@ -6720,7 +6736,7 @@ private static void AppendYamlSequence(StringBuilder yml, string indent, string
+             AppendYaml(yml, indent + "  - ", item);
+     }
+ 
+-    private static string GenerateTestRunReportYaml(Feature[] features, DateTime startTime, DateTime endTime, ILookup<string, string>? diagramLookup, ILookup<string, RequestResponseLog>? logLookup, IReadOnlyList<DiagnosticEntry>? diagnostics = null, IReadOnlyDictionary<Guid, double>? durations = null, IReadOnlyDictionary<string, List<string?>>? stepPaths = null, IReadOnlyDictionary<string, List<ScenarioAnnotation>>? annotations = null, CiMetadata? ciMetadata = null, string? suite = null, RunEnvironment? environment = null, WarmUpResult? warmUp = null, PartyTable? parties = null, IReadOnlyList<HistoryShapeTemplate>? shapeTemplates = null)
++    private static string GenerateTestRunReportYaml(Feature[] features, DateTime startTime, DateTime endTime, ILookup<string, string>? diagramLookup, ILookup<string, RequestResponseLog>? logLookup, IReadOnlyList<DiagnosticEntry>? diagnostics = null, IReadOnlyDictionary<Guid, double>? durations = null, IReadOnlyDictionary<string, List<string?>>? stepPaths = null, IReadOnlyDictionary<string, List<ScenarioAnnotation>>? annotations = null, CiMetadata? ciMetadata = null, string? suite = null, RunEnvironment? environment = null, WarmUpResult? warmUp = null, PartyTable? parties = null, IReadOnlyList<HistoryShapeTemplate>? shapeTemplates = null, IReadOnlyList<string>? runIds = null)
+     {
+         var resolvedSuite = suite ?? RunSuite.Current;
+         var yml = new StringBuilder();
+@@ -6746,6 +6762,12 @@ private static string GenerateTestRunReportYaml(Feature[] features, DateTime sta
+             AppendYaml(yml, "  Os: ", ymlEnvironment.Os);
+             AppendYaml(yml, "  Runtime: ", ymlEnvironment.Runtime);
+         }
++        if (runIds is { Count: > 0 })
++        {
++            yml.Append("RunIds:\n");
++            foreach (var id in runIds)
++                AppendYaml(yml, "  - ", id);
++        }
+         if (parties is { Declared: true })
+         {
+             AppendYamlIfPresent(yml, "ServiceId: ", parties.ServiceId);
+@@ -7840,6 +7862,13 @@ private static string GenerateTestRunReportJsonSchema(bool pascalCasePropertyNam
+                         ["runtime"] = new Dictionary<string, object?> { ["type"] = "string", ["description"] = "The .NET runtime the tests executed on", ["examples"] = new[] { ".NET 10.0.0" } }
+                     }
+                 },
++                ["runIds"] = new Dictionary<string, object?>
++                {
++                    ["type"] = "array",
++                    ["description"] = "The ids the run is recorded under in the history ledger, the ones kronikol query --run takes: one for a run, and for a merged report each of its shards', the one that ended last at the end. Absent in a file written before 5.35.3 or with no run behind it.",
++                    ["items"] = new Dictionary<string, object?> { ["type"] = "string" },
++                    ["examples"] = new[] { new[] { "gh:36540907767:1" } }
++                },
+                 ["serviceId"] = new Dictionary<string, object?>
+                 {
+                     ["type"] = "string",
+@@ -8693,6 +8722,11 @@ private static string GenerateTestRunReportXmlSchema()
+                             // writes them, and minOccurs="0" keeps every pre-3.1.0 file valid.
+                             new XElement(xs + "element", new XAttribute("name", "CiMetadata"), new XAttribute("type", "CiMetadataType"), new XAttribute("minOccurs", "0")),
+                             new XElement(xs + "element", new XAttribute("name", "Environment"), new XAttribute("type", "RunEnvironmentType"), new XAttribute("minOccurs", "0")),
++                            // #230: the ids the run is recorded under.
++                            new XElement(xs + "element", new XAttribute("name", "RunIds"), new XAttribute("minOccurs", "0"),
++                                new XElement(xs + "complexType",
++                                    new XElement(xs + "sequence",
++                                        new XElement(xs + "element", new XAttribute("name", "RunId"), new XAttribute("type", "xs:string"), new XAttribute("maxOccurs", "unbounded"))))),
+                             // #190: only when the run declared something.
+                             new XElement(xs + "element", new XAttribute("name", "ServiceId"), new XAttribute("type", "xs:string"), new XAttribute("minOccurs", "0")),
+                             new XElement(xs + "element", new XAttribute("name", "Parties"), new XAttribute("minOccurs", "0"),
+diff --git a/src/Kronikol/Reports/ServiceCard.cs b/src/Kronikol/Reports/ServiceCard.cs
+index d8ab1eed..153423e6 100644
+--- a/src/Kronikol/Reports/ServiceCard.cs
++++ b/src/Kronikol/Reports/ServiceCard.cs
+@@ -98,8 +98,8 @@ private static ServiceCardRun RunOf(ReportIndex index, string? runId, string? ru
+         var skipped = Count(nameof(ExecutionResult.Skipped), nameof(ExecutionResult.SkippedAfterFailure));
+         return new ServiceCardRun
+         {
+-            Id = runId,
+-            At = runAt,
++            Id = runId ?? (index.RunIds.Count == 1 ? index.RunIds[0] : null),
++            At = runAt ?? (index.RunIds.Count == 1 ? index.EndTime : null),
+             Repository = index.OnCi ? index.CiRepository : null,
+             Commit = index.OnCi ? index.CiCommitSha : null,
+             Branch = index.OnCi ? index.CiBranch : null,

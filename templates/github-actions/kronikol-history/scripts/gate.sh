@@ -7,8 +7,8 @@
 # Without a ledger there is nothing to read the run against, so the phase fails only when the tests did (F11). On a
 # pull request the tool reads against the branch the pull request targets, as the run itself did.
 #
-# Its limit is the library's (F10): a re-run of a failed job reads its own first attempt, which record already
-# folded, so a failure that persists reads as already failing, and passes.
+# A re-run of a failed job is read against the runs before its first attempt, which record has already folded (F10,
+# plans/RUN_IDENTITY_PLAN.md 5.7), so a failure that persists trips the gate again.
 set -uo pipefail
 . "$(dirname "$0")/lib.sh"
 . "$(dirname "$0")/tool.sh"

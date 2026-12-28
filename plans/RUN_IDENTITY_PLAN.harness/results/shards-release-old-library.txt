@@ -1,0 +1,39 @@
+##### gh
+merge before the record  history: 1 broke, 1 fixed (against 6 earlier runs on main)
+record                   recorded   gh:9007:1  Shop.Tests  14 scenarios from 2 shards
+merge after the record   history: 1 broke, 1 fixed (against 6 earlier runs on main)
+                         History: **broke** — passed in gh:9006:1 (abc6), failing now · last runs `PPPPPPF`
+query history <merged>   history: 1 broke, 1 fixed (against 6 earlier runs on main)
+history gate <merged>    after the record: exit 1, gate: FAILED (new-failures 1 > 0)
+ledger                   7 lines, the last four: gh:9004:1 gh:9005:1 gh:9006:1 gh:9007:1
+                         partial: 0 of 7
+
+##### gitlab
+merge before the record  history: 1 broke, 1 fixed (against 6 earlier runs on local)
+record                   recorded   gitlab:9007:1  Shop.Tests  14 scenarios from 2 shards
+merge after the record   history: 1 broke, 1 fixed (against 6 earlier runs on local)
+                         History: **broke** — passed in gitlab:9006:1, failing now · last runs `PPPPPPF`
+query history <merged>   history: 1 broke, 1 fixed (against 6 earlier runs on local)
+history gate <merged>    after the record: exit 1, gate: FAILED (new-failures 1 > 0)
+ledger                   7 lines, the last four: gitlab:9004:1 gitlab:9005:1 gitlab:9006:1 gitlab:9007:1
+                         partial: 0 of 7
+
+##### local
+merge before the record  history: 1 broke, 1 fixed (against 12 earlier runs on local)
+record                   recorded   local:20261207T100001Z:8205513e  Shop.Tests  7 scenarios
+record                   recorded   local:20261207T100002Z:8205513e  Shop.Tests  7 scenarios  partial
+merge after the record   history: 1 still failing (against 14 earlier runs on local)
+                         History: **failing** — failing since local:20261207T100001Z:8205513e, 2 runs · last runs `PPPPPPFF`
+query history <merged>   history: 1 still failing (against 14 earlier runs on local)
+history gate <merged>    after the record: exit 0, gate: passed
+ledger                   14 lines, the last four: local:20261206T100001Z:8205513e local:20261206T100002Z:8205513e local:20261207T100001Z:8205513e local:20261207T100002Z:8205513e
+                         partial: 7 of 14
+
+##### local-auto
+merge before the record  there is none: each process appended its line as it ended
+merge after the record   history: 1 still failing (against 14 earlier runs on local)
+                         History: **failing** — failing since local:20261207T100001Z:8205513e, 2 runs · last runs `PPPPPPFF`
+query history <merged>   history: 1 still failing (against 14 earlier runs on local)
+history gate <merged>    after the record: exit 0, gate: passed
+ledger                   14 lines, the last four: local:20261206T100001Z:8205513e local:20261206T100002Z:8205513e local:20261207T100001Z:8205513e local:20261207T100002Z:8205513e
+                         partial: 7 of 14

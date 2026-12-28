@@ -249,6 +249,13 @@ Outputs: `recorded` and `duplicates` (runs appended, and runs already there), `p
   pushes were refused records again from the next run.
 - **`gate` gates every report before it fails.** A trip in any report fails the step, and a report the tool cannot
   read is an error, never a pass. Each reading goes into the job summary under the report's path.
+- **A re-run is not gated against its own first attempt.** A re-run of a failed job is a new attempt of the same
+  workflow run and tests the same commit. `record` has already folded the first attempt by then, and the gate leaves it
+  out and reads the runs before it (with the ids Kronikol derives: a `HistoryRunId` that has the attempt in it names two
+  runs). So a failure that persists trips the gate again, and one that is gone passes it. Every attempt is recorded, and
+  the next push reads them all: there the failure reads as already failing, since a gate that fails on any red cannot
+  tell a regression from a test that has flipped for a month. A pull request's runs are not recorded by default, so its
+  re-run is read against the target branch as that is by then.
 
 ## The tool
 
@@ -300,10 +307,6 @@ history.jsonl`, then `kronikol history show --history history.jsonl` or
 
 ## Limits
 
-- **A re-run passes on the failure it re-ran.** A re-run of a failed job is a new attempt of the same run, and its
-  history includes the first attempt, which `record` already folded. So a failure that persists reads as already
-  failing, and the gate passes it. For the next push that is the design: a gate that fails on any red cannot tell a
-  regression from a test that has flipped for a month.
 - **The ledger grows with every run,** and every lane fetches it whole. `record` reports its size and warns from
   `warn-ledger-mb`. Shortening the tip, by hand (`kronikol history prune`) or near the host's limit (above), does not
   shorten the branch's history, which keeps every line. The last 50 runs of a *suite* stay, so where many branches are

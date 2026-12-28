@@ -13,8 +13,8 @@ namespace Kronikol.Tool;
 ///
 /// <para><b>One writer, one input.</b> The card is <see cref="ServiceCard"/>'s, a function of the data file alone: the
 /// parties are the file's block as written, else the inference over its calls. So the command takes no declarations, which
-/// would give one report two cards, and mints no run id: <c>run.id</c> and <c>run.at</c> come from a <c>Run.json</c> beside
-/// the report that lists it, or are null.</para>
+/// would give one report two cards, and mints no run id: <c>run.id</c> and <c>run.at</c> are the ones the report says (#230),
+/// or for a report that does not say come from a <c>Run.json</c> beside it that lists it, or are null.</para>
 ///
 /// <para>Exit codes follow the tool's convention: 0 success, 1 runtime failure, 2 usage error.</para>
 /// </summary>
@@ -125,7 +125,8 @@ internal static class CardCommand
         w.WriteLine("  and behaviourHash is its SHA-256; its run part holds the counts, errors, example addresses and hosts.");
         w.WriteLine();
         w.WriteLine("  The card reads the report alone: its parties block when the run declared one, else what the calls infer.");
-        w.WriteLine("  run.id and run.at come from a Run.json beside the report that lists it, or are null.");
+        w.WriteLine("  run.id and run.at are the ones the report says, and null for a merge of several runs; for a report from a");
+        w.WriteLine("  Kronikol that did not write them there, they come from a Run.json beside it that lists it, or are null.");
         w.WriteLine();
         w.WriteLine("Arguments:");
         w.WriteLine("  <report>                 A TestRunReport.krkl or TestRunReport.json, or the directory holding one.");

@@ -1,0 +1,21 @@
+##### what the files say
+a run's data file            "runIds":["gitlab:9007:1"]
+a merge of runs 4 and 7      "runIds":["gitlab:9004:1","gitlab:9007:1"]
+of 6 and 7, alike in all     "runIds":["gitlab:9006:1"]: run 7 is dropped as a copy, as before
+##### 5.35.2's tool on files that have the key
+query summary                2 scenarios · 1 failed · 4 interactions · 1 distinct bodies
+merge                        exit 0, 2 scenarios · 1 failed · 4 interactions · 1 distinct bodies
+##### imported with --run-id, an id the report does not say
+the gate before it           exit 0, history: 1 still failing (against 6 earlier runs on local)
+import                       imported   backfill:1:1  Shop.Tests  2 scenarios  2026-12-07
+the gate after it            exit 0, history: 1 still failing (against 6 earlier runs on local), run backfill:1:1
+##### a merge of runs 4 and 7 imported
+4 recorded, 7 not, 5.35.2    imported local:20261207T100000Z:2141902c Shop.Tests 3 scenarios 2026-12-07T10:00:00Z | lines 6 -> 7
+4 recorded, 7 not, prototype not imported Combined.krkl: a merge of 2 runs (gitlab:9004:1, gitlab:9007:1). Import the reports of the runs themselves, or name the one line it is to be with --run-id. | lines 6 -> 6
+neither recorded, prototype  not imported Combined.krkl: a merge of 2 runs (gitlab:9004:1, gitlab:9007:1). Import the reports of the runs themselves, or name the one line it is to be with --run-id. | lines 0 -> 0
+##### run 3 of 6, gated with a window of 2: Place order had never failed by then
+5.35.2                       exit 0, history: 1 fixed (2 runs recorded in the local stream; flakiness and duration verdicts need 5)
+the prototype                exit 0, history: nothing changed (2 runs recorded in the local stream; flakiness and duration verdicts need 5)
+##### a merge of a folder with no data file in it, as the wiki's upload of TestRunReport.json leaves it
+                             exit 1, No matching report files found. Ensure the tests were run with GenerateMergeableData enabled.
+what a run on the defaults writes: TestRunReport.html TestRunReport.krkl TestRunReport.labs.html

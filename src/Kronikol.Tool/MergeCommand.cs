@@ -245,7 +245,7 @@ internal static class MergeCommand
         // The analysis's window and the run before it, as query history reads (#192 R1): the merged run is the ledger's
         // newest line once its shards are recorded, and a read of the window alone sent the analysis back for one more.
         var window = new History.HistoryAnalysisOptions().Window;
-        var read = History.HistoryLedgerReader.Read(full, window + 1);
+        var read = History.HistoryLedgerReader.Read(full, ReportHistory.ReadWindow(window, merged.RunIds.Count));
         if (read.Ledger is not { } ledger)
         {
             error.WriteLine(read.Message);
@@ -277,15 +277,19 @@ internal static class MergeCommand
 
     /// <summary>
     /// The merged run as the history analysis reads it (#192 R2, plan 3.9): built with the rules the shards recorded, where
-    /// it was built under none against runs recorded under them, and, given a ledger, bridged to the patterns the lines of
-    /// its suite were recorded under, as query history bridges a run it rebuilds from a report.
+    /// it was built under none against runs recorded under them, and, given a ledger, found in it under the ids its runs are
+    /// recorded under (#230) and bridged to the patterns the lines of its suite were recorded under, as query history does with
+    /// a run it rebuilds from a report. Its calls are its own: it has every one, where a report has none.
     /// </summary>
     internal static (History.HistoryRoster Roster, History.HistoryRun Run) HistoryRunOf(MergeableReport merged, History.HistoryLedger? ledger = null)
     {
         var built = History.HistoryRunBuilder.Build(merged.Features, merged.Interactions, merged.Suite, merged.CiMetadata,
             new DateTimeOffset(merged.EndTime.ToUniversalTime()),
-            new History.HistoryBuildOptions { ServiceId = merged.ServiceId, ShapeRules = History.HistoryShapeRules.Create(merged.ShapeTemplates) });
-        var run = ledger is null ? built.Run : Kronikol.Query.ReportHistory.Bridged(built.Run, built.RawCalls, ledger);
+            new History.HistoryBuildOptions { ServiceId = merged.ServiceId, ShapeRules = History.HistoryShapeRules.Create(merged.ShapeTemplates) },
+            merged.RunIds.Count > 0 ? merged.RunIds[^1] : null);
+        var run = built.Run with { Ids = merged.RunIds.Count > 0 ? merged.RunIds : null, CiId = History.HistoryRunBuilder.CiRunId(merged.CiMetadata) };
+        if (ledger is not null)
+            run = ReportHistory.Bridged(ReportHistory.FoundIn(ledger, built.Roster, run), built.RawCalls, ledger);
         return (built.Roster, run);
     }
 

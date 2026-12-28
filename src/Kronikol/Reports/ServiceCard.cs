@@ -18,9 +18,18 @@ namespace Kronikol.Reports;
 /// </summary>
 internal static class ServiceCard
 {
-    /// <summary>The card of a scanned report: the file's text and its hash. <paramref name="runId"/> and <paramref name="runAt"/> are its run's, or null.</summary>
+    /// <summary>
+    /// The card of a scanned report: the file's text and its hash. The run's id and end are the report's own where it says which run it
+    /// is (#230), and none where it says several, since no one id is a merge of runs'. <paramref name="runId"/> and
+    /// <paramref name="runAt"/> are what is known of the run of a report that does not say, or null.
+    /// </summary>
     internal static ServiceCardFile Build(ReportIndex index, string? runId, string? runAt) =>
-        ServiceCardWriter.Write(GraphOf(index), RunOf(index, runId, runAt));
+        ServiceCardWriter.Write(GraphOf(index), index.RunIds.Count switch
+        {
+            0 => RunOf(index, runId, runAt),
+            1 => RunOf(index, index.RunIds[0], index.Ended is { } end ? Instant(end) : runAt),
+            _ => RunOf(index, null, null)
+        });
 
     /// <summary>The call graph of a scanned report: every scenario's calls and the root background block's.</summary>
     internal static Graph GraphOf(ReportIndex index)
@@ -73,16 +82,16 @@ internal static class ServiceCard
     }
 
     /// <summary>
-    /// The run's id and end, from a <c>Run.json</c> beside the report that lists it, by file name, and whose <c>at</c> is
-    /// not before the report's <c>endTime</c>: both are the run's end to the second, so a run's own manifest passes and an
-    /// earlier run's beside a later report, as after a merge into a run's folder, does not. Else nulls: no id is minted,
-    /// since a local run's id is salted with what no report holds and a host's own id overrides any run's.
+    /// The run's id and end for a report that does not say them, from a <c>Run.json</c> beside the report that lists it, by file name,
+    /// and whose <c>at</c> is not before the report's <c>endTime</c>: both are the run's end to the second, so a run's own manifest
+    /// passes and an earlier run's beside a later report, as after a merge into a run's folder, does not. Else nulls: no id is minted,
+    /// since a local run's id is salted with what no such report holds and a host's own id overrides any run's.
     /// </summary>
     internal static (string? Id, string? At) RunBeside(ReportIndex index)
     {
         if (RunManifest.TryRead(Path.Combine(index.Directory, RunManifest.FileName)) is not { } manifest
             || !manifest.Files.Contains(Path.GetFileName(index.Path), StringComparer.OrdinalIgnoreCase)
-            || !DateTimeOffset.TryParse(index.EndTime, CultureInfo.InvariantCulture, DateTimeStyles.AssumeUniversal | DateTimeStyles.AdjustToUniversal, out var end)
+            || index.Ended is not { } end
             || manifest.At < end)
             return (null, null);
         return (manifest.Run, Instant(manifest.At));

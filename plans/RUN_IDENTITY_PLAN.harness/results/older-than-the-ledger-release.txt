@@ -1,0 +1,12 @@
+##### run 3 of 8, gated again later
+its line is there                      5.35.2     history: nothing changed (2 runs recorded in the main stream; flakiness and duration verdicts need 5)
+its line is there                      5.36.5     history: nothing changed (2 runs recorded in the main stream; flakiness and duration verdicts need 5)
+pruned to runs 5 to 8                  5.35.2     history: 1 fixed (4 runs recorded in the main stream; flakiness and duration verdicts need 5)
+pruned to runs 5 to 8                  5.36.5     history: nothing changed (this run ended before gh:9005:1 (2026-12-05), the oldest run of the main stream it could be read against, so it reads as a first run)
+never recorded, a window of 4          5.35.2     history: 1 fixed (4 runs recorded in the main stream; flakiness and duration verdicts need 5)
+never recorded, a window of 4          5.36.5     history: nothing changed (2 runs recorded in the main stream; flakiness and duration verdicts need 5)
+never recorded, a window of all        5.35.2     history: 1 fixed (against 7 earlier runs on main)
+never recorded, a window of all        5.36.5     history: 1 fixed (against 7 earlier runs on main)
+##### run 7, whose Order fails, gated over a ledger with no run in it
+5.35.2 exit 1, gate: FAILED (new-failures 1 > 0)
+5.36.5    exit 1, gate: FAILED (new-failures 1 > 0)

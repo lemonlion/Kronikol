@@ -52,6 +52,7 @@ public static class MergeableReportMerger
                 .Select(r => r.WholeTestVisualization)
                 .FirstOrDefault(v => v != WholeTestFlowVisualization.None),
             CiMetadata = ReconcileCiMetadata(reports),
+            RunIds = RunIdsOf(reports),
 
             // Only when every shard agrees, for the same reason `Suite` above is: there is no single
             // answer otherwise, and the merging machine's own environment is not one of the candidates.
@@ -633,4 +634,25 @@ public static class MergeableReportMerger
     /// </summary>
     private static CiMetadata? ReconcileCiMetadata(IReadOnlyList<MergeableReport> reports) =>
         reports.Select(r => r.CiMetadata).FirstOrDefault(m => m is not null);
+
+    /// <summary>
+    /// The ids the shards' runs are recorded under (#230), each once, the run that ended last at the end: a merged report is all of
+    /// those runs, and its history ends at the newest. A shard that does not say, from an older Kronikol, counts under the id its CI
+    /// variables give, which tells the shards of a re-run from those it did not run again. Where no shard says and they all give one
+    /// id there is nothing to add: the merged file's own CI variables give it too, and where the host had set an id of its own a reader
+    /// can still look for the run by what it holds.
+    /// </summary>
+    private static IReadOnlyList<string> RunIdsOf(IReadOnlyList<MergeableReport> reports)
+    {
+        var ids = reports
+            .Select(report => (report.EndTime, Ids: report.RunIds.Count > 0 ? report.RunIds
+                : History.HistoryRunBuilder.CiRunId(report.CiMetadata) is { } given ? [given] : (IReadOnlyList<string>)[]))
+            .Where(report => report.Ids.Count > 0)
+            // By name where two ended together, so that the order the files were given in decides nothing.
+            .OrderBy(report => report.EndTime).ThenBy(report => report.Ids[^1], StringComparer.Ordinal)
+            .SelectMany(report => report.Ids)
+            .ToList();
+        var newestLast = ids.Where((id, i) => ids.LastIndexOf(id) == i).ToArray();
+        return newestLast.Length == 1 && reports.All(report => report.RunIds.Count == 0) ? [] : newestLast;
+    }
 }

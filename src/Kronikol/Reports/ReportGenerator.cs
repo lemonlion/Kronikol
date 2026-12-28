@@ -590,7 +590,7 @@ public static class ReportGenerator
                 Add($"{options.HtmlTestRunReportFileName}.{testRunDataExtension}", () =>
                 {
                     var model = BuildRunMergeableModel(features, startRunTime, endRunTime, diagrams, dataLogs, perBoundarySegments, wholeTestSegments, ciMetadata, options, reportDiagnostics, suite, environment, attribution.Value, suppliedSpans?.Count, warmUp,
-                        compressPayloads: !compressed && options.CompressTestRunReportPayloads, parties: parties, shapeTemplates: RunsTemplates(options));
+                        compressPayloads: !compressed && options.CompressTestRunReportPayloads, parties: parties, shapeTemplates: RunsTemplates(options), runIds: [runId]);
                     if (compressed)
                         WriteCompressedReport(model, $"{options.HtmlTestRunReportFileName}.{testRunDataExtension}");
                     else
@@ -602,7 +602,7 @@ public static class ReportGenerator
             else
             {
                 Add($"{options.HtmlTestRunReportFileName}.{testRunDataExtension}", () => GenerateTestRunReportData(features, startRunTime, endRunTime, $"{options.HtmlTestRunReportFileName}.{testRunDataExtension}", options.TestRunReportDataFormat, diagrams, dataLogs, reportDiagnostics, options.TestRunReportFullStepDetail, ciMetadata, suite, environment, attribution.Value, options.CompressTestRunReportPayloads, warmUp,
-                    compressedFile: WritesCompressedReport(options), parties: parties, shapeTemplates: RunsTemplates(options)));
+                    compressedFile: WritesCompressedReport(options), parties: parties, shapeTemplates: RunsTemplates(options), runIds: [runId]));
             }
         }
 #pragma warning restore CS0618
@@ -5357,7 +5357,7 @@ public static class ReportGenerator
     internal static string GenerateTestRunReportData(Feature[] features, DateTime startTime, DateTime endTime, string fileName, DataFormat format, DefaultDiagramsFetcher.DiagramAsCode[]? diagrams, RequestResponseLog[]? trackedLogs, IReadOnlyList<DiagnosticEntry>? diagnostics, bool fullStepDetail, CiMetadata? ciMetadata, string? suite, RunEnvironment? environment,
         (Dictionary<string, List<string?>> StepPaths, Dictionary<string, List<ScenarioAnnotation>> Annotations)? attribution,
         bool compressPayloads = false, WarmUpResult? warmUp = null, bool compressedFile = false, PartyTable? parties = null,
-        IReadOnlyList<HistoryShapeTemplate>? shapeTemplates = null)
+        IReadOnlyList<HistoryShapeTemplate>? shapeTemplates = null, IReadOnlyList<string>? runIds = null)
     {
         var diagramLookup = diagrams?.ToLookup(d => d.TestRuntimeId, d => d.CodeBehind);
         // Diagram markers belong to the diagram, not the interaction list: exported as-is they read as
@@ -5371,11 +5371,11 @@ public static class ReportGenerator
         return format switch
         {
             // Every payload as text: the file is compressed whole (plans/REPORT_FORMAT_PLAN.md 4.2, Q14).
-            DataFormat.Json when compressedFile => WriteCompressedReport(BuildTestRunReportModel(features, startTime, endTime, diagramLookup, logLookup, diagnostics, fullStepDetail, durations, stepPaths, annotations, ciMetadata, suite, environment, compressPayloads: false, warmUp, parties, shapeTemplates), fileName),
+            DataFormat.Json when compressedFile => WriteCompressedReport(BuildTestRunReportModel(features, startTime, endTime, diagramLookup, logLookup, diagnostics, fullStepDetail, durations, stepPaths, annotations, ciMetadata, suite, environment, compressPayloads: false, warmUp, parties, shapeTemplates, runIds), fileName),
             // Streamed for the reason the mergeable file is (plans/LARGE_SHARDS_MERGE_PLAN.md 5.6).
-            DataFormat.Json => WriteFile(stream => SerializeReportJson(BuildTestRunReportModel(features, startTime, endTime, diagramLookup, logLookup, diagnostics, fullStepDetail, durations, stepPaths, annotations, ciMetadata, suite, environment, compressPayloads, warmUp, parties, shapeTemplates), stream), fileName),
-            DataFormat.Xml => WriteFile(GenerateTestRunReportXml(features, startTime, endTime, diagramLookup, logLookup, diagnostics, durations, stepPaths, annotations, ciMetadata, suite, environment, warmUp, parties, shapeTemplates), fileName),
-            DataFormat.Yaml => WriteFile(GenerateTestRunReportYaml(features, startTime, endTime, diagramLookup, logLookup, diagnostics, durations, stepPaths, annotations, ciMetadata, suite, environment, warmUp, parties, shapeTemplates), fileName),
+            DataFormat.Json => WriteFile(stream => SerializeReportJson(BuildTestRunReportModel(features, startTime, endTime, diagramLookup, logLookup, diagnostics, fullStepDetail, durations, stepPaths, annotations, ciMetadata, suite, environment, compressPayloads, warmUp, parties, shapeTemplates, runIds), stream), fileName),
+            DataFormat.Xml => WriteFile(GenerateTestRunReportXml(features, startTime, endTime, diagramLookup, logLookup, diagnostics, durations, stepPaths, annotations, ciMetadata, suite, environment, warmUp, parties, shapeTemplates, runIds), fileName),
+            DataFormat.Yaml => WriteFile(GenerateTestRunReportYaml(features, startTime, endTime, diagramLookup, logLookup, diagnostics, durations, stepPaths, annotations, ciMetadata, suite, environment, warmUp, parties, shapeTemplates, runIds), fileName),
             _ => throw new ArgumentOutOfRangeException(nameof(format))
         };
     }
@@ -5725,7 +5725,7 @@ public static class ReportGenerator
     /// The standard data file's model: what <see cref="SerializeReportJson(Dictionary{string, object}, Stream)"/> writes as JSON, and a compressed report
     /// streams into its file (plans/REPORT_FORMAT_PLAN.md 4.5).
     /// </summary>
-    private static Dictionary<string, object?> BuildTestRunReportModel(Feature[] features, DateTime startTime, DateTime endTime, ILookup<string, string>? diagramLookup, ILookup<string, RequestResponseLog>? logLookup, IReadOnlyList<DiagnosticEntry>? diagnostics = null, bool fullStepDetail = true, IReadOnlyDictionary<Guid, double>? durations = null, IReadOnlyDictionary<string, List<string?>>? stepPaths = null, IReadOnlyDictionary<string, List<ScenarioAnnotation>>? annotations = null, CiMetadata? ciMetadata = null, string? suite = null, RunEnvironment? environment = null, bool compressPayloads = false, WarmUpResult? warmUp = null, PartyTable? parties = null, IReadOnlyList<HistoryShapeTemplate>? shapeTemplates = null)
+    private static Dictionary<string, object?> BuildTestRunReportModel(Feature[] features, DateTime startTime, DateTime endTime, ILookup<string, string>? diagramLookup, ILookup<string, RequestResponseLog>? logLookup, IReadOnlyList<DiagnosticEntry>? diagnostics = null, bool fullStepDetail = true, IReadOnlyDictionary<Guid, double>? durations = null, IReadOnlyDictionary<string, List<string?>>? stepPaths = null, IReadOnlyDictionary<string, List<ScenarioAnnotation>>? annotations = null, CiMetadata? ciMetadata = null, string? suite = null, RunEnvironment? environment = null, bool compressPayloads = false, WarmUpResult? warmUp = null, PartyTable? parties = null, IReadOnlyList<HistoryShapeTemplate>? shapeTemplates = null, IReadOnlyList<string>? runIds = null)
     {
         var payloads = new ReportPayloads(compressPayloads);
         // Resolved ONCE and used for both the key and the ids under it. Writing `suite ?? RunSuite.Current`
@@ -5753,6 +5753,7 @@ public static class ReportGenerator
         if (MapEnvironmentJson(environment) is { } environmentJson)
             data["environment"] = environmentJson;
 
+        AddRunIdsJson(data, runIds);
         AddPartiesJson(data, parties);
         AddShapeTemplatesJson(data, shapeTemplates);
 
@@ -5909,7 +5910,8 @@ public static class ReportGenerator
         WarmUpResult? warmUp = null,
         bool compressPayloads = false,
         PartyTable? parties = null,
-        IReadOnlyList<HistoryShapeTemplate>? shapeTemplates = null)
+        IReadOnlyList<HistoryShapeTemplate>? shapeTemplates = null,
+        IReadOnlyList<string>? runIds = null)
     {
         var diagramLookup = diagrams?.ToLookup(d => d.TestRuntimeId, d => d.CodeBehind);
 
@@ -5959,7 +5961,7 @@ public static class ReportGenerator
             relationships, internalFlowSegmentData, wholeTestFlow,
             options.WholeTestFlowVisualization, ciMetadata, diagnostics, trackedLogs,
             stepPathsOverride: attribution?.StepPaths, annotationsOverride: attribution?.Annotations,
-            suite: suite, environment: environment, compressPayloads: compressPayloads, warmUp: warmUp, parties: parties, shapeTemplates: shapeTemplates);
+            suite: suite, environment: environment, compressPayloads: compressPayloads, warmUp: warmUp, parties: parties, shapeTemplates: shapeTemplates, runIds: runIds);
     }
 
     /// <summary>
@@ -5996,10 +5998,11 @@ public static class ReportGenerator
         bool compressPayloads = false,
         WarmUpResult? warmUp = null,
         PartyTable? parties = null,
-        IReadOnlyList<HistoryShapeTemplate>? shapeTemplates = null) =>
+        IReadOnlyList<HistoryShapeTemplate>? shapeTemplates = null,
+        IReadOnlyList<string>? runIds = null) =>
         JsonSerializer.Serialize(BuildMergeableReportModel(features, startTime, endTime, diagramLookup, componentRelationships,
             internalFlowSegmentData, wholeTestFlow, wholeTestVisualization, ciMetadata, diagnostics, trackedLogs, kronikolVersion,
-            stepPathsOverride, annotationsOverride, suite, environment, compressPayloads, warmUp, parties, shapeTemplates), TestRunReportJsonOptions);
+            stepPathsOverride, annotationsOverride, suite, environment, compressPayloads, warmUp, parties, shapeTemplates, runIds), TestRunReportJsonOptions);
 
     /// <summary>
     /// The mergeable file's model: what <see cref="GenerateMergeableReportJson"/> writes as JSON, and a compressed report
@@ -6025,7 +6028,8 @@ public static class ReportGenerator
         bool compressPayloads = false,
         WarmUpResult? warmUp = null,
         PartyTable? parties = null,
-        IReadOnlyList<HistoryShapeTemplate>? shapeTemplates = null)
+        IReadOnlyList<HistoryShapeTemplate>? shapeTemplates = null,
+        IReadOnlyList<string>? runIds = null)
     {
         var payloads = new ReportPayloads(compressPayloads);
         // A merge hands in the shards' marks, None included, and never has them recomputed here.
@@ -6094,10 +6098,22 @@ public static class ReportGenerator
         if (MapEnvironmentJson(environment) is { } environmentJson)
             data["environment"] = environmentJson;
 
+        AddRunIdsJson(data, runIds);
         AddPartiesJson(data, parties);
         AddShapeTemplatesJson(data, shapeTemplates);
 
         return data;
+    }
+
+    /// <summary>
+    /// <c>runIds</c> (#230): the ids the file's run is recorded under in the history ledger, so that whoever has the file alone knows
+    /// which lines are its own. Every run has one, history on or off; a merge writes each of its runs', the newest last; and a caller
+    /// of the writer with no run behind it writes none.
+    /// </summary>
+    private static void AddRunIdsJson(Dictionary<string, object?> data, IReadOnlyList<string>? runIds)
+    {
+        if (runIds is { Count: > 0 })
+            data["runIds"] = runIds;
     }
 
     /// <summary>
@@ -6440,7 +6456,7 @@ public static class ReportGenerator
         s.TableReferenceFormattedValue
     };
 
-    private static string GenerateTestRunReportXml(Feature[] features, DateTime startTime, DateTime endTime, ILookup<string, string>? diagramLookup, ILookup<string, RequestResponseLog>? logLookup, IReadOnlyList<DiagnosticEntry>? diagnostics = null, IReadOnlyDictionary<Guid, double>? durations = null, IReadOnlyDictionary<string, List<string?>>? stepPaths = null, IReadOnlyDictionary<string, List<ScenarioAnnotation>>? annotations = null, CiMetadata? ciMetadata = null, string? suite = null, RunEnvironment? environment = null, WarmUpResult? warmUp = null, PartyTable? parties = null, IReadOnlyList<HistoryShapeTemplate>? shapeTemplates = null)
+    private static string GenerateTestRunReportXml(Feature[] features, DateTime startTime, DateTime endTime, ILookup<string, string>? diagramLookup, ILookup<string, RequestResponseLog>? logLookup, IReadOnlyList<DiagnosticEntry>? diagnostics = null, IReadOnlyDictionary<Guid, double>? durations = null, IReadOnlyDictionary<string, List<string?>>? stepPaths = null, IReadOnlyDictionary<string, List<ScenarioAnnotation>>? annotations = null, CiMetadata? ciMetadata = null, string? suite = null, RunEnvironment? environment = null, WarmUpResult? warmUp = null, PartyTable? parties = null, IReadOnlyList<HistoryShapeTemplate>? shapeTemplates = null, IReadOnlyList<string>? runIds = null)
     {
         var resolvedSuite = suite ?? RunSuite.Current;
         var doc = new XDocument(
@@ -6456,6 +6472,7 @@ public static class ReportGenerator
                         new XElement("Os", xmlEnvironment.Os),
                         new XElement("Runtime", xmlEnvironment.Runtime))
                     : null,
+                runIds is { Count: > 0 } ? new XElement("RunIds", runIds.Select(id => new XElement("RunId", id))) : null,
                 PartiesReport.Xml(parties),
                 Recorded(shapeTemplates) is { } xmlRules
                     ? new XElement("ShapeTemplates", xmlRules.Select(t =>
@@ -6720,7 +6737,7 @@ public static class ReportGenerator
             AppendYaml(yml, indent + "  - ", item);
     }
 
-    private static string GenerateTestRunReportYaml(Feature[] features, DateTime startTime, DateTime endTime, ILookup<string, string>? diagramLookup, ILookup<string, RequestResponseLog>? logLookup, IReadOnlyList<DiagnosticEntry>? diagnostics = null, IReadOnlyDictionary<Guid, double>? durations = null, IReadOnlyDictionary<string, List<string?>>? stepPaths = null, IReadOnlyDictionary<string, List<ScenarioAnnotation>>? annotations = null, CiMetadata? ciMetadata = null, string? suite = null, RunEnvironment? environment = null, WarmUpResult? warmUp = null, PartyTable? parties = null, IReadOnlyList<HistoryShapeTemplate>? shapeTemplates = null)
+    private static string GenerateTestRunReportYaml(Feature[] features, DateTime startTime, DateTime endTime, ILookup<string, string>? diagramLookup, ILookup<string, RequestResponseLog>? logLookup, IReadOnlyList<DiagnosticEntry>? diagnostics = null, IReadOnlyDictionary<Guid, double>? durations = null, IReadOnlyDictionary<string, List<string?>>? stepPaths = null, IReadOnlyDictionary<string, List<ScenarioAnnotation>>? annotations = null, CiMetadata? ciMetadata = null, string? suite = null, RunEnvironment? environment = null, WarmUpResult? warmUp = null, PartyTable? parties = null, IReadOnlyList<HistoryShapeTemplate>? shapeTemplates = null, IReadOnlyList<string>? runIds = null)
     {
         var resolvedSuite = suite ?? RunSuite.Current;
         var yml = new StringBuilder();
@@ -6745,6 +6762,12 @@ public static class ReportGenerator
             yml.Append("Environment:\n");
             AppendYaml(yml, "  Os: ", ymlEnvironment.Os);
             AppendYaml(yml, "  Runtime: ", ymlEnvironment.Runtime);
+        }
+        if (runIds is { Count: > 0 })
+        {
+            yml.Append("RunIds:\n");
+            foreach (var id in runIds)
+                AppendYaml(yml, "  - ", id);
         }
         if (parties is { Declared: true })
         {
@@ -7840,6 +7863,13 @@ public static class ReportGenerator
                         ["runtime"] = new Dictionary<string, object?> { ["type"] = "string", ["description"] = "The .NET runtime the tests executed on", ["examples"] = new[] { ".NET 10.0.0" } }
                     }
                 },
+                ["runIds"] = new Dictionary<string, object?>
+                {
+                    ["type"] = "array",
+                    ["description"] = "The ids the run is recorded under in the history ledger, which kronikol query history --run takes: one for a run, and for a merged report every one of the runs it was merged from, the newest last. Absent in a file an older Kronikol wrote, and in one written with no run behind it.",
+                    ["items"] = new Dictionary<string, object?> { ["type"] = "string" },
+                    ["examples"] = new[] { new[] { "gh:36540907767:1" } }
+                },
                 ["serviceId"] = new Dictionary<string, object?>
                 {
                     ["type"] = "string",
@@ -8693,6 +8723,11 @@ public static class ReportGenerator
                             // writes them, and minOccurs="0" keeps every pre-3.1.0 file valid.
                             new XElement(xs + "element", new XAttribute("name", "CiMetadata"), new XAttribute("type", "CiMetadataType"), new XAttribute("minOccurs", "0")),
                             new XElement(xs + "element", new XAttribute("name", "Environment"), new XAttribute("type", "RunEnvironmentType"), new XAttribute("minOccurs", "0")),
+                            // #230: the ids the run is recorded under.
+                            new XElement(xs + "element", new XAttribute("name", "RunIds"), new XAttribute("minOccurs", "0"),
+                                new XElement(xs + "complexType",
+                                    new XElement(xs + "sequence",
+                                        new XElement(xs + "element", new XAttribute("name", "RunId"), new XAttribute("type", "xs:string"), new XAttribute("maxOccurs", "unbounded"))))),
                             // #190: only when the run declared something.
                             new XElement(xs + "element", new XAttribute("name", "ServiceId"), new XAttribute("type", "xs:string"), new XAttribute("minOccurs", "0")),
                             new XElement(xs + "element", new XAttribute("name", "Parties"), new XAttribute("minOccurs", "0"),

@@ -486,7 +486,7 @@ public static class HistoryJson
     /// </summary>
     public static (HistoryLineKind? Kind, string? Id, string? Suite, bool SuiteIsNull) Peek(string line)
     {
-        var (kind, id, suite, suiteNull, _) = Peek(line, throughBranch: false);
+        var (kind, id, suite, suiteNull, _, _) = Peek(line, throughBranch: false);
         return (kind, id, suite, suiteNull);
     }
 
@@ -495,8 +495,11 @@ public static class HistoryJson
     /// stream that were appended before it, so the reader indexes every run line by id and by stream, and
     /// both sit ahead of the positional arrays that are the bulk of the line.
     /// </summary>
-    internal static (HistoryLineKind? Kind, string? Id, string? Suite, bool SuiteIsNull, string? Branch) PeekRun(string line) =>
-        Peek(line, throughBranch: true);
+    internal static (HistoryLineKind? Kind, string? Id, string? Suite, bool SuiteIsNull, string? Branch) PeekRun(string line)
+    {
+        var (kind, id, suite, suiteNull, branch, _) = Peek(line, throughBranch: true);
+        return (kind, id, suite, suiteNull, branch);
+    }
 
     /// <summary>
     /// The rule a run line's fingerprints were made by: the built-in version, and the hash of the consumer's patterns or null
@@ -546,7 +549,17 @@ public static class HistoryJson
         }
     }
 
-    private static (HistoryLineKind? Kind, string? Id, string? Suite, bool SuiteIsNull, string? Branch) Peek(string line, bool throughBranch)
+    /// <summary>
+    /// <see cref="PeekRun"/> with when the run ended, which Kronikol writes ahead of the branch; null for a line that says it later, or
+    /// does not say it as a time.
+    /// </summary>
+    internal static (HistoryLineKind? Kind, string? Id, string? Suite, string? Branch, DateTimeOffset? At) PeekRunLine(string line)
+    {
+        var (kind, id, suite, _, branch, at) = Peek(line, throughBranch: true);
+        return (kind, id, suite, branch, at);
+    }
+
+    private static (HistoryLineKind? Kind, string? Id, string? Suite, bool SuiteIsNull, string? Branch, DateTimeOffset? At) Peek(string line, bool throughBranch)
     {
         ArgumentNullException.ThrowIfNull(line);
         try
@@ -556,6 +569,7 @@ public static class HistoryJson
             string? id = null;
             string? suite = null;
             string? branch = null;
+            DateTimeOffset? at = null;
             var suiteNull = false;
             var suiteSeen = false;
             var branchSeen = false;
@@ -576,7 +590,7 @@ public static class HistoryJson
                         // A kind this build does not know is a newer writer's line, read past; a "t" that is no string
                         // makes no ledger line (until #192 R1 it threw out of the read).
                         if (reader.TokenType != JsonTokenType.String)
-                            return (null, null, null, false, null);
+                            return (null, null, null, false, null, null);
                         kind = reader.GetString() switch
                         {
                             "header" => HistoryLineKind.Header,
@@ -590,7 +604,7 @@ public static class HistoryJson
                             // Read to its end, as nothing parses it later: torn, it is damage, as a torn line of a known
                             // kind is when it is parsed, and not a newer writer's line to keep for good.
                             while (reader.Read()) { }
-                            return (kind, null, null, false, null);
+                            return (kind, null, null, false, null, null);
                         }
                         break;
                     case "id":
@@ -606,14 +620,20 @@ public static class HistoryJson
                         // Everything the reader needs to bucket the line has been seen, unless it is a run
                         // being indexed by stream as well and its branch is still ahead.
                         if (!throughBranch || kind != HistoryLineKind.Run || branchSeen)
-                            return (kind, id, suite, suiteNull, branch);
+                            return (kind, id, suite, suiteNull, branch, at);
+                        break;
+                    case "at" when throughBranch:
+                        if (reader.TokenType == JsonTokenType.String
+                            && DateTimeOffset.TryParse(reader.GetString(), CultureInfo.InvariantCulture, DateTimeStyles.AssumeUniversal | DateTimeStyles.AdjustToUniversal, out var ended))
+                            at = ended;
+                        else reader.TrySkip();
                         break;
                     case "branch" when throughBranch:
                         if (reader.TokenType == JsonTokenType.String) branch = reader.GetString();
                         else reader.TrySkip();
                         branchSeen = true;
                         if (suiteSeen)
-                            return (kind, id, suite, suiteNull, branch);
+                            return (kind, id, suite, suiteNull, branch, at);
                         break;
                     default:
                         reader.TrySkip();
@@ -621,11 +641,11 @@ public static class HistoryJson
                 }
             }
 
-            return (kind, id, suite, suiteNull, branch);
+            return (kind, id, suite, suiteNull, branch, at);
         }
         catch (JsonException)
         {
-            return (null, null, null, false, null);
+            return (null, null, null, false, null, null);
         }
     }
 

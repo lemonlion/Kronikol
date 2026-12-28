@@ -773,7 +773,8 @@ public record ReportConfigurationOptions
     /// <c>ado:&lt;build id&gt;:1</c> on Azure DevOps, and a timestamped <c>local:</c> id elsewhere. Set it
     /// from the pipeline's own variables — <c>gitlab:$CI_PIPELINE_ID:1</c> — so that shards of one pipeline
     /// fold into one run and a re-run does not overwrite the run it re-ran. One identity per suite per
-    /// run: a second append under the same identity is ignored as a duplicate.
+    /// run: a second append under the same identity is ignored as a duplicate. The run's data file carries it
+    /// (<c>runIds</c>), so that a merge, the gate and a query of the file know the run's line in the ledger.
     /// </summary>
     public string? HistoryRunId { get; set; }
 

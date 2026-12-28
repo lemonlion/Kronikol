@@ -83,6 +83,7 @@ public class CallersFlowTests
         {
             ["CallersFlow.Given"] = "is what the others are given by",
             ["CompressedPage.PieceBytesOverride"] = forTests,
+            ["HistoryLedger.ReadCounter"] = forTests,
             ["HistoryLedger.ReloadCounter"] = forTests,
             ["InteractionShape.HeadCounter"] = forTests,
             ["JsonWindow.CapForTests"] = forTests,

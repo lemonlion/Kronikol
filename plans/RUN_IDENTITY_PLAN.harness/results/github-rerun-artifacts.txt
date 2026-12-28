@@ -1,0 +1,14 @@
+Public runs read through the GitHub API on 2026-12-27: does a re-run keep the artifacts of its earlier attempt?
+  jobs:       gh api "repos/<repo>/actions/runs/<id>/jobs?filter=latest"      (a job kept from an earlier attempt has its own started_at; run_attempt is
+                                                                               relabelled to the newest for all of them)
+  artifacts:  gh api "repos/<repo>/actions/runs/<id>/artifacts"
+  started:    run_started_at of the run, which is the newest attempt's start
+
+Re-run of the failed jobs alone
+  backstage/backstage 52145297564, attempt 2 started 2026-12-27T18:17:47Z: 7 of 8 jobs kept from attempt 1
+    1 artifact, pr-context, created 2026-12-27T17:30:25Z, before attempt 2 started, not expired
+  directus/directus 51159366763, attempt 4 started 2026-12-23T16:57:28Z: 13 of 14 test shards kept from earlier attempts, one run again (it uploads no artifacts)
+
+Re-run of every job
+  microsoft/playwright 52139875930, 52139876008, 51907144779, 51907144815, 51941368326, 51941368348: 14 or 27 artifacts each, all created in attempt 2
+  apache/airflow 52150024677: 31 artifacts, all created in attempt 2

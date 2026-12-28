@@ -1,0 +1,11 @@
+Kronikol.Tests on prototype.diff, 2026-12-27, Release, KRONIKOL_HISTORY=off, KRONIKOL_KEEP_RUNS=off, whole, in four parts, each on a copy of the output:
+
+part 1: Kronikol.Tests  Total: 3391, Errors: 0, Failed: 0, Skipped: 1, Not Run: 0, Time: 501.474s
+part 2: Kronikol.Tests  Total: 4161, Errors: 0, Failed: 0, Skipped: 0, Not Run: 0, Time: 124.198s
+part 3: Kronikol.Tests  Total: 1906, Errors: 0, Failed: 3, Skipped: 1, Not Run: 0, Time: 175.187s
+part 4: Kronikol.Tests  Total: 3295, Errors: 0, Failed: 0, Skipped: 0, Not Run: 0, Time: 449.353s
+
+Failed, each on purpose (plan section 7):
+  Kronikol.Tests.Tool.CardCommandTests.A_report_with_no_manifest_beside_it_gives_no_id [FAIL]
+  Kronikol.Tests.Tool.CardCommandTests.An_earlier_runs_manifest_beside_a_later_report_gives_no_id [FAIL]
+  Kronikol.Tests.Tool.QueryHistoryWholeTextTests.The_failures_verb_says_when_it_cut_the_history_evidence_and_names_the_view_that_does_not [FAIL]

@@ -383,6 +383,8 @@ internal static class ReportScanner
                 "serviceId", "parties", "kindSource", "note", "callerDependencyCategory", "attributionSource",
                 // The run's templating rules (#192).
                 "shapeTemplates", "pattern", "placeholder",
+                // The ids the run is recorded under (#230).
+                "runIds",
                 "background", "interactions",
                 // A compressed payload's keys (#85).
                 "$h", "$n", "$z",
@@ -851,6 +853,14 @@ internal static class ReportScanner
                             : UnreadableVersion;
                         return;
                 }
+            }
+
+            // A list of ids, and nothing else under the name is one (#230).
+            if (_path.Count == 2 && _path[^1] == "runIds" && _containers[^1].IsArray)
+            {
+                if (reader.TokenType == JsonTokenType.String && reader.GetString() is { Length: > 0 } runId)
+                    index.RunIds.Add(runId);
+                return;
             }
 
             // Run identity sits one level down, and before `features` - so it is in the index by the

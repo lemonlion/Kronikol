@@ -30,7 +30,7 @@ public static partial class QueryCommand
 
         // A run named by --run can be anywhere in the ledger: every run is read, and the analysis applies
         // the window behind the run chosen.
-        var read = HistoryLedgerReader.Read(ledgerPath, options.HistoryReadWindow);
+        var read = HistoryLedgerReader.Read(ledgerPath, options.Run is null ? ReportHistory.ReadWindow(options.HistoryWindowOrDefault, index) : 0);
         if (read.Ledger is not { } ledger)
         {
             Refuse(error, RefusalKinds.Unreadable, read.Message ?? $"the ledger at {ledgerPath} could not be read");
@@ -40,8 +40,8 @@ public static partial class QueryCommand
         if (!ReportHistory.TryBuild(index, options.SuiteOverride, error, out var roster, out var run, out var fromFragment, out var shapes, out var rawCalls))
             return 2;
 
-        if (!fromFragment)
-            ReportHistory.AdoptOwnLine(ref ledger, ledgerPath, options.HistoryReadWindow, roster, ref run, ref shapes, ref fromFragment);
+        var described = run;
+        ReportHistory.FindInLedger(ledger, roster, ref run, ref shapes, ref fromFragment);
         run = ReportHistory.Bridged(run, rawCalls, ledger);
 
         // Under --count the text answer is one bare number, so the caveats go to stderr - the same rule
@@ -50,14 +50,14 @@ public static partial class QueryCommand
 
         // --run with a report: the report names the ledger and the suite, the flag names the run. Its own
         // run is the ordinary reading; any other is read from the ledger, which is all that is left of it.
-        if (options.Run is { } wanted && !options.RunIsResolved && !ReportHistory.Names(run, wanted))
+        if (options.Run is { } wanted && !options.RunIsResolved && !ReportHistory.Names(run, wanted) && !ReportHistory.Names(described, wanted))
         {
             if (ReportHistory.ResolveRun(ledger, run.Suite, options.Branch, wanted, error) is not { } other)
                 return 2;
             options.RunResolvedTo(other.Id);
             if (!string.Equals(other.Id, run.Id, StringComparison.Ordinal))
             {
-                note($"! {Path.GetFileName(index.Path)} describes {run.Id} — reading {other.Id} from the ledger instead");
+                note($"! {Path.GetFileName(index.Path)} describes {string.Join(", ", described.Ids ?? [run.Id])} — reading {other.Id} from the ledger instead");
                 return HistoryOfLedgerRun(ledger, other, ledgerPath, location.Source, options, writer, error, note, getEnv, index.Directory);
             }
         }
@@ -72,7 +72,7 @@ public static partial class QueryCommand
         if (ledger.Stats.DamagedLines > 0)
             note($"! {ledger.Stats.DamagedLines} line(s) of the ledger could not be parsed and were skipped — kronikol history verify says which");
         if (!fromFragment)
-            note($"! no {HistoryFormat.FragmentFileName} beside the report — behaviour verdicts are off; results, attempts and durations still compare");
+            note($"{ReportHistory.WhyNoFragment(index, options.SuiteOverride)} — behaviour verdicts are off; results, attempts and durations still compare");
 
         var subjects = index.Scenarios.Select(HistorySubject.Of).ToArray();
         var reading = new HistoryReading(verdicts, subjects, ledgerPath, location.Source, fromFragment, HistoryReading.FromReport, analysis, run, shapes, index.Directory);
@@ -465,19 +465,19 @@ internal static class ReportHistory
             var location = Locate(null, index.Directory, getEnv, workingDirectory);
             if (location.Path is not { } path || !File.Exists(path))
                 return null;
-            var read = HistoryLedgerReader.Read(path, 50, new HistoryLockBudget(Attempts: 20, MaxDelayMilliseconds: 10));
+            var read = HistoryLedgerReader.Read(path, ReadWindow(new HistoryAnalysisOptions().Window, index), new HistoryLockBudget(Attempts: 20, MaxDelayMilliseconds: 10));
             if (read.Outcome != HistoryReadOutcome.Read || read.Ledger is not { } ledger || ledger.IsEmpty)
                 return null;
             if (!TryBuild(index, null, TextWriter.Null, out var roster, out var run, out var fromFragment, out var shapes, out var rawCalls))
                 return null;
-            if (!fromFragment)
-                AdoptOwnLine(ref ledger, path, 50, roster, ref run, ref shapes, ref fromFragment);
+            FindInLedger(ledger, roster, ref run, ref shapes, ref fromFragment);
             run = Bridged(run, rawCalls, ledger);
             HistoryQuarantineList? quarantine = null;
             HistoryAliases? aliases = null;
             try { quarantine = HistoryQuarantineList.Load(HistoryQuarantineList.PathBeside(path)); } catch (Exception e) when (IsBenign(e)) { }
             try { aliases = HistoryAliases.Load(HistoryAliases.PathBeside(path)); } catch (Exception e) when (IsBenign(e)) { }
-            return HistoryAnalyzer.Analyse(ledger, roster, run, new HistoryAnalysisOptions(), quarantine, aliases, shapes: shapes);
+            // A pull request build reads against the branch it targets, as the run itself did.
+            return HistoryAnalyzer.Analyse(ledger, roster, run, new HistoryAnalysisOptions { Branch = CiMetadataDetector.PullRequestTarget(getEnv) }, quarantine, aliases, shapes: shapes);
         }
         catch (Exception exception) when (IsBenign(exception))
         {
@@ -516,7 +516,7 @@ internal static class ReportHistory
 
     /// <summary>
     /// The run a report describes, as a roster and a run line. The <c>History.run.json</c> beside the
-    /// report is preferred when it lists the same scenarios — it is the run's own line, fingerprints
+    /// report is preferred when it is this run's (<see cref="IsFragmentOf"/>) — it is the run's own line, fingerprints
     /// included — and the report is read directly otherwise, which yields results, attempts, durations
     /// and errors but no fingerprints, so behaviour verdicts are then off.
     /// </summary>
@@ -539,11 +539,18 @@ internal static class ReportHistory
     public static bool TryBuild(ReportIndex index, string? suiteOverride, TextWriter error, out HistoryRoster roster, out HistoryRun run, out bool fromFragment,
         out HistoryShapes? shapes, out HistoryRawCalls? rawCalls)
     {
-        roster = null!;
-        run = null!;
+        var built = TryBuild(index, suiteOverride, error, out HistoryFragment described, out fromFragment);
+        (roster, run, shapes, rawCalls) = (described?.Roster!, described?.Run!, described?.Shapes, described?.RawCalls);
+        return built;
+    }
+
+    /// <summary>
+    /// The same as a fragment: the one beside the report, with the ids and the Kronikol its run goes by, or what the report says put as one.
+    /// </summary>
+    public static bool TryBuild(ReportIndex index, string? suiteOverride, TextWriter error, out HistoryFragment described, out bool fromFragment)
+    {
+        described = null!;
         fromFragment = false;
-        shapes = null;
-        rawCalls = null;
 
         var ids = index.Scenarios.Select(s => s.StableId).ToArray();
         if (ids.Any(string.IsNullOrEmpty))
@@ -561,12 +568,17 @@ internal static class ReportHistory
             {
                 var fragment = HistoryFragment.Read(fragmentPath);
                 if (fragment.Roster.Ids.SequenceEqual(ids, StringComparer.Ordinal)
-                    && (suiteOverride is null || string.Equals(fragment.Run.Suite, suiteOverride, StringComparison.Ordinal)))
+                    && (suiteOverride is null || string.Equals(fragment.Run.Suite, suiteOverride, StringComparison.Ordinal))
+                    && IsFragmentOf(fragment, index))
                 {
-                    roster = fragment.Roster;
-                    run = fragment.Run;
-                    shapes = fragment.Shapes;
-                    rawCalls = fragment.RawCalls;
+                    // A merged report of several runs beside the fragment of one of them is still all of them.
+                    var own = index.RunIds.Count > 0
+                        ? fragment.Run with { Id = index.RunIds[^1], Ids = index.RunIds, CiId = HistoryRunBuilder.CiRunId(CiOf(index)) }
+                        : fragment.Run with { Ids = [fragment.Run.Id], CiId = HistoryRunBuilder.CiRunId(CiOf(index)) };
+                    // A line names the Kronikol that recorded it, which a fragment from before #192 R1 says of itself alone.
+                    if (own.Generator is null && fragment.Generator is { Length: > 0 } wrote)
+                        own = own with { Generator = wrote };
+                    described = fragment with { Run = own };
                     fromFragment = true;
                     return true;
                 }
@@ -579,7 +591,7 @@ internal static class ReportHistory
 
         var entries = index.Scenarios.Select(s => new HistoryRosterEntry(s.StableId, s.Name, s.FeatureName,
             string.IsNullOrEmpty(s.SourceFile) ? null : s.SourceLine is { } line ? $"{s.SourceFile}:{line.ToString(CultureInfo.InvariantCulture)}" : s.SourceFile)).ToArray();
-        roster = HistoryRoster.Create(suite, entries);
+        var roster = HistoryRoster.Create(suite, entries);
 
         var results = new char[entries.Length];
         var attempts = new char[entries.Length];
@@ -592,10 +604,7 @@ internal static class ReportHistory
         for (var i = 0; i < index.Scenarios.Count; i++)
         {
             var scenario = index.Scenarios[i];
-            // A scenario that is not a test is N, as the run's own fragment records it: rebuilt from a file without the
-            // flag, an ingest's fold scenario was imported as a pass (plans/RUN_WINDOW_PLAN.md R1).
-            results[i] = scenario.NotATest ? HistoryFormat.NotATest
-                : Enum.TryParse<ExecutionResult>(scenario.Result, ignoreCase: true, out var parsed) ? HistoryFormat.ResultChar(parsed) : HistoryFormat.Unknown;
+            results[i] = ResultOf(scenario);
             attempts[i] = HistoryFormat.AttemptChar(scenario.Attempt);
             durations[i] = scenario.DurationSeconds > 0 ? (int)Math.Round(scenario.DurationSeconds * 1000, MidpointRounding.AwayFromZero) : null;
             if (results[i] == HistoryFormat.Failed)
@@ -615,12 +624,14 @@ internal static class ReportHistory
         }
 
         var ci = CiOf(index);
-        var at = DateTimeOffset.TryParse(index.EndTime, CultureInfo.InvariantCulture, DateTimeStyles.AssumeUniversal | DateTimeStyles.AdjustToUniversal, out var end)
-            ? end
-            : DateTimeOffset.UtcNow;
-        run = new HistoryRun
+        var at = index.Ended ?? DateTimeOffset.UtcNow;
+        described = new HistoryFragment(HistoryFormat.Version, roster, new HistoryRun
         {
-            Id = HistoryRunBuilder.RunId(ci, at),
+            // The report says which run it is, or which ones a merge put together (#230). One an older Kronikol wrote does not, and
+            // then the id its CI variables give is the best guess there is until the ledger is looked in (FindInLedger).
+            Id = index.RunIds.Count > 0 ? index.RunIds[^1] : HistoryRunBuilder.RunId(ci, at),
+            Ids = index.RunIds.Count > 0 ? index.RunIds : null,
+            CiId = HistoryRunBuilder.CiRunId(ci),
             Suite = suite,
             Partial = null,
             At = at,
@@ -640,7 +651,7 @@ internal static class ReportHistory
             ErrorText = errorText,
             Deps = deps.ToArray(),
             ServiceId = index.ServiceId
-        };
+        });
         return true;
     }
 
@@ -653,59 +664,173 @@ internal static class ReportHistory
         rawCalls is null ? run : HistoryBridges.WithRules(run, rawCalls, ledger.RulesOf(run.Suite));
 
     /// <summary>
-    /// A report read without its fragment gets a run id minted HERE, and a local id is salted by the
-    /// minting process's own directory - so it never equals the id the run recorded itself under, and the
-    /// run would be read against its own ledger line: a scenario that broke reads `failing since` its own
-    /// run. When the ledger holds that line it is the better reading anyway: it is the run's own,
-    /// fingerprints included, so behaviour verdicts come back with it.
+    /// How many of a suite's newest runs a read of the ledger keeps for a report: the window, and the lines the report is itself, so the
+    /// analysis finds every run it compares in what was read. 0, every run, stays every run.
     /// </summary>
-    public static void AdoptOwnLine(ref HistoryLedger ledger, string ledgerPath, int window, HistoryRoster roster, ref HistoryRun run, ref HistoryShapes? shapes, ref bool fromFragment)
-    {
-        var own = OwnLine(ledger, roster, run);
-        // The reader's window: a report older than the oldest run it was given is looked for in the whole
-        // ledger before it is read as a run nobody recorded.
-        if (own is null && window > 0 && ledger.Runs(run.Suite) is { Count: > 0 } kept && run.At < kept[0].At
-            && HistoryLedgerReader.Read(ledgerPath, 0).Ledger is { } whole && OwnLine(whole, roster, run) is { } older)
-        {
-            ledger = whole;
-            own = older;
-        }
+    public static int ReadWindow(int window, ReportIndex index) => ReadWindow(window, index.RunIds.Count);
 
-        if (own is null)
+    /// <inheritdoc cref="ReadWindow(int, ReportIndex)"/>
+    public static int ReadWindow(int window, int ownLines) => window <= 0 ? 0 : window + Math.Max(1, ownLines);
+
+    /// <summary>
+    /// Whether the fragment beside a report is that report's run (#230): the id is one the report says, or, for a report that does not
+    /// say, the one its CI variables give, or else the two ended in one second, which a run writes into both; and the results are the
+    /// report's. A run that writes no fragment leaves the one before it where the runs are not kept, and a run whose data file could
+    /// not be written leaves the report before it, and the one was then read as the other.
+    /// </summary>
+    private static bool IsFragmentOf(HistoryFragment fragment, ReportIndex index)
+    {
+        var run = fragment.Run;
+        var named = index.RunIds.Count > 0
+            ? index.RunIds.Contains(run.Id, StringComparer.Ordinal)
+            : string.Equals(run.Id, HistoryRunBuilder.CiRunId(CiOf(index)), StringComparison.Ordinal)
+              || index.Ended is not { } end
+              || run.At.ToUnixTimeSeconds() == end.ToUnixTimeSeconds();
+        if (!named)
+            return false;
+        for (var i = 0; i < index.Scenarios.Count; i++)
+            if (!Agree(run.ResultAt(i), ResultOf(index.Scenarios[i])))
+                return false;
+        return true;
+    }
+
+    /// <summary>A scenario's result as a history line records it, read back from a report.</summary>
+    private static char ResultOf(ScenarioEntry scenario) =>
+        // A scenario that is not a test is N, as the run's own fragment records it: rebuilt from a file without the
+        // flag, an ingest's fold scenario was imported as a pass (plans/RUN_WINDOW_PLAN.md R1).
+        scenario.NotATest ? HistoryFormat.NotATest
+            : Enum.TryParse<ExecutionResult>(scenario.Result, ignoreCase: true, out var parsed) ? HistoryFormat.ResultChar(parsed) : HistoryFormat.Unknown;
+
+    /// <summary>
+    /// Whether what a run recorded of a scenario and what its report says of it can be one result. A line says of a result that it was
+    /// defaulted, or was no test's, where the report gives the result it was given (and until 5.2.6 a pass to what is not a test).
+    /// </summary>
+    private static bool Agree(char recorded, char reported) =>
+        recorded == reported || SaysNoVerdict(recorded) || reported == HistoryFormat.Unknown;
+
+    private static bool SaysNoVerdict(char recorded) => recorded is HistoryFormat.Unknown or HistoryFormat.NotATest;
+
+    /// <summary>
+    /// The run a report describes, as the ledger holds it: under the ids it is recorded under (<see cref="FoundIn"/>), and by its own
+    /// line where that holds what the report does. That is the better reading of a report with no fragment: it is the run's own,
+    /// fingerprints included, so behaviour verdicts come back with it. Otherwise only its place is taken: the line of a fold holds more
+    /// than a shard's report, and a merge of a re-run's shards with those it did not run again has results no one line has.
+    /// </summary>
+    public static void FindInLedger(HistoryLedger ledger, HistoryRoster roster, ref HistoryRun run, ref HistoryShapes? shapes, ref bool fromFragment)
+    {
+        run = FoundIn(ledger, roster, run);
+        if (fromFragment || ledger.RunOf(run.Suite, run.Id) is not { } line || InTheReportsPlace(ledger, line, roster, run) is not { } own)
             return;
-        run = own;
-        shapes = own.ShapesHash is { } shapesHash ? ledger.Shapes(shapesHash) : null;
+        run = own with { Ids = run.Ids };
+        shapes = own.ShapesHash is { } hash ? ledger.Shapes(hash) : null;
         fromFragment = own.ShapeSet is not null;
     }
 
     /// <summary>
-    /// The ledger's own line for a run rebuilt from a report: same suite and same scenarios, put in the report's
-    /// order, since the line of a run folded from shards has an order of its own and a merged report has its
-    /// shards'; for a local id, the same scenarios in the same order, the same second and the same results,
-    /// whatever the salt. Null when the ledger does not hold it.
+    /// The run under the ids the ledger holds it under: the one rule every reader finds a report's own lines by (#230,
+    /// plans/RUN_IDENTITY_PLAN.md 5.3). The ids a report says, or its fragment, are believed where a line has one of them. A report that
+    /// does not say goes by the id its CI variables give and by every line that holds what it holds (<see cref="Holds"/>): both, since an
+    /// import by an older tool can have left the run in the ledger under each, and by the first of them, where it was recorded. So does
+    /// one whose ids no line has, which was imported under an id given to it. The run as it was given where no line is its own.
     /// </summary>
-    public static HistoryRun? OwnLine(HistoryLedger ledger, HistoryRoster roster, HistoryRun rebuilt)
+    public static HistoryRun FoundIn(HistoryLedger ledger, HistoryRoster roster, HistoryRun run)
     {
-        var runs = ledger.Runs(rebuilt.Suite);
-        for (var i = runs.Count - 1; i >= 0; i--)
+        var recorded = ledger.Records(run);
+        // Two frameworks' runs off CI can end in one second with the same results, so a local id that has a line is all there is to know.
+        if (recorded && run.Ids is not null && run.Ids.Any(IsLocal))
+            return run;
+
+        var own = ledger.EndedInTheSecondOf(run.Suite, run.At).Where(line => Holds(ledger, line, roster, run)).Select(line => line.Id).ToList();
+        if (recorded && run.Ids is not null)
         {
-            var candidate = runs[i];
-            // The same id is not enough: on CI the ledger's line for an id is the FOLD of every shard, and
-            // a shard's report read against it would take each position from somebody else's results. The
-            // rebuilt run keeps the id, so the analyzer still finds where it stands.
-            if (string.Equals(candidate.Id, rebuilt.Id, StringComparison.Ordinal))
-                return ledger.Roster(candidate.RosterHash) is { } folded ? HistoryFold.InTheOrderOf(candidate, folded, roster) : null;
-            var stampEnd = rebuilt.Id.LastIndexOf(':');
-            var sameSecond = rebuilt.Id.StartsWith("local:", StringComparison.Ordinal)
-                             && candidate.Id.Length > stampEnd
-                             && string.CompareOrdinal(candidate.Id, 0, rebuilt.Id, 0, stampEnd + 1) == 0;
-            if (sameSecond
-                && string.Equals(candidate.Results, rebuilt.Results, StringComparison.Ordinal)
-                && ledger.Roster(candidate.RosterHash) is { } theirs
-                && theirs.Ids.SequenceEqual(roster.Ids, StringComparer.Ordinal))
-                return candidate;
+            // Its own line is known. Another, under an id a tool made for it or its CI variables give, is what an import that did not know
+            // its own left beside it.
+            var minted = own.Where(id => (IsLocal(id) || id == run.CiId) && !run.IsRecordedAs(id)).ToList();
+            return minted.Count == 0 ? run : run with { Ids = [.. run.Ids, .. minted] };
         }
-        return null;
+        if (own.Count == 0)
+            return run;
+        if (recorded)
+            own.Add(run.Id);
+        return run with
+        {
+            Id = own.MinBy(id => ledger.PlaceOf(run.Suite, id))!,
+            Ids = [.. own.Concat(run.Ids ?? []).Distinct(StringComparer.Ordinal)]
+        };
+    }
+
+    /// <summary>
+    /// Whether a line that ended in the report's second holds what the report does: the same scenarios, each with the same result, in any
+    /// order, the rows that share an id taken together, since a fold can put them in another. Never a line under an id that CI gave to
+    /// another run: the report's own CI variables give this one's.
+    /// </summary>
+    private static bool Holds(HistoryLedger ledger, HistoryRun line, HistoryRoster roster, HistoryRun report)
+    {
+        if (HistoryRunBuilder.IsCiRunId(line.Id) && line.Id != report.CiId || ledger.Roster(line.RosterHash) is not { } theirs || theirs.Count != roster.Count)
+            return false;
+
+        var recorded = ResultsById(theirs, line);
+        foreach (var (id, reported) in ResultsById(roster, report))
+        {
+            if (!recorded.TryGetValue(id, out var held) || held.Count != reported.Count)
+                return false;
+            // Equal results answer each other; what is left has to be a result one side does not give as a verdict.
+            foreach (var result in reported.Where(r => r != HistoryFormat.Unknown).ToArray())
+                if (held.Remove(result))
+                    reported.Remove(result);
+            if (held.Count(r => !SaysNoVerdict(r)) > reported.Count(r => r == HistoryFormat.Unknown))
+                return false;
+        }
+        return true;
+    }
+
+    private static bool IsLocal(string id) => id.StartsWith("local:", StringComparison.Ordinal);
+
+    /// <summary>
+    /// Why a report was read without a fragment, as a banner: there is none beside it, it cannot be read, or it is not this report's
+    /// (<see cref="IsFragmentOf"/>), but another run's that shared the folder or a shard's that a merge was written over.
+    /// </summary>
+    public static string WhyNoFragment(ReportIndex index, string? suiteOverride)
+    {
+        var path = Path.Combine(index.Directory, HistoryFormat.FragmentFileName);
+        if (!File.Exists(path))
+            return $"! no {HistoryFormat.FragmentFileName} beside the report";
+        try
+        {
+            return HistoryFragment.Read(path).Run.Suite is var suite && suiteOverride is not null && !string.Equals(suite, suiteOverride, StringComparison.Ordinal)
+                ? $"! the {HistoryFormat.FragmentFileName} beside the report is of another suite than --suite names"
+                : $"! the {HistoryFormat.FragmentFileName} beside the report is not this report's";
+        }
+        catch (Exception exception) when (IsBenign(exception))
+        {
+            return $"! the {HistoryFormat.FragmentFileName} beside the report cannot be read";
+        }
+    }
+
+    private static Dictionary<string, List<char>> ResultsById(HistoryRoster roster, HistoryRun run)
+    {
+        var results = new Dictionary<string, List<char>>(StringComparer.Ordinal);
+        for (var i = 0; i < roster.Count; i++)
+        {
+            if (!results.TryGetValue(roster.Ids[i], out var list))
+                results[roster.Ids[i]] = list = [];
+            list.Add(run.ResultAt(i));
+        }
+        return results;
+    }
+
+    /// <summary>
+    /// A line with its positions in the report's order, which the line of a folded run does not have (<see cref="HistoryFold.InTheOrderOf"/>),
+    /// so that it can be read in the report's place; null where the two do not hold the same scenarios with the same results.
+    /// </summary>
+    private static HistoryRun? InTheReportsPlace(HistoryLedger ledger, HistoryRun line, HistoryRoster roster, HistoryRun report)
+    {
+        if (ledger.Roster(line.RosterHash) is not { } theirs || HistoryFold.InTheOrderOf(line, theirs, roster) is not { } ordered)
+            return null;
+        for (var i = 0; i < roster.Count; i++)
+            if (!Agree(ordered.ResultAt(i), report.ResultAt(i)))
+                return null;
+        return ordered;
     }
 
     /// <summary>

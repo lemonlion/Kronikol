@@ -1,0 +1,76 @@
+##### broken-first, the re-run ends in fail
+attempt 1, merged                  history: 1 broke (against 6 earlier runs on main)
+                                   History: **broke** — passed in gh:9006:1 (abc6), failing now · last runs `PPPPPPF`
+  the gate on it                   exit 1, gate: FAILED (new-failures 1 > 0)
+  report | query history           FAIL | history: 1 broke (against 6 earlier runs on main)
+attempt 2, merged, not recorded    history: 1 still failing (against 7 earlier runs on main)
+                                   History: **failing** — failing since gh:9007:1 (abc7), 2 runs · last runs `PPPPPPFF`
+  the gate on it                   exit 0, gate: passed
+  report | query history           FAIL | history: 1 still failing (against 7 earlier runs on main)
+attempt 2, the re-run shard alone  exit 0, gate: passed, history: 1 still failing (against 7 earlier runs on main)
+attempt 2, merged again, recorded  history: 1 still failing (against 7 earlier runs on main)
+                                   History: **failing** — failing since gh:9007:1 (abc7), 2 runs · last runs `PPPPPPFF`
+  the gate on it                   exit 0, gate: passed
+  report | query history           FAIL | history: 1 still failing (against 7 earlier runs on main)
+ledger: gh:9001:1 gh:9002:1 gh:9003:1 gh:9004:1 gh:9005:1 gh:9006:1 gh:9007:1 gh:9007:2
+
+##### steady-first, the re-run ends in fail
+attempt 1, merged                  history: 1 broke (against 6 earlier runs on main)
+                                   History: **broke** — passed in gh:9006:1 (abc6), failing now · last runs `PPPPPPF`
+  the gate on it                   exit 1, gate: FAILED (new-failures 1 > 0)
+  report | query history           FAIL | history: 1 broke (against 6 earlier runs on main)
+attempt 2, merged, not recorded    history: 1 broke (against 6 earlier runs on main)
+                                   History: **broke** — passed in gh:9006:1 (abc6), failing now · last runs `PPPPPPF`
+  the gate on it                   exit 1, gate: FAILED (new-failures 1 > 0)
+  report | query history           FAIL | history: 1 broke (against 6 earlier runs on main)
+attempt 2, the re-run shard alone  exit 0, gate: passed, history: 1 still failing (against 7 earlier runs on main)
+attempt 2, merged again, recorded  history: 1 broke (against 6 earlier runs on main)
+                                   History: **broke** — passed in gh:9006:1 (abc6), failing now · last runs `PPPPPPF`
+  the gate on it                   exit 1, gate: FAILED (new-failures 1 > 0)
+  report | query history           FAIL | history: 1 broke (against 6 earlier runs on main)
+ledger: gh:9001:1 gh:9002:1 gh:9003:1 gh:9004:1 gh:9005:1 gh:9006:1 gh:9007:1 gh:9007:2
+
+##### all, the re-run ends in fail
+attempt 1, merged                  history: 1 broke (against 6 earlier runs on main)
+                                   History: **broke** — passed in gh:9006:1 (abc6), failing now · last runs `PPPPPPF`
+  the gate on it                   exit 1, gate: FAILED (new-failures 1 > 0)
+  report | query history           FAIL | history: 1 broke (against 6 earlier runs on main)
+attempt 2, merged, not recorded    history: 1 still failing (against 7 earlier runs on main)
+                                   History: **failing** — failing since gh:9007:1 (abc7), 2 runs · last runs `PPPPPPFF`
+  the gate on it                   exit 0, gate: passed
+  report | query history           FAIL | history: 1 still failing (against 7 earlier runs on main)
+attempt 2, the re-run shard alone  exit 0, gate: passed, history: 1 still failing (against 7 earlier runs on main)
+attempt 2, merged again, recorded  history: 1 still failing (against 7 earlier runs on main)
+                                   History: **failing** — failing since gh:9007:1 (abc7), 2 runs · last runs `PPPPPPFF`
+  the gate on it                   exit 0, gate: passed
+  report | query history           FAIL | history: 1 still failing (against 7 earlier runs on main)
+ledger: gh:9001:1 gh:9002:1 gh:9003:1 gh:9004:1 gh:9005:1 gh:9006:1 gh:9007:1 gh:9007:2
+
+##### broken-first, the re-run ends in pass
+attempt 1, merged                  history: 1 broke (against 6 earlier runs on main)
+                                   History: **broke** — passed in gh:9006:1 (abc6), failing now · last runs `PPPPPPF`
+  the gate on it                   exit 1, gate: FAILED (new-failures 1 > 0)
+  report | query history           FAIL | history: 1 broke (against 6 earlier runs on main)
+attempt 2, merged, not recorded    history: 1 fixed (against 7 earlier runs on main)
+  the gate on it                   exit 0, gate: passed
+  report | query history           pass | history: 1 fixed (against 7 earlier runs on main)
+attempt 2, the re-run shard alone  exit 0, gate: passed, history: 1 fixed (against 7 earlier runs on main)
+attempt 2, merged again, recorded  history: 1 fixed (against 7 earlier runs on main)
+  the gate on it                   exit 0, gate: passed
+  report | query history           pass | history: 1 fixed (against 7 earlier runs on main)
+ledger: gh:9001:1 gh:9002:1 gh:9003:1 gh:9004:1 gh:9005:1 gh:9006:1 gh:9007:1 gh:9007:2
+
+##### steady-first, the re-run ends in pass
+attempt 1, merged                  history: 1 broke (against 6 earlier runs on main)
+                                   History: **broke** — passed in gh:9006:1 (abc6), failing now · last runs `PPPPPPF`
+  the gate on it                   exit 1, gate: FAILED (new-failures 1 > 0)
+  report | query history           FAIL | history: 1 broke (against 6 earlier runs on main)
+attempt 2, merged, not recorded
+  the gate on it                   exit 0, gate: passed
+  report | query history           pass | history: 1 broke (against 6 earlier runs on main)
+attempt 2, the re-run shard alone  exit 0, gate: passed, history: 1 fixed (against 7 earlier runs on main)
+attempt 2, merged again, recorded
+  the gate on it                   exit 0, gate: passed
+  report | query history           pass | history: 1 broke (against 6 earlier runs on main)
+ledger: gh:9001:1 gh:9002:1 gh:9003:1 gh:9004:1 gh:9005:1 gh:9006:1 gh:9007:1 gh:9007:2
+

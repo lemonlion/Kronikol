@@ -656,7 +656,10 @@ crashed half) is **partial**: nothing is reported absent from it, and its durati
 what a full run is compared against (a filtered run is alone on the machine, or pays the cold start with
 fewer scenarios to spread it over). Its passes and failures are read like any other run's, and its rows
 are marked `(partial)`. Below the minimum number of runs the status verdicts still apply, and the header says how
-many runs are recorded and how many flakiness needs. On a pull request build, `history` without `--branch` reads against the branch the pull request targets, as the run itself did (3.13.0).
+many runs are recorded and how many flakiness needs. A report is read against the runs recorded before its own,
+found by the id the report says it has (`runIds`), and a re-run of a GitHub Actions run against the runs before its first
+attempt. `this run ended before <run> …, so it reads as a first run` means that the ledger holds no run from before
+the report: its failures are not known to be new. On a pull request build, `history` without `--branch` reads against the branch the pull request targets, as the run itself did (3.13.0).
 
 `s3` answers for one scenario in full: every verdict, the flip and fail rates, since when it has been
 failing, its duration against the p95, its calls against the previous run, its quarantine entry, and

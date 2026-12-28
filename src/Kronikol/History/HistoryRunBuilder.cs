@@ -217,7 +217,14 @@ public static class HistoryRunBuilder
     public static string RunId(CiMetadata? ci, DateTimeOffset at) => RunId(ci, at, LocalSalt());
 
     /// <summary>The run's identity with the local salt injected, for tests.</summary>
-    public static string RunId(CiMetadata? ci, DateTimeOffset at, string salt)
+    public static string RunId(CiMetadata? ci, DateTimeOffset at, string salt) =>
+        CiRunId(ci) ?? $"local:{at.ToUniversalTime().ToString("yyyyMMdd'T'HHmmss'Z'", CultureInfo.InvariantCulture)}:{InteractionShape.Hash8(salt)}";
+
+    /// <summary>
+    /// The identity a CI provider's variables give, the same whoever works it out; null off CI and on a provider Kronikol does not
+    /// detect, whose runs have an id nobody else can work out.
+    /// </summary>
+    internal static string? CiRunId(CiMetadata? ci)
     {
         switch (ci?.Provider)
         {
@@ -227,10 +234,37 @@ public static class HistoryRunBuilder
             case CiEnvironment.AzureDevOps when !string.IsNullOrWhiteSpace(ci.RunId ?? ci.BuildNumber):
                 return $"ado:{(ci.RunId ?? ci.BuildNumber)!.Trim()}:1";
             default:
-                var stamp = at.ToUniversalTime().ToString("yyyyMMdd'T'HHmmss'Z'", CultureInfo.InvariantCulture);
-                return $"local:{stamp}:{InteractionShape.Hash8(salt)}";
+                return null;
         }
     }
+
+    /// <summary>Whether an id is of a form <see cref="CiRunId"/> gives.</summary>
+    internal static bool IsCiRunId(string id) =>
+        id.StartsWith("gh:", StringComparison.Ordinal) || id.StartsWith("ado:", StringComparison.Ordinal);
+
+    /// <summary>
+    /// Whether <paramref name="id"/> is an earlier attempt of the GitHub Actions run <paramref name="of"/> is an attempt of. No other
+    /// provider numbers its attempts: a build run again on Azure DevOps has the id it had.
+    /// </summary>
+    internal static bool IsEarlierAttempt(string? id, string of) => AttemptBeside(id, of) < 0;
+
+    /// <summary>The same of a later one: recorded first, as one record of both attempts can, it is no run before this one either.</summary>
+    internal static bool IsLaterAttempt(string? id, string of) => AttemptBeside(id, of) > 0;
+
+    /// <summary>How the attempt <paramref name="id"/> is of the run stands to <paramref name="of"/>'s: before, the same, after; null where it is of no attempt of that run.</summary>
+    private static int? AttemptBeside(string? id, string of)
+    {
+        var cut = of.LastIndexOf(':');
+        return id is not null && cut > 3 && of.StartsWith("gh:", StringComparison.Ordinal)
+               && id.Length > cut + 1 && string.CompareOrdinal(id, 0, of, 0, cut + 1) == 0
+               && AttemptOf(id) is { } attempt && AttemptOf(of) is { } mine
+            ? attempt.CompareTo(mine)
+            : null;
+    }
+
+    /// <summary>The number of an attempt, which GitHub Actions' id ends in; null where the id ends in none.</summary>
+    internal static int? AttemptOf(string id) =>
+        int.TryParse(id.AsSpan(id.LastIndexOf(':') + 1), NumberStyles.None, CultureInfo.InvariantCulture, out var attempt) ? attempt : null;
 
     private static string LocalSalt()
     {

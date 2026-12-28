@@ -26,11 +26,11 @@ public class HistoryRecordRawCallsTests : IDisposable
     private static readonly HistoryShapeRules Wide = HistoryShapeRules.Create([new HistoryShapeTemplate(@"key-tenant\d+x", "key-{tenant}")])!;
 
     /// <summary>A run's fragment, as a test run that only writes one leaves it: its window unknown.</summary>
-    private string Fragment(int run, HistoryShapeRules rules, string path = "menu")
+    private string Fragment(int run, HistoryShapeRules rules, string path = "menu", bool failed = false)
     {
         var features = new[]
         {
-            new Feature { DisplayName = "Cache", Scenarios = [new Scenario { Id = "t1", DisplayName = "Read the menu", Result = ExecutionResult.Passed }] }
+            new Feature { DisplayName = "Cache", Scenarios = [new Scenario { Id = "t1", DisplayName = "Read the menu", Result = failed ? ExecutionResult.Failed : ExecutionResult.Passed }] }
         };
         var pair = Guid.NewGuid();
         var uri = new Uri($"http://cache/{path}/key-tenant{run}x");
@@ -53,7 +53,7 @@ public class HistoryRecordRawCallsTests : IDisposable
     /// <summary>A run's fragment beside the report it describes, which import, gate and query history read.</summary>
     private string Report(int run, HistoryShapeRules rules, string path = "menu", bool failed = false)
     {
-        var directory = Fragment(run, rules, path);
+        var directory = Fragment(run, rules, path, failed);
         var id = HistoryFragment.Parse(File.ReadAllText(Path.Combine(directory, HistoryFormat.FragmentFileName))).Roster.Ids[0];
         var report = Path.Combine(directory, "TestRunReport.json");
         File.WriteAllText(report, $$"""
@@ -148,9 +148,10 @@ public class HistoryRecordRawCallsTests : IDisposable
     [Fact]
     public void Query_failures_names_the_call_that_changed()
     {
-        // Its history line read the run's fingerprints and not its calls, so it said "a different set" and never which.
+        // Its history line read the run's fingerprints and not its calls, so it said "a different set" and never which. The calls of a
+        // test that fails are compared with those of a run it failed in.
         for (var n = 1; n <= 3; n++)
-            Record(Fragment(n, Narrow));
+            Record(Fragment(n, Narrow, failed: true));
 
         var report = Report(4, Wide, "orders", failed: true);
         Directory.CreateDirectory(Path.Combine(_dir, ".kronikol"));

@@ -1,0 +1,48 @@
+5.36.4 against 5.36.5
+
+##### gh
+  same     history.jsonl
+  same     run7/Failures.md
+  same     run7/Failures.jsonl
+  same     run7/History.run.json
+  same     run7/Run.json
+  DIFFERS  run7-again/Failures.md
+             16c16
+             < **History:** 1 still failing (against 7 earlier runs on main). Failures are worked through regressions first, then those with no history, then those already failing, then those that flip; each carri
+             ---
+             > **History:** 1 broke, 1 fixed, 1 new, 1 absent (against 6 earlier runs on main). Failures are worked through regressions first, then those with no history, then those already failing, then those tha
+             24c24
+             < History: **failing** — failing since gh:9007:1 (abc7), 2 runs · last runs `PPPPPPFF`
+             ---
+             > History: **broke** — passed in gh:9006:1 (abc6), failing now · last runs `PPPPPPF`
+  DIFFERS  run7-again/Failures.jsonl
+             2c2
+             < {"kind":"failure","address":"s12","id":"<random>","stableId":"3c59ea8691f1394e","feature":"Orders","scenario":"Place order","exampleValues":null,"durationSeconds":0.1,"errorMessage":"Expected 201 bu
+             ---
+             > {"kind":"failure","address":"s12","id":"<random>","stableId":"3c59ea8691f1394e","feature":"Orders","scenario":"Place order","exampleValues":null,"durationSeconds":0.1,"errorMessage":"Expected 201 bu
+  same     run7-again/History.run.json
+  same     run7-again/Run.json
+  same     run8/Failures.md
+  same     run8/Failures.jsonl
+  same     run8/History.run.json
+  same     run8/Run.json
+##### local
+  same     history.jsonl
+  same     run7/Failures.md
+  same     run7/Failures.jsonl
+  same     run7/History.run.json
+  same     run7/Run.json
+  same     run8/Failures.md
+  same     run8/Failures.jsonl
+  same     run8/History.run.json
+  same     run8/Run.json
+##### gitlab
+  same     history.jsonl
+  same     run7/Failures.md
+  same     run7/Failures.jsonl
+  same     run7/History.run.json
+  same     run7/Run.json
+  same     run8/Failures.md
+  same     run8/Failures.jsonl
+  same     run8/History.run.json
+  same     run8/Run.json

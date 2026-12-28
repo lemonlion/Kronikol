@@ -229,6 +229,26 @@ public class HistoryCommandTests : IDisposable
         Assert.Equal("boom", run.ErrorAt(1));
     }
 
+    /// <summary>The kept runs given on their own, the run on top not among them: the attempts of one run are still attempts of it.</summary>
+    [Fact]
+    public void Record_reads_the_attempts_it_is_given_without_the_run_on_top_as_attempts()
+    {
+        var full = Roster("Suite", "id1", "id2", "id3");
+        var retried = Roster("Suite", "id2");
+        WriteFragment(Path.Combine("Reports", "runs", "gh_7_1"), full, RunLine(full, "gh:7:1", "PFP"));
+        WriteFragment(Path.Combine("Reports", "runs", "gh_7_1-2"), retried, RunLine(retried, "gh:7:1", "P") with { At = new DateTimeOffset(2026, 9, 12, 10, 0, 30, TimeSpan.Zero) });
+        WriteFragment(Path.Combine("Reports", "runs", "gh_6_1"), full, RunLine(full, "gh:6:1", "PPP") with { At = new DateTimeOffset(2026, 9, 11, 10, 0, 0, TimeSpan.Zero) });
+
+        var (output, error, exit) = Run(null, "record", Path.Combine(_dir, "Reports", "runs"), "--history", Ledger);
+
+        Assert.True(exit == 0, error);
+        Assert.Contains("gh:7:1  Suite  3 scenarios, 2 attempts", output);
+        var runs = HistoryLedgerReader.Read(Ledger, 50).Ledger!.Runs("Suite").ToDictionary(r => r.Id);
+        Assert.Equal(["gh:6:1", "gh:7:1"], runs.Keys.Order());
+        Assert.Equal(("PPP", "-2-", 1), (runs["gh:7:1"].Results, runs["gh:7:1"].Attempts, runs["gh:7:1"].Shards));
+        Assert.Equal(("PPP", "---"), (runs["gh:6:1"].Results, runs["gh:6:1"].Attempts));
+    }
+
     [Fact]
     public void Record_leaves_a_retained_run_of_another_id_alone()
     {

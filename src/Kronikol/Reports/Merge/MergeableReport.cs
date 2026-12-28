@@ -75,6 +75,12 @@ public sealed record MergeableReport
     public IReadOnlyList<History.HistoryShapeTemplate>? ShapeTemplates { get; init; }
 
     /// <summary>
+    /// The ids the contained runs are recorded under in the history ledger, the newest last (#230): the run's own for a shard, and every
+    /// one of its runs' for a merge. Empty when the file does not say, which is every file an older Kronikol wrote.
+    /// </summary>
+    internal IReadOnlyList<string> RunIds { get; init; } = [];
+
+    /// <summary>
     /// Every captured interaction in the contained run, keyed to its scenario by
     /// <see cref="RequestResponseLog.TestId"/>. Empty for a file written before 3.1.0, which carried
     /// no traffic at all - the merged report could then be read but not debugged, and every
