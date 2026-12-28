@@ -235,8 +235,9 @@ public static partial class MergeableReportRenderer
         if (report.InternalFlowSegments.Count == 0 && report.WholeTestFlow.Count == 0)
             return "";
 
-        // Box the JsonElement values; the serializer emits them as raw JSON, reconstituting the map.
-        var map = report.InternalFlowSegments.ToDictionary(kvp => kvp.Key, kvp => (object)kvp.Value);
+        // The serializer emits the JsonElement values as raw JSON, reconstituting the map: the shards' own, started on this page's tab.
+        var startTab = ReportToggleDefaultsResolver.Resolve(options, specifications: false).InternalFlowTab;
+        var map = report.InternalFlowSegments.ToDictionary(kvp => kvp.Key, kvp => InternalFlowHtmlGenerator.StartedOn(kvp.Value, startTab));
         var linkSources = report.Diagrams.Select(d => (string?)d.CodeBehind).Append(componentDiagramPlantUml).ToArray();
         return DiagramContextMenu.GetInternalFlowConfigScript(options.InternalFlowHasDataBehavior)
                + InternalFlowHtmlGenerator.WrapSegmentData(map, linkSources);

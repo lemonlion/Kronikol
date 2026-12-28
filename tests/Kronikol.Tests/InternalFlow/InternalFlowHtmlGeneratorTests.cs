@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using System.Text.Json;
 using Kronikol.ComponentDiagram;
 using Kronikol.InternalFlow;
 using Kronikol.Tracking;
@@ -362,5 +363,38 @@ public class InternalFlowHtmlGeneratorTests : IDisposable
         Assert.Contains("<details", message, StringComparison.Ordinal);
         Assert.Contains("Orders&lt;b&gt;", message, StringComparison.Ordinal);
         Assert.DoesNotContain("Orders<b>", message, StringComparison.Ordinal);
+    }
+
+    // ── StartedOn ──
+
+    /// <summary>
+    /// A file's popups on the tab another page starts on (#153), in every form a file has held them: a table that the segments share, the content of each
+    /// inline (before 4.0.1), and what has no tabs, which stays as it is.
+    /// </summary>
+    [Theory]
+    [InlineData(InternalFlowTab.Activity, InternalFlowTab.FlameChart)]
+    [InlineData(InternalFlowTab.FlameChart, InternalFlowTab.Activity)]
+    public void A_files_popups_start_on_the_tab_they_are_told(InternalFlowTab written, InternalFlowTab told)
+    {
+        var segments = new Dictionary<string, InternalFlowSegment> { ["iflow-1"] = MakeSegment("test-1", CreateSpan("op", TimeSpan.FromMilliseconds(100))), ["iflow-2"] = MakeSegment("test-1", CreateSpan("other")) };
+
+        foreach (var once in new[] { true, false })
+        {
+            var from = Entries(InternalFlowFlameChartPosition.BehindWithToggle, written, once);
+
+            Assert.Equal(Texts(Entries(InternalFlowFlameChartPosition.BehindWithToggle, told, once)), Texts(from.ToDictionary(e => e.Key, e => InternalFlowHtmlGenerator.StartedOn((JsonElement)e.Value, told))));
+            Assert.All(from.Values, entry => Assert.Equal(entry, InternalFlowHtmlGenerator.StartedOn((JsonElement)entry, written)));
+            Assert.All(Entries(InternalFlowFlameChartPosition.Underneath, written, once).Values, entry => Assert.Equal(entry, InternalFlowHtmlGenerator.StartedOn((JsonElement)entry, told)));
+        }
+        foreach (var odd in new[] { "null", "7", "{}", "{\"content\":7}", "{\"contents\":[7]}", "{\"message\":\"none\"}" })
+            Assert.Equal(odd, JsonSerializer.Serialize(InternalFlowHtmlGenerator.StartedOn(JsonDocument.Parse(odd).RootElement, told)));
+
+        Dictionary<string, object> Entries(InternalFlowFlameChartPosition position, InternalFlowTab tab, bool once)
+        {
+            var data = InternalFlowHtmlGenerator.BuildSegmentData(segments, InternalFlowDiagramStyle.ActivityDiagram, showFlameChart: true, position, startTab: tab);
+            return (once ? InternalFlowHtmlGenerator.StoreFlowsOnce(data) : data).ToDictionary(e => e.Key, e => (object)JsonSerializer.SerializeToElement(e.Value));
+        }
+
+        static string[] Texts(Dictionary<string, object> entries) => [.. entries.Select(e => e.Key + JsonSerializer.Serialize(e.Value))];
     }
 }

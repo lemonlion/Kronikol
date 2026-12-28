@@ -25,8 +25,8 @@ public class MergedPageIsTheRunsPageTests : IDisposable
 {
     private static readonly DateTime Start = new(2026, 12, 28, 10, 0, 0, DateTimeKind.Utc);
     private readonly string _dir = Directory.CreateTempSubdirectory("kronikol-merged-page").FullName;
-    /// <summary>The run's page with none of the options set, which each of them is held against.</summary>
-    private static string? _plain;
+    /// <summary>The page and the file of a run with none of the options set, which each of them is held against.</summary>
+    private static (string Page, string File)? _plain;
     /// <summary>Whether the diagrams have more than calls in them: a step bar, and the assertion of the scenario that calls nothing.</summary>
     private bool _barsAndNotes = true;
 
@@ -118,8 +118,21 @@ public class MergedPageIsTheRunsPageTests : IDisposable
         if (option != "GenerateComponentDiagram")
             AssertSame(run, ByTheCommand());
         // The premise: the option changes the run's page at all, else the fact holds nothing.
-        Assert.NotEqual(_plain ??= Comparable(Pages(_ => { }).Run), Comparable(run));
+        var plain = Plain();
+        Assert.NotEqual(plain.Page, Comparable(run));
+
+        // And given to the merge alone, over a file whose run was not told it, as --report-options does. What a run writes into its titles, and the names its
+        // shapes go by, are the shards' own.
+        if (option is not ("TitleWords" or "HistoryShapeTemplates"))
+        {
+            File.WriteAllText(Path.Combine(_dir, "run", "TestRunReport.json"), plain.File);
+            AssertSame(run, Merged(Single[option]));
+        }
     }
+
+    /// <summary>A run told nothing: its page and its file, once for all of the facts.</summary>
+    private (string Page, string File) Plain() =>
+        _plain ??= (Comparable(Pages(_ => { }).Run), File.ReadAllText(Path.Combine(_dir, "run", "TestRunReport.json")));
 
     /// <summary>What the facts above rest on: two runs told the same have the same page, so that a page which differs says the option is on it.</summary>
     [Fact]
