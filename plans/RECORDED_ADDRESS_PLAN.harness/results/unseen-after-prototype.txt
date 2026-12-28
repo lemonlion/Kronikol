@@ -1,0 +1,42 @@
+== interactions
+   s0/i0     Svc              GET /foo                                                       OK         1 ms|
+   s0/i2     Svc              GET /foo%20                                                    OK         1 ms|
+   s0/i4     Svc              GET /foo%C2%A0                                                 OK         1 ms|
+   s0/i6     Svc              GET /foo%E3%80%80                                              OK         1 ms|
+   s0/i8     Svc              GET /foo%E2%80%8B                                              OK         1 ms|
+   s0/i10    Svc              GET /foo%E2%80%AE                                              OK         1 ms|
+   s0/i12    Svc              GET /a%20%20b                                                  OK         1 ms|
+   s0/i14    Svc              GET /a%20b                                                     OK         1 ms|
+   s0/i16    Svc              GET /a%C2%A0b                                                  OK         1 ms|
+== interactions --group-by route
+   route          calls errors   median      max bodies     bytes|
+   /foo               1      0     1 ms     1 ms      0       0 B|
+   /foo%20            1      0     1 ms     1 ms      0       0 B|
+   /foo%C2%A0         1      0     1 ms     1 ms      0       0 B|
+   /foo%E3%80%80      1      0     1 ms     1 ms      0       0 B|
+   /foo%E2%80%8B      1      0     1 ms     1 ms      0       0 B|
+   /foo%E2%80%AE      1      0     1 ms     1 ms      0       0 B|
+   /a%20 b            1      0     1 ms     1 ms      0       0 B|
+   /a b               1      0     1 ms     1 ms      0       0 B|
+   /a%C2%A0b          1      0     1 ms     1 ms      0       0 B|
+   9 buckets|
+== grep http://h/ --in uris (requests)
+   s0/i0     uri        http://h/foo|
+   s0/i2     uri        http://h/foo%20|
+   s0/i4     uri        http://h/foo%C2%A0|
+   s0/i6     uri        http://h/foo%E3%80%80|
+   s0/i8     uri        http://h/foo%E2%80%8B|
+   s0/i10    uri        http://h/foo%E2%80%AE|
+   s0/i12    uri        http://h/a%20 b|
+   s0/i14    uri        http://h/a b|
+   s0/i16    uri        http://h/a%C2%A0b|
+== http, one call at a time
+   GET http://h/foo|
+   GET http://h/foo%20|
+   GET http://h/foo%C2%A0|
+   GET http://h/foo%E3%80%80|
+   GET http://h/foo%E2%80%8B|
+   GET http://h/foo%E2%80%AE|
+   GET http://h/a%20 b|
+   GET http://h/a b|
+   GET http://h/a%C2%A0b|

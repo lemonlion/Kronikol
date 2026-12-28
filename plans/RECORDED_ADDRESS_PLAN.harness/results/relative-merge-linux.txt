@@ -1,0 +1,18 @@
+.NET 10.0.12, linux-x64
+   Uri.TryCreate("/orders?page=1", Absolute) -> absolute "file:///orders%3Fpage=1"
+   Uri.TryCreate("/orders?page=1", RelativeOrAbsolute) -> relative "/orders?page=1"
+   Uri.TryCreate("/orders/7 ", Absolute) -> absolute "file:///orders/7"
+   Uri.TryCreate("/orders/7 ", RelativeOrAbsolute) -> relative "/orders/7 "
+   Uri.TryCreate("orders?page=1", Absolute) -> false
+   Uri.TryCreate("orders?page=1", RelativeOrAbsolute) -> relative "orders?page=1"
+   Uri.TryCreate("urn:a:b ", Absolute) -> absolute "urn:a:b"
+   Uri.TryCreate("urn:a:b ", RelativeOrAbsolute) -> absolute "urn:a:b"
+   Uri.TryCreate("mailto:a@b ", Absolute) -> absolute "mailto:a@b"
+   Uri.TryCreate("mailto:a@b ", RelativeOrAbsolute) -> absolute "mailto:a@b"
+Report diagnostics: 8 log entries across 4 test(s).
+Warning: InternalFlowSpanStore has 0 spans — activity diagrams will be empty.
+   as the run logged it | history line of the run | as a merge reads it | history line of the merge
+   "/orders?page=1" | Caller>Svc GET /orders?page - | "/orders?page=1" | Caller>Svc GET /orders?page -
+   "/orders/7%20" | Caller>Svc GET /orders/{n}%{n} - | "/orders/7%20" | Caller>Svc GET /orders/{n}%{n} -
+   "/orders/7 " | Caller>Svc GET /orders/{n}  - | "/orders/7 " | Caller>Svc GET /orders/{n}  -
+   "orders?page=1" | Caller>Svc GET orders?page - | "orders?page=1" | Caller>Svc GET orders?page -

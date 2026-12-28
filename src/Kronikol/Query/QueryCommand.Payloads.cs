@@ -1,5 +1,6 @@
 using System.Globalization;
 using System.Text;
+using Kronikol.Tracking;
 
 namespace Kronikol.Query;
 
@@ -190,7 +191,7 @@ public static partial class QueryCommand
             return false;
         if (options.Step is { } step && !Address.PathCoveredBy(interaction.StepPath, step))
             return false;
-        if (options.Grep is { } grep && !interaction.Uri.Contains(grep, StringComparison.OrdinalIgnoreCase))
+        if (options.Grep is { } grep && !RecordedUri.Holds(interaction.Uri, grep))
             return false;
 
         if (options.Status is { } status)
@@ -325,7 +326,7 @@ public static partial class QueryCommand
         }
 
         writer.Line($"{address}  {interaction.Type}  {QueryWriter.OneLine(interaction.CallerName, 40)} → {QueryWriter.OneLine(interaction.ServiceName, 40)}");
-        writer.Line($"{interaction.Method} {QueryWriter.OneLine(interaction.Uri, 200)}");
+        writer.Line($"{interaction.Method} {QueryWriter.OneLine(RecordedUri.Visible(interaction.Uri), 200)}");
         // `500 InternalServerError` reads better than either half alone, and keeps the file greppable
         // by name now that the name is no longer what is stored.
         if (StatusOf(interaction) is { Text: not null } or { Code: not null })

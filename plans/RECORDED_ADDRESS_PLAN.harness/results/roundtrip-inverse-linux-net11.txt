@@ -1,0 +1,17 @@
+.NET 11.0.1, linux-x64
+path end, alone: 278 addresses, plain parse loses 3 ("%20" "%20%20" "%5C%20"), read loses 0
+path end, a non-ASCII query or fragment after it: 278 addresses, plain parse loses 3 ("%20" "%20%20" "%5C%20"), read loses 0
+whole path, alone: 278 addresses, plain parse loses 3 ("%20" "%20%20" "%5C%20"), read loses 0
+whole path, a non-ASCII path before it: 278 addresses, plain parse loses 3 ("%20" "%20%20" "%5C%20"), read loses 0
+whole path, a non-ASCII query or fragment after it: 278 addresses, plain parse loses 3 ("%20" "%20%20" "%5C%20"), read loses 0
+query end, alone: 278 addresses, plain parse loses 3 ("%20" "%20%20" "%5C%20"), read loses 0
+query end, a non-ASCII query or fragment after it: 278 addresses, plain parse loses 3 ("%20" "%20%20" "%5C%20"), read loses 0
+fragment end, alone: 278 addresses, plain parse loses 3 ("%20" "%20%20" "%5C%20"), read loses 0
+fragment end, a non-ASCII query or fragment after it: 278 addresses, plain parse loses 3 ("%20" "%20%20" "%5C%20"), read loses 0
+own scheme path end, alone: 278 addresses, plain parse loses 3 ("%20" "%20%20" "%5C%20"), read loses 0
+own scheme path end, a non-ASCII query or fragment after it: 278 addresses, plain parse loses 3 ("%20" "%20%20" "%5C%20"), read loses 0
+no authority, alone: 278 addresses, plain parse loses 3 ("%20" "%20%20" "%5C%20"), read loses 0
+no authority, a non-ASCII path before it: 278 addresses, plain parse loses 3 ("%20" "%20%20" "%5C%20"), read loses 0
+no authority, a non-ASCII query or fragment after it: 278 addresses, plain parse loses 3 ("%20" "%20%20" "%5C%20"), read loses 0
+table: 9174 addresses, plain parse loses 42, read loses 0
+random: 1000000 addresses, 22071 stored with an end space; plain parse wrong for 22071 (0 of them without one); read wrong for 0

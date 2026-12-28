@@ -1,0 +1,39 @@
+.NET 10.0.16, win-x64
+"http://h/a "                      before http://h/a                                   after http://h/a%20
+"/orders?page=1"                   before http://unknown/orders?page=1                 after http://unknown/orders?page=1
+"//h/orders?page=1"                before file://h/orders%3Fpage=1                     after http://unknown//h/orders?page=1
+"//h/orders "                      before file://h/orders                              after http://unknown//h/orders%20
+"///orders"                        before file://orders/                               after http://unknown///orders
+"\\\\h\\orders"                    before file://h/orders                              after file://h/orders
+"\\orders"                         before http://unknown//orders                       after http://unknown//orders
+"C:\\data\\x.db"                   before file:///C:/data/x.db                         after file:///C:/data/x.db
+"C:/data/x.db "                    before file:///C:/data/x.db                         after file:///C:/data/x.db%2520
+"/C:/data"                         before http://unknown/C:/data                       after http://unknown/C:/data
+""                                 before http://unknown/                              after http://unknown/
+" "                                before http://unknown/                              after http://unknown/%20
+" /orders"                         before http://unknown/%20/orders                    after http://unknown/%20/orders
+"\t/orders"                        before http://unknown/%09/orders                    after http://unknown/%09/orders
+"?a=1"                             before http://unknown/?a=1                          after http://unknown/?a=1
+"#x"                               before http://unknown/#x                            after http://unknown/#x
+"http:"                            before http://unknown/http:                         after http://unknown/http:
+"http://"                          before http://unknown/http://                       after http://unknown/http://
+"http:///x"                        before http://unknown/http:///x                     after http://unknown/http:///x
+"localhost:5000/orders "           before localhost:5000/orders                        after localhost:5000/orders%20
+"h:80"                             before http://unknown/h:80                          after http://unknown/h:80
+"http//h/x"                        before http://unknown/http//h/x                     after http://unknown/http//h/x
+"http://h:port/x"                  before http://unknown/http://h:port/x               after http://unknown/http://h:port/x
+"http://[::1/x"                    before http://unknown/http://[::1/x                 after http://unknown/http://[::1/x
+"http://h/\uFFFDx "                before http://h/%EF%BF%BDx%20                       after http://h/%EF%BF%BDx%20
+"http://h /x"                      before http://unknown/http://h%20/x                 after http://unknown/http://h%20/x
+"urn:orders:7 "                    before urn:orders:7                                 after urn:orders:7%20
+"file:///orders "                  before file:///orders                               after file:///orders%20
+"file://h/x "                      before file://h/x                                   after file://h/x%20
+"mailto:a@b "                      before mailto:a@b                                   after mailto:a@b
+"redirect?to=http://h/x "          before http://unknown/redirect?to=http://h/x        after http://unknown/redirect?to=http://h/x%20
+"http://h "                        before http://h/                                    after http://h/
+"http://h? "                       before http://h/?                                   after http://h/?%20
+"http://h# "                       before http://h/#                                   after http://h/#%20
+"aws_sqs://b/q "                   before http://unknown/aws_sqs://b/q                 after http://unknown/aws_sqs://b/q%20
+"a b://h/x "                       before http://unknown/a%20b://h/x                   after http://unknown/a%20b://h/x%20
+"http://h/a\n"                     before http://h/a                                   after http://h/a
+"http://h/a \n"                    before http://h/a                                   after http://h/a

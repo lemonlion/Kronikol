@@ -1,0 +1,15 @@
+BreakfastProvider's run 52089274371 (Kronikol 5.14.0), its 18 reports. Counts alone: the reports are a consumer's data.
+18 reports, 18370 calls, 1384 distinct addresses
+   ends in a space                    0 calls      0 addresses
+   holds a space anywhere             0 calls      0 addresses
+   holds a non-ASCII character        0 calls      0 addresses
+   holds an escape (%XX)              0 calls      0 addresses
+   is relative                        0 calls      0 addresses
+
+The counter's control, end-space.cs's report:
+1 reports, 22 calls, 22 distinct addresses
+   ends in a space                   15 calls     15 addresses
+   holds a space anywhere            17 calls     17 addresses
+   holds a non-ASCII character        1 calls      1 addresses
+   holds an escape (%XX)              2 calls      2 addresses
+   is relative                        2 calls      2 addresses

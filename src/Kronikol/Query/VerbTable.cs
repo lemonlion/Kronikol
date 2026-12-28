@@ -69,7 +69,7 @@ internal static class VerbTable
         new("--phase", "PHASE", "Only calls made in this phase of their test: setup, action, or unknown for a call recorded without one."),
         new("--status", "STATUS", "Only calls with this status: a code (500), a name (InternalServerError) or a class (5xx)."),
         new("--method", "METHOD", "Only calls with this HTTP method or tracker label."),
-        new("--grep", "TEXT", "A substring filter: on scenarios the scenario name, on interactions and values the URI."),
+        new("--grep", "TEXT", "A substring filter: on scenarios the scenario name, on interactions and values the URI, unescaped as the file holds it or escaped as a listing prints it."),
         new("--step", "PATH", "Only calls made under this step path - 2, b0, 2.1 - and every step under it."),
         new("--sort", "KEY", "Order rows by calls, duration, bytes or errors; only services and interactions --group-by order theirs."),
         new("--path", "JSONPATH", "One value out of a body: $.a.b[2]; [*] every element; ['a.b'] a dotted key; .length() a count. Quote it."),

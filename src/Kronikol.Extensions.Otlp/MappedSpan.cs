@@ -93,7 +93,7 @@ public sealed record MappedSpan(
     {
         var requestResponseId = InteractionRecord.ToGuid(SpanId);
         var traceId = InteractionRecord.ToGuid(TraceId);
-        var uri = System.Uri.TryCreate(Uri, UriKind.Absolute, out var absolute) ? absolute : new Uri("http://unknown/");
+        var uri = InteractionRecord.AddressOf(Uri, out _);
         var name = TestName ?? TestIdentityScope.UnknownTestName;
 
         OneOf<HttpStatusCode, string>? status = null;

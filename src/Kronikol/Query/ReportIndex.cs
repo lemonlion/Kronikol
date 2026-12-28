@@ -400,7 +400,7 @@ internal sealed class InteractionEntry
     public string ShortUri()
     {
         if (!RecordedUri.TryAbsolute(Uri, out var uri))
-            return Uri;
+            return RecordedUri.Visible(Uri);
         var tail = uri.PathAndQuery;
         return tail is "/" or "" ? uri.Host : tail;
     }

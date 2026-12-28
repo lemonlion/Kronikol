@@ -1,0 +1,44 @@
+The core facts on 5.35.2's code (16559d9f), Linux, .NET 10.0.12: Kronikol.Tests Total: 83, Errors: 0, Failed: 43, Skipped: 8, Not Run: 0 (no Python in the image, so its facts skip)
+Kronikol.Tests.History.HistoryShapesTests.The_evidence_tells_two_paths_apart_that_differ_in_an_end_space
+Kronikol.Tests.Tracking.RecordedAddressTests.A_listing_prints_the_end_space_of_a_path
+Kronikol.Tests.Tracking.RecordedAddressTests.A_number_found_in_an_address_shows_its_end_space
+Kronikol.Tests.Tracking.RecordedAddressTests.A_path_as_a_row_prints_it_is_found(text: "%20", calls: 5)
+Kronikol.Tests.Tracking.RecordedAddressTests.A_path_as_a_row_prints_it_is_found(text: "/caf%C3%A9", calls: 1)
+Kronikol.Tests.Tracking.RecordedAddressTests.A_path_as_a_row_prints_it_is_found(text: "/foo%20/bar", calls: 1)
+Kronikol.Tests.Tracking.RecordedAddressTests.A_path_as_a_row_prints_it_is_found(text: "/search/foo%20", calls: 1)
+Kronikol.Tests.Tracking.RecordedAddressTests.A_path_is_no_absolute_address_on_any_system(address: "/redirect?to=http://svc/orders")
+Kronikol.Tests.Tracking.RecordedAddressTests.A_path_that_is_only_a_space_is_not_the_root
+Kronikol.Tests.Tracking.RecordedAddressTests.A_relative_address_shows_its_end_space
+Kronikol.Tests.Tracking.RecordedAddressTests.A_report_validates_with_formats_asserted
+Kronikol.Tests.Tracking.RecordedAddressTests.A_route_that_ends_in_a_space_is_printed_so
+Kronikol.Tests.Tracking.RecordedAddressTests.A_verb_that_prints_the_address_whole_prints_its_end_space(verb: "grep", argument: "/search/foo")
+Kronikol.Tests.Tracking.RecordedAddressTests.A_verb_that_prints_the_address_whole_prints_its_end_space(verb: "http", argument: "s0/i0")
+Kronikol.Tests.Tracking.RecordedAddressTests.A_view_of_the_stored_text_shows_what_a_line_cannot(path: "/a%20%20b", shown: "/a%20 b")
+Kronikol.Tests.Tracking.RecordedAddressTests.A_view_of_the_stored_text_shows_what_a_line_cannot(path: "/foo%C2%A0", shown: null)
+Kronikol.Tests.Tracking.RecordedAddressTests.A_view_of_the_stored_text_shows_what_a_line_cannot(path: "/foo%E2%80%8B", shown: null)
+Kronikol.Tests.Tracking.RecordedAddressTests.A_view_of_the_stored_text_shows_what_a_line_cannot(path: "/foo%E2%80%AE", shown: null)
+Kronikol.Tests.Tracking.RecordedAddressTests.A_view_of_the_stored_text_shows_what_a_line_cannot(path: "/foo%E3%80%80", shown: null)
+Kronikol.Tests.Tracking.RecordedAddressTests.A_wire_view_and_a_span_view_of_one_call_are_folded(address: "http://shop/products/7%20")
+Kronikol.Tests.Tracking.RecordedAddressTests.A_wire_view_and_a_span_view_of_one_call_are_folded(address: "http://shop/products/a%20b")
+Kronikol.Tests.Tracking.RecordedAddressTests.A_wire_view_and_a_span_view_of_one_call_are_folded(address: "http://shop/products/caf%C3%A9")
+Kronikol.Tests.Tracking.RecordedAddressTests.An_ingested_address_reads_alike_on_every_system(written: "/orders/7 ", expected: "http://unknown/orders/7%20")
+Kronikol.Tests.Tracking.RecordedAddressTests.An_ingested_address_reads_alike_on_every_system(written: "/orders/7%20", expected: "http://unknown/orders/7%20")
+Kronikol.Tests.Tracking.RecordedAddressTests.An_ingested_address_reads_alike_on_every_system(written: "/orders?page=1", expected: "http://unknown/orders?page=1")
+Kronikol.Tests.Tracking.RecordedAddressTests.An_ingested_address_reads_alike_on_every_system(written: "aws_sqs://broker/orders ", expected: "aws-sqs://broker/orders%20")
+Kronikol.Tests.Tracking.RecordedAddressTests.An_ingested_address_reads_alike_on_every_system(written: "urn:orders:7 ", expected: "urn:orders:7%20")
+Kronikol.Tests.Tracking.RecordedAddressTests.Compare_names_the_call_whose_only_difference_is_the_end_space
+Kronikol.Tests.Tracking.RecordedAddressTests.Diff_pairs_a_call_with_the_same_address_and_not_with_its_neighbour
+Kronikol.Tests.Tracking.RecordedAddressTests.Diff_pairs_an_address_written_with_the_space_with_one_written_with_its_escape
+Kronikol.Tests.Tracking.RecordedAddressTests.Diff_refuses_a_call_the_new_run_makes_only_with_an_end_space_and_prints_it
+Kronikol.Tests.Tracking.RecordedAddressTests.Diff_shows_the_end_space_of_a_shape_the_new_run_makes_fewer_times
+Kronikol.Tests.Tracking.RecordedAddressTests.Diff_shows_the_end_space_of_the_shape_two_calls_share
+Kronikol.Tests.Tracking.RecordedAddressTests.Every_address_a_file_holds_reads_back_as_the_one_recorded
+Kronikol.Tests.Tracking.RecordedAddressTests.Flow_shows_the_end_space_in_the_shape_of_a_first_call
+Kronikol.Tests.Tracking.RecordedAddressTests.Nothing_else_parses_a_stored_address
+Kronikol.Tests.Tracking.RecordedAddressTests.Query_history_tells_two_paths_apart_that_differ_in_an_end_space
+Kronikol.Tests.Tracking.RecordedAddressTests.The_background_calls_table_shows_the_end_space
+Kronikol.Tests.Tracking.RecordedAddressTests.The_diagnostics_page_shows_the_end_space_of_an_unanswered_call
+Kronikol.Tests.Tracking.RecordedAddressTests.The_digest_prints_the_end_space_of_a_failing_call
+Kronikol.Tests.Tracking.RecordedAddressTests.The_feed_this_package_writes_reads_back_as_the_addresses_logged
+Kronikol.Tests.Tracking.RecordedAddressTests.The_warm_up_tooltip_shows_the_end_space
+Kronikol.Tests.Tracking.RecordedAddressTests.Two_paths_that_differ_in_an_end_space_are_two_rows

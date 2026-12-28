@@ -370,7 +370,7 @@ public static partial class QueryCommand
 
         writer.Line($"distinct calls, as templated ({calls.Count}):");
         foreach (var call in calls)
-            writer.Line($"  {call}");
+            writer.Line($"  {InteractionShape.Shown(call)}");
     }
 
     /// <summary>How many of a scenario's runs <c>history sN</c> lists, the last; <c>--json</c> carries every one.</summary>
@@ -403,9 +403,9 @@ public static partial class QueryCommand
                         + (entry.PreviousShapeSet is { } shape && entry.ShapeSet is { } now && !string.Equals(shape, now, StringComparison.Ordinal) ? " · set of calls changed since the previous run" : ""));
         // The evidence names three of each and says "and N more"; the rest were only in --json.
         foreach (var call in entry.NewCalls)
-            writer.Line($"  new:  {call}");
+            writer.Line($"  new:  {InteractionShape.Shown(call)}");
         foreach (var call in entry.GoneCalls)
-            writer.Line($"  gone: {call}");
+            writer.Line($"  gone: {InteractionShape.Shown(call)}");
         if (entry.Quarantine is { } quarantine)
             writer.Line($"quarantined: {QueryWriter.Flat(quarantine.Reason)}"
                         + (quarantine.AddedBy is { } by ? $" · by {by}" : "")

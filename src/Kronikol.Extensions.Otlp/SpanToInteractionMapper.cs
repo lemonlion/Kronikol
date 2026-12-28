@@ -1,5 +1,6 @@
 using System.Globalization;
 using Kronikol.Constants;
+using Kronikol.Ingestion;
 using Kronikol.Tracking;
 
 namespace Kronikol.Extensions.Otlp;
@@ -315,7 +316,7 @@ public static class SpanToInteractionMapper
             url = $"{scheme}://{authority}{(path.StartsWith('/') ? path : "/" + path)}{(query is null ? "" : "?" + query)}";
         }
 
-        if (host is null && Uri.TryCreate(url, UriKind.Absolute, out var parsed))
+        if (host is null && RecordedUri.Read(InteractionRecord.Schemed(url)) is { IsAbsoluteUri: true } parsed)
         {
             host = parsed.Host;
             port = parsed.IsDefaultPort ? null : parsed.Port.ToString(CultureInfo.InvariantCulture);

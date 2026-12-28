@@ -1,5 +1,6 @@
 using Kronikol.Constants;
 using Kronikol.History;
+using Kronikol.Tracking;
 
 namespace Kronikol.Query;
 
@@ -168,18 +169,14 @@ internal static class CallPairing
     }
 
     /// <summary>
-    /// The path and query a call is identified by, or the URI as written when it is not absolute. A scheme
-    /// is required, because on Unix a bare <c>/orders?x=1</c> parses as an absolute file URI whose query is
-    /// escaped into its path, and the same report would key differently on two operating systems.
+    /// The path and query a call is identified by, or the URI as written when it is not absolute, which
+    /// <see cref="RecordedUri.TryAbsolute"/> says alike on every operating system.
     /// </summary>
-    internal static string Target(InteractionEntry entry) =>
-        entry.Uri.Contains("://", StringComparison.Ordinal) && Uri.TryCreate(entry.Uri, UriKind.Absolute, out var uri)
-            ? uri.PathAndQuery
-            : entry.Uri;
+    internal static string Target(InteractionEntry entry) => RecordedUri.TryAbsolute(entry.Uri, out var uri) ? uri.PathAndQuery : entry.Uri;
 
-    /// <summary>The call in a few words: service, method and target, leaving out whichever the call has none of.</summary>
+    /// <summary>The call in a few words, as a line shows them: service, method and target, leaving out whichever the call has none of.</summary>
     internal static string Describe(InteractionEntry entry, string target) =>
-        string.Join(" ", new[] { entry.ServiceName, entry.Method ?? "", target }.Where(part => part.Length > 0));
+        string.Join(" ", new[] { entry.ServiceName, entry.Method ?? "", RecordedUri.Visible(target) }.Where(part => part.Length > 0));
 
     /// <summary>
     /// The calls of <paramref name="side"/> the exact key leaves without a partner in <paramref name="opposite"/>:

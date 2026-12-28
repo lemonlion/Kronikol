@@ -119,7 +119,7 @@ public static partial class QueryCommand
             writer.Note("! step \"2\" spans scenarios — the same path is a different step in each; scope with s3 for one scenario's steps");
 
         // A route is cut in text as the listing cuts a call's summary: 47 of one lane's 160 routes ran past 100 characters.
-        string Cell(int i, string value) => dims[i].Equals("route", StringComparison.OrdinalIgnoreCase) ? QueryWriter.OneLine(value, RouteWidth) : value;
+        string Cell(int i, string value) => dims[i].Equals("route", StringComparison.OrdinalIgnoreCase) ? QueryWriter.OneLine(RecordedUri.Visible(value), RouteWidth) : value;
         var widths = dims.Select((d, i) => Math.Max(d.Length, ordered.Count == 0 ? 0 : ordered.Max(b => Cell(i, b.Values[i]).Length)) + 2).ToArray();
         writer.Line(string.Concat(dims.Select((d, i) => d.PadRight(widths[i]))) + $"{"calls",5} {"errors",6} {"median",8} {"max",8} {"bodies",6} {"bytes",9}");
 
@@ -171,7 +171,7 @@ public static partial class QueryCommand
         if (RecordedUri.TryAbsolute(uri, out var parsed))
             return parsed.AbsolutePath;
         var question = uri.IndexOf('?');
-        return question < 0 ? uri : uri[..question];
+        return RecordedUri.Visible(question < 0 ? uri : uri[..question]);
     }
 
     /// <summary>

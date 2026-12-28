@@ -1,0 +1,13 @@
+.NET 10.0.16 against .NET 11.0.1 | 9174 addresses
+   33  an end %20 dropped by .NET 11
+          sent http://h/foo%C3%A9%20 | 10: http://h/foo%C3%A9%20 | 11: http://h/foo%C3%A9
+          sent http://h/caf%C3%A9/foo%20 | 10: http://h/caf%C3%A9/foo%20 | 11: http://h/caf%C3%A9/foo
+          sent http://h/caf%C3%A9/foo%20%20 | 10: http://h/caf%C3%A9/foo%20%20 | 11: http://h/caf%C3%A9/foo
+          sent http://h/caf%C3%A9/foo%5C%20 | 10: http://h/caf%C3%A9/foo%5C%20 | 11: http://h/caf%C3%A9/foo%5C
+  390  an own-scheme address with a Windows drive path (dotnet/runtime#94572, fixed in 11)
+          sent sql:///C:/Users/foo%2D/app.db | 10: sql:///C:/Users/foo%2D/app.db/C:/Users/foo-/app.db | 11: sql:///C:/Users/foo-/app.db
+          sent sql:///C:/Users/foo%30/app.db | 10: sql:///C:/Users/foo%30/app.db/C:/Users/foo0/app.db | 11: sql:///C:/Users/foo0/app.db
+          sent sql:///C:/Users/foo%31/app.db | 10: sql:///C:/Users/foo%31/app.db/C:/Users/foo1/app.db | 11: sql:///C:/Users/foo1/app.db
+          sent sql:///C:/Users/foo%32/app.db | 10: sql:///C:/Users/foo%32/app.db/C:/Users/foo2/app.db | 11: sql:///C:/Users/foo2/app.db
+  119  the same address, written as another text: all own-scheme drive paths: True
+75 addresses end in %20 on .NET 10; 33 of them hold a non-ASCII escape as well; 33 of those lose the end on .NET 11, and 0 of the rest

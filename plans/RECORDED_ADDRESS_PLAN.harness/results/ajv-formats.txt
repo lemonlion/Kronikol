@@ -1,0 +1,23 @@
+end-space.cs's report (5.35.2) against the schema 5.35.2 writes, formats asserted (validate.js, ajv 8 with ajv-formats):
+valid: false | errors by keyword: {"format uri":36}
+  not a uri: "http://h/search/foo "
+  not a uri: "spanner://p/foo "
+  not a uri: "http://h/foo /bar"
+  not a uri: "http://h/q?a=foo "
+  not a uri: "http://h/orders/foo "
+  not a uri: "http://h/stock/7 "
+  not a uri: "http://h/ "
+  not a uri: "http://h/a b"
+  not a uri: "http://h/a  "
+  not a uri: "http://h/café "
+  not a uri: "http://h/a?x=1&y= "
+  not a uri: "http://h/a#frag "
+  not a uri: "redis://db0/user:7 "
+  not a uri: "servicebus://orders/sub "
+  not a uri: "orders%20"
+  not a uri: "orders "
+  not a uri: "http://h/items/9 "
+  not a uri: "http://h/colours/red "
+
+The same report against the prototype's schema:
+valid: true | errors by keyword: {}

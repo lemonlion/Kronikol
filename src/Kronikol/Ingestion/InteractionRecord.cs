@@ -39,20 +39,24 @@ public sealed record InteractionRecord
     /// <summary>HTTP method (<c>GET</c>, <c>POST</c>, …) or any custom operation label (<c>Query</c>, <c>generate [gemma]</c>).</summary>
     [JsonPropertyName("method")] public string? Method { get; init; }
 
-    /// <summary>The full URI of the call (arrow label uses the path and query).</summary>
-    [JsonPropertyName("uri")] public required string Uri { get; init; }
+    /// <summary>
+    /// The full URI of the call (the arrow's label uses its path and query), escaped, or as <see cref="System.Uri.ToString"/> writes it. A space
+    /// at its end is the <c>%20</c> that method writes as one, and is read as part of the address. A relative one is read as the path of
+    /// <c>http://unknown/</c>. A null, here and in the other texts a call needs, is an empty one.
+    /// </summary>
+    [JsonPropertyName("uri")] public required string Uri { get; init => field = value ?? ""; }
 
     /// <summary>The receiving participant.</summary>
-    [JsonPropertyName("serviceName")] public required string ServiceName { get; init; }
+    [JsonPropertyName("serviceName")] public required string ServiceName { get; init => field = value ?? ""; }
 
     /// <summary>The calling participant.</summary>
-    [JsonPropertyName("callerName")] public required string CallerName { get; init; }
+    [JsonPropertyName("callerName")] public required string CallerName { get; init => field = value ?? ""; }
 
     /// <summary>Request or response body (already decoded/capped by the capturer).</summary>
     [JsonPropertyName("content")] public string? Content { get; init; }
 
     /// <summary>Request or response headers. Secrets must be redacted by the capturer or by <see cref="RequestResponseLogger.Redaction"/> at ingest.</summary>
-    [JsonPropertyName("headers")] public InteractionHeader[]? Headers { get; init; }
+    [JsonPropertyName("headers")] public InteractionHeader[]? Headers { get; init => field = value is not null && Array.Exists(value, h => h is null) ? Array.FindAll(value, h => h is not null) : value; }
 
     /// <summary>Response status — an HTTP status number as text (<c>"200"</c>) or a custom label. Null on requests.</summary>
     [JsonPropertyName("statusCode")] public string? StatusCode { get; init; }
@@ -87,7 +91,7 @@ public sealed record InteractionRecord
     [JsonPropertyName("timestamp")] public DateTimeOffset? Timestamp { get; init; }
 
     /// <summary>The scenario this call belongs to — must equal <c>Scenario.Id</c> byte-for-byte. For browser-driven E2E runs this is conveniently the test's W3C trace id.</summary>
-    [JsonPropertyName("testId")] public required string TestId { get; init; }
+    [JsonPropertyName("testId")] public required string TestId { get; init => field = value ?? ""; }
 
     /// <summary>Display name of the test (cosmetic; the tests file wins when both are present).</summary>
     [JsonPropertyName("testName")] public string? TestName { get; init; }
@@ -323,10 +327,7 @@ public sealed record InteractionRecord
         var phase = ResolvedPhase;
         var metaType = ParseMember(MetaType, RequestResponseMetaType.Default);
 
-        // A scheme holding what no scheme may (an OpenTelemetry system name's underscore, aws_sqs) is read with hyphens in
-        // its place. Until #192 R1 the address was kept as the path of http://unknown/, which history's rules 6 and 7 read.
-        var mended = System.Uri.TryCreate(Uri, UriKind.Absolute, out var absolute) ? null : SchemeMended(Uri);
-        var uri = absolute ?? mended ?? Unknown(Uri);
+        var uri = AddressOf(Uri, out var mended);
 
         return new RequestResponseLog(
             testNameOverride ?? TestName ?? TestIdentityScope.UnknownTestName,
@@ -357,13 +358,35 @@ public sealed record InteractionRecord
             DurationMs = DurationMs,
             Error = string.IsNullOrWhiteSpace(Error) ? null : Error,
             TestDouble = string.IsNullOrWhiteSpace(TestDouble) ? null : TestDouble,
-            RecordedBefore8 = mended is null ? null : new RecordedBefore(ParseMethod(Method), Unknown(Uri)),
+            RecordedBefore8 = mended ? new RecordedBefore(ParseMethod(Method), new Uri(AtUnknown(Uri))) : null,
             ReadFromRecord = true,
         };
     }
 
-    /// <summary>A relative address, or one that does not parse, as the path of <c>http://unknown/</c>.</summary>
-    private static Uri Unknown(string uri) => new("http://unknown" + (uri.StartsWith('/') ? uri : "/" + uri));
+    /// <summary>
+    /// The address a record's text stands for (<see cref="RecordedUri.Read"/>), always an absolute one: a relative address, or a text that is
+    /// none, is the path of <c>http://unknown/</c>, and one that leaves out its scheme alone (<see cref="Schemed"/>) an <c>http</c> one. One whose scheme holds what no scheme may (an OpenTelemetry system name's underscore,
+    /// <c>aws_sqs</c>) is <paramref name="mended"/>, read with hyphens in its place; until #192 R1 it was kept as the path of
+    /// <c>http://unknown/</c> too, which history's rules 6 and 7 read.
+    /// </summary>
+    internal static Uri AddressOf(string uri, out bool mended)
+    {
+        mended = false;
+        if (RecordedUri.Read(Schemed(uri)) is { IsAbsoluteUri: true } read)
+            return read;
+        var hyphened = SchemeMended(uri);
+        mended = hyphened is not null;
+        return hyphened ?? RecordedUri.Read(AtUnknown(uri))!;
+    }
+
+    /// <summary>
+    /// A text that leaves its scheme out, <c>//svc/orders</c>, with <c>http:</c> before it. <see cref="System.Uri"/> takes one for a file on a
+    /// server, <c>file://svc/orders</c>, and escapes its query into the path; any other text as it is.
+    /// </summary>
+    internal static string Schemed(string uri) => uri.StartsWith("//", StringComparison.Ordinal) ? "http:" + uri : uri;
+
+    /// <summary>A text as the path of <c>http://unknown/</c>.</summary>
+    private static string AtUnknown(string uri) => "http://unknown" + (uri.StartsWith('/') ? uri : "/" + uri);
 
     /// <summary>
     /// <paramref name="uri"/> with the underscores of its scheme as hyphens (<c>aws_sqs://</c> to <c>aws-sqs://</c>), or
@@ -375,7 +398,7 @@ public sealed record InteractionRecord
         var colon = uri.IndexOf("://", StringComparison.Ordinal);
         if (colon <= 0 || !char.IsAsciiLetter(uri[0]) || !uri[..colon].All(c => char.IsAsciiLetterOrDigit(c) || c is '+' or '-' or '.' or '_'))
             return null;
-        return System.Uri.TryCreate(uri[..colon].Replace('_', '-') + uri[colon..], UriKind.Absolute, out var mended) ? mended : null;
+        return RecordedUri.Read(uri[..colon].Replace('_', '-') + uri[colon..]) is { IsAbsoluteUri: true } mended ? mended : null;
     }
 
     private static string? LowerHexOrNull(string? id) => string.IsNullOrWhiteSpace(id) ? null : id.Trim().ToLowerInvariant();

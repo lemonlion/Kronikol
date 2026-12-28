@@ -1,0 +1,59 @@
+Json  AGENTS.md                                         0 found, 0 without its end
+Json  CLAUDE.md                                         0 found, 0 without its end
+Json  CiSummary.md                                      3 found, 0 without its end
+Json  ComponentDiagram.html                             0 found, 0 without its end
+Json  DiagnosticReport.html                             1 found, 0 without its end
+Json  Failures.jsonl                                    5 found, 0 without its end
+Json  Failures.md                                       5 found, 0 without its end
+Json  History.run.json                                  8 found, 2 without its end
+        ,~      "calls": [~        "Caller\u003ESvc GET /orders/{n}/zed-end%{n} -",~        "Caller\u003ESvc
+        n}/zed-end%{n} -",~        "Caller\u003ESvc GET /orders/{n}/zed-end%{n} 404"~      ]~    }~  ],~  "r
+Json  Run.json                                          0 found, 0 without its end
+Json  Specifications.html                               0 found, 0 without its end
+Json  Specifications.json                               0 found, 0 without its end
+Json  Specifications.md                                 0 found, 0 without its end
+Json  TestRunReport.html                               21 found, 0 without its end
+Json  TestRunReport.json                               14 found, 0 without its end
+Json  TestRunReport.labs.html                          22 found, 0 without its end
+Json  TestRunReport.schema.json                         0 found, 0 without its end
+Json  ctrf-report.json                                  3 found, 0 without its end
+Json  query.cs                                          0 found, 0 without its end
+Json  service.json                                      1 found, 0 without its end
+Xml   AGENTS.md                                         0 found, 0 without its end
+Xml   CLAUDE.md                                         0 found, 0 without its end
+Xml   CiSummary.md                                      3 found, 0 without its end
+Xml   ComponentDiagram.html                             0 found, 0 without its end
+Xml   DiagnosticReport.html                             1 found, 0 without its end
+Xml   Failures.jsonl                                    5 found, 0 without its end
+Xml   Failures.md                                       5 found, 0 without its end
+Xml   History.run.json                                  8 found, 2 without its end
+        ,~      "calls": [~        "Caller\u003ESvc GET /orders/{n}/zed-end%{n} -",~        "Caller\u003ESvc
+        n}/zed-end%{n} -",~        "Caller\u003ESvc GET /orders/{n}/zed-end%{n} 404"~      ]~    }~  ],~  "r
+Xml   Run.json                                          0 found, 0 without its end
+Xml   Specifications.html                               0 found, 0 without its end
+Xml   Specifications.md                                 0 found, 0 without its end
+Xml   Specifications.xml                                0 found, 0 without its end
+Xml   TestRunReport.html                               21 found, 0 without its end
+Xml   TestRunReport.labs.html                          22 found, 0 without its end
+Xml   TestRunReport.schema.xsd                          0 found, 0 without its end
+Xml   TestRunReport.xml                                14 found, 0 without its end
+Xml   ctrf-report.json                                  3 found, 0 without its end
+Yaml  AGENTS.md                                         0 found, 0 without its end
+Yaml  CLAUDE.md                                         0 found, 0 without its end
+Yaml  CiSummary.md                                      3 found, 0 without its end
+Yaml  ComponentDiagram.html                             0 found, 0 without its end
+Yaml  DiagnosticReport.html                             1 found, 0 without its end
+Yaml  Failures.jsonl                                    5 found, 0 without its end
+Yaml  Failures.md                                       5 found, 0 without its end
+Yaml  History.run.json                                  8 found, 2 without its end
+        ,~      "calls": [~        "Caller\u003ESvc GET /orders/{n}/zed-end%{n} -",~        "Caller\u003ESvc
+        n}/zed-end%{n} -",~        "Caller\u003ESvc GET /orders/{n}/zed-end%{n} 404"~      ]~    }~  ],~  "r
+Yaml  Run.json                                          0 found, 0 without its end
+Yaml  Specifications.html                               0 found, 0 without its end
+Yaml  Specifications.md                                 0 found, 0 without its end
+Yaml  Specifications.yml                                0 found, 0 without its end
+Yaml  TestRunReport.html                               21 found, 0 without its end
+Yaml  TestRunReport.labs.html                          22 found, 0 without its end
+Yaml  TestRunReport.schema.json                         0 found, 0 without its end
+Yaml  TestRunReport.yml                                14 found, 0 without its end
+Yaml  ctrf-report.json                                  3 found, 0 without its end

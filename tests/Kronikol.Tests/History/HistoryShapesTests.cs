@@ -285,6 +285,57 @@ public class HistoryShapesTests : IDisposable
         Assert.Contains("the same number of calls", scenario.Evidence);
     }
 
+    /// <summary>#233: the line keeps the space of a path that ends in <c>%20</c>, and the evidence named one call as both new and gone.</summary>
+    [Fact]
+    public void The_evidence_tells_two_paths_apart_that_differ_in_an_end_space()
+    {
+        const string red = "Test>orders GET /colours/red 200", spaced = "Test>orders GET /colours/red  200";
+        var roster = Roster("a1");
+        var before = HistoryShapes.Create([red]);
+        var ledger = Ledger(before, Run(roster, "gh:1:1", before, [red]));
+        var now = HistoryShapes.Create([spaced]);
+
+        var scenario = HistoryAnalyzer.Analyse(ledger, roster, Run(roster, "gh:2:1", now, [spaced]), new HistoryAnalysisOptions(), shapes: now).Scenarios[0];
+
+        Assert.Equal([spaced], scenario.NewCalls);
+        Assert.Contains("; new: Test>orders GET /colours/red%20 200; gone: Test>orders GET /colours/red 200", scenario.Evidence);
+    }
+
+    /// <summary>
+    /// A line of the ledger as it is printed: what the address ends in is shown, whether or not its path starts with a slash, and the two spaces a
+    /// call with no method leaves before it are not.
+    /// </summary>
+    [Theory]
+    [InlineData("Test>orders GET /colours/red  200", "Test>orders GET /colours/red%20 200")]
+    [InlineData("Test>orders GET /colours/red   200", "Test>orders GET /colours/red%20%20 200")]
+    [InlineData("Test>Order Service GET /a  b/c 200", "Test>Order Service GET /a%20 b/c 200")]
+    [InlineData("Test>orders GET /a?q  200", "Test>orders GET /a?q%20 200")]
+    [InlineData("Test>orders GET orders/{n}/notes  200", "Test>orders GET orders/{n}/notes%20 200")]
+    [InlineData("Test>orders GET notes  -", "Test>orders GET notes%20 -")]
+    [InlineData("Test>orders GET memo\u00A0 -", "Test>orders GET memo%C2%A0 -")]
+    [InlineData("Test>orders Publish urn:orders:7  Ack", "Test>orders Publish urn:orders:7%20 Ack")]
+    [InlineData("Test>orders  notes  -", "Test>orders  notes%20 -")]
+    [InlineData("Test>orders  notes -", "Test>orders  notes -")]
+    [InlineData("Test>orders  /notes -", "Test>orders  /notes -")]
+    [InlineData("Test>orders  /notes  -", "Test>orders  /notes%20 -")]
+    [InlineData("notes", "notes")]
+    public void A_line_shows_the_end_of_its_address(string kept, string shown) => Assert.Equal(shown, InteractionShape.Shown(kept));
+
+    /// <summary>A call with no method has two spaces before its path, which are the line's and not the address's.</summary>
+    [Fact]
+    public void The_evidence_prints_a_call_without_a_method_as_it_is_kept()
+    {
+        const string bare = "Test>orders  /topic/a -";
+        var roster = Roster("a1");
+        var before = HistoryShapes.Create([Orders]);
+        var ledger = Ledger(before, Run(roster, "gh:1:1", before, [Orders]));
+        var now = HistoryShapes.Create([Orders, bare]);
+
+        var scenario = HistoryAnalyzer.Analyse(ledger, roster, Run(roster, "gh:2:1", now, [Orders, bare]), new HistoryAnalysisOptions(), shapes: now).Scenarios[0];
+
+        Assert.Contains("; new: " + bare, scenario.Evidence);
+    }
+
     [Fact]
     public void Many_new_calls_are_capped_in_the_evidence_but_all_listed_on_the_verdict()
     {

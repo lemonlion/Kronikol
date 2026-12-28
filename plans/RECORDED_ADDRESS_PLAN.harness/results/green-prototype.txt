@@ -1,0 +1,6 @@
+The plan's facts on the prototype
+  Windows, .NET 10.0.16, core:    Kronikol.Tests Total: 83, Errors: 0, Failed: 0, Skipped: 0, Not Run: 0
+  Windows, .NET 10.0.16, OTLP:    Kronikol.Tests.Otlp Total: 9, Errors: 0, Failed: 0, Skipped: 0, Not Run: 0
+  Windows, .NET 10.0.16, TcpTap:  Kronikol.Tests.TcpTap Total: 1, Errors: 0, Failed: 0, Skipped: 0, Not Run: 0
+  Linux, .NET 10.0.12, core:      Kronikol.Tests Total: 83, Errors: 0, Failed: 0, Skipped: 8, Not Run: 0 (no Python in the image)
+  Linux, .NET 11.0.1, core:       Kronikol.Tests Total: 83, Errors: 0, Failed: 0, Skipped: 8, Not Run: 0 (no Python in the image)

@@ -1,0 +1,10 @@
+== run 0, ingested by 5.35.2
+! no ledger at /p/rel/led.jsonl yet — every scenario reads as its first run; the next recorded run starts the history
+== run 1, ingested by 5.35.2
+== run 2, ingested by the prototype
+  behaviour-changed  ???        no verdict in this run: the result was defaulted; same status, different calls: the same number of calls a … : web>shop GET /orders%3Fpage={n} 200, web>shop GET /orders/{n}%{n} 200
+== run 3, ingested by the prototype
+recorded   local:20261227T120006Z:3d0c8684  (no suite)  1 scenarios
+recorded   local:20261227T130006Z:3d0c8684  (no suite)  1 scenarios
+recorded   local:20261227T140006Z:aa433943  (no suite)  1 scenarios
+recorded   local:20261227T150006Z:aa433943  (no suite)  1 scenarios

@@ -1,0 +1,9 @@
+The plan's facts on 5.35.2's code (16559d9f), Windows, .NET 10.0.16:  Kronikol.Tests.Otlp Total: 9, Errors: 0, Failed: 8, Skipped: 0, Not Run: 0
+Kronikol.Tests.Otlp.RecordedAddressExportTests.A_span_whose_address_ends_in_a_space_keeps_it
+Kronikol.Tests.Otlp.RecordedAddressExportTests.A_span_whose_address_is_a_path_keeps_it(written: "/orders?page=1", expected: "http://unknown/orders?page=1")
+Kronikol.Tests.Otlp.RecordedAddressExportTests.A_span_whose_address_is_a_path_keeps_it(written: "orders/7", expected: "http://unknown/orders/7")
+Kronikol.Tests.Otlp.RecordedAddressExportTests.An_exported_address_is_the_escaped_one_and_reads_back_as_recorded(address: "http://shop/products/7%20")
+Kronikol.Tests.Otlp.RecordedAddressExportTests.An_exported_address_is_the_escaped_one_and_reads_back_as_recorded(address: "http://shop/products/a%20b")
+Kronikol.Tests.Otlp.RecordedAddressExportTests.An_exported_address_is_the_escaped_one_and_reads_back_as_recorded(address: "http://shop/products/caf%C3%A9")
+Kronikol.Tests.Otlp.RecordedAddressExportTests.An_exported_address_is_the_escaped_one_and_reads_back_as_recorded(address: "http://shop/search?q=foo%20")
+Kronikol.Tests.Otlp.RecordedAddressExportTests.An_exported_address_is_the_escaped_one_and_reads_back_as_recorded(address: "redis://db0/user:7%20")

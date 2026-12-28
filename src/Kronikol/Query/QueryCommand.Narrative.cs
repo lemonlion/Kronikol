@@ -1,4 +1,5 @@
 using Kronikol.Reports;
+using Kronikol.Tracking;
 
 namespace Kronikol.Query;
 
@@ -819,11 +820,12 @@ public static partial class QueryCommand
             return null;
         var baseline = warmUp.BaselineMs < 1000 ? $"{warmUp.BaselineMs:0.#} ms" : $"{warmUp.BaselineMs / 1000:0.##} s";
         var later = $"later calls {baseline} median ({warmUp.BaselineCalls})";
+        var shape = RecordedUri.Visible(warmUp.Shape);
         if (!warmUp.Waited)
-            return $"first {warmUp.Shape} of the run: {later}";
+            return $"first {shape} of the run: {later}";
         return FirstCallAddress(index, warmUp) is { } first
-            ? $"waited for {first}, the run's first {warmUp.Shape}: {later}"
-            : $"waited for the run's first {warmUp.Shape}: {later}";
+            ? $"waited for {first}, the run's first {shape}: {later}"
+            : $"waited for the run's first {shape}: {later}";
     }
 
     /// <summary>For a call that waited, the address of the run's first call of its shape, the call it waited for; null for

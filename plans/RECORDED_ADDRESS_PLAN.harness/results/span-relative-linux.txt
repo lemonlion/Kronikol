@@ -1,0 +1,6 @@
+.NET 10.0.12, linux-x64
+"http://shop/orders?page=1"    service "shop"  tap http://shop/orders?page=1                ingest http://shop/orders?page=1
+"/orders?page=1"               service ""  tap file:///orders%3Fpage=1                  ingest file:///orders%3Fpage=1
+"/orders/7"                    service ""  tap file:///orders/7                         ingest file:///orders/7
+"orders?page=1"                service "http"  tap http://unknown/                          ingest http://unknown/orders?page=1
+"http://shop/orders/7 "        service "shop"  tap http://shop/orders/7                     ingest http://shop/orders/7

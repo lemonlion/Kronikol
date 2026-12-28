@@ -33,6 +33,7 @@ import json
 import os
 import re
 import sys
+from urllib.parse import quote
 
 BUDGET = 6000
 
@@ -223,6 +224,22 @@ def one_line(text, limit=120):
         return ""
     flat = " ".join(str(text).split())
     return flat if len(flat) <= limit else flat[:limit] + "…"
+
+
+def visible(address):
+    """An address as a line can show it: a space at its end, which the file holds for a %20 there, and any other character a line hides are escaped."""
+    unseen = r"[^\S ]|[\u00ad\u200b-\u200f\u202a-\u202e\u2060-\u206f\ufeff]| (?= |\Z)"
+    return re.sub(unseen, lambda found: quote(found.group()), address or "")
+
+
+def holds(address, part):
+    """Whether an address holds part as the file writes it, or, where part has an escape in it, as a line shows that or as the tool's listings print a path."""
+    forms = [address]
+    if re.search("%[0-9A-Fa-f]{2}", part):
+        forms.append(visible(address))
+        if "://" in address:
+            forms.append(quote(address, safe="%/:?#[]@!$&'()*+,;=-._~"))
+    return any(part.lower() in form.lower() for form in forms)
 
 
 def walk_steps(scenario):
@@ -451,8 +468,8 @@ def cmd_grep(_path, report, args):
                 lines.append(f"s{index}/{path:<6} step       {one_line(haystack, 110)}")
 
         for i, interaction in enumerate(scenario.get("httpInteractions") or []):
-            if needle.lower() in (interaction.get("uri") or "").lower():
-                lines.append(f"s{index}/i{i:<5} uri        {one_line(interaction.get('uri'), 110)}")
+            if holds(interaction.get("uri") or "", needle):
+                lines.append(f"s{index}/i{i:<5} uri        {one_line(visible(interaction.get('uri')), 110)}")
 
             content = interaction.get("content")
             if not content or needle.lower() not in content.lower():
@@ -539,7 +556,7 @@ def cmd_http(_path, report, args):
     interaction = interactions[index]
     lines = [
         f"{address}  {interaction.get('type')}  {interaction.get('callerName')} → {interaction.get('serviceName')}",
-        f"{interaction.get('method')} {interaction.get('uri')}",
+        f"{interaction.get('method')} {visible(interaction.get('uri'))}",
     ]
     for label, key in (("status", "statusCode"), ("in step", "stepPath"), ("trace", "activityTraceId")):
         if interaction.get(key):

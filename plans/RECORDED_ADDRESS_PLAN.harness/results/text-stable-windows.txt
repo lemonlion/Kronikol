@@ -1,0 +1,33 @@
+.NET 10.0.16, win-x64
+head                   addresses   twice  address    text  text, 2nd
+http://h/                  50217       0        0       0          0
+https://h:8443/            49736       0        0       0          0
+http://u@h/                49769       0        0       0          0
+http://[::1]:80/           50088       0        0       0          0
+spanner://p/               49984       0        0       0          0
+redis://db0/               50085       0        0       0          0
+redis:///0/                49770       0        0       0          0
+servicebus://orders/       49818       0        0       0          0
+sqlite:///                 50525       0        3       1          1
+urn:x:                     50215       0        0       0          0
+sql:///C:/Users/           49800     511     8505    5855       5357
+sql:///C:\Users\           49715       0     1960    4792       4338
+file:///C:/                50193       0        0       0          0
+file:///home/              50085       0       15      15          0
+     address differs: sql:///C:/Users/%0A.%41%2B/C:/Users/%0A.A%2B  stored sql:///C:/Users/%0A.A%2B  read sql:///C:/Users/%0A.A%2B
+     address differs: sql:///C:/Users/%F0%9F%98%807/  stored sql:///C:/Users/%F0%9F%98%807//C:/Users/😀7/  read sql:///C:/Users/%F0%9F%98%807//C:/Users/%F0%9F%98%807/
+     text differs: stored sql:///C:/Users/%F0%9F%98%807//C:/Users/😀7/  written again sql:///C:/Users/😀7//C:/Users/😀7/
+     text differs: stored sql:///C:/Users/%F0%9F%98%80%C3%A9%7E/C:/Users/😀é~  written again sql:///C:/Users/%F0%9F%98%80%C3%A9%7E/C:/Users/😀é~/C:/Users/😀é~/C:/Users/😀é~
+     text differs: stored sql:///C:/Users/~é　　  written again sql:///C:/Users/~é　　/C:/Users/~é　　
+     text differs: stored sql:///C:/Users/‎=  written again sql:///C:/Users/‎=/C:/Users/‎=
+     address differs: sql:///C:/Users/%2B/a~=/?%FF%0A  stored sql:///C:/Users/%2B/a~=/?%FF%0A  read sql:///C:/Users/%2B/a~=/?%FF%0A/C:/Users/%2B/a~=/?%FF%0A
+     address differs: sql:///C:/Users/a#%26%FF%2B  stored sql:///C:/Users/a#%26%FF%2B  read sql:///C:/Users/a#%26%FF%2B/C:/Users/a#%26%FF%2B
+     written twice by the run: sql:///C:/Users/&@é#+  ->  sql:///C:/Users/&@é#+/C:/Users/&@é#+
+     written twice by the run: sql:///C:/Users/?é/  ->  sql:///C:/Users/?é//C:/Users/?é/
+     address differs: file:////%FF/#:  stored file:////%FF/#:  read 
+     address differs: file:////@?%C3%A9%26%20%5C  stored file:////@?é%26 %5C  read 
+     text differs: stored file:////%FF/#:  written again 
+     text differs: stored file:////@?é%26 %5C  written again 
+     address differs: sqlite:///A:/%23%FF?  stored sqlite:///A:/%23%FF?  read sqlite:///A:/%23%FF?/A:/%23%FF?
+     address differs: sqlite:///A:/%5C%FF  stored sqlite:///A:/%5C%FF  read sqlite:///A:/%5C%FF/A:/%5C%FF
+     text differs: stored sqlite:///a:/é%E2%80%8E%20/a:/é‎   written again sqlite:///a:/é%E2%80%8E%20/a:/é‎%20/a:/é‎ /a:/é‎ 
