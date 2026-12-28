@@ -29,6 +29,14 @@ public record Feature
     public string? SourceFile { get; set; }
 
     /// <summary>
+    /// The suite the feature's scenarios belong to, on a feature of a report that holds several suites' features:
+    /// <c>kronikol merge</c> sets it on a merge of several test projects' reports (#152, plans/MERGED_SUITES_PLAN.md), and the
+    /// merged data file writes it as the feature's <c>suite</c>. Null on every feature of a report of one suite, whose suite is
+    /// the report's, and on one whose own report named none.
+    /// </summary>
+    internal string? Suite { get; set; }
+
+    /// <summary>
     /// The name the feature's scenarios' stable ids are computed from, where a lane records one: 5.9.0's titleized name
     /// (<c>StringCasing.TitleizeAsOf590</c>) on a lane that titleizes a feature's name, so a feature 5.9.1 shows
     /// differently (a Gherkin title as written, a word with an apostrophe kept) keeps its scenarios' ids and their

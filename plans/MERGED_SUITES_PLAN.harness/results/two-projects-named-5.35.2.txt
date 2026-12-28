@@ -1,0 +1,93 @@
+################ mode=assembly
+recorded   gh:9001:1  Orders.Api.Tests  2 scenarios
+recorded   gh:9001:1  Payments.Api.Tests  2 scenarios
+2 run(s) recorded, 0 already there, 0 failed, from 2 fragment(s) → <work>\ledgers\assembly.jsonl
+recorded   gh:9002:1  Orders.Api.Tests  2 scenarios
+recorded   gh:9002:1  Payments.Api.Tests  2 scenarios
+2 run(s) recorded, 0 already there, 0 failed, from 2 fragment(s) → <work>\ledgers\assembly.jsonl
+skipped 6 files Kronikol writes beside a report (History.run.json, Run.json, service.json) — name one explicitly to have it read
+Merging 2 report file(s):
+  <work>\out\assembly\3\Orders\TestRunReport.krkl
+  <work>\out\assembly\3\Payments\TestRunReport.krkl
+Wrote combined report to <work>\merged\assembly\Combined.html
+Wrote merged data to <work>\merged\assembly\Combined.krkl
+## Debug this run
+
+**People:** open `Combined.html` in a browser to read the whole run, diagrams included, or `Failures.md` for every failure in context. This job wrote them to `<work>\merged\assembly`; they are in this run's [artifacts](https://github.example/x/y/actions/runs/9003#artifacts) when the job uploads that folder.
+
+**AI agents:** do not open `Combined.krkl` or `Combined.html` — the data file is compressed: use `kronikol query`, and a real report reaches megabytes, a single embedded diagram larger than a context window. Download the run's artifacts and query them instead:
+
+```bash
+test -d kronikol-9003 || gh run download 9003 --repo github.example/x/y --dir kronikol-9003
+dotnet tool install -g Kronikol.Tool
+kronikol query summary "$(find kronikol-9003 -name Combined.krkl -not -path '*/runs/*' -not -path '*/baseline/*' -print -quit)"
+kronikol query failures "$(find kronikol-9003 -name Combined.krkl -not -path '*/runs/*' -not -path '*/baseline/*' -print -quit)"
+```
+
+Read `Failures.md` in the download first. The `find` takes the first `Combined.krkl` in the download: if the run uploaded several (a matrix, or shards), `find kronikol-9003 -name Combined.krkl` lists them, and a query takes the path of the one you mean. With nothing installed, `dotnet run --file query.cs -- failures Combined.krkl` in the folder that holds the report runs the same engine, given the .NET 10 SDK and Kronikol 5.35.2 in the NuGet cache. A later step of this job finds the folder at `<work>\merged\assembly`.
+
+history: nothing changed (0 runs recorded in the main stream; flakiness and duration verdicts need 5)
+
+
+Kronikol: reports written to <work>\merged\assembly  (Combined.html · Combined.krkl · Failures.md · Combined.labs.html)
+  history: nothing changed (0 runs recorded in the main stream; flakiness and duration verdicts need 5)
+  1 failed — kronikol query failures <work>\merged\assembly\Combined.krkl
+    73c0340d1133f653  Message Handler Tests › Handles the message
+  agents: read <work>\merged\assembly\CLAUDE.md first; never open Combined.krkl
+  no tool: dotnet run --file <work>\merged\assembly\query.cs -- failures <work>\merged\assembly\Combined.krkl
+::notice title=Kronikol::1 failed of 4 scenarios. Reports in <work>\merged\assembly (people: Combined.html or Failures.md; agents: gh run download 9003 --repo github.example/x/y --dir kronikol-9003, then kronikol query failures "$(find kronikol-9003 -name Combined.krkl -not -path '*/runs/*' -not -path '*/baseline/*' -print -quit)")
+--- scenarios of the merge
+! Merged 2 reports from 2 different suites, so the merged report records none and every stableId in it is computed without one — they will not match either the sh…
+! mergeable-format report
+s0    FAIL   3.68s     1 calls  Handles the message  ×2  1.55s warm-up
+        Assert.Equal() Failure: Values differ Expected: OK Actual: BadRequest
+s1    pass   0.45s     1 calls  Rejects a bad message
+s2    pass   3.37s     1 calls  Handles the message  ×2
+s3    pass   0.48s     1 calls  Retries twice
+4 scenarios
+--- features
+run: main @abc3  x/y  GitHubActions #3
+4 scenarios · 1 failed · 8 interactions · 6 distinct bodies
+
+Message Handler Tests  3 passed, 1 FAILED
+
+Failed:
+  s0  Handles the message  — Assert.Equal() Failure: Values differ Expected: OK Actual: BadRequest
+  → failures
+
+Slowest, first-call warm-up left out:
+  s2  3.37s  Handles the message
+  s0  2.13s  Handles the message
+  s3  0.48s  Retries twice
+First-call warm-up: 1.55s in 1 scenario; the most in s0, 1.55s of its 3.68s (flow s0)
+
+Diagnostics (3):
+  HistoryUnavailable ×2  no history ledger: no .git or .kronikol directory above <temp>\cl…  (summary --json lists all 2)
+  Other ×1  Merged 2 reports from 2 different suites, so the merged report records none and every stab…
+next: failures
+--- each project's own reading
+! mergeable-format report
+history: 1 broke (2 runs recorded in the main stream; flakiness and duration verdicts need 5)
+ledger: <work>\ledgers\assembly.jsonl · stream main · run gh:9003:1
+2 runs recorded in the main stream; flakiness and duration verdicts need 5
+
+s0  Message Handler Tests › Handles the message
+  broke              PPF        passed in gh:9002:1 (abc2), failing now
+1 scenario(s) with a verdict · history s3 for one in full
+! mergeable-format report
+history: nothing changed (2 runs recorded in the main stream; flakiness and duration verdicts need 5)
+ledger: <work>\ledgers\assembly.jsonl · stream main · run gh:9003:1
+2 runs recorded in the main stream; flakiness and duration verdicts need 5
+
+no scenario in this run has a verdict other than stable · 2 scenarios read against 2 earlier run(s)
+--- the merged reading
+! Merged 2 reports from 2 different suites, so the merged report records none and every stableId in it is computed without one — they will not match either the sh…
+! mergeable-format report
+! no History.run.json beside the report — behaviour verdicts are off; results, attempts and durations still compare
+history: nothing changed (0 runs recorded in the main stream; flakiness and duration verdicts need 5)
+ledger: <work>\ledgers\assembly.jsonl · stream main · run gh:9003:1
+0 runs recorded in the main stream; flakiness and duration verdicts need 5
+
+s0  Message Handler Tests › Handles the message
+  unknown            F          no earlier run in this stream to compare against
+1 scenario(s) with a verdict · history s3 for one in full

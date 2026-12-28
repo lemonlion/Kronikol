@@ -237,9 +237,8 @@ public class MuffinParameterIntegrationTests
         }
         Log("");
 
-        // Write full log to temp file for inspection
-        var logPath = Path.Combine(Path.GetTempPath(), "muffin-xunit3-integration.txt");
-        File.WriteAllText(logPath, _log.ToString());
+        // The full log, for a failure: a file of a fixed name in the temp folder is one two test runs on a machine write at the same time.
+        TestContext.Current.TestOutputHelper?.WriteLine(_log.ToString());
 
         // ASSERTIONS: Verify the recipe cell HTML contains all 3 properties
         var recipeHtml = renderedCells["recipe"];
@@ -370,9 +369,7 @@ public class MuffinParameterIntegrationTests
             Log("");
         }
 
-        // Write log
-        var logPath = Path.Combine(Path.GetTempPath(), "muffin-xunit3-raw-integration.txt");
-        File.WriteAllText(logPath, _log.ToString());
+        TestContext.Current.TestOutputHelper?.WriteLine(_log.ToString());
 
         // ASSERTIONS for raw path:
         // recipeName should be scalar

@@ -179,6 +179,7 @@ internal static class ReportScanner
         }
 
         index.SettleAssertionMarks();
+        index.SettleSuites();
         return index;
     }
 
@@ -216,6 +217,8 @@ internal static class ReportScanner
         private ReportPartyEntry? _party;
         private (string? Pattern, string? Placeholder)? _template;
         private string _featureName = "";
+        private string? _featureSuite;
+        private int _featureFirst;
         private string[] _featureTags = [];
         private readonly List<string> _pendingFeatureTags = [];
         private string? _featureSourceFile;
@@ -383,8 +386,8 @@ internal static class ReportScanner
                 "serviceId", "parties", "kindSource", "note", "callerDependencyCategory", "attributionSource",
                 // The run's templating rules (#192).
                 "shapeTemplates", "pattern", "placeholder",
-                // The ids the run is recorded under (#230).
-                "runIds",
+                // The ids the run is recorded under (#230), and whose they are in a merge of several suites (#152).
+                "runIds", "suites",
                 "background", "interactions",
                 // A compressed payload's keys (#85).
                 "$h", "$n", "$z",
@@ -475,13 +478,15 @@ internal static class ReportScanner
             if (At("features", "#"))
             {
                 _featureName = "";
+                _featureSuite = null;
                 _featureSourceFile = null;
                 _featureTags = [];
                 _pendingFeatureTags.Clear();
+                _featureFirst = index.Scenarios.Count;
             }
             else if (At("scenarios", "#"))
             {
-                _scenario = new ScenarioEntry { Ordinal = _scenarioOrdinal++, FeatureName = _featureName, FeatureTags = _featureTags, FeatureSourceFile = _featureSourceFile };
+                _scenario = new ScenarioEntry { Ordinal = _scenarioOrdinal++, FeatureName = _featureName, Suite = _featureSuite, FeatureTags = _featureTags, FeatureSourceFile = _featureSourceFile };
                 _interactionOrdinal = 0;
                 _stepStack.Clear();
             }
@@ -523,6 +528,11 @@ internal static class ReportScanner
             {
                 _template = (null, null);
             }
+            // Whose runs each suite of a merged report is from (#152), at the root alone.
+            else if (_path.Count == 3 && At("suites", "#"))
+            {
+                index.SuiteParts.Add(new ReportSuiteEntry());
+            }
             else if (InStepArray())
             {
                 var step = new StepEntry();
@@ -541,6 +551,9 @@ internal static class ReportScanner
             if (At("features", "#"))
             {
                 _featureTags = [];
+                // A file whose keys somebody sorted has the suite after the scenarios.
+                for (var i = _featureFirst; i < index.Scenarios.Count; i++)
+                    index.Scenarios[i].Suite = _featureSuite;
             }
             else if (At("scenarios", "#"))
             {
@@ -863,6 +876,24 @@ internal static class ReportScanner
                 return;
             }
 
+            if (_path.Count >= 3 && _path[1] == "suites" && index.SuiteParts.Count > 0)
+            {
+                var text = reader.TokenType == JsonTokenType.String ? reader.GetString() : null;
+                var its = index.SuiteParts[^1];
+                if (_path.Count == 4 && _path[^1] == "runIds" && text is { Length: > 0 })
+                    its.RunIds.Add(text);
+                else if (_path.Count == 4 && _path[^1] == "ciMetadata")
+                    its.Ci[key] = text;
+                else if (_path.Count == 3)
+                    switch (key)
+                    {
+                        case "suite": its.Suite = string.IsNullOrEmpty(text) ? null : text; break;
+                        case "startTime": its.StartTime = text; break;
+                        case "endTime": its.EndTime = text; break;
+                    }
+                return;
+            }
+
             // Run identity sits one level down, and before `features` - so it is in the index by the
             // time any scenario is, whatever the file's size.
             if (_path.Count == 2 && _path[^1] == "ciMetadata")
@@ -968,6 +999,13 @@ internal static class ReportScanner
             if (At("features", "#") && key == "name")
             {
                 _featureName = reader.GetString() ?? "";
+                return;
+            }
+
+            // Whose the feature is, in a merged report of several suites (#152).
+            if (At("features", "#") && key == "suite")
+            {
+                _featureSuite = reader.TokenType == JsonTokenType.String && reader.GetString() is { Length: > 0 } suite ? suite : null;
                 return;
             }
 

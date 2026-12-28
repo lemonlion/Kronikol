@@ -49,9 +49,8 @@ public class MergeableReportSuiteTests
     [Fact]
     public void Shards_from_different_suites_merge_to_no_suite_rather_than_to_one_of_them()
     {
-        // There is no single right answer here, and picking one would re-key every scenario in the merged
-        // file to a suite half of them never belonged to. Null is honest, and it is also the only id
-        // scheme the two suites ever shared.
+        // There is no single right answer at the root, and picking one would re-key every scenario in the merged
+        // file to a suite half of them never belonged to. Each feature names its own instead (#152).
         var merged = MergeableReportMerger.Merge(
         [
             MergeableReportReader.Parse(Shard("Alpha.Tests", "a1", "Place order")),
@@ -59,6 +58,7 @@ public class MergeableReportSuiteTests
         ]);
 
         Assert.Null(merged.Suite);
+        Assert.Equal(["Alpha.Tests", "Beta.Tests"], merged.Features.Select(f => f.Suite));
     }
 
     [Fact]
@@ -85,7 +85,7 @@ public class MergeableReportSuiteTests
     /// </summary>
     [Theory]
     [InlineData("Alpha.Tests", "Alpha.Tests")]   // every shard agrees — the suite survives
-    [InlineData("Alpha.Tests", "Beta.Tests")]    // they disagree — the merge keeps no suite at all
+    [InlineData("Alpha.Tests", "Beta.Tests")]    // they disagree — each feature keeps its own
     [InlineData(null, null)]                     // shards written before suites existed
     public void A_merged_report_carries_one_set_of_ids_across_both_files(string? first, string? second)
     {

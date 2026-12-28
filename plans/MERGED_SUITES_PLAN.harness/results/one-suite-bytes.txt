@@ -1,0 +1,87 @@
+== one-suite: two shards of a project with a suite
+  same bytes                      AGENTS.md
+  same bytes                      CLAUDE.md
+  same bytes                      CiSummary.md
+  differs in 10 line(s)            Combined.html
+       -    var lines = ['Feature,Scenario,Status,Duration'];
+       +    // A report of several suites says whose each scenario is; any other keeps its four columns.
+       +    var suites = !!document.querySelector('details.feature > summary > .feature-suite');
+       +    var lines = [(suites ? 'Suite,' : '') + 'Feature,Scenario,Status,Duration'];
+       -        lines.push('"' + fname.replace(/"/g,'""') + '","' + sname.replace(/"/g,'""') + '","' + d.status + '","' + dur + '"');
+       +        var suite = suites ? f.querySelector(':scope > summary > .feature-suite') : null;
+       +        lines.push((suites ? '"' + (suite ? suite.textContent : '').replace(/"/g,'""') + '",' : '') + '"' + fname.replace(/"/g,'""') + '","' + sname.replace(/"/g,'""') +
+       +        // whose feature it is, in a report of several suites
+       +        var suite = s && $(':scope > .feature-suite', s);
+       +        if (suite) t += ' (' + suite.textContent + ')';
+  same bytes                      Combined.krkl
+  same but for the build string   Combined.labs.html
+  differs in 4 line(s)            Combined.schema.json
+       +          "suite": {
+       +            "type": "string",
+       +            "description": "Present only in a merged report that holds several suites\u0027 features: the suite this feature\u0027s scenarios belong to, which their stab
+       +          },
+  same bytes                      Failures.jsonl
+  same bytes                      Failures.md
+  same but for the build string   query.cs
+  same bytes                      service.json
+  same bytes                      stdout.txt
+== one-shard: one shard given twice
+  same bytes                      AGENTS.md
+  same bytes                      CLAUDE.md
+  same bytes                      CiSummary.md
+  differs in 10 line(s)            Combined.html
+       -    var lines = ['Feature,Scenario,Status,Duration'];
+       +    // A report of several suites says whose each scenario is; any other keeps its four columns.
+       +    var suites = !!document.querySelector('details.feature > summary > .feature-suite');
+       +    var lines = [(suites ? 'Suite,' : '') + 'Feature,Scenario,Status,Duration'];
+       -        lines.push('"' + fname.replace(/"/g,'""') + '","' + sname.replace(/"/g,'""') + '","' + d.status + '","' + dur + '"');
+       +        var suite = suites ? f.querySelector(':scope > summary > .feature-suite') : null;
+       +        lines.push((suites ? '"' + (suite ? suite.textContent : '').replace(/"/g,'""') + '",' : '') + '"' + fname.replace(/"/g,'""') + '","' + sname.replace(/"/g,'""') +
+       +        // whose feature it is, in a report of several suites
+       +        var suite = s && $(':scope > .feature-suite', s);
+       +        if (suite) t += ' (' + suite.textContent + ')';
+  same bytes                      Combined.krkl
+  same but for the build string   Combined.labs.html
+  differs in 4 line(s)            Combined.schema.json
+       +          "suite": {
+       +            "type": "string",
+       +            "description": "Present only in a merged report that holds several suites\u0027 features: the suite this feature\u0027s scenarios belong to, which their stab
+       +          },
+  same bytes                      Failures.jsonl
+  same bytes                      Failures.md
+  same but for the build string   query.cs
+  same bytes                      service.json
+  same bytes                      stdout.txt
+== no-suite: two reports with no suite
+  same bytes                      AGENTS.md
+  same bytes                      CLAUDE.md
+  same bytes                      CiSummary.md
+  differs in 12 line(s)            Combined.html
+       -    var lines = ['Feature,Scenario,Status,Duration'];
+       +    // A report of several suites says whose each scenario is; any other keeps its four columns.
+       +    var suites = !!document.querySelector('details.feature > summary > .feature-suite');
+       +    var lines = [(suites ? 'Suite,' : '') + 'Feature,Scenario,Status,Duration'];
+       -        lines.push('"' + fname.replace(/"/g,'""') + '","' + sname.replace(/"/g,'""') + '","' + d.status + '","' + dur + '"');
+       +        var suite = suites ? f.querySelector(':scope > summary > .feature-suite') : null;
+       +        lines.push((suites ? '"' + (suite ? suite.textContent : '').replace(/"/g,'""') + '",' : '') + '"' + fname.replace(/"/g,'""') + '","' + sname.replace(/"/g,'""') +
+       +        // whose feature it is, in a report of several suites
+       +        var suite = s && $(':scope > .feature-suite', s);
+       +        if (suite) t += ' (' + suite.textContent + ')';
+       -" data-diagram-type="plantuml"></div></div><div class="diagram-view diagram-view-flame" style="display:none"><div class="iflow-flame" data-diagram-type="flamechart" data
+       +" data-diagram-type="plantuml"></div></div><div class="diagram-view diagram-view-flame" style="display:none"><div class="iflow-flame" data-diagram-type="flamechart" data
+  differs: 4580 and 4643 bytes       Combined.krkl
+  differs in 2 line(s)            Combined.labs.html
+       -<details class="report-diagnostics" open><summary title="What Kronikol noticed while building this report: click to show or hide the list">Report diagnostics (3: History
+       +<details class="report-diagnostics" open><summary title="What Kronikol noticed while building this report: click to show or hide the list">Report diagnostics (3: History
+  differs in 4 line(s)            Combined.schema.json
+       +          "suite": {
+       +            "type": "string",
+       +            "description": "Present only in a merged report that holds several suites\u0027 features: the suite this feature\u0027s scenarios belong to, which their stab
+       +          },
+  same bytes                      Failures.jsonl
+  same bytes                      Failures.md
+  same but for the build string   query.cs
+  differs in 2 line(s)            service.json
+       -{"formatVersion":1,"run":{"id":null,"at":null,"repository":"x/y","commit":"abc3","branch":"main","suite":null,"framework":null,"kronikolVersion":"5.35.2","report":{"file
+       +{"formatVersion":1,"run":{"id":null,"at":null,"repository":"x/y","commit":"abc3","branch":"main","suite":null,"framework":null,"kronikolVersion":"5.35.2","report":{"file
+  same bytes                      stdout.txt

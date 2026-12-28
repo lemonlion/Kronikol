@@ -1,0 +1,15 @@
+The repository's core tests (tests/Kronikol.Tests, 620 classes in four parts) over a copy of the checkout at 895980fe with the prototype's sources
+copied in, as they were before its last round. 2026-12-27, Windows 11.
+
+Total 12,753: 12,684 passed, 4 failed, 65 skipped.
+Skipped: 61 "git cannot read this working tree (no git on PATH, or not a checkout), so tracking is unanswerable here"; 2 "git cannot read this working tree"; 1 "a read-only file refuses this process a write, so it has no read-only report it can write: the fact above covers it"; 1 "no query-bench corpus on this machine - generate it with: dotnet run -c Release --project tools/query-bench/gen"
+
+Failed
+  Kronikol.Tests.Reports.Merge.MergeSaysWhatItLostTests.Shards_from_different_suites_say_that_the_ids_are_no_longer_comparable
+      on purpose: it pins the diagnostic that R1 takes away
+  Kronikol.Tests.Tool.SkillDriftTests.Every_banner_the_tool_can_print_is_explained_in_the_skill
+      on purpose: diff's new line has to be explained in the skill
+  Kronikol.Tests.Tool.QueryTestIdTests.Every_fact_the_engine_holds_about_a_scenario_reaches_its_row_or_is_excluded_for_a_reason
+      a slip: a helper was a property of the scenario; a method in the last round, not run again
+  Kronikol.Tests.DocCommentPlacementTests.No_member_carries_two_summaries(assembly: "Kronikol")
+      a slip: a method was put between another one and its comment; moved in the last round, not run again

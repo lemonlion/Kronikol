@@ -161,15 +161,19 @@ internal static class HistoryHtml
         sb.Append($"<details id=\"history-section\" class=\"history-section\"{(open ? " open" : "")}>");
         sb.Append($"<summary class=\"h2\"{(inTab ? " tabindex=\"-1\"" : "")} title=\"{(inTab ? Description : DisclosureTitle)}\">History <span class=\"history-summary-line\">{HtmlEncode(HistorySummary.Line(history))}</span></summary>");
         sb.Append("<div class=\"history-body\">");
-        sb.Append($"<p class=\"history-meta\">stream <code>{HtmlEncode(history.Stream)}</code> · run <code>{HtmlEncode(history.RunId)}</code> · {history.RunsRecorded.ToString(CultureInfo.InvariantCulture)} earlier run{(history.RunsRecorded == 1 ? "" : "s")} in the window");
-        if (history.Partial)
+        var several = history.BySuite.Count > 1;
+        sb.Append($"<p class=\"history-meta\">stream <code>{HtmlEncode(history.Stream)}</code> · run <code>{HtmlEncode(history.RunId)}</code> · ");
+        sb.Append(several ? "each suite against its own earlier runs" : $"{history.RunsRecorded.ToString(CultureInfo.InvariantCulture)} earlier run{(history.RunsRecorded == 1 ? "" : "s")} in the window");
+        if (history.Partial && !several)
             sb.Append(" · this run is partial, so nothing is reported absent from it");
         // Said once, here, and not on every scenario: measured in a contended run, a third of the rows
         // cleared any test a per-row note could be given.
         if (history.Runs.Count > 0 && history.Runs[^1] is { Degraded: true, Pace: { } pace })
             sb.Append(HtmlEncode($" · this run is degraded: its passing scenarios took {HistorySummary.Times(pace)} their usual, so no scenario is read slower in it"));
         sb.Append("</p>");
-        if (history.ColdStart && history.ColdStartMessage is { } cold)
+        if (several)
+            sb.Append(SuitesTable(history.BySuite));
+        if (history.ColdStart && !several && history.ColdStartMessage is { } cold)
             sb.Append($"<p class=\"history-note\">{HtmlEncode(cold)}</p>");
         if (history.Compare is { } compare)
             sb.Append($"<p class=\"history-compare\">on <code>{HtmlEncode(compare.Stream)}</code>: {HtmlEncode(HistorySummary.Line(compare))}</p>");
@@ -198,22 +202,45 @@ internal static class HistoryHtml
         {
             sb.Append($"<div class=\"history-list\"><h4>Absent since the previous run <span class=\"history-count\">{history.Absent.Count.ToString(CultureInfo.InvariantCulture)}</span></h4><ul>");
             foreach (var absent in history.Absent.Take(ListCap))
-                sb.Append($"<li>{HtmlEncode(absent.Feature)} &rsaquo; {HtmlEncode(absent.Name)} <span class=\"history-evidence\">last seen in {HtmlEncode(absent.LastRunId)}</span></li>");
+                sb.Append($"<li>{HtmlEncode(absent.Feature)} &rsaquo; {HtmlEncode(absent.Name)}{InSuite(absent.SuiteShown)} <span class=\"history-evidence\">last seen in {HtmlEncode(absent.LastRunId)}</span></li>");
             More(sb, history.Absent.Count);
             sb.Append("</ul></div>");
         }
 
         if (history.NewDependencies.Count > 0)
         {
-            sb.Append($"<div class=\"history-list\"><h4>New dependencies <span class=\"history-count\">{history.NewDependencies.Count.ToString(CultureInfo.InvariantCulture)}</span></h4><ul>");
-            foreach (var pair in history.NewDependencies.Take(ListCap))
-                sb.Append($"<li><code>{HtmlEncode(pair)}</code> <span class=\"history-evidence\">no earlier run in the window made this call</span></li>");
-            More(sb, history.NewDependencies.Count);
+            // In a report of several suites, a dependency new to two of them is a line of each.
+            var pairs = (several ? history.BySuite : [history]).SelectMany(of => of.NewDependencies.Select(pair => (Pair: pair, Suite: several ? of.Suite ?? Reports.FeatureSuites.Unnamed : null))).ToList();
+            sb.Append($"<div class=\"history-list\"><h4>New dependencies <span class=\"history-count\">{pairs.Count.ToString(CultureInfo.InvariantCulture)}</span></h4><ul>");
+            foreach (var (pair, suite) in pairs.Take(ListCap))
+                sb.Append($"<li><code>{HtmlEncode(pair)}</code>{InSuite(suite)} <span class=\"history-evidence\">no earlier run in the window made this call</span></li>");
+            More(sb, pairs.Count);
             sb.Append("</ul></div>");
         }
 
         sb.Append("</div></details>");
         return sb.ToString();
+    }
+
+    /// <summary>Whose a scenario in one of the lists is, after its name, in a report that holds several suites' (#152); nothing in any other.</summary>
+    private static string InSuite(string? suite) => suite is null ? "" : $" <span class=\"feature-suite\">{Reports.FeatureSuites.Html(suite)}</span>";
+
+    /// <summary>
+    /// The suites of a report that holds several, a row each: what ran of it, and the line its own report leads with. What is true of
+    /// one suite's run, that it is partial or was slow, stands with that suite, where a report of one says it of the run.
+    /// </summary>
+    private static string SuitesTable(IReadOnlyList<HistoryVerdicts> suites)
+    {
+        var sb = new StringBuilder("<div class=\"history-suites-wrap\"><table class=\"history-suites\"><thead><tr><th>Suite</th><th>This run</th><th>Against its earlier runs</th></tr></thead><tbody>");
+        foreach (var suite in suites)
+        {
+            var run = suite.Runs[^1];
+            var ran = $"{run.Passed.ToString(CultureInfo.InvariantCulture)} passed" + (run.Failed > 0 ? $", {run.Failed.ToString(CultureInfo.InvariantCulture)} failed" : "")
+                      + (suite.Partial ? " · partial" + (suite.PreviousFullCount is { } full ? $", the last full run had {full.ToString(CultureInfo.InvariantCulture)}" : "") : "")
+                      + (HistorySummary.Degraded(run) is { } degraded ? $" · {degraded}" : "");
+            sb.Append($"<tr><td>{Reports.FeatureSuites.Html(HistorySuites.Name(suite.Suite))}</td><td>{HtmlEncode(ran)}</td><td>{HtmlEncode(HistorySummary.Line(suite))}</td></tr>");
+        }
+        return sb.Append("</tbody></table></div>").ToString();
     }
 
     private static bool IsNewFailure(ScenarioHistory s) =>
@@ -229,7 +256,7 @@ internal static class HistoryHtml
         sb.Append($"<div class=\"history-list\"><h4>{heading} <span class=\"history-count\">{list.Count.ToString(CultureInfo.InvariantCulture)}</span></h4><ul>");
         foreach (var entry in list.Take(ListCap))
         {
-            sb.Append("<li>").Append(link(entry));
+            sb.Append("<li>").Append(link(entry)).Append(InSuite(entry.SuiteShown));
             sb.Append(PillHtml(entry.Primary, entry.Evidence));
             sb.Append($" <span class=\"history-evidence\">{HtmlEncode(entry.Evidence)}</span> <code class=\"history-series\" title=\"the last runs, oldest first\">{entry.Series}</code></li>");
         }

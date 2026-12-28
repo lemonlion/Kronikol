@@ -97,7 +97,8 @@ public static partial class QueryCommand
         writer.Line($"{tests.Count} scenarios{(notATest > 0 ? $" · {notATest} not a test" : "")} · {failed} failed · {interactions} interactions · {index.Bodies.Count} distinct bodies");
         writer.Line();
 
-        foreach (var feature in scenarios.GroupBy(s => s.FeatureName))
+        // Two test projects' features of one name are two, in a merged report of both (#152).
+        foreach (var feature in scenarios.GroupBy(s => (Name: s.FeatureName, s.Suite, s.InSuite)))
         {
             var featureTests = feature.Where(s => !s.NotATest).ToList();
             var featureNotATest = feature.Count() - featureTests.Count;
@@ -109,15 +110,16 @@ public static partial class QueryCommand
             var featureBypassed = featureTests.Count(s => s.Result.Equals("Bypassed", StringComparison.OrdinalIgnoreCase));
             // A feature of no test (a stack's start-up) says only that; one with tests says it after their counts.
             writer.Line(featureTests.Count == 0 && featureNotATest > 0
-                ? $"{QueryWriter.OneLine(feature.Key, 80)}  {featureNotATest} not a test"
-                : $"{QueryWriter.OneLine(feature.Key, 80)}  {featurePassed} passed"
+                ? $"{QueryWriter.OneLine(feature.Key.Name, 80)}{feature.Key.InSuite}  {featureNotATest} not a test"
+                : $"{QueryWriter.OneLine(feature.Key.Name, 80)}{feature.Key.InSuite}  {featurePassed} passed"
                   + (featureSkipped > 0 ? $", {featureSkipped} skipped" : "")
                   + (featureBypassed > 0 ? $", {featureBypassed} bypassed" : "")
                   + (featureFailed > 0 ? $", {featureFailed} FAILED" : "")
                   + (featureNotATest > 0 ? $", {featureNotATest} not a test" : ""));
             var item = new
             {
-                feature = feature.Key,
+                feature = feature.Key.Name,
+                suite = feature.Key.Suite,
                 total = featureTests.Count,
                 passed = featurePassed,
                 failed = featureFailed,
@@ -132,7 +134,7 @@ public static partial class QueryCommand
             writer.Line();
             writer.Line("Failed:");
             foreach (var scenario in tests.Where(s => s.Failed).Take(10))
-                writer.Line($"  {scenario.Address}  {scenario.Name}"
+                writer.Line($"  {scenario.Address}  {scenario.Name}{scenario.InSuite}"
                             + (scenario.ErrorMessage is { } e ? $"  — {QueryWriter.OneLine(e, 90)}" : ""));
             if (failed > 10)
                 writer.Line($"  … {failed - 10} more · scenarios --result Failed");
@@ -146,6 +148,7 @@ public static partial class QueryCommand
                 id = NullIfEmpty(s.Id),
                 stableId = s.StableId,
                 feature = s.FeatureName,
+                suite = s.Suite,
                 scenario = s.Name,
                 errorMessage = s.ErrorMessage
             }));
@@ -165,7 +168,7 @@ public static partial class QueryCommand
             writer.Line();
             writer.Line(warmed.Length > 0 ? "Slowest, first-call warm-up left out:" : "Slowest:");
             foreach (var scenario in slowest)
-                writer.Line($"  {scenario.Address}  {scenario.TimeLeftSeconds:0.##}s  {QueryWriter.OneLine(scenario.Name, 70)}");
+                writer.Line($"  {scenario.Address}  {scenario.TimeLeftSeconds:0.##}s  {QueryWriter.OneLine(scenario.Name, 70)}{scenario.InSuite}");
 
             writer.Data("slowest", slowest.Select(s => s.WarmUpSeconds is { } warmUp
                 ? (object)new
@@ -173,12 +176,14 @@ public static partial class QueryCommand
                     address = s.Address,
                     durationSeconds = s.DurationSeconds,
                     warmUpSeconds = warmUp,
+                    suite = s.Suite,
                     scenario = s.Name
                 }
                 : new
                 {
                     address = s.Address,
                     durationSeconds = s.DurationSeconds,
+                    suite = s.Suite,
                     scenario = s.Name
                 }));
         }
@@ -300,7 +305,7 @@ public static partial class QueryCommand
             // The row's time is wall time; what of it was the run's first-call warm-up follows, as --slower-than leaves it out.
             var warmUp = scenario.WarmUpSeconds is > 0 and var seconds ? $"  {seconds:0.##}s warm-up" : "";
             writer.Line($"{scenario.Address,-5} {flags,-4} {scenario.DurationSeconds,6:0.##}s  {calls,4} calls  "
-                        + QueryWriter.OneLine(scenario.Name, 80) + notATest + repeats + attempt + warmUp);
+                        + QueryWriter.OneLine(scenario.Name, 80) + scenario.InSuite + notATest + repeats + attempt + warmUp);
             if (scenario.Failed && scenario.ErrorMessage is { } message)
                 writer.Line($"        {QueryWriter.OneLine(message, 100)}");
         }, options.RerunArgs(), scenario => WithNotATest(scenario, WithWarmUp(scenario, new
@@ -310,6 +315,7 @@ public static partial class QueryCommand
             id = NullIfEmpty(scenario.Id),
             stableId = scenario.StableId,
             feature = scenario.FeatureName,
+            suite = scenario.Suite,
             scenario = scenario.Name,
             result = scenario.Result,
             failed = scenario.Failed,

@@ -20,8 +20,9 @@ public sealed record PageScenario(
     string? Error = null,
     string[]? Verdicts = null);
 
-/// <summary>A feature of <see cref="SearchPage"/>'s report: its name, the endpoint and tags drawn after it on its card.</summary>
-public sealed record PageFeature(string Name, string? Endpoint, string[] Labels, PageScenario[] Scenarios);
+/// <summary>A feature of <see cref="SearchPage"/>'s report: its name, the endpoint and tags drawn after it on its card. Its
+/// suite is there in a merged report of several test projects alone, empty where its own report named none.</summary>
+public sealed record PageFeature(string Name, string? Endpoint, string[] Labels, PageScenario[] Scenarios, string? Suite = null);
 
 /// <summary>
 /// The report's search as the page runs it (SEARCH_PLAN 4.4, S3): the shipped <c>advanced-search.js</c>,
@@ -47,6 +48,7 @@ public sealed class SearchPage : IDisposable
                 name = f.Name,
                 endpoint = f.Endpoint,
                 labels = f.Labels,
+                suite = f.Suite,
                 scenarios = f.Scenarios.Select(s => new
                 {
                     attrs = Attributes(f, s, verdicts),
@@ -128,7 +130,7 @@ public sealed class SearchPage : IDisposable
     }
 
     // Elements answer what the three scripts ask of them: attributes, classes, the scenarios of a feature, a feature's
-    // summary (its own text, then the endpoint and tag elements the generator writes after it), and style.display.
+    // summary (its own text, then the suite, endpoint and tag elements the generator writes after it), and style.display.
     private const string DomStub = """
         function __el(attrs, classes) {
             var el = {
@@ -160,8 +162,9 @@ public sealed class SearchPage : IDisposable
         var __features = [], __scenarios = [], __durations = null, __deep = null;
         function __buildPage(page) {
             page.features.forEach(function (f) {
-                var feature = __el({}, ['feature']);
+                var feature = __el(f.suite === null ? {} : { 'data-suite': f.suite }, ['feature']);
                 var parts = [{ nodeType: 3, nodeValue: f.name, nextSibling: null }];
+                if (f.suite !== null) parts.push({ nodeType: 1, textContent: f.suite || 'no suite', nextSibling: null });
                 if (f.endpoint) parts.push({ nodeType: 3, nodeValue: ' ', nextSibling: null }, { nodeType: 1, textContent: f.endpoint, nextSibling: null });
                 f.labels.forEach(function (l) { parts.push({ nodeType: 3, nodeValue: ' ', nextSibling: null }, { nodeType: 1, textContent: l, nextSibling: null }); });
                 feature._summary = { firstChild: __nodes(parts), textContent: parts.map(function (p) { return p.nodeType === 3 ? p.nodeValue : p.textContent; }).join('') };

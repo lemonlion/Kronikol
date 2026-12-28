@@ -8,6 +8,11 @@ namespace Kronikol.Reports.Merge;
 /// Combines several <see cref="MergeableReport"/>s — typically produced by parallel CI runners each
 /// executing a disjoint subset of the test suite — into a single report equivalent to one produced
 /// had all tests run together.
+/// <para>
+/// Reports of several test projects merge as well (#152, plans/MERGED_SUITES_PLAN.md): each feature then says whose it is
+/// (<see cref="Feature.Suite"/>), and what is compared, dropped, grouped and hashed goes by that. What the inputs do not agree on
+/// stays off the merged report, as it does for shards.
+/// </para>
 /// </summary>
 public static class MergeableReportMerger
 {
@@ -17,8 +22,14 @@ public static class MergeableReportMerger
         if (reports is null || reports.Count == 0)
             throw new ArgumentException("At least one report is required to merge.", nameof(reports));
 
-        reports = DisambiguateRuntimeIds(reports);
-        var (kept, duplicateDiagnostics) = DropWhatWasAlreadySupplied(reports);
+        // Whose each scenario is, said on its feature before anything is compared, dropped or grouped.
+        reports = reports.Select(WithItsSuiteOnItsFeatures).ToArray();
+        var suiteDiagnostics = UnnamedDiagnostics(reports).ToArray();
+        // A file an older version merged from several suites after all the others, wherever it was given: whatever it has of theirs is
+        // a copy, and it is the copy that is renumbered and dropped.
+        var order = Enumerable.Range(0, reports.Count).OrderBy(i => LostItsSuites(reports[i])).ToArray();
+        reports = DisambiguateRuntimeIds(reports, order);
+        var (kept, duplicateDiagnostics) = DropWhatWasAlreadySupplied(reports, order);
         reports = kept;
 
         var interactions = reports.SelectMany(r => r.Interactions).ToArray();
@@ -28,23 +39,23 @@ public static class MergeableReportMerger
         var templateDiagnostics = new List<DiagnosticEntry>();
         var shapeTemplates = MergeShapeTemplates(reports, templateDiagnostics);
         var (plantUmlServer, noPlantUmlServerBecause) = MergePlantUmlServer(reports);
+        var (suite, features) = SuiteOfAll(MergeFeatures(reports), reports);
+        // Whose runs the report is. A project whose filter left it no test is none of a report of another's: by its run the other's own last
+        // one was no earlier run, and a test that had just broken passed the gate.
+        var several = FeatureSuites.Several(features);
+        var ran = several || features.Length == 0 ? reports : [.. reports.Where(report => SuitesIn(report).Contains(string.IsNullOrEmpty(suite) ? null : suite, StringComparer.Ordinal))];
 
         return new MergeableReport
         {
             KronikolVersion = reports[0].KronikolVersion,
 
-            // Only when every shard agrees. Shards of one run share a suite, and that is the case this
-            // carries; shards of DIFFERENT suites have no single answer, and inventing one would re-key
-            // every scenario in the merged file to a suite half of them never belonged to. Null there is
-            // the honest answer and reproduces the pre-3.1.0 ids, which is also the only id scheme two
-            // different suites ever shared.
-            Suite = reports.Select(r => r.Suite).Distinct(StringComparer.Ordinal).Count() == 1
-                ? reports[0].Suite
-                : null,
+            // The report's only where every feature is of one suite, as those of one run's shards are. Several have no single
+            // answer, and one of them here would re-key every other suite's scenarios: each feature names its own instead.
+            Suite = suite,
 
-            StartTime = reports.Min(r => r.StartTime),
-            EndTime = reports.Max(r => r.EndTime),
-            Features = MergeFeatures(reports),
+            StartTime = ran.Min(r => r.StartTime),
+            EndTime = ran.Max(r => r.EndTime),
+            Features = features,
             Diagrams = MergeDiagrams(reports),
             ComponentRelationships = MergeRelationships(reports),
             InternalFlowSegments = MergeMap(reports.Select(r => r.InternalFlowSegments)),
@@ -52,8 +63,9 @@ public static class MergeableReportMerger
             WholeTestVisualization = reports
                 .Select(r => r.WholeTestVisualization)
                 .FirstOrDefault(v => v != WholeTestFlowVisualization.None),
-            CiMetadata = ReconcileCiMetadata(reports),
-            RunIds = RunIdsOf(reports),
+            CiMetadata = ReconcileCiMetadata(ran),
+            RunIds = RunIdsOf(ran),
+            Suites = several ? PartsOf(reports) : [],
 
             // Only when every shard agrees, for the same reason `Suite` above is: there is no single
             // answer otherwise, and the merging machine's own environment is not one of the candidates.
@@ -78,8 +90,76 @@ public static class MergeableReportMerger
             // Each shard's own marks, carried: never recomputed over the merged calls (plans/WARM_UP_PLAN.md 4.3).
             WarmUp = MergeWarmUp(reports.Select(r => r.WarmUp)),
             Annotations = MergeByScenario(reports.Select(r => r.Annotations)),
-            Diagnostics = [.. reports.SelectMany(r => r.Diagnostics), .. duplicateDiagnostics, .. DisagreementDiagnostics(reports), .. partyDiagnostics, .. templateDiagnostics]
+            Diagnostics = [.. reports.SelectMany(r => r.Diagnostics), .. duplicateDiagnostics, .. DisagreementDiagnostics(reports), .. suiteDiagnostics, .. partyDiagnostics, .. templateDiagnostics]
         };
+    }
+
+    // ─── Whose a feature is ────────────────────────────────────
+
+    /// <summary>A report with its suite on each of its features, but for those that name their own, as a merged file's of several suites do.</summary>
+    private static MergeableReport WithItsSuiteOnItsFeatures(MergeableReport report) =>
+        string.IsNullOrEmpty(report.Suite)
+            ? report
+            : report with { Features = [.. report.Features.Select(f => f.Suite is null ? f with { Suite = report.Suite } : f)] };
+
+    /// <summary>
+    /// The one suite all the features are of, given to the report and taken off them, so that a merge of one suite's shards is
+    /// written as a run of it is; or none, and the features as they are.
+    /// </summary>
+    private static (string? Suite, Feature[] Features) SuiteOfAll(Feature[] features, IReadOnlyList<MergeableReport> reports)
+    {
+        var suites = features.Select(f => f.Suite).Distinct(StringComparer.Ordinal).ToArray();
+        if (suites.Length > 1)
+            return (null, features);
+        var only = suites is [{ } named] ? named
+            : reports.Select(r => r.Suite).Distinct(StringComparer.Ordinal).Count() == 1 ? reports[0].Suite : null;
+        return (only, [.. features.Select(f => f.Suite is null ? f : f with { Suite = null })]);
+    }
+
+    /// <summary>The suites a report speaks for: its features', or its own where it holds none.</summary>
+    private static IEnumerable<string?> SuitesIn(MergeableReport report) =>
+        report.Features.Length > 0 ? report.Features.Select(f => f.Suite).Distinct(StringComparer.Ordinal) : [string.IsNullOrEmpty(report.Suite) ? null : report.Suite];
+
+    /// <summary>What is true of each suite's own reports, as a merge of those alone would say it. One that holds several already says it of each.</summary>
+    private static SuitePart[] PartsOf(IReadOnlyList<MergeableReport> reports) =>
+        [.. reports.SelectMany(report => SuitesIn(report).Select(suite => (Suite: suite, Part: report.PartOf(suite), Report: report)))
+            .GroupBy(its => its.Suite ?? "", StringComparer.Ordinal).Where(suite => suite.Any(its => its.Report.Features.Length > 0)).OrderBy(suite => suite.Key, StringComparer.Ordinal)
+            .Select(suite =>
+            {
+                var its = suite.Select(of => of.Report with { StartTime = of.Part.StartTime, EndTime = of.Part.EndTime, CiMetadata = of.Part.CiMetadata, RunIds = of.Part.RunIds }).ToList();
+                return new SuitePart(suite.First().Suite, its.Min(r => r.StartTime), its.Max(r => r.EndTime), ReconcileCiMetadata(its), RunIdsOf(its));
+            })];
+
+    /// <summary>
+    /// Whether an older version merged the report from several suites (3.6.0 to 5.37.3). It wrote none and computed every id without
+    /// one, and said so: that is what tells it from the report of a project that names no suite, whose tests are its own.
+    /// </summary>
+    private static bool LostItsSuites(MergeableReport report) =>
+        string.IsNullOrEmpty(report.Suite)
+        && report.Features.Any(f => f.Suite is null)
+        && report.Diagnostics.Any(d => SaysItKeptNoSuite(d.Message));
+
+    /// <summary>The diagnostic such a merge left, in the words every version that did used.</summary>
+    internal static bool SaysItKeptNoSuite(string message) =>
+        message.StartsWith("Merged ", StringComparison.Ordinal) && message.Contains(" different suites, so the merged report records none", StringComparison.Ordinal);
+
+    /// <summary>
+    /// What is said of the reports that name no suite among some that do: by their place among those given, which is the list the merge
+    /// command has printed. Their ids can meet another such project's, and their history is whatever was recorded without a suite.
+    /// </summary>
+    private static IEnumerable<DiagnosticEntry> UnnamedDiagnostics(IReadOnlyList<MergeableReport> reports)
+    {
+        if (!reports.Any(r => r.Features.Any(f => f.Suite is not null)))
+            yield break;
+        var unnamed = reports.Select((report, i) => (Report: report, Number: i + 1))
+            .Where(x => x.Report.Features.Any(f => f.Suite is null) && !LostItsSuites(x.Report)).Select(x => x.Number).ToList();
+        if (unnamed.Count > 0)
+            yield return new DiagnosticEntry(
+                DiagnosticKind.Other,
+                (unnamed.Count == 1
+                    ? $"Report {unnamed[0]} names no suite, so the ids of its scenarios are computed without one and its history is what was recorded without one. "
+                    : $"Reports {string.Join(", ", unnamed.SkipLast(1))} and {unnamed[^1]} name no suite, so the ids of their scenarios are computed without one and their history is what was recorded without one. ")
+                + $"Set ReportConfigurationOptions.SuiteName in {(unnamed.Count == 1 ? "that project" : "each of those projects")}.");
     }
 
     /// <summary>
@@ -243,18 +323,30 @@ public static class MergeableReportMerger
     /// Groups features by display name so a feature split across multiple runners is recombined into
     /// one, with its scenarios concatenated, and two features whose lanes made their names by the name
     /// their ids key on, so two shards that spell one differently (one with <c>TitleWords</c>, one without)
-    /// are one feature too. Feature order is alphabetical to match the report's own ordering. Nothing is
+    /// are one feature too. Suite by suite: two projects' features of one name are two features. Nothing is
     /// deduplicated here: <see cref="DropWhatWasAlreadySupplied"/> has already removed every scenario the
     /// merge was given twice, together with everything hung off it.
     /// </summary>
-    private static Feature[] MergeFeatures(IReadOnlyList<MergeableReport> reports)
+    /// <remarks>
+    /// In the order a single report puts its features (ReportGenerator orders them by name with the same comparer), so a merged
+    /// report hands out anchors and addresses as each shard's own did; those of one name by their suites. Every writer sorts them by
+    /// name again and leaves equals where they are, so all of them agree on what an address names.
+    /// </remarks>
+    private static Feature[] MergeFeatures(IReadOnlyList<MergeableReport> reports) =>
+    [
+        .. reports.SelectMany(r => r.Features).GroupBy(f => f.Suite ?? "", StringComparer.Ordinal)
+            .SelectMany(MergeFeaturesOfOneSuite)
+            .OrderBy(f => f.DisplayName, StringComparer.CurrentCulture).ThenBy(f => f.Suite ?? "", StringComparer.Ordinal)
+    ];
+
+    private static IEnumerable<Feature> MergeFeaturesOfOneSuite(IEnumerable<Feature> features)
     {
         var byName = new Dictionary<string, Feature>(StringComparer.Ordinal);
         // Only names a lane made (plans/TITLES_AS_WRITTEN_PLAN.md 4.5): two Gherkin titles that differ only in case are
         // two features with one key.
         var byKey = new Dictionary<string, string>(StringComparer.Ordinal);
 
-        foreach (var feature in reports.SelectMany(r => r.Features))
+        foreach (var feature in features)
         {
             var name = byName.ContainsKey(feature.DisplayName) || !feature.NameGenerated
                 || !byKey.TryGetValue(ScenarioStableId.FeatureKey(feature), out var paired)
@@ -283,9 +375,7 @@ public static class MergeableReportMerger
             };
         }
 
-        // in the order a single report puts its features (ReportGenerator orders them by name with the same comparer), so a
-        // merged report hands out anchors and addresses as each shard's own did
-        return byName.Keys.OrderBy(n => n, StringComparer.CurrentCulture).Select(n => byName[n]).ToArray();
+        return byName.Values;
     }
 
     /// <summary>
@@ -323,23 +413,37 @@ public static class MergeableReportMerger
     /// hide whichever one failed. A copy has the same result, timing and message, because it is the same
     /// bytes. Retries inside one shard differ by attempt, and stay, as they do in the single-run report.
     /// </para>
+    ///
+    /// <para>And whose it is: two projects' scenarios of one name are two scenarios (#152). A file an older version merged from several
+    /// suites does not say (<see cref="LostItsSuites"/>), so what it holds is a copy of any other report's scenario that is the same but
+    /// for the suite (<see cref="OthersScenarios"/>).</para>
     /// </remarks>
+    /// <param name="reports">The reports, as they were given.</param>
+    /// <param name="order">The places of the reports, in the order they are looked at.</param>
     private static (IReadOnlyList<MergeableReport> Kept, IReadOnlyList<DiagnosticEntry> Diagnostics) DropWhatWasAlreadySupplied(
-        IReadOnlyList<MergeableReport> reports)
+        IReadOnlyList<MergeableReport> reports, IReadOnlyList<int> order)
     {
         // The report that first supplied each scenario: a report's own two rows that look alike are two rows, as its run wrote
         // them, and only a later report's copy is one already supplied.
         var keptOf = new Dictionary<string, int>(StringComparer.Ordinal);
         var shardsThatRan = new Dictionary<string, HashSet<int>>(StringComparer.Ordinal);
-        var kept = new List<MergeableReport>(reports.Count);
+        var kept = new MergeableReport?[reports.Count];
         var dropped = 0;
         var skippedShards = 0;
+        // Of the scenarios that name no suite: those that ran in more than one report, and those dropped with nothing but their name and
+        // result to say that they are copies. Two projects that name none may each have one.
+        var unnamedRanTwice = false;
+        var unnamedAndUntimed = 0;
+        // The scenarios only an older version's merge has, by what they are without a suite.
+        var onlyInAnOlderMerge = new HashSet<string>(StringComparer.Ordinal);
 
-        for (var index = 0; index < reports.Count; index++)
+        foreach (var index in order)
         {
             var report = reports[index];
+            var others = LostItsSuites(report) ? new OthersScenarios(kept.OfType<MergeableReport>()) : null;
             var heldHere = new Dictionary<string, int>(StringComparer.Ordinal);
             var survivors = 0;
+            var (droppedTimed, droppedUnnamedAndUntimed) = (false, 0);
             var survivorIds = new HashSet<string>(StringComparer.Ordinal);
             var duplicateIds = new HashSet<string>(StringComparer.Ordinal);
             var features = new List<Feature>(report.Features.Length);
@@ -352,9 +456,14 @@ public static class MergeableReportMerger
                     var identity = Identity(report.Suite, feature, scenario);
                     // As many as the fullest report held, whichever comes first: a copy adds none, and a report's own look-alike rows stay.
                     var held = heldHere[identity] = heldHere.GetValueOrDefault(identity) + 1;
-                    if (held <= keptOf.GetValueOrDefault(identity))
+                    // Of an older merge's, each of the others' is a copy of one: two projects' look-alikes are two.
+                    if (others is not null && feature.Suite is null ? others.Take(feature, scenario) : held <= keptOf.GetValueOrDefault(identity))
                     {
                         duplicateIds.Add(scenario.Id);
+                        if (scenario.Duration is { Ticks: > 0 })
+                            droppedTimed = true;
+                        else if (feature.Suite is null && others is null)
+                            droppedUnnamedAndUntimed++;
                         continue;
                     }
                     keptOf[identity] = held;
@@ -370,7 +479,9 @@ public static class MergeableReportMerger
                     var what = WhatItIs(report.Suite, feature, scenario);
                     if (!shardsThatRan.TryGetValue(what, out var shards))
                         shardsThatRan[what] = shards = [];
-                    shards.Add(index);
+                    unnamedRanTwice |= shards.Add(index) && shards.Count > 1 && feature.Suite is null && others is null;
+                    if (feature.Suite is null && others?.Ran(what) == true)
+                        onlyInAnOlderMerge.Add(what);
                 }
 
                 if (scenarios.Count == feature.Scenarios.Length)
@@ -381,11 +492,14 @@ public static class MergeableReportMerger
 
             if (duplicateIds.Count == 0)
             {
-                kept.Add(report);
+                kept[index] = report;
                 continue;
             }
 
             dropped += report.Features.Sum(f => f.Scenarios.Length) - survivors;
+            // Where one that took time went with them, the report is the same run's output.
+            if (!droppedTimed)
+                unnamedAndUntimed += droppedUnnamedAndUntimed;
             if (survivors == 0)
             {
                 // The whole shard had been seen: its relationships, its diagnostics, everything. It is
@@ -398,7 +512,7 @@ public static class MergeableReportMerger
             // id (a retry under NUnit), so an id a survivor still uses is left alone - stripping it would
             // take the survivor's own calls with it.
             duplicateIds.ExceptWith(survivorIds);
-            kept.Add(report with
+            kept[index] = report with
             {
                 Features = features.ToArray(),
                 // An expired call sits under no scenario and names the one it came from (until 4.16.3 a copy's were kept).
@@ -410,7 +524,7 @@ public static class MergeableReportMerger
                 WarmUp = WithoutScenarios(report.WarmUp, report.Interactions, duplicateIds),
                 Annotations = report.Annotations.Where(e => !duplicateIds.Contains(e.Key)).ToDictionary(e => e.Key, e => e.Value, StringComparer.Ordinal),
                 WholeTestFlow = report.WholeTestFlow.Where(e => !duplicateIds.Contains(e.Key)).ToDictionary(e => e.Key, e => e.Value, StringComparer.Ordinal)
-            });
+            };
         }
 
         var diagnostics = new List<DiagnosticEntry>();
@@ -418,16 +532,58 @@ public static class MergeableReportMerger
             diagnostics.Add(new DiagnosticEntry(
                 DiagnosticKind.Other,
                 $"{dropped} scenario(s) were supplied twice with the same result and timing - the same runner's output given to the merge more than once - and were counted once"
-                + (skippedShards > 0 ? $"; {skippedShards} shard(s) contained nothing else and were skipped." : ".")));
+                + (skippedShards > 0 ? $"; {skippedShards} shard(s) contained nothing else and were skipped." : ".")
+                + (unnamedAndUntimed > 0
+                    ? $" {unnamedAndUntimed} of them took no time and name no suite, so they may also be the tests of different projects, which the merge cannot tell apart: set ReportConfigurationOptions.SuiteName in each."
+                    : "")));
 
-        var overlapping = shardsThatRan.Count(entry => entry.Value.Count > 1);
+        var overlapping = shardsThatRan.Count(entry => entry.Value.Count > 1 || onlyInAnOlderMerge.Contains(entry.Key));
         if (overlapping > 0)
             diagnostics.Add(new DiagnosticEntry(
                 DiagnosticKind.Other,
                 $"{overlapping} scenario(s) ran in more than one shard with different results or timings; every run of them is kept, "
-                + "so the merged report holds more scenarios than the suite. Shards of one run should partition it."));
+                + "so the merged report holds more scenarios than the suite. Shards of one run should partition it."
+                + (unnamedRanTwice
+                    ? " Those that name no suite may also be the tests of different projects, which the merge cannot tell apart: set ReportConfigurationOptions.SuiteName in each."
+                    : "")));
 
-        return (kept, diagnostics);
+        return ([.. kept.OfType<MergeableReport>()], diagnostics);
+    }
+
+    /// <summary>
+    /// The other reports' scenarios without their suites, for telling a copy in a file an older version merged from several suites
+    /// (<see cref="LostItsSuites"/>).
+    /// </summary>
+    private sealed class OthersScenarios
+    {
+        private readonly Dictionary<string, int> _left = new(StringComparer.Ordinal);
+        private readonly HashSet<string> _named = new(StringComparer.Ordinal);
+
+        public OthersScenarios(IEnumerable<MergeableReport> reports)
+        {
+            foreach (var feature in reports.SelectMany(r => r.Features))
+            foreach (var scenario in feature.Scenarios)
+            {
+                var bare = feature with { Suite = null };
+                var identity = Identity(null, bare, scenario);
+                _left[identity] = _left.GetValueOrDefault(identity) + 1;
+                if (feature.Suite is not null && !scenario.NotATest)
+                    _named.Add(WhatItIs(null, bare, scenario));
+            }
+        }
+
+        /// <summary>Takes the scenario that this one is a copy of, once each; false where none is left.</summary>
+        public bool Take(Feature feature, Scenario scenario)
+        {
+            var identity = Identity(null, feature, scenario);
+            if (_left.GetValueOrDefault(identity) == 0)
+                return false;
+            _left[identity]--;
+            return true;
+        }
+
+        /// <summary>Whether a project that names its suite ran the scenario, whatever came of it.</summary>
+        public bool Ran(string whatWithoutASuite) => _named.Contains(whatWithoutASuite);
     }
 
     /// <summary>
@@ -451,16 +607,19 @@ public static class MergeableReportMerger
     /// ordinary merge, and every report written by a framework with globally unique ids, is unchanged.
     /// </para>
     /// </remarks>
-    private static IReadOnlyList<MergeableReport> DisambiguateRuntimeIds(IReadOnlyList<MergeableReport> reports)
+    /// <param name="reports">The reports, as they were given.</param>
+    /// <param name="order">The places of the reports, in the order they claim their ids.</param>
+    private static IReadOnlyList<MergeableReport> DisambiguateRuntimeIds(IReadOnlyList<MergeableReport> reports, IReadOnlyList<int> order)
     {
         // Which identity claimed each id first. A second claim by the SAME identity is the same scenario
         // arriving twice and keeps the id; a second claim by a different one is the collision.
         var owner = new Dictionary<string, string>(StringComparer.Ordinal);
-        var rewritten = new List<MergeableReport>(reports.Count);
+        var rewritten = reports.ToArray();
         var collisions = 0;
 
-        foreach (var report in reports)
+        foreach (var index in order)
         {
+            var report = reports[index];
             var renames = new Dictionary<string, string>(StringComparer.Ordinal);
 
             foreach (var feature in report.Features)
@@ -484,7 +643,8 @@ public static class MergeableReportMerger
                 renames[scenario.Id] = fresh;
             }
 
-            rewritten.Add(renames.Count == 0 ? report : Rename(report, renames));
+            if (renames.Count > 0)
+                rewritten[index] = Rename(report, renames);
         }
 
         return rewritten;
@@ -521,10 +681,9 @@ public static class MergeableReportMerger
     }
 
     /// <summary>
-    /// What a scenario IS: the value <see cref="ScenarioStableId"/> hashes, under the suite the shard
-    /// recorded. The suite is part of it because two suites can each hold an "Orders / Place order" and
-    /// those are two scenarios, not one that ran twice - which is also why the merged report drops the
-    /// suite when the shards disagree rather than picking one.
+    /// What a scenario IS: the value <see cref="ScenarioStableId"/> hashes, under the suite its feature or its
+    /// shard names. The suite is part of it because two suites can each hold an "Orders / Place order" and
+    /// those are two scenarios, not one that ran twice.
     /// </summary>
     private static string WhatItIs(string? suite, Feature feature, Scenario scenario) =>
         ScenarioStableId.For(suite, feature, scenario);
@@ -623,7 +782,7 @@ public static class MergeableReportMerger
 
     /// <summary>
     /// What the merge itself has to report about the merge: that the shards did not agree on the
-    /// environment, the suite or the CI run, so the merged file records none, or the first.
+    /// environment or the CI run, so the merged file records none, or the first.
     /// </summary>
     /// <remarks>
     /// Dropping the key is the honest answer, but silence is only honest if a reader can find out why
@@ -644,18 +803,6 @@ public static class MergeableReportMerger
                 $"Merged {reports.Count} reports that do not agree on the environment, so the merged report records none. "
                 + "Seen: " + string.Join("; ", described) + ".");
         }
-
-        // Dropping the suite is not a cosmetic loss. ScenarioStableId folds it into the hash, so a
-        // merged report with no suite re-keys EVERY scenario in it - the ids match neither the shards
-        // it came from nor a baseline promoted from an earlier run of the same suite, and `diff` then
-        // reports every scenario as both new and gone. That happened in silence.
-        var suites = reports.Select(r => r.Suite).Distinct(StringComparer.Ordinal).ToArray();
-        if (suites.Length > 1)
-            yield return new DiagnosticEntry(
-                DiagnosticKind.Other,
-                $"Merged {reports.Count} reports from {suites.Length} different suites, so the merged report records none "
-                + "and every stableId in it is computed without one — they will not match either the shards or a baseline. "
-                + "Seen: " + string.Join("; ", suites.Select(x => x is null ? "(not recorded)" : x)) + ".");
 
         // Run identity, same argument. The first shard's commit and branch were taken for the whole
         // merge with nothing said, so a merge of artifacts from two builds looked like one build.

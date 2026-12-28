@@ -104,6 +104,7 @@ public static partial class CiSummaryGenerator
         sb.AppendLine();
 
         var shown = 0;
+        var severalSuites = FeatureSuites.Several(features);
         foreach (var feature in features)
         {
             var failedScenarios = feature.Scenarios.Where(s => s.Result == ExecutionResult.Failed && !s.NotATest);
@@ -111,7 +112,7 @@ public static partial class CiSummaryGenerator
             {
                 if (shown >= maxDiagrams) break;
 
-                sb.AppendLine($"<details><summary>❌ <strong>{EscapeHtml(feature.DisplayName)} — {EscapeHtml(scenario.DisplayName)}</strong></summary>");
+                sb.AppendLine($"<details><summary>❌ <strong>{EscapeHtml(FeatureSuites.NameOf(feature, severalSuites))} — {EscapeHtml(scenario.DisplayName)}</strong></summary>");
                 sb.AppendLine();
 
                 if (!string.IsNullOrEmpty(scenario.ErrorMessage))
@@ -173,11 +174,12 @@ public static partial class CiSummaryGenerator
         sb.AppendLine();
 
         var shown = 0;
+        var severalSuites = FeatureSuites.Several(features);
         foreach (var (feature, scenario) in scenariosWithDiagrams)
         {
             if (shown >= maxDiagrams) break;
 
-            sb.AppendLine($"<details><summary>✅ <strong>{EscapeHtml(feature.DisplayName)} — {EscapeHtml(scenario.DisplayName)}</strong></summary>");
+            sb.AppendLine($"<details><summary>✅ <strong>{EscapeHtml(FeatureSuites.NameOf(feature, severalSuites))} — {EscapeHtml(scenario.DisplayName)}</strong></summary>");
             sb.AppendLine();
             AppendDiagramImages(sb, truncatedByTestId[scenario.Id], fullByTestId[scenario.Id], diagramFormat, plantUmlServerBaseUrl);
 

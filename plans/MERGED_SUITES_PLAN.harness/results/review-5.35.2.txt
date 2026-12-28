@@ -1,0 +1,94 @@
+== rerun
+  Payments' own report:  history: 1 broke (against 6 earlier runs on main)
+  attempt 1, merged gate:  exit 1  new-failures: 2 ú quarantined: 0 ú gate: FAILED (new-failures 2 > 0)
+        s0  Message Handler Tests > Handles the message  unknown - no earlier run in this stream to compare against
+        s2  Message Handler Tests > Handles the message  unknown - no earlier run in this stream to compare against
+    recorded   gh:1007:1  Orders.Tests  2 scenarios
+    recorded   gh:1007:1  Payments.Tests  2 scenarios
+  attempt 2, the merge:    history: nothing changed (0 runs recorded in the main stream; flakiness and duration verdicts need 5)
+  attempt 2, merged gate:  exit 1  new-failures: 1 ú quarantined: 0 ú gate: FAILED (new-failures 1 > 0)
+        s2  Message Handler Tests > Handles the message  unknown - no earlier run in this stream to compare against
+  attempt 2, Payments' own report gated:  exit 1  new-failures: 1 ú quarantined: 0 ú gate: FAILED (new-failures 1 > 0)
+        s0  Message Handler Tests > Handles the message  broke - passed in gh:1006:1 (abc6), failing now
+  attempt 2, the merge imported:
+    imported   gh:1007:2  (no suite)  4 scenarios  2026-12-01T16:10:00Z
+    1 run(s) imported, 0 already there, 0 failed  <temp>\ledger\history.jsonl
+    Imported runs carry results, attempts and durations; behaviour verdicts need the History.run.json a Kronikol run writes.
+
+== local
+  Orders' own report:   history: 1 broke (against 6 earlier runs on local)
+  Payments' own report: history: nothing changed (not printed)
+  the merge:            history: nothing changed (0 runs recorded in the local stream; flakiness and duration verdicts need 5)
+  gate, merged:         exit 1  new-failures: 1 ú quarantined: 0 ú gate: FAILED (new-failures 1 > 0)
+        s0  Message Handler Tests > Handles the message  unknown - no earlier run in this stream to compare against
+  gate, Orders:         exit 1  new-failures: 1 ú quarantined: 0 ú gate: FAILED (new-failures 1 > 0)
+        s0  Message Handler Tests > Handles the message  broke - passed in local:20261201T150000Z:90117a83, failing now
+    ! Merged 2 reports from 2 different suites, so the merged report records none and every stableId in it is computed without one - they will not match either the sh.
+    ! mergeable-format report
+    ! no History.run.json beside the report - behaviour verdicts are off; results, attempts and durations still compare
+    history: nothing changed (0 runs recorded in the local stream; flakiness and duration verdicts need 5)
+    ledger: <temp>\ledger\history.jsonl ú stream local ú run local:20261201T160005Z:90117a83
+    0 runs recorded in the local stream; flakiness and duration verdicts need 5
+    
+    s0  Message Handler Tests > Handles the message
+      unknown            F          no earlier run in this stream to compare against
+    1 scenario(s) with a verdict ú history s3 for one in full
+
+== suite-slots
+    s0  77a2586ebe010662  Accounts > Handles the message  Passed
+    s1  1c648e08c89fad40  Accounts > Retries twice  Passed
+    s2  8241c51679830c3d  Checkout > Pays  Passed
+    s3  8241c51679830c3d  Checkout > Pays  Failed
+  gate, Orders' own:            exit 1  new-failures: 1 ú quarantined: 0 ú gate: FAILED (new-failures 1 > 0)
+        s1  Checkout > Pays  broke - passed in gh:1006:1 (abc6), failing now
+  gate, merged:                 exit 1  new-failures: 1 ú quarantined: 0 ú gate: FAILED (new-failures 1 > 0)
+        s3  Checkout > Pays  unknown - no earlier run in this stream to compare against
+  gate, merged, --suite Orders: exit 1  new-failures: 1 ú quarantined: 0 ú gate: FAILED (new-failures 1 > 0)
+        s3  Checkout > Pays  new - first seen in this stream, failing
+  query history --suite Orders: exit 0
+    ! Merged 2 reports from 2 different suites, so the merged report records none and every stableId in it is computed without one - they will not match either the sh.
+    ! mergeable-format report
+    ! no History.run.json beside the report - behaviour verdicts are off; results, attempts and durations still compare
+    history: 4 new (against 6 earlier runs on main)
+    ledger: <temp>\ledger\history.jsonl ú stream main ú run gh:1007:1
+    this run is partial: 4 scenarios, the last full run had 2 - a filter answers for these 4 only
+    
+    s0  Accounts > Handles the message
+      new                P          first seen in this stream
+    s1  Accounts > Retries twice
+      new                P          first seen in this stream
+    s2  Checkout > Pays
+      new                P          first seen in this stream
+    s3  Checkout > Pays
+  query history s3 --suite Orders: exit 0
+    ! Merged 2 reports from 2 different suites, so the merged report records none and every stableId in it is computed without one - they will not match either the sh.
+    ! mergeable-format report
+    ! no History.run.json beside the report - behaviour verdicts are off; results, attempts and durations still compare
+    s3  Checkout > Pays  sid:8241c51679830c3d
+    verdict: new
+  query history s0 --suite Orders: exit 0
+    ! Merged 2 reports from 2 different suites, so the merged report records none and every stableId in it is computed without one - they will not match either the sh.
+    ! mergeable-format report
+    ! no History.run.json beside the report - behaviour verdicts are off; results, attempts and durations still compare
+    s0  Accounts > Handles the message  sid:77a2586ebe010662
+    verdict: new
+
+== skipped-unnamed
+    s0  93601232b8216626  Health > Returns 200  Skipped
+    s1  4469a4cdf3befceb  Health > Orders only  Passed
+    s2  aaa1c80213633acc  Health > Payments only  Passed
+    ! Other: 1 scenario(s) were supplied twice with the same result and timing - the same runner's output given to the merge more than once - and were counted once.
+
+== json-one
+  scenarios: exit 0, suite members: 
+  failures: exit 0, suite members: 
+  history: exit 0, suite members: 
+  summary: exit 0, suite members:
+
+== shard-names
+    s0  30cb3159db8da43d  Validation Tests > Rejects invalid input [field: f1]  Passed
+    s1  50f6747ff7b78a3a  Validation Tests > Rejects invalid input [field: f2]  Passed
+    s2  813ec33f0ec99ead  Validation Tests > Rejects invalid input [field: f3]  Passed
+    s3  846f0efbc9ccea28  Validation Tests > Rejects invalid input [field: f4]  Passed
+  1 feature card(s), 0 parameter table(s), 8 row(s)
+    ! Other: Merged 2 reports from 2 different suites, so the merged report records none and every stableId in it is computed without one - they will not match either the shards or a baseline. Seen: Orders.Tests (shard 1); Orders.Tests (shard 2).

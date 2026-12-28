@@ -172,6 +172,8 @@ dotnet tool install --global Kronikol.Tool
 kronikol merge ./artifacts -o TestRunReport.html   # writes TestRunReport.krkl beside it, or TestRunReport.json when every shard is JSON
 ```
 
+The reports can also come from several test projects: the combined report says which project each feature is from, keeps two projects' tests of one name apart, and reads each project against its own history. A project is known by its `SuiteName`, which Kronikol takes from the test assembly where it can find it. Set it in the options of a project where it cannot: one on xUnit v2, NUnit or MSTest, or on LightBDD or Reqnroll over xUnit v2, that references another project. [Several test projects](https://github.com/lemonlion/Kronikol/wiki/Merging-Parallel-Reports#several-test-projects) in the wiki has the set-up, and what naming a suite changes.
+
 See the [Merging Parallel Reports](https://github.com/lemonlion/Kronikol/wiki/Merging-Parallel-Reports) wiki page for a full GitHub Actions example.
 
 ### Diagramming backends you cannot instrument (proxy taps + NDJSON ingest)

@@ -141,6 +141,13 @@
         if (s) for (var n = s.firstChild; n; n = n.nextSibling) if (n.nodeType === 3) t += n.nodeValue;
         return t.replace(/\s+/g, ' ').trim();
     }
+    // whose the feature is, beside its name as on its card, in a merged report of several test projects (#152)
+    function suiteAfter(top, f) {
+        var suite = feature_suite(f);
+        if (suite) top.appendChild(el('span', 'feature-suite', suite));
+    }
+    // what a feature's card is known by from one drawing to the next: two projects' features can have one name
+    function featureKey(f, name) { var suite = feature_suite(f); return 'f:' + name + (suite ? '\n' + suite : ''); }
     function msOf(i) {
         if (!i.el.hasAttribute('data-duration-ms')) return null;
         return parseFloat(i.el.getAttribute('data-duration-ms')) - parseFloat(i.el.getAttribute('data-warmup-ms') || '0');
@@ -612,7 +619,8 @@
         }
         item('Search syntax tips', 'How to write a search', function () { if (window.kronikol_search) window.kronikol_search.open({ tips: true }); });
         item('Export results as HTML', 'Download a copy of this report holding only the results', function () { export_search('html'); });
-        item('Export results as CSV', 'Download the results as a CSV file: feature, scenario, status and duration in milliseconds', function () { export_search('csv'); });
+        item('Export results as CSV', 'Download the results as a CSV file: feature, scenario, status' + ($('details.feature[data-suite]') ? ', duration in milliseconds and suite' : ' and duration in milliseconds'),
+            function () { export_search('csv'); });
         kebab.addEventListener('click', function () { menu.hidden = !menu.hidden; kebab.setAttribute('aria-expanded', String(!menu.hidden)); });
         kebabWrap = el('span', 'search-kebab-wrap');
         kebabWrap.appendChild(kebab);
@@ -677,6 +685,7 @@
         feature.setAttribute('href', anchorOf({ el: $('details.scenario', i.f) || i.el }));
         feature.title = 'Show this feature in the Features tab';
         top.appendChild(feature);
+        suiteAfter(top, i.f);
         top.appendChild(el('span', 'search-result-sep', ' / '));
         var title = el('a', 'search-result-title');
         title.setAttribute('href', anchorOf(i));
@@ -891,19 +900,20 @@
     function featureCard(g, r) {
         var art = el('article', 'search-result search-feature');
         art.tabIndex = -1;
-        art.kronKey = 'f:' + featureOf(g.results[0].item);
         var top = el('div', 'search-result-head');
         var first = g.results[0].item;
-        var name = featureOf(first);
+        var name = featureOf(first), key = featureKey(g.f, name);
+        art.kronKey = key;
         var link = el('a', 'search-result-title');
         link.setAttribute('href', anchorOf(first));
         link.title = 'Show this feature in the Features tab';
         link.appendChild(marked(name, r.terms, 'b'));
         top.appendChild(link);
+        suiteAfter(top, g.f);
         art.appendChild(top);
         var total = $$('details.scenario', g.f).length;
         art.appendChild(el('div', 'search-result-meta', g.results.length + ' of ' + plural(total, 'scenario') + ' match'));
-        var key = 'f:' + name, all = shown[key], list = el('ul', 'search-feature-rows');
+        var all = shown[key], list = el('ul', 'search-feature-rows');
         g.results.slice(0, all ? g.results.length : 5).forEach(function (x) {
             var li = el('li'), st = statusOf(x.item);
             li.appendChild(el('span', 'search-result-glyph status-' + (st || '').toLowerCase(), GLYPH[st] || '•'));
