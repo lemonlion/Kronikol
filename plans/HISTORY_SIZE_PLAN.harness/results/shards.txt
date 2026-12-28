@@ -1,0 +1,6 @@
+ 1 shards:  1 rosters written in 60 runs of one unchanged suite
+ 2 shards:  2 rosters written in 60 runs of one unchanged suite
+ 3 shards:  6 rosters written in 60 runs of one unchanged suite
+ 4 shards: 24 rosters written in 60 runs of one unchanged suite
+ 8 shards: 59 rosters written in 60 runs of one unchanged suite
+16 shards: 60 rosters written in 60 runs of one unchanged suite

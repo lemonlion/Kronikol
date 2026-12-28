@@ -1,0 +1,14 @@
+a shard of 2,436 scenarios and 59,078 calls; its context was built in 14,883 ms
+as written today: 33,354,857 bytes, written in 718 ms with 631 MB allocated; zstd -3 6,303,163
+read back in 1,493 ms with 294 MB allocated
+raw calls: 57,944 distinct; 57,944 heads, 41,061 under 200 characters, 6,031 cut at 2,000; 1958 call lines, 350,479 bytes
+  historyFormatVersion              1 as written            1 compact
+  generator                         8 as written            8 compact
+  roster                      547,736 as written      462,400 compact
+  run                         997,445 as written      346,124 compact
+  shapes                      364,211 as written      350,479 compact
+  rawCalls                 31,445,353 as written   33,708,809 compact
+without the raw calls it is written in 35 ms with 16 MB allocated
+without the raw calls: 1,909,488 bytes; zstd -3 174,351
+without the raw calls, a line per member: 1,159,089 bytes; zstd -3 138,726
+  read back the same run line: True, the same roster line: True

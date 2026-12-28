@@ -1,0 +1,6 @@
+Two shards' fragments of one run (30.7 and 33.0 MB) folded onto Kronikol's own ledger, as written today and as R1 would write them:
+no raw calls, and a "host" member beside the generator (1.6 MB each)
+4.20.0: with raw calls exit 0, without them and with host exit 0; the ledger written is the same
+5.14.0: with raw calls exit 0, without them and with host exit 0; the ledger written is the same
+5.28.2: with raw calls exit 0, without them and with host exit 0; the ledger written is the same
+5.35.2: with raw calls exit 0, without them and with host exit 0; the ledger written is the same

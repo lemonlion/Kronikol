@@ -1,0 +1,6 @@
+== its line still in the ledger
+duplicate  gh:40661741525:1  xunit-in-memory  212 scenarios  (already in the ledger)
+  last   gh:52089274371:1 · 2026-12-27T09:40:02Z · main · 640c190 · 212 scenarios: 212 passed, 0 failed
+== its line dropped, 51 newer runs kept
+recorded   gh:40661741525:1  xunit-in-memory  212 scenarios
+  last   gh:40661741525:1 · 2026-10-28T09:08:23Z · main · 640c190 · 212 scenarios: 212 passed, 0 failed

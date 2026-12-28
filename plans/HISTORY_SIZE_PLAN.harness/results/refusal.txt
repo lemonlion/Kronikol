@@ -1,0 +1,32 @@
+== today
+recorded   gh:77777777777:1  Example.Api.Tests.CiPreview.AllPassing  11 scenarios
+1 run(s) recorded, 0 already there, 0 failed, from 1 fragment(s) → history.jsonl
+::error::file://<work>/origin.git refused the push and kronikol-history did not move, so this was not a lost race: remote: error: File history.jsonl is 4006428 bytes; this exceeds the file size limit of 4000000 bytes ! [remote rejected] HEAD -> kronikol-history (pre-receive hook declined) error: failed to push some refs to 'file
+exit 1
+== held to 3 MB
+recorded   gh:77777777777:1  Example.Api.Tests.CiPreview.AllPassing  11 scenarios
+1 run(s) recorded, 0 already there, 0 failed, from 1 fragment(s) → history.jsonl
+history.jsonl: 3,144,752 bytes, 1,949 runs in 8 streams, held to 3 MB at a window of 50: 3,144,752 bytes, 1,518 runs left (dropped 431 past the window, 0 of idle branches, 0 inside the window; 861,676 bytes) in 269 ms (read 191, chosen 48), 7 MB allocated, peak 37 MB
+Kronikol history: pushed 2e02cfa2a2d8fdd872c57109ee52888e6a83cba8 to kronikol-history on attempt 1
+exit 0
+the branch now holds 3144752 bytes, with the refused run in it: 1
+verified it: no findings
+
+== R0 as shipped, the released tool
+recorded   gh:77777777777:1  Example.Api.Tests.CiPreview.AllPassing  11 scenarios
+1 run(s) recorded, 0 already there, 0 failed, from 1 fragment(s) → history.jsonl
+Kronikol history: pushed 61bca536b4f20c45f43a41c164624bb656115553 to kronikol-history on attempt 1
+::warning::the ledger on kronikol-history came close to the 100 MiB GitHub refuses a file at, so it keeps the last 50 runs of each suite, 470362 bytes; commit 1a6092e663977f0c901868a8d19e3862f82d1f03 still holds the rest
+exit 0
+the branch now holds 470362 bytes, with the refused run in it: 1
+verified it: no findings
+
+== the same, and a prune that empties the file and dies
+recorded   gh:77777777777:1  Example.Api.Tests.CiPreview.AllPassing  11 scenarios
+1 run(s) recorded, 0 already there, 0 failed, from 1 fragment(s) → history.jsonl
+killed
+::warning::the ledger on kronikol-history is 4006428 bytes, close to the 100 MiB GitHub refuses a file at, and kronikol history prune could not shorten it
+::error::file://<work>/origin.git refused the push and kronikol-history did not move, so this was not a lost race: remote: error: File history.jsonl is 4006428 bytes; this exceeds the file size limit of 4000000 bytes ! [remote rejected] HEAD -> kronikol-history (pre-receive hook declined) error: failed to push some refs to 'file
+exit 1
+the branch now holds 3965258 bytes, with the refused run in it: 0
+verified it: no findings

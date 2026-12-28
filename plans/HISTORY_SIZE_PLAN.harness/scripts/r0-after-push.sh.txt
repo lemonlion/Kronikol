@@ -1,0 +1,5 @@
+    if [ -n "$kept" ]; then
+      rest="commit $base still holds the rest"
+      [ "$base" != absent ] || rest="this was the branch's first record, so the rest is in the run's artifacts alone"
+      kh_warning "the ledger on $branch came close to the 100 MiB GitHub refuses a file at, so it now keeps the last $kept runs of each suite, $bytes bytes; $rest"
+    fi

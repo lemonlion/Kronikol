@@ -1,0 +1,9 @@
+ 2 shards in 60 random orders: 1 roster(s), 1 distinct set(s) of lines
+ 3 shards in 60 random orders: 1 roster(s), 1 distinct set(s) of lines
+ 4 shards in 60 random orders: 1 roster(s), 1 distinct set(s) of lines
+ 8 shards in 60 random orders: 1 roster(s), 1 distinct set(s) of lines
+16 shards in 60 random orders: 1 roster(s), 1 distinct set(s) of lines
+one suite of 240 scenarios split 40 ways into 2 to 7 shards: 1 roster(s)
+three shards sharing scenarios, 180 positions, 42 of them a second holder: 0 cell(s) not where the fold says; every position used once: True
+a matrix of two legs, today, W's artifact sorting first in run 2: X slot 0 always-failing; Y slot 0 broke; X slot 1 broke; Y slot 1 fixed
+a matrix of two legs, the plan's order: X slot 0 broke; X slot 1 always-failing; Y slot 0 stable; Y slot 1 always-failing

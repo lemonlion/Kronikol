@@ -1,0 +1,6 @@
+by leg                                        62 broke said,    62 of the 62 true ones among them,     0 false; flaky seen for  3306 of 3306 flaky scenario readings
+                                           each leg's own report against the folded runs: leg 1 says broke 407, 407 of the 407 true ones, 0 false, and 300 scenarios absent; leg 2 says broke 534, 170 of the 219 true ones, 364 false, and 300 scenarios absent
+by content, a pass first                      59 broke said,    37 of the 62 true ones among them,    22 false; flaky seen for  3306 of 3306 flaky scenario readings
+                                           each leg's own report against the folded runs: leg 1 says broke 751, 407 of the 407 true ones, 344 false, and 300 scenarios absent; leg 2 says broke 583, 219 of the 219 true ones, 364 false, and 300 scenarios absent
+by where the artifacts sorted, at random     146 broke said,    45 of the 62 true ones among them,   101 false; flaky seen for  3063 of 3306 flaky scenario readings
+                                           each leg's own report against the folded runs: leg 1 says broke 556, 386 of the 407 true ones, 170 false, and 300 scenarios absent; leg 2 says broke 392, 193 of the 219 true ones, 199 false, and 300 scenarios absent

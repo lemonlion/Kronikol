@@ -98,7 +98,30 @@ internal sealed class BareOrigin
             File.SetUnixFileMode(hook, UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute);
     }
 
-    /// <summary>How many pushes <see cref="RefusePushesTo"/>'s hook has refused.</summary>
+    /// <summary>
+    /// Every push that brings a file larger than <paramref name="bytes"/> is refused from now on, as github.com refuses one
+    /// over 100 MiB, in its words. A file the origin has already is not looked at again, so one seeded before may be larger.
+    /// Each refusal is counted in <see cref="Refusals"/>.
+    /// </summary>
+    public void RefuseFilesOver(long bytes)
+    {
+        var hook = Path.Combine(GitDir, "hooks", "pre-receive");
+        File.WriteAllText(hook,
+            "#!/bin/sh\n" +
+            "while read old new ref; do\n" +
+            "  range=$new; [ \"$old\" = 0000000000000000000000000000000000000000 ] || range=\"$old..$new\"\n" +
+            "  big=$(git rev-list --objects \"$range\" | cut -d' ' -f1 | git cat-file --batch-check='%(objecttype) %(objectsize)' |\n" +
+            $"    awk '$1 == \"blob\" && $2 > {bytes} {{ print $2; exit }}')\n" +
+            "  if [ -n \"$big\" ]; then\n" +
+            "    echo refused >> refusals.log\n" +
+            $"    echo \"error: File history.jsonl is $big bytes; this exceeds GitHub's file size limit of {bytes} bytes\" >&2; exit 1\n" +
+            "  fi\n" +
+            "done\n");
+        if (!OperatingSystem.IsWindows())
+            File.SetUnixFileMode(hook, UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute);
+    }
+
+    /// <summary>How many pushes the hook of <see cref="RefusePushesTo"/> or <see cref="RefuseFilesOver"/> has refused.</summary>
     public int Refusals => File.Exists(Path.Combine(GitDir, "refusals.log")) ? File.ReadAllLines(Path.Combine(GitDir, "refusals.log")).Length : 0;
 
     /// <summary>Runs git for the fixture itself: no machine configuration, and an identity of its own.</summary>

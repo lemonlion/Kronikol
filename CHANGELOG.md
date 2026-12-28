@@ -4,6 +4,26 @@ All notable changes to this project will be documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/), and this project adheres to [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+A change to a CI template, which no package carries (`plans/HISTORY_SIZE_PLAN.md` R0, #246). Copy the folder
+`templates/github-actions/kronikol-history` again, or reference the next release tag, to get it.
+
+### Fixed
+
+- **The history action records again on a ledger GitHub refuses.** GitHub blocks a push that holds a file over 100 MiB. A
+  ledger only grows, so once a run took it past that, that run's push and every later one was refused and no run was
+  recorded any more. Within 5 MiB of the limit the `record` phase now keeps the last 50 runs of each suite, which is as far
+  back as a run reads by default, or 25, 12 and so on where 50 do not fit. It uses the released tool's `history prune`, on a
+  copy that is taken over only when it came out whole. Its warning names the commit that still holds the rest.
+- **The size warning says what the size is heading for:** that GitHub refuses a file over 100 MiB, and how many bytes are
+  left. It named a plan file.
+
+### Known limits
+
+`history prune` keeps the last runs of a *suite*, so where many branches are recorded, a ledger shortened this way holds
+fewer than 50 runs of the default branch. The size limit that replaces this guard keeps them per branch.
+
 ## [5.36.3] - 2026-12-28
 
 A patch (5.36.2 to 5.36.3): a bug fix, with nothing new to call (`plans/HYBRIDCACHE_IDENTITY_PLAN.md` R2, #214).

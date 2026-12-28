@@ -1,0 +1,2 @@
+a run of 2026-11-14, its line and those before it kept: 29 new, 12 behaviour changed (against 50 earlier runs on main); the oldest run it is read against is of 2026-11-04, before it
+a run of 2026-11-14, only the last 61 runs kept: 11 behaviour changed, 3531 absent (against 50 earlier runs on main); the oldest run it is read against is of 2026-11-29, after it

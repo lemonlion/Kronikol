@@ -242,7 +242,11 @@ Outputs: `recorded` and `duplicates` (runs appended, and runs already there), `p
   own. A pull request's build reads against the branch it targets anyway, so its gate compares with that branch.
 - **Its job summary** names the runs recorded, the ledger's size and the commit, and shows
   `kronikol history show` for each suite recorded. From `warn-ledger-mb` it warns that the ledger is large: every
-  read fetches it whole, and every test run reads it.
+  read fetches it whole, every test run reads it, and GitHub refuses a push that holds a file over 100 MiB.
+- **A ledger close to that limit is shortened before the push.** Within 5 MiB of it, `record` keeps the last 50 runs of
+  each suite, which is as far back as a run reads, or 25, 12 and so on where 50 do not fit. Its warning names the commit
+  that still holds the rest: `git show <commit>:history.jsonl`. A ledger that recorded nothing for a while because its
+  pushes were refused records again from the next run.
 - **`gate` gates every report before it fails.** A trip in any report fails the step, and a report the tool cannot
   read is an error, never a pass. Each reading goes into the job summary under the report's path.
 
@@ -301,8 +305,9 @@ history.jsonl`, then `kronikol history show --history history.jsonl` or
   failing, and the gate passes it. For the next push that is the design: a gate that fails on any red cannot tell a
   regression from a test that has flipped for a month.
 - **The ledger grows with every run,** and every lane fetches it whole. `record` reports its size and warns from
-  `warn-ledger-mb`. Pruning the tip (`kronikol history prune`) makes the branch's packed history larger, not
-  smaller.
+  `warn-ledger-mb`. Shortening the tip, by hand (`kronikol history prune`) or near the host's limit (above), does not
+  shorten the branch's history, which keeps every line. The last 50 runs of a *suite* stay, so where many branches are
+  recorded your default branch keeps fewer than 50 of its own.
 - **GitHub Enterprise Server** does not support `actions/upload-artifact` and `actions/download-artifact` v4 and
   later, so there use the single-job shape, `record` with `path`.
 - **Keep the folder's `.gitattributes`** when you copy it. A Windows runner checks files out with CRLF line endings

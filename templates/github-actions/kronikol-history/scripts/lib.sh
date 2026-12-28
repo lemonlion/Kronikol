@@ -6,7 +6,12 @@
 # branch here and changes nothing else. Written for bash 3.2 (macOS), Git for Windows' bash and Linux alike.
 
 case "${KRONIKOL_HISTORY_FORGE:-}" in
-  github) ;;
+  github)
+    # The host, and the largest file it takes in a push. KH_FILE_LIMIT is the facts' own, so they need no 100 MiB ledger.
+    KH_HOST=GitHub
+    KH_HOST_LIMIT="100 MiB"
+    KH_FILE_LIMIT=${KH_FILE_LIMIT:-104857600}
+    ;;
   *)
     echo "kronikol-history: KRONIKOL_HISTORY_FORGE is '${KRONIKOL_HISTORY_FORGE:-}'; this version knows github" >&2
     exit 2

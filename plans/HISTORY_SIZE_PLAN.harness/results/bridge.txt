@@ -1,0 +1,8 @@
+no patterns, then none             read its ledger  with raw calls: compared, 0 changed | without raw calls: compared, 0 changed
+no patterns, then none             read no ledger   with raw calls: compared, 0 changed | without raw calls: compared, 0 changed
+no patterns, then some (adopted)   read its ledger  with raw calls: compared, 0 changed | without raw calls: compared, 0 changed
+no patterns, then some (adopted)   read no ledger   with raw calls: compared, 0 changed | without raw calls: 60 scenarios not compared, 0 changed
+some, then others (edited)         read its ledger  with raw calls: compared, 0 changed | without raw calls: compared, 0 changed
+some, then others (edited)         read no ledger   with raw calls: compared, 0 changed | without raw calls: 60 scenarios not compared, 0 changed
+some, then none (removed)          read its ledger  with raw calls: compared, 0 changed | without raw calls: compared, 0 changed
+some, then none (removed)          read no ledger   with raw calls: compared, 0 changed | without raw calls: 60 scenarios not compared, 0 changed

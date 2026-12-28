@@ -1,0 +1,3 @@
+no other set: 1,909,461 bytes
+1 other set(s): 8,075,729 bytes at every kept rule, as WithWindowRules bridges them (7,088 ms); 2,798,085 at the one rule their lines were made under (1,037 ms)
+3 other set(s): 19,983,788 bytes at every kept rule, as WithWindowRules bridges them (21,263 ms); 4,607,594 at the one rule their lines were made under (2,920 ms)

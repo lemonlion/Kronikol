@@ -1,0 +1,16 @@
+  # GitHub refuses a push that holds a file over 100 MiB, and then nothing more is recorded. Near it, the runs further back than a
+  # reader looks go first, with the prune every released tool has. On a copy: a prune that dies partway leaves an empty file.
+  held=50 kept=
+  while [ "$bytes" -gt "${KH_LEDGER_LIMIT:-99614720}" ] && [ "$held" -ge 1 ]; do
+    cp "$repo/history.jsonl" "$repo.pruned"
+    if ! kh_tool history prune --window "$held" --history "$(kh_native "$repo.pruned")" > "$out.prune" 2>&1 || [ ! -s "$repo.pruned" ]; then
+      kh_verbatim "$out.prune"
+      kh_warning "the ledger on $branch is $bytes bytes, close to the 100 MiB GitHub refuses a file at, and kronikol history prune could not shorten it"
+      break
+    fi
+    mv "$repo.pruned" "$repo/history.jsonl"
+    kept=$held
+    held=$((held / 2))
+    bytes=$(wc -c < "$repo/history.jsonl" | tr -d ' ')
+  done
+  rm -f "$repo.pruned"

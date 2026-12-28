@@ -1,0 +1,27 @@
+standin.jsonl: 92,557,691 bytes, 181 runs in 1 streams, held to 50 MB at a window of 51: 52,173,816 bytes (counted 52,173,816), 69 runs left (dropped 112 past the window, 0 of idle branches, 0 inside the window; 40,383,875 bytes) in 1,583 ms (read 1,224, chosen 125), 128 MB allocated, peak 103 MB
+bp.jsonl: 32,547,240 bytes, 2,729 runs in 18 streams, held to 15 MB at a window of 51: 15,727,434 bytes (counted 15,727,434), 1,257 runs left (dropped 1,472 past the window, 0 of idle branches, 0 inside the window; 16,819,806 bytes) in 1,606 ms (read 1,263, chosen 101), 94 MB allocated, peak 90 MB
+bp.jsonl: 32,547,240 bytes, 2,729 runs in 18 streams, held to 5 MB at a window of 51: 5,241,083 bytes (counted 5,241,083), 386 runs left (dropped 1,811 past the window, 0 of idle branches, 532 inside the window; 27,306,157 bytes); shortest windows now 18 in 6, 19 in 5, 20 in 1, 26 in 4 in 1,160 ms (read 927, chosen 145), 83 MB allocated, peak 83 MB
+bp.jsonl: 13,920,908 bytes, 2,729 runs in 18 streams, held to 7 MB at a window of 51: 7,335,525 bytes (counted 7,335,534), 1,334 runs left (dropped 1,395 past the window, 0 of idle branches, 0 inside the window; 6,585,374 bytes) in 986 ms (read 818, chosen 88), 88 MB allocated, peak 73 MB
+branchy.jsonl: 14,433,560 bytes, 181 runs in 36 streams, held to 8 MB at a window of 51: 8,290,317 bytes (counted 8,290,317), 66 runs left (dropped 10 past the window, 105 of idle branches, 0 inside the window; 6,143,243 bytes) in 1,343 ms (read 1,036, chosen 180), 94 MB allocated, peak 97 MB
+mixed-suites.jsonl: 28,355,451 bytes, 2,910 runs in 19 streams, held to 10 MB at a window of 51: 10,391,443 bytes (counted 10,391,461), 946 runs left (dropped 1,941 past the window, 0 of idle branches, 23 inside the window; 17,963,990 bytes); shortest windows now 28 in 1, 51 in 18 in 2,002 ms (read 1,619, chosen 233), 174 MB allocated, peak 130 MB
+central.jsonl: 28,363,638 bytes, 2,910 runs in 19 streams, held to 12 MB at a window of 51: 12,513,870 bytes (counted 12,513,888), 966 runs left (dropped 1,941 past the window, 0 of idle branches, 3 inside the window; 15,849,750 bytes); shortest windows now 48 in 1, 51 in 18 in 1,567 ms (read 1,182, chosen 206), 176 MB allocated, peak 135 MB
+
+standin, as written, against held to its limit: 0 of 14722 reading lines differ
+bp, as written, against held to its limit: 0 of 11196 reading lines differ
+bp, smaller lines, against held to its limit: 0 of 11196 reading lines differ
+exactly the newest 51 runs of each suite kept: the newest run's readings, 0 of 3732 differ
+the three newest runs' readings, 7464 of 11196 differ, as the older two have 49 and 48 runs behind them
+
+# Which branches stay: BreakfastProvider's runs as `develop`, with one run of each suite on `main`; and half of them on a finished `release/1.x`
+one-main.jsonl: 19,936,819 bytes, 2,747 runs in 36 streams, held to 4 MB at a window of 51: 4,192,832 bytes (counted 4,192,850), 725 runs left (dropped 1,811 past the window, 0 of idle branches, 211 inside the window; 9,824,920 bytes); shortest windows now 1 in 18, 29 in 1, 30 in 2, 31 in 2
+   left: {'develop': 707, 'main': 18}
+release.jsonl: 19,853,600 bytes, 2,729 runs in 36 streams, held to 6 MB at a window of 51: 5,274,864 bytes (counted 5,274,882), 918 runs left (dropped 893 past the window, 918 of idle branches, 0 inside the window; 8,659,669 bytes)
+   left: {'develop': 918}
+
+# The same ledger of one large suite beside 18 small, with step 4 counting runs instead of weighing them
+mixed-suites.jsonl: 28,355,451 bytes, 2,910 runs in 19 streams, held to 10 MB at a window of 51: 10,479,797 bytes (counted 10,479,815), 723 runs left (dropped 1,941 past the window, 0 of idle branches, 246 inside the window; 17,875,636 bytes); shortest windows now 38 in 18, 39 in 1 in 910 ms (read 703, chosen 104), 174 MB allocated, peak 125 MB
+
+# Two earlier forms of the prototype, before their rules were corrected
+idle judged by suite and branch: BreakfastProvider held to 5 MB lost 1,829 runs past the window and 550 of 11 suites taken for idle branches, and kept 350
+sets lines weighed whole: the ledger with branches held to 8 MB kept 36 runs of main (window 50) and none of the branches
+a suite's busiest branch kept only where it had no run of the named one: in the first case above all 918 runs of develop left inside the window were dropped (second review)

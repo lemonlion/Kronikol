@@ -1,0 +1,7 @@
+prune --window 50: 131 run(s) dropped, 50 kept (the last 50 per suite), 78 unreferenced roster(s) dropped
+as recorded: 61 runs on main, 120 on 35 other branches
+history: 161 new, 4 slower, 39 behaviour changed (against 50 earlier runs on main)
+after prune --window 50: 17 runs on main, 33 on 11 other branches
+history: 161 new, 4 slower, 39 behaviour changed (against 16 earlier runs on main)
+after the limit of 8 MB: 50 runs on main, 15 on 5 other branches
+history: 161 new, 4 slower, 39 behaviour changed (against 49 earlier runs on main)

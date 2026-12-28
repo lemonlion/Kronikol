@@ -1,0 +1,7 @@
+a value under the 2,000 character cut: Api>Disk Write /w {"path":"{v}","text":"{v}"} -
+  another value there gives the same line: True
+a value past it:                       Api>Disk Write /w {"path":"{v}","text":"alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha al. -
+  another value there gives the same line: False
+an SQL literal on one line:            Api>Disk Write /w INSERT INTO notes (id, body) VALUES ({n}, '{s}') -
+an SQL literal over two lines:         Api>Disk Write /w INSERT INTO notes (id, body) VALUES ({n}, 'alpha one, -
+  another value there gives the same line: False

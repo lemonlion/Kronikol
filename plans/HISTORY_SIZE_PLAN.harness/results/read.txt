@@ -1,0 +1,10 @@
+# One round, on a busy machine
+standin.jsonl: 92,557,691 bytes, window 50: 6,972 ms, 502 MB allocated, 178 MB held after, peak 435 MB; 336 lines parsed, 50 runs and 105 rosters kept, 27 of them named by a run in the window
+standin.jsonl: 14,434,604 bytes, window 50: 2,343 ms, 103 MB allocated, 40 MB held after, peak 106 MB; 155 lines parsed, 50 runs and 105 rosters kept, 27 of them named by a run in the window
+p50.jsonl: 7,481,977 bytes, window 50: 1,775 ms, 61 MB allocated, 31 MB held after, peak 89 MB; 77 lines parsed, 50 runs and 27 rosters kept, 27 of them named by a run in the window
+bp.jsonl: 32,547,240 bytes, window 50: 4,490 ms, 180 MB allocated, 41 MB held after, peak 151 MB; 993 lines parsed, 900 runs and 36 rosters kept, 18 of them named by a run in the window
+bp.jsonl: 13,920,908 bytes, window 50: 2,112 ms, 61 MB allocated, 18 MB held after, peak 83 MB; 936 lines parsed, 900 runs and 36 rosters kept, 18 of them named by a run in the window
+
+# An earlier round, on a quieter one, over an earlier draft of the smaller form (17.1, 8.7 and 14.0 MB)
+standin.jsonl, 92,557,691 bytes: 3,510 ms, peak 437 MB; in the smaller form 788 ms, 119 MB; its last 50 runs alone 777 ms, 86 MB
+bp.jsonl, 32,547,240 bytes: 1,532 ms, peak 151 MB; in the smaller form 929 ms, 80 MB

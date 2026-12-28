@@ -1,0 +1,12 @@
+59,078 calls, the first build of the process, bridged to the 6 earlier rules: 11,188 ms
+then, three rounds: under the current rule alone 2,124, 1,615, 2,055 ms; bridged 9,980, 8,403, 7,987 ms
+of which reading the calls 578 ms; the 7 rules' lines 5,809 ms as made today, 1,580 ms with each head templated once, the same lines: True
+
+Earlier the same day, one after the other rather than in rounds, on a machine more or less busy:
+  bridged to the 6 earlier rules 6,250 ms, 13,569 ms, 13,262 ms (3,111 MB allocated)
+  the current rule alone         3,350 ms,  5,556 ms,  3,070 ms (  865 MB allocated; the first of each run includes the process's start)
+  the 7 rules' lines 4,812 ms as made today, 1,246 ms with each head templated once, the same lines
+
+# Which of the earlier rules can read a run otherwise, and what the lines cost without the others
+a call of this run marked for rules 8 to 11: False; the lines of the 3 rules left, heads once: 803 ms
+of which reading the calls 1,697 ms; the 7 rules' lines 4,975 ms as made today, 1,196 ms with each head templated once, the same lines: True

@@ -1,0 +1,37 @@
+== ledgers/standin.jsonl: 92,557,691 bytes, 468 lines
+  roster      105 lines    41,871,385 bytes  45.2%  mean 398,775
+  run         181 lines    40,426,803 bytes  43.7%  mean 223,352
+  shapes      181 lines    10,259,442 bytes  11.1%  mean 56,682
+  header        1 lines            61 bytes   0.0%  mean 61
+  members of the run lines:
+    callSets          24,633,456  60.9%
+    shapeOrdered       4,702,321  11.6%
+    shapeSet           4,701,597  11.6%
+    errors             2,138,011   5.3%
+    durations          2,024,717   5.0%
+    calls              1,283,422   3.2%
+    attempts             429,738   1.1%
+    results              429,557   1.1%
+    deps                  11,403   0.0%
+    url                   10,498   0.0%
+    commit                 9,412   0.0%
+    suite                  6,697   0.0%
+    at                     5,068   0.0%
+    roster                 5,068   0.0%
+    shapes                 5,068   0.0%
+    provider               4,887   0.0%
+  members of the roster lines:
+    names             15,365,805  36.7%
+    sources           12,319,135  29.4%
+    features           9,215,115  22.0%
+    ids                4,489,590  10.7%
+    slots                473,550   1.1%
+    suite                  3,885   0.0%
+    hash                   2,730   0.0%
+    t                      1,365   0.0%
+  run lines with a bridge: 0
+  call sets: 427,204 positions, 168,392 distinct within their line (39.4%)
+  2026-11-02T08:00:00Z to 2026-12-09T03:05:38Z: 36.8 days, 2.52 MB a day, 4.9 run lines a day; 100 MiB is 5 days away at that rate
+  gzip -6 12,521,585   zstd -3 4,483,520
+  suites: 1
+    Stand-in.Tests.Integration                     runs  181 ( 40,426,803 B) rosters 105 (41,871,385 B) scenarios <= 4987

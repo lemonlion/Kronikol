@@ -1,0 +1,13 @@
+record 2 shards, 92.6 MB ledger: exit 0, 12.4 s, peak 1401 MB
+    recorded   gh:19000000001:1  Stand-in.Tests.Integration  4987 scenarios from 2 shards  partial
+    1 run(s) recorded, 0 already there, 0 failed, from 2 fragment(s) ? ledgers\r1.jsonl
+prune --window 50 of 92.6 MB: exit 0, 5.6 s, peak 1299 MB
+    pruned ledgers\p50.jsonl: 131 run(s) dropped, 50 kept (the last 50 per suite), 78 unreferenced roster(s) dropped
+    Note: pruning makes the repository larger, not smaller ? dropping the oldest line breaks git's delta chains. It is a read-cost control.
+
+record 18 suites on 32.5 MB: exit 0, 12.8 s, peak 352 MB
+    recorded   gh:99999999999:1  xunit-in-docker  212 scenarios
+    recorded   gh:99999999999:1  xunit-in-memory  212 scenarios
+    18 run(s) recorded, 0 already there, 0 failed, from 18 fragment(s) ? mixed\bp18.jsonl
+18 fragments onto 32,547,240 bytes from one read: 1,503 ms (the read 832), 54 of its 2,822 lines parsed whole, peak 65 MB
+lines it added: 18 by 5.35.2's record, 18 from one read; the same bytes: True

@@ -1,0 +1,9 @@
+a roster line is 215.7 bytes a scenario; one of ids alone 19, 95 KB at 4,987
+the last run line without call sets, ordered fingerprints, a list of no errors, unknown attempts and the shapes' name: 93,836 bytes
+the ledger: rosters 4.0 + scenarios 1.4 + runs 8.6 + sets 0.5 = 14.5 MB, from 96.9
+a run adds 102 KB, or 196 KB with a roster; today 533 to 1,615 KB
+50 runs at 4,987 scenarios: 9.1 MB, from 49.5; they pass 50 MB at about 28,718 scenarios, today at 5,285
+200 runs of 5,000 scenarios, a chart's worth, 68% of them with a roster: 33 MB
+rosters as changes from the one before: 0.9 MB, against 5.5 for rosters of ids and the scenarios beside them
+runs until 50 MB from 15 MB, half of them with a roster: about 254
+the larger fragment without raw calls: between 1.2 MB compact and 3.1 MB with all of the file's indentation, from 31.4

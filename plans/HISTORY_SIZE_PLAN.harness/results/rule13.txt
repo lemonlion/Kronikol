@@ -1,0 +1,21 @@
+a value past the cut: rule 12 wrote {"path":"{v}","text":"alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha al.
+    {"path":"{v}","text":"{v}"   another value there gives the same line: True (rule 12: False)
+a literal over two lines: rule 12 wrote INSERT INTO notes (id, body) VALUES ({n}, 'alpha one,
+    INSERT INTO notes (id, body) VALUES ({n}, '{s}'   another value there gives the same line: True (rule 12: False)
+a doubled quote, then the line ends: rule 12 wrote UPDATE t SET a = '{s}''s alpha,
+    UPDATE t SET a = '{s}'   another value there gives the same line: True (rule 12: False)
+a double-quoted value compared, over lines: rule 12 wrote SELECT * FROM c WHERE c.name = "alpha one,
+    SELECT * FROM c WHERE c.name = "{v}"   another value there gives the same line: True (rule 12: False)
+a quote escaped by a backslash, on one line: as rule 12 reads it
+    SELECT * FROM t WHERE Name = '{s}'Brien' AND Deleted = {n}   another value there gives the same line: False (rule 12: False)
+a name with an apostrophe, on one line: as rule 12 reads it
+    SELECT [Owner's Name], Alpha FROM t   another value there gives the same line: False (rule 12: False)
+an apostrophe in a one-line comment: as rule 12 reads it
+    SELECT {n} -- the owner's alpha   another value there gives the same line: False (rule 12: False)
+an apostrophe in a tag before the query: as rule 12 reads it
+    -- the owner's alpha   another value there gives the same line: False (rule 12: False)
+a statement over lines, nothing open: as rule 12 reads it
+    SELECT a, '{s}'   another value there gives the same line: True (rule 12: True)
+a quoted name the cut leaves open: as rule 12 reads it
+    SELECT a, a, a, a, a, a, a, a, a, a, a, a, a, a, a, a, a, a, a, a, a, a, a, a, a, a, a, a, a, a, a,    another value there gives the same line: False (rule 12: False)
+46,583 statements of the stand-in shard, 6,031 of them cut: rule 13 reads 6,031 otherwise, 0 of those not cut; 2 distinct heads under rule 12, 2 under rule 13

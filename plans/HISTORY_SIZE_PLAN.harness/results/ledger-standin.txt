@@ -1,0 +1,5 @@
+the last roster line 885,218 bytes and run line 471,591 bytes at 4,987 scenarios; its call sets 1,628 distinct
+roster   105 lines   41,871,385 bytes, mean 398,775
+run      181 lines   40,426,803 bytes, mean 223,352
+shapes   181 lines   10,259,442 bytes, mean 56,682
+ledgers/standin.jsonl: 92,557,691 bytes

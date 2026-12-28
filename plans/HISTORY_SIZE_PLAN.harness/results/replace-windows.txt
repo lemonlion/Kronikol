@@ -1,0 +1,3 @@
+Microsoft Windows 10.0.26300
+  held with FileShare.None: another writer is refused (IOException); the new file is refused (UnauthorizedAccessException); the waiting writer then appended; the file holds old + appended
+  held with FileShare.Delete: another writer is refused (IOException); the new file is refused (UnauthorizedAccessException); the waiting writer then appended; the file holds old + appended

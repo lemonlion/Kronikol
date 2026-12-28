@@ -22,6 +22,12 @@ for attempt in 1 2 3 4 5 6 7 8; do
     tip=$(git -C "$repo" rev-parse HEAD)
   fi
   kronikol history record "$FRAGMENTS" --history "$repo/history.jsonl"
+  keep=50   # GitHub refuses a file over 100 MiB: within 5 MiB of it, keep the last runs of each suite
+  while [ "$(wc -c < "$repo/history.jsonl")" -gt 99614720 ] && [ $keep -ge 1 ]; do
+    cp "$repo/history.jsonl" "$repo.pruned"   # a copy: a prune that is killed partway leaves an empty file
+    if ! kronikol history prune --window $keep --history "$repo.pruned" || [ ! -s "$repo.pruned" ]; then break; fi
+    mv "$repo.pruned" "$repo/history.jsonl"; keep=$((keep / 2))
+  done
   git -C "$repo" add -A
   if git -C "$repo" diff --cached --quiet; then exit 0; fi   # every run here is on the branch already
   git -C "$repo" commit -q --no-verify -m "Record run $GITHUB_RUN_ID:$GITHUB_RUN_ATTEMPT (${GITHUB_SHA::7}) [skip ci]"

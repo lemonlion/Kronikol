@@ -1,0 +1,21 @@
+the page names the threshold on lines: 1
+a first run, no branch yet
+  exit 0; the branch holds 1 run(s) in 2660 bytes, 1 commit(s)
+a later run
+  exit 0; the branch holds 2 run(s) in 3793 bytes, 2 commit(s)
+that run again
+  exit 0; the branch holds 2 run(s) in 3793 bytes, 2 commit(s)
+a ledger of 3965258 bytes the next run takes past the origin's limit of 3966258, with the page as it was
+  exit 1; the branch holds 1948 run(s) in 3965258 bytes, 1 commit(s)
+  remote: error: File history.jsonl is 3966410 bytes; this exceeds the file size limit of 3966258 bytes        
+  ::error::the push was refused and kronikol-history did not move, so this was not a lost race
+the same with the page as it is
+  exit 0; the branch holds 200 run(s) in 430344 bytes, 2 commit(s)
+the same with a prune that empties its file and is killed
+  exit 1; the branch holds 1948 run(s) in 3965258 bytes, 1 commit(s)
+  remote: error: File history.jsonl is 3966410 bytes; this exceeds the file size limit of 3966258 bytes        
+  ::error::the push was refused and kronikol-history did not move, so this was not a lost race
+
+real	5m2.931s
+user	0m3.231s
+sys	0m4.401s

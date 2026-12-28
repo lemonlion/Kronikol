@@ -1,0 +1,15 @@
+# probe smaller: the lines written by Kronikol's own JSON writer (p50 is the stand-in pruned to 50 runs)
+standin.jsonl: 92,557,691 bytes as written, 14,434,604 smaller (6.4 times) in 6,144 ms, 731 MB allocated, peak 103 MB
+  run 8,515,494 in 181, roster 4,497,780 in 105, scenarios 881,519 in 105, sets 539,750 in 181, other 61 in 1; the last run line 98,931, the last roster 94,838
+p50.jsonl: 41,301,761 bytes as written, 7,481,977 smaller (5.5 times) in 4,323 ms, 362 MB allocated, peak 81 MB
+  run 4,023,987 in 50, roster 2,069,598 in 27, scenarios 876,761 in 27, sets 511,570 in 50, other 61 in 1; the last run line 98,931, the last roster 94,838
+bp.jsonl: 32,547,240 bytes as written, 13,920,908 smaller (2.3 times) in 4,569 ms, 428 MB allocated, peak 65 MB
+  run 13,086,209 in 2,729, scenarios 600,412 in 36, roster 140,826 in 36, sets 93,400 in 52, other 61 in 1; the last run line 4,810, the last roster 4,102
+kronikol.jsonl: 3,965,258 bytes as written, 3,294,529 smaller (1.2 times) in 1,143 ms, 68 MB allocated, peak 52 MB
+  run 3,287,887 in 1,948, scenarios 4,406 in 4, roster 1,305 in 4, sets 870 in 2, other 61 in 1; the last run line 1,422, the last roster 217
+
+# check_smaller.py: every run of both files read out in full and compared
+standin.jsonl: 181 runs read the same from the smaller lines, 0 the same with calls they had not recorded, 0 otherwise; 492 calls and 2,781 call sets, 0 of them under a key that is not the hash of what they hold
+p50.jsonl: 50 runs read the same from the smaller lines, 0 the same with calls they had not recorded, 0 otherwise; 492 calls and 2,628 call sets, 0 of them under a key that is not the hash of what they hold
+bp.jsonl: 2,549 runs read the same from the smaller lines, 180 the same with calls they had not recorded, 0 otherwise; 327 calls and 493 call sets, 0 of them under a key that is not the hash of what they hold
+kronikol.jsonl: 1,888 runs read the same from the smaller lines, 60 the same with calls they had not recorded, 0 otherwise; 7 calls and 8 call sets, 0 of them under a key that is not the hash of what they hold

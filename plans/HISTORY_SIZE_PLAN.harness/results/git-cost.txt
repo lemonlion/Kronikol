@@ -1,0 +1,11 @@
+# The lines as written today, held at 45 MB
+append   46,655,641 bytes, then 49,973,555 after 3 records (0 trimmed; a record adds 1,105,971): a push sends 29,993, 42,879, 44,558 bytes; 4.8 s to commit and pack
+trim     46,655,641 bytes, then 46,529,156 after 3 records (2 trimmed; a record adds 1,105,971): a push sends 29,992, 42,799, 44,513 bytes; 5.0 s to commit and pack
+trim-80  46,655,641 bytes, then 39,086,880 after 3 records (1 trimmed; a record adds 1,105,971): a push sends 29,992, 42,504, 43,489 bytes; 5.3 s to commit and pack
+
+# The smaller form, held at 10 MB
+append   10,459,426 bytes, then 11,173,093 after 5 records (0 trimmed; a record adds 142,733): a push sends 14,488, 14,594, 14,020, 20,730, 21,675 bytes; 2.5 s to commit and pack
+limit    10,459,426 bytes, then 10,452,063 after 5 records (5 trimmed; a record adds 142,733): a push sends 14,591, 14,703, 14,109, 20,917, 21,870 bytes; 2.1 s to commit and pack
+
+# The stand-in, 92.6 MB, written once in the smaller form
+the one push that rewrites the stand-in in the smaller form sends 198529 bytes

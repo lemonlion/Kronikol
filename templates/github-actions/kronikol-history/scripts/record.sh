@@ -13,6 +13,11 @@
 #   - the branch did not move, checked after a pause so that a competing push has landed: a ruleset, a hook or a token
 #     that cannot write refused it, and that does not go away in a second, so the phase fails at once, naming it.
 # With N folds finishing together none loses more than N - 1 times, so eight attempts cover eight at once.
+#
+# The host takes no file over a size (GitHub: 100 MiB), and refuses the push of a ledger past it, that run's and every
+# later one's (#246). Within a twentieth of the size the runs further back than a reader looks go first, with the prune
+# every released tool has: the last 50 runs of each suite stay, or 25, 12 and so on where 50 do not fit. What goes stays
+# in the branch's history, in the commit the warning names.
 set -euo pipefail
 . "$(dirname "$0")/lib.sh"
 . "$(dirname "$0")/git.sh"
@@ -144,6 +149,26 @@ while [ "$attempt" -lt "$attempts" ]; do
   duplicates=${counts##* }
   bytes=$(wc -c < "$repo/history.jsonl" | tr -d ' ')
 
+  # On a copy, taken over only when it came out shorter and whole: every released prune empties the file before it writes
+  # it again, so one that dies between the two leaves nothing, and that would be what is pushed. Nothing new recorded is
+  # nothing to push, and leaves the ledger as it is.
+  kept='' window=50 near=$((KH_FILE_LIMIT / 20 * 19))
+  while [ "${recorded:-0}" -gt 0 ] && [ "$bytes" -gt "$near" ] && [ "$window" -ge 1 ]; do
+    cp "$repo/history.jsonl" "$repo.pruned"
+    if ! kh_tool history prune --window "$window" --history "$(kh_native "$repo.pruned")" > "$out.prune" 2>&1 || [ ! -s "$repo.pruned" ]; then
+      kh_verbatim "$out.prune"
+      kh_warning "the ledger on $branch is $bytes bytes, close to the $KH_HOST_LIMIT $KH_HOST refuses a file at, and kronikol history prune could not shorten it"
+      break
+    fi
+    shorter=$(wc -c < "$repo.pruned" | tr -d ' ')
+    if [ "$shorter" -lt "$bytes" ]; then
+      mv "$repo.pruned" "$repo/history.jsonl"
+      bytes=$shorter kept=$window
+    fi
+    window=$((window / 2))
+  done
+  rm -f "$repo.pruned"
+
   git -C "$repo" add -A
   if git -C "$repo" diff --cached --quiet; then
     echo "Kronikol history: nothing new to record; every run of these fragments is on $branch already"
@@ -172,8 +197,14 @@ while [ "$attempt" -lt "$attempts" ]; do
       done
     } | kh_summary
     warn=${KRONIKOL_HISTORY_WARN_LEDGER_MB:-50}
-    if awk -v b="$bytes" -v mb="$warn" 'BEGIN { exit !(mb + 0 > 0 && b + 0 >= mb * 1048576) }'; then
-      kh_warning "the ledger on $branch is $bytes bytes, past the $warn MB this warns from: every read fetches it whole and every test run reads it. Its retention is plans/HISTORY_ACTION_PLAN.md Q3"
+    if [ -n "$kept" ]; then
+      stays="$kept runs"
+      [ "$kept" -gt 1 ] || stays=run
+      rest="commit $base still holds the rest"
+      [ "$base" != absent ] || rest="this was the branch's first record, so only the run's own fragments hold the rest"
+      kh_warning "the ledger on $branch came close to the $KH_HOST_LIMIT $KH_HOST refuses a file at, so it keeps the last $stays of each suite, $bytes bytes; $rest"
+    elif awk -v b="$bytes" -v mb="$warn" 'BEGIN { exit !(mb + 0 > 0 && b + 0 >= mb * 1048576) }'; then
+      kh_warning "the ledger on $branch is $bytes bytes, past the $warn MB this warns from: every read fetches it whole and every test run reads it. $KH_HOST refuses a push that holds a file over $KH_HOST_LIMIT, $((KH_FILE_LIMIT - bytes)) bytes from here; close to it this phase keeps the last 50 runs of each suite and drops the rest"
     fi
     exit 0
   fi

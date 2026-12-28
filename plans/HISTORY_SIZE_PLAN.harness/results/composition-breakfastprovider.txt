@@ -1,0 +1,54 @@
+== ledgers/bp.jsonl: 32,547,240 bytes, 2,823 lines
+  run       2,729 lines    30,337,948 bytes  93.2%  mean 11,116
+  roster       36 lines     1,194,479 bytes   3.7%  mean 33,179
+  shapes       57 lines     1,014,752 bytes   3.1%  mean 17,802
+  header        1 lines            61 bytes   0.0%  mean 61
+  members of the run lines:
+    callSets           8,405,124  27.9%
+    shapeOrdered       6,155,012  20.4%
+    shapeSet           6,144,096  20.4%
+    errors             2,806,664   9.3%
+    durations          1,626,708   5.4%
+    deps               1,317,905   4.4%
+    calls              1,208,419   4.0%
+    attempts             593,535   2.0%
+    results              590,806   2.0%
+    errorText            263,751   0.9%
+    url                  218,320   0.7%
+    commit               141,908   0.5%
+    suite                 76,414   0.3%
+    at                    76,412   0.3%
+    roster                76,412   0.3%
+    provider              73,683   0.2%
+  members of the roster lines:
+    names                684,170  59.8%
+    features             207,951  18.2%
+    ids                  138,342  12.1%
+    sources               97,278   8.5%
+    slots                 14,892   1.3%
+    suite                  1,008   0.1%
+    hash                     936   0.1%
+    t                        468   0.0%
+  run lines with a bridge: 900
+  call sets: 519,807 positions, 331,835 distinct within their line (63.8%)
+  2026-09-14T18:38:24Z to 2026-12-27T09:44:17Z: 103.6 days, 0.31 MB a day, 26.3 run lines a day; 100 MiB is 230 days away at that rate
+  gzip -6 5,605,926   zstd -3 1,277,718
+  suites: 18
+    reqnroll-in-memory                             runs  153 (  1,943,741 B) rosters   2 (    71,031 B) scenarios <= 214
+    bddfy-in-memory                                runs  153 (  1,933,566 B) rosters   2 (    62,808 B) scenarios <= 212
+    nunit-in-memory                                runs  152 (  1,932,064 B) rosters   2 (    65,685 B) scenarios <= 212
+    xunit-in-memory                                runs  152 (  1,929,741 B) rosters   2 (    70,679 B) scenarios <= 212
+    tunit-in-memory                                runs  151 (  1,922,924 B) rosters   2 (    61,201 B) scenarios <= 212
+    reqnroll-in-docker                             runs  152 (  1,875,323 B) rosters   2 (    71,031 B) scenarios <= 214
+    nunit-in-docker                                runs  152 (  1,860,324 B) rosters   2 (    65,685 B) scenarios <= 212
+    xunit-in-docker                                runs  151 (  1,850,206 B) rosters   2 (    70,679 B) scenarios <= 212
+    bddfy-in-docker                                runs  152 (  1,842,826 B) rosters   2 (    62,616 B) scenarios <= 211
+    tunit-in-docker                                runs  150 (  1,820,404 B) rosters   2 (    61,201 B) scenarios <= 212
+    lightbdd-in-memory                             runs  152 (  1,792,335 B) rosters   2 (    69,143 B) scenarios <= 187
+    lightbdd-in-docker                             runs  152 (  1,727,903 B) rosters   2 (    69,143 B) scenarios <= 187
+    reqnroll-external-sut                          runs  152 (  1,394,092 B) rosters   2 (    71,037 B) scenarios <= 214
+    tunit-external-sut                             runs  151 (  1,364,783 B) rosters   2 (    61,207 B) scenarios <= 212
+    nunit-external-sut                             runs  151 (  1,364,437 B) rosters   2 (    65,691 B) scenarios <= 212
+    xunit-external-sut                             runs  150 (  1,356,718 B) rosters   2 (    70,685 B) scenarios <= 212
+    lightbdd-external-sut                          runs  152 (  1,244,261 B) rosters   2 (    69,149 B) scenarios <= 187
+    bddfy-external-sut                             runs  151 (  1,182,300 B) rosters   2 (    55,808 B) scenarios <= 180

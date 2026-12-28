@@ -1,0 +1,5 @@
+one shard's fragment zstd-compressed under its own name, 5.35.2's record:
+Skipped mixed\packed\a\Reports\History.run.json: Not a Kronikol history fragment: '(' is an invalid start of a value. LineNumber: 0 | BytePositionInLine: 0.
+recorded   gh:19000000001:1  Stand-in.Tests.Integration  2436 scenarios
+1 run(s) recorded, 0 already there, 0 failed, from 1 fragment(s) → mixed\k.jsonl
+exit 1

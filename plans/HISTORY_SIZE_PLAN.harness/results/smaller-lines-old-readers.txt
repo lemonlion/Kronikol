@@ -1,0 +1,77 @@
+# 5.35.2's reader (probe verdicts), the lines as written against the smaller ones, field by field
+== bp
+   11,096 verdict same, evidence same, names blank
+       54 same
+       46 verdict same, evidence worded otherwise, names blank
+  e.g. verdict same, evidence worded otherwise, names blank 
+     whole: alternating|Alternating|PPPPPPPPPP|50,0,0,0.000,0,28,4,2|alternating between 2 sets of calls over the last 10 runs: this set in 9 of them; gone: Breakfast Provider>Spanner Insert /breakfast-db/Feedback INSERT Feedback Error, Breakfast Provider>Spanner Rollback /breakfast-db - 
+     thin:  alternating|Alternating|PPPPPPPPPP|50,0,0,0.000,0,28,4,2|alternating between 2 sets of calls over the last 10 runs: this set in 9 of them
+== standin
+   13,297 verdict same, evidence same, names blank
+    1,422 verdict same, evidence worded otherwise, names blank
+        3 same
+  e.g. verdict same, evidence worded otherwise, names blank 
+     whole: alternating|Alternating|PPPPPPPPPP|50,0,0,0.000,0,3951,27,27|alternating between 2 sets of calls over the last 10 runs: this set in 9 of them; other set last held in gh:18000000174:1; gone there: Document Service>Disk Write /kindhb/op {"path":"{v}","t":"{v}"} 200 
+     thin:  alternating|Alternating|PPPPPPPPPP|50,0,0,0.000,0,3951,27,27|alternating between 2 sets of calls over the last 10 runs: this set in 9 of them
+== kronikol
+      192 verdict same, evidence same, names blank
+       16 same
+
+# Published tools, query history --json on BreakfastProvider's ledger in both forms
+3.26.0 xunit-in-memory: 0 rows, the same but for names: True; summary the same: True (nothing changed (against 50 earlier runs on main)); notes with the smaller lines: ['! 88 line(s) of the ledger could not be parsed and were skipped � kronikol history verify says which']
+3.26.0 bddfy-in-docker: 5 rows, the same but for names: True; summary the same: True (3 always failing (against 50 earlier runs on main)); notes with the smaller lines: ['! 88 line(s) of the ledger could not be parsed and were skipped � kronikol history verify says which']
+4.20.0 xunit-in-memory: 0 rows, the same but for names: True; summary the same: True (nothing changed (against 50 earlier runs on main)); notes with the smaller lines: ['! 88 line(s) of the ledger could not be parsed and were skipped � kronikol history verify says which']
+4.20.0 bddfy-in-docker: 5 rows, the same but for names: True; summary the same: True (3 always failing (against 50 earlier runs on main)); notes with the smaller lines: ['! 88 line(s) of the ledger could not be parsed and were skipped � kronikol history verify says which']
+5.14.0 xunit-in-memory: 0 rows, the same but for names: True; summary the same: True (nothing changed (against 50 earlier runs on main)); notes with the smaller lines: ['! 88 line(s) of the ledger could not be parsed and were skipped � kronikol history verify says which']
+5.14.0 bddfy-in-docker: 5 rows, the same but for names: True; summary the same: True (3 always failing (against 50 earlier runs on main)); notes with the smaller lines: ['! 88 line(s) of the ledger could not be parsed and were skipped � kronikol history verify says which']
+5.28.2 xunit-in-memory: 0 rows, the same but for names: True; summary the same: True (nothing changed (against 50 earlier runs on main)); notes with the smaller lines: []
+5.28.2 bddfy-in-docker: 5 rows, the same but for names: True; summary the same: True (3 always failing (against 50 earlier runs on main)); notes with the smaller lines: []
+
+# What they print of a scenario they know only from the smaller ledger: feature, name, verdict, new calls
+3.26.0: [('', '', 'alternating', []), ('', '', 'alternating', [])]
+4.20.0: [('', '', 'alternating', []), ('', '', 'alternating', [])]
+5.14.0: [('', '', 'alternating', []), ('', '', 'alternating', [])]
+5.28.2: [('', '', 'alternating', []), ('', '', 'alternating', [])]
+
+# 5.35.2's verbs on a ledger in the smaller form
+== verify
+verified small\bp.jsonl: no findings
+exit 0
+== show
+ledger   small\bp.jsonl
+format   v1 · written by Kronikol 3.13.0 · 2854 lines, 36 rosters
+
+suite    xunit-in-memory
+  runs   50 in the window of 50 · streams: main (50)
+  last   gh:52089274371:1 · 2026-12-27T09:40:02Z · main · 640c190 · 212 scenarios: 212 passed, 0 failed
+== doctor
+ok       ledger small\bp.jsonl · format v1 · written by Kronikol 3.13.0
+ok       2854 lines, none damaged
+ok       88 lines of a kind this Kronikol does not know, a newer one's, read past and kept
+ok       18 suites, 2729 runs, 36 rosters
+ok       structure verified
+ok       no quarantine list
+ok       no rename aliases
+== prune, then verify
+pruned mixed2\prune.jsonl: 1829 run(s) dropped, 900 kept (the last 50 per suite), 18 unreferenced roster(s) dropped
+Note: pruning makes the repository larger, not smaller — dropping the oldest line breaks git's delta chains. It is a read-cost control.
+exit 0
+verified mixed2\prune.jsonl: no findings
+== compact, then verify
+compacted mixed2\compact.jsonl: 2729 run(s) kept in format v1, error text kept for the last 50 run(s) per suite, 0 unreferenced roster(s) dropped
+exit 0
+verified mixed2\compact.jsonl: no findings
+readings that differ from before it: 0 of 11196
+== record of two shards, then verify
+recorded   gh:19000000001:1  Stand-in.Tests.Integration  4987 scenarios from 2 shards  partial
+1 run(s) recorded, 0 already there, 0 failed, from 2 fragment(s) → mixed2\record.jsonl
+exit 0
+verified mixed2\record.jsonl: no findings
+
+# The newest run of the stand-in, its run-level reading
+3.26.0, the stand-in's newest run, all 4,987 verdict marks of its 4,987 scenarios by kind: the same True; every other run-level member the same: True
+5.14.0, the stand-in's newest run, all 4,987 verdict marks of its 4,987 scenarios by kind: the same True; every other run-level member the same: True
+
+# 5.14.0's compact of BreakfastProvider's ledger in the smaller form
+compacted the ledger: 2729 run(s) kept in format v1, error text kept for the last 50 run(s) per suite, 0 unreferenced roster(s) dropped
+scenarios and sets lines before: 88, after: 0
