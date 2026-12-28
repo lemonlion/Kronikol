@@ -73,9 +73,10 @@ public static class ServiceCollectionHelper
     /// for as long as the host lives.</para>
     /// <para>And records what a <c>HybridCache</c> fetch calls as its caller's. Microsoft's default cache, given a token that can
     /// be cancelled, as a request's can, runs the whole fetch without its caller's execution context, so what the factory calls,
-    /// the write of the distributed cache and what the next host calls had no scenario. The read of the distributed cache comes
-    /// before anything of the caller's and still has none. The factory still sees no <c>HttpContext</c>, as in production. Every
-    /// default cache registered when this is called is covered, keyed or not; any other cache stays as registered.</para>
+    /// the read and the write of the distributed cache and what the next host calls had no scenario. The factory still sees no
+    /// <c>HttpContext</c>, as in production. Every default cache registered when this is called is covered, keyed or not; any
+    /// other cache stays as registered. Still nobody's are the first read of each tag, and the reads of a default cache registered
+    /// as an instance, or by a factory that does not declare that it returns one.</para>
     /// </summary>
     public static IServiceCollection AddTestTrackingContextPropagation(this IServiceCollection services)
     {

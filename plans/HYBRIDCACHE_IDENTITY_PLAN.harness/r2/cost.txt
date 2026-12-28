@@ -1,0 +1,21 @@
+Two runs of cost.cs.txt, the second while other work ran. The least of each run's rounds.
+
+R2, a Release build, Hybrid 11.1.0, .NET 10, 385 rounds
+a fetch, an L2, bare: 1,424 ns
+a fetch, an L2, carried: 2,357 ns
+a fetch, no L2, bare: 1,297 ns
+a fetch, no L2, carried: 1,454 ns
+a hit,   an L2, bare: 39 ns
+a hit,   an L2, carried: 166 ns
+a hit,   no L2, bare: 39 ns
+a hit,   no L2, carried: 62 ns
+
+R2, a Release build, Hybrid 11.1.0, .NET 10, 402 rounds
+a fetch, an L2, bare: 985 ns
+a fetch, an L2, carried: 2,206 ns
+a fetch, no L2, bare: 1,261 ns
+a fetch, no L2, carried: 928 ns
+a hit,   an L2, bare: 40 ns
+a hit,   an L2, carried: 163 ns
+a hit,   no L2, bare: 40 ns
+a hit,   no L2, carried: 61 ns

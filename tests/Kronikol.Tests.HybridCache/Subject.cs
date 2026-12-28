@@ -121,25 +121,27 @@ internal sealed class Subject : IDisposable
         // answered at once: whether the script's next call is a hit would else be chance.
         protected static Task Answering(string key) => key.StartsWith("__MSFT_HCT__", StringComparison.Ordinal) ? Task.CompletedTask : Task.Yield().AsTask();
 
+        protected static string Cancellable(CancellationToken token) => token.CanBeCanceled ? ", and can be told to stop" : "";
+
         private SemaphoreSlim Signal(string key) => _written.GetOrAdd(key, _ => new SemaphoreSlim(0));
 
         public async Task<byte[]?> GetAsync(string key, CancellationToken token = default)
         {
-            Got($"get {key}");
+            Got($"get {key}{Cancellable(token)}");
             await Answering(key);
             return Kept.GetValueOrDefault(key);
         }
 
         public async Task SetAsync(string key, byte[] value, DistributedCacheEntryOptions options, CancellationToken token = default)
         {
-            Got($"set {key}, {value.Length} bytes for {options.AbsoluteExpirationRelativeToNow}");
+            Got($"set {key}, {value.Length} bytes for {options.AbsoluteExpirationRelativeToNow}{Cancellable(token)}");
             await Task.Yield();
             Keep(key, value);
         }
 
         public Task RemoveAsync(string key, CancellationToken token = default)
         {
-            Got($"remove {key}");
+            Got($"remove {key}{Cancellable(token)}");
             Kept.TryRemove(key, out _);
             return Task.CompletedTask;
         }
@@ -155,7 +157,7 @@ internal sealed class Subject : IDisposable
         {
             public async ValueTask<bool> TryGetAsync(string key, IBufferWriter<byte> destination, CancellationToken token = default)
             {
-                Got($"tryget {key}");
+                Got($"tryget {key}{Cancellable(token)}");
                 await Answering(key);
                 if (Kept.GetValueOrDefault(key) is not { } value)
                     return false;
@@ -165,7 +167,7 @@ internal sealed class Subject : IDisposable
 
             public async ValueTask SetAsync(string key, ReadOnlySequence<byte> value, DistributedCacheEntryOptions options, CancellationToken token = default)
             {
-                Got($"set buffers of {key}, {value.Length} bytes for {options.AbsoluteExpirationRelativeToNow}");
+                Got($"set buffers of {key}, {value.Length} bytes for {options.AbsoluteExpirationRelativeToNow}{Cancellable(token)}");
                 var copy = value.ToArray(); // the cache takes the buffer back when this returns
                 await Task.Yield();
                 Keep(key, copy);

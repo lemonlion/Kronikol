@@ -12,9 +12,9 @@ namespace Kronikol.Tracking;
 /// <c>Activity</c> and no ambient value of its own, so code that wrongly reads one fails in a test too.</para>
 /// <para>Work that did run on its caller's flow is given it too: it has the values, and gains the request for the part of it
 /// that can come after the request.</para>
-/// <para>The work has two parts. What the caller handed over (<see cref="Do{T}"/>) is recorded as it would be on the caller's
-/// own flow, whatever it starts and however long that lives. The rest is the library's own, such as a cache's reads and writes
-/// around the factory it was given.</para>
+/// <para>The work has two parts. What the caller waits for (<see cref="Do{T}"/>), the code it handed over and what the library
+/// reads for it, is recorded as it would be on the caller's own flow, whatever it starts and however long that lives. The rest is
+/// the library's own, such as what a cache writes once it has answered.</para>
 /// </remarks>
 internal sealed class CallersFlow
 {
@@ -65,7 +65,7 @@ internal sealed class CallersFlow
     }
 
     /// <summary>
-    /// Runs what the caller handed over, in the flow that was given the caller's. It returns once that has started, and the rest of
+    /// Runs what the caller waits for, in the flow that was given the caller's. It returns once that has started, and the rest of
     /// the work is the library's own again.
     /// </summary>
     public static T Do<T>(Func<T> work)
@@ -113,8 +113,8 @@ internal sealed class CallersFlow
     /// <summary>
     /// The request the caller was serving, for a flow that serves none itself. While it is served all of the work sees it, before
     /// any scope the work begins, as the caller's own flow does. Once it has ended only the library's own part still does, as that
-    /// can come after it by design: a cache answers its caller and then writes its distributed cache. What the caller handed over
-    /// can start something that lives on, and that must not be the request's for the rest of the run.
+    /// can come after it by design: a cache answers its caller and then writes its distributed cache. What the caller waits for can
+    /// start something that lives on, and that must not be the request's for the rest of the run.
     /// </summary>
     public static ServedRequest? RequestSeenBy(IHttpContextAccessor accessor)
     {

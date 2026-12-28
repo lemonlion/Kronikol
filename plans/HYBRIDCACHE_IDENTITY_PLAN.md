@@ -1,7 +1,7 @@
 # A cached fetch belongs to the caller that asked for it: carry the scenario through HybridCache (#214)
 
-**Written:** 2026-12-27, at `16559d9f` (5.35.2) · **Status:** green-lit on 2026-12-27, every question in section 9 at its
-recommendation · **Issue:** #214, open, filed on 2026-10-27 on 5.12.1 ·
+**Written:** 2026-12-27, at `16559d9f` (5.35.2) · **Status:** executed, R1 as 5.36.1 and R2 as 5.36.3; green-lit on
+2026-12-27, every question in section 9 at its recommendation · **Issue:** #214, open, filed on 2026-10-27 on 5.12.1 ·
 **Harness:** [`HYBRIDCACHE_IDENTITY_PLAN.harness/`](HYBRIDCACHE_IDENTITY_PLAN.harness/README.md), every probe re-runnable.
 
 Code citations are to `16559d9f`, wiki citations to the wiki's `origin/master` at `4f39b4c`, and citations of the cache to
@@ -322,15 +322,28 @@ application's own registration is untouched. Two rules keep the cache as it was:
 - an `IBufferDistributedCache` stays one.
 
 On a read, the wrapper has to know which caller the fetch is for. The cache passes its L2 the very string it was given, so the
-carrier gives it a fresh string for each call and keeps the caller's flow in a `ConditionalWeakTable` under that instance.
-Two scenarios asking for one key cannot be confused: in P4 all 200 reads are the first caller's, and with one string for both
-none is. The entry is taken when the fetch begins, so a cached key keeps nothing alive: 0 of 300 callers' contexts after a
-collection, with all 200 entries still cached (P8).
+carrier gives it a fresh string for each call, and a `ConditionalWeakTable` finds the caller's flow by that instance. Two
+scenarios asking for one key cannot be confused: in P4 all 200 reads are the first caller's, and with one string for both none
+is.
+
+The table holds the flow weakly. The cache can keep a key for as long as its entry, and a flow has its caller's whole context.
+The factory the cache was given holds the flow too, until the cache has no more use for that. So a cached key keeps nothing
+alive: 0 of 300 callers' contexts after a collection, with all 200 entries still cached (P8).
+
+Both the read and the factory give the fetch its caller's flow. The read comes first. A later cache may read its L2 in an async
+method of its own, where what is set in the flow is undone when that returns, and then the factory gives it again.
+
+A read is the caller's part of the work (6.1), as the factory is. What it starts and leaves running, such as the connection of
+the L2's client, is recorded as when it is started on the request's own flow.
 
 ### 6.7 What stays as it is
 
 - **The first read of each tag.** The cache asks its L2 when a tag was last invalidated before it reads the key (3.2), and
-  nothing of Kronikol's runs before that. The read stays nobody's, once per tag and cache.
+  nothing of Kronikol's runs before that. The read stays nobody's, once per tag and cache. The one for all tags (`*`) comes when
+  the cache is constructed, on the flow of whoever resolves it first, with Kronikol or without.
+- **The read of the L2 of a default cache registered as an instance**, or by a factory that does not declare that it returns
+  one. The L2 is handed over while the cache is constructed, before its type is seen. All else its fetches call is still their
+  caller's, as the factory gives the flow (6.5).
 - **A fetch belongs to whichever scenario misses first**, and of two that wait for one fetch, to the one that began it. This
   is so today for a token that cannot be cancelled. On a host that several scenarios share, a scenario can therefore have the
   fetch in one run and not in the next, where today it never has it. History reads a scenario that swings between two sets of
@@ -343,9 +356,12 @@ collection, with all 200 entries still cached (P8).
 - **An application's own wrapper around the default cache.** With Scrutor 5 and later it is covered, as `Decorate` registers
   the original again under a key. Made by hand, or with Scrutor 4, it hides the default cache and is left alone (P8, Q4).
 - **A flow the application cuts itself** stays cut. `TestIdentityScope.Begin` in it says whose it is.
-- **What a factory starts and leaves running** is recorded as when it is started on the request's own flow. Under
-  `AddTestTrackingContextPropagation` it keeps the request's scope, as any work a request starts does. Under
+- **What a factory, or a read of the L2, starts and leaves running** is recorded as when it is started on the request's own
+  flow. Under `AddTestTrackingContextPropagation` it keeps the request's scope, as any work a request starts does. Under
   `TrackDependenciesForDiagrams` alone it is nobody's once the request has ended.
+- **What the write of the L2 starts and leaves running** is the request's for the rest of the run, as the write itself has to
+  be the request's after that has ended. It matters where the L2's client first connects on a fetch's write, which takes a fetch
+  told not to read the L2.
 
 ### 6.8 Designs not taken
 
@@ -382,6 +398,11 @@ j. **An option to turn it off.** It would be new public surface, so a minor, for
 A hit takes about 210 ns where the bare cache takes about 95, and a fetch about half a microsecond more than its two (P4 part
 D, the best of sixty short rounds, as other sessions were busy). A suite that hits its cache a million times pays about a
 tenth of a second.
+
+As released, in a Release build, on 11.1 and a machine less busy (`r2/cost.txt`, two runs of about 400 short rounds): a hit takes
+62 ns where the bare cache takes 40, and 165 with an L2 behind it, for which each call has a key of its own. A fetch takes one to
+two and a half microseconds. With an L2 it costs about a microsecond more than the bare cache's. Without one the two runs disagree
+on which is the faster.
 
 ---
 
@@ -491,7 +512,8 @@ fact, so it is a reference and not the code to ship.
 
 ### 7.2 R2, a patch: the read of the L2
 
-**Files:** `HybridCacheCarrier.cs`, the provider and the L2 wrapper of 6.6.
+**Files:** new `CachesServices.cs` (the provider), `CarryingDistributedCache.cs` (the wrapper) and `FetchesByKey.cs`; the key in
+`CarryingHybridCache.cs` and `NewerHybridCacheMembers.cs`; `HybridCacheCarrier.cs`; the doc comment of the setup call.
 
 **Facts**, `HybridCacheL2Tests`:
 
@@ -502,10 +524,22 @@ fact, so it is a reference and not the code to ship.
 5. `The_application_still_resolves_the_IDistributedCache_it_registered`. A guard.
 6. `Nothing_of_a_caller_outlives_its_fetch`: P8's hits, joined calls, and fetches whose L2 read is off. A guard.
 7. `The_first_read_of_a_tag_stays_nobodys`, which pins the limit of 6.7.
-8. R1's facts 1, 8 and 10 again, now with the reads.
+8. R1's facts 1, 5 and 8 with an L2 behind the cache, so that its read and its write are compared field by field too, for all
+   nine callers and both setup calls. Red. The garbage collector runs all through fact 8, as the table holds a flow weakly.
+9. `What_a_fetch_leaves_running_is_not_its_requests_for_ever`, now also for what the read of the L2 leaves running.
+10. `The_read_before_a_factory_given_the_entrys_context_is_the_callers` (from 11.0), as the override that is made at run time has
+    to ask by a key of the call's own too. Red.
+11. `What_the_factory_calls_does_not_depend_on_how_the_L2_is_read`, on a stand-in for a cache to come that reads its L2 in an async
+    method of its own.
+12. `Every_call_on_the_wrapper_goes_on_to_the_L2`, over every member of both interfaces; and fact 10 of R1 now also sees whether a
+    call on the L2 can be told to stop. Guards.
+13. `The_cache_asks_its_L2_for_nothing_the_wrapper_does_not_have`: it fails on the first cache that tests its L2 for more than
+    buffers. A guard.
 
-**Mutations:** the read not given; one string for every caller; the in-memory L2 wrapped (all three tried on the prototype);
-the entry not taken when the fetch begins; a buffer L2 handed over as a plain one.
+**Mutations**, each caught by a fact above (`r2/breaks.tsv`): the read not given; one string for every caller; the key changed; the
+caller held by the key; the in-memory L2 wrapped; a buffer L2 handed over as a plain one; an L2 not wrapped, by type and by key; the
+application's own factory given the wrapper; the read outside the caller's part, and the write in it; the fetch given its flow by the
+read alone; a token, a refresh or a removal not passed on; the newer overloads asking by the caller's own string.
 
 **Docs:** the same pages, one line each. #214 closed with a comment that names both releases and says the integration
 package's wrapper can go (Q9).
@@ -631,3 +665,17 @@ Answered on 2026-12-27: "implement the plan in full (go with all your reccommend
     project on 9.3.0, 9.10.0, 10.11.1 and 11.1.0, gRPC, Kafka and every framework adapter's suite, 58 deliberate breaks, each
     caught (`r1/breaks.tsv`), and CI. One script of the new project failed by chance twice in 58 runs, on a tag still being read;
     it was fixed and repeated 704 times. Released as 5.36.1.
+- 2026-12-28, R2 built from its facts, on R1's release:
+  - Red first: on R1's code 29 of the project's facts fail, and in each of the 18 comparisons the lines that differ are the read's
+    alone (`r2/red-on-r1.txt`).
+  - An outside review of the first version found three things. What the read starts and leaves running would have been its
+    request's for the rest of the run. The flow was given once only, so a cache to come that reads its L2 in an async method of
+    its own would have lost what R1 gives. And nothing covered the key in the override made at run time (`r2/red-review.txt`). The
+    second was answered with less code and not more: the table holds a caller's flow weakly, as the factory holds it (6.6).
+  - Checks: the project on 9.3.0, 9.10.0, 10.11.1 and 11.1.0 (112, 116, 116 and 130 facts), 20 deliberate breaks, each caught
+    (`r2/breaks.tsv`), and CI. Released as 5.36.3.
+  - A browser job of R1's CI, `E2E (Popups & Flows)`, failed on the commit before the one that was released, 13 facts in three
+    minutes, and so did two jobs of other branches that day. It is not this change: the drawing engine comes from
+    cdn.jsdelivr.net, and `r1/no-cdn.js` gets both of the failures' faces by stopping requests to it. The report then says
+    "PlantUML engine unavailable" where its diagram would be, which the suite takes for a diagram drawn. A test that fails on such
+    a page now says so in its output (`PlaywrightTestBase.EngineOutage`).

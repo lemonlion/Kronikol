@@ -43,13 +43,13 @@ public sealed class HybridCacheFetchTests : IDisposable
 
     private async Task RecordsTheSame(string caller, Setup asRegistered, Setup carried)
     {
-        await using var bare = await OrdersHost.Start(asRegistered);
-        await using var host = await OrdersHost.Start(carried);
+        await using var bare = await OrdersHost.Start(asRegistered, TrackedL2.Behind);
+        await using var host = await OrdersHost.Start(carried, TrackedL2.Behind);
 
         var wanted = await Callers.Ask(bare, caller, CancellationToken.None);
-        // Each of the five trackers recorded its call and its answer, or there is nothing to compare.
-        Assert.All(["Stock API", "Prices API", "Kafka", "Bus", "Orders DB"],
-            service => Assert.True(wanted.Count(l => l.Contains($"ServiceName {service} |", StringComparison.Ordinal)) >= 2, $"no call to {service} in:\n{string.Join("\n", wanted)}"));
+        // Each of the five trackers recorded its call and its answer, and the L2 its read and its write, or there is nothing to compare.
+        Assert.All([("Stock API", 2), ("Prices API", 2), ("Kafka", 2), ("Bus", 2), ("Orders DB", 2), ("Redis", 4)],
+            least => Assert.True(wanted.Count(l => l.Contains($"ServiceName {least.Item1} |", StringComparison.Ordinal)) >= least.Item2, $"no call to {least.Item1} in:\n{string.Join("\n", wanted)}"));
 
         Recording.AssertSame(wanted, await Callers.Ask(host, caller, _neverCancelled.Token), "a fetch that can be cancelled");
         Recording.AssertSame(wanted, await Callers.Ask(host, caller, CancellationToken.None), "a fetch that cannot be cancelled, by a cache that is carried");
@@ -99,46 +99,52 @@ public sealed class HybridCacheFetchTests : IDisposable
     [InlineData(Setup.TrackDependencies, false)]
     public async Task The_write_to_the_L2_is_the_callers_once_its_request_has_ended(Setup setup, bool cancellable)
     {
-        await using var host = await OrdersHost.Start(setup, services => new TrackedL2(services.GetRequiredService<IHttpContextAccessor>()));
-        var l2 = (TrackedL2)host.Services.GetRequiredService<Microsoft.Extensions.Caching.Distributed.IDistributedCache>();
+        await using var host = await OrdersHost.Start(setup, TrackedL2.Behind);
         var requestEnded = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
-        l2.BeforeASetIsRecorded = () => requestEnded.Task;
+        host.L2.BeforeASetIsRecorded = () => requestEnded.Task;
         var id = NewId();
         Suite.Run(id);
 
         await host.Get(id, cancellable);
         await host.RequestEnded();
         requestEnded.SetResult();
-        await l2.Recorded("Set", id);
+        await host.L2.Recorded("Set", id);
 
         Assert.Equal([$"/{id} {id} by RequestHeader"], Calls.Requests(id).Where(l => l.ServiceName == "Redis" && l.Method.Value is "Set").Select(Calls.Said));
     }
 
     /// <summary>
-    /// A factory can be the first to build something that lives on: a client with a timer, a consumer, another host. What that
-    /// does once the request has ended is recorded as when the same is started on the request's own flow, and never as the
-    /// request's own: it would be, for the rest of the run.
+    /// A factory can be the first to build something that lives on: a client with a timer, a consumer, another host. So can the
+    /// first read of the L2, whose client connects then. What that does once the request has ended is recorded as when the same
+    /// is started on the request's own flow, and never as the request's own: it would be, for the rest of the run.
     /// </summary>
     [Theory]
-    [InlineData(Setup.MiddlewareAlone, Setup.Propagation)]
-    [InlineData(Setup.Nothing, Setup.TrackDependencies)]
-    public async Task What_a_fetch_leaves_running_is_not_its_requests_for_ever(Setup asRegistered, Setup carried)
+    [InlineData("the factory", Setup.MiddlewareAlone, Setup.Propagation)]
+    [InlineData("the factory", Setup.Nothing, Setup.TrackDependencies)]
+    [InlineData("the read of the L2", Setup.MiddlewareAlone, Setup.Propagation)]
+    [InlineData("the read of the L2", Setup.Nothing, Setup.TrackDependencies)]
+    public async Task What_a_fetch_leaves_running_is_not_its_requests_for_ever(string startedBy, Setup asRegistered, Setup carried)
     {
-        var wanted = await WhatLivesOnRecords(asRegistered, cancellable: false);
+        var wanted = await WhatLivesOnRecords(startedBy, asRegistered, cancellable: false);
         Assert.Equal("ID-for-a-message ANOTHER by Scope", wanted[1]);
         Assert.Equal("ID-detached unknown by Detached", wanted[2]);
 
-        Assert.Equal(wanted, await WhatLivesOnRecords(carried, cancellable: true));
-        Assert.Equal(wanted, await WhatLivesOnRecords(carried, cancellable: false));
+        Assert.Equal(wanted, await WhatLivesOnRecords(startedBy, carried, cancellable: true));
+        Assert.Equal(wanted, await WhatLivesOnRecords(startedBy, carried, cancellable: false));
     }
 
-    private static async Task<string[]> WhatLivesOnRecords(Setup setup, bool cancellable)
+    private static async Task<string[]> WhatLivesOnRecords(string startedBy, Setup setup, bool cancellable)
     {
-        await using var host = await OrdersHost.Start(setup);
+        await using var host = await OrdersHost.Start(setup, TrackedL2.Behind);
         var (id, another) = (NewId(), NewId());
         var requestEnded = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         Task? livesOn = null;
-        host.Orders.AfterItsCalls = () =>
+        if (startedBy == "the factory")
+            host.Orders.AfterItsCalls = LeaveSomethingRunning;
+        else
+            host.L2.BeforeAGetIsRecorded = LeaveSomethingRunning;
+
+        Task LeaveSomethingRunning()
         {
             livesOn = Task.Run(async () =>
             {
@@ -150,7 +156,8 @@ public sealed class HybridCacheFetchTests : IDisposable
                     host.Orders.Query(id + "-detached");
             });
             return Task.CompletedTask;
-        };
+        }
+
         Suite.Run(id);
 
         await host.Get(id, cancellable);
@@ -209,22 +216,20 @@ public sealed class HybridCacheFetchTests : IDisposable
     [Fact]
     public async Task Twenty_scenarios_at_once_each_keep_their_own_calls()
     {
-        await using var host = await OrdersHost.Start(Setup.Propagation, services => new TrackedL2(services.GetRequiredService<IHttpContextAccessor>()));
-        var l2 = (TrackedL2)host.Services.GetRequiredService<Microsoft.Extensions.Caching.Distributed.IDistributedCache>();
+        await using var host = await OrdersHost.Start(Setup.Propagation, TrackedL2.Behind);
         var scenarios = Enumerable.Range(0, 20).Select(_ => NewId()).ToArray();
 
-        await Task.WhenAll(scenarios.SelectMany(id => Enumerable.Range(0, 10).Select(n => Task.Run(async () =>
+        await Waiting.WhileCollecting(() => Task.WhenAll(scenarios.SelectMany(id => Enumerable.Range(0, 10).Select(n => Task.Run(async () =>
         {
             Suite.Run(id);
             await host.Get($"{id}-{n}", cancellable: true);
-            await l2.Recorded("Set", $"{id}-{n}");
-        }))));
+            await host.L2.Recorded("Set", $"{id}-{n}");
+        })))));
 
         foreach (var id in scenarios)
         {
-            // Everything but the read of the L2, which comes before anything of the caller's.
-            var calls = Calls.Requests(id).Where(l => l is not { ServiceName: "Redis", Method.Value: "Get" }).ToArray();
-            Assert.Equal(10 * 7, calls.Length);
+            var calls = Calls.Requests(id);
+            Assert.Equal(10 * 8, calls.Length); // the request, its five calls, and the read and the write of the L2
             Assert.Equal([id], calls.Select(l => l.TestId).Distinct());
         }
     }

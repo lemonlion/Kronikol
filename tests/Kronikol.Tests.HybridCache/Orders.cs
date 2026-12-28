@@ -58,6 +58,9 @@ internal sealed class Orders
     /// <inheritdoc cref="BeforeItsCalls"/>
     public Func<Task>? AfterItsCalls { get; set; }
 
+    /// <summary>Waited for, with the order's key, before whoever asked for it has the answer.</summary>
+    public Func<string, Task>? BeforeItAnswers { get; set; }
+
     /// <summary>The flow that asked for an order last: the request's, when one did.</summary>
     public ExecutionContext? AskedFrom { get; private set; }
 
@@ -67,12 +70,14 @@ internal sealed class Orders
     public async Task<string> Get(string key, CancellationToken token)
     {
         AskedFrom = ExecutionContext.Capture();
-        return await _cache.GetOrCreateAsync(key, async fetchToken =>
+        var order = await _cache.GetOrCreateAsync(key, async fetchToken =>
         {
             if (ReadsAnotherEntry)
                 return await _cache.GetOrCreateAsync(key + "-inner", _ => CallEverything(key), cancellationToken: fetchToken);
             return await CallEverything(key);
         }, cancellationToken: token);
+        await (BeforeItAnswers?.Invoke(key) ?? Task.CompletedTask);
+        return order;
     }
 
     private async ValueTask<string> CallEverything(string key)

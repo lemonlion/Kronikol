@@ -40,14 +40,28 @@ public abstract class PlaywrightTestBase : IAsyncLifetime
         Directory.CreateDirectory(OutputDir);
     }
 
+    /// <summary>
+    /// What a page said when it could not fetch its drawing engine, which comes from a CDN. It puts that text where its diagram
+    /// would be, which many a wait here takes for a diagram drawn, so the test fails on whatever it looks for next and its log says
+    /// nothing of the network. Four CI jobs failed with the signs of that on 2026-12-27 and 28.
+    /// </summary>
+    protected string? EngineOutage { get; private set; }
+
     public async ValueTask InitializeAsync()
     {
         (_context, var page) = await _fixture.OpenPageAsync(ViewportWidth, ViewportHeight);
+        _context.Console += (_, said) =>
+        {
+            if (said.Type == "error" && said.Text.StartsWith("Kronikol: PlantUML engine unavailable: failed to load", StringComparison.Ordinal))
+                EngineOutage ??= said.Text;
+        };
         Page = page;
     }
 
     public async ValueTask DisposeAsync()
     {
+        if (EngineOutage is not null && TestContext.Current.TestState?.Result == TestResult.Failed)
+            TestContext.Current.TestOutputHelper?.WriteLine($"Look at the network first. A page of this test could not fetch its drawing engine, so it drew no diagram: {EngineOutage}");
         await _context.DisposeAsync();
         try { Directory.Delete(TempDir, true); } catch { /* best effort */ }
     }

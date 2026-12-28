@@ -1,0 +1,22 @@
+// What a hit and a fetch cost, bare and carried, with and without an L2: the least of many short rounds, taken in turn.
+using System.Collections.Concurrent; using System.Diagnostics; using Kronikol.Tracking;
+using Microsoft.Extensions.Caching.Distributed; using Microsoft.Extensions.Caching.Hybrid; using Microsoft.Extensions.DependencyInjection;
+var never = new CancellationTokenSource(); var least = new SortedDictionary<string, double>(StringComparer.Ordinal);
+HybridCache Make(bool carried, bool l2) { var s = new ServiceCollection(); s.AddHybridCache(); if (l2) s.AddSingleton<IDistributedCache>(new L2()); if (carried) s.AddTestTrackingContextPropagation(); return s.BuildServiceProvider().GetRequiredService<HybridCache>(); }
+var all = from l2 in new[] { false, true } from carried in new[] { false, true } select (Name: $"{(l2 ? "an L2, " : "no L2, ")}{(carried ? "carried" : "bare")}", Cache: Make(carried, l2));
+var caches = all.ToArray(); foreach (var (_, c) in caches) await c.GetOrCreateAsync("hit", _ => ValueTask.FromResult(1), cancellationToken: never.Token);
+void Took(string what, double ns) => least[what] = Math.Min(ns, least.GetValueOrDefault(what, double.MaxValue));
+var clock = Stopwatch.StartNew(); var rounds = 0;
+for (; clock.Elapsed < TimeSpan.FromSeconds(25); rounds++) foreach (var (name, c) in caches)
+{
+    var sw = Stopwatch.StartNew(); for (var i = 0; i < 20_000; i++) await c.GetOrCreateAsync("hit", _ => ValueTask.FromResult(1), cancellationToken: never.Token); Took("a hit,   " + name, sw.Elapsed.TotalNanoseconds / 20_000);
+    var keys = Enumerable.Range(0, 1_000).Select(i => $"{rounds}-{i}").ToArray(); sw.Restart(); foreach (var k in keys) await c.GetOrCreateAsync(k, _ => ValueTask.FromResult(1), cancellationToken: never.Token); Took("a fetch, " + name, sw.Elapsed.TotalNanoseconds / 1_000);
+}
+Console.WriteLine($"{typeof(TestIdentityScope).Assembly.Location}, {rounds} rounds"); foreach (var (what, ns) in least) Console.WriteLine($"{what}: {ns:N0} ns");
+sealed class L2 : IDistributedCache
+{
+    readonly ConcurrentDictionary<string, byte[]> _kept = new();
+    public Task<byte[]?> GetAsync(string key, CancellationToken token = default) => Task.FromResult(_kept.GetValueOrDefault(key));
+    public Task SetAsync(string key, byte[] value, DistributedCacheEntryOptions options, CancellationToken token = default) { _kept[key] = value; return Task.CompletedTask; }
+    public byte[]? Get(string key) => null; public void Set(string key, byte[] value, DistributedCacheEntryOptions options) { } public void Refresh(string key) { } public Task RefreshAsync(string key, CancellationToken token = default) => Task.CompletedTask; public void Remove(string key) { } public Task RemoveAsync(string key, CancellationToken token = default) => Task.CompletedTask;
+}

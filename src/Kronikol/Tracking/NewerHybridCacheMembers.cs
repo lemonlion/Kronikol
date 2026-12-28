@@ -60,7 +60,7 @@ internal static class NewerHybridCacheMembers
     /// Writes the override of one member, the way <see cref="CarryingHybridCache"/> writes its own by hand:
     /// <code>
     /// var flow = Flow();
-    /// try { return Inner.Member(key, state, InTheCallersFlow(factory, flow), options, tags, cancellationToken); }
+    /// try { return Inner.Member(Key(key, flow), state, InTheCallersFlow(factory, flow), options, tags, cancellationToken); }
     /// finally { flow.Leave(); }
     /// </code>
     /// and <c>return Inner.Member(...)</c> alone where no argument is a factory.
@@ -91,11 +91,14 @@ internal static class NewerHybridCacheMembers
         il.Emit(OpCodes.Call, typeof(CarryingHybridCache).GetProperty(nameof(CarryingHybridCache.Inner))!.GetMethod!);
         for (var i = 0; i < parameters.Length; i++)
         {
+            var isTheKey = carries && i == 0 && parameters[i] == typeof(string);
+            if (isTheKey)
+                il.Emit(OpCodes.Ldarg_0);
             il.Emit(OpCodes.Ldarg, (short)(i + 1));
-            if (!IsAFactory(parameters[i]))
+            if (!isTheKey && !IsAFactory(parameters[i]))
                 continue;
             il.Emit(OpCodes.Ldloc, flow);
-            il.Emit(OpCodes.Call, InTheCallersFlow(parameters[i]));
+            il.Emit(OpCodes.Call, isTheKey ? typeof(CarryingHybridCache).GetMethod(nameof(CarryingHybridCache.Key))! : InTheCallersFlow(parameters[i]));
         }
 
         il.Emit(OpCodes.Callvirt, typeArguments.Length == 0 ? member : member.MakeGenericMethod(typeArguments));

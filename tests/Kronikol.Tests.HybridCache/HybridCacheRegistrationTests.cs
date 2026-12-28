@@ -235,7 +235,7 @@ public sealed class HybridCacheRegistrationTests
         var cache = services.BuildServiceProvider().GetRequiredService<HybridCache>();
 
         // No code can be made at run time, as under Native AOT.
-        var given = HybridCacheCarrier.Carry(cache, accessor: null, HybridCacheCarrier.FindCarrier(canMakeCode: false));
+        var given = HybridCacheCarrier.Carry(cache, accessor: null, fetches: null, HybridCacheCarrier.FindCarrier(canMakeCode: false));
 
         try
         {

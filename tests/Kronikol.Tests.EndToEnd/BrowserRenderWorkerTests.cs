@@ -516,6 +516,8 @@ public class BrowserRenderWorkerTests : PlaywrightTestBase
             Assert.Contains(errors, e => e.StartsWith($"Kronikol: PlantUML engine unavailable: failed to load {engineUrl}", StringComparison.Ordinal));
             Assert.DoesNotContain(errors, e => e.Contains("integrity check failed", StringComparison.Ordinal));
         }
+        // A test that fails on such a page says so, by what its base class heard.
+        Assert.StartsWith($"Kronikol: PlantUML engine unavailable: failed to load {engineUrl}", EngineOutage, StringComparison.Ordinal);
         var r = await Page.EvaluateAsync<JsonElement>("() => window.__kronikolRender");
         Assert.Equal("main-thread", r.GetProperty("mode").GetString());
         Assert.StartsWith("engine fetch failed: ", r.GetProperty("fallbackReason").GetString());

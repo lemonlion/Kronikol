@@ -1,0 +1,13 @@
+The facts of R2's outside review on the code as reviewed: what the read of the distributed cache leaves running was the request's for the rest of the run, and a cache to come that reads it in a method of its own would have lost what its factory calls. (The third, on the overloads given the entry's context, failed on a mistake of its own: the cache was constructed in the scenario, whose first read of all is then the scenario's.)
+
+Kronikol.Tests.HybridCache Total: 17, Errors: 0, Failed: 2, Skipped: 0, Not Run: 0, Time: 1.367s
+  HybridCacheL2Tests.What_the_factory_calls_does_not_depend_on_how_the_L2_is_read
+      Expected: "scenario-<id>" Actual: null
+  HybridCacheL2Tests.The_read_before_a_factory_given_the_entrys_context_is_the_callers
+      Expected: "/scenario-<id> scenari"··· Actual: "/__MSFT_HCT__%2A scenario-607deb09575d430c85af8365"···
+
+Kronikol.Tests.HybridCache Total: 39, Errors: 0, Failed: 2, Skipped: 0, Not Run: 0, Time: 1.681s
+  HybridCacheFetchTests.What_a_fetch_leaves_running_is_not_its_requests_for_ever(startedBy: "the read of the L2", asRegistered: MiddlewareAlone, carried: Propagation)
+      Expected: "ID-on-its-own ID by Scope" Actual: "ID-on-its-own ID by RequestHeader"
+  HybridCacheFetchTests.What_a_fetch_leaves_running_is_not_its_requests_for_ever(startedBy: "the read of the L2", asRegistered: Nothing, carried: TrackDependencies)
+      Expected: "ID-on-its-own unknown by None" Actual: "ID-on-its-own ID by RequestHeader"

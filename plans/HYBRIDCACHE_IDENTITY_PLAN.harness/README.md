@@ -18,6 +18,8 @@ opens a port outside the process, and none writes into the repository.
 | `p8-around-it/` | Around the prototype: an application's own wrapper (Scrutor 4 to 7 and by hand), the issue's own kind of wrapper beside it, the cache's reads for tags, and what a fetch leaves alive | `r-scrutor-<version>.txt` |
 | `p9-frameworks/` | A test that calls its service itself, on NUnit 4, MSTest and TUnit | `r-published.txt`, `r-prototype.txt` |
 | `r1/` | What the first release was built on: its facts failing on 5.35.2 and on skeletons, the outside review's findings and the hosted services' failing before their fixes, and which fact caught each of the 58 deliberate breaks | `*.txt`, `breaks.tsv` |
+| `r1/no-cdn.js` | Not about the cache: why a browser job of the first release's CI failed. Two pages the browser suite wrote, opened with and without the CDN the drawing engine comes from | `r1/no-cdn.txt` |
+| `r2/` | What the second release was built on: its facts failing on the first release's code, and those of the review before their fixes; which fact caught each deliberate break; what a hit and a fetch cost | `*.txt`, `breaks.tsv` |
 | `prototype/` | `prototype.patch`, on `16559d9f`: research, written before any fact, so a reference and not the code to ship. `make-mutants.py` and `run-mutants.sh` break it in 26 ways and run P4 and P7 on each. A P4 line that changed is counted twice, as it was and as it is | `mutations.txt` |
 
 To run them again, from this folder (each project was built and run from here on 2026-12-27):

@@ -1,0 +1,21 @@
+buffers-handed-as-plain	Total: 129	failed: 12	HybridCacheUnchangedTests.A_carried_cache_answers_as_the_bare_one_does x11 HybridCacheL2Tests.Every_call_on_the_wrapper_goes_on_to_the_L2 x1
+cache-given-the-applications-services	Total: 129	failed: 29	HybridCacheFetchTests.TrackDependenciesForDiagrams_alone_carries_a_fetch x9 HybridCacheFetchTests.A_fetch_that_can_be_cancelled_records_what_one_that_cannot_records x9 HybridCacheL2Tests.The_read_of_the_L2_is_the_callers x4
+caller-held-by-the-key	Total: 129	failed: 2	HybridCacheUnchangedTests.Nothing_of_a_caller_outlives_its_fetch x2
+given-by-the-read-alone	Total: 129	failed: 7	HybridCacheRegistrationTests.A_keyed_cache_is_carried x2 HybridCacheL2Tests.What_the_factory_calls_does_not_depend_on_how_the_L2_is_read x1 HybridCacheFetchTests.The_next_hosts_calls_are_the_scenarios x1
+in-memory-wrapped	Total: 129	failed: 11	HybridCacheUnchangedTests.A_carried_cache_answers_as_the_bare_one_does x10 HybridCacheL2Tests.An_in_memory_L2_is_still_left_out x1
+key-changed	stopped after a minute of waiting	failed: 5	HybridCacheUnchangedTests.A_carried_cache_answers_as_the_bare_one_does x5
+keyed-L2-not-wrapped	Total: 129	failed: 1	HybridCacheL2Tests.However_a_cache_asks_for_its_L2_it_is_given_the_wrapper x1
+keyed-cache-given-the-applications-services	Total: 129	failed: 1	HybridCacheL2Tests.A_keyed_L2_is_read_as_the_callers x1
+newer-key-not-its-own	Total: 129	failed: 1	HybridCacheL2Tests.The_read_before_a_factory_given_the_entrys_context_is_the_callers x1
+none	Total: 129	failed: 0	
+one-key-for-every-caller	Total: 129	failed: 1	HybridCacheL2Tests.A_key_two_scenarios_ask_for_is_read_as_the_first_ones x1
+own-factory-given-the-wrapper	Total: 129	failed: 1	HybridCacheL2Tests.The_application_still_resolves_the_IDistributedCache_it_registered x1
+read-not-given	Total: 129	failed: 30	HybridCacheFetchTests.TrackDependenciesForDiagrams_alone_carries_a_fetch x9 HybridCacheFetchTests.A_fetch_that_can_be_cancelled_records_what_one_that_cannot_records x9 HybridCacheL2Tests.The_read_of_the_L2_is_the_callers x4
+read-not-the-callers-part	Total: 129	failed: 2	HybridCacheFetchTests.What_a_fetch_leaves_running_is_not_its_requests_for_ever x2
+read-token-dropped	Total: 129	failed: 24	HybridCacheUnchangedTests.A_carried_cache_answers_as_the_bare_one_does x22 HybridCacheL2Tests.Every_call_on_the_wrapper_goes_on_to_the_L2 x2
+refresh-not-passed-on	Total: 129	failed: 2	HybridCacheL2Tests.Every_call_on_the_wrapper_goes_on_to_the_L2 x2
+remove-not-passed-on	Total: 129	failed: 4	HybridCacheUnchangedTests.A_carried_cache_answers_as_the_bare_one_does x2 HybridCacheL2Tests.Every_call_on_the_wrapper_goes_on_to_the_L2 x2
+required-keyed-L2-not-wrapped	Total: 129	failed: 3	HybridCacheL2Tests.A_keyed_L2_is_read_as_the_callers x2 HybridCacheL2Tests.However_a_cache_asks_for_its_L2_it_is_given_the_wrapper x1
+typed-cache-given-the-applications-services	Total: 129	failed: 28	HybridCacheFetchTests.TrackDependenciesForDiagrams_alone_carries_a_fetch x9 HybridCacheFetchTests.A_fetch_that_can_be_cancelled_records_what_one_that_cannot_records x9 HybridCacheL2Tests.The_read_of_the_L2_is_the_callers x4
+write-the-callers-part	Total: 129	failed: 4	HybridCacheFetchTests.The_write_to_the_L2_is_the_callers_once_its_request_has_ended x4
+write-token-dropped	Total: 129	failed: 12	HybridCacheUnchangedTests.A_carried_cache_answers_as_the_bare_one_does x10 HybridCacheL2Tests.Every_call_on_the_wrapper_goes_on_to_the_L2 x2

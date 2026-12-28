@@ -54,6 +54,9 @@ internal sealed class OrdersHost : IAsyncDisposable
 
     public IServiceProvider Services => _app.Services;
 
+    /// <summary>What the host was started with as its cache's L2, a <see cref="TrackedL2"/>.</summary>
+    public TrackedL2 L2 => (TrackedL2)Services.GetRequiredService<IDistributedCache>();
+
     /// <summary>What another host's client sends to this one through.</summary>
     public HttpMessageHandler CreateHandler() => _app.GetTestServer().CreateHandler();
 

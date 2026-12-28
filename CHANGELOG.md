@@ -4,6 +4,48 @@ All notable changes to this project will be documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/), and this project adheres to [Semantic Versioning](https://semver.org/).
 
+## [5.36.3] - 2026-12-28
+
+A patch (5.36.2 to 5.36.3): a bug fix, with nothing new to call (`plans/HYBRIDCACHE_IDENTITY_PLAN.md` R2, #214).
+
+### Fixed
+
+- **The read of the distributed cache behind a `HybridCache` is recorded as its caller's (#214).** 5.36.1 gave a fetch its
+  caller's flow where the factory begins, and Microsoft's default cache reads its distributed cache before that. For a token
+  that can be cancelled the read was nobody's, and where it found the entry it was the fetch's only call. It now has the
+  scenario, source, step, phase and trace it has when the token cannot be cancelled. All six calls of the plan's example are in
+  their scenario.
+  - The default cache alone is constructed with its `IDistributedCache` in a thin wrapper. The application still resolves the
+    one it registered, and what the distributed cache is asked, and how, is as it was. An in-memory one is still left out by
+    the cache, and one that takes buffers is still given them.
+  - Still nobody's: the first read of each tag, when the cache asks its distributed cache when the tag was last invalidated; and
+    the reads behind a default cache registered as an instance, or by a factory whose return type does not say it is one.
+  - A hit costs about a tenth of a microsecond more where there is a distributed cache, as each call asks by a key of its own.
+
+### Changed behaviour
+
+- A scenario whose requests read through a `HybridCache` with a tracked distributed cache gains those reads, so the history
+  reads it as changed once more.
+
+### Tests
+
+- `HybridCacheL2Tests` (21 facts): the read of a distributed cache that has the entry and of one that has not, of one that takes
+  buffers and one that takes arrays, by a request whose token can be cancelled and one whose cannot; before a factory that is
+  given the entry's context; one key two scenarios ask for with the same string; a distributed cache registered under a key, for a
+  cache registered under one and for one that is not. And guards on what stays as it was: an in-memory distributed cache, the
+  application's own registration and factories, every call on the wrapper, and the first read of each tag.
+- The comparison of a fetch that can be cancelled with one that cannot now has a distributed cache behind it, so every field of its
+  read and its write is compared too, for all nine kinds of caller and both setup calls. With the rest, 29 of the project's facts
+  failed on 5.36.1, the comparisons on that read alone.
+- The project passes on 9.3, 9.10, 10.11 and 11.1 (112, 116, 116 and 130 facts), and holds a carried cache to a bare one down to
+  every call its distributed cache gets.
+- An outside review of the code found that what the read starts and leaves running would have been its request's for the rest of
+  the run, and that a cache to come which reads in a method of its own would have lost what the factory calls. Each has facts that
+  failed on the code as reviewed.
+- 20 deliberate breaks, each caught (`plans/HYBRIDCACHE_IDENTITY_PLAN.harness/r2/breaks.tsv`).
+- A browser test that fails on a page which could not fetch its drawing engine now says so in its output. Four CI jobs failed in two
+  days with the signs of that, cdn.jsdelivr.net being out of a runner's reach, and their logs told what each test looked for next.
+
 ## [5.36.2] - 2026-12-28
 
 A patch (5.36.1 to 5.36.2): three bug fixes, with nothing new to call (`plans/RECORDED_ADDRESS_PLAN.md` R2, found while fixing #233). Each changes what leaves Kronikol for some addresses, and says which.

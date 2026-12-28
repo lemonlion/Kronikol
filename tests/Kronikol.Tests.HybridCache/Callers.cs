@@ -18,7 +18,8 @@ internal static class Callers
             // Both fetches are open together, and both steps stand under one, so a request's calls are its own step's only by the
             // trace they carry. They make their calls one after the other: a step a fetch starts would else stand, now and then,
             // under one the other started.
-            var (bothOpen, bothDone, turn) = (new Meeting(2), new Meeting(2), new SemaphoreSlim(1));
+            var (bothRead, bothOpen, bothDone, bothWritten, turn) = (new Meeting(2), new Meeting(2), new Meeting(2), new Meeting(2), new SemaphoreSlim(1));
+            host.L2.BeforeAGetIsRecorded = bothRead.Arrive;
             host.Orders.BeforeItsCalls = async () =>
             {
                 await bothOpen.Arrive();
@@ -28,6 +29,11 @@ internal static class Callers
             {
                 turn.Release();
                 return bothDone.Arrive();
+            };
+            host.Orders.BeforeItAnswers = async key =>
+            {
+                await host.L2.Recorded("Set", key);
+                await bothWritten.Arrive();
             };
             recording.StartStep("both at once");
             var firstIsOpen = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
@@ -115,6 +121,14 @@ internal static class Callers
         host.Orders.Recording = recording;
         host.Orders.BeforeItsCalls = host.Orders.AfterItsCalls = null;
         host.Orders.ReadsAnotherEntry = false;
+        host.L2.BeforeAGetIsRecorded = null;
+        // The cache writes its L2 after it has answered, when its caller may have gone on to its next step or be done.
+        host.Orders.BeforeItAnswers = async key =>
+        {
+            if (host.Orders.ReadsAnotherEntry)
+                await host.L2.Recorded("Set", key + "-inner");
+            await host.L2.Recorded("Set", key);
+        };
         await Task.Run(() => Kinds[kind](host, recording, token)); // a flow of its own, which starts with nothing set
         return recording.Lines();
     }
