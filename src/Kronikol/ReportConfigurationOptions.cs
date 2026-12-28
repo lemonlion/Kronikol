@@ -11,8 +11,13 @@ public record ReportConfigurationOptions
     /// <summary>Options for C4-style component diagram generation. <c>null</c> uses defaults.</summary>
     public ComponentDiagramOptions? ComponentDiagramOptions { get; set; }
 
-    /// <summary>Base URL of the PlantUML server used for diagram rendering. Default: <c>"https://plantuml.com/plantuml"</c>.</summary>
-    public string PlantUmlServerBaseUrl { get; set; } = "https://plantuml.com/plantuml";
+    /// <summary>Base URL of the PlantUML server used for diagram rendering. Default: <c>"https://plantuml.com/plantuml"</c>.
+    /// The CI summary's pictures come from it whatever the renderer (<see cref="WriteCiSummary"/>), each at an address that holds
+    /// its diagram's source, captured bodies included, and a mergeable file records it, so that the summary of a merge asks the
+    /// same server. Empty, the summary names no picture and shows each diagram's source alone.</summary>
+    public string PlantUmlServerBaseUrl { get; set; } = DefaultPlantUmlServerBaseUrl;
+
+    internal const string DefaultPlantUmlServerBaseUrl = "https://plantuml.com/plantuml";
 
     /// <summary>
     /// Optional post-processor applied to each request and response note after all other processing. It is given the

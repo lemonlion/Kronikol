@@ -262,7 +262,9 @@ public static class MergeableReportRenderer
             // The shards' rules, when they agree (#192): a query of the merged file templates routes as their runs did.
             shapeTemplates: report.ShapeTemplates,
             // Every run the report was merged from, so that whoever reads the file alone knows its own lines of the ledger (#230).
-            runIds: report.RunIds);
+            runIds: report.RunIds,
+            // The server the shards agree on, so that a merge of this merge asks it too.
+            plantUmlServer: report.PlantUmlServer);
     }
 
     /// <summary>

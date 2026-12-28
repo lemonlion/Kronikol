@@ -81,6 +81,16 @@ public sealed record MergeableReport
     internal IReadOnlyList<string> RunIds { get; init; } = [];
 
     /// <summary>
+    /// The PlantUML server the run's CI summary asks for its pictures (<see cref="ReportConfigurationOptions.PlantUmlServerBaseUrl"/>), empty
+    /// when it asks none, and null when the file does not say, which is every file an older Kronikol wrote. A merge has the one its
+    /// reports agree on, and null, with <see cref="NoPlantUmlServerBecause"/>, where they do not.
+    /// </summary>
+    internal string? PlantUmlServer { get; init; }
+
+    /// <summary>Why the merged reports have no one <see cref="PlantUmlServer"/>, as a clause.</summary>
+    internal string? NoPlantUmlServerBecause { get; init; }
+
+    /// <summary>
     /// Every captured interaction in the contained run, keyed to its scenario by
     /// <see cref="RequestResponseLog.TestId"/>. Empty for a file written before 3.1.0, which carried
     /// no traffic at all - the merged report could then be read but not debugged, and every

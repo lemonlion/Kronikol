@@ -562,8 +562,10 @@ internal static class MergeCommand
         w.WriteLine("      --schema         Also write the data file's schema beside it, <output>.schema.json; 5.0.0");
         w.WriteLine("                       writes none unless asked.");
         w.WriteLine("      --ci-summary     Also write CiSummary.md and post it to the CI job summary (GitHub Actions");
-        w.WriteLine("                       step summary, Azure DevOps upload). Off, a failing merge on CI still posts");
-        w.WriteLine("                       the short \"Debug this run\" section, as a failing run does.");
+        w.WriteLine("                       step summary, Azure DevOps upload). Its pictures come from the PlantUML server");
+        w.WriteLine("                       the runs use (PlantUmlServerBaseUrl); where the reports name different ones, or");
+        w.WriteLine("                       do not say, it has none. Off, a failing merge on CI still posts the short");
+        w.WriteLine("                       \"Debug this run\" section, as a failing run does.");
         w.WriteLine("      --publish-artifacts");
         w.WriteLine("                       Hand the output directory to the CI artifact upload (GitHub Actions");
         w.WriteLine("                       `reports-path` output, Azure DevOps artifact.upload).");

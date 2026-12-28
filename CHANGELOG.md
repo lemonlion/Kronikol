@@ -4,6 +4,10 @@ All notable changes to this project will be documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/), and this project adheres to [Semantic Versioning](https://semver.org/).
 
+## [5.37.1] - 2026-12-28
+
+A patch (5.37.0 to 5.37.1), for #153. What it holds is written with the release.
+
 ## [5.37.0] - 2026-12-28
 
 A minor (5.36.5 to 5.37.0): on a `kronikol ingest` lane a call now names the sub-step it was made in, at any depth,
