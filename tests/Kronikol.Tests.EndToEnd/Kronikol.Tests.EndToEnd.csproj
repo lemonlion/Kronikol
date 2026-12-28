@@ -38,6 +38,11 @@
   </ItemGroup>
 
   <ItemGroup>
+    <!-- The pinned engine's files, which the suite's browsers are served from this machine (EngineMirror.cs says why). -->
+    <Compile Include="..\Kronikol.Tests\PinnedEngine.cs" Link="PinnedEngine.cs" />
+  </ItemGroup>
+
+  <ItemGroup>
     <ProjectReference Include="..\..\src\Kronikol\Kronikol.csproj" />
     <!-- The OTLP/JSON reader that kronikol ingest reads span files with (plans/INGEST_FIDELITY_PLAN.md T21). -->
     <ProjectReference Include="..\..\src\Kronikol.Extensions.Otlp\Kronikol.Extensions.Otlp.csproj" />

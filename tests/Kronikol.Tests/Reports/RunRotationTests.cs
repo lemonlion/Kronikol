@@ -119,27 +119,16 @@ public class RunRotationTests : IDisposable
             RequestResponseLogger.LogPair(scenario.DisplayName, scenario.Id, HttpMethod.Post, new Uri("http://payments/charge"), "payments", "Test");
 
         var collector = new ReportDiagnosticsCollector();
-        var original = Console.Out;
-        var captured = new StringWriter();
-        // The console is process-wide, so a test in another class prints into the capture too, and a write landing while it
-        // was read tore its StringBuilder (CI on 5.32.0's commit). Writes go through one synchronized writer, and the text is
-        // read under its lock; ConsoleLines.About keeps the lines about this run's directory, whichever thread printed them.
-        var synchronized = TextWriter.Synchronized(captured);
-        try
+        string printed;
+        // ConsoleLines.About keeps the lines about this run's directory, whichever thread printed them.
+        using (var console = new ConsoleCapture())
         {
-            Console.SetOut(synchronized);
             DefaultDiagramsFetcher.Reset();
             using (ReportDiagnosticsScope.Begin(collector))
                 ReportGenerator.CreateStandardReportsWithDiagramsInEnvironment(features, EndOf(ordinal).AddSeconds(-30), EndOf(ordinal), options, null, env ?? Env());
-        }
-        finally
-        {
-            Console.SetOut(original);
+            printed = console.Text;
         }
 
-        string printed;
-        lock (synchronized)
-            printed = captured.ToString();
         return (ConsoleLines.About(printed, Reports), collector.Entries);
     }
 

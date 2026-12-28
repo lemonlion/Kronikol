@@ -1017,17 +1017,6 @@ public class DiagramContextMenuTests
     }
 
     [Fact]
-    [Trait("Category", "Integration")]
-    public void The_wasm_engine_on_the_cdn_hashes_to_its_known_constant()
-    {
-        // The page hands this constant to the browser's own integrity check; one wrong character would send every browser
-        // that runs Wasm GC to the JavaScript engine instead. Checked against what the CDN serves.
-        using var http = new HttpClient();
-        var bytes = http.GetByteArrayAsync($"{Kronikol.Constants.TrackingDefaults.PlantUmlJsCdnBase}/plantuml-wasm-bundle.js").GetAwaiter().GetResult();
-        Assert.Equal(Kronikol.Constants.TrackingDefaults.PlantUmlWasmEngineIntegrity, Kronikol.PlantUml.EngineCache.Integrity(bytes));
-    }
-
-    [Fact]
     public void Esm_render_call_sites_pass_the_max_svg_size_option()
     {
         // The engine is a stock build — no patched size limit. Its default refuses diagrams past

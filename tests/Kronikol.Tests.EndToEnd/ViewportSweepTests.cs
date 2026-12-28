@@ -20,11 +20,7 @@ public sealed class ClassicScrollbarBrowser : IAsyncLifetime
     public async ValueTask InitializeAsync()
     {
         _playwright = await Playwright.CreateAsync();
-        Browser = await _playwright.Chromium.LaunchAsync(new BrowserTypeLaunchOptions
-        {
-            Headless = true,
-            IgnoreDefaultArgs = ["--hide-scrollbars"]
-        });
+        Browser = await SuiteChromium.LaunchAsync(_playwright, ignoreDefaultArgs: ["--hide-scrollbars"]);
     }
 
     public async ValueTask DisposeAsync()

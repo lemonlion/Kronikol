@@ -141,16 +141,11 @@ public class ReportGeneratorAgentOutputsTests : IDisposable
         // absorb it. Before RunOutputs existed this took the whole report down with it.
         Directory.CreateDirectory(Path.Combine(_dir, "Failures.md"));
 
-        var original = Console.Out;
-        var captured = new StringWriter();
-        try
+        string printed;
+        using (var console = new ConsoleCapture())
         {
-            Console.SetOut(captured);
             Run(Options(_dir));
-        }
-        finally
-        {
-            Console.SetOut(original);
+            printed = console.Text;
         }
 
         // Every other output is intact, including the instruction files that share the isolated list.
@@ -171,9 +166,9 @@ public class ReportGeneratorAgentOutputsTests : IDisposable
         // The failure is announced rather than swallowed. It cannot reach the data files' `diagnostics`
         // array: that snapshot is taken before the outputs run, so the HTML and the JSON agree with each
         // other — an output's own failure is necessarily later than the bytes it would have to appear in.
-        Assert.Contains("could not write Failures.md", captured.ToString());
+        Assert.Contains("could not write Failures.md", printed);
         // And the pointer never claims a file that is not on disk.
-        Assert.DoesNotContain("Failures.md ", captured.ToString().Split('\n')[0]);
+        Assert.DoesNotContain("Failures.md ", printed.Split('\n')[0]);
     }
 
     [Fact]
@@ -219,21 +214,16 @@ public class ReportGeneratorAgentOutputsTests : IDisposable
         var options = Options(_dir);
         options.GenerateCtrfReport = true;
 
-        var original = Console.Out;
-        var captured = new StringWriter();
-        try
+        string printed;
+        using (var console = new ConsoleCapture())
         {
-            Console.SetOut(captured);
             Run(options);
-        }
-        finally
-        {
-            Console.SetOut(original);
+            printed = console.Text;
         }
 
         Assert.True(File.Exists(Path.Combine(_dir, "TestRunReport.html")));
         Assert.True(File.Exists(Path.Combine(_dir, "Failures.md")));
-        Assert.Contains("could not write ctrf-report.json", captured.ToString());
+        Assert.Contains("could not write ctrf-report.json", printed);
     }
 
     [Fact]
@@ -259,39 +249,29 @@ public class ReportGeneratorAgentOutputsTests : IDisposable
         var options = Options(_dir);
         options.GenerateSpecificationsMarkdown = true;
 
-        var original = Console.Out;
-        var captured = new StringWriter();
-        try
+        string printed;
+        using (var console = new ConsoleCapture())
         {
-            Console.SetOut(captured);
             Run(options);
-        }
-        finally
-        {
-            Console.SetOut(original);
+            printed = console.Text;
         }
 
         Assert.True(File.Exists(Path.Combine(_dir, "TestRunReport.html")));
         Assert.True(File.Exists(Path.Combine(_dir, "Failures.md")));
-        Assert.Contains("could not write Specifications.md", captured.ToString());
+        Assert.Contains("could not write Specifications.md", printed);
     }
 
     [Fact]
     public void The_run_ends_by_pointing_at_the_reports()
     {
-        var original = Console.Out;
-        var captured = new StringWriter();
-        try
+        string printed;
+        using (var console = new ConsoleCapture())
         {
-            Console.SetOut(captured);
             Run(Options(_dir));
-        }
-        finally
-        {
-            Console.SetOut(original);
+            printed = console.Text;
         }
 
-        var text = captured.ToString();
+        var text = printed;
         Assert.Contains($"Kronikol: reports written to {_dir}", text);
         Assert.Contains($"1 failed — kronikol query failures {_dir}", text);
         Assert.Contains("Pay with an expired card", text);
@@ -306,19 +286,14 @@ public class ReportGeneratorAgentOutputsTests : IDisposable
         var options = Options(_dir);
         options.WriteRunSummaryToConsole = false;
 
-        var original = Console.Out;
-        var captured = new StringWriter();
-        try
+        string printed;
+        using (var console = new ConsoleCapture())
         {
-            Console.SetOut(captured);
             Run(options);
-        }
-        finally
-        {
-            Console.SetOut(original);
+            printed = console.Text;
         }
 
-        Assert.DoesNotContain("Kronikol: reports written to", ConsoleLines.About(captured.ToString(), _dir));
+        Assert.DoesNotContain("Kronikol: reports written to", ConsoleLines.About(printed, _dir));
     }
 
     [Fact]
@@ -340,16 +315,11 @@ public class ReportGeneratorAgentOutputsTests : IDisposable
     [Fact]
     public void A_green_run_writes_the_digest_and_says_nothing_on_the_console()
     {
-        var original = Console.Out;
-        var captured = new StringWriter();
-        try
+        string printed;
+        using (var console = new ConsoleCapture())
         {
-            Console.SetOut(captured);
             Run(Options(_dir), ExecutionResult.Passed);
-        }
-        finally
-        {
-            Console.SetOut(original);
+            printed = console.Text;
         }
 
         Assert.Contains("# No failures", ReportHtml.Read(Path.Combine(_dir, "Failures.md")));
@@ -358,7 +328,7 @@ public class ReportGeneratorAgentOutputsTests : IDisposable
         var greenJsonl = ReportHtml.Read(Path.Combine(_dir, "Failures.jsonl"));
         Assert.Equal(0, FailuresJsonl.Header(greenJsonl).GetProperty("failures").GetInt32());
         Assert.Empty(FailuresJsonl.Failures(greenJsonl));
-        var own = ConsoleLines.About(captured.ToString(), _dir);
+        var own = ConsoleLines.About(printed, _dir);
         var pointer = own.Split('\n').Where(l => l.StartsWith("Kronikol: reports written to", StringComparison.Ordinal)).ToArray();
         Assert.Single(pointer);
         Assert.DoesNotContain("failed —", own);

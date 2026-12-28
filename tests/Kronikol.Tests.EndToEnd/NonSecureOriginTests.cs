@@ -56,7 +56,7 @@ public class NonSecureOriginTests : PlaywrightTestBase
         File.WriteAllText(Path.Combine(root, "blank.html"), "<!DOCTYPE html><title>blank</title>");
         var server = LoopbackFileServer.Start(root);
         var playwright = await Microsoft.Playwright.Playwright.CreateAsync();
-        var browser = await playwright.Chromium.LaunchAsync(new() { Headless = true, Args = [$"--host-resolver-rules=MAP {LanHost} 127.0.0.1"] });
+        var browser = await SuiteChromium.LaunchAsync(playwright, $"--host-resolver-rules=MAP {LanHost} 127.0.0.1");
         var context = await PlaywrightTestBase.OpenContextAsync(browser, new() { ViewportSize = new() { Width = 1920, Height = 1080 } });
         var page = await PlaywrightTestBase.OpenPageAsync(context);
         var lan = new LanReport { Server = server, Playwright = playwright, Browser = browser, Context = context, Page = page };

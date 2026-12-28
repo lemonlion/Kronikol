@@ -50,11 +50,9 @@ public class StaleOutputTests : IDisposable
         var testId = "stale-" + Guid.NewGuid().ToString("N");
         RequestResponseLogger.LogPair("Pay", testId, HttpMethod.Post, new Uri("http://payments/charge"), "payments", "Test");
 
-        var original = Console.Out;
-        var captured = new StringWriter();
-        try
+        string printed;
+        using (var console = new ConsoleCapture())
         {
-            Console.SetOut(captured);
             ReportGenerator.CreateStandardReportsWithDiagrams(
                 [
                     new Feature
@@ -74,15 +72,12 @@ public class StaleOutputTests : IDisposable
                     // The product's default unless a fact asks for one form (both, for a write that fails).
                     CompressTestRunReport = compress ?? new ReportConfigurationOptions().CompressTestRunReport,
                 });
-        }
-        finally
-        {
-            Console.SetOut(original);
+            printed = console.Text;
         }
 
         // Only this run's lines: the capture is process-wide, and a report written by a test in another
         // collection prints its own pointer into it (see ConsoleLines).
-        return ConsoleLines.About(captured.ToString(), _dir);
+        return ConsoleLines.About(printed, _dir);
     }
 
     private static string Pointer(string console) =>

@@ -33,8 +33,7 @@ public sealed class PostgresServerFixture : IAsyncLifetime
         // Testcontainers says when no Docker endpoint answers; any other failure to start the server fails the facts.
         try
         {
-            _container = new PostgreSqlBuilder(Image).Build();
-            await _container.StartAsync();
+            _container = await FreshStart.Of(() => new PostgreSqlBuilder(Image).Build(), c => c.StartAsync(), e => e is DockerUnavailableException);
         }
         catch (DockerUnavailableException ex)
         {
@@ -86,8 +85,7 @@ public sealed class SqlServerServerFixture : IAsyncLifetime
 
         try
         {
-            _container = new MsSqlBuilder(Image).Build();
-            await _container.StartAsync();
+            _container = await FreshStart.Of(() => new MsSqlBuilder(Image).Build(), c => c.StartAsync(), e => e is DockerUnavailableException);
         }
         catch (DockerUnavailableException ex)
         {

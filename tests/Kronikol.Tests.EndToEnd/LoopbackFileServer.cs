@@ -6,8 +6,8 @@ namespace Kronikol.Tests.EndToEnd;
 
 /// <summary>
 /// Serves one directory over plain <c>http://127.0.0.1:&lt;port&gt;</c>, so a test can open a report the way a team hosts
-/// one instead of from <c>file://</c>. Only the report's own files come from here; the engine still comes from the real
-/// CDN, so nothing the page requests is mocked. GET only, one request per connection.
+/// one instead of from <c>file://</c>. Only the report's own files come from here; the engine comes from the
+/// address the page names, which the suite's Chromium resolves to <see cref="EngineMirror"/>. GET only, one request per connection.
 /// </summary>
 internal sealed class LoopbackFileServer : IAsyncDisposable
 {

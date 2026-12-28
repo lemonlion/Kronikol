@@ -32,4 +32,9 @@
     <Compile Include="..\Kronikol.Tests\Packaging\FloorLedger.cs" Link="FloorLedger.cs" />
   </ItemGroup>
 
+  <ItemGroup>
+    <!-- A container that dies while it starts is started again from new (FreshStart.cs says why). -->
+    <Compile Include="..\Kronikol.Tests\FreshStart.cs" Link="FreshStart.cs" />
+  </ItemGroup>
+
 </Project>

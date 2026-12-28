@@ -62,20 +62,15 @@ public class ServiceCardRunEndTests : IDisposable
 
         Feature[] features = [new Feature { DisplayName = "Orders", Scenarios = [new Scenario { Id = testId, DisplayName = "Order pancakes", Result = ExecutionResult.Passed }] }];
         var collector = new ReportDiagnosticsCollector();
-        var original = Console.Out;
-        var captured = new StringWriter();
-        try
+        string printed;
+        using (var console = new ConsoleCapture())
         {
-            Console.SetOut(captured);
             using (ReportDiagnosticsScope.Begin(collector))
                 ReportGenerator.CreateStandardReportsWithDiagrams(features, Start, Start.AddSeconds(30), options);
-        }
-        finally
-        {
-            Console.SetOut(original);
+            printed = console.Text;
         }
 
-        return (captured.ToString(), collector.Entries);
+        return (printed, collector.Entries);
     }
 
     private static void Log(RequestResponseLog log, DateTimeOffset at)

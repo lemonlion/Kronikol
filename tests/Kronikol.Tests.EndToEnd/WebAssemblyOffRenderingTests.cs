@@ -66,7 +66,7 @@ public class WebAssemblyOffRenderingTests : PlaywrightTestBase
     }
 
     private static Task<IBrowser> LaunchJitless(IPlaywright playwright) =>
-        playwright.Chromium.LaunchAsync(new() { Headless = true, Args = ["--js-flags=--jitless"] });
+        SuiteChromium.LaunchAsync(playwright, "--js-flags=--jitless");
 
     [Fact]
     public async Task Component_diagram_draws_in_the_worker_under_jitless()

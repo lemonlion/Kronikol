@@ -74,7 +74,9 @@ public class AwaitedAssertionShapeTests
             var (message, _) = Run(BuildsOf(shape, BuildConfiguration.Debug).Plain, shape.TypeName, entry);
 
             Assert.Equal(expected?.GetType(), actual?.GetType());
-            Assert.Equal(message?.Message, actual?.Message);
+            Assert.True(message?.Message == actual?.Message,
+                $"{id}, {configuration}, {entry}: expected \"{message?.Message}\", got \"{actual?.Message}\" from {Frames(actual)}; " +
+                $"unwoven, \"{expected?.Message}\" from {Frames(expected)}");
         }
     }
 
@@ -286,6 +288,13 @@ public class AwaitedAssertionShapeTests
         Assert.NotNull(thrown);
         Assert.Equal(["✗ Should throw InvalidOperationException"], notes.Select(Text));
     }
+
+    // The assertion libraries read their subject's name from the source line of the frame that asserted, so a message that
+    // differs is told by the frames the build kept and the lines they map to.
+    private static string Frames(Exception? thrown) =>
+        thrown is null ? "nothing" : string.Join(" < ", new System.Diagnostics.StackTrace(thrown, fNeedFileInfo: true).GetFrames()
+            .Where(f => f.GetFileName() is { } file && file.StartsWith(Path.GetTempPath(), StringComparison.OrdinalIgnoreCase) || f.GetMethod()?.DeclaringType?.Assembly.GetName().Name?.StartsWith("Awaited_", StringComparison.Ordinal) == true)
+            .Select(f => $"{f.GetMethod()?.Name} IL_{f.GetILOffset():x4} line {f.GetFileLineNumber()}"));
 
     private static string Text(WovenRun.Note note) => (note.Passed ? "✓ " : "✗ ") + note.Label;
 

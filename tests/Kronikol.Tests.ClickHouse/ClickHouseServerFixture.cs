@@ -31,8 +31,7 @@ public sealed class ClickHouseServerFixture : IAsyncLifetime
         // Testcontainers says when no Docker endpoint answers; any other failure to start the server fails the facts.
         try
         {
-            _container = new ClickHouseBuilder(Image).Build();
-            await _container.StartAsync();
+            _container = await FreshStart.Of(() => new ClickHouseBuilder(Image).Build(), c => c.StartAsync(), e => e is DockerUnavailableException);
         }
         catch (DockerUnavailableException ex)
         {

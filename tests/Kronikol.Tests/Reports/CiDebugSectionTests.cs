@@ -64,11 +64,9 @@ public class CiDebugSectionTests : IDisposable
         var testId = "cidebug-" + Guid.NewGuid().ToString("N");
         RequestResponseLogger.LogPair("Pay", testId, HttpMethod.Post, new Uri("http://payments/charge"), "payments", "Test");
 
-        var original = Console.Out;
-        var captured = new StringWriter();
-        try
+        string printed;
+        using (var console = new ConsoleCapture())
         {
-            Console.SetOut(captured);
             ReportGenerator.CreateStandardReportsWithDiagrams(
                 [
                     new Feature
@@ -86,13 +84,10 @@ public class CiDebugSectionTests : IDisposable
                     }
                 ],
                 DateTime.UtcNow.AddMinutes(-1), DateTime.UtcNow, options);
-        }
-        finally
-        {
-            Console.SetOut(original);
+            printed = console.Text;
         }
 
-        return captured.ToString();
+        return printed;
     }
 
     private string StepSummary() => File.Exists(_summary) ? ReportHtml.Read(_summary) : "";

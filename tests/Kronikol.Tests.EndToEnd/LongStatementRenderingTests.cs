@@ -148,7 +148,7 @@ public class LongStatementRenderingTests : PlaywrightTestBase
         // a request's link and 475 inside a component edge's. WebAssembly stays on, so Graphviz lays the component
         // diagram out (V8's --jitless turns WebAssembly off too: the next fact).
         using var playwright = await Microsoft.Playwright.Playwright.CreateAsync();
-        await using var browser = await playwright.Chromium.LaunchAsync(new() { Headless = true, Args = ["--js-flags=--no-opt --no-maglev"] });
+        await using var browser = await SuiteChromium.LaunchAsync(playwright, "--js-flags=--no-opt --no-maglev");
         var page = await OpenPageAsync(browser, new() { ViewportSize = new() { Width = 1920, Height = 1080 } });
 
         var (sequence, component) = await RenderLongLinkedLabelReport(page,
@@ -166,7 +166,7 @@ public class LongStatementRenderingTests : PlaywrightTestBase
         // so Graphviz cannot run: the page leaves it out and the engine lays the component diagram out with its
         // Smetana port. Before that, the component diagram drew the engine's "dot/GraphViz has crashed" picture.
         using var playwright = await Microsoft.Playwright.Playwright.CreateAsync();
-        await using var browser = await playwright.Chromium.LaunchAsync(new() { Headless = true, Args = ["--js-flags=--jitless"] });
+        await using var browser = await SuiteChromium.LaunchAsync(playwright, "--js-flags=--jitless");
         var page = await OpenPageAsync(browser, new() { ViewportSize = new() { Width = 1920, Height = 1080 } });
 
         var (sequence, component) = await RenderLongLinkedLabelReport(page,
@@ -232,7 +232,7 @@ public class LongStatementRenderingTests : PlaywrightTestBase
     }
 
     private static async Task<IBrowser> LaunchWithTheOptimizingCompilersOff(IPlaywright playwright) =>
-        await playwright.Chromium.LaunchAsync(new() { Headless = true, Args = ["--js-flags=--no-opt --no-maglev"] });
+        await SuiteChromium.LaunchAsync(playwright, "--js-flags=--no-opt --no-maglev");
 
     /// <summary>The run report's component panel and ComponentDiagram.html, each drawn in the worker.</summary>
     private static async Task AssertLongComponentEdgeDraws(IPage page, (string Report, string ComponentDiagram, string Caller, string Service) run)

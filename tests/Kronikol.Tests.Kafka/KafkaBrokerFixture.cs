@@ -33,8 +33,7 @@ public sealed class KafkaBrokerFixture : IAsyncLifetime
         // Testcontainers says when no Docker endpoint answers; any other failure to start the broker fails the facts.
         try
         {
-            _container = new KafkaBuilder(Image).Build();
-            await _container.StartAsync();
+            _container = await FreshStart.Of(() => new KafkaBuilder(Image).Build(), c => c.StartAsync(), e => e is DockerUnavailableException);
         }
         catch (DockerUnavailableException ex)
         {

@@ -34,8 +34,7 @@ public sealed class MongoServerFixture : IAsyncLifetime
         // Testcontainers says when no Docker endpoint answers; any other failure to start the server fails the facts.
         try
         {
-            _container = new MongoDbBuilder(Image).WithReplicaSet("rs0").Build();
-            await _container.StartAsync();
+            _container = await FreshStart.Of(() => new MongoDbBuilder(Image).WithReplicaSet("rs0").Build(), c => c.StartAsync(), e => e is DockerUnavailableException);
         }
         catch (DockerUnavailableException ex)
         {

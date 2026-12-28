@@ -94,20 +94,15 @@ public class CiSummaryRunTests : IDisposable
         foreach (var scenario in features.SelectMany(f => f.Scenarios))
             RequestResponseLogger.LogPair(scenario.DisplayName, scenario.Id, HttpMethod.Post, new Uri("http://payments/charge"), "payments", "Test");
 
-        var original = Console.Out;
-        var captured = new StringWriter();
-        try
+        string printed;
+        using (var console = new ConsoleCapture())
         {
-            Console.SetOut(captured);
             DefaultDiagramsFetcher.Reset();
             ReportGenerator.CreateStandardReportsWithDiagramsInEnvironment(features, DateTime.UtcNow.AddMinutes(-1), DateTime.UtcNow, options, null, env);
-        }
-        finally
-        {
-            Console.SetOut(original);
+            printed = console.Text;
         }
 
-        return ConsoleLines.About(captured.ToString(), reports);
+        return ConsoleLines.About(printed, reports);
     }
 
     private static (int Exit, string Output, string Error) Query(params string[] args)

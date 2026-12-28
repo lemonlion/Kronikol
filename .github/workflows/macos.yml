@@ -1,0 +1,47 @@
+name: macOS
+
+# The GitHub Actions templates' facts on macOS, whose git, bash 3.2 and tools are not Ubuntu's. A workflow of its own, so that CI's
+# answer about a commit does not wait for a macOS machine: GitHub ran short of them on 2026-12-27 and 28, and half of CI's runs
+# went red over a job that never started (.github/scripts/rerun-unstarted.sh runs such a job again). It runs when the templates or
+# their facts change, and once a week for what changes under them. A release that only moves VERSION changes neither.
+on:
+  push:
+    branches: [ main ]
+    paths: &templates
+      - 'templates/github-actions/**'
+      - '!templates/github-actions/kronikol-history/VERSION'
+      - 'tests/Kronikol.Tests/Templates/**'
+      - '.github/workflows/macos.yml'
+  pull_request:
+    branches: [ main ]
+    paths: *templates
+  schedule:
+    - cron: "43 5 * * 2"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# A newer push's run says all an older one's would, and the account runs few macOS jobs at a time.
+concurrency:
+  group: macos-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  templates:
+    name: Template Actions (macOS)
+    runs-on: macos-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: |
+            8.0.x
+            9.0.x
+            10.0.x
+
+      # TreatNoTestsAsError: a filter that matches nothing must fail the job.
+      - name: Test
+        run: dotnet test tests/Kronikol.Tests --configuration Release --verbosity normal --filter "FullyQualifiedName~Kronikol.Tests.Templates" -- RunConfiguration.TreatNoTestsAsError=true

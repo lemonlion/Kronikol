@@ -1266,20 +1266,4 @@ public class NodeJsPlantUmlRendererTests
         // build, distinct from 3.31.1 to 4.x's `1.2026.8` (the npm route's) and from every earlier fork tag's.
         Assert.Equal("v1.2026.10beta1-f44b054-teavm0.17.0-dev-2", tag);
     }
-
-    [Fact]
-    [Trait("Category", "Integration")]
-    public void The_engine_files_on_the_cdn_hash_to_the_known_constants()
-    {
-        // The Node cache refuses a file that does not match these constants, and the report page hands them to the
-        // browser's own integrity check (plans/ENGINE_PIN_PLAN.md S2, S3): one wrong character in a constant would
-        // cost every diagram. Checked against what the CDN serves.
-        using var http = new HttpClient();
-        foreach (var (file, expected) in NodeJsPlantUmlRenderer.ExpectedIntegrity)
-        {
-            var bytes = http.GetByteArrayAsync($"{Kronikol.Constants.TrackingDefaults.PlantUmlJsCdnBase}/{file}").GetAwaiter().GetResult();
-            var actual = EngineCache.Integrity(bytes);
-            Assert.True(actual == expected, $"{file}: the CDN serves {actual} ({bytes.Length:N0} bytes), the constant says {expected}");
-        }
-    }
 }

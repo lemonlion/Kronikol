@@ -1,0 +1,31 @@
+name: Rerun unstarted jobs
+
+# A run whose only trouble is that GitHub had no machine for a job is run again, up to four times
+# (.github/scripts/rerun-unstarted.sh). It checks out the default branch and runs nothing of the run it looks at.
+on:
+  workflow_run:
+    workflows: [ CI, macOS, History action ]
+    types: [ completed ]
+
+permissions:
+  actions: write
+  checks: read
+  contents: read
+
+jobs:
+  rerun:
+    name: Run again what no machine took
+    if: ${{ github.event.workflow_run.conclusion != 'success' && github.event.workflow_run.run_attempt < 5 }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          sparse-checkout: .github/scripts
+
+      - env:
+          GH_TOKEN: ${{ github.token }}
+          REPOSITORY: ${{ github.repository }}
+          RUN: ${{ github.event.workflow_run.id }}
+          ATTEMPT: ${{ github.event.workflow_run.run_attempt }}
+        run: bash .github/scripts/rerun-unstarted.sh "$RUN" "$ATTEMPT"

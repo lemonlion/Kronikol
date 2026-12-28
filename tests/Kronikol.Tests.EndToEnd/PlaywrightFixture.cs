@@ -26,10 +26,7 @@ public sealed class PlaywrightFixture : IAsyncLifetime
 
     private async Task LaunchAsync()
     {
-        _browser = await _playwright.Chromium.LaunchAsync(new BrowserTypeLaunchOptions
-        {
-            Headless = true
-        });
+        _browser = await SuiteChromium.LaunchAsync(_playwright);
         BrowserProcessId = await PlaywrightTestBase.WithinAsync(BrowserProcessIdAsync(_browser),
             PlaywrightTestBase.PageOpenTimeout, "The browser named no process of its own.");
     }

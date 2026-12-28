@@ -138,20 +138,13 @@ public class KrklWriterTests : IDisposable
         File.WriteAllText(target, "an earlier run");
 
         Exception? thrown;
-        var original = Console.Out;
-        var captured = new StringWriter();
+        string printed;
         // A viewer reading the earlier run's file.
         using (new FileStream(target, FileMode.Open, FileAccess.Read, FileShare.Read))
         {
-            Console.SetOut(captured);
-            try
-            {
-                thrown = Record.Exception(() => Run("held", compress: true));
-            }
-            finally
-            {
-                Console.SetOut(original);
-            }
+            using var console = new Reports.ConsoleCapture();
+            thrown = Record.Exception(() => Run("held", compress: true));
+            printed = console.Text;
         }
 
         // Each output is isolated: one that fails is a diagnostic and a warning, and the run goes on.
@@ -166,7 +159,7 @@ public class KrklWriterTests : IDisposable
             Assert.True(manifest is null || manifest.Files.Contains("TestRunReport2.krkl") && !manifest.Files.Contains("TestRunReport.krkl"),
                 "the manifest names the earlier run's file");
             // The warning names the folder, as a JSON file's does; a failed rename's own message names no path.
-            Assert.Contains("could not write TestRunReport.krkl", Reports.ConsoleLines.About(captured.ToString(), directory), StringComparison.Ordinal);
+            Assert.Contains("could not write TestRunReport.krkl", Reports.ConsoleLines.About(printed, directory), StringComparison.Ordinal);
         }
         else
         {

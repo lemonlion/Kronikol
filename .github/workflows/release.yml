@@ -43,6 +43,10 @@ jobs:
       - name: Build src projects
         run: dotnet build release.slnf --configuration Release --no-restore -p:Version=${{ steps.version.outputs.VERSION }}
 
+      - name: Fetch the PlantUML engine
+        timeout-minutes: 10
+        run: bash .github/scripts/fetch-engine.sh
+
       - name: Test
         run: dotnet test tests/Kronikol.Tests/Kronikol.Tests.csproj --configuration Release --verbosity normal
 

@@ -81,23 +81,18 @@ public class LabsReportRunTests : IDisposable
         if (diagnostic is not null)
             collector.Add(DiagnosticKind.CaptureDegraded, diagnostic);
 
-        var original = Console.Out;
-        var captured = new StringWriter();
-        try
+        string printed;
+        using (var console = new ConsoleCapture())
         {
-            Console.SetOut(captured);
             // Its own log: the process-wide one holds other tests' calls, which this run would report as calls
             // under an unknown id, a diagnostic that writes the page.
             using (RequestResponseLogger.IsolateForTests())
             using (ReportDiagnosticsScope.Begin(collector))
                 ReportGenerator.CreateStandardReportsWithDiagrams(Features(pay), DateTime.UtcNow.AddMinutes(-1), DateTime.UtcNow, options);
-        }
-        finally
-        {
-            Console.SetOut(original);
+            printed = console.Text;
         }
 
-        return captured.ToString();
+        return printed;
     }
 
     private static string[] TopLevel(string directory) =>

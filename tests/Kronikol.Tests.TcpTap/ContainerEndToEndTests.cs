@@ -52,8 +52,7 @@ public class ContainerEndToEndTests(ITestOutputHelper output)
     {
         Assert.SkipWhen(!DockerAvailable(), "Docker is not available.");
 
-        var container = new RedisBuilder("redis:7").Build();
-        await container.StartAsync();
+        var container = await FreshStart.Of(() => new RedisBuilder("redis:7").Build(), c => c.StartAsync(), _ => false);
         try
         {
             var endpoint = new Uri($"tcp://{container.GetConnectionString()}");
@@ -112,8 +111,7 @@ public class ContainerEndToEndTests(ITestOutputHelper output)
     {
         Assert.SkipWhen(!DockerAvailable(), "Docker is not available.");
 
-        var container = new RedisBuilder("redis:7").Build();
-        await container.StartAsync();
+        var container = await FreshStart.Of(() => new RedisBuilder("redis:7").Build(), c => c.StartAsync(), _ => false);
         try
         {
             var endpoint = new Uri($"tcp://{container.GetConnectionString()}");
@@ -168,8 +166,7 @@ public class ContainerEndToEndTests(ITestOutputHelper output)
     {
         Assert.SkipWhen(!DockerAvailable(), "Docker is not available.");
 
-        var container = new MongoDbBuilder("mongo:7").WithUsername("tapuser").WithPassword(TapPassword).Build();
-        await container.StartAsync();
+        var container = await FreshStart.Of(() => new MongoDbBuilder("mongo:7").WithUsername("tapuser").WithPassword(TapPassword).Build(), c => c.StartAsync(), _ => false);
         try
         {
             var seed = new MongoUrl(container.GetConnectionString());
@@ -237,8 +234,7 @@ public class ContainerEndToEndTests(ITestOutputHelper output)
     {
         Assert.SkipWhen(!DockerAvailable(), "Docker is not available.");
 
-        var container = new MongoDbBuilder("mongo:7").WithUsername("tapuser").WithPassword(TapPassword).Build();
-        await container.StartAsync();
+        var container = await FreshStart.Of(() => new MongoDbBuilder("mongo:7").WithUsername("tapuser").WithPassword(TapPassword).Build(), c => c.StartAsync(), _ => false);
         try
         {
             var seed = new MongoUrl(container.GetConnectionString());
