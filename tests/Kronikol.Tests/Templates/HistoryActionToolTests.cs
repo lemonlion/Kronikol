@@ -23,7 +23,7 @@ public class HistoryActionToolTests
     /// <c>kronikol</c> that logs its <c>DOTNET_ROOT</c> and runs the tool built with these tests, or fails when
     /// <paramref name="installFails"/>.
     /// </summary>
-    private static (string Bin, string Log, string Root) StubDotnet(HistoryWorld world, string sdk, bool installFails = false)
+    internal static (string Bin, string Log, string Root) StubDotnet(HistoryWorld world, string sdk, bool installFails = false)
     {
         var bin = Path.Combine(world.Root, "stub-bin");
         var root = ChildProcess.Slashes(Path.Combine(world.Root, "stub-dotnet-root"));
@@ -98,6 +98,19 @@ public class HistoryActionToolTests
     }
 
     [Fact]
+    public void The_newest_SDK_runs_the_tool()
+    {
+        HistoryWorld.SkipWithoutBashOrGit();
+        using var world = new HistoryWorld();
+        var (bin, log, root) = StubDotnet(world, "10.0.100 [/an/older/one/sdk]\n10.0.401");
+
+        HistoryWorld.Record(JobWithFragment(world, bin), Installed).MustSucceed();
+
+        Assert.All(File.ReadAllLines(log).Where(c => c.StartsWith("kronikol DOTNET_ROOT=", StringComparison.Ordinal)),
+            c => Assert.Equal(root, ChildProcess.Slashes(c["kronikol DOTNET_ROOT=".Length..]), ignoreCase: true));
+    }
+
+    [Fact]
     public void A_tool_command_replaces_the_install()
     {
         HistoryWorld.SkipWithoutBashOrGit();
@@ -120,7 +133,8 @@ public class HistoryActionToolTests
         var record = HistoryWorld.Record(JobWithFragment(world, bin), Installed);
 
         Assert.False(record.Succeeded);
-        Assert.Contains(record.Errors, e => e.Contains("actions/setup-dotnet", StringComparison.Ordinal) && e.Contains("tool-command", StringComparison.Ordinal));
+        Assert.Contains(record.Errors, e => e.Contains("this machine has 8.0.400:", StringComparison.Ordinal)
+                                            && e.Contains("actions/setup-dotnet", StringComparison.Ordinal) && e.Contains("tool-command", StringComparison.Ordinal));
         Assert.DoesNotContain(File.ReadAllLines(log), c => c.StartsWith("dotnet tool install", StringComparison.Ordinal));
         Assert.Null(world.Origin.Tip(HistoryWorld.Branch));
     }

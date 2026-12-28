@@ -1,0 +1,98 @@
+# The page's blocks, at wiki 1be80f3
+# The machine: plain, with a credential helper, with a header for a narrower URL, with a rewrite to another URL of the server and a .netrc, with an askpass program and a wrong token, and a plain one in a job that traces its git
+2.30.2, plain
+    read: exit 0, no ledger; server saw anonymous x1; machine asked: not asked
+        fatal: could not read Username for '<server>': terminal prompts disabled ::warning::could not read kronikol-history (git ls-remote exit 128): the tests run without history
+    record: exit 1, 0 recorded; server saw anonymous x1; machine asked: not asked
+        fatal: could not read Username for '<server>': terminal prompts disabled ::error::could not read kronikol-history (git ls-remote exit 128)
+2.30.2, helper
+    read: exit 0, ledger named; server saw machine-user x9, anonymous x4; machine asked: get x4, store x4
+
+    record: exit 0, 1 recorded; server saw machine-user x7, anonymous x3; machine asked: get x3, store x3
+        1 run(s) recorded, 0 already there
+2.30.2, narrower-header
+    read: exit 0, ledger named; server saw machine-user x9; machine asked: not asked
+
+    record: exit 0, 1 recorded; server saw machine-user x7; machine asked: not asked
+        1 run(s) recorded, 0 already there
+2.30.2, rewrite
+    read: exit 0, ledger named; server saw machine-user x9, anonymous x4; machine asked: not asked
+
+    record: exit 0, 1 recorded; server saw machine-user x7, anonymous x3; machine asked: not asked
+        1 run(s) recorded, 0 already there
+2.30.2, askpass
+    read: exit 0, no ledger; server saw anonymous x1, unknown x1; machine asked: askpass x2
+        fatal: Authentication failed for '<remote>/' ::warning::could not read kronikol-history (git ls-remote exit 128): the tests run without history
+    record: exit 1, 0 recorded; server saw anonymous x1, unknown x1; machine asked: askpass x2
+        fatal: Authentication failed for '<remote>/' ::error::could not read kronikol-history (git ls-remote exit 128)
+2.30.2, trace
+    read: exit 0, no ledger; server saw anonymous x1; machine asked: not asked
+        fatal: could not read Username for '<server>': terminal prompts disabled ::warning::could not read kronikol-history (git ls-remote exit 128): the tests run without history
+        lines of the trace with the job's token in: 0
+    record: exit 1, 0 recorded; server saw anonymous x1; machine asked: not asked
+        fatal: could not read Username for '<server>': terminal prompts disabled ::error::could not read kronikol-history (git ls-remote exit 128)
+        lines of the trace with the job's token in: 0
+2.31.0, plain
+    read: exit 0, ledger named; server saw job-token x9; machine asked: not asked
+
+    record: exit 0, 1 recorded; server saw job-token x7; machine asked: not asked
+        1 run(s) recorded, 0 already there
+2.31.0, helper
+    read: exit 0, ledger named; server saw job-token x9; machine asked: not asked
+
+    record: exit 0, 1 recorded; server saw job-token x7; machine asked: not asked
+        1 run(s) recorded, 0 already there
+2.31.0, narrower-header
+    read: exit 0, ledger named; server saw machine-user x9; machine asked: not asked
+
+    record: exit 0, 1 recorded; server saw machine-user x7; machine asked: not asked
+        1 run(s) recorded, 0 already there
+2.31.0, rewrite
+    read: exit 0, ledger named; server saw job-token x9; machine asked: not asked
+
+    record: exit 0, 1 recorded; server saw job-token x7; machine asked: not asked
+        1 run(s) recorded, 0 already there
+2.31.0, askpass
+    read: exit 0, no ledger; server saw unknown x2; machine asked: askpass x2
+        fatal: Authentication failed for '<remote>/' ::warning::could not read kronikol-history (git ls-remote exit 128): the tests run without history
+    record: exit 1, 0 recorded; server saw unknown x2; machine asked: askpass x2
+        fatal: Authentication failed for '<remote>/' ::error::could not read kronikol-history (git ls-remote exit 128)
+2.31.0, trace
+    read: exit 0, ledger named; server saw job-token x9; machine asked: not asked
+
+        lines of the trace with the job's token in: 9
+    record: exit 0, 1 recorded; server saw job-token x7; machine asked: not asked
+        1 run(s) recorded, 0 already there
+        lines of the trace with the job's token in: 7
+2.56.1, plain
+    read: exit 0, ledger named; server saw job-token x9; machine asked: not asked
+
+    record: exit 0, 1 recorded; server saw job-token x7; machine asked: not asked
+        1 run(s) recorded, 0 already there
+2.56.1, helper
+    read: exit 0, ledger named; server saw job-token x9; machine asked: not asked
+
+    record: exit 0, 1 recorded; server saw job-token x7; machine asked: not asked
+        1 run(s) recorded, 0 already there
+2.56.1, narrower-header
+    read: exit 0, ledger named; server saw machine-user x9; machine asked: not asked
+
+    record: exit 0, 1 recorded; server saw machine-user x7; machine asked: not asked
+        1 run(s) recorded, 0 already there
+2.56.1, rewrite
+    read: exit 0, ledger named; server saw job-token x9; machine asked: not asked
+
+    record: exit 0, 1 recorded; server saw job-token x7; machine asked: not asked
+        1 run(s) recorded, 0 already there
+2.56.1, askpass
+    read: exit 0, no ledger; server saw unknown x2; machine asked: askpass x2
+        fatal: Authentication failed for '<remote>/' ::warning::could not read kronikol-history (git ls-remote exit 128): the tests run without history
+    record: exit 1, 0 recorded; server saw unknown x2; machine asked: askpass x2
+        fatal: Authentication failed for '<remote>/' ::error::could not read kronikol-history (git ls-remote exit 128)
+2.56.1, trace
+    read: exit 0, ledger named; server saw job-token x9; machine asked: not asked
+
+        lines of the trace with the job's token in: 0
+    record: exit 0, 1 recorded; server saw job-token x7; machine asked: not asked
+        1 run(s) recorded, 0 already there
+        lines of the trace with the job's token in: 0

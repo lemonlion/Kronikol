@@ -1,0 +1,37 @@
+# version, phase, repository, credential helper of the machine, exit, what it did, whose credential the server saw, what the helper was asked, what the phase said
+# docker.io/library/buildpack-deps:bullseye-scm@sha256:e108255e (Debian 11, git 2.30.2), before
+2.30.2	read	private	helper	exit 0	found true	machine-user x8, anonymous x4	get x4, store x4	(nothing)
+2.30.2	read	private	none	exit 0	found false	anonymous x1	not asked	::warning::could not read kronikol-history from <remote> (git ls-remote exit 128: fatal: could not read Username for '<server>': terminal prompts disabled); the tests run without history
+2.30.2	read	public	helper	exit 0	found true	anonymous x8	not asked	(nothing)
+2.30.2	read	public	none	exit 0	found true	anonymous x8	not asked	(nothing)
+2.30.2	record	private	helper	exit 0	1 recorded	machine-user x7, anonymous x4	get x4, store x4	(nothing)
+2.30.2	record	private	none	exit 1	0 recorded	anonymous x2	not asked	::error::could not read kronikol-history from <remote> (git ls-remote exit 128: fatal: could not read Username for '<server>': terminal prompts disabled); nothing was recorded
+2.30.2	record	public	helper	exit 0	1 recorded	machine-user x2, anonymous x6	get x1, store x1	(nothing)
+2.30.2	record	public	none	exit 1	0 recorded	anonymous x7	not asked	::error::<remote> refused the push and kronikol-history did not move, so this was not a lost race: fatal: could not read Username for '<server>': terminal prompts disabled
+# docker.io/library/buildpack-deps:bullseye-scm@sha256:e108255e (Debian 11, git 2.30.2), after
+2.30.2	read	private	helper	exit 0	found true	job-token x8	not asked	(nothing)
+2.30.2	read	private	none	exit 0	found true	job-token x8	not asked	(nothing)
+2.30.2	read	public	helper	exit 0	found true	job-token x8	not asked	(nothing)
+2.30.2	read	public	none	exit 0	found true	job-token x8	not asked	(nothing)
+2.30.2	record	private	helper	exit 0	1 recorded	job-token x7	not asked	(nothing)
+2.30.2	record	private	none	exit 0	1 recorded	job-token x7	not asked	(nothing)
+2.30.2	record	public	helper	exit 0	1 recorded	job-token x7	not asked	(nothing)
+2.30.2	record	public	none	exit 0	1 recorded	job-token x7	not asked	(nothing)
+# docker.io/library/buildpack-deps:focal-scm (Ubuntu 20.04, git 2.25.1), before
+2.25.1	read	private	helper	exit 0	found false	no request	not asked	::warning::could not start a repository to read kronikol-history in (error: unknown switch `b' usage: git init …); the tests run without history
+2.25.1	read	private	none	exit 0	found false	no request	not asked	::warning::could not start a repository to read kronikol-history in (error: unknown switch `b' usage: git init …); the tests run without history
+2.25.1	read	public	helper	exit 0	found false	no request	not asked	::warning::could not start a repository to read kronikol-history in (error: unknown switch `b' usage: git init …); the tests run without history
+2.25.1	read	public	none	exit 0	found false	no request	not asked	::warning::could not start a repository to read kronikol-history in (error: unknown switch `b' usage: git init …); the tests run without history
+2.25.1	record	private	helper	exit 129	0 recorded	machine-user x2, anonymous x2	get x2, store x2	(nothing)
+2.25.1	record	private	none	exit 1	0 recorded	anonymous x2	not asked	::error::could not read kronikol-history from <remote> (git ls-remote exit 128: fatal: could not read Username for '<server>': terminal prompts disabled); nothing was recorded
+2.25.1	record	public	helper	exit 129	0 recorded	anonymous x2	not asked	(nothing)
+2.25.1	record	public	none	exit 129	0 recorded	anonymous x2	not asked	(nothing)
+# docker.io/library/buildpack-deps:focal-scm (Ubuntu 20.04, git 2.25.1), after
+2.25.1	read	private	helper	exit 0	found true	job-token x4	not asked	(nothing)
+2.25.1	read	private	none	exit 0	found true	job-token x4	not asked	(nothing)
+2.25.1	read	public	helper	exit 0	found true	job-token x4	not asked	(nothing)
+2.25.1	read	public	none	exit 0	found true	job-token x4	not asked	(nothing)
+2.25.1	record	private	helper	exit 0	1 recorded	job-token x7	not asked	(nothing)
+2.25.1	record	private	none	exit 0	1 recorded	job-token x7	not asked	(nothing)
+2.25.1	record	public	helper	exit 0	1 recorded	job-token x7	not asked	(nothing)
+2.25.1	record	public	none	exit 0	1 recorded	job-token x7	not asked	(nothing)

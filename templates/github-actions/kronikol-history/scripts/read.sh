@@ -8,14 +8,15 @@
 # It never fails the job, as a test run never fails over its history: everything that stops it is a warning or a
 # notice, and the tests run without history. It uses a repository of its own, never the job's checkout, and fetches
 # the branch's tip without its files (a blobless fetch), then only the three it reads: whatever else the branch holds
-# is never downloaded.
+# is never downloaded. Before 2.28 git refuses a filter on a first fetch, as a server may at any time, and the tip comes
+# whole.
 set -uo pipefail
 . "$(dirname "$0")/lib.sh"
 . "$(dirname "$0")/git.sh"
 
 branch=${KRONIKOL_HISTORY_BRANCH:?KRONIKOL_HISTORY_BRANCH names the data branch}
-repo="$KH_TEMP/kronikol-history-read"
-out="$KH_TEMP/kronikol-history"
+repo=$(kh_new_folder "$KH_TEMP/kronikol-history-read")
+out=$(kh_new_folder "$KH_TEMP/kronikol-history")
 err="$KH_TEMP/kronikol-history-read.err"
 
 nothing() {
@@ -25,9 +26,8 @@ nothing() {
   exit 0
 }
 
-rm -rf "$repo" "$out"
 mkdir -p "$out"
-if ! git init -q -b "$branch" "$repo" 2> "$err" || ! git -C "$repo" remote add origin "$KRONIKOL_HISTORY_REMOTE" 2> "$err"; then
+if ! git init -q "$repo" 2> "$err" || ! git -C "$repo" remote add origin "$KRONIKOL_HISTORY_REMOTE" 2> "$err"; then
   kh_warning "could not start a repository to read $branch in ($(kh_message "$err")); the tests run without history"
   nothing
 fi
@@ -46,19 +46,20 @@ case $status in
     ;;
 esac
 
-if ! git -C "$repo" fetch -q --depth=1 --filter=blob:none origin "refs/heads/$branch" 2> "$err"; then
+if ! git -C "$repo" fetch -q --depth=1 --filter=blob:none origin "+refs/heads/$branch:$KH_FETCHED" 2> "$err" \
+  && ! git -C "$repo" fetch -q --depth=1 --no-filter origin "+refs/heads/$branch:$KH_FETCHED" 2> "$err"; then
   kh_warning "could not fetch $branch from $KRONIKOL_HISTORY_REMOTE ($(kh_message "$err")); the tests run without history"
   nothing
 fi
 
-if [ -z "$(git -C "$repo" ls-tree --name-only FETCH_HEAD -- history.jsonl 2> /dev/null)" ]; then
+if [ -z "$(git -C "$repo" ls-tree --name-only "$KH_FETCHED" -- history.jsonl 2> /dev/null)" ]; then
   kh_notice "$branch holds no history.jsonl yet, so this run has no history to be read against; the first record starts one"
   nothing
 fi
 
 for file in history.jsonl quarantine.json aliases.json; do
-  if [ -n "$(git -C "$repo" ls-tree --name-only FETCH_HEAD -- "$file" 2> /dev/null)" ] \
-    && ! git -C "$repo" cat-file blob "FETCH_HEAD:$file" > "$out/$file" 2> "$err"; then
+  if [ -n "$(git -C "$repo" ls-tree --name-only "$KH_FETCHED" -- "$file" 2> /dev/null)" ] \
+    && ! git -C "$repo" cat-file blob "$KH_FETCHED:$file" > "$out/$file" 2> "$err"; then
     rm -rf "$out"
     kh_warning "could not read $file from $branch ($(kh_message "$err")); the tests run without history"
     nothing

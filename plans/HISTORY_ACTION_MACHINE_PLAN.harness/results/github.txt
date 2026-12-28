@@ -1,0 +1,25 @@
+# https://github.com/<repository>.git/info/refs?service=git-upload-pack, 2026-12-27
+lemonlion/Kronikol, no credential: 200
+lemonlion/Kronikol, a wrong credential: 401
+a repository that does not exist, no credential: 401
+a repository that does not exist, a wrong credential: 401
+
+# read.sh against github.com, 2026-12-28, with no token and with one that is not real, on lemonlion/Kronikol and on a repository that does not exist
+== git version 2.30.2
+before	no token	lemonlion/Kronikol	Kronikol history: 4083250 bytes of ledger from kronikol-history, history.jsonl in /tmp/t/kronikol-history/history.jsonl
+before	no token	lemonlion/no-such-repository-0000	::warning::could not read kronikol-history from https://github.com/lemonlion/no-such-repository-0000.git (git ls-remote exit 128: fatal: could not read Username for 'https://github.com': terminal prompts disabled); the tests run without history
+before	a token that is not real	lemonlion/Kronikol	Kronikol history: 4083250 bytes of ledger from kronikol-history, history.jsonl in /tmp/t/kronikol-history/history.jsonl
+before	a token that is not real	lemonlion/no-such-repository-0000	::warning::could not read kronikol-history from https://github.com/lemonlion/no-such-repository-0000.git (git ls-remote exit 128: fatal: could not read Username for 'https://github.com': terminal prompts disabled); the tests run without history
+after	no token	lemonlion/Kronikol	Kronikol history: 4083250 bytes of ledger from kronikol-history, history.jsonl in /tmp/t/kronikol-history/history.jsonl
+after	no token	lemonlion/no-such-repository-0000	::warning::could not read kronikol-history from https://github.com/lemonlion/no-such-repository-0000.git (git ls-remote exit 128: remote: Invalid username or token. Password authentication is not supported for Git operations. fatal: Authentication failed for 'https://github.com/lemonlion/no-such-repository-0000.git/'); the tests
+after	a token that is not real	lemonlion/Kronikol	::warning::could not read kronikol-history from https://github.com/lemonlion/Kronikol.git (git ls-remote exit 128: remote: Invalid username or token. Password authentication is not supported for Git operations. fatal: Authentication failed for 'https://github.com/lemonlion/Kronikol.git/'); the tests run without history
+after	a token that is not real	lemonlion/no-such-repository-0000	::warning::could not read kronikol-history from https://github.com/lemonlion/no-such-repository-0000.git (git ls-remote exit 128: remote: Invalid username or token. Password authentication is not supported for Git operations. fatal: Authentication failed for 'https://github.com/lemonlion/no-such-repository-0000.git/'); the tests
+== git version 2.43.0
+before	no token	lemonlion/Kronikol	Kronikol history: 4083250 bytes of ledger from kronikol-history, history.jsonl in /tmp/t/kronikol-history/history.jsonl
+before	no token	lemonlion/no-such-repository-0000	::warning::could not read kronikol-history from https://github.com/lemonlion/no-such-repository-0000.git (git ls-remote exit 128: fatal: could not read Username for 'https://github.com': terminal prompts disabled); the tests run without history
+before	a token that is not real	lemonlion/Kronikol	::warning::could not read kronikol-history from https://github.com/lemonlion/Kronikol.git (git ls-remote exit 128: fatal: could not read Username for 'https://github.com': terminal prompts disabled); the tests run without history
+before	a token that is not real	lemonlion/no-such-repository-0000	::warning::could not read kronikol-history from https://github.com/lemonlion/no-such-repository-0000.git (git ls-remote exit 128: fatal: could not read Username for 'https://github.com': terminal prompts disabled); the tests run without history
+after	no token	lemonlion/Kronikol	Kronikol history: 4083250 bytes of ledger from kronikol-history, history.jsonl in /tmp/t/kronikol-history/history.jsonl
+after	no token	lemonlion/no-such-repository-0000	::warning::could not read kronikol-history from https://github.com/lemonlion/no-such-repository-0000.git (git ls-remote exit 128: remote: Invalid username or token. Password authentication is not supported for Git operations. fatal: Authentication failed for 'https://github.com/lemonlion/no-such-repository-0000.git/'); the tests
+after	a token that is not real	lemonlion/Kronikol	::warning::could not read kronikol-history from https://github.com/lemonlion/Kronikol.git (git ls-remote exit 128: remote: Invalid username or token. Password authentication is not supported for Git operations. fatal: Authentication failed for 'https://github.com/lemonlion/Kronikol.git/'); the tests run without history
+after	a token that is not real	lemonlion/no-such-repository-0000	::warning::could not read kronikol-history from https://github.com/lemonlion/no-such-repository-0000.git (git ls-remote exit 128: remote: Invalid username or token. Password authentication is not supported for Git operations. fatal: Authentication failed for 'https://github.com/lemonlion/no-such-repository-0000.git/'); the tests

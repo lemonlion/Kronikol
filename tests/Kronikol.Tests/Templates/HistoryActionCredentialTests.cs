@@ -78,7 +78,7 @@ public class HistoryActionCredentialTests
         job.GitConfigGlobal = machine.Path;
         var before = world.Http!.Requests.Count;
 
-        HistoryWorld.Read(job).MustSucceed();
+        HistoryWorld.Read(job).MustFindTheLedger();
         var record = HistoryWorld.Record(job, new Dictionary<string, string> { ["path"] = "." });
 
         Assert.True(record.Succeeded, record.ToString());

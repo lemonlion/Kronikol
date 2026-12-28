@@ -1,0 +1,43 @@
+# What the images lack of the programs the scripts call: mcr.microsoft.com/dotnet/sdk
+10.0 (Ubuntu 24.04.5 LTS): git version 2.43.0; missing: nothing
+10.0-azurelinux3.0 (Microsoft Azure Linux 3.0): git version 2.45.4; missing: awk
+10.0-azurelinux4.0 (Azure Linux 4.0 (Container Image)): git version 2.56.1; missing: awk
+10.0-alpine (Alpine Linux v3.24): git version 2.54.1; missing: bash
+
+# gate.sh and record.sh as their steps run them, on a dummy report and a dummy fragment: before
+### Ubuntu 24.04.5 LTS, SDKs: 10.0.401 [/usr/share/dotnet/sdk] , awk: /usr/bin/awk
+gate: exit 1
+::error::could not gate Reports (kronikol history gate exit 2: Reports/TestRunReport.json is not a Kronikol report: it has no `features` array at the root. Point at a TestRunReport.json or TestRunReport.krkl, or the directory holding one.); an unreadable report is not a pass
+record: exit 1
+::error::kronikol history record exited 1 (Skipped /tmp/t/kronikol-history-fold/Reports/History.run.json: Not a Kronikol history fragment: it needs historyFormatVersion, roster and run. No History.run.json found under the inputs. A run writes one beside its report (GenerateHistoryFragment, on by default).); nothing was pushed
+### Microsoft Azure Linux 3.0, SDKs: 10.0.405 [/usr/share/dotnet/sdk] , awk: none
+gate: exit 1
+<scripts>/tool.sh: line 25: awk: command not found
+<scripts>/tool.sh: line 27: awk: command not found
+::error::Kronikol.Tool 5.37.0 needs a .NET 10 SDK to install, and this machine has : add actions/setup-dotnet with dotnet-version 10.0.x before this step, or give tool-command
+record: exit 127
+<scripts>/tool.sh: line 25: awk: command not found
+### Azure Linux 4.0 (Container Image), SDKs: 10.0.405 [/usr/share/dotnet/sdk] , awk: none
+gate: exit 1
+<scripts>/tool.sh: line 25: awk: command not found
+<scripts>/tool.sh: line 27: awk: command not found
+::error::Kronikol.Tool 5.37.0 needs a .NET 10 SDK to install, and this machine has : add actions/setup-dotnet with dotnet-version 10.0.x before this step, or give tool-command
+record: exit 127
+<scripts>/tool.sh: line 25: awk: command not found
+
+# gate.sh and record.sh as their steps run them, on a dummy report and a dummy fragment: after
+### Ubuntu 24.04.5 LTS, SDKs: 10.0.401 [/usr/share/dotnet/sdk] , awk: /usr/bin/awk
+gate: exit 1
+::error::could not gate Reports (kronikol history gate exit 2: Reports/TestRunReport.json is not a Kronikol report: it has no `features` array at the root. Point at a TestRunReport.json or TestRunReport.krkl, or the directory holding one.); an unreadable report is not a pass
+record: exit 1
+::error::kronikol history record exited 1 (Skipped /tmp/t/kronikol-history-fold/Reports/History.run.json: Not a Kronikol history fragment: it needs historyFormatVersion, roster and run. No History.run.json found under the inputs. A run writes one beside its report (GenerateHistoryFragment, on by default).); nothing was pushed
+### Microsoft Azure Linux 3.0, SDKs: 10.0.405 [/usr/share/dotnet/sdk] , awk: none
+gate: exit 1
+::error::could not gate Reports (kronikol history gate exit 2: Reports/TestRunReport.json is not a Kronikol report: it has no `features` array at the root. Point at a TestRunReport.json or TestRunReport.krkl, or the directory holding one.); an unreadable report is not a pass
+record: exit 1
+::error::kronikol history record exited 1 (Skipped /tmp/t/kronikol-history-fold/Reports/History.run.json: Not a Kronikol history fragment: it needs historyFormatVersion, roster and run. No History.run.json found under the inputs. A run writes one beside its report (GenerateHistoryFragment, on by default).); nothing was pushed
+### Azure Linux 4.0 (Container Image), SDKs: 10.0.405 [/usr/share/dotnet/sdk] , awk: none
+gate: exit 1
+::error::could not gate Reports (kronikol history gate exit 2: Reports/TestRunReport.json is not a Kronikol report: it has no `features` array at the root. Point at a TestRunReport.json or TestRunReport.krkl, or the directory holding one.); an unreadable report is not a pass
+record: exit 1
+::error::kronikol history record exited 1 (Skipped /tmp/t/kronikol-history-fold/Reports/History.run.json: Not a Kronikol history fragment: it needs historyFormatVersion, roster and run. No History.run.json found under the inputs. A run writes one beside its report (GenerateHistoryFragment, on by default).); nothing was pushed

@@ -4,8 +4,8 @@ using System.Text.RegularExpressions;
 namespace Kronikol.Tests;
 
 /// <summary>
-/// The machine's <c>git</c> (tests skip where there is none). The history action's scripts pass git's settings through
-/// <c>GIT_CONFIG_COUNT</c>, which git reads from 2.31, so an older git counts as none.
+/// The machine's <c>git</c> (tests skip where there is none). The facts' own fixtures need one of 2.31 or later, so an
+/// older git counts as none. The history action's scripts run on older ones, which <c>StandInMachine</c> stands for.
 /// </summary>
 internal static class GitProbe
 {

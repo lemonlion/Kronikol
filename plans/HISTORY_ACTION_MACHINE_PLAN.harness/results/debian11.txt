@@ -1,0 +1,36 @@
+##### after
+Debian GNU/Linux 11 (bullseye), git version 2.30.2, glibc 2.31
+.NET SDK 10.0.405, Kronikol.Tool 5.37.1
+read, before run 101: exit 0; ::notice::no kronikol-history branch on <remote> yet, so this run has no history to be read against; the first record starts one
+record run 101: exit 0; (nothing)
+    recorded   gh:101:1  Example.Api.Tests.CiPreview.AllFailing  11 scenarios
+    recorded   gh:101:1  Example.Api.Tests.CiPreview.AllPassing  11 scenarios
+    Kronikol history: pushed 68f31e3d235756bf582409c27ac02d57d7f913e8 to kronikol-history on attempt 1
+read, before run 102: exit 0; (nothing)
+    Kronikol history: 6601 bytes of ledger from kronikol-history, history.jsonl in <job>/temp/kronikol-history/history.jsonl
+record run 102: exit 0; (nothing)
+    recorded   gh:102:1  Example.Api.Tests.CiPreview.AllFailing  11 scenarios
+    recorded   gh:102:1  Example.Api.Tests.CiPreview.AllPassing  11 scenarios
+    Kronikol history: pushed 11c8c0bd1082427e12f8a0b86ba9b25cb89b671a to kronikol-history on attempt 1
+read, after both: exit 0; (nothing)
+    Kronikol history: 10525 bytes of ledger from kronikol-history, history.jsonl in <job>/temp/kronikol-history/history.jsonl
+commits on the branch: 2; history verify: verified /tmp/pushed.jsonl: no findings
+whose credential the server saw: job-token x24; the machine's helper: not asked
+##### before
+Debian GNU/Linux 11 (bullseye), git version 2.30.2, glibc 2.31
+.NET SDK 10.0.405, Kronikol.Tool 5.37.0
+read, before run 101: exit 0; ::notice::no kronikol-history branch on <remote> yet, so this run has no history to be read against; the first record starts one
+record run 101: exit 0; (nothing)
+    recorded   gh:101:1  Example.Api.Tests.CiPreview.AllFailing  11 scenarios
+    recorded   gh:101:1  Example.Api.Tests.CiPreview.AllPassing  11 scenarios
+    Kronikol history: pushed 6085d5a78588d29d40724534a0c802e54cf66571 to kronikol-history on attempt 1
+read, before run 102: exit 0; (nothing)
+    Kronikol history: 6601 bytes of ledger from kronikol-history, history.jsonl in <job>/temp/kronikol-history/history.jsonl
+record run 102: exit 0; (nothing)
+    recorded   gh:102:1  Example.Api.Tests.CiPreview.AllFailing  11 scenarios
+    recorded   gh:102:1  Example.Api.Tests.CiPreview.AllPassing  11 scenarios
+    Kronikol history: pushed a26ac2c26db9b5e314d6a8831320b1fff7463914 to kronikol-history on attempt 1
+read, after both: exit 0; (nothing)
+    Kronikol history: 10525 bytes of ledger from kronikol-history, history.jsonl in <job>/temp/kronikol-history/history.jsonl
+commits on the branch: 2; history verify: verified /tmp/pushed.jsonl: no findings
+whose credential the server saw: machine-user x24, anonymous x14; the machine's helper: get x14, store x14

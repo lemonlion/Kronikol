@@ -2,7 +2,8 @@ name: History action
 
 # Runs the kronikol-history action for real, on the pull requests that change it (plans/HISTORY_ACTION_PLAN.md S3b):
 # github.com's git and artifact service and the hosted Windows and macOS runners, none of which the facts in
-# tests/Kronikol.Tests/Templates can hold. It writes to two scratch branches it deletes first, never to
+# tests/Kronikol.Tests/Templates can hold. One leg and one job run in containers, whose paths and whose git are not the
+# machine's (plans/HISTORY_ACTION_MACHINE_PLAN.md). It writes to two scratch branches it deletes first, never to
 # kronikol-history. Not a required check: a workflow its paths filter skips never reports, and a required check would
 # wait for it.
 on:
@@ -41,12 +42,14 @@ jobs:
             gh api -X DELETE "repos/$REPOSITORY/git/refs/heads/$branch" > /dev/null 2>&1 && echo "deleted $branch" || echo "no $branch to delete"
           done
 
-  # Each leg runs its own example project, so each is a suite of its own and records one line; the three race each
+  # Each leg runs its own example project, so each is a suite of its own and records one line; the four race each
   # other to the branch, the first of them making it.
   test:
-    name: Read, test, gate, save and record (${{ matrix.os }})
+    name: Read, test, gate, save and record (${{ matrix.container || matrix.os }})
     needs: reset
     runs-on: ${{ matrix.os }}
+    # Empty for the legs that name none, which then run on the machine.
+    container: ${{ matrix.container }}
     permissions:
       contents: write
     strategy:
@@ -55,6 +58,9 @@ jobs:
         include:
           - os: ubuntu-24.04
             project: examples/Example.Api/tests/Example.Api.Tests.CiPreview.AllPassing
+          - os: ubuntu-24.04
+            container: mcr.microsoft.com/dotnet/sdk:10.0-azurelinux3.0
+            project: examples/Example.Api/tests/Example.Api.Tests.CiPreview.AllFailing
           - os: windows-latest
             project: examples/Example.Api/tests/Example.Api.Tests.CiPreview.Mixed
           - os: macos-latest
@@ -63,7 +69,9 @@ jobs:
       # The checkout form, not $/, because this lane proves what the README tells a consumer to copy.
       - uses: actions/checkout@v7
 
+      # The image of the container leg is a .NET 10 SDK.
       - uses: actions/setup-dotnet@v6
+        if: ${{ !matrix.container }}
         with:
           dotnet-version: '10.0.x'
 
@@ -125,6 +133,64 @@ jobs:
           [ "$FOUND" = true ] || { echo "::error::read found no ledger after record"; fail=1; }
           exit $fail
 
+  # Debian 11, whose git, 2.30.2, does not read the variables a later one takes its settings from. It records a copy of a
+  # leg's fragment, under a run id of its own, as the racers do.
+  old-git:
+    name: Read and record on Debian 11's git
+    needs: test
+    runs-on: ubuntu-24.04
+    container: buildpack-deps:bullseye-scm@sha256:e108255ef59c844487ab73dbde378dd3fe0ca3a272d9cdb9815e4f6afe104edf
+    permissions:
+      contents: write
+    env:
+      # The image has no ICU.
+      DOTNET_SYSTEM_GLOBALIZATION_INVARIANT: 'true'
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          sparse-checkout: templates/github-actions
+
+      - uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: '10.0.x'
+
+      - id: read
+        uses: ./templates/github-actions/kronikol-history/read
+        with:
+          branch: ${{ env.LANE }}
+
+      - uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c # v8.0.1
+        with:
+          pattern: kronikol-history-*
+          path: ${{ runner.temp }}/legs
+
+      - name: A fragment of a run of its own
+        shell: bash
+        env:
+          RUN: ${{ github.run_id }}
+          ATTEMPT: ${{ github.run_attempt }}
+        run: |
+          fragment=$(find "$RUNNER_TEMP/legs" -name History.run.json | sort | head -n 1)
+          mkdir -p old/Reports
+          sed -E "s/(\"id\": *)\"gh:[0-9]+:[0-9]+\"/\1\"gh:${RUN}07:${ATTEMPT}\"/" "$fragment" > old/Reports/History.run.json
+          grep -Eo "\"id\": *\"gh:${RUN}07:${ATTEMPT}\"" old/Reports/History.run.json
+
+      - id: record
+        uses: ./templates/github-actions/kronikol-history/record
+        with:
+          branch: ${{ env.LANE }}
+          path: old
+          record-pull-requests: 'true'
+
+      - name: Check that both phases did their work
+        shell: bash
+        env:
+          FOUND: ${{ steps.read.outputs.found }}
+          RECORDED: ${{ steps.record.outputs.recorded }}
+        run: |
+          echo "$(git version); read: found $FOUND; record: $RECORDED recorded"
+          [ "$FOUND" = true ] && [ "$RECORDED" = 1 ] || { echo "::error::read found $FOUND and record recorded $RECORDED, not true and 1"; exit 1; }
+
   # Six folds of six workflow runs finishing together: copies of one leg's real fragment, each under a run id of its
   # own, recorded by six jobs at once on the branch the legs made.
   race:
@@ -169,7 +235,7 @@ jobs:
           RECORDED: ${{ steps.record.outputs.recorded }}
         run: '[ "$RECORDED" = 1 ] || { echo "::error::racer recorded $RECORDED runs, not 1"; exit 1; }'
 
-  # The artifact route: the three legs' saved fragments downloaded and folded by one job, onto a branch of its own.
+  # The artifact route: the four legs' saved fragments downloaded and folded by one job, onto a branch of its own.
   artifacts:
     name: Record from the saved artifacts
     needs: test
@@ -189,11 +255,11 @@ jobs:
 
       - env:
           RECORDED: ${{ steps.record.outputs.recorded }}
-        run: '[ "$RECORDED" = 3 ] || { echo "::error::recorded $RECORDED runs from the artifacts, not 3"; exit 1; }'
+        run: '[ "$RECORDED" = 4 ] || { echo "::error::recorded $RECORDED runs from the artifacts, not 4"; exit 1; }'
 
   check:
     name: Check the scratch branches
-    needs: [test, race, artifacts]
+    needs: [test, old-git, race, artifacts]
     if: ${{ !cancelled() }}
     runs-on: ubuntu-24.04
     steps:
@@ -225,12 +291,12 @@ jobs:
           lines, runs, duplicates = read(lane)
           # Of any attempt: where only the failed jobs are run again, a leg that had passed keeps its own attempt's id.
           legs = [k for k in runs if k[0].startswith(f'gh:{run}:')]
-          racers = [k for k in runs if not k[0].startswith(f'gh:{run}:')]
+          racers = [k for k in runs if not k[0].startswith(f'gh:{run}:')]  # and Debian 11's run
           print(f'{lane}: {len(legs)} leg lines, {len(racers)} racer lines, {duplicates} duplicate roster lines, runs {dict(runs)}')
-          ok &= len(legs) == 3 and len(racers) == 6 and duplicates == 0 and all(n == 1 for n in runs.values())
+          ok &= len(legs) == 4 and len(racers) == 7 and duplicates == 0 and all(n == 1 for n in runs.values())
           lines, runs, duplicates = read(artifacts)
           print(f'{artifacts}: {dict(runs)}, {duplicates} duplicate roster lines')
-          ok &= len(runs) == 3 and duplicates == 0 and all(n == 1 for n in runs.values())
+          ok &= len(runs) == 4 and duplicates == 0 and all(n == 1 for n in runs.values())
           sys.exit(0 if ok else 1)
           PY
           exit $fail

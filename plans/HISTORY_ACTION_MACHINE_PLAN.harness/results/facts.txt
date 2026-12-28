@@ -1,0 +1,57 @@
+# On main at 2ecceb05. In mcr.microsoft.com/dotnet/sdk:10.0 (bash 5.2, no Node, no Python)
+== HistoryActionMachineTests, facts.diff alone
+    HistoryActionMachineTests.A_URL_rewritten_within_the_server_is_sent_the_token(version: "2.30.2") [FAIL]
+    HistoryActionMachineTests.A_gate_without_a_ledger_says_why_there_is_none(named: "nowhere/history.jsonl", why: "nowhere/history.jsonl") [FAIL]
+    HistoryActionMachineTests.A_gate_without_a_ledger_says_why_there_is_none(named: "off", why: "KRONIKOL_HISTORY is off") [FAIL]
+    HistoryActionMachineTests.A_gate_without_a_ledger_says_why_there_is_none(named: null, why: "The read phase says") [FAIL]
+    HistoryActionMachineTests.A_machine_whose_git_configuration_does_not_parse_is_named_by_both_phases [FAIL]
+    HistoryActionMachineTests.A_wrong_token_is_named_as_one_whatever_the_git(version: "2.30.2") [FAIL]
+    HistoryActionMachineTests.A_wrong_token_is_named_as_one_whatever_the_git(version: null) [FAIL]
+    HistoryActionMachineTests.An_askpass_program_of_the_machines_is_never_asked(token: "") [FAIL]
+    HistoryActionMachineTests.An_askpass_program_of_the_machines_is_never_asked(token: "a-token-the-server-does-not-know") [FAIL]
+    HistoryActionMachineTests.An_old_git_in_a_directory_with_a_quote_in_its_name_hears_every_setting [FAIL]
+    HistoryActionMachineTests.An_old_git_puts_the_token_on_no_command_line_in_no_file_and_in_no_output [FAIL]
+    HistoryActionMachineTests.An_old_git_uses_the_token_and_nothing_of_the_machines(version: "2.27.0") [FAIL]
+    HistoryActionMachineTests.An_old_git_uses_the_token_and_nothing_of_the_machines(version: "2.30.2") [FAIL]
+    HistoryActionMachineTests.Nothing_the_machine_holds_for_the_server_is_sent_in_place_of_the_token [FAIL]
+    HistoryActionMachineTests.The_jobs_checkout_configures_none_of_the_actions_git(checkoutConfiguration: "[url \"http://127.0.0.1:1/\"]\n\tinsteadOf = {serv"···) [FAIL]
+    HistoryActionMachineTests.The_jobs_checkout_configures_none_of_the_actions_git(checkoutConfiguration: "this is not a git configuration\n") [FAIL]
+    HistoryActionMachineTests.The_readme_says_what_the_machine_needs [FAIL]
+    HistoryActionMachineTests.Without_awk_the_SDK_is_found_and_a_large_ledger_is_warned_of(warnLedgerMb: "0.0001") [FAIL]
+    HistoryActionMachineTests.Without_awk_the_SDK_is_found_and_a_large_ledger_is_warned_of(warnLedgerMb: "0.0001MB") [FAIL]
+    HistoryActionMachineTests.Without_git_record_says_so_and_does_not_blame_the_branch_name [FAIL]
+   Kronikol.Tests  Total: 25, Errors: 0, Failed: 20, Skipped: 0, Not Run: 0
+== HistoryActionMachineTests, with action.diff
+   Kronikol.Tests  Total: 25, Errors: 0, Failed: 0, Skipped: 0, Not Run: 0
+== every fact under tests/Kronikol.Tests/Templates, with all three patches
+   Kronikol.Tests  Total: 222, Errors: 0, Failed: 0, Skipped: 26, Not Run: 0
+== skipped
+     23 Node.js not available on PATH
+      3 no python on PATH
+
+# Natively on Windows: Git for Windows 2.53.0 and its bash 5.2, Node, Python
+== HistoryActionMachineTests, facts.diff alone
+    HistoryActionMachineTests.A_URL_rewritten_within_the_server_is_sent_the_token(version: "2.30.2") [FAIL]
+    HistoryActionMachineTests.A_gate_without_a_ledger_says_why_there_is_none(named: "nowhere/history.jsonl", why: "nowhere/history.jsonl") [FAIL]
+    HistoryActionMachineTests.A_gate_without_a_ledger_says_why_there_is_none(named: "off", why: "KRONIKOL_HISTORY is off") [FAIL]
+    HistoryActionMachineTests.A_gate_without_a_ledger_says_why_there_is_none(named: null, why: "The read phase says") [FAIL]
+    HistoryActionMachineTests.A_machine_whose_git_configuration_does_not_parse_is_named_by_both_phases [FAIL]
+    HistoryActionMachineTests.A_wrong_token_is_named_as_one_whatever_the_git(version: "2.30.2") [FAIL]
+    HistoryActionMachineTests.A_wrong_token_is_named_as_one_whatever_the_git(version: null) [FAIL]
+    HistoryActionMachineTests.An_askpass_program_of_the_machines_is_never_asked(token: "") [FAIL]
+    HistoryActionMachineTests.An_askpass_program_of_the_machines_is_never_asked(token: "a-token-the-server-does-not-know") [FAIL]
+    HistoryActionMachineTests.An_old_git_in_a_directory_with_a_quote_in_its_name_hears_every_setting [SKIP]
+    HistoryActionMachineTests.An_old_git_puts_the_token_on_no_command_line_in_no_file_and_in_no_output [FAIL]
+    HistoryActionMachineTests.An_old_git_uses_the_token_and_nothing_of_the_machines(version: "2.27.0") [FAIL]
+    HistoryActionMachineTests.An_old_git_uses_the_token_and_nothing_of_the_machines(version: "2.30.2") [FAIL]
+    HistoryActionMachineTests.Nothing_the_machine_holds_for_the_server_is_sent_in_place_of_the_token [FAIL]
+    HistoryActionMachineTests.The_jobs_checkout_configures_none_of_the_actions_git(checkoutConfiguration: "[url \"http://127.0.0.1:1/\"]\n\tinsteadOf = {serv"···) [FAIL]
+    HistoryActionMachineTests.The_jobs_checkout_configures_none_of_the_actions_git(checkoutConfiguration: "this is not a git configuration\n") [FAIL]
+    HistoryActionMachineTests.The_readme_says_what_the_machine_needs [FAIL]
+    HistoryActionMachineTests.Without_awk_the_SDK_is_found_and_a_large_ledger_is_warned_of(warnLedgerMb: "0.0001") [FAIL]
+    HistoryActionMachineTests.Without_awk_the_SDK_is_found_and_a_large_ledger_is_warned_of(warnLedgerMb: "0.0001MB") [FAIL]
+    HistoryActionMachineTests.Without_git_record_says_so_and_does_not_blame_the_branch_name [FAIL]
+   Kronikol.Tests  Total: 25, Errors: 0, Failed: 19, Skipped: 1, Not Run: 0
+== every fact under tests/Kronikol.Tests/Templates, with all three patches
+    HistoryActionMachineTests.An_old_git_in_a_directory_with_a_quote_in_its_name_hears_every_setting [SKIP]
+   Kronikol.Tests  Total: 222, Errors: 0, Failed: 0, Skipped: 1, Not Run: 0

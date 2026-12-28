@@ -89,6 +89,7 @@ internal static class ChildProcess
             ["HOME"] = home,
             ["GIT_CONFIG_NOSYSTEM"] = "1",
             ["GIT_CONFIG_GLOBAL"] = gitConfigGlobal,
+            ["GIT_HTTP_USER_AGENT"] = HttpOrigin.Agent,
             ["DOTNET_CLI_TELEMETRY_OPTOUT"] = "1",
             ["DOTNET_NOLOGO"] = "1",
             ["DOTNET_SKIP_FIRST_TIME_EXPERIENCE"] = "1"

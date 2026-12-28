@@ -15,12 +15,17 @@ set -uo pipefail
 
 ledger=${KRONIKOL_HISTORY:-}
 if [ -z "$ledger" ] || [ "$ledger" = off ] || [ ! -f "$(kh_posix "$ledger")" ]; then
+  case $ledger in
+    '') why="KRONIKOL_HISTORY is not set. Either no run is recorded yet, and the first record starts the ledger, or the read phase could not read it. Its message says which" ;;
+    off) why="KRONIKOL_HISTORY is off" ;;
+    *) why="the one KRONIKOL_HISTORY names is not there ($ledger)" ;;
+  esac
   kh_output result no-ledger
   if [ "${KRONIKOL_HISTORY_TEST_OUTCOME:-}" = failure ]; then
-    kh_error "the tests failed, and there is no ledger yet to tell a new failure from an old one"
+    kh_error "the tests failed, and there is no ledger to tell a new failure from an old one: $why"
     exit 1
   fi
-  kh_notice "there is no ledger yet to read this run against, so there is nothing to gate; the first record starts one"
+  kh_notice "there is no ledger to read this run against, so there is nothing to gate: $why"
   exit 0
 fi
 

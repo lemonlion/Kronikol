@@ -1,0 +1,107 @@
+# 2026-12-28T14:03Z, Linux 6.18.58.1-microsoft-standard-WSL2, bash 5.3.0(1)-release, origin served by git version 2.53.0
+# scripts: main at 870e20dd
+# version, phase, repository, credential helper of the machine, exit, what it did, whose credential the server saw, what the helper was asked, what the phase said
+2.17.1	read	private	helper	exit 0	found false	no request	not asked	::warning::could not start a repository to read kronikol-history in (error: unknown switch `b' usage: git init …); the tests run without history
+2.17.1	read	private	none	exit 0	found false	no request	not asked	::warning::could not start a repository to read kronikol-history in (error: unknown switch `b' usage: git init …); the tests run without history
+2.17.1	read	public	helper	exit 0	found false	no request	not asked	::warning::could not start a repository to read kronikol-history in (error: unknown switch `b' usage: git init …); the tests run without history
+2.17.1	read	public	none	exit 0	found false	no request	not asked	::warning::could not start a repository to read kronikol-history in (error: unknown switch `b' usage: git init …); the tests run without history
+2.17.1	record	private	helper	exit 129	0 recorded	machine-user x2, anonymous x2	get x2, store x2	(nothing)
+2.17.1	record	private	none	exit 1	0 recorded	anonymous x2	not asked	::error::could not read kronikol-history from <remote> (git ls-remote exit 128: fatal: could not read Username for '<server>': terminal prompts disabled); nothing was recorded
+2.17.1	record	public	helper	exit 129	0 recorded	anonymous x2	not asked	(nothing)
+2.17.1	record	public	none	exit 129	0 recorded	anonymous x2	not asked	(nothing)
+2.18.0	read	private	helper	exit 0	found false	no request	not asked	::warning::could not start a repository to read kronikol-history in (error: unknown switch `b' usage: git init …); the tests run without history
+2.18.0	read	private	none	exit 0	found false	no request	not asked	::warning::could not start a repository to read kronikol-history in (error: unknown switch `b' usage: git init …); the tests run without history
+2.18.0	read	public	helper	exit 0	found false	no request	not asked	::warning::could not start a repository to read kronikol-history in (error: unknown switch `b' usage: git init …); the tests run without history
+2.18.0	read	public	none	exit 0	found false	no request	not asked	::warning::could not start a repository to read kronikol-history in (error: unknown switch `b' usage: git init …); the tests run without history
+2.18.0	record	private	helper	exit 129	0 recorded	machine-user x2, anonymous x2	get x2, store x2	(nothing)
+2.18.0	record	private	none	exit 1	0 recorded	anonymous x2	not asked	::error::could not read kronikol-history from <remote> (git ls-remote exit 128: fatal: could not read Username for '<server>': terminal prompts disabled); nothing was recorded
+2.18.0	record	public	helper	exit 129	0 recorded	anonymous x2	not asked	(nothing)
+2.18.0	record	public	none	exit 129	0 recorded	anonymous x2	not asked	(nothing)
+2.20.1	read	private	helper	exit 0	found false	no request	not asked	::warning::could not start a repository to read kronikol-history in (error: unknown switch `b' usage: git init …); the tests run without history
+2.20.1	read	private	none	exit 0	found false	no request	not asked	::warning::could not start a repository to read kronikol-history in (error: unknown switch `b' usage: git init …); the tests run without history
+2.20.1	read	public	helper	exit 0	found false	no request	not asked	::warning::could not start a repository to read kronikol-history in (error: unknown switch `b' usage: git init …); the tests run without history
+2.20.1	read	public	none	exit 0	found false	no request	not asked	::warning::could not start a repository to read kronikol-history in (error: unknown switch `b' usage: git init …); the tests run without history
+2.20.1	record	private	helper	exit 129	0 recorded	machine-user x2, anonymous x2	get x2, store x2	(nothing)
+2.20.1	record	private	none	exit 1	0 recorded	anonymous x2	not asked	::error::could not read kronikol-history from <remote> (git ls-remote exit 128: fatal: could not read Username for '<server>': terminal prompts disabled); nothing was recorded
+2.20.1	record	public	helper	exit 129	0 recorded	anonymous x2	not asked	(nothing)
+2.20.1	record	public	none	exit 129	0 recorded	anonymous x2	not asked	(nothing)
+2.25.0	read	private	helper	exit 0	found false	no request	not asked	::warning::could not start a repository to read kronikol-history in (error: unknown switch `b' usage: git init …); the tests run without history
+2.25.0	read	private	none	exit 0	found false	no request	not asked	::warning::could not start a repository to read kronikol-history in (error: unknown switch `b' usage: git init …); the tests run without history
+2.25.0	read	public	helper	exit 0	found false	no request	not asked	::warning::could not start a repository to read kronikol-history in (error: unknown switch `b' usage: git init …); the tests run without history
+2.25.0	read	public	none	exit 0	found false	no request	not asked	::warning::could not start a repository to read kronikol-history in (error: unknown switch `b' usage: git init …); the tests run without history
+2.25.0	record	private	helper	exit 129	0 recorded	machine-user x2, anonymous x2	get x2, store x2	(nothing)
+2.25.0	record	private	none	exit 1	0 recorded	anonymous x2	not asked	::error::could not read kronikol-history from <remote> (git ls-remote exit 128: fatal: could not read Username for '<server>': terminal prompts disabled); nothing was recorded
+2.25.0	record	public	helper	exit 129	0 recorded	anonymous x2	not asked	(nothing)
+2.25.0	record	public	none	exit 129	0 recorded	anonymous x2	not asked	(nothing)
+2.26.2	read	private	helper	exit 0	found false	no request	not asked	::warning::could not start a repository to read kronikol-history in (error: unknown switch `b' usage: git init …); the tests run without history
+2.26.2	read	private	none	exit 0	found false	no request	not asked	::warning::could not start a repository to read kronikol-history in (error: unknown switch `b' usage: git init …); the tests run without history
+2.26.2	read	public	helper	exit 0	found false	no request	not asked	::warning::could not start a repository to read kronikol-history in (error: unknown switch `b' usage: git init …); the tests run without history
+2.26.2	read	public	none	exit 0	found false	no request	not asked	::warning::could not start a repository to read kronikol-history in (error: unknown switch `b' usage: git init …); the tests run without history
+2.26.2	record	private	helper	exit 129	0 recorded	machine-user x4, anonymous x2	get x2, store x2	(nothing)
+2.26.2	record	private	none	exit 1	0 recorded	anonymous x2	not asked	::error::could not read kronikol-history from <remote> (git ls-remote exit 128: fatal: could not read Username for '<server>': terminal prompts disabled); nothing was recorded
+2.26.2	record	public	helper	exit 129	0 recorded	anonymous x4	not asked	(nothing)
+2.26.2	record	public	none	exit 129	0 recorded	anonymous x4	not asked	(nothing)
+2.27.0	read	private	helper	exit 0	found false	no request	not asked	::warning::could not start a repository to read kronikol-history in (error: unknown switch `b' usage: git init …); the tests run without history
+2.27.0	read	private	none	exit 0	found false	no request	not asked	::warning::could not start a repository to read kronikol-history in (error: unknown switch `b' usage: git init …); the tests run without history
+2.27.0	read	public	helper	exit 0	found false	no request	not asked	::warning::could not start a repository to read kronikol-history in (error: unknown switch `b' usage: git init …); the tests run without history
+2.27.0	read	public	none	exit 0	found false	no request	not asked	::warning::could not start a repository to read kronikol-history in (error: unknown switch `b' usage: git init …); the tests run without history
+2.27.0	record	private	helper	exit 129	0 recorded	machine-user x2, anonymous x2	get x2, store x2	(nothing)
+2.27.0	record	private	none	exit 1	0 recorded	anonymous x2	not asked	::error::could not read kronikol-history from <remote> (git ls-remote exit 128: fatal: could not read Username for '<server>': terminal prompts disabled); nothing was recorded
+2.27.0	record	public	helper	exit 129	0 recorded	anonymous x2	not asked	(nothing)
+2.27.0	record	public	none	exit 129	0 recorded	anonymous x2	not asked	(nothing)
+2.28.0	read	private	helper	exit 0	found true	machine-user x8, anonymous x4	get x4, store x4	(nothing)
+2.28.0	read	private	none	exit 0	found false	anonymous x1	not asked	::warning::could not read kronikol-history from <remote> (git ls-remote exit 128: fatal: could not read Username for '<server>': terminal prompts disabled); the tests run without history
+2.28.0	read	public	helper	exit 0	found true	anonymous x8	not asked	(nothing)
+2.28.0	read	public	none	exit 0	found true	anonymous x8	not asked	(nothing)
+2.28.0	record	private	helper	exit 0	1 recorded	machine-user x7, anonymous x4	get x4, store x4	(nothing)
+2.28.0	record	private	none	exit 1	0 recorded	anonymous x2	not asked	::error::could not read kronikol-history from <remote> (git ls-remote exit 128: fatal: could not read Username for '<server>': terminal prompts disabled); nothing was recorded
+2.28.0	record	public	helper	exit 0	1 recorded	machine-user x2, anonymous x6	get x1, store x1	(nothing)
+2.28.0	record	public	none	exit 1	0 recorded	anonymous x7	not asked	::error::<remote> refused the push and kronikol-history did not move, so this was not a lost race: fatal: could not read Username for '<server>': terminal prompts disabled
+2.30.2	read	private	helper	exit 0	found true	machine-user x9, anonymous x4	get x4, store x4	(nothing)
+2.30.2	read	private	none	exit 0	found false	anonymous x1	not asked	::warning::could not read kronikol-history from <remote> (git ls-remote exit 128: fatal: could not read Username for '<server>': terminal prompts disabled); the tests run without history
+2.30.2	read	public	helper	exit 0	found true	anonymous x9	not asked	(nothing)
+2.30.2	read	public	none	exit 0	found true	anonymous x9	not asked	(nothing)
+2.30.2	record	private	helper	exit 0	1 recorded	machine-user x9, anonymous x4	get x4, store x4	(nothing)
+2.30.2	record	private	none	exit 1	0 recorded	anonymous x2	not asked	::error::could not read kronikol-history from <remote> (git ls-remote exit 128: fatal: could not read Username for '<server>': terminal prompts disabled); nothing was recorded
+2.30.2	record	public	helper	exit 0	1 recorded	machine-user x2, anonymous x8	get x1, store x1	(nothing)
+2.30.2	record	public	none	exit 1	0 recorded	anonymous x10	not asked	::error::<remote> refused the push and kronikol-history did not move, so this was not a lost race: fatal: could not read Username for '<server>': terminal prompts disabled
+2.31.0	read	private	helper	exit 0	found true	job-token x9	not asked	(nothing)
+2.31.0	read	private	none	exit 0	found true	job-token x9	not asked	(nothing)
+2.31.0	read	public	helper	exit 0	found true	job-token x9	not asked	(nothing)
+2.31.0	read	public	none	exit 0	found true	job-token x9	not asked	(nothing)
+2.31.0	record	private	helper	exit 0	1 recorded	job-token x9	not asked	(nothing)
+2.31.0	record	private	none	exit 0	1 recorded	job-token x9	not asked	(nothing)
+2.31.0	record	public	helper	exit 0	1 recorded	job-token x9	not asked	(nothing)
+2.31.0	record	public	none	exit 0	1 recorded	job-token x9	not asked	(nothing)
+2.32.0	read	private	helper	exit 0	found true	job-token x9	not asked	(nothing)
+2.32.0	read	private	none	exit 0	found true	job-token x9	not asked	(nothing)
+2.32.0	read	public	helper	exit 0	found true	job-token x9	not asked	(nothing)
+2.32.0	read	public	none	exit 0	found true	job-token x9	not asked	(nothing)
+2.32.0	record	private	helper	exit 0	1 recorded	job-token x9	not asked	(nothing)
+2.32.0	record	private	none	exit 0	1 recorded	job-token x9	not asked	(nothing)
+2.32.0	record	public	helper	exit 0	1 recorded	job-token x9	not asked	(nothing)
+2.32.0	record	public	none	exit 0	1 recorded	job-token x9	not asked	(nothing)
+2.39.2	read	private	helper	exit 0	found true	job-token x9	not asked	(nothing)
+2.39.2	read	private	none	exit 0	found true	job-token x9	not asked	(nothing)
+2.39.2	read	public	helper	exit 0	found true	job-token x9	not asked	(nothing)
+2.39.2	read	public	none	exit 0	found true	job-token x9	not asked	(nothing)
+2.39.2	record	private	helper	exit 0	1 recorded	job-token x9	not asked	(nothing)
+2.39.2	record	private	none	exit 0	1 recorded	job-token x9	not asked	(nothing)
+2.39.2	record	public	helper	exit 0	1 recorded	job-token x9	not asked	(nothing)
+2.39.2	record	public	none	exit 0	1 recorded	job-token x9	not asked	(nothing)
+2.43.0	read	private	helper	exit 0	found true	job-token x9	not asked	(nothing)
+2.43.0	read	private	none	exit 0	found true	job-token x9	not asked	(nothing)
+2.43.0	read	public	helper	exit 0	found true	job-token x9	not asked	(nothing)
+2.43.0	read	public	none	exit 0	found true	job-token x9	not asked	(nothing)
+2.43.0	record	private	helper	exit 0	1 recorded	job-token x9	not asked	(nothing)
+2.43.0	record	private	none	exit 0	1 recorded	job-token x9	not asked	(nothing)
+2.43.0	record	public	helper	exit 0	1 recorded	job-token x9	not asked	(nothing)
+2.43.0	record	public	none	exit 0	1 recorded	job-token x9	not asked	(nothing)
+2.56.1	read	private	helper	exit 0	found true	job-token x9	not asked	(nothing)
+2.56.1	read	private	none	exit 0	found true	job-token x9	not asked	(nothing)
+2.56.1	read	public	helper	exit 0	found true	job-token x9	not asked	(nothing)
+2.56.1	read	public	none	exit 0	found true	job-token x9	not asked	(nothing)
+2.56.1	record	private	helper	exit 0	1 recorded	job-token x9	not asked	(nothing)
+2.56.1	record	private	none	exit 0	1 recorded	job-token x9	not asked	(nothing)
+2.56.1	record	public	helper	exit 0	1 recorded	job-token x9	not asked	(nothing)
+2.56.1	record	public	none	exit 0	1 recorded	job-token x9	not asked	(nothing)

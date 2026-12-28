@@ -1,0 +1,34 @@
+# stand-in.sh against the real git of the same version: exit, what came of it, whose credential the server saw and how often, what the helper was asked, what was said
+same	before	2.30.2	read	private	helper	exit 0; found true; machine-user x9, anonymous x4; get x4, store x4
+same	before	2.30.2	read	private	none	exit 0; found false; anonymous x1; not asked
+same	before	2.30.2	read	public	helper	exit 0; found true; anonymous x9; not asked
+same	before	2.30.2	read	public	none	exit 0; found true; anonymous x9; not asked
+same	before	2.30.2	record	private	helper	exit 0; 1 recorded; machine-user x9, anonymous x4; get x4, store x4
+same	before	2.30.2	record	private	none	exit 1; 0 recorded; anonymous x2; not asked
+same	before	2.30.2	record	public	helper	exit 0; 1 recorded; machine-user x2, anonymous x8; get x1, store x1
+same	before	2.30.2	record	public	none	exit 1; 0 recorded; anonymous x10; not asked
+same	after	2.30.2	read	private	helper	exit 0; found true; job-token x9; not asked
+same	after	2.30.2	read	private	none	exit 0; found true; job-token x9; not asked
+same	after	2.30.2	read	public	helper	exit 0; found true; job-token x9; not asked
+same	after	2.30.2	read	public	none	exit 0; found true; job-token x9; not asked
+same	after	2.30.2	record	private	helper	exit 0; 1 recorded; job-token x9; not asked
+same	after	2.30.2	record	private	none	exit 0; 1 recorded; job-token x9; not asked
+same	after	2.30.2	record	public	helper	exit 0; 1 recorded; job-token x9; not asked
+same	after	2.30.2	record	public	none	exit 0; 1 recorded; job-token x9; not asked
+same	before	2.27.0	read	private	helper	exit 0; found false; no request; not asked
+same	before	2.27.0	read	private	none	exit 0; found false; no request; not asked
+same	before	2.27.0	read	public	helper	exit 0; found false; no request; not asked
+same	before	2.27.0	read	public	none	exit 0; found false; no request; not asked
+same	before	2.27.0	record	private	helper	exit 129; 0 recorded; machine-user x4, anonymous x2; get x2, store x2 | the real git: machine-user x2, anonymous x2
+same	before	2.27.0	record	private	none	exit 1; 0 recorded; anonymous x2; not asked
+same	before	2.27.0	record	public	helper	exit 129; 0 recorded; anonymous x4; not asked | the real git: anonymous x2
+same	before	2.27.0	record	public	none	exit 129; 0 recorded; anonymous x4; not asked | the real git: anonymous x2
+same	after	2.27.0	read	private	helper	exit 0; found true; job-token x5; not asked | the real git: job-token x4
+same	after	2.27.0	read	private	none	exit 0; found true; job-token x5; not asked | the real git: job-token x4
+same	after	2.27.0	read	public	helper	exit 0; found true; job-token x5; not asked | the real git: job-token x4
+same	after	2.27.0	read	public	none	exit 0; found true; job-token x5; not asked | the real git: job-token x4
+same	after	2.27.0	record	private	helper	exit 0; 1 recorded; job-token x9; not asked | the real git: job-token x7
+same	after	2.27.0	record	private	none	exit 0; 1 recorded; job-token x9; not asked | the real git: job-token x7
+same	after	2.27.0	record	public	helper	exit 0; 1 recorded; job-token x9; not asked | the real git: job-token x7
+same	after	2.27.0	record	public	none	exit 0; 1 recorded; job-token x9; not asked | the real git: job-token x7
+# 32 of 32 the same but for the number of requests, which older gits split otherwise
