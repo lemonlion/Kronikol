@@ -41,8 +41,8 @@ public static class ReportFolders
 
     /// <summary>
     /// Whether a sweep that started at <paramref name="root"/> leaves <paramref name="file"/> alone: true
-    /// when <c>runs</c>, <c>baseline</c> or <c>attachments</c> is a segment of the file's path <em>relative to the root</em>,
-    /// in any case.
+    /// when <c>runs</c>, <c>baseline</c> or <c>attachments</c> is a folder on the file's path <em>relative to the root</em>,
+    /// in any case. A file that has one of those names itself is a file like any other.
     /// </summary>
     /// <remarks>
     /// Relative, because the exemption is for what a sweep <em>finds</em> and never for what it is
@@ -55,30 +55,45 @@ public static class ReportFolders
         ArgumentNullException.ThrowIfNull(root);
         ArgumentNullException.ThrowIfNull(file);
 
-        var relative = Path.GetRelativePath(root, file);
-        if (Path.IsPathRooted(relative))
-            return false;
-
-        var segments = relative.Split(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar);
-        if (segments.Length > 0 && segments[0] == "..")
-            return false;
-
-        return segments.Any(segment =>
-            string.Equals(segment, RunsFolderName, StringComparison.OrdinalIgnoreCase)
-            || string.Equals(segment, BaselineFolderName, StringComparison.OrdinalIgnoreCase)
-            || string.Equals(segment, AttachmentsFolderName, StringComparison.OrdinalIgnoreCase));
+        return Below(root, file).SkipLast(1).Any(IsReservedName);
     }
 
-    /// <summary>Whether <paramref name="file"/> is left out of a sweep of <paramref name="root"/> for lying under <c>attachments/</c>.</summary>
-    internal static bool IsAttachment(string root, string file) => IsUnder(root, file, AttachmentsFolderName);
+    /// <summary>Whether a sweep that started at <paramref name="root"/> leaves alone what is in <paramref name="folder"/>: <see cref="IsReserved"/> of any file there.</summary>
+    internal static bool IsReservedFolder(string root, string folder) => Below(root, folder).Any(IsReservedName);
 
-    /// <summary>Whether <paramref name="file"/> is left out of a sweep of <paramref name="root"/> for lying under <c>baseline/</c>.</summary>
-    internal static bool IsBaseline(string root, string file) => IsUnder(root, file, BaselineFolderName);
+    /// <summary>Whether <paramref name="name"/> is one of the three folders'.</summary>
+    internal static bool IsReservedName(string name) =>
+        string.Equals(name, RunsFolderName, StringComparison.OrdinalIgnoreCase)
+        || string.Equals(name, BaselineFolderName, StringComparison.OrdinalIgnoreCase)
+        || string.Equals(name, AttachmentsFolderName, StringComparison.OrdinalIgnoreCase);
 
-    private static bool IsUnder(string root, string file, string folder) =>
-        IsReserved(root, file)
-        && Path.GetRelativePath(root, file).Split(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar)
-            .Any(segment => string.Equals(segment, folder, StringComparison.OrdinalIgnoreCase));
+    /// <summary>The names on the way from <paramref name="root"/> to <paramref name="path"/>, its own the last; none for a path that is not below it.</summary>
+    private static string[] Below(string root, string path)
+    {
+        var relative = Path.GetRelativePath(root, path);
+        if (Path.IsPathRooted(relative))
+            return [];
+
+        var segments = relative.Split(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar);
+        return segments[0] == ".." ? [] : segments;
+    }
+
+    /// <summary>
+    /// The reserved folder <paramref name="file"/> lies under, for a file <see cref="IsReserved"/> is true of: the folder that
+    /// holds it, as a full path with no separator at its end, and its name as it is on disk.
+    /// </summary>
+    internal static (string Home, string Folder) ReservedFolderOf(string root, string file)
+    {
+        var segments = Below(root, file);
+        var at = Array.FindIndex(segments, IsReservedName);
+        return (Path.TrimEndingDirectorySeparator(Path.GetFullPath(Path.Combine([root, .. segments[..at]]))), segments[at]);
+    }
+
+    /// <summary>Whether <paramref name="path"/>, a file or a folder, is left out of a sweep of <paramref name="root"/> for being <c>attachments/</c> or under it.</summary>
+    internal static bool IsAttachment(string root, string path) => Below(root, path).Contains(AttachmentsFolderName, StringComparer.OrdinalIgnoreCase);
+
+    /// <summary>Whether <paramref name="path"/>, a file or a folder, is left out of a sweep of <paramref name="root"/> for being <c>baseline/</c> or under it.</summary>
+    internal static bool IsBaseline(string root, string path) => Below(root, path).Contains(BaselineFolderName, StringComparer.OrdinalIgnoreCase);
 
     /// <summary>
     /// The runs retained under <paramref name="reportsDirectory"/>, newest first: every directory directly
@@ -129,16 +144,44 @@ public static class ReportFolders
 
     /// <summary>
     /// Whether <paramref name="fileName"/> names a JSON file a run writes into its reports directory that is not a report:
-    /// the history fragment, the CTRF document, the run's manifest or the service card, or the copy a failed write of one
-    /// leaves under its name with a 2 before the extension (<c>History.run2.json</c>, as <c>WriteFile</c> salvages it). A
-    /// sweep that finds one leaves it alone.
+    /// the history fragment, the CTRF document, the run's manifest, the service card or the specifications, or the copy a
+    /// failed write of one leaves under its name with a 2 before the extension (<c>History.run2.json</c>, as <c>WriteFile</c>
+    /// salvages it).
     /// </summary>
-    internal static bool IsWrittenBesideAReport(string fileName) =>
-        WrittenBesideAReport.Any(name => string.Equals(fileName, name, StringComparison.OrdinalIgnoreCase)
-            || string.Equals(fileName, Path.GetFileNameWithoutExtension(name) + "2" + Path.GetExtension(name), StringComparison.OrdinalIgnoreCase));
+    /// <param name="fileName">The file's name.</param>
+    /// <param name="holdsNoJson">Whether the file is not JSON. A run writes only its specifications so, and shards that are numbered
+    /// from one have a <c>run2.json</c> or a <c>service2.json</c> among them: then only a name that is Kronikol's to the letter counts.</param>
+    /// <remarks>
+    /// For what a merge says of a file it left, and for a <c>baseline/</c> folder that holds no report. A sweep does not know by it what
+    /// is a report: it did, and each file missing from the list stopped somebody's merge (#154).
+    /// </remarks>
+    internal static bool IsWrittenBesideAReport(string fileName, bool holdsNoJson = false) =>
+        holdsNoJson ? WrittenBesideAReport.Contains(fileName, StringComparer.Ordinal) : Names(WrittenBesideAReport, fileName);
+
+    /// <summary>
+    /// Whether <paramref name="fileName"/> ends as the pages and texts a run writes beside its report do. A pattern finds those too,
+    /// and none of them was ever a shard, where a name that ends in another way, or in none, may be the one a shard was given.
+    /// </summary>
+    internal static bool IsAPageOrAText(string fileName) =>
+        new[] { ".html", ".md", ".jsonl", ".cs", ".yml", ".xml" }.Contains(Path.GetExtension(fileName), StringComparer.OrdinalIgnoreCase);
+
+    /// <summary>Whether <paramref name="fileName"/> ends as a schema does that is written beside a data file.</summary>
+    internal static bool IsASchema(string fileName) => fileName.EndsWith(".schema.json", StringComparison.OrdinalIgnoreCase);
 
     private static readonly string[] WrittenBesideAReport =
-        [Kronikol.History.HistoryFormat.FragmentFileName, CtrfReportGenerator.FileName, RunManifest.FileName, ServiceCardWriter.FileName];
+        [Kronikol.History.HistoryFormat.FragmentFileName, CtrfReportGenerator.FileName, RunManifest.FileName, ServiceCardWriter.FileName, "Specifications.json"];
+
+    /// <summary>
+    /// Whether <paramref name="fileName"/> names a JSON lines file Kronikol writes, or the copy a failed write leaves of one: a
+    /// run's failures, or the history ledger. A sweep for captures leaves both alone, unless a capture has the name.
+    /// </summary>
+    internal static bool IsJsonLinesKronikolWrites(string fileName) => Names(JsonLinesKronikolWrites, fileName);
+
+    private static readonly string[] JsonLinesKronikolWrites = [ReportGenerator.FailuresDigestJsonlFileName, Kronikol.History.HistoryFormat.FileName];
+
+    private static bool Names(string[] written, string fileName) =>
+        written.Any(name => string.Equals(fileName, name, StringComparison.OrdinalIgnoreCase)
+            || string.Equals(fileName, Path.GetFileNameWithoutExtension(name) + "2" + Path.GetExtension(name), StringComparison.OrdinalIgnoreCase));
 
     internal static bool IsIncoming(string directory) =>
         Path.GetFileName(directory).StartsWith(IncomingPrefix, StringComparison.OrdinalIgnoreCase);

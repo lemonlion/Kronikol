@@ -1,0 +1,4 @@
+two shards alone, first run        exit 0 in   9.9 s; nothing left
+two shards alone                   exit 0 in   9.0 s; nothing left
+and 1000 new files, first sweep    exit 0 in  26.7 s; left 1000 files that are no Kronikol report: <work>
+and the same files again           exit 0 in  11.0 s; left 1000 files that are no Kronikol report: <work>

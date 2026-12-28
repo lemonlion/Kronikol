@@ -1,0 +1,7 @@
+under 1 ms      exact read wrong 0; arithmetic differs 0; an older merge cuts 5.543%, a second one more 0.588%; compared after one cut: missed 0.588% (after two merges 0.588%); by the fixed point: missed 0; longest chain 2; a tick apart and alike 5.5%
+under 100 ms    exact read wrong 0; arithmetic differs 0; an older merge cuts 6.443%, a second one more 0.005%; compared after one cut: missed 0.005% (after two merges 0.005%); by the fixed point: missed 0; longest chain 2; a tick apart and alike 6.4%
+under 1 s       exact read wrong 0; arithmetic differs 0; an older merge cuts 5.452%, a second one more 0.486%; compared after one cut: missed 0.486% (after two merges 0.486%); by the fixed point: missed 0; longest chain 2; a tick apart and alike 5.5%
+under 10 s      exact read wrong 0; arithmetic differs 0; an older merge cuts 5.988%, a second one more 0.049%; compared after one cut: missed 0.049% (after two merges 0.049%); by the fixed point: missed 0; longest chain 2; a tick apart and alike 6.0%
+under an hour   exact read wrong 0; arithmetic differs 0; an older merge cuts 6.191%, a second one more 0.000%; compared after one cut: missed 0.000% (after two merges 0.000%); by the fixed point: missed 0; longest chain 2; a tick apart and alike 6.2%
+under 100 days  exact read wrong 0; arithmetic differs 0; an older merge cuts 5.536%, a second one more 0.518%; compared after one cut: missed 0.518% (after two merges 0.518%); by the fixed point: missed 0; longest chain 13; a tick apart and alike 5.5%
+zero 0, max 9223372036854775807 of 9223372036854775807

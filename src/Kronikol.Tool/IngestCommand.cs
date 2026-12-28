@@ -823,7 +823,7 @@ internal static class IngestCommand
             using var reader = new StreamReader(path);
             var head = new char[4096];
             var read = reader.ReadBlock(head, 0, head.Length);
-            return SpansHead.IsMatch(new string(head, 0, read));
+            return IsALineOfSpans(new string(head, 0, read));
         }
         catch (IOException)
         {
@@ -834,6 +834,8 @@ internal static class IngestCommand
             return false;
         }
     }
+
+    internal static bool IsALineOfSpans(string line) => SpansHead.IsMatch(line);
 
     private static readonly System.Text.RegularExpressions.Regex SpansHead =
         new(@"^\uFEFF?\s*\{\s*""resource_?[sS]pans""\s*:", System.Text.RegularExpressions.RegexOptions.CultureInvariant);
@@ -998,7 +1000,7 @@ internal static class IngestCommand
     }
 }
 
-/// <summary>Shared file/dir/glob expansion for CLI verbs.</summary>
+/// <summary>Shared file/dir/glob expansion for CLI verbs, and how they say what they left.</summary>
 internal static class CliInputs
 {
     /// <summary>
@@ -1008,16 +1010,33 @@ internal static class CliInputs
     /// the reason written, when a folder below one cannot be listed: it may hold a capture, and what is made of the rest
     /// would read as all of them.
     /// </summary>
+    /// <remarks>
+    /// What Kronikol itself writes as JSON lines is no capture, and an ingest writes one under its own output. Found there again,
+    /// each line of it was a malformed record in the next report's diagnostics, and failed <c>--strict</c>. It is left when it has
+    /// the name and holds no capture, and only when found: one that is given is read.
+    /// </remarks>
     public static List<string>? Resolve(IEnumerable<string> inputs, string[] patterns, TextWriter error)
     {
         var result = new List<string>();
-        var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        var written = new SortedSet<string>(StringComparer.FromComparison(FolderSweep.PathComparison));
+        var seen = new HashSet<string>(StringComparer.FromComparison(FolderSweep.PathComparison));
 
         void Add(string path)
         {
             var full = Path.GetFullPath(path);
             if (seen.Add(full))
                 result.Add(full);
+        }
+
+        void AddFound(IEnumerable<string> found)
+        {
+            foreach (var f in found.OrderBy(x => x, StringComparer.Ordinal))
+            {
+                if (ReportFolders.IsJsonLinesKronikolWrites(Path.GetFileName(f)) && !HoldsACapture(f))
+                    written.Add(Path.GetFullPath(f));
+                else
+                    Add(f);
+            }
         }
 
         foreach (var input in inputs)
@@ -1027,8 +1046,7 @@ internal static class CliInputs
                 try
                 {
                     foreach (var pattern in patterns)
-                        foreach (var f in FolderSweep.Files(input, pattern).OrderBy(x => x, StringComparer.Ordinal))
-                            Add(f);
+                        AddFound(FolderSweep.Files(input, pattern));
                 }
                 catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
                 {
@@ -1051,15 +1069,52 @@ internal static class CliInputs
                     continue;
                 }
 
-                var matches = Directory.EnumerateFiles(baseDir, pattern, SearchOption.TopDirectoryOnly)
-                    .OrderBy(x => x, StringComparer.Ordinal).ToArray();
+                var matches = Directory.EnumerateFiles(baseDir, pattern, SearchOption.TopDirectoryOnly).ToArray();
                 if (matches.Length == 0)
                     error.WriteLine($"No files matched: {input}");
-                foreach (var f in matches)
-                    Add(f);
+                AddFound(matches);
             }
         }
 
+        written.ExceptWith(result);
+        if (written.Count > 0)
+            error.WriteLine($"skipped {Files(written.Count)} Kronikol writes, which {(written.Count == 1 ? "holds" : "hold")} no captures ({NamesOf(written)})");
         return result;
     }
+
+    /// <summary>Whether any line of the file is a call, or a list of spans, which <c>--spans</c> looks for: no line that Kronikol writes of its own is either.</summary>
+    private static bool HoldsACapture(string path)
+    {
+        try
+        {
+            using var reader = new StreamReader(new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite));
+            while (reader.ReadLine() is { } line)
+            {
+                if (IngestCommand.IsALineOfSpans(line) || IsACall(line))
+                    return true;
+            }
+        }
+        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+        {
+            // The ledger, most likely, which a run that is ending holds.
+        }
+        return false;
+
+        static bool IsACall(string line)
+        {
+            try { return !string.IsNullOrWhiteSpace(line) && InteractionRecord.FromJson(line) is not null; }
+            catch (System.Text.Json.JsonException) { return false; }
+        }
+    }
+
+    /// <summary>A number of files, in words.</summary>
+    internal static string Files(int count) => $"{count} file{(count == 1 ? "" : "s")}";
+
+    /// <summary>The first five of the files, and how many more there are.</summary>
+    internal static string FirstOf(IReadOnlyCollection<string> files) =>
+        string.Join(", ", files.Take(5)) + (files.Count > 5 ? $" and {files.Count - 5} more" : "");
+
+    /// <summary>What the files are called, each name once.</summary>
+    internal static string NamesOf(IEnumerable<string> files) =>
+        string.Join(", ", files.Select(Path.GetFileName).Distinct(StringComparer.Ordinal).Order(StringComparer.Ordinal));
 }

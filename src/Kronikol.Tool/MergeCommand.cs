@@ -84,10 +84,10 @@ internal static class MergeCommand
             return 2;
         }
 
-        List<string> files;
+        MergeInputs found;
         try
         {
-            files = ResolveInputFiles(inputs, error);
+            found = MergeInputs.Resolve(inputs, error);
         }
         catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
         {
@@ -96,9 +96,10 @@ internal static class MergeCommand
             return 1;
         }
 
+        var files = found.Files;
         if (files.Count == 0)
         {
-            error.WriteLine("No matching report files found. Ensure the tests were run with GenerateMergeableData enabled.");
+            error.WriteLine("No report to merge: nothing given is a TestRunReport.krkl, a TestRunReport.json or another file that holds a Kronikol report.");
             return 1;
         }
 
@@ -111,7 +112,7 @@ internal static class MergeCommand
         // only ever report the damage: the HTML destination was never compared against the inputs at all
         // - only the .json name derived from it - so `-o <a-shard>.json` overwrote a shard with half a
         // megabyte of HTML and then printed a message saying the shard had been protected.
-        if (RefuseAnOutputThatIsAnInput(output, writeJson, files, error))
+        if (RefuseAnOutputThatIsAnInput(output, writeJson, schema, files, error))
             return 2;
 
 
@@ -135,6 +136,9 @@ internal static class MergeCommand
                 error.WriteLine("Could not read a report: " + ex.Message);
                 return 1;
             }
+            // What may be missing is said in the report as well: whoever reads it does not see this job's log.
+            if (found.Missing.Count > 0)
+                merged = merged with { Diagnostics = [.. merged.Diagnostics, .. found.Missing.Select(said => new DiagnosticEntry(DiagnosticKind.Other, "The merge " + said))] };
             // The shards' files are carried beside the merged report before anything is written, so the entry saying which
             // could not be (#148) is on the report itself: its HTML, its data file, its digest, its labs page and kronikol
             // query all read the one list. Render alone could only add it to the HTML it draws.
@@ -309,10 +313,10 @@ internal static class MergeCommand
     /// the reason the JSON destination is checked only when it will actually be written, and the reason
     /// the HTML destination is checked unconditionally.</para>
     ///
-    /// <para>The files the tail writes - <c>Failures.md</c>, <c>CLAUDE.md</c>, the schema - need no
-    /// check: an input is a <c>*.json</c> that is not a <c>*.schema.json</c>, and none of them is one.</para>
+    /// <para>The schema <c>--schema</c> asks for is checked too, as a report may be called as one is. The other files the tail
+    /// writes, <c>Failures.md</c> and <c>CLAUDE.md</c> among them, need no check: none has a name that a shard is given.</para>
     /// </remarks>
-    private static bool RefuseAnOutputThatIsAnInput(string output, bool writeJson, List<string> inputs, TextWriter error)
+    private static bool RefuseAnOutputThatIsAnInput(string output, bool writeJson, bool schema, List<string> inputs, TextWriter error)
     {
         var html = Path.GetFullPath(output);
         // Either name the data file may take: .krkl when -o or a shard asks for it, which is known once the shards are read.
@@ -320,15 +324,15 @@ internal static class MergeCommand
         var krkl = Path.GetFullPath(Path.ChangeExtension(output, ".krkl"));
 
         // By where they are: a link to a shard's folder is that folder, and the shard would be written over through it.
-        var paths = new FolderSweep.RealPaths();
-        string Real(string file) => Path.Combine(paths.Of(Path.GetDirectoryName(file)!), Path.GetFileName(file));
-        var read = inputs.Select(Real).ToHashSet(StringComparer.OrdinalIgnoreCase);
+        var places = new FolderSweep.RealPaths();
+        var read = inputs.Select(places.OfFile).ToHashSet(StringComparer.OrdinalIgnoreCase);
 
-        foreach (var (destination, what) in writeJson
-                     ? new[] { (html, "combined report"), (json, "merged data file"), (krkl, "merged data file") }
-                     : [(html, "combined report")])
+        (string, string)[] written = writeJson ? [(html, "combined report"), (json, "merged data file"), (krkl, "merged data file")] : [(html, "combined report")];
+        if (writeJson && schema)
+            written = [.. written, (Path.GetFullPath(Path.ChangeExtension(output, ".schema.json")), "schema")];
+        foreach (var (destination, what) in written)
         {
-            if (!read.Contains(Real(destination)))
+            if (!read.Contains(places.OfFile(destination)))
                 continue;
 
             error.WriteLine($"Not merging: the {what} would be written to {destination}, which is one of the inputs.");
@@ -450,89 +454,8 @@ internal static class MergeCommand
         }
     }
 
-    /// <summary>
-    /// Expands the supplied inputs into a deduplicated, ordered list of report files. Each input may be a
-    /// file, a directory (searched recursively for <c>*.json</c>), or a glob pattern. Schema files
-    /// (<c>*.schema.json</c>) are excluded.
-    /// </summary>
-    internal static List<string> ResolveInputFiles(IEnumerable<string> inputs, TextWriter error)
-    {
-        var result = new List<string>();
-        var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-        var besideAReport = new SortedSet<string>(StringComparer.Ordinal);
-        var skipped = 0;
-        var underAttachments = 0;
-
-        void Add(string path)
-        {
-            if (path.EndsWith(".schema.json", StringComparison.OrdinalIgnoreCase))
-                return;
-            var full = Path.GetFullPath(path);
-            if (seen.Add(full))
-                result.Add(full);
-        }
-
-        foreach (var input in inputs)
-        {
-            if (Directory.Exists(input))
-            {
-                // A `baseline/` folder is last-green, kept beside a run for `query diff --baseline`, and
-                // `runs/` holds the runs before this one. Sweeping either in as a shard would merge
-                // yesterday's results into today's: a green report gained a retained run's failure.
-                // What a sweep FINDS, not what it is GIVEN: `merge Reports/runs/gh_1_1` is still read.
-                var found = FolderSweep.Files(input, leftOut: f => ReportFolders.IsReserved(input, f))
-                    .Where(f => f.EndsWith(".json", StringComparison.OrdinalIgnoreCase) || f.EndsWith(".krkl", StringComparison.OrdinalIgnoreCase))
-                    .ToArray();
-                // A run's or last-green's are routine, but a shard someone put under attachments/ would be lost without a word.
-                underAttachments += found.Count(f => ReportFolders.IsAttachment(input, f));
-                foreach (var f in QueryCommand.DistinctReports(found.Where(f => !ReportFolders.IsReserved(input, f)), error))
-                {
-                    // What Kronikol itself writes beside a report, by name: none of them is a report, and
-                    // the reader fails the whole merge on the first one (every history-enabled run has
-                    // written History.run.json since 3.9.0). By NAME, and only when FOUND: a rule that
-                    // skipped anything without `features` would drop a truncated shard without a word,
-                    // and a file named on the command line is still read and refused for what it is.
-                    if (ReportFolders.IsWrittenBesideAReport(Path.GetFileName(f)))
-                    {
-                        skipped++;
-                        besideAReport.Add(Path.GetFileName(f));
-                        continue;
-                    }
-
-                    Add(f);
-                }
-            }
-            else if (File.Exists(input))
-            {
-                Add(input);
-            }
-            else
-            {
-                // Treat as a glob relative to the current directory (or a rooted base).
-                var dir = Path.GetDirectoryName(input);
-                var pattern = Path.GetFileName(input);
-                var baseDir = string.IsNullOrEmpty(dir) ? Directory.GetCurrentDirectory() : dir;
-                if (string.IsNullOrEmpty(pattern) || !Directory.Exists(baseDir))
-                {
-                    error.WriteLine($"Input not found: {input}");
-                    continue;
-                }
-                var matches = Directory.EnumerateFiles(baseDir, pattern, SearchOption.TopDirectoryOnly)
-                    .OrderBy(x => x, StringComparer.Ordinal).ToArray();
-                if (matches.Length == 0)
-                    error.WriteLine($"No files matched: {input}");
-                foreach (var f in matches)
-                    Add(f);
-            }
-        }
-
-        if (underAttachments > 0)
-            error.WriteLine($"left {underAttachments} file{(underAttachments == 1 ? "" : "s")} under attachments/, where a report's attachments are kept: name one explicitly to merge it");
-        if (skipped > 0)
-            error.WriteLine($"skipped {skipped} file{(skipped == 1 ? "" : "s")} Kronikol writes beside a report ({string.Join(", ", besideAReport)}) — name one explicitly to have it read");
-
-        return result;
-    }
+    /// <summary>The report files the inputs come to (<see cref="MergeInputs"/>).</summary>
+    internal static List<string> ResolveInputFiles(IEnumerable<string> inputs, TextWriter error) => MergeInputs.Resolve(inputs, error).Files;
 
     public static void PrintUsage(TextWriter w)
     {
@@ -549,9 +472,11 @@ internal static class MergeCommand
         w.WriteLine("  output left in the directory - is counted once.");
         w.WriteLine();
         w.WriteLine("Arguments:");
-        w.WriteLine("  <inputs...>          Files, directories (searched recursively), or glob patterns.");
-        w.WriteLine("                       A `baseline`, `runs` or `attachments` folder is skipped: last-green, the runs");
-        w.WriteLine("                       before this one, and files a report attached, none of them a shard.");
+        w.WriteLine("  <inputs...>          Files, directories (searched recursively), or patterns with a wildcard in the");
+        w.WriteLine("                       last part. A directory or a pattern gives the reports in it, known by their name");
+        w.WriteLine("                       or by what they hold, and the merge says which other files it left. A `baseline`,");
+        w.WriteLine("                       `runs` or `attachments` folder is not searched: last-green, the runs before this");
+        w.WriteLine("                       one, and files a report attached, none of them a shard.");
         w.WriteLine("Options:");
         w.WriteLine("  -o, --output <path>  Output HTML path (default: TestRunReport.html). The data file takes the same");
         w.WriteLine("                       name with .json (.krkl, compressed, when a shard was or -o names a .krkl),");

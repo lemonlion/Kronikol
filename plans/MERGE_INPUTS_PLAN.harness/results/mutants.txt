@@ -1,0 +1,33 @@
+Each mutant is on in a run of its own. m3 and m4 first failed no fact; they ran again once the two cases that hold them were added.
+none unchanged: passes; Total: 83, Errors: 0, Failed: 0; 
+m1 a report's name says nothing: killed; Total: 83, Errors: 0, Failed: 3; A_file_with_a_reports_name_that_is_none_fails_the_merge
+m2 content says nothing: killed; Total: 83, Errors: 0, Failed: 26; A_baseline_folder_with_a_specifications_file_has_one_report, A_compressed_file_that_does_not_decode_is_never_left, A_file_that_holds_no_json_is_left_and_said_in_the_merged_report_too, A_previous_merge_swept_with_its_shards_adds_no_scenario, A_report_cut_short_is_still_a_report, A_report_that_cannot_
+m3 formatVersion is no version: killed; Total: 69, Errors: 0, Failed: 1; A_report_that_cannot_be_merged_still_fails_the_merge_with_the_reason
+m4 kronikolVersion is no version: killed; Total: 69, Errors: 0, Failed: 1; A_report_that_cannot_be_merged_still_fails_the_merge_with_the_reason
+m5 features says report alone: killed; Total: 83, Errors: 0, Failed: 5; A_baseline_folder_with_a_specifications_file_has_one_report, A_file_that_is_no_report_is_left_and_named_and_the_reports_merge, A_sweep_of_what_a_run_wrote_reads_its_data_file_alone
+m6 a version or relationships beside features say nothing: killed; Total: 83, Errors: 0, Failed: 6; A_report_cut_short_is_still_a_report, A_report_that_cannot_be_merged_still_fails_the_merge_with_the_reason, A_shards_shape_that_states_no_version_fails_the_merge, Whatever_the_reader_accepts_is_a_report
+m7 mergeableFormatVersion says nothing: killed; Total: 83, Errors: 0, Failed: 4; A_report_cut_short_is_still_a_report, Whatever_the_reader_accepts_is_a_report
+m8 the reader takes a file that states no version: killed; Total: 83, Errors: 0, Failed: 3; A_file_named_that_is_no_report_is_refused_for_what_it_is, A_shards_shape_that_states_no_version_fails_the_merge
+m9 a duration is cut, not rounded: killed; Total: 83, Errors: 0, Failed: 1; A_duration_reads_back_to_the_tick
+m10 a stray is left without a word: killed; Total: 83, Errors: 0, Failed: 15; A_file_left_is_shown_where_it_was_found_and_once, A_file_that_is_no_report_is_left_and_named_and_the_reports_merge, A_folder_without_a_report_says_what_was_looked_for, A_pattern_reads_the_reports_it_matches, Many_files_that_are_no_report_are_counted_and_the_first_named, deps.json", content: "{ \"run
+m11 a shard in a reserved folder is left without a word: killed; Total: 83, Errors: 0, Failed: 3; A_report_left_in_a_reserved_folder_with_no_report_beside_it_is_named
+m12 a run's own reserved folder is spoken of too: killed; Total: 83, Errors: 0, Failed: 4; A_report_in_a_runs_own_folder_is_left_without_a_word
+m13 a pattern reads all it matches: killed; Total: 83, Errors: 0, Failed: 1; A_pattern_reads_the_reports_it_matches
+m14 every link is followed: killed; did not end in 420 s; the run never ends
+m15 no link is followed: killed; Total: 83, Errors: 0, Failed: 2; A_shard_behind_a_link_is_still_found, Links_that_lead_into_each_other_end
+m16 a folder that may not be listed is a crash: killed; Total: 83, Errors: 0, Failed: 4; A_folder_that_may_not_be_listed_is_one_line_with_its_name
+m17 a stray ends an import of CTRF: killed; Total: 83, Errors: 0, Failed: 1; An_import_of_ctrf_leaves_what_is_no_json_and_takes_the_document_after_it
+m18 a CTRF document that was cut is left like a stray: killed; Total: 83, Errors: 0, Failed: 1; An_import_of_ctrf_still_fails_on_a_document_that_was_cut
+m19 an ingest reads what Kronikol wrote: killed; Total: 83, Errors: 0, Failed: 1; An_ingest_leaves_what_kronikol_wrote_and_says_so
+m20 any JSON in baseline/ is a candidate: killed; Total: 83, Errors: 0, Failed: 1; A_baseline_folder_with_a_specifications_file_has_one_report
+m21 relationships beside features say nothing: killed; Total: 83, Errors: 0, Failed: 1; A_shards_shape_that_states_no_version_fails_the_merge
+m22 a comment makes a file no JSON: killed; Total: 83, Errors: 0, Failed: 1; A_file_that_is_no_report_is_left_and_named_and_the_reports_merge
+m23 a file that holds no JSON is not said in the merged report: killed; Total: 83, Errors: 0, Failed: 5; A_file_that_holds_no_json_is_left_and_said_in_the_merged_report_too
+m24 a file that holds no JSON is not said on stderr: killed; Total: 83, Errors: 0, Failed: 6; A_file_that_holds_no_json_is_left_and_said_in_the_merged_report_too, Every_file_that_holds_no_json_is_named
+m25 a compressed file that does not decode is left: killed; Total: 83, Errors: 0, Failed: 1; A_compressed_file_that_does_not_decode_is_never_left
+m26 a .json beside a .krkl of its name is a file like any other: killed; Total: 83, Errors: 0, Failed: 2; A_json_file_beside_a_compressed_report_of_its_name_is_read_as_that_report
+m27 durations are compared to the tick: killed; Total: 83, Errors: 0, Failed: 1; A_previous_merge_by_an_older_version_is_still_told_as_a_copy
+m28 any two files that differ in their extension are one report: killed; Total: 83, Errors: 0, Failed: 1; Shards_told_apart_by_their_last_extension_are_all_read
+m29 a report given by another input is still said to be left: killed; Total: 83, Errors: 0, Failed: 1; A_report_left_in_a_reserved_folder_and_then_given_is_not_said_to_be_left
+m30 a separator at the end of the input counts: killed; Total: 83, Errors: 0, Failed: 1; A_report_in_a_runs_own_folder_is_left_without_a_word
+m31 a list or a text is no JSON: killed; Total: 83, Errors: 0, Failed: 3; A_file_that_is_no_report_is_left_and_named_and_the_reports_merge

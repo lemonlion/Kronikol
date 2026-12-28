@@ -1,0 +1,89 @@
+== v1: history import --from-ctrf over a run folder whose Specifications.json is empty (a failing run's)
+   $ kronikol history import in --from-ctrf --history ledger.jsonl
+   exit 0 in 1.2 s
+   | imported   ctrf:1798365600000:1  (no suite)  2 scenarios  2026-12-27T10:00:05Z
+   | 1 run(s) imported, 0 already there, 0 failed → <case>\ledger.jsonl
+   | Imported runs carry results, attempts and durations; behaviour verdicts need the History.run.json a Kronikol run writes.
+   | left <case>\in\Specifications.json, which is no CTRF document
+== v2: the same without the Specifications.json: the control
+   $ kronikol history import in --from-ctrf --history ledger.jsonl
+   exit 0 in 1.2 s
+   | imported   ctrf:1798365600000:1  (no suite)  2 scenarios  2026-12-27T10:00:05Z
+   | 1 run(s) imported, 0 already there, 0 failed → <case>\ledger.jsonl
+   | Imported runs carry results, attempts and durations; behaviour verdicts need the History.run.json a Kronikol run writes.
+== v3: query diff --baseline, the baseline a whole run folder with custom names and SpecificationsDataFormat = Json
+   $ kronikol query diff in\Orders.json --baseline
+   exit 0 in 1.1 s
+   | ! old: mergeable-format report
+   | ! new: mergeable-format report
+   | - baseline\Orders.json  2026-12-27T10:00:00Z  2 scenarios, 0 failed
+   | + Orders.json  2026-12-27T10:00:00Z  2 scenarios, 0 failed
+   | no change in results, timings or tracked calls
+   | matched on stableId · compare s3 s7 for two scenarios in one run
+== v4: the same, the baseline's Specifications file left out: the control
+   $ kronikol query diff in\Orders.json --baseline
+   exit 0 in 1.0 s
+   | ! old: mergeable-format report
+   | ! new: mergeable-format report
+   | - baseline\Orders.json  2026-12-27T10:00:00Z  2 scenarios, 0 failed
+   | + Orders.json  2026-12-27T10:00:00Z  2 scenarios, 0 failed
+   | no change in results, timings or tracked calls
+   | matched on stableId · compare s3 s7 for two scenarios in one run
+== v5: query over a parent folder with a subfolder that cannot be listed
+   $ kronikol query summary in
+   exit 2 in 0.7 s
+   | Could not look for a report under in: Access to the path '<case>\in\locked' is denied.
+== v6: history record over the same
+   $ kronikol history record in --history ledger.jsonl
+   exit 1 in 0.6 s
+   | kronikol history: Access to the path '<case>\in\locked' is denied.
+== v7: ingest over the same
+   $ kronikol ingest in -o out
+   exit 1 in 0.9 s
+   | kronikol ingest: Access to the path '<case>\in\locked' is denied.
+== v8: ingest run three times in one folder: it sweeps *.jsonl, and writes Failures.jsonl under ./Reports
+   $ kronikol ingest . --tests tests.ndjson --cucumber-messages messages.ndjson --allow-empty
+   exit 0 in 7.2 s
+   | Ingesting 0 capture file(s):
+   | Tests file: <case>\tests.ndjson
+   | Cucumber messages: <case>\messages.ndjson
+   | Report diagnostics: 6 log entries across 1 test(s).
+   | Replayed 6 interaction record(s) into 1 scenario(s).
+   | Kronikol: reports written to <case>\Reports  (TestRunReport.html · TestRunReport.krkl · Failures.md)
+   $ kronikol ingest . --tests tests.ndjson --cucumber-messages messages.ndjson --allow-empty
+   exit 0 in 7.5 s
+   | Ingesting 0 capture file(s):
+   | Tests file: <case>\tests.ndjson
+   | Cucumber messages: <case>\messages.ndjson
+   | Report diagnostics: 6 log entries across 1 test(s).
+   | Replayed 6 interaction record(s) into 1 scenario(s).
+   | Kronikol: reports written to <case>\Reports  (TestRunReport.html · TestRunReport.krkl · Failures.md)
+   | left 1 file Kronikol writes (Failures.jsonl): name one to have it read
+   $ kronikol ingest . --tests tests.ndjson --cucumber-messages messages.ndjson --allow-empty
+   exit 0 in 6.4 s
+   | Ingesting 0 capture file(s):
+   | Tests file: <case>\tests.ndjson
+   | Cucumber messages: <case>\messages.ndjson
+   | Report diagnostics: 6 log entries across 1 test(s).
+   | Replayed 6 interaction record(s) into 1 scenario(s).
+   | Kronikol: reports written to <case>\Reports  (TestRunReport.html · TestRunReport.krkl · Failures.md)
+   | left 2 files Kronikol writes (Failures.jsonl): name one to have it read
+   Reports/Failures.jsonl holds 1 line(s)
+   $ kronikol query summary Reports
+   exit 0 in 1.6 s
+   | TestRunReport.krkl  1.1 KB on disk, 2.4 KB as JSON  Kronikol 5.35.2+895980fe62b1a51fa36daa702e70b5a639b58abb
+   | 2026-09-28T14:23:24Z → 2026-09-28T14:23:24Z
+   | 1 scenarios · 0 failed · 0 interactions · 0 distinct bodies
+   | Bypass prototype  0 passed, 1 bypassed
+   | Slowest:
+   |   s0  0.03s  A local-only assertion is bypassed live and the rest still run
+   | next: scenarios · services
+== v9: merge over a folder with a directory link that points back up (pnpm's node_modules holds such links)
+   $ kronikol merge in -o out\TestRunReport.html
+   exit 0 in 7.9 s
+   | Merging 2 report file(s):
+   |   <case>\in\orders\TestRunReport.json
+   |   <case>\in\payments\TestRunReport.json
+   | Wrote combined report to <case>\out\TestRunReport.html
+   | Wrote merged data to <case>\out\TestRunReport.json
+   | Kronikol: reports written to <case>\out  (TestRunReport.html · TestRunReport.json 176.8 KB · Failures.md · TestRunReport.labs.html)

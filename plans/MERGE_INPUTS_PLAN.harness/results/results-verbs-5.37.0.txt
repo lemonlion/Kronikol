@@ -1,0 +1,127 @@
+== v1: history import --from-ctrf over a run folder whose Specifications.json is empty (a failing run's)
+   $ kronikol history import in --from-ctrf --history ledger.jsonl
+   exit 1 in 2.4 s
+   | Skipped in: The input does not contain any JSON tokens. Expected the input to start with a valid JSON token, when isFinalBlock is true. LineNumber: 0 | BytePositionInLine: 0.
+   | No CTRF document found under the inputs (a *.json with reportFormat CTRF).
+== v2: the same without the Specifications.json: the control
+   $ kronikol history import in --from-ctrf --history ledger.jsonl
+   exit 0 in 2.8 s
+   | imported   ctrf:1798365600000:1  (no suite)  2 scenarios  2026-12-27T10:00:05Z
+   | 1 run(s) imported, 0 already there, 0 failed → <case>\ledger.jsonl
+   | Imported runs carry results, attempts and durations; behaviour verdicts need the History.run.json a Kronikol run writes.
+== v3: query diff --baseline, the baseline a whole run folder with custom names and SpecificationsDataFormat = Json
+   $ kronikol query diff in\Orders.json --baseline
+   exit 2 in 1.5 s
+   | No baseline to compare against. Looked for <case>\in\baseline\TestRunReport.json and its .krkl, and $KRONIKOL_BASELINE is not set.
+   | Point $KRONIKOL_BASELINE at a report (or a directory holding one), name the older report (kronikol query diff <old.json> <new.json>), or a run kept under runs/ (kronikol query diff <report> --baseline-run last-failed).
+== v4: the same, the baseline's Specifications file left out: the control
+   $ kronikol query diff in\Orders.json --baseline
+   exit 0 in 1.7 s
+   | ! old: mergeable-format report
+   | ! new: mergeable-format report
+   | - baseline\Orders.json  2026-12-27T10:00:00Z  2 scenarios, 0 failed
+   | + Orders.json  2026-12-27T10:00:00Z  2 scenarios, 0 failed
+   | no change in results, timings or tracked calls
+   | matched on stableId · compare s3 s7 for two scenarios in one run
+== v5: query over a parent folder with a subfolder that cannot be listed
+   $ kronikol query summary in
+   exit 2 in 1.1 s
+   | Could not list in\locked, so a report in it is not found.
+   | Several reports under in — name the one you mean:
+   |   in\orders\TestRunReport.json  177.1 KB
+   |   in\payments\TestRunReport.json  177.1 KB
+== v6: history record over the same
+   $ kronikol history record in --history ledger.jsonl
+   exit 1 in 1.3 s
+   | Skipped <case>\in\locked: Access to the path '\\?\<case>\in\locked' is denied.
+   | No History.run.json found under the inputs. A run writes one beside its report (GenerateHistoryFragment, on by default).
+== v7: ingest over the same
+   $ kronikol ingest in -o out
+   exit 1 in 2.1 s
+   | Could not look for captures: Access to the path '\\?\<case>\in\locked' is denied.
+== v8: ingest run three times in one folder: it sweeps *.jsonl, and writes Failures.jsonl under ./Reports
+   $ kronikol ingest . --tests tests.ndjson --cucumber-messages messages.ndjson --allow-empty
+   exit 0 in 10.4 s
+   | Ingesting 0 capture file(s):
+   | Tests file: <case>\tests.ndjson
+   | Cucumber messages: <case>\messages.ndjson
+   | Report diagnostics: 6 log entries across 1 test(s).
+   | Replayed 6 interaction record(s) into 1 scenario(s).
+   |   HistoryUnavailable: no history ledger: no .git or .kronikol directory above <case> or <case>\Reports. Run git init in the project, or kronikol history init, or set ReportConfigurationOptions.HistoryFilePath or KRONIKOL_HISTORY to the ledger file (KRONIKOL_HI
+   | Kronikol: reports written to <case>\Reports  (TestRunReport.html · TestRunReport.krkl · Failures.md · TestRunReport.labs.html)
+   $ kronikol ingest . --tests tests.ndjson --cucumber-messages messages.ndjson --allow-empty
+   exit 0 in 12.9 s
+   | Ingesting 1 capture file(s):
+   |   <case>\Reports\Failures.jsonl
+   | Tests file: <case>\tests.ndjson
+   | Cucumber messages: <case>\messages.ndjson
+   | Report diagnostics: 6 log entries across 1 test(s).
+   | Replayed 6 interaction record(s) into 1 scenario(s).
+   | 1 malformed line(s) skipped:
+   $ kronikol ingest . --tests tests.ndjson --cucumber-messages messages.ndjson --allow-empty
+   exit 0 in 11.4 s
+   | Ingesting 2 capture file(s):
+   |   <case>\Reports\Failures.jsonl
+   |   <case>\Reports\runs\local_20260928T142324Z_9fd5d957\Failures.jsonl
+   | Tests file: <case>\tests.ndjson
+   | Cucumber messages: <case>\messages.ndjson
+   | Report diagnostics: 6 log entries across 1 test(s).
+   | Replayed 6 interaction record(s) into 1 scenario(s).
+   Reports/Failures.jsonl holds 1 line(s)
+   $ kronikol query summary Reports
+   exit 0 in 5.2 s
+   | ! <case>\Reports\Failures.jsonl:1: JSON deserialization for type 'Kronikol.Ingestion.Interac… (×2; summary --json lists all 2)
+   | TestRunReport.krkl  1.5 KB on disk, 3.8 KB as JSON  Kronikol 5.37.0+870e20dda0eecdf1e308507994e8d7f4e1227549
+   | 2026-09-28T14:23:24Z → 2026-09-28T14:23:24Z
+   | 1 scenarios · 0 failed · 0 interactions · 0 distinct bodies
+   | Bypass prototype  0 passed, 1 bypassed
+   | Slowest:
+   |   s0  0.03s  A local-only assertion is bypassed live and the rest still run
+== v9: merge over a folder with a directory link that points back up (pnpm's node_modules holds such links)
+   $ kronikol merge in -o out\TestRunReport.html
+   exit 0 in 10.3 s
+   | Merging 2 report file(s):
+   |   <case>\in\orders\TestRunReport.json
+   |   <case>\in\payments\TestRunReport.json
+   | Wrote combined report to <case>\out\TestRunReport.html
+   | Wrote merged data to <case>\out\TestRunReport.json
+   | Kronikol: reports written to <case>\out  (TestRunReport.html · TestRunReport.json 176.8 KB · Failures.md · TestRunReport.labs.html)
+== v10: history import --from-ctrf over a folder with a Semgrep result, whose results is a list, before the document
+   $ kronikol history import in --from-ctrf --history ledger.jsonl
+   exit 3762504530 in 2.0 s
+   | Unhandled exception. System.InvalidOperationException: The requested operation requires an element of type 'Object', but the target element has type 'Array'.
+== v11: the same with a document that was cut before the whole one
+   $ kronikol history import in --from-ctrf --history ledger.jsonl
+   exit 1 in 1.6 s
+   | Skipped in: Expected start of a property name or value, but instead reached end of data. LineNumber: 0 | BytePositionInLine: 89.
+   | No CTRF document found under the inputs (a *.json with reportFormat CTRF).
+== v12: history import --from-allure over a folder that holds another tool's *-result.json, a list
+   $ kronikol history import in --from-allure --history ledger.jsonl
+   exit 3762504530 in 1.6 s
+   | Unhandled exception. System.InvalidOperationException: The requested operation requires an element of type 'Object', but the target element has type 'Array'.
+== v13: the same, an object: what is recorded
+   $ kronikol history import in --from-allure --history ledger.jsonl
+   exit 0 in 2.6 s
+   | imported   allure:1798365601000:1  (no suite)  2 scenarios  2026-12-27T10:00:01Z
+   | 1 run(s) imported, 0 already there, 0 failed → <case>\ledger.jsonl
+   | Imported runs carry results, attempts and durations; behaviour verdicts need the History.run.json a Kronikol run writes.
+== v14: query diff --baseline with two reports in baseline/
+   $ kronikol query diff in\Orders.json --baseline
+   exit 2 in 1.9 s
+   | No baseline to compare against. Looked for <case>\in\baseline\TestRunReport.json and its .krkl, and $KRONIKOL_BASELINE is not set.
+   | Point $KRONIKOL_BASELINE at a report (or a directory holding one), name the older report (kronikol query diff <old.json> <new.json>), or a run kept under runs/ (kronikol query diff <report> --baseline-run last-failed).
+== v15: the same with one report there and a file that arrived empty
+   $ kronikol query diff in\Orders.json --baseline
+   exit 2 in 1.9 s
+   | No baseline to compare against. Looked for <case>\in\baseline\TestRunReport.json and its .krkl, and $KRONIKOL_BASELINE is not set.
+   | Point $KRONIKOL_BASELINE at a report (or a directory holding one), name the older report (kronikol query diff <old.json> <new.json>), or a run kept under runs/ (kronikol query diff <report> --baseline-run last-failed).
+== v16: ingest over two captures, one of them called history.jsonl
+   $ kronikol ingest in -o out
+   exit 0 in 13.3 s
+   | Ingesting 2 capture file(s):
+   |   <case>\in\history.jsonl
+   |   <case>\in\orders.jsonl
+   | Report diagnostics: 2 log entries across 2 test(s).
+   | Warning: 2 unpaired request(s) detected (no matching response with same RequestResponseId).
+   | Replayed 2 interaction record(s) into 2 scenario(s).
+   |   ResultDefaulted: 2 scenario(s) recorded no result and were reported as Passed. Set IngestRequest.ResultWhenUnknown = ExecutionResult.Failed if your producer always writes an end record.

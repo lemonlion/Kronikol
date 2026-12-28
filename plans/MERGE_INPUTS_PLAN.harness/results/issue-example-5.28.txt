@@ -1,0 +1,20 @@
+kronikol: 5.28.1
+== c01: #154's repro: a JSON attachment
+   $ kronikol merge in -o out\TestRunReport.html
+   exit 1; read 3 file(s); no merged data file
+   stderr: Failed to read a report: <case>\in\orders\attachments\0001-response.json: Not a recognised Kronikol test-run report (missing 'features').
+== c03: Specifications.json of a passing run (hand-written: has a features key)
+   $ kronikol merge in -o out\TestRunReport.html
+   exit 1; read 3 file(s); no merged data file
+   stderr: Failed to read a report: <case>\in\orders\Specifications.json: This report was not produced with GenerateMergeableData enabled, so it lacks the data needed to reconstruct a full combined report. Re-run the tests with ReportConfigurationOptions.GenerateMergeableData = true.
+-- 2 cases in 3 s
+kronikol: 5.28.2
+== c01: #154's repro: a JSON attachment
+   $ kronikol merge in -o out\TestRunReport.html
+   exit 0; read 2 file(s); 5 features, 17 scenarios (5 failed), 70 calls on the component diagram, diagnostics [], suite None
+   stderr: left 1 file under attachments/, where a report's attachments are kept: name one explicitly to merge it
+== c03: Specifications.json of a passing run (hand-written: has a features key)
+   $ kronikol merge in -o out\TestRunReport.html
+   exit 1; read 3 file(s); no merged data file
+   stderr: Failed to read a report: <case>\in\orders\Specifications.json: This report was not produced with GenerateMergeableData enabled, so it lacks the data needed to reconstruct a full combined report. Re-run the tests with ReportConfigurationOptions.GenerateMergeableData = true.
+-- 2 cases in 8 s

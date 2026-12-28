@@ -1,0 +1,52 @@
+The facts of r1.diff and r2.diff on 5.35.2's code. Those that need a method 5.35.2 does not have fail with MissingMethodException.
+Total: 85, Errors: 0, Failed: 48, Skipped: 1, Not Run: 0, Time: 20.070s
+MergeReadsWhatIsAReportTests: 36 fail
+SweepsTests: 12 fail
+Reports.Merge.MergeReadsWhatIsAReportTests.A_duration_reads_back_to_the_tick
+Reports.Merge.MergeReadsWhatIsAReportTests.A_file_left_is_shown_where_it_was_found_and_once
+Reports.Merge.MergeReadsWhatIsAReportTests.A_file_named_that_is_no_report_is_refused_for_what_it_is
+Reports.Merge.MergeReadsWhatIsAReportTests.A_file_that_holds_no_json_is_left_and_said_in_the_merged_report_too(name: "OrdersSpecs.json", content: "")
+Reports.Merge.MergeReadsWhatIsAReportTests.A_file_that_holds_no_json_is_left_and_said_in_the_merged_report_too(name: "Payments.json", content: "  \n")
+Reports.Merge.MergeReadsWhatIsAReportTests.A_file_that_holds_no_json_is_left_and_said_in_the_merged_report_too(name: "Payments.json", content: "<!doctype html><title>404<
+Reports.Merge.MergeReadsWhatIsAReportTests.A_file_that_holds_no_json_is_left_and_said_in_the_merged_report_too(name: "Payments.json", content: "\0\0\0\0\0\0\0\0")
+Reports.Merge.MergeReadsWhatIsAReportTests.A_file_that_holds_no_json_is_left_and_said_in_the_merged_report_too(name: "Payments.json", content: "{ \"id\": 7, \"stat")
+Reports.Merge.MergeReadsWhatIsAReportTests.A_file_that_is_no_report_is_left_and_named_and_the_reports_merge(name: "Orders.Tests.deps.json", content: "{ \"runtimeTarget\":
+Reports.Merge.MergeReadsWhatIsAReportTests.A_file_that_is_no_report_is_left_and_named_and_the_reports_merge(name: "Specifications.json", content: "{ \"title\": \"Service 
+Reports.Merge.MergeReadsWhatIsAReportTests.A_file_that_is_no_report_is_left_and_named_and_the_reports_merge(name: "app-log.json", content: "{\"@m\":\"started\"}\n{\"@m\":
+Reports.Merge.MergeReadsWhatIsAReportTests.A_file_that_is_no_report_is_left_and_named_and_the_reports_merge(name: "coverage.json", content: "[ { \"line\": 1 } ]")
+Reports.Merge.MergeReadsWhatIsAReportTests.A_file_that_is_no_report_is_left_and_named_and_the_reports_merge(name: "cucumber.json", content: "[ { \"keyword\": \"Feature\",
+Reports.Merge.MergeReadsWhatIsAReportTests.A_file_that_is_no_report_is_left_and_named_and_the_reports_merge(name: "envelope.json", content: "{ \"formatVersion\": 1, \"com
+Reports.Merge.MergeReadsWhatIsAReportTests.A_file_that_is_no_report_is_left_and_named_and_the_reports_merge(name: "manifest-copy.json", content: "{ \"runManifestVersion\"
+Reports.Merge.MergeReadsWhatIsAReportTests.A_file_that_is_no_report_is_left_and_named_and_the_reports_merge(name: "nested.json", content: "{ \"inner\": { \"kronikolVersio
+Reports.Merge.MergeReadsWhatIsAReportTests.A_file_that_is_no_report_is_left_and_named_and_the_reports_merge(name: "openapi.json", content: "{ \"openapi\": \"3.1.0\", \"in
+Reports.Merge.MergeReadsWhatIsAReportTests.A_file_that_is_no_report_is_left_and_named_and_the_reports_merge(name: "text.json", content: "\"features\"")
+Reports.Merge.MergeReadsWhatIsAReportTests.A_file_that_is_no_report_is_left_and_named_and_the_reports_merge(name: "tsconfig.json", content: "{\n  // the default\n  \"comp
+Reports.Merge.MergeReadsWhatIsAReportTests.A_folder_without_a_report_says_what_was_looked_for
+Reports.Merge.MergeReadsWhatIsAReportTests.A_pattern_reads_the_reports_it_matches
+Reports.Merge.MergeReadsWhatIsAReportTests.A_pattern_with_a_wildcard_folder_says_to_pass_the_folder
+Reports.Merge.MergeReadsWhatIsAReportTests.A_previous_merge_swept_with_its_shards_adds_no_scenario
+Reports.Merge.MergeReadsWhatIsAReportTests.A_report_left_in_a_reserved_folder_with_no_report_beside_it_is_named(reserved: "attachments")
+Reports.Merge.MergeReadsWhatIsAReportTests.A_report_left_in_a_reserved_folder_with_no_report_beside_it_is_named(reserved: "baseline")
+Reports.Merge.MergeReadsWhatIsAReportTests.A_report_left_in_a_reserved_folder_with_no_report_beside_it_is_named(reserved: "runs")
+Reports.Merge.MergeReadsWhatIsAReportTests.A_shards_shape_that_states_no_version_fails_the_merge(input: "in")
+Reports.Merge.MergeReadsWhatIsAReportTests.A_shards_shape_that_states_no_version_fails_the_merge(input: "in/java/fragment-48708.json")
+Reports.Merge.MergeReadsWhatIsAReportTests.A_sweep_of_what_a_run_wrote_reads_its_data_file_alone(failing: False, compressed: False, ownNames: False)
+Reports.Merge.MergeReadsWhatIsAReportTests.A_sweep_of_what_a_run_wrote_reads_its_data_file_alone(failing: False, compressed: False, ownNames: True)
+Reports.Merge.MergeReadsWhatIsAReportTests.A_sweep_of_what_a_run_wrote_reads_its_data_file_alone(failing: False, compressed: True, ownNames: False)
+Reports.Merge.MergeReadsWhatIsAReportTests.A_sweep_of_what_a_run_wrote_reads_its_data_file_alone(failing: True, compressed: False, ownNames: False)
+Reports.Merge.MergeReadsWhatIsAReportTests.A_sweep_of_what_a_run_wrote_reads_its_data_file_alone(failing: True, compressed: True, ownNames: False)
+Reports.Merge.MergeReadsWhatIsAReportTests.A_sweep_of_what_a_run_wrote_reads_its_data_file_alone(failing: True, compressed: True, ownNames: True)
+Reports.Merge.MergeReadsWhatIsAReportTests.Every_file_that_holds_no_json_is_named
+Reports.Merge.MergeReadsWhatIsAReportTests.Many_files_that_are_no_report_are_counted_and_the_first_named
+Tool.SweepsTests.A_baseline_folder_with_a_specifications_file_has_one_report
+Tool.SweepsTests.A_folder_that_may_not_be_listed_is_one_line_with_its_name(args: ["export", "in", "--otlp", "http://127.0.0.1:9", "--dry-run"])
+Tool.SweepsTests.A_folder_that_may_not_be_listed_is_one_line_with_its_name(args: ["history", "record", "in", "--history", "ledger.jsonl"])
+Tool.SweepsTests.A_folder_that_may_not_be_listed_is_one_line_with_its_name(args: ["ingest", "in", "-o", "out"])
+Tool.SweepsTests.A_folder_that_may_not_be_listed_is_one_line_with_its_name(args: ["merge", "in", "-o", "out/r.html"])
+Tool.SweepsTests.A_folder_that_may_not_be_listed_is_one_line_with_its_name(args: ["query", "summary", "in"])
+Tool.SweepsTests.A_link_back_up_is_not_followed_round
+Tool.SweepsTests.An_import_of_ctrf_leaves_what_is_no_json_and_takes_the_document_after_it
+Tool.SweepsTests.An_ingest_leaves_what_kronikol_wrote_and_says_so
+Tool.SweepsTests.Links_that_lead_into_each_other_end
+Tool.SweepsTests.Packages_linked_to_each_other_by_relative_links_are_each_found_twice_at_most
+Tool.SweepsTests.The_walk_finds_what_dotnets_does

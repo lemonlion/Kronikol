@@ -491,7 +491,7 @@ public static partial class QueryCommand
         // Nor are the runs kept under `runs/`: they are earlier runs of the report above them, opened
         // with --run, and counted here they would make every lookup from a parent directory ambiguous.
         var folders = new List<string>();
-        var found = DistinctReports(FolderSweep.Files(path, leftOut: f => ReportFolders.IsReserved(path, f), unlisted: (folder, _) => folders.Add(folder))
+        var found = DistinctReports(FolderSweep.Files(path, leftOut: folder => ReportFolders.IsReservedFolder(path, folder), unlisted: (folder, _) => folders.Add(folder))
             .Where(f => IsReportFile(f) && !ReportFolders.IsReserved(path, f)), error);
         var unlisted = folders.Order(StringComparer.Ordinal).FirstOrDefault() is not { } first ? null : folders.Count switch
         {
@@ -511,17 +511,22 @@ public static partial class QueryCommand
                 return new Lookup(found[0], Below: true, unlisted);
             default:
                 Refuse(error, RefusalKinds.Ambiguous, $"Several reports under {path} — name the one you mean:");
-                foreach (var file in found.Take(MaxReportsListed))
-                    error.WriteLine("  " + DescribeReport(file));
-                // A download of a sharded run's artifacts can hold more than the list shows: say so, or it reads as all.
-                if (found.Length > MaxReportsListed)
-                    error.WriteLine($"  … and {found.Length - MaxReportsListed} more");
+                ListReports(found, error);
                 return default;
         }
     }
 
     /// <summary>How many of several reports the list names before it says how many more there are.</summary>
     private const int MaxReportsListed = 20;
+
+    private static void ListReports(string[] reports, TextWriter error)
+    {
+        foreach (var file in reports.Take(MaxReportsListed))
+            error.WriteLine("  " + DescribeReport(file));
+        // A download of a sharded run's artifacts can hold more than the list shows: say so, or it reads as all.
+        if (reports.Length > MaxReportsListed)
+            error.WriteLine($"  … and {reports.Length - MaxReportsListed} more");
+    }
 
     /// <summary>
     /// One report in the list of several: its path and size and, from the <c>Run.json</c> its run wrote beside it, its
@@ -562,6 +567,35 @@ public static partial class QueryCommand
     internal static bool IsReportFile(string path) =>
         path.EndsWith(".krkl", StringComparison.OrdinalIgnoreCase)
         || Path.GetFileName(path).EndsWith("TestRunReport.json", StringComparison.OrdinalIgnoreCase);
+
+    /// <summary>
+    /// What a sweep takes the file it found for: a report by a report's name (<see cref="IsReportFile"/>), else what it holds,
+    /// whatever it is called (#154). A file with a report's name is never left, so one that is empty, or no report at all, is
+    /// refused by whoever reads it; nor is one that cannot be opened, which that read names with the reason.
+    /// </summary>
+    internal static Reports.Merge.SweptContent WhatASweepFound(string path)
+    {
+        try
+        {
+            return IsReportFile(path) ? Reports.Merge.SweptContent.Report : Reports.Merge.MergeableReportReader.WhatItHolds(path);
+        }
+        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+        {
+            return Reports.Merge.SweptContent.Report;
+        }
+    }
+
+    /// <summary>Whether a sweep takes the file it found for a report.</summary>
+    internal static bool IsAReport(string path) => WhatASweepFound(path) == Reports.Merge.SweptContent.Report;
+
+    /// <summary>
+    /// The name a report is written under in either of its forms, folder included: what a <c>.krkl</c> and the <c>.json</c>
+    /// beside it have in common. Any other file has its own.
+    /// </summary>
+    internal static string ReportName(string path) =>
+        path.EndsWith(".krkl", StringComparison.OrdinalIgnoreCase) || path.EndsWith(".json", StringComparison.OrdinalIgnoreCase)
+            ? Path.Combine(Path.GetDirectoryName(path)!, Path.GetFileNameWithoutExtension(path))
+            : path;
 
     /// <summary>
     /// The one of two files that may both exist to read, saying which was taken when they do: a report written both ways,
@@ -605,7 +639,7 @@ public static partial class QueryCommand
 
     /// <summary>The report files among <paramref name="files"/>, a report written both ways counted once: the newer, named.</summary>
     internal static string[] DistinctReports(IEnumerable<string> files, TextWriter error) =>
-        files.GroupBy(f => Path.Combine(Path.GetDirectoryName(f)!, Path.GetFileNameWithoutExtension(f)), StringComparer.OrdinalIgnoreCase)
+        files.GroupBy(ReportName, StringComparer.FromComparison(FolderSweep.PathComparison))
             .Select(pair => pair.Count() == 1 ? pair.Single() : Newer(pair.First(), pair.Last(), error)!)
             .OrderBy(f => f, StringComparer.Ordinal)
             .ToArray();
@@ -622,13 +656,20 @@ public static partial class QueryCommand
         if (Newer(Path.Combine(folder, "TestRunReport.krkl"), Path.Combine(folder, "TestRunReport.json"), error) is { } conventional)
             return conventional;
 
+        string[] candidates = [];
         if (Directory.Exists(folder))
         {
-            // One report, whatever it is called. Not a schema, nor what a run writes beside its report: those are JSON too,
-            // and a copied run folder's lone Run.json was taken for the baseline (F11).
-            var single = DistinctReports(Directory.EnumerateFiles(folder, "*", SearchOption.TopDirectoryOnly).Where(IsBaselineCandidate), error);
-            if (single.Length == 1)
-                return single[0];
+            try
+            {
+                candidates = BaselineCandidates(folder, error);
+                if (candidates.Length == 1)
+                    return candidates[0];
+            }
+            catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+            {
+                Refuse(error, RefusalKinds.NotFound, $"Could not look for a baseline: {exception.Message}");
+                return null;
+            }
         }
 
         if (getEnv("KRONIKOL_BASELINE") is { Length: > 0 } named)
@@ -640,17 +681,38 @@ public static partial class QueryCommand
             return null;
         }
 
-        Refuse(error, RefusalKinds.NotFound, $"No baseline to compare against. Looked for {Path.Combine(folder, "TestRunReport.json")} and its .krkl, and $KRONIKOL_BASELINE is not set.");
+        if (candidates.Length > 1)
+        {
+            Refuse(error, RefusalKinds.Ambiguous, $"Several files in {folder} may be the baseline. Leave the one to compare against there, or call it TestRunReport.krkl or TestRunReport.json:");
+            ListReports(candidates, error);
+        }
+        else
+        {
+            Refuse(error, RefusalKinds.NotFound, $"No baseline to compare against. Looked for {Path.Combine(folder, "TestRunReport.json")} and its .krkl, and $KRONIKOL_BASELINE is not set.");
+        }
         error.WriteLine("Point $KRONIKOL_BASELINE at a report (or a directory holding one), name the older report (kronikol query diff <old.json> <new.json>), or a run kept under runs/ (kronikol query diff <report> --baseline-run last-failed).");
         return null;
     }
 
-    /// <summary>A file in the <c>baseline/</c> folder that may be its one report: a <c>*.krkl</c>, or a <c>*.json</c> that is not a schema or a file a run writes beside its report.</summary>
-    private static bool IsBaselineCandidate(string path) =>
-        path.EndsWith(".krkl", StringComparison.OrdinalIgnoreCase)
-        || (path.EndsWith(".json", StringComparison.OrdinalIgnoreCase)
-            && !path.EndsWith(".schema.json", StringComparison.OrdinalIgnoreCase)
-            && !ReportFolders.IsWrittenBesideAReport(Path.GetFileName(path)));
+    /// <summary>
+    /// The files in the <c>baseline/</c> folder that may be its one report, whatever it is called, known as a merge knows one: a run's
+    /// folder copied there holds other JSON too. Its <c>Run.json</c> was once taken for the baseline (F11), and its
+    /// <c>Specifications.json</c> made a second one of two.
+    /// </summary>
+    private static string[] BaselineCandidates(string folder, TextWriter error)
+    {
+        var files = Directory.EnumerateFiles(folder, "*", SearchOption.TopDirectoryOnly)
+            .Where(f => f.EndsWith(".krkl", StringComparison.OrdinalIgnoreCase) || f.EndsWith(".json", StringComparison.OrdinalIgnoreCase)).ToArray();
+        var held = files.ToLookup(WhatASweepFound);
+        var reports = held[Reports.Merge.SweptContent.Report].ToArray();
+        // One that is not JSON may be the baseline that was meant, damaged: beside another report it is not left without a word.
+        var run = RunManifest.TryRead(folder);
+        var damaged = held[Reports.Merge.SweptContent.NoJson].Where(f => Path.GetFileName(f) is var name && !ReportFolders.IsASchema(name)
+            && !ReportFolders.IsWrittenBesideAReport(name, holdsNoJson: true) && run?.WroteBesideItsReport(name, reports.Select(r => Path.GetFileName(r))) is not true);
+        string[] candidates = [.. reports, .. damaged];
+        // Where nothing is known for a report, one that is not a run's own is taken, and reading it says what it is.
+        return DistinctReports(candidates.Length > 0 ? candidates : files.Where(f => !ReportFolders.IsASchema(f) && !ReportFolders.IsWrittenBesideAReport(Path.GetFileName(f))), error);
+    }
 
     /// <summary>Writes the <c>kronikol query</c> help: every verb, by group, with the flags it accepts.</summary>
     /// <param name="writer">Where the help goes.</param>

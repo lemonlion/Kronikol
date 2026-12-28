@@ -1,0 +1,7 @@
+round 0: read 0.326 ms, content test 1.088 ms, cpu 0.391 ms a file
+round 1: read 0.576 ms, content test 0.745 ms, cpu 0.234 ms a file
+round 2: read 0.179 ms, content test 0.546 ms, cpu 0.273 ms a file
+round 3: read 0.356 ms, content test 0.741 ms, cpu 0.391 ms a file
+round 4: read 0.263 ms, content test 1.030 ms, cpu 0.273 ms a file
+a 50 MB file that is no report: 1114 ms
+a report of 181 KB: 0.957 ms

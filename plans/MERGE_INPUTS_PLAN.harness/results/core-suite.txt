@@ -1,0 +1,7 @@
+part 1: 104 classes, exit 0, total 2216, errors 0, failed 0, skipped 0 in 1417 s
+part 2: 104 classes, exit 0, total 1830, errors 0, failed 0, skipped 0 in 517 s
+part 3: 103 classes, exit 0, total 1823, errors 0, failed 0, skipped 0 in 602 s
+part 4: 103 classes, exit 0, total 1608, errors 0, failed 0, skipped 1 in 639 s
+part 5: 103 classes, exit 0, total 1763, errors 0, failed 0, skipped 0 in 527 s
+part 6: 103 classes, exit 0, total 3513, errors 0, failed 0, skipped 1 in 615 s
+all parts: total 12753, errors 0, failed 0, skipped 2, from 620 classes

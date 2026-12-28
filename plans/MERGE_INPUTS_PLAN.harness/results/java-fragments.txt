@@ -1,0 +1,16 @@
+Two merge fragments a Java test run of BreakfastProvider left (component-junit5 and component-testng), merged by the published 5.35.2:
+Merging 2 report file(s):
+  <work>\java\in\junit5\fragment-48708.json
+  <work>\java\in\testng\fragment-35288.json
+Wrote combined report to <work>\java\out\TestRunReport.html
+Wrote merged data to <work>\java\out\TestRunReport.json
+Kronikol: reports written to <work>\java\out  (TestRunReport.html · TestRunReport.json 273.1 KB · Failures.md · TestRunReport.labs.html)
+exit 0
+in: 301 scenarios under 53 feature names, 150 of them with a duration; root keys title, features, diagramByTestId, componentRelationships, internalFlowSegments, wholeTestVisualization, wholeTestFlow
+merged: 301 scenarios in 1 feature(s) named [''], 0 with a duration, results ['Passed'], diagnostics ['ResultDefaulted', 'ResultDefaulted']
+
+The port's own merge (kronikol4j-cli-0.1.25-SNAPSHOT) over the same two: alone (j1), with an openapi.json (j2), with an empty file (j3), with a JSON list (j4):
+j1: exit 0; Merged 2 fragment(s) from 2 file(s) -> <work>\java\j1.html
+j2: exit 0; Merged 3 fragment(s) from 3 file(s) -> <work>\java\j2.html
+j3: exit 1; Exception in thread "main" java.lang.IllegalArgumentException: invalid JSON: unexpected end
+j4: exit 1; Exception in thread "main" java.lang.ClassCastException: class java.util.ArrayList cannot be cast to class java.util.Map (java.util.ArrayList and java.util.Map are in module java.base of loader 'bootstrap')
