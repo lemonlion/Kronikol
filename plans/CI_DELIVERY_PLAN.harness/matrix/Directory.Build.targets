@@ -1,0 +1,9 @@
+<Project>
+  <!-- What a package's .targets would hold. On only when ProbeLogger=true, so the plain matrix is unchanged. -->
+  <ItemGroup Condition="'$(ProbeLogger)' == 'true' And '$(IsTestProject)' == 'true'">
+    <None Include="$(MSBuildThisFileDirectory)logger/bin/Release/netstandard2.0/Kronikol.TestLogger.dll" Link="Kronikol.TestLogger.dll" CopyToOutputDirectory="PreserveNewest" Visible="false" />
+  </ItemGroup>
+  <Target Name="KronikolRegisterTestLogger" BeforeTargets="VSTest" Condition="'$(ProbeLogger)' == 'true' And '$(IsTestProject)' == 'true'">
+    <PropertyGroup><VSTestLogger>$(VSTestLogger);kronikol</VSTestLogger></PropertyGroup>
+  </Target>
+</Project>

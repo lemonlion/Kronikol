@@ -193,8 +193,8 @@ public class MergeCarriesAttachmentsTests : IDisposable
     [Fact]
     public void An_azure_devops_upload_of_a_merge_carries_the_merged_reports_attachments()
     {
-        // #148 R4: the merge named its top-level outputs only, so the files it carried beside the merged report were not
-        // in the artifact.
+        // #148 R4: the merge handed over its top-level outputs only, so the files it carried beside the merged report were
+        // not in the artifact.
         var first = Shard("runner1", "Pay", 1);
         var second = Shard("runner2", "Refund", 2);
         var merged = Path.Combine(_dir, "merged");
@@ -202,13 +202,12 @@ public class MergeCarriesAttachmentsTests : IDisposable
         var output = new StringWriter();
         var error = new StringWriter();
         var exit = MergeCommand.Run([first, second, "-o", Path.Combine(merged, "Combined.html"), "--publish-artifacts"], output, error,
-            name => name == "TF_BUILD" ? "True" : null);
+            Agent);
 
         Assert.True(exit == 0, error.ToString());
-        var carried = Directory.GetFiles(Path.Combine(merged, "attachments")).Order(StringComparer.Ordinal).ToArray();
+        var carried = Directory.GetFiles(Path.Combine(merged, "attachments")).Select(Path.GetFileName).Order(StringComparer.Ordinal).ToArray();
         Assert.Equal(4, carried.Length);
-        Assert.All(carried, file => Assert.Contains($"##vso[artifact.upload containerfolder=TestReports/attachments;artifactname=TestReports]{file}",
-            output.ToString(), StringComparison.Ordinal));
+        Assert.Equal(carried, UploadedAttachments(output));
     }
 
     [Fact]
@@ -223,12 +222,17 @@ public class MergeCarriesAttachmentsTests : IDisposable
         var output = new StringWriter();
         var error = new StringWriter();
         var exit = MergeCommand.Run([first, second, "-o", Path.Combine(merged, "Combined.html"), "--publish-artifacts"], output, error,
-            name => name == "TF_BUILD" ? "True" : null);
+            Agent);
 
         Assert.True(exit == 0, error.ToString());
-        Assert.Equal(Directory.GetFiles(Path.Combine(merged, "attachments")).Length,
-            output.ToString().Split('\n').Count(l => l.Contains("containerfolder=TestReports/attachments;", StringComparison.Ordinal)));
+        Assert.Equal(Directory.GetFiles(Path.Combine(merged, "attachments")).Length, UploadedAttachments(output).Length);
     }
+
+    /// <summary>An Azure DevOps job whose agent has its temp folder here.</summary>
+    private string? Agent(string name) => name switch { "TF_BUILD" => "True", "AGENT_TEMPDIRECTORY" => _dir, "SYSTEM_HOSTTYPE" => "build", _ => null };
+
+    private static string?[] UploadedAttachments(StringWriter output) =>
+        Directory.GetFiles(Path.Combine(Assert.Single(AgentCommand.In(output.ToString()), c => c.IsUpload).Data, "attachments")).Select(Path.GetFileName).Order(StringComparer.Ordinal).ToArray();
 
     [Fact]
     public void The_merged_reports_own_entry_is_the_one_the_bang_line_shows()

@@ -181,7 +181,10 @@ public static class ReportGenerator
     // runs in: the tool's own folder says nothing about whose run it is replaying.
     // attachments: what an ingest knows of its capture's attachments that the copier cannot see (AttachmentContext); null for
     // an in-process run.
-    internal static void CreateStandardReportsWithDiagramsInEnvironment(Feature[] features, DateTime startRunTime, DateTime endRunTime, ReportConfigurationOptions options, RunEnvironment? environment, Func<string, string?> getEnv, Action<string>? beforeFirstWrite = null, IReadOnlyList<FlowSpan>? spans = null, string? historyBaseDirectory = null, AttachmentContext? attachments = null)
+    // ciTitle: whose reports these are on an Azure DevOps build's page and in its artifacts; null is the project this process
+    // tests, which an ingest's process does not.
+    // runEnd: where what the run says at its end goes; null is where this process's lines reach the CI (RunEndOutput).
+    internal static void CreateStandardReportsWithDiagramsInEnvironment(Feature[] features, DateTime startRunTime, DateTime endRunTime, ReportConfigurationOptions options, RunEnvironment? environment, Func<string, string?> getEnv, Action<string>? beforeFirstWrite = null, IReadOnlyList<FlowSpan>? spans = null, string? historyBaseDirectory = null, AttachmentContext? attachments = null, IReadOnlyList<string>? ciTitle = null, RunEndOutput? runEnd = null)
     {
         var previous = ActiveReportsDirectory.Value;
         ActiveReportsDirectory.Value = ResolveReportsDirectory(options);
@@ -194,15 +197,17 @@ public static class ReportGenerator
         // What this run writes, recorded where it is written, for the Run.json it ends with. Scoped like
         // the directory above and for the same reason: it has to reach the Parallel.Invoke workers.
         var runFiles = RunFileCollector.Begin(ActiveReportsDirectory.Value);
+        var said = RunEndOutput.Begin(runEnd ?? RunEndOutput.For(getEnv));
         try
         {
             // A run that scoped its own collector has no host to print what it recorded, so it prints what a reader must
             // not miss itself; a host that scoped one (kronikol ingest) prints every entry already.
             CreateStandardReportsWithDiagramsCore(features, startRunTime, endRunTime, options, environment, getEnv, beforeFirstWrite, spans, historyBaseDirectory,
-                attachments, printsDiagnostics: ownScope is not null);
+                attachments, printsDiagnostics: ownScope is not null, ciTitle);
         }
         finally
         {
+            said.Dispose();
             runFiles.Dispose();
             ownScope?.Dispose();
             ActiveReportsDirectory.Value = previous;
@@ -210,7 +215,7 @@ public static class ReportGenerator
     }
 
     private static void CreateStandardReportsWithDiagramsCore(Feature[] features, DateTime startRunTime, DateTime endRunTime, ReportConfigurationOptions options, RunEnvironment? environment, Func<string, string?> getEnv, Action<string>? beforeFirstWrite, IReadOnlyList<FlowSpan>? suppliedSpans, string? historyBaseDirectory,
-        AttachmentContext? attachmentContext, bool printsDiagnostics)
+        AttachmentContext? attachmentContext, bool printsDiagnostics, IReadOnlyList<string>? ciTitle)
     {
         // Guard: skip report generation entirely when there are zero scenarios.
         // This prevents the xUnit v3 test-discovery pass (which triggers
@@ -223,7 +228,7 @@ public static class ReportGenerator
         {
             if (RequestResponseLogger.RequestAndResponseLogs.Length > 0)
             {
-                Console.WriteLine("⚠ WARNING: No test contexts were enqueued, but tracking logs exist. " +
+                RunEndOutput.Current.Say("⚠ WARNING: No test contexts were enqueued, but tracking logs exist. " +
                     "Reports will be empty. Ensure DiagrammedTestRun.TestContexts.Enqueue(TestContext.Current) " +
                     "is called in every test's DisposeAsync().");
 
@@ -233,7 +238,7 @@ public static class ReportGenerator
                     // rotation would file its page under that run's name, in place of that run's own.
                     if (RunManifest.TryRead(CurrentReportsDirectory) is { } previousRun
                         && previousRun.Files.Contains(DiagnosticReportGenerator.FileName, StringComparer.Ordinal))
-                        Console.WriteLine($"⚠ {DiagnosticReportGenerator.FileName} was not written: the previous run's copy is kept, since its {RunManifest.FileName} lists it.");
+                        RunEndOutput.Current.Say($"⚠ {DiagnosticReportGenerator.FileName} was not written: the previous run's copy is kept, since its {RunManifest.FileName} lists it.");
                     else
                         RunIsolated(DiagnosticReportGenerator.FileName, () => DiagnosticReportGenerator.Generate(RequestResponseLogger.RequestAndResponseLogs, features, options));
                 }
@@ -294,7 +299,7 @@ public static class ReportGenerator
         {
             var message = QueryScriptGenerator.NotApplied(queryScriptBlockedBy);
             ReportDiagnosticsScope.Record(DiagnosticKind.OptionNotApplied, message);
-            Console.WriteLine("⚠ WARNING: " + message);
+            RunEndOutput.Current.Say("⚠ WARNING: " + message);
         }
 
         if (options.ExpectedTestCount != null)
@@ -397,6 +402,7 @@ public static class ReportGenerator
         }
 
         var ciMetadata = CiMetadataDetector.Detect(getEnv);
+        var ciEnvironment = ciMetadata?.Provider ?? CiEnvironment.None;
 
         // Cross-run history: resolved, read and analysed once, before any output is written, so the
         // digest, the CTRF document, the pointer and the report all say the same thing about this run
@@ -432,7 +438,7 @@ public static class ReportGenerator
             RunRotation.ResolveKeepRuns(options.KeepRuns, getEnv, onCi: ciMetadata is not null),
             options.HtmlTestRunReportFileName,
             testRunDataExtension,
-            PlannedFiles(options, history, specsDataExtension, testRunDataExtension)));
+            PlannedFiles(options, history, specsDataExtension, testRunDataExtension, ciEnvironment)));
 
         // Whatever a host does to the directory before a run writes into it happens here, after the
         // previous run has been moved out of it and not before: `kronikol ingest --clean-attachments`
@@ -514,7 +520,7 @@ public static class ReportGenerator
         {
             ReportDiagnosticsScope.Record(DiagnosticKind.AttachmentFailure, attachmentMessage);
             if (printsDiagnostics)
-                Console.WriteLine("⚠ WARNING: " + attachmentMessage);
+                RunEndOutput.Current.Say("⚠ WARNING: " + attachmentMessage);
         }
 
         // The run report's component diagram, drawn now by the report's renderer where the page will not draw it
@@ -544,6 +550,23 @@ public static class ReportGenerator
         // never pays for it.
         var attribution = new Lazy<(Dictionary<string, List<string?>> StepPaths, Dictionary<string, List<ScenarioAnnotation>> Annotations)>(
             () => AttributeInteractionsToSteps(dataLogs, features));
+
+        // What Azure DevOps is handed is settled here, before the one copy of the diagnostics every output reads, so the labs
+        // page and the data files say why nothing went up, and the text further down names the artifact the reports went to.
+        var failed = features.Any(f => (f.Scenarios ?? []).Any(s => s.Result == ExecutionResult.Failed && !s.NotATest));
+        var writesDebugSection = options.WriteCiDebugSection && !options.WriteCiSummary && failed && ciEnvironment != CiEnvironment.None;
+        AzureDevOpsHandoff? handoff = null;
+        if (ciEnvironment == CiEnvironment.AzureDevOps)
+        {
+            RunIsolated("what Azure DevOps is handed", () => handoff = AzureDevOpsHandoff.ForRun(getEnv, ciTitle ?? AzureDevOpsHandoff.TitleOfThisRun(suite),
+                section: options.WriteCiSummary || writesDebugSection, upload: options.PublishCiArtifacts ? options.CiArtifactName : null));
+        }
+        if (handoff?.NotApplied is { } notHandedOver)
+        {
+            ReportDiagnosticsScope.Record(DiagnosticKind.OptionNotApplied, notHandedOver);
+            if (printsDiagnostics)
+                RunEndOutput.Current.Say("⚠ WARNING: " + notHandedOver);
+        }
 
         // Before the one copy of the diagnostics every output reads, or a mismatch reaches none of them (#129).
         if (options.GenerateTestRunReportData || options.GenerateFailuresDigest)
@@ -754,7 +777,14 @@ public static class ReportGenerator
             internalFlowTracking: options.InternalFlowTracking,
             suppliedSpans: suppliedSpans?.Count);
         foreach (var message in diagnostics)
-            Console.WriteLine(message);
+        {
+            // A warning goes where the run's last words go. The counts are printed on every run, for whoever reads the tests'
+            // own output, and stay in it.
+            if (message.StartsWith("Warning:", StringComparison.Ordinal))
+                RunEndOutput.Current.Say(message);
+            else
+                RunEndOutput.Print(message);
+        }
 
         // Isolated as the output list is: written after it, an exception here ended the run before Run.json.
         if (options.DiagnosticMode)
@@ -801,9 +831,9 @@ public static class ReportGenerator
 
         // The CI writes below read the run's environment (getEnv), as the rest of the run does, and each is
         // isolated as the output list is: an exception in one costs a diagnostic, never Run.json or the pointer.
-        var ciEnvironment = CiEnvironmentDetector.Detect(getEnv);
+        var output = RunEndOutput.Current;
         // Who reads the CI text, and from where: off the runner, from the run's page or a download of its artifacts.
-        var ciReader = CiReader.Detect(getEnv, options);
+        var ciReader = CiReader.Detect(getEnv, options, output.Reaches(failed) ? handoff?.ArtifactName : null);
         if (options.WriteCiSummary)
         {
             string? markdown = null;
@@ -813,21 +843,33 @@ public static class ReportGenerator
                 markdown = CiSummaryGenerator.GenerateMarkdown(features, truncatedDiagrams, fullDiagrams, startRunTime, endRunTime, options.MaxCiSummaryDiagrams,
                     options.DiagramFormat, options.PlantUmlServerBaseUrl, options.LocalDiagramRenderer);
 
-                // On GitHub the job summary is a file the runner reads rather than stdout, so unlike the console
-                // pointer it survives the runners that swallow output; Azure DevOps takes it as a logging command on
-                // stdout, which dotnet test swallows (plans/CI_SUMMARY_AUDIENCE_PLAN.md F10). A failing run's ends
-                // with how to debug it, a green run's with where the report is.
+                // A failing run's ends with how to debug it, a green run's with where the report is.
                 markdown += RunSummaryConsoleWriter.BuildCiSummarySection(runSummary, ciReader);
-
-                var directory = CurrentReportsDirectory;
-                Directory.CreateDirectory(directory);
-                File.WriteAllText(Path.Combine(directory, CiSummaryFileName), markdown);
-                RunFileCollector.Record(Path.Combine(directory, CiSummaryFileName));
+                WriteCiSummaryFile(markdown);
             });
 
-            // Written even when CiSummary.md could not be: on GitHub the job summary is the channel that survives.
+            // Written even when CiSummary.md could not be: on GitHub the job summary is a file the runner reads rather than
+            // stdout, so it is the channel that always arrives.
             if (markdown is { } summary)
-                RunIsolated("the CI job summary", () => CiSummaryWriter.Write(summary, ciEnvironment, getEnv, File.AppendAllText, Console.WriteLine));
+                RunIsolated("the CI job summary", () => CiSummaryWriter.Write(summary, ciEnvironment, getEnv, File.AppendAllText, output.Command, handoff));
+        }
+
+        // A failing CI job says how to debug itself without anyone having had to turn on the 48 KB diagram-bearing
+        // CiSummary.md to get it. Skipped when WriteCiSummary already ran, whose summary ends with the same block.
+        string? debugSection = null;
+        if (writesDebugSection)
+            RunIsolated("the CI debug section", () => debugSection = RunSummaryConsoleWriter.BuildCiSummarySection(runSummary, ciReader));
+
+        // On Azure DevOps it is left beside the report as well, before the manifest that lists it and the upload that takes
+        // it: where the logging command below is not heard, a step of the pipeline's own posts this file
+        // (plans/CI_DELIVERY_PLAN.md 5.7). A run with no section takes the last one's away, as a workspace the agent keeps
+        // still holds it and it would be published beside a report that is not its own.
+        if (ciEnvironment == CiEnvironment.AzureDevOps && !options.WriteCiSummary)
+        {
+            if (debugSection is { } beside)
+                RunIsolated(CiSummaryFileName, () => WriteCiSummaryFile(beside));
+            else if (rotation.LeftOnTop.Contains(CiSummaryFileName, StringComparer.Ordinal))
+                RunRotation.RemoveLeftBehind(Path.Combine(reportsDir, CiSummaryFileName));
         }
 
         // The last file the run writes, after every other one: Run.json, naming the run and listing what
@@ -854,35 +896,35 @@ public static class ReportGenerator
             if (Directory.Exists(ciReportsDir))
             {
                 RunIsolated("the CI artifact list", () =>
-                    CiArtifactPublisher.Publish(CiArtifactPublisher.ReportFiles(ciReportsDir), ciEnvironment, options.CiArtifactName, options.CiArtifactRetentionDays,
-                        getEnv, File.AppendAllText, Console.WriteLine, File.Exists,
+                    CiArtifactPublisher.Publish(CiArtifactPublisher.ReportFiles(ciReportsDir), ciEnvironment, options.CiArtifactRetentionDays,
+                        getEnv, File.AppendAllText, output, handoff,
                         // The attachments Run.json lists, beside the kept runs.
                         [.. CiArtifactPublisher.RetainedFiles(ciReportsDir),
                             .. CiArtifactPublisher.AttachmentFiles(ciReportsDir, RunFileCollector.Current?.Snapshot().Attachments ?? [])]));
             }
         }
 
-        // A failing CI job says how to debug itself, on both channels, without anyone having had to turn
-        // on the 48 KB diagram-bearing CiSummary.md to get it. Two channels because neither is enough on
-        // its own: content written only to $GITHUB_STEP_SUMMARY is absent from `gh run view --log`, which
-        // is the command an agent reaches for, and the console is swallowed by runners — measured on .NET
-        // 10, `dotnet test` under NUnit 4 let a library's stderr through and swallowed its stdout, while
-        // xUnit 2 swallowed both.
-        //
-        // Skipped when WriteCiSummary already ran, which appends the same block to the same place.
-        if (options.WriteCiDebugSection && !options.WriteCiSummary && runSummary.Failures.Count > 0 && ciEnvironment != CiEnvironment.None)
+        // On both channels, because neither is enough on its own: content written only to $GITHUB_STEP_SUMMARY is absent
+        // from `gh run view --log`, which is the command an agent reaches for, and the log has it only where the run's
+        // output reaches the job (RunEndOutput).
+        if (debugSection is { } section)
         {
-            RunIsolated("the CI debug section", () =>
-            {
-                var debugSection = RunSummaryConsoleWriter.BuildCiSummarySection(runSummary, ciReader);
-                Console.WriteLine(debugSection);
-                CiSummaryWriter.Write(debugSection, ciEnvironment, getEnv, File.AppendAllText, Console.WriteLine);
-            });
+            output.Say(section);
+            RunIsolated("the CI debug section", () => CiSummaryWriter.Write(section, ciEnvironment, getEnv, File.AppendAllText, output.Command, handoff));
         }
 
         // Last, so it is the final thing the run says.
         if (options.WriteRunSummaryToConsole)
-            RunIsolated("the run summary", () => RunSummaryConsoleWriter.Write(runSummary, ciEnvironment, Console.WriteLine, Console.WriteLine, ciReader));
+            RunIsolated("the run summary", () => RunSummaryConsoleWriter.Write(runSummary, ciEnvironment, output.Say, output.Command, ciReader));
+    }
+
+    /// <summary>Writes <see cref="CiSummaryFileName"/> beside the report, as one of the run's files. Throws what the file system throws.</summary>
+    private static void WriteCiSummaryFile(string markdown)
+    {
+        var path = Path.Combine(CurrentReportsDirectory, CiSummaryFileName);
+        Directory.CreateDirectory(CurrentReportsDirectory);
+        File.WriteAllText(path, markdown);
+        RunFileCollector.Record(path);
     }
 
     /// <summary>
@@ -896,7 +938,7 @@ public static class ReportGenerator
     /// Deliberately not what the manifest is built from: a plan names the file an output failure then
     /// prevents. The manifest lists what <see cref="RunFileCollector"/> saw reach disk.
     /// </remarks>
-    private static List<string> PlannedFiles(ReportConfigurationOptions options, HistoryRunContext? history, string specsDataExtension, string testRunDataExtension)
+    private static List<string> PlannedFiles(ReportConfigurationOptions options, HistoryRunContext? history, string specsDataExtension, string testRunDataExtension, CiEnvironment ciEnvironment)
     {
         var planned = new List<string>();
         if (options.GenerateTestRunReportData)
@@ -938,7 +980,8 @@ public static class ReportGenerator
         }
         if (options.DiagnosticMode)
             planned.Add(DiagnosticReportGenerator.FileName);
-        if (options.WriteCiSummary)
+        // On Azure DevOps a failing run's "Debug this run" too, and whether this run fails is not asked here.
+        if (options.WriteCiSummary || options.WriteCiDebugSection && ciEnvironment == CiEnvironment.AzureDevOps)
             planned.Add(CiSummaryFileName);
         // Whenever the switch is on: whether the page has anything to show is known only once the run is analysed,
         // and a page an older run left behind is that run's to keep either way.
@@ -962,7 +1005,7 @@ public static class ReportGenerator
         catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or NotSupportedException)
         {
             ReportDiagnosticsScope.Record(DiagnosticKind.OutputFailure, $"Could not write {RunManifest.FileName}", exception);
-            Console.WriteLine($"⚠ WARNING: could not write {RunManifest.FileName}: {exception.GetType().Name}: {exception.Message}");
+            RunEndOutput.Current.Say($"⚠ WARNING: could not write {RunManifest.FileName}: {exception.GetType().Name}: {exception.Message}");
         }
     }
 
@@ -1017,7 +1060,7 @@ public static class ReportGenerator
         catch (Exception ex)
         {
             ReportDiagnosticsScope.Record(DiagnosticKind.OutputFailure, $"Could not write {name}", ex);
-            Console.WriteLine($"⚠ WARNING: could not write {name}: {ex.GetType().Name}: {ex.Message}");
+            RunEndOutput.Current.Say($"⚠ WARNING: could not write {name}: {ex.GetType().Name}: {ex.Message}");
             return false;
         }
     }
@@ -1029,7 +1072,10 @@ public static class ReportGenerator
     /// </summary>
     internal static readonly AsyncLocal<Action?> AfterOutputsForTests = new();
 
-    /// <summary>The job summary's copy in the reports directory, written when <see cref="ReportConfigurationOptions.WriteCiSummary"/> is on.</summary>
+    /// <summary>
+    /// The job summary's copy in the reports directory, written when <see cref="ReportConfigurationOptions.WriteCiSummary"/> is
+    /// on, and on Azure DevOps by a failing run that has only its "Debug this run" section to put there.
+    /// </summary>
     internal const string CiSummaryFileName = "CiSummary.md";
 
     /// <summary>
@@ -1044,7 +1090,7 @@ public static class ReportGenerator
     /// a PlantUML theme under <see cref="PlantUmlRendering.BrowserJs"/> or <see cref="PlantUmlRendering.NodeJs"/>,
     /// which load the engine without its theme bundle. Called after the zero-scenario guard, so a discovery pass
     /// does not warn, and before the diagnostics snapshot, so the entry reaches the data files. The entry is the
-    /// channel; the console line is a courtesy, since most test runners swallow library output.
+    /// channel; the console line is a courtesy, since not every test runner shows library output.
     /// </summary>
     private static void RecordOptionDiagnostics(ReportConfigurationOptions options)
     {
@@ -1075,7 +1121,7 @@ public static class ReportGenerator
         var message = $"{option} \"{theme}\" has no effect under PlantUmlRendering.{mode}: the report's renderer loads the engine " +
                       $"without its theme bundle, {what}. Server and Local apply a theme; leave {option} unset to silence this.";
         ReportDiagnosticsScope.Record(DiagnosticKind.OptionNotApplied, message);
-        Console.WriteLine("⚠ WARNING: " + message);
+        RunEndOutput.Current.Say("⚠ WARNING: " + message);
     }
 
     /// <summary>
@@ -7501,7 +7547,7 @@ public static class ReportGenerator
         }
 
         ReportDiagnosticsScope.Record(DiagnosticKind.OutputFailure, $"Left {fileName} alone: it {problem}");
-        Console.WriteLine($"⚠ WARNING: left {fileName} alone — it {problem}");
+        RunEndOutput.Current.Say($"⚠ WARNING: left {fileName} alone — it {problem}");
     }
 
     private static string WriteFile(string text, string fileName, bool partOfTheRun = true)
@@ -7532,7 +7578,7 @@ public static class ReportGenerator
                 // canonical name on disk is still an earlier run's.
                 if (partOfTheRun)
                     RunFileCollector.Record(fallback);
-                Console.WriteLine($"⚠ WARNING: {fileName} was not writable — this run's copy is in {Path.GetFileName(fallback)}; "
+                RunEndOutput.Current.Say($"⚠ WARNING: {fileName} was not writable — this run's copy is in {Path.GetFileName(fallback)}; "
                                   + $"{fileName} on disk is from an earlier run.");
             }
             catch (Exception salvageFailure) when (salvageFailure is IOException or UnauthorizedAccessException)
@@ -7643,7 +7689,7 @@ public static class ReportGenerator
                 File.Move(temporary, fallback, overwrite: true);
                 if (partOfTheRun)
                     RunFileCollector.Record(fallback);
-                Console.WriteLine($"⚠ WARNING: {fileName} was not writable — this run's copy is in {Path.GetFileName(fallback)}; "
+                RunEndOutput.Current.Say($"⚠ WARNING: {fileName} was not writable — this run's copy is in {Path.GetFileName(fallback)}; "
                                   + $"{fileName} on disk is from an earlier run.");
             }
             catch (Exception salvageFailure) when (salvageFailure is IOException or UnauthorizedAccessException)

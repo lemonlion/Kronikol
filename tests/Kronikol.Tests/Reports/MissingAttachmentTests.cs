@@ -418,8 +418,8 @@ public class MissingAttachmentTests : IDisposable
     [Fact]
     public void An_azure_devops_upload_carries_the_runs_attachments_under_their_folder()
     {
-        // An upload names every file, and it named the top-level outputs and the kept runs but not attachments/, so every
-        // copied screenshot was a dead link in the artifact. GitHub Actions uploads the whole folder.
+        // An upload takes the files it is given, and it was given the top-level outputs and the kept runs but not attachments/,
+        // so every copied screenshot was a dead link in the artifact. GitHub Actions uploads the whole folder.
         var shot = Written("sources/shot.png");
         var features = OneScenario(null, [new FileAttachment("shot.png", shot)]);
 
@@ -428,13 +428,14 @@ public class MissingAttachmentTests : IDisposable
         {
             DefaultDiagramsFetcher.Reset();
             ReportGenerator.CreateStandardReportsWithDiagramsInEnvironment(features, Start, Start.AddMinutes(1),
-                Options(o => o.PublishCiArtifacts = true), RunEnvironment.Unrecorded, name => name == "TF_BUILD" ? "True" : null);
+                Options(o => o.PublishCiArtifacts = true), RunEnvironment.Unrecorded,
+                name => name switch { "TF_BUILD" => "True", "AGENT_TEMPDIRECTORY" => _dir, "SYSTEM_HOSTTYPE" => "build", _ => null });
             DefaultDiagramsFetcher.Reset();
             console = scoped.Text;
         }
 
-        Assert.Contains($"##vso[artifact.upload containerfolder=TestReports/attachments;artifactname=TestReports]{Path.Combine(Reports, "attachments", "shot.png")}",
-            console, StringComparison.Ordinal);
+        var upload = Assert.Single(AgentCommand.In(console), c => c.IsUpload);
+        Assert.Equal(File.ReadAllBytes(Path.Combine(Reports, "attachments", "shot.png")), File.ReadAllBytes(Path.Combine(upload.Data, "attachments", "shot.png")));
     }
 
     // ─── Guards ────────────────────────────────────────────

@@ -1,0 +1,9 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="TUnit" Version="1.53.0" />
+    <ProjectReference Include="$(MSBuildThisFileDirectory)..\..\..\..\src\Kronikol.TUnit\Kronikol.TUnit.csproj" />
+  </ItemGroup>
+</Project>

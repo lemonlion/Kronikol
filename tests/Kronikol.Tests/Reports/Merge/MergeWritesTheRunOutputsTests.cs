@@ -309,11 +309,12 @@ public class MergeWritesTheRunOutputsTests : IDisposable
     {
         WriteShard("runner1.json", "0-1002", "Cart is priced", "Failed");
 
-        var (exit, output, error) = Merge(name => name == "TF_BUILD" ? "True" : null, "--publish-artifacts");
+        var (exit, output, error) = Merge(name => name switch { "TF_BUILD" => "True", "AGENT_TEMPDIRECTORY" => _in, "SYSTEM_HOSTTYPE" => "build", _ => null }, "--publish-artifacts");
 
         Assert.True(exit == 0, error);
+        var upload = Assert.Single(AgentCommand.In(output), c => c.IsUpload);
         foreach (var name in new[] { "Combined.html", "Combined.json", "Failures.md", "CLAUDE.md", "query.cs" })
-            Assert.Contains($"##vso[artifact.upload containerfolder=TestReports;artifactname=TestReports]{Out(name)}", output);
+            Assert.Equal(File.ReadAllBytes(Out(name)), File.ReadAllBytes(Path.Combine(upload.Data, name)));
     }
 
     // ─── Helpers ───────────────────────────────────────────────

@@ -1,0 +1,1 @@
+public class T { [After(Assembly)] public static void End(AssemblyHookContext c) => RunEnd.Say("tu"); [Test] public void Ok() { } [Test] public async Task Maybe() => await Assert.That(RunEnd.Fail).IsFalse(); }

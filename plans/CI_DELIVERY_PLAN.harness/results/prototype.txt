@@ -1,0 +1,26 @@
+The prototype's packages (prototype/prototype.patch), the same projects and options, 2026-12-28.
+-- out-000437
+kms.default.0.ado                  exit 0 | summary command 1, upload commands 1, ::notice 0, pointer 1
+kms.default.1.ado                  exit 1 | summary command 1, upload commands 1, ::notice 0, pointer 1
+kms.default.1.gh                   exit 1 | summary command 0, upload commands 0, ::notice 1, pointer 1
+knu.default.0.ado                  exit 0 | summary command 1, upload commands 1, ::notice 0, pointer 1
+knu.default.1.ado                  exit 1 | summary command 1, upload commands 1, ::notice 0, pointer 1
+knu.default.1.gh                   exit 1 | summary command 0, upload commands 0, ::notice 1, pointer 1
+kx2.default.0.ado                  exit 0 | summary command 1, upload commands 1, ::notice 0, pointer 1
+kx2.default.1.ado                  exit 1 | summary command 1, upload commands 1, ::notice 0, pointer 1
+kx2.default.1.gh                   exit 1 | summary command 0, upload commands 0, ::notice 1, pointer 1
+kx3.default.0.ado                  exit 0 | summary command 1, upload commands 1, ::notice 0, pointer 1
+kx3.default.1.ado                  exit 1 | summary command 1, upload commands 1, ::notice 0, pointer 1
+kx3.default.1.gh                   exit 1 | summary command 0, upload commands 0, ::notice 1, pointer 1
+kx3m.default.0.ado                 exit 0 | summary command 0, upload commands 0, ::notice 0, pointer 0
+kx3m.default.1.ado                 exit 2 | summary command 1, upload commands 1, ::notice 0, pointer 1
+kx3m.default.1.gh                  exit 2 | summary command 0, upload commands 0, ::notice 1, pointer 1
+-- out-000909-hostile
+knu.logger-file-missing.0.ado      exit 0 | summary command 0, upload commands 0, ::notice 0, pointer 0
+knu.opted-out.1.ado                exit 1 | summary command 0, upload commands 0, ::notice 0, pointer 0
+kx3.env-from-runsettings.1.ado     exit 1 | summary command 1, upload commands 1, ::notice 0, pointer 1
+-- TUnit 1.53.0 on the prototype's packages (rule 3 of section 5.1)
+ktu   dotnet-run     ado  fail=0 exit=0 | summary cmd 1, upload cmds 1, notice 0, pointer 1 | summary files written 0
+ktu   dotnet-test    ado  fail=0 exit=0 | summary cmd 0, upload cmds 0, notice 0, pointer 0 | summary files written 0
+ktu   dotnet-run     ado  fail=1 exit=2 | summary cmd 1, upload cmds 1, notice 0, pointer 1 | summary files written 0
+ktu   dotnet-test    ado  fail=1 exit=2 | summary cmd 1, upload cmds 1, notice 0, pointer 1 | summary files written 0

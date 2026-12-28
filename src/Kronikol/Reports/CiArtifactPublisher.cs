@@ -1,25 +1,38 @@
 namespace Kronikol.Reports;
 
 /// <summary>
-/// Hands generated report files to the CI's artifact store: on Azure DevOps an <c>##vso[artifact.upload]</c>
-/// logging command per file, written to stdout; on GitHub Actions, which has no such command, the reports
-/// folder and retention written to <c>$GITHUB_OUTPUT</c> for the job's own upload step.
+/// Hands generated report files to the CI's artifact store: on Azure DevOps copies of them in one folder of the agent's own,
+/// named by one <c>##vso[artifact.upload]</c> logging command on stdout; on GitHub Actions, which has no such command, the
+/// reports folder and retention written to <c>$GITHUB_OUTPUT</c> for the job's own upload step.
 /// </summary>
 public static class CiArtifactPublisher
 {
+    /// <summary>
+    /// Hands <paramref name="reportFilePaths"/> to the CI this process runs on. On Azure DevOps they go up at the top of an
+    /// artifact named <paramref name="artifactName"/>, as given: an artifact belongs to the whole build, so give each upload a
+    /// name of its own. Nothing is uploaded where the agent's temp folder (<c>AGENT_TEMPDIRECTORY</c>) is not here, or where
+    /// <c>SYSTEM_HOSTTYPE</c> does not say <c>build</c>, as in a classic release pipeline, since the agent fails the step over
+    /// either; <see cref="Console.Error"/> then says so.
+    /// </summary>
     public static void Publish(
         string[] reportFilePaths,
         CiEnvironment environment,
         string artifactName = "TestReports",
         int retentionDays = 1)
-        => Publish(reportFilePaths, environment, artifactName, retentionDays,
-            Environment.GetEnvironmentVariable, File.AppendAllText, Console.WriteLine, File.Exists);
+    {
+        var handoff = environment == CiEnvironment.AzureDevOps
+            ? AzureDevOpsHandoff.ForOne(Environment.GetEnvironmentVariable, [], section: false, upload: artifactName)
+            : null;
+        if (handoff?.NotApplied is { } problem)
+            Console.Error.WriteLine(RunEndOutput.BreakCommands(problem));
+        Publish(reportFilePaths, environment, retentionDays, Environment.GetEnvironmentVariable, File.AppendAllText, RunEndOutput.Current, handoff);
+    }
 
     private static readonly string[] PublishedExtensions = [".html", ".yml", ".md", ".json", ".jsonl", ".xml", ".krkl"];
 
     /// <summary>
     /// The files at the top of a reports directory that a run or a merge hands the upload: the report outputs
-    /// by extension, and <c>query.cs</c> by name. An Azure DevOps upload names every file, so a file this
+    /// by extension, and <c>query.cs</c> by name. An Azure DevOps upload is of copies of these, so a file this
     /// leaves out is missing from the artifact there, while GitHub Actions uploads the whole directory. Any
     /// other <c>.cs</c> file in the folder is somebody else's.
     /// </summary>
@@ -45,8 +58,8 @@ public static class CiArtifactPublisher
     /// <summary>
     /// The report's own attachment copies, from the links the report holds (<c>attachments/shot.png</c>), each with the
     /// folder it sits in relative to the reports directory, as <see cref="RetainedFiles"/> gives a kept run's. An Azure
-    /// DevOps upload names every file, and it named neither these nor any other file under <c>attachments/</c>, so every
-    /// copied screenshot was a dead link in the artifact (#148 F7); GitHub Actions uploads the whole folder. A link
+    /// DevOps upload takes the files it is given, and it was given neither these nor any other file under <c>attachments/</c>,
+    /// so every copied screenshot was a dead link in the artifact (#148 F7); GitHub Actions uploads the whole folder. A link
     /// elsewhere, or a path the report does not hold, names no file of the report's and is left out.
     /// </summary>
     internal static IReadOnlyList<(string Path, string Folder)> AttachmentFiles(string reportsDirectory, IEnumerable<string> links) =>
@@ -57,35 +70,26 @@ public static class CiArtifactPublisher
             .OrderBy(file => file.Item1, StringComparer.Ordinal)
             .ToArray();
 
+    /// <param name="retained">
+    /// The runs kept under <c>runs/</c> (an earlier attempt of this same run, on CI), and the report's own attachment copies:
+    /// each file with the folder it has on disk, so the artifact opens with <c>--run</c> and links its screenshots exactly as
+    /// the directory does. GitHub Actions is handed the directory, and uploads them with it.
+    /// </param>
     internal static void Publish(
         string[] reportFilePaths,
         CiEnvironment environment,
-        string artifactName,
         int retentionDays,
         Func<string, string?> getEnvVar,
         Action<string, string> appendFile,
-        Action<string> writeLine,
-        Func<string, bool> fileExists,
+        RunEndOutput output,
+        AzureDevOpsHandoff? handoff,
         IReadOnlyList<(string Path, string Folder)>? retained = null)
     {
         switch (environment)
         {
             case CiEnvironment.AzureDevOps:
-                foreach (var path in reportFilePaths)
-                {
-                    if (!fileExists(path)) continue;
-                    writeLine($"##vso[artifact.upload containerfolder={artifactName};artifactname={artifactName}]{path}");
-                }
-
-                // The runs kept under runs/ (an earlier attempt of this same run, on CI), and the report's own
-                // attachment copies: each file under the folder it has on disk, so the artifact opens with --run
-                // and links its screenshots exactly as the directory does. GitHub Actions is handed the directory,
-                // and uploads them with it.
-                foreach (var (path, folder) in retained ?? [])
-                {
-                    if (!fileExists(path)) continue;
-                    writeLine($"##vso[artifact.upload containerfolder={artifactName}/{folder};artifactname={artifactName}]{path}");
-                }
+                handoff?.Upload([.. reportFilePaths.Select(path => (path, "")), .. retained ?? []], output.Command,
+                    problem => output.Say("⚠ WARNING: " + problem));
                 break;
 
             case CiEnvironment.GitHubActions:

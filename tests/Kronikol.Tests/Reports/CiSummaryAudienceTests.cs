@@ -62,7 +62,7 @@ public class CiSummaryAudienceTests
         CiReader.Detect(
             Env(("TF_BUILD", "True"), ("BUILD_BUILDID", "77"), ("SYSTEM_TEAMFOUNDATIONSERVERURI", "https://dev.azure.com/acme/"),
                 ("SYSTEM_TEAMPROJECT", project), ("BUILD_SOURCESDIRECTORY", Workspace)),
-            new ReportConfigurationOptions { PublishCiArtifacts = publish });
+            new ReportConfigurationOptions { PublishCiArtifacts = publish }, uploadedAs: publish ? "TestReports-Shop.Tests-net10.0" : null);
 
     private static string Section(RunSummary summary, CiReader reader) => RunSummaryConsoleWriter.BuildCiSummarySection(summary, reader);
 
@@ -204,7 +204,7 @@ public class CiSummaryAudienceTests
         Assert.DoesNotContain("puts them in", People(Section(Summary(), GitHubPublishing())));
         // With no $GITHUB_OUTPUT, PublishCiArtifacts hands nothing over on GitHub.
         Assert.EndsWith("when the job uploads that folder.", People(Section(Summary(), GitHubPublishing(githubOutput: null))));
-        Assert.EndsWith($"; they are in this build's `TestReports` artifact ([build]({BuildUrl})).", People(Section(Summary(), Azure(publish: true))));
+        Assert.EndsWith($"; they are in this build's `TestReports-Shop.Tests-net10.0` artifact ([build]({BuildUrl})).", People(Section(Summary(), Azure(publish: true))));
         Assert.EndsWith($"; they are in this build's artifacts ([build]({BuildUrl})) when the pipeline publishes that folder.", People(Section(Summary(), Azure(publish: false))));
         Assert.EndsWith($"This run wrote them to `{Dir}`.", People(Section(Summary(), CiReader.None)));
 
@@ -504,8 +504,8 @@ public class CiSummaryAudienceTests
     {
         var section = Section(Summary() with { QueryScriptWritten = true }, Azure(publish: true));
 
-        Assert.Contains("Download this build's `TestReports` artifact and query it instead:", section);
-        Assert.Equal("dotnet tool install -g Kronikol.Tool\nkronikol query summary TestReports\nkronikol query failures TestReports", BashBlock(section));
+        Assert.Contains("Download this build's `TestReports-Shop.Tests-net10.0` artifact and query it instead:", section);
+        Assert.Equal("dotnet tool install -g Kronikol.Tool\nkronikol query summary TestReports-Shop.Tests-net10.0\nkronikol query failures TestReports-Shop.Tests-net10.0", BashBlock(section));
         Assert.Contains("Read `Failures.md` in the artifact first. With nothing installed, `dotnet run --file query.cs -- failures .`", section);
         Assert.Contains($"A later step of this job finds the folder at `{Dir}`.", section);
         Assert.Single(Regex.Matches(section, Regex.Escape(Dir)));
@@ -614,7 +614,10 @@ public class CiSummaryAudienceTests
 
         Assert.Equal(CiEnvironment.None, CiReader.Detect(Env(), new ReportConfigurationOptions()).Provider);
         Assert.False(CiReader.Detect(Env(), new ReportConfigurationOptions()).CanDownload);
-        Assert.Equal("Drop", CiReader.Detect(Env(("TF_BUILD", "True")), new ReportConfigurationOptions { PublishCiArtifacts = true, CiArtifactName = "Drop" }).ArtifactName);
+        // An artifact only where an upload was made and heard: the option alone says neither.
+        Assert.Null(CiReader.Detect(Env(("TF_BUILD", "True")), new ReportConfigurationOptions { PublishCiArtifacts = true, CiArtifactName = "Drop" }).ArtifactName);
+        Assert.Equal("Drop-Shop.Tests", CiReader.Detect(Env(("TF_BUILD", "True")), new ReportConfigurationOptions { PublishCiArtifacts = true, CiArtifactName = "Drop" }, uploadedAs: "Drop-Shop.Tests").ArtifactName);
+        Assert.Null(CiReader.Detect(GitHubEnv(), new ReportConfigurationOptions(), uploadedAs: "Drop").ArtifactName);
     }
 
     // ─── R3: the full summary on a green run ───────────────────

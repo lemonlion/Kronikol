@@ -353,14 +353,16 @@ public record ReportConfigurationOptions
     /// follows it. Default: <c>true</c>.
     /// </summary>
     /// <remarks>
-    /// The console is a best-effort channel, not a guaranteed one: measured on .NET 10, every VSTest-hosted
-    /// runner under <c>dotnet test</c> swallows what a library writes from a run-end hook, at <c>detailed</c>
-    /// verbosity too (xUnit v3 through its VSTest adapter, measured again on 2026-10-13), and TUnit's runner
-    /// suppresses it at any verbosity. A directly run MTP host, <c>kronikol merge</c> and <c>kronikol ingest</c>
-    /// own their stdout and show it. The channels that always work are the files — see
+    /// The console is a best-effort channel, not a guaranteed one. Under <c>dotnet test</c> the runner holds the test
+    /// process's output, and what it shows of a run's last lines differs. Measured on the .NET 10 SDK at its default
+    /// verbosity (2026-12-28): under VSTest, a failing MSTest run's are shown, and nothing of xUnit v2, xUnit v3 or
+    /// NUnit 4; on Microsoft.Testing.Platform (TUnit), a failing run's are shown and a passing one's are not, or neither where
+    /// MSBuild starts it (<c>TestingPlatformDotnetTestSupport</c>). On CI a test program run by itself (<c>dotnet run</c>)
+    /// shows them always, as <c>kronikol merge</c> and <c>kronikol ingest</c> do.
+    /// The channels that always work are the files — see
     /// <see cref="GenerateFailuresDigest"/> and <see cref="WriteAgentInstructions"/> — and, on GitHub Actions,
-    /// the job summary, which is a file the runner reads. Azure DevOps takes its summary as a logging command
-    /// on stdout, so under <c>dotnet test</c> that is swallowed too.
+    /// the job summary, which is a file the runner reads. Azure DevOps takes its summary and its artifact as logging
+    /// commands on stdout, so they arrive where these lines do.
     /// </remarks>
     public bool WriteRunSummaryToConsole { get; set; } = true;
 
@@ -432,7 +434,8 @@ public record ReportConfigurationOptions
     public bool GenerateSpecificationsMarkdown { get; set; }
 
     /// <summary>
-    /// When <c>true</c>, writes a test summary to the CI job summary (e.g. GitHub Actions) and to
+    /// When <c>true</c>, writes a test summary to the CI job summary (on GitHub Actions the job's, on Azure DevOps a section
+    /// of the build's page named for the test project) and to
     /// <c>CiSummary.md</c> beside the report. It ends with the section <see cref="WriteCiDebugSection"/>
     /// describes when something failed, and on a green run with that section's part for people, under
     /// "The report": which file to open and where the run's artifacts are, then the history line and where the
@@ -453,11 +456,11 @@ public record ReportConfigurationOptions
     /// <para><b>Who reads which channel</b> (plans/CI_SUMMARY_AUDIENCE_PLAN.md, measured 2026-10-13): a GitHub
     /// job summary is read by signed-in people in a browser, and by no API, <c>gh</c> command or MCP tool; the
     /// job log by agents (<c>gh run view --log</c>) and people; the <c>::notice</c> annotation by both, which is
-    /// why it carries the download and the query on its own. The log copy and the annotation are written to
-    /// stdout, so under <c>dotnet test</c> neither reaches a GitHub run (measured on this repository's preview
-    /// workflow); the job summary, a file the runner reads, does. On Azure DevOps the summary travels as a logging
-    /// command on stdout, like the log copy, so under <c>dotnet test</c> neither arrives; from
-    /// <c>kronikol merge</c>, <c>kronikol ingest</c> or a directly run MTP host both do.</para>
+    /// why it carries the download and the query on its own. The log copy and the annotation are written to the
+    /// console, so they arrive where the pointer does (<see cref="WriteRunSummaryToConsole"/>); the job summary, a file
+    /// the runner reads, always does. On Azure DevOps the section is a file handed to the agent with a logging command
+    /// on stdout, so it too arrives where the pointer does, and a failing run leaves the section beside the report as
+    /// <c>CiSummary.md</c>, for a step of the pipeline's own to post where it does not.</para>
     ///
     /// <para><b>Why it is separate from <see cref="WriteCiSummary"/>.</b> That option generates the full
     /// <c>CiSummary.md</c>, which carries rendered diagrams and has been measured at 48&#160;KB; turning it
@@ -470,11 +473,9 @@ public record ReportConfigurationOptions
     /// <para><b>Why both channels, measured.</b> The step summary is not the job log: content written only
     /// to <c>$GITHUB_STEP_SUMMARY</c> is absent from <c>gh run view --log</c>, which is the command an
     /// agent reaches for, and no API returns a job summary at all - so a summary-only block reaches agents
-    /// only through a person who pastes it. And the console alone is not enough either: measured on
-    /// .NET&#160;10, <c>dotnet test</c> under NUnit&#160;4 swallowed a library's stdout while letting its
-    /// stderr through, and under xUnit&#160;2 swallowed <b>both</b>. No console channel survives every
-    /// runner, which is why this writes to two places and why the files beside the report remain the
-    /// channel that always works.</para>
+    /// only through a person who pastes it. And the console alone is not enough either: under <c>dotnet test</c> most
+    /// runners keep a run's last lines to themselves. That is why this writes to two places and why the files beside
+    /// the report remain the channel that always works.</para>
     ///
     /// <para>Silent on a green run and off CI: a block that speaks on every run is a block people learn to
     /// skip. Default: <c>true</c>.</para>
@@ -485,16 +486,30 @@ public record ReportConfigurationOptions
     public int MaxCiSummaryDiagrams { get; set; } = 10;
 
     /// <summary>
-    /// When <c>true</c>, hands the reports to the CI's artifact store. On Azure DevOps it asks the agent to
-    /// upload each file as <see cref="CiArtifactName"/>, with an <c>##vso[artifact.upload]</c> logging command
-    /// on stdout, which <c>dotnet test</c> swallows like the rest of a run's console output (from
-    /// <c>kronikol merge</c> or <c>kronikol ingest</c> it arrives). On GitHub Actions it uploads nothing: it
+    /// When <c>true</c>, hands the reports to the CI's artifact store. On Azure DevOps it copies them into the agent's
+    /// temp folder and asks the agent, with one <c>##vso[artifact.upload]</c> logging command on stdout, to upload that
+    /// folder as an artifact of the run's own (<see cref="CiArtifactName"/>). On GitHub Actions it uploads nothing: it
     /// writes <c>reports-path</c> and <c>reports-retention-days</c> to <c>$GITHUB_OUTPUT</c> for the job's own
     /// <c>actions/upload-artifact</c> step to read, and that step names the artifact.
     /// </summary>
+    /// <remarks>
+    /// The logging command arrives where the pointer does (<see cref="WriteRunSummaryToConsole"/>). The agent uploads after
+    /// it has read the command, and an upload that then fails fails the step the tests ran in, as a publish step's would
+    /// fail its own. Nothing is uploaded, and the run records a <see cref="Reports.DiagnosticKind.OptionNotApplied"/> saying
+    /// why, in a classic release pipeline, which takes no artifact, and where the agent's temp folder
+    /// (<c>AGENT_TEMPDIRECTORY</c>) is not here: the agent would fail the step. A container the pipeline starts itself needs
+    /// that folder at the same path, that variable, and the agent's <c>SYSTEM_</c> ones, which say what build and job it is.
+    /// </remarks>
     public bool PublishCiArtifacts { get; set; }
 
-    /// <summary>Name of the CI artifact containing the reports. Default: <c>"TestReports"</c>.</summary>
+    /// <summary>
+    /// Name of the CI artifact containing the reports. Default: <c>"TestReports"</c>. On Azure DevOps a test run's artifact
+    /// is this name followed by the test project and its framework, <c>TestReports-Shop.Tests-net10.0</c>, then by the
+    /// stage, the job and the leg of its matrix where the pipeline names them, by the attempt after a re-run, and by a
+    /// number when a job runs the project again: <c>TestReports-Shop.Tests-net10.0-Staging-Smoke-attempt2</c>. An artifact
+    /// belongs to the whole build, so under one name two projects would write over each other. <c>kronikol merge</c>
+    /// uploads under exactly this name. On GitHub Actions the job's own upload step names the artifact.
+    /// </summary>
     public string CiArtifactName { get; set; } = "TestReports";
 
     /// <summary>Number of days to retain CI artifacts. Default: <c>1</c>.</summary>

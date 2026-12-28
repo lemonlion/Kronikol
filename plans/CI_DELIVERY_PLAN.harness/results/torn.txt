@@ -1,0 +1,7 @@
+Windows 11, .NET 10, 2026-12-28
+/c/Code/Kronikol-177/plans/CI_DELIVERY_PLAN.harness/torn/run.sh: line 4: 522784 Segmentation fault      dotnet "$1" $m $i $at 2> /dev/null
+a writer stopped early
+/c/Code/Kronikol-177/plans/CI_DELIVERY_PLAN.harness/torn/run.sh: line 4: 522780 Segmentation fault      dotnet "$1" $m $i $at 2> /dev/null
+a writer stopped early
+console: an agent would act on 7890 line(s); 6612 of 16000 commands are whole
+raw: an agent would act on 16000 line(s); 16000 of 16000 commands are whole

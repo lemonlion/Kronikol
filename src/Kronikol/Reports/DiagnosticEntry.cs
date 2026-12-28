@@ -122,14 +122,18 @@ public enum DiagnosticKind
     ReportRotationFailed,
 
     /// <summary>
-    /// An option was set that the run's configuration ignores, and the message names the option, its value
+    /// An option was set that the run's configuration or its CI cannot follow, and the message names the option, its value
     /// and why. Today that is a PlantUML theme (<see cref="ReportConfigurationOptions.PlantUmlTheme"/>, or
     /// <see cref="ComponentDiagram.ComponentDiagramOptions.PlantUmlTheme"/> when the component diagram is
     /// generated) under <see cref="PlantUmlRendering.BrowserJs"/> or <see cref="PlantUmlRendering.NodeJs"/>:
     /// both load the engine without its theme bundle, so every diagram is drawn unthemed. And
     /// <see cref="ReportConfigurationOptions.WriteQueryScript"/> where the reports directory is inside a C#
     /// project's folder, outside its <c>bin</c>, its <c>obj</c> and any folder whose name starts with a dot: that
-    /// project would compile a <c>query.cs</c> written there, so none is. The run is otherwise unaffected.
+    /// project would compile a <c>query.cs</c> written there, so none is. And on Azure DevOps a summary
+    /// (<see cref="ReportConfigurationOptions.WriteCiSummary"/>, <see cref="ReportConfigurationOptions.WriteCiDebugSection"/>) or
+    /// an upload (<see cref="ReportConfigurationOptions.PublishCiArtifacts"/>) that could only have failed the step: the
+    /// agent's temp folder is not here or cannot be written, or, for the upload, the pipeline is a classic release or did not
+    /// say what it is. The run is otherwise unaffected.
     /// </summary>
     OptionNotApplied,
 

@@ -82,7 +82,7 @@ public static class RunSuite
     /// scoping an ingested run's ids to <c>Kronikol.Tool</c> would key every capture ever replayed to the
     /// program that replayed it.
     /// </summary>
-    private static bool IsNotASuite(string name) =>
+    internal static bool IsNotASuite(string name) =>
         name is "testhost" or "testhost.x86" or "dotnet" or "vstest.console" or "ReSharperTestRunner"
             or "Kronikol.Tool";
 }

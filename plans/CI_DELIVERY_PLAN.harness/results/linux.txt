@@ -1,0 +1,24 @@
+Ubuntu 24.04.5 LTS, .NET SDK 10.0.401, default verbosity
+kx2   red exit=1 | section 1, upload 1, pointer 1
+kx2   green exit=0 | section 1, upload 1, pointer 1
+kx2   red, GitHub | ::notice at the start of a line 1
+kx3   red exit=1 | section 1, upload 1, pointer 1
+kx3   green exit=0 | section 1, upload 1, pointer 1
+kx3   red, GitHub | ::notice at the start of a line 1
+knu   red exit=1 | section 1, upload 1, pointer 1
+knu   green exit=0 | section 1, upload 1, pointer 1
+knu   red, GitHub | ::notice at the start of a line 1
+kms   red exit=1 | section 1, upload 1, pointer 1
+kms   green exit=0 | section 1, upload 1, pointer 1
+kms   red, GitHub | ::notice at the start of a line 1
+kx3m  red exit=2 | section 1, upload 1, pointer 1
+kx3m  green exit=0 | section 0, upload 0, pointer 0
+kx3m  red, GitHub | ::notice at the start of a line 1
+##vso[task.addattachment type=Distributedtask.Core.Summary;name=Kronikol - kx3 - 00.42.11]/work/agenttemp/kronikol-8bc95908c8c3/CiSummary.md
+##vso[artifact.upload containerfolder=TestReports;artifactname=TestReports]/work/agenttemp/kronikol-5c143e4442d0
+20
+0
+container exit 1
+kronikol177nuget
+
+(The container's exit code is that of the last `grep -c`, which counted no leftover folder of the logger's.)

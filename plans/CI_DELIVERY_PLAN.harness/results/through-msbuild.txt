@@ -1,0 +1,31 @@
+tu   10.0.405               fail=0 exit=1 hook-ran=0 reached: nothing
+x3m  10.0.405               fail=0 exit=0 hook-ran=1 reached: nothing
+tu   10.0.405,uncaptured    fail=0 exit=1 hook-ran=0 reached: nothing
+x3m  10.0.405,uncaptured    fail=0 exit=0 hook-ran=1 reached: console-out>out console-err>out raw-out>out raw-err>out
+tu   10.0.405               fail=1 exit=1 hook-ran=0 reached: nothing
+x3m  10.0.405               fail=1 exit=1 hook-ran=1 reached: nothing
+tu   10.0.405,uncaptured    fail=1 exit=1 hook-ran=0 reached: nothing
+x3m  10.0.405,uncaptured    fail=1 exit=1 hook-ran=1 reached: console-out>out console-err>out raw-out>out raw-err>out
+     started with: --internal-msbuild-node <pipe>
+
+tu   9.0.314                fail=0 exit=0 hook-ran=1 reached: raw-out>out raw-err>out
+x3m  9.0.314                fail=0 exit=0 hook-ran=1 reached: nothing
+tu   9.0.314,uncaptured     fail=0 exit=0 hook-ran=1 reached: raw-out>out raw-err>out
+x3m  9.0.314,uncaptured     fail=0 exit=0 hook-ran=1 reached: console-out>out console-err>out raw-out>out raw-err>out
+tu   9.0.314                fail=1 exit=1 hook-ran=1 reached: console-out>out console-err>out raw-out>out raw-err>out
+x3m  9.0.314                fail=1 exit=1 hook-ran=1 reached: nothing
+tu   9.0.314,uncaptured     fail=1 exit=1 hook-ran=1 reached: console-out>out console-err>out raw-out>out raw-err>out
+     started with: --internal-msbuild-node <pipe>
+x3m  9.0.314,uncaptured     fail=1 exit=1 hook-ran=1 reached: console-out>out console-err>out raw-out>out raw-err>out
+     started with: --internal-msbuild-node <pipe>
+
+tu   8.0.421                fail=0 exit=0 hook-ran=1 reached: raw-out>out raw-err>out
+x3m  8.0.421                fail=0 exit=0 hook-ran=1 reached: nothing
+tu   8.0.421,uncaptured     fail=0 exit=0 hook-ran=1 reached: raw-out>out raw-err>out
+x3m  8.0.421,uncaptured     fail=0 exit=0 hook-ran=1 reached: console-out>out console-err>out raw-out>out raw-err>out
+tu   8.0.421                fail=1 exit=1 hook-ran=1 reached: console-out>out console-err>out raw-out>out raw-err>out
+x3m  8.0.421                fail=1 exit=1 hook-ran=1 reached: nothing
+tu   8.0.421,uncaptured     fail=1 exit=1 hook-ran=1 reached: console-out>out console-err>out raw-out>out raw-err>out
+     started with: --internal-msbuild-node <pipe>
+x3m  8.0.421,uncaptured     fail=1 exit=1 hook-ran=1 reached: console-out>out console-err>out raw-out>out raw-err>out
+     started with: --internal-msbuild-node <pipe>

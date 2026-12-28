@@ -1,0 +1,17 @@
+SDK 10.0.405, Windows 11, 2026-12-28. edges.sh on the projects of make.sh (old).
+terminal-logger-on                 exit 1, run-end reached 1 time(s), delivered 1 time(s)
+solution-of-three                  exit 1, run-end reached 3 time(s), delivered 3 time(s)
+blame-hang                         exit 1, run-end reached 1 time(s), delivered 1 time(s)
+first-build-and-test               exit 1, run-end reached 1 time(s), delivered 1 time(s)
+verbosity-quiet                    exit 1, run-end reached 1 time(s), delivered 1 time(s)
+two-target-frameworks              exit 1, run-end reached 2 time(s), delivered 2 time(s)
+settings-with-variables            exit 1, run-end reached 1 time(s), delivered 1 time(s)
+dll-and-logger-kronikol            exit 1, run-end reached 1 time(s), delivered 1 time(s)
+trx-with-a-file-name               exit 1, run-end reached 1 time(s), delivered 1 time(s)
+explicit-adapter-loading           exit 1, run-end reached 0 time(s), delivered 0 time(s): Could not find a test logger with AssemblyQualifiedName, URI or FriendlyName 'kronikol'
+dll-without-its-project            exit 1, run-end reached 1 time(s), delivered 0 time(s)
+settings-with-a-logger             exit 1, run-end reached 1 time(s), delivered 1 time(s)
+named.trx written: 1
+a-logger-that-is-not-there         exit 1, run-end reached 0 time(s), delivered 0 time(s): Could not find a test logger with AssemblyQualifiedName, URI or FriendlyName 'nobody'
+after-target-tests-fail            exit 1, run-end reached 1 time(s), delivered 0 time(s)
+after-target-tests-pass            exit 0, run-end reached 1 time(s), delivered 0 time(s): after-target ran

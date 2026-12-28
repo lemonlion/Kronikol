@@ -1,0 +1,22 @@
+<Project>
+  <!--
+    Small suites, one per test framework, that Kronikol.Tests.RunEnd runs in a child process to see what a run's last words
+    come to where a CI step reads them (plans/CI_DELIVERY_PLAN.md section 7). One of each suite's tests fails when
+    RUN_END_FAIL is 1. They are never run on their own: CI's auto-discovery skips this folder, since no project file sits at
+    its top.
+
+    MSBuild imports the first Directory.Build.props it finds walking up from a project, so this file stops the search here
+    and each fixture builds as a consumer's suite would.
+  -->
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <IsPackable>false</IsPackable>
+    <IsTestProject>true</IsTestProject>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Compile Include="$(MSBuildThisFileDirectory)Shared\*.cs" LinkBase="Shared" />
+  </ItemGroup>
+</Project>

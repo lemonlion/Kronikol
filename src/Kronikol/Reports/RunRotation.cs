@@ -71,6 +71,9 @@ internal static class RunRotation
     /// <param name="FailedAttemptOfThisRun">The newest retained run with this run's id that failed: an earlier attempt of the same run.</param>
     internal sealed record Outcome(string? KeptDirectory, RunManifest? Kept, RetainedRun? FailedAttemptOfThisRun)
     {
+        /// <summary>What the <c>Run.json</c> still on top listed when it was removed: files another run wrote, which are there until this one writes over them.</summary>
+        internal IReadOnlyList<string> LeftOnTop { get; init; } = [];
+
         internal static readonly Outcome Nothing = new(null, null, null);
     }
 
@@ -138,8 +141,9 @@ internal static class RunRotation
             Failed($"the previous run in {request.ReportsDirectory} was not rotated", exception);
         }
 
+        var leftOnTop = RunManifest.TryRead(Path.Combine(request.ReportsDirectory, RunManifest.FileName))?.Files ?? [];
         RemoveThePreviousManifest(request.ReportsDirectory);
-        return outcome;
+        return outcome with { LeftOnTop = leftOnTop };
     }
 
     // ─── Resume: what a killed process left (§11.4 row 4) ──────
@@ -340,10 +344,16 @@ internal static class RunRotation
     /// </summary>
     internal static void RemoveReplacedDataFile(string reportsDirectory, string reportName, string dataExtension)
     {
-        if (dataExtension is not ("json" or "krkl"))
-            return;
+        if (dataExtension is "json" or "krkl")
+            RemoveLeftBehind(Path.Combine(reportsDirectory, $"{reportName}.{(dataExtension == "json" ? "krkl" : "json")}"));
+    }
 
-        var path = Path.Combine(reportsDirectory, $"{reportName}.{(dataExtension == "json" ? "krkl" : "json")}");
+    /// <summary>
+    /// Removes a file an earlier run left on top that this run would have written over and did not. Never one marked
+    /// read-only that this process may not write, which is the owner's (<see cref="Move"/>). One held open stays. Never throws.
+    /// </summary>
+    internal static void RemoveLeftBehind(string path)
+    {
         try
         {
             if (!File.Exists(path) || (File.GetAttributes(path) & FileAttributes.ReadOnly) != 0 && !CanWrite(path))
@@ -352,7 +362,7 @@ internal static class RunRotation
         }
         catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
         {
-            // It stays, and a lookup of the folder reads the file its Run.json lists.
+            // It stays, and what the run wrote is what its Run.json lists.
         }
     }
 

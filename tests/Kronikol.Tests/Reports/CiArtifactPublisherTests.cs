@@ -2,8 +2,40 @@ using Kronikol.Reports;
 
 namespace Kronikol.Tests.Reports;
 
-public class CiArtifactPublisherTests
+public class CiArtifactPublisherTests : IDisposable
 {
+    private readonly string _dir = Directory.CreateTempSubdirectory("kronikol-publisher-").FullName;
+
+    public CiArtifactPublisherTests() => Directory.CreateDirectory(AgentTemp);
+
+    public void Dispose()
+    {
+        try { Directory.Delete(_dir, true); } catch { /* best effort */ }
+    }
+
+    private string Reports => Path.Combine(_dir, "Reports");
+    private string AgentTemp => Path.Combine(_dir, "_temp");
+
+    private string Written(string name, string content = "x")
+    {
+        var path = Path.Combine([Reports, .. name.Split('/')]);
+        Directory.CreateDirectory(Path.GetDirectoryName(path)!);
+        File.WriteAllText(path, content);
+        return path;
+    }
+
+    private (AgentCommand? Upload, List<string> Lines) Upload(string name, string[] files, IReadOnlyList<(string Path, string Folder)>? retained = null)
+    {
+        var lines = new List<string>();
+        Func<string, string?> agent = variable => variable switch { "AGENT_TEMPDIRECTORY" => AgentTemp, "SYSTEM_HOSTTYPE" => "build", _ => null };
+        CiArtifactPublisher.Publish(files, CiEnvironment.AzureDevOps, 1, agent, (_, _) => { }, RunEndOutput.To(lines.Add),
+            AzureDevOpsHandoff.ForOne(agent, [], section: false, upload: name), retained);
+        return (lines.Select(AgentCommand.TryParse).SingleOrDefault(c => c is { IsUpload: true }), lines);
+    }
+
+    private static string[] Staged(AgentCommand upload) =>
+        Directory.EnumerateFiles(upload.Data, "*", SearchOption.AllDirectories).Select(f => Path.GetRelativePath(upload.Data, f).Replace('\\', '/')).Order(StringComparer.Ordinal).ToArray();
+
     /// <summary>
     /// What a run and a merge hand the upload: the report outputs by extension, and <c>query.cs</c> by name.
     /// Picked by extension alone, <c>query.cs</c> never reached an Azure DevOps artifact, where every file is
@@ -30,24 +62,19 @@ public class CiArtifactPublisherTests
         }
     }
 
+    /// <summary>
+    /// One command for the lot, naming a folder in the agent's own temp folder. It was one a file, each naming the file
+    /// where it was written; <see cref="AzureDevOpsHandoffTests"/> has why that failed steps.
+    /// </summary>
     [Fact]
-    public void Publish_AzureDevOps_emits_vso_upload_for_each_file()
+    public void Publish_AzureDevOps_uploads_copies_of_the_files_in_one_folder()
     {
-        var lines = new List<string>();
+        var (upload, _) = Upload("TestReports", [Written("TestRunReport.html"), Written("Specs.yml")]);
 
-        CiArtifactPublisher.Publish(
-            ["/reports/TestRunReport.html", "/reports/Specs.yml"],
-            CiEnvironment.AzureDevOps,
-            artifactName: "TestReports",
-            retentionDays: 1,
-            getEnvVar: _ => null,
-            appendFile: (_, _) => { },
-            writeLine: line => lines.Add(line),
-            fileExists: _ => true);
-
-        Assert.Equal(2, lines.Count);
-        Assert.Contains("##vso[artifact.upload containerfolder=TestReports;artifactname=TestReports]/reports/TestRunReport.html", lines[0]);
-        Assert.Contains("##vso[artifact.upload containerfolder=TestReports;artifactname=TestReports]/reports/Specs.yml", lines[1]);
+        Assert.Equal("TestReports", upload!.ArtifactName);
+        Assert.Equal("TestReports", upload.ContainerFolder);
+        Assert.StartsWith(AgentTemp, upload.Data);
+        Assert.Equal(["Specs.yml", "TestRunReport.html"], Staged(upload));
     }
 
     [Fact]
@@ -55,54 +82,54 @@ public class CiArtifactPublisherTests
     {
         // A retried job keeps its failing attempt under runs/. Left out of the artifact, the evidence
         // stays on a runner nobody can reach.
-        var directory = Directory.CreateTempSubdirectory("kronikol-ado-retained").FullName;
-        try
-        {
-            var kept = Path.Combine(directory, "runs", "gh_7_1");
-            Directory.CreateDirectory(Path.Combine(kept, "attachments"));
-            File.WriteAllText(Path.Combine(kept, RunManifest.FileName),
-                """{"runManifestVersion":1,"run":"gh:7:1","at":"2026-09-18T10:16:11Z","suite":"Suite","scenarios":3,"failed":1,"files":["Failures.md"],"attachments":["attachments/shot.png"]}""");
-            File.WriteAllText(Path.Combine(kept, "Failures.md"), "# Failures");
-            File.WriteAllText(Path.Combine(kept, "attachments", "shot.png"), "png");
-            Directory.CreateDirectory(Path.Combine(directory, "runs", ".incoming-gh_8_1"));
-            File.WriteAllText(Path.Combine(directory, "runs", ".incoming-gh_8_1", "Failures.md"), "half a rotation");
-            var lines = new List<string>();
+        Written("runs/gh_7_1/Run.json",
+            """{"runManifestVersion":1,"run":"gh:7:1","at":"2026-09-18T10:16:11Z","suite":"Suite","scenarios":3,"failed":1,"files":["Failures.md"],"attachments":["attachments/shot.png"]}""");
+        Written("runs/gh_7_1/Failures.md", "# Failures");
+        Written("runs/gh_7_1/attachments/shot.png");
+        Written("runs/.incoming-gh_8_1/Failures.md", "half a rotation");
 
-            CiArtifactPublisher.Publish(
-                [Path.Combine(directory, "TestRunReport.html")],
-                CiEnvironment.AzureDevOps, "TestReports", 1, _ => null, (_, _) => { }, lines.Add, _ => true,
-                CiArtifactPublisher.RetainedFiles(directory));
+        var (upload, _) = Upload("TestReports", [Written("TestRunReport.html")], CiArtifactPublisher.RetainedFiles(Reports));
 
-            Assert.Equal(4, lines.Count);
-            Assert.StartsWith("##vso[artifact.upload containerfolder=TestReports;artifactname=TestReports]", lines[0]);
-            Assert.Contains(lines, l => l.StartsWith("##vso[artifact.upload containerfolder=TestReports/runs/gh_7_1;artifactname=TestReports]", StringComparison.Ordinal) && l.EndsWith("Failures.md", StringComparison.Ordinal));
-            Assert.Contains(lines, l => l.StartsWith("##vso[artifact.upload containerfolder=TestReports/runs/gh_7_1/attachments;artifactname=TestReports]", StringComparison.Ordinal) && l.EndsWith("shot.png", StringComparison.Ordinal));
-            Assert.DoesNotContain(lines, l => l.Contains(".incoming-", StringComparison.Ordinal));
-        }
-        finally
-        {
-            Directory.Delete(directory, recursive: true);
-        }
+        Assert.Equal(["TestRunReport.html", "runs/gh_7_1/Failures.md", "runs/gh_7_1/Run.json", "runs/gh_7_1/attachments/shot.png"], Staged(upload!));
     }
 
     [Fact]
-    public void Publish_AzureDevOps_uses_custom_artifact_name()
+    public void Publish_AzureDevOps_uses_the_artifact_name_it_is_given()
     {
-        var lines = new List<string>();
+        var (upload, _) = Upload("My reports; all]", [Written("TestRunReport.html")]);
 
-        CiArtifactPublisher.Publish(
-            ["/reports/TestRunReport.html"],
-            CiEnvironment.AzureDevOps,
-            artifactName: "MyReports",
-            retentionDays: 1,
-            getEnvVar: _ => null,
-            appendFile: (_, _) => { },
-            writeLine: line => lines.Add(line),
-            fileExists: _ => true);
+        Assert.Equal("My reports; all]", upload!.ArtifactName);
+        Assert.Equal("My reports; all]", upload.ContainerFolder);
+    }
 
+    [Fact]
+    public void Publish_AzureDevOps_skips_files_that_do_not_exist()
+    {
+        var (upload, lines) = Upload("TestReports", [Written("TestRunReport.html"), Path.Combine(Reports, "Missing.html")]);
+
+        Assert.Equal(["TestRunReport.html"], Staged(upload!));
         Assert.Single(lines);
-        Assert.Contains("artifactname=MyReports", lines[0]);
-        Assert.Contains("containerfolder=MyReports", lines[0]);
+    }
+
+    [Fact]
+    public void Publish_AzureDevOps_with_no_file_to_upload_prints_nothing()
+    {
+        // The agent warns about an empty folder; there is nothing to say.
+        var (upload, lines) = Upload("TestReports", [Path.Combine(Reports, "Missing.html")]);
+
+        Assert.Null(upload);
+        Assert.Empty(lines);
+    }
+
+    [Theory]
+    [InlineData("")]
+    [InlineData("  ")]
+    public void Publish_AzureDevOps_never_sends_an_upload_with_no_name(string name)
+    {
+        // "Artifact Name is required", and the step fails.
+        var (upload, _) = Upload(name, [Written("TestRunReport.html")]);
+
+        Assert.Equal("TestReports", upload!.ArtifactName);
     }
 
     [Fact]
@@ -114,12 +141,11 @@ public class CiArtifactPublisherTests
         CiArtifactPublisher.Publish(
             ["/reports/TestRunReport.html"],
             CiEnvironment.GitHubActions,
-            artifactName: "TestReports",
             retentionDays: 1,
             getEnvVar: name => name == "GITHUB_OUTPUT" ? "/tmp/output" : null,
             appendFile: (path, content) => { writtenPath = path; writtenContents.Add(content); },
-            writeLine: _ => { },
-            fileExists: _ => true);
+            output: RunEndOutput.To(_ => { }),
+            handoff: null);
 
         Assert.Equal("/tmp/output", writtenPath);
         Assert.Contains(writtenContents, c => c.StartsWith("reports-path=") && c.TrimEnd('\n').EndsWith("reports"));
@@ -133,12 +159,11 @@ public class CiArtifactPublisherTests
         CiArtifactPublisher.Publish(
             ["/reports/TestRunReport.html"],
             CiEnvironment.GitHubActions,
-            artifactName: "TestReports",
             retentionDays: 1,
             getEnvVar: _ => null,
             appendFile: (_, _) => called = true,
-            writeLine: _ => called = true,
-            fileExists: _ => true);
+            output: RunEndOutput.To(_ => called = true),
+            handoff: null);
 
         Assert.False(called);
     }
@@ -151,33 +176,13 @@ public class CiArtifactPublisherTests
         CiArtifactPublisher.Publish(
             ["/reports/TestRunReport.html"],
             CiEnvironment.None,
-            artifactName: "TestReports",
             retentionDays: 1,
             getEnvVar: _ => null,
             appendFile: (_, _) => called = true,
-            writeLine: _ => called = true,
-            fileExists: _ => true);
+            output: RunEndOutput.To(_ => called = true),
+            handoff: null);
 
         Assert.False(called);
-    }
-
-    [Fact]
-    public void Publish_AzureDevOps_skips_files_that_do_not_exist()
-    {
-        var lines = new List<string>();
-
-        CiArtifactPublisher.Publish(
-            ["/reports/TestRunReport.html", "/reports/Missing.html"],
-            CiEnvironment.AzureDevOps,
-            artifactName: "TestReports",
-            retentionDays: 1,
-            getEnvVar: _ => null,
-            appendFile: (_, _) => { },
-            writeLine: line => lines.Add(line),
-            fileExists: path => path == "/reports/TestRunReport.html");
-
-        Assert.Single(lines);
-        Assert.Contains("TestRunReport.html", lines[0]);
     }
 
     [Fact]
@@ -188,12 +193,11 @@ public class CiArtifactPublisherTests
         CiArtifactPublisher.Publish(
             ["/reports/TestRunReport.html"],
             CiEnvironment.GitHubActions,
-            artifactName: "TestReports",
             retentionDays: 1,
             getEnvVar: name => name == "GITHUB_OUTPUT" ? "/tmp/output" : null,
             appendFile: (_, content) => writtenContents.Add(content),
-            writeLine: _ => { },
-            fileExists: _ => true);
+            output: RunEndOutput.To(_ => { }),
+            handoff: null);
 
         Assert.Contains(writtenContents, c => c.Contains("reports-retention-days=1"));
     }
@@ -206,12 +210,11 @@ public class CiArtifactPublisherTests
         CiArtifactPublisher.Publish(
             ["/reports/TestRunReport.html"],
             CiEnvironment.GitHubActions,
-            artifactName: "TestReports",
             retentionDays: 7,
             getEnvVar: name => name == "GITHUB_OUTPUT" ? "/tmp/output" : null,
             appendFile: (_, content) => writtenContents.Add(content),
-            writeLine: _ => { },
-            fileExists: _ => true);
+            output: RunEndOutput.To(_ => { }),
+            handoff: null);
 
         Assert.Contains(writtenContents, c => c.Contains("reports-retention-days=7"));
     }

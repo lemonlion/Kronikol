@@ -92,6 +92,7 @@ public class CallersFlowTests
             ["ReportGenerator.AfterOutputsForTests"] = forTests,
             ["ReportScanner.WindowCapForTests"] = forTests,
             ["ReportSnapshot.MemoryLimitForTests"] = forTests,
+            ["RunEndOutput.Active"] = writing,
             ["RunFileCollector.Active"] = writing
         };
 

@@ -78,21 +78,22 @@ public sealed record RunSummaryPreviousRun(string Directory, int Failed);
 /// <see cref="FailuresDigestGenerator">the digest</see>, which is a file in the reports directory, subject
 /// to the same exposure as the report it derives from.</para>
 ///
-/// <para><b>The console is not a reliable channel</b> and this is not the only one. Measured on .NET 10
-/// (2026-09-12): under <c>dotnet test</c> every VSTest-hosted runner — xUnit v2/v3, NUnit, MSTest —
-/// swallows what the library writes from a run-end hook at every verbosity, and TUnit's own runner
-/// suppresses it too; only a directly executed MTP host (<c>dotnet run --project</c>, xUnit v3) shows it.
+/// <para><b>The console is not a reliable channel</b> and this is not the only one. Under <c>dotnet test</c> a test
+/// process's stdout belongs to its runner. Measured on the .NET 10 SDK at its default verbosity (2026-12-28,
+/// plans/CI_DELIVERY_PLAN.md 2.1): under VSTest a failing MSTest run's last lines are shown, and nothing of xUnit v2,
+/// xUnit v3 or NUnit 4; on Microsoft.Testing.Platform a failing run's are shown and a passing one's are not, or neither
+/// where MSBuild starts it (<c>TestingPlatformDotnetTestSupport</c>). On CI a test program run by itself
+/// (<c>dotnet run --project</c>) shows them always, as <c>kronikol merge</c> and <c>kronikol ingest</c> do
+/// (<see cref="RunEndOutput"/>).
 /// The durable channels are the files this release adds next to the report — <c>Failures.md</c> and
 /// <c>CLAUDE.md</c>/<c>AGENTS.md</c> — plus GitHub's job summary, which is a file the runner reads rather
-/// than stdout and therefore survives. Azure DevOps takes its summary as a logging command on stdout, so
-/// under <c>dotnet test</c> that one is swallowed with the rest (measured again on 2026-10-13,
-/// plans/CI_SUMMARY_AUDIENCE_PLAN.md F10). The pointer is free where it lands and harmless where it does
-/// not.</para>
+/// than stdout and therefore survives. Azure DevOps takes its summary as a logging command on stdout, so it
+/// arrives where the pointer does. The pointer is free where it lands and harmless where it does not.</para>
 ///
 /// <para><b>Who reads the CI text</b> (plans/CI_SUMMARY_AUDIENCE_PLAN.md): a GitHub job summary is read by
 /// people only, in a browser, since no API, <c>gh</c> command or MCP tool returns one; the annotation by
-/// people and by agents through <c>gh run view</c>, where it arrives (a workflow command on stdout, it does not
-/// under <c>dotnet test</c>); <c>CiSummary.md</c> by whoever downloads the artifact.
+/// people and by agents through <c>gh run view</c>, where it arrives (a workflow command, it does where the pointer
+/// does); <c>CiSummary.md</c> by whoever downloads the artifact.
 /// None of them is on the runner. So the CI section speaks to people first, labels its rule for AI agents,
 /// and names what exists where its readers are (<see cref="CiReader"/>).</para>
 /// </summary>
@@ -229,8 +230,7 @@ public static class RunSummaryConsoleWriter
     /// only one an agent reads through <c>gh run view</c>, so it is complete without the job summary. Where the
     /// run can be downloaded it names the folder relative to the workspace, the files for people, and the
     /// download and the query for agents, never the runner's folder; elsewhere the query on the folder. It is a
-    /// workflow command on stdout, so it reaches a run only where the run's stdout does: from <c>kronikol merge</c>,
-    /// <c>kronikol ingest</c> or a directly run MTP host, never under <c>dotnet test</c>.
+    /// workflow command on the console, so it reaches a run only where the pointer does (the class summary has where).
     /// </summary>
     internal static string? BuildGitHubNotice(RunSummary summary, CiReader reader)
     {
@@ -272,16 +272,14 @@ public static class RunSummaryConsoleWriter
     /// <paramref name="writeAnnotation"/>.
     ///
     /// <para>Two sinks because the two have different requirements and only one of them is negotiable. The
-    /// pointer is a diagnostic and could reasonably go to stderr; the <c>::notice</c> is a <b>workflow
-    /// command</b>, which GitHub parses from stdout and nowhere else, so routing it anywhere else does not
-    /// make it quieter — it makes it disappear. Sharing one sink meant a future decision about the pointer
-    /// would silently take the annotation with it.</para>
+    /// pointer is text, and any CI command it quotes has to be broken before it is printed; the <c>::notice</c> is a
+    /// <b>workflow command</b>, which GitHub's runner acts on only as it is and only at the start of a line of the
+    /// step's output, so a sink that breaks, indents or prefixes its lines does not make it quieter — it makes it
+    /// disappear. Sharing one sink meant a decision about the pointer would silently take the annotation with it.</para>
     ///
-    /// <para>The decision itself was measured and went the other way, which is why the default still sends
-    /// both to the same place: on .NET&#160;10, <c>dotnet test</c> under NUnit&#160;4 let a library's
-    /// stderr through while swallowing its stdout, and under xUnit&#160;2 swallowed both. No console stream
-    /// survives every runner, so choosing a different one does not make the channel reliable. The
-    /// separation stands anyway, because the constraint is real whatever the default is.</para>
+    /// <para>The runner reads the step's stdout and its stderr alike, and neither is a way around a test runner that
+    /// keeps both: measured on the .NET&#160;10 SDK, <c>dotnet test</c> under NUnit&#160;4 let a library's stderr through
+    /// while swallowing its stdout, and under xUnit&#160;2 swallowed both.</para>
     /// </summary>
     public static void Write(RunSummary summary, CiEnvironment environment, Action<string> write, Action<string> writeAnnotation)
         => Write(summary, environment, write, writeAnnotation,
@@ -323,8 +321,8 @@ public static class RunSummaryConsoleWriter
     /// to say.</para>
     ///
     /// <para>On GitHub the job summary is a file the runner reads, so it survives the runners that swallow
-    /// console output. Azure DevOps takes it as a logging command on stdout, which <c>dotnet test</c> swallows
-    /// (F10): there it arrives from <c>kronikol merge</c>, <c>kronikol ingest</c> or a directly run MTP host.</para>
+    /// console output. Azure DevOps takes it as a logging command on stdout, so there it arrives where the pointer
+    /// does, and a failing run leaves it beside the report for a step that posts it.</para>
     /// </summary>
     internal static string BuildCiSummarySection(RunSummary summary, CiReader reader)
     {
@@ -507,9 +505,9 @@ public static class RunSummaryConsoleWriter
         }
         else if (PublishedFolderDownload(reader) is { } published)
         {
-            // Azure DevOps with no upload of Kronikol's own. Under dotnet test that upload never arrives (F10), so the
-            // wiki has the pipeline publish the folder, and the summary is read on the build's page, off the agent: the
-            // commands query a download of what the pipeline published, in a folder named by the build.
+            // Azure DevOps with no upload of Kronikol's own, or none known to have been heard. The pipeline publishes the
+            // folder, and the summary is read on the build's page, off the agent: the commands query a download of what the
+            // pipeline published, in a folder named by the build.
             var folder = ShellWord(published);
             if (queryable)
             {
@@ -715,21 +713,7 @@ public static class RunSummaryConsoleWriter
     /// line, in any case (<c>##vso[task.setvariable]</c> sets a pipeline variable). A space after the first
     /// <c>#</c> of each leaves the name readable and no longer a command.</para>
     /// </summary>
-    private static string OneLine(string? text) => BreakLoggingCommands((text ?? "").ReplaceLineEndings(" "));
-
-    private static readonly string[] LoggingCommandMarkers = ["##[", "##vso["];
-
-    private static string BreakLoggingCommands(string text)
-    {
-        foreach (var marker in LoggingCommandMarkers)
-        {
-            for (var at = text.IndexOf(marker, StringComparison.OrdinalIgnoreCase); at >= 0;
-                 at = text.IndexOf(marker, at + 2, StringComparison.OrdinalIgnoreCase))
-                text = text.Insert(at + 1, " ");
-        }
-
-        return text;
-    }
+    private static string OneLine(string? text) => RunEndOutput.BreakLoggingCommands((text ?? "").ReplaceLineEndings(" "));
 
     /// <summary>
     /// A path as an argument on a command line the reader is meant to copy. Every one of these lines ends
