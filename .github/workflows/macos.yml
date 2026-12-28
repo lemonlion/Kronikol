@@ -44,4 +44,6 @@ jobs:
 
       # TreatNoTestsAsError: a filter that matches nothing must fail the job.
       - name: Test
-        run: dotnet test tests/Kronikol.Tests --configuration Release --verbosity normal --filter "FullyQualifiedName~Kronikol.Tests.Templates" -- RunConfiguration.TreatNoTestsAsError=true
+        run: |
+          bash .github/scripts/restore.sh tests/Kronikol.Tests
+          dotnet test tests/Kronikol.Tests --configuration Release --no-restore --verbosity normal --filter "FullyQualifiedName~Kronikol.Tests.Templates" -- RunConfiguration.TreatNoTestsAsError=true
