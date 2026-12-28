@@ -1,0 +1,46 @@
+== server : where the CI summary sends a diagram
+   the run's: https://one.corp.example
+   exit 0
+   its merge's: https://one.corp.example
+   exit 0
+   The reports differ on 1 report option, left at its default: plantUmlServerBaseUrl. Set one with --report-options.
+   a merge of two that name two: []
+== defaulted : a result that is a default
+   the run's Specifications.yml: 0 bytes
+   exit 0
+   The specifications are blank: a scenario failed, or its result is a default and no verdict, and they are only published from a green run.
+   the merge's: 0 bytes
+== retried : a shard, its re-run and one more of three, the suite says 6
+   exit 0
+   Specifications not written: Review.Tests: 4 of 6 tests. A shard's report is missing, or its run was a part of the suite.
+   Specifications.yml: not written
+   exit 0
+   with the third shard: X works 1 is described 1 times
+== suites : two suites, 1 of 3 tests and 5 of 5
+   exit 0
+   Specifications not written: P.Tests: 1 of 3 tests. A shard's report is missing, or its run was a part of the suite.
+   Specifications.yml: not written
+== lean : shards told to write their data file alone
+   the shard: Run.json TestRunReport.json
+   exit 0
+   the merge: AGENTS.md CLAUDE.md ComponentDiagram.html Failures.jsonl Failures.md query.cs service.json Specifications.html Specifications.yml TestRunReport.html TestRunReport.json TestRunReport.labs.html
+== names : -o takes the name of a file the merge writes
+   exit 0
+   Specifications.html was not written: this merge read or wrote a file of that name. Give -o another name.
+   Specifications.html: 522284 bytes
+== title : one agreed colour, two diagram titles
+   exit 0
+   The reports differ on 1 report option, left at its default: componentDiagramOptions.title. Set one with --report-options.
+   title: Test Run Report
+== twice : one options object, a part of the suite and then all of it
+   the whole run's Specifications.yml: 448 bytes
+== old : one report that cannot say, beside two that agree
+   exit 0
+   title: Shop
+   exit 0
+   exit 0
+   named -t Nightly, then merged once more: Nightly
+== xml : an output that fails in a way of its own
+   exit 0
+   Could not write Specifications.xml: ArgumentException: '', hexadecimal value 0x1B, is an invalid character.
+   the merge: AGENTS.md CLAUDE.md ComponentDiagram.html Failures.jsonl Failures.md query.cs service.json Specifications.html TestRunReport.html TestRunReport.json TestRunReport.labs.html

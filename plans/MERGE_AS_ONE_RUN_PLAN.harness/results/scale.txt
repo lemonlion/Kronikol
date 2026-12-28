@@ -1,0 +1,4 @@
+# the whole merged diagram as a monorepo grows: each service called by the tests, with a database, a cache, a topic and five neighbours (probes/py/scale.py <n> 8)
+# merged by 5.35.2, drawn in Chromium at 1400 px on a machine at full load
+ 9 services:  37 components,  81 connections, drawing  4,332 x 2,537 px,  6.5 s from opening
+30 services: 121 components, 270 connections, drawing 12,766 x 6,622 px, 25.7 s from opening (not drawn within 45 s in an earlier try)

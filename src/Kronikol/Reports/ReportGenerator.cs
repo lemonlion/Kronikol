@@ -5962,8 +5962,18 @@ public static class ReportGenerator
             relationships, internalFlowSegmentData, wholeTestFlow,
             options.WholeTestFlowVisualization, ciMetadata, diagnostics, trackedLogs,
             stepPathsOverride: attribution?.StepPaths, annotationsOverride: attribution?.Annotations,
-            suite: suite, environment: environment, compressPayloads: compressPayloads, warmUp: warmUp, parties: parties, shapeTemplates: shapeTemplates, runIds: runIds);
+            suite: suite, environment: environment, compressPayloads: compressPayloads, warmUp: warmUp, parties: parties, shapeTemplates: shapeTemplates, runIds: runIds,
+            plantUmlServer: RecordedServer(options.PlantUmlServerBaseUrl));
     }
+
+    /// <summary>
+    /// The PlantUML server as a mergeable file records it: empty where the run names none, and without a user name and password before its
+    /// host, which have no business in an artifact people download.
+    /// </summary>
+    private static string RecordedServer(string? server) =>
+        string.IsNullOrWhiteSpace(server) ? "" : ServerCredentials.Replace(server, "$1");
+
+    private static readonly Regex ServerCredentials = new(@"^(\s*[A-Za-z][A-Za-z0-9+.-]*://)[^/?#]*@", RegexOptions.CultureInvariant);
 
     /// <summary>
     /// Serializes the enriched "mergeable" test-run report: the standard JSON model — captured
@@ -6030,7 +6040,8 @@ public static class ReportGenerator
         WarmUpResult? warmUp = null,
         PartyTable? parties = null,
         IReadOnlyList<HistoryShapeTemplate>? shapeTemplates = null,
-        IReadOnlyList<string>? runIds = null)
+        IReadOnlyList<string>? runIds = null,
+        string? plantUmlServer = null)
     {
         var payloads = new ReportPayloads(compressPayloads);
         // A merge hands in the shards' marks, None included, and never has them recomputed here.
@@ -6102,6 +6113,11 @@ public static class ReportGenerator
         AddRunIdsJson(data, runIds);
         AddPartiesJson(data, parties);
         AddShapeTemplatesJson(data, shapeTemplates);
+
+        // What a merge cannot otherwise know of the options the run was given (plans/MERGE_AS_ONE_RUN_PLAN.md 2.7): the server its CI
+        // summary asks for pictures. Written at the default too, so that a file without it is one that cannot say.
+        if (plantUmlServer is not null)
+            data["reportOptions"] = new Dictionary<string, object?> { ["plantUmlServerBaseUrl"] = plantUmlServer };
 
         return data;
     }
@@ -7958,6 +7974,17 @@ public static class ReportGenerator
                 // standard file - the common case - has none of them.
                 ["mergeableFormatVersion"] = new Dictionary<string, object?> { ["type"] = "integer", ["description"] = "Present only on a report written with GenerateMergeableData. Versions the mergeable superset, separately from formatVersion, which versions the shape both files share." },
                 ["wholeTestVisualization"] = new Dictionary<string, object?> { ["type"] = "string", ["enum"] = Enum.GetNames(typeof(WholeTestFlowVisualization)), ["description"] = "Mergeable only: which whole-test-flow rendering the run produced, so a merge rebuilds the same one" },
+                // Deliberately open: a later version adds options to it, and a file it wrote must still pass this one's schema.
+                ["reportOptions"] = new Dictionary<string, object?>
+                {
+                    ["type"] = "object",
+                    ["additionalProperties"] = true,
+                    ["description"] = "Mergeable only: options the run was given that a merge follows, under their own names in camelCase. Absent in a file an older Kronikol wrote, and in a merge of reports that differ",
+                    ["properties"] = new Dictionary<string, object?>
+                    {
+                        ["plantUmlServerBaseUrl"] = new Dictionary<string, object?> { ["type"] = "string", ["description"] = "The PlantUML server the run's CI summary asks for its pictures, whose addresses hold the diagrams' sources. kronikol merge --ci-summary asks the one its reports agree on, and none where they do not. Empty when the run names none" }
+                    }
+                },
                 ["componentRelationships"] = new Dictionary<string, object?>
                 {
                     ["type"] = "array",

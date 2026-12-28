@@ -1,0 +1,7 @@
+# merge of two shards, 1,200 scenarios, 28,800 interactions, 66 MB of JSON (probes/shards big 600, twice); two rounds
+5.35.2	exit 0	11.6 s of processor	58.0 s by the clock	peak 565 MB
+prototype, no Specifications	exit 0	12.1 s of processor	47.3 s by the clock	peak 568 MB
+prototype, as a run writes	exit 0	14.8 s of processor	72.4 s by the clock	peak 585 MB
+5.35.2	exit 0	11.5 s of processor	50.5 s by the clock	peak 607 MB
+prototype, no Specifications	exit 0	12.5 s of processor	54.7 s by the clock	peak 539 MB
+prototype, as a run writes	exit 0	15.1 s of processor	74.7 s by the clock	peak 590 MB

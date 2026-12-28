@@ -1,0 +1,33 @@
+# published 5.35.2, ten projects each tagging its features with its name
+#-
+  scenarios shown: 20  drawn: 19 components, 27 connections  box 0 0 4071 798  4654 ms
+  components: Caller, Orders, Payments, Catalogue, Customers, Shipping, Notifications, Pricing, Inventory, Loyalty, Orders DB, Payments DB, Catalogue DB, Customers DB, Shipping DB, Notifications DB, Pricing DB, Inventory DB, Loyalty DB
+  note: 
+  caller -[#438DD5]-> orders : "HTTP: GET, POST - 4 calls across 4 tests"
+  orders -[#0E7C86]-> ordersDB : "SqlServer: Insert, Select - 3 calls across 3 tests"
+  orders -[#438DD5]-> payments : "HTTP: GET, POST - 2 calls across 2 tests"
+  caller -[#438DD5]-> payments : "HTTP: GET, POST - 3 calls across 3 tests"
+#tab=components&tags=checkout-journey
+  scenarios shown: 1  drawn: 5 components, 4 connections  box 0 0 1145 173  5148 ms
+  components: Caller, Orders, Payments, Orders DB, Payments DB
+  note: Filtered: only the components and connections used by the 1 scenario that matches the filters. The call counts on the connections are for the whole run.
+  caller -[#438DD5]-> orders : "HTTP: GET, POST - 4 calls across 4 tests"
+  orders -[#0E7C86]-> ordersDB : "SqlServer: Insert, Select - 3 calls across 3 tests"
+  orders -[#438DD5]-> payments : "HTTP: GET, POST - 2 calls across 2 tests"
+  payments -[#0E7C86]-> paymentsDB : "SqlServer: Insert, Select - 3 calls across 3 tests"
+#tab=components&tags=orders
+  scenarios shown: 3  drawn: 11 components, 11 connections  box 0 0 873 877  5585 ms
+  components: Caller, Orders, Payments, Catalogue, Customers, Shipping, Notifications, Pricing, Inventory, Loyalty, Orders DB
+  note: Filtered: only the components and connections used by the 11 scenarios that match the filters. The call counts on the connections are for the whole run.
+  caller -[#438DD5]-> orders : "HTTP: GET, POST - 4 calls across 4 tests"
+  orders -[#0E7C86]-> ordersDB : "SqlServer: Insert, Select - 3 calls across 3 tests"
+  orders -[#438DD5]-> payments : "HTTP: GET, POST - 2 calls across 2 tests"
+  caller -[#438DD5]-> payments : "HTTP: GET, POST - 3 calls across 3 tests"
+# the same, with the nine Health features named apart
+#tab=components&tags=orders
+  scenarios shown: 3  drawn: 4 components, 3 connections  box 0 0 781 173  4182 ms
+  components: Caller, Orders, Payments, Orders DB
+  note: Filtered: only the components and connections used by the 3 scenarios that match the filters. The call counts on the connections are for the whole run.
+  caller -[#438DD5]-> orders : "HTTP: GET, POST - 4 calls across 4 tests"
+  orders -[#0E7C86]-> ordersDB : "SqlServer: Insert, Select - 3 calls across 3 tests"
+  orders -[#438DD5]-> payments : "HTTP: GET, POST - 2 calls across 2 tests"

@@ -18,12 +18,13 @@ namespace Kronikol.Tests.Reports;
 /// makes the walker a second opinion instead of the only one — and it also hands the check to every
 /// consumer downstream, who have a validator and do not have the walker.</para>
 ///
-/// <para>Two nodes stay open, deliberately. <c>internalFlowSegments</c> is passed through a merge
+/// <para>Three nodes stay open, deliberately. <c>internalFlowSegments</c> is passed through a merge
 /// verbatim from shard files that a different Kronikol version may have written
 /// (<c>MergeableReportRenderer</c> re-serialises the parsed <c>JsonElement</c>), so pinning its values
 /// would make <c>kronikol merge</c> produce a file that fails its own schema with no code change on
-/// either side. <c>exampleValues</c> is a caller-supplied map of parameter names. Both are declared as
-/// objects; what is inside them is not this schema's to fix.</para>
+/// either side. <c>exampleValues</c> is a caller-supplied map of parameter names. <c>reportOptions</c> gains
+/// an option whenever a merge learns to follow one. All are declared as objects; what else is inside them is
+/// not this schema's to fix.</para>
 /// </summary>
 [Collection("DiagramsFetcher")]
 public class SchemaClosedContractTests : IDisposable
@@ -39,7 +40,7 @@ public class SchemaClosedContractTests : IDisposable
 
     /// <summary>
     /// The mergeable file is written under the same name as the standard one, with the same schema
-    /// beside it, and carries five root keys the standard file does not. Closing the root without
+    /// beside it, and carries six root keys the standard file does not. Closing the root without
     /// declaring them would make a merged report fail the schema shipped next to it.
     /// </summary>
     /// <remarks>

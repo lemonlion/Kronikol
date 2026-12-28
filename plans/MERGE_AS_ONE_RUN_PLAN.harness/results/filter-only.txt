@@ -1,0 +1,12 @@
+== 5.35.2
+a run without a filter             : 5 components, 4 connections, Filtered control yes
+a run with the filter              : 4 components, 3 connections, Filtered control yes
+Render, no filter anywhere         : 5 components, 4 connections, Filtered control yes
+Render given the filter            : 5 components, 4 connections, Filtered control no
+Render of a run that had the filter: 4 components, 3 connections, Filtered control yes
+== prototype
+a run without a filter             : 5 components, 4 connections, Filtered control yes
+a run with the filter              : 4 components, 3 connections, Filtered control yes
+Render, no filter anywhere         : 5 components, 4 connections, Filtered control yes
+Render given the filter            : 4 components, 3 connections, Filtered control yes
+Render of a run that had the filter: 4 components, 3 connections, Filtered control yes

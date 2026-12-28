@@ -1,0 +1,16 @@
+a shard wrote : AGENTS.md CLAUDE.md ComponentDiagram.html Failures.jsonl Failures.md History.run.json Run.json TestRunReport.html TestRunReport.json TestRunReport.labs.html query.cs service.json 
+the merge wrote: AGENTS.md CLAUDE.md ComponentDiagram.html Failures.jsonl Failures.md Specifications.html Specifications.yml TestRunReport.html TestRunReport.json TestRunReport.labs.html query.cs service.json 
+Specifications.yml: the same bytes as the whole run's
+ComponentDiagram.html: the same bytes as the whole run's
+-- three of the four
+Specifications not written: Shop.Tests: 9 of 12 tests. A shard's report is missing, or its run was a part of the suite.
+-- that merge, merged with the fourth
+Specifications.yml: the same bytes as one merge
+-- an options file
+title   : Nightly
+heading : All of it
+logo: 1
+-- a misspelt name and a wrong value
+exit 2, files written: 0
+bad.json: testRunReportTitel: not a report option this build reads
+bad.json: payloadScrollLines: "many" is not a value it takes

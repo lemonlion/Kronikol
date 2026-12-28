@@ -27,6 +27,7 @@ public static class MergeableReportMerger
         var parties = MergeParties(reports, interactions, serviceId, partyDiagnostics);
         var templateDiagnostics = new List<DiagnosticEntry>();
         var shapeTemplates = MergeShapeTemplates(reports, templateDiagnostics);
+        var (plantUmlServer, noPlantUmlServerBecause) = MergePlantUmlServer(reports);
 
         return new MergeableReport
         {
@@ -69,6 +70,8 @@ public static class MergeableReportMerger
             ServiceId = serviceId,
             Parties = parties,
             ShapeTemplates = shapeTemplates,
+            PlantUmlServer = plantUmlServer,
+            NoPlantUmlServerBecause = noPlantUmlServerBecause,
             PayloadsCompressed = reports.Any(r => r.PayloadsCompressed),
             FileCompressed = reports.Any(r => r.FileCompressed),
             StepPaths = MergeByScenario(reports.Select(r => r.StepPaths)),
@@ -78,6 +81,32 @@ public static class MergeableReportMerger
             Diagnostics = [.. reports.SelectMany(r => r.Diagnostics), .. duplicateDiagnostics, .. DisagreementDiagnostics(reports), .. partyDiagnostics, .. templateDiagnostics]
         };
     }
+
+    /// <summary>
+    /// The PlantUML server every report names, or none and why. The address of a CI summary's picture holds the diagram's source, captured
+    /// bodies and all, so the server is never a guess (plans/MERGE_AS_ONE_RUN_PLAN.md 2.7): one report that does not say, from an older
+    /// Kronikol, may be the one whose run was given a server of its own because its bodies must not leave the building.
+    /// </summary>
+    private static (string? Server, string? Because) MergePlantUmlServer(IReadOnlyList<MergeableReport> reports)
+    {
+        var silent = reports.Count(r => r.PlantUmlServer is null);
+        if (silent > 0)
+            return (null, SaysNoPlantUmlServer(silent, reports.Count));
+        var servers = reports.Select(r => r.PlantUmlServer!).Distinct(StringComparer.Ordinal).ToList();
+        return servers.Count == 1
+            ? (servers[0], null)
+            : (null, $"the reports' runs use {servers.Count} different PlantUML servers ({string.Join(", ", servers.Select(s => s.Length > 0 ? s : "none"))})");
+    }
+
+    /// <summary>Why a summary of <paramref name="reports"/> reports has no pictures where <paramref name="silent"/> of them do not say which server their run uses.</summary>
+    internal static string SaysNoPlantUmlServer(int silent = 1, int reports = 1) =>
+        (reports == 1 ? "the report does not say which PlantUML server its run uses"
+            : silent == 1 ? $"1 of {reports} reports does not say which PlantUML server its run uses"
+            : $"{silent} of {reports} reports do not say which PlantUML server their run uses")
+        + $" (a mergeable report says it since Kronikol {PlantUmlServerSaidSince})";
+
+    /// <summary>The release that began to write <see cref="MergeableReport.PlantUmlServer"/>.</summary>
+    internal const string PlantUmlServerSaidSince = "5.37.1";
 
     /// <summary>
     /// The shards' HistoryShapeTemplates (#192, plan 4.5): kept when every shard records the same ones, and none otherwise,

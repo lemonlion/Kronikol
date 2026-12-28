@@ -1,0 +1,6 @@
+== server : where the CI summary sends a diagram
+   the run's: https://one.corp.example
+   exit 0
+   its merge's: https://plantuml.com
+   exit 0
+   a merge of two that name two: [https://plantuml.com]

@@ -1,0 +1,1018 @@
+diff --git a/src/Kronikol.Tool/MergeCommand.cs b/src/Kronikol.Tool/MergeCommand.cs
+index 9355c78b..5126a5e0 100644
+--- a/src/Kronikol.Tool/MergeCommand.cs
++++ b/src/Kronikol.Tool/MergeCommand.cs
+@@ -33,6 +33,7 @@ public static int Run(IReadOnlyList<string> args, TextWriter @out, TextWriter er
+         var ciSummary = false;
+         var publishArtifacts = false;
+         string? historyPath = null;
++        string? optionsPath = null;
+ 
+         for (var i = 0; i < args.Count; i++)
+         {
+@@ -63,6 +64,10 @@ public static int Run(IReadOnlyList<string> args, TextWriter @out, TextWriter er
+                     if (++i >= args.Count) { error.WriteLine("Missing value for " + arg); return 2; }
+                     historyPath = args[i];
+                     break;
++                case "--report-options":
++                    if (++i >= args.Count) { error.WriteLine("Missing value for " + arg); return 2; }
++                    optionsPath = args[i];
++                    break;
+                 case "-h" or "--help":
+                     PrintUsage(@out);
+                     return 0;
+@@ -108,7 +113,28 @@ public static int Run(IReadOnlyList<string> args, TextWriter @out, TextWriter er
+         foreach (var f in files)
+             @out.WriteLine("  " + f);
+ 
++        var fromFile = new SortedDictionary<string, string>();
++        if (optionsPath is not null)
++        {
++            try
++            {
++                using var document = System.Text.Json.JsonDocument.Parse(File.ReadAllText(optionsPath));
++                var problems = new List<string>();
++                fromFile = ReportOptionsData.Read(document.RootElement, problems.Add, fromTheMerge: true);
++                foreach (var problem in problems)
++                    error.WriteLine($"{optionsPath}: {problem}");
++                if (problems.Count > 0)
++                    return 2;
++            }
++            catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or System.Text.Json.JsonException)
++            {
++                error.WriteLine($"Could not read --report-options {optionsPath}: {exception.Message}");
++                return 2;
++            }
++        }
++
+         string written;
++        ReportConfigurationOptions options;
+         MergeableReport merged;
+         History.HistoryVerdicts? history = null;
+         var phase = new MergePhase(files);
+@@ -139,7 +165,19 @@ public static int Run(IReadOnlyList<string> args, TextWriter @out, TextWriter er
+             // A default report, as a run writes: what --history read is on the labs page beside it, with the
+             // shards' diagnostics (plans/HISTORY_AND_DIAGNOSTICS_MOVE_PLAN.md).
+             phase.Enter($"rendering the HTML report {output}", "render");
+-            written = MergeableReportRenderer.RenderCarried(merged, output, title, options: new ReportConfigurationOptions(), history: history);
++            options = ReportOptionsData.Apply(fromFile, merged.RunOptions()) with { GenerateTestRunReportSchema = schema, WriteCiSummary = ciSummary, PublishCiArtifacts = publishArtifacts };
++            if (title is not null)
++                fromFile["testRunReportTitle"] = System.Text.Json.JsonSerializer.Serialize(title);
++            // The merged file says what its page was drawn with, so a merge of it draws the same.
++            if (merged.OptionsSet is not null || fromFile.Count > 0)
++                merged = merged with { OptionsSet = ReportOptionsData.NotAtDefault(ReportOptionsData.Apply(fromFile, merged.RunOptions())) };
++            var differing = merged.OptionsDiffering.Where(o => o != "expectedTestCount" && !fromFile.ContainsKey(o)).ToList();
++            // Which server draws a diagram is where its captured bodies go: never the public one because two projects name two others.
++            if (differing.Contains("plantUmlServerBaseUrl"))
++                options = options with { PlantUmlServerBaseUrl = "" };
++            if (differing.Count > 0)
++                @out.WriteLine($"The reports differ on {differing.Count} report option{(differing.Count == 1 ? "" : "s")}, left at {(differing.Count == 1 ? "its default" : "their defaults")}: {string.Join(", ", differing)}. Set one with --report-options.");
++            written = MergeableReportRenderer.RenderCarried(merged, output, title, options, history);
+             @out.WriteLine($"Wrote combined report to {written}");
+         }
+         catch (OutOfMemoryException)
+@@ -190,14 +228,8 @@ public static int Run(IReadOnlyList<string> args, TextWriter @out, TextWriter er
+         // load, no schema, no pointer in the job log and nothing in the job summary.
+         try
+         {
+-            var options = new ReportConfigurationOptions
+-            {
+-                GenerateTestRunReportSchema = schema,
+-                WriteCiSummary = ciSummary,
+-                PublishCiArtifacts = publishArtifacts
+-            };
+             phase.Enter("writing the files beside the merged report; the report and its data file were written", "beside");
+-            MergedRunOutputs.Write(merged, written, dataFile, options, @out, error, getEnvironmentVariable, history);
++            MergedRunOutputs.Write(merged, written, dataFile, options, @out, error, getEnvironmentVariable, history, inputs: files);
+             return 0;
+         }
+         catch (OutOfMemoryException)
+diff --git a/src/Kronikol/ComponentDiagram/ComponentDiagramReportGenerator.cs b/src/Kronikol/ComponentDiagram/ComponentDiagramReportGenerator.cs
+index a9d22276..9cfc1594 100644
+--- a/src/Kronikol/ComponentDiagram/ComponentDiagramReportGenerator.cs
++++ b/src/Kronikol/ComponentDiagram/ComponentDiagramReportGenerator.cs
+@@ -19,9 +19,18 @@ public static ComponentDiagramResult GenerateComponentDiagramReport(
+         ReportConfigurationOptions reportOptions,
+         Dictionary<string, InternalFlowSegment>? perBoundarySegments = null,
+         Dictionary<string, InternalFlowSegment>? wholeTestSegments = null)
++    {
++        var filter = reportOptions.ComponentDiagramOptions?.ParticipantFilter;
++        return Write(ComponentDiagramGenerator.ExtractRelationships(logs as RequestResponseLog[] ?? logs.ToArray(), filter), reportOptions, Reports.ReportGenerator.ResolveReportsDirectory(reportOptions));
++    }
++
++    /// <summary>The page of <paramref name="relationships"/>: a run's, or the ones a merge summed, which it cannot count again from the calls.</summary>
++    internal static ComponentDiagramResult Write(ComponentRelationship[] relationships, ReportConfigurationOptions reportOptions, string directory)
+     {
+         var options = reportOptions.ComponentDiagramOptions ?? new ComponentDiagramOptions();
+         options.DependencyColors ??= reportOptions.DependencyColors;
++        if (string.IsNullOrWhiteSpace(options.Title))
++            options = options with { Title = EmbeddedComponentDiagram.DefaultHeading };
+         var plantUmlServerBaseUrl = reportOptions.PlantUmlServerBaseUrl;
+         var imageFormat = reportOptions.PlantUmlImageFormat;
+         if (reportOptions.PlantUmlRendering == PlantUmlRendering.NodeJs)
+@@ -42,12 +51,8 @@ public static ComponentDiagramResult GenerateComponentDiagramReport(
+         };
+         var useBrowserJs = reportOptions.PlantUmlRendering == PlantUmlRendering.BrowserJs;
+ 
+-        var logsArray = logs as RequestResponseLog[] ?? logs.ToArray();
+-        var relationships = ComponentDiagramGenerator.ExtractRelationships(logsArray, options.ParticipantFilter);
+-
+         var plantUml = ComponentDiagramGenerator.GeneratePlantUml(relationships, options, useC4: UsesC4(reportOptions.PlantUmlRendering));
+ 
+-        var directory = Reports.ReportGenerator.ResolveReportsDirectory(reportOptions);
+         Directory.CreateDirectory(directory);
+ 
+         var imgSrc = useBrowserJs
+diff --git a/src/Kronikol/Reports/CiSummaryGenerator.cs b/src/Kronikol/Reports/CiSummaryGenerator.cs
+index f9ada9e1..a7986bff 100644
+--- a/src/Kronikol/Reports/CiSummaryGenerator.cs
++++ b/src/Kronikol/Reports/CiSummaryGenerator.cs
+@@ -181,6 +181,9 @@ private static void AppendDiagramImages(
+         DiagramFormat diagramFormat,
+         string plantUmlServerBaseUrl)
+     {
++        // No server to draw on: a merge whose reports name different ones sends their captured bodies to none.
++        if (string.IsNullOrEmpty(plantUmlServerBaseUrl))
++            return;
+         var truncatedList = truncatedDiagrams.ToArray();
+         var fullList = fullDiagrams.ToArray();
+ 
+diff --git a/src/Kronikol/Reports/Merge/MergeableReport.cs b/src/Kronikol/Reports/Merge/MergeableReport.cs
+index 0b3e183c..11cfe82f 100644
+--- a/src/Kronikol/Reports/Merge/MergeableReport.cs
++++ b/src/Kronikol/Reports/Merge/MergeableReport.cs
+@@ -107,6 +107,24 @@ public sealed record MergeableReport
+     /// without which a scenario defaulted to Passed is indistinguishable from a real pass.</summary>
+     public IReadOnlyList<DiagnosticEntry> Diagnostics { get; init; } = [];
+ 
++    /// <summary>The report options the run set (<see cref="ReportOptionsData"/>), by path: a merge's, the ones its reports agree on.</summary>
++    internal IReadOnlyDictionary<string, string>? OptionsSet { get; init; }
++
++    /// <summary>The options the merged reports do not agree on, each left at its default.</summary>
++    internal IReadOnlyList<string> OptionsDiffering { get; init; } = [];
++
++    /// <summary>What the report's runs were told their report looks like, as far as a file can say it: what a merge draws with when it is told nothing else.</summary>
++    public ReportConfigurationOptions RunOptions() => ReportOptionsData.Apply(OptionsSet ?? new Dictionary<string, string>(), new ReportConfigurationOptions());
++
++    /// <summary>How many tests the report's suite has, where its run said (<see cref="ReportConfigurationOptions.ExpectedTestCount"/>).</summary>
++    internal int? ExpectedTests => OptionsSet is not null && OptionsSet.TryGetValue("expectedTestCount", out var text) ? int.Parse(text, System.Globalization.CultureInfo.InvariantCulture) : null;
++
++    /// <summary>The suites the merged reports hold only a part of: the suite, the tests held and the tests it has.</summary>
++    internal IReadOnlyList<(string? Suite, int Held, int Expected)> Incomplete { get; init; } = [];
++
++    /// <summary>Scenarios more than one of the merged reports ran, by the id of each run after the first: the specifications describe a scenario once.</summary>
++    internal IReadOnlySet<string> RanAgain { get; init; } = new HashSet<string>();
++
+     /// <summary>
+     /// Whether the report held a payload written compressed (#85): a merge whose shards did is written compressed
+     /// too, since a reader that cannot read such a shard cannot read the run anyway, and a merge of uncompressed
+diff --git a/src/Kronikol/Reports/Merge/MergeableReportMerger.cs b/src/Kronikol/Reports/Merge/MergeableReportMerger.cs
+index f500a921..200aa0ac 100644
+--- a/src/Kronikol/Reports/Merge/MergeableReportMerger.cs
++++ b/src/Kronikol/Reports/Merge/MergeableReportMerger.cs
+@@ -27,6 +27,8 @@ public static MergeableReport Merge(IReadOnlyList<MergeableReport> reports)
+         var parties = MergeParties(reports, interactions, serviceId, partyDiagnostics);
+         var templateDiagnostics = new List<DiagnosticEntry>();
+         var shapeTemplates = MergeShapeTemplates(reports, templateDiagnostics);
++        var optionsSet = ReportOptionsData.Agreed(reports.Select(r => r.OptionsSet), out var optionsDiffering);
++        var (incomplete, ranAgain) = WhatIsHeld(reports);
+ 
+         return new MergeableReport
+         {
+@@ -68,6 +70,10 @@ public static MergeableReport Merge(IReadOnlyList<MergeableReport> reports)
+             ServiceId = serviceId,
+             Parties = parties,
+             ShapeTemplates = shapeTemplates,
++            OptionsSet = optionsSet,
++            OptionsDiffering = optionsDiffering,
++            Incomplete = incomplete,
++            RanAgain = ranAgain,
+             PayloadsCompressed = reports.Any(r => r.PayloadsCompressed),
+             FileCompressed = reports.Any(r => r.FileCompressed),
+             StepPaths = MergeByScenario(reports.Select(r => r.StepPaths)),
+@@ -78,6 +84,37 @@ public static MergeableReport Merge(IReadOnlyList<MergeableReport> reports)
+         };
+     }
+ 
++    /// <summary>
++    /// The suites the reports hold a part of, and the scenarios a later report ran again. A suite is its reports' suite and the number
++    /// of tests they say it has: reports that name no suite are told apart by that number. A scenario counts once, however many reports
++    /// ran it, and rows of one report that share an id count as the rows they are.
++    /// </summary>
++    private static (List<(string?, int, int)> Incomplete, HashSet<string> RanAgain) WhatIsHeld(IReadOnlyList<MergeableReport> reports)
++    {
++        var again = new HashSet<string>(StringComparer.Ordinal);
++        var incomplete = new List<(string?, int, int)>();
++        foreach (var suite in reports.GroupBy(r => (r.Suite, Expected: reports.Where(o => o.Suite is not null && o.Suite == r.Suite).Select(o => o.ExpectedTests).FirstOrDefault(n => n is not null) ?? r.ExpectedTests)))
++        {
++            var held = new Dictionary<string, int>(StringComparer.Ordinal);
++            foreach (var report in suite)
++            {
++                var here = new Dictionary<string, int>(StringComparer.Ordinal);
++                foreach (var feature in report.Features)
++                    foreach (var scenario in feature.Scenarios.Where(s => !s.NotATest))
++                    {
++                        var id = WhatItIs(report.Suite, feature, scenario);
++                        if ((here[id] = here.GetValueOrDefault(id) + 1) <= held.GetValueOrDefault(id))
++                            again.Add(scenario.Id);
++                    }
++                foreach (var (id, count) in here)
++                    held[id] = Math.Max(count, held.GetValueOrDefault(id));
++            }
++            if (suite.Key.Expected is { } expected && held.Values.Sum() is var total && total < expected)
++                incomplete.Add((suite.Key.Suite, total, expected));
++        }
++        return (incomplete, again);
++    }
++
+     /// <summary>
+     /// The shards' HistoryShapeTemplates (#192, plan 4.5): kept when every shard records the same ones, and none otherwise,
+     /// said by a diagnostic naming the shards of each set, as <c>history record</c>'s fold blanks a run whose shards were
+diff --git a/src/Kronikol/Reports/Merge/MergeableReportReader.Streaming.cs b/src/Kronikol/Reports/Merge/MergeableReportReader.Streaming.cs
+index bb854178..8158b887 100644
+--- a/src/Kronikol/Reports/Merge/MergeableReportReader.Streaming.cs
++++ b/src/Kronikol/Reports/Merge/MergeableReportReader.Streaming.cs
+@@ -46,7 +46,7 @@ public static partial class MergeableReportReader
+     private static readonly HashSet<string> RootFields = new(StringComparer.Ordinal)
+     {
+         "kronikolVersion", "suite", "startTime", "endTime", "componentRelationships", "wholeTestVisualization", "ciMetadata",
+-        "environment", "serviceId", "parties", "shapeTemplates", "diagnostics"
++        "environment", "serviceId", "parties", "shapeTemplates", "diagnostics", ReportOptionsData.Key
+     };
+ 
+     /// <summary>A feature's own keys the model reads; <c>scenarios</c> is walked.</summary>
+@@ -505,6 +505,7 @@ private static MergeableReport Build(JsonElement root, bool infersAssertions, Li
+             ServiceId = GetString(root, "serviceId"),
+             Parties = ReadParties(root),
+             ShapeTemplates = ReadShapeTemplates(root),
++            OptionsSet = root.TryGetProperty(ReportOptionsData.Key, out var reportOptions) ? ReportOptionsData.Read(reportOptions) : null,
+             Interactions = all.Interactions.ToArray(),
+             StepPaths = all.StepPaths,
+             WarmUp = all.WarmUpCalls.Count == 0 && all.WarmUpScenarios.Count == 0
+diff --git a/src/Kronikol/Reports/Merge/MergeableReportReader.cs b/src/Kronikol/Reports/Merge/MergeableReportReader.cs
+index 5c5ac70d..a573997f 100644
+--- a/src/Kronikol/Reports/Merge/MergeableReportReader.cs
++++ b/src/Kronikol/Reports/Merge/MergeableReportReader.cs
+@@ -165,6 +165,8 @@ private static IEnumerable<DiagnosticEntry> DefaultedResultDiagnostics(List<stri
+         // The merge used to lose it: the merged report counted a shard's fold scenario as a passed test, and its
+         // history called it passing against the ledger that recorded it as not a test (plans/RUN_WINDOW_PLAN.md R1, F7).
+         NotATest = se.TryGetProperty("notATest", out var notATest) && notATest.ValueKind == JsonValueKind.True,
++        // No verdict of the run's: written since the specifications of a merge need it, and true too of a result this build cannot read.
++        ResultDefaulted = se.TryGetProperty("resultDefaulted", out var defaulted) && defaulted.ValueKind == JsonValueKind.True || !DeclaresAResult(se),
+         NameAsWritten = se.TryGetProperty("nameAsWritten", out var asWritten) && asWritten.ValueKind == JsonValueKind.True,
+         // A Reqnroll outline row named from its values keys its id on its outline's title (#101); without the mark the
+         // merge would hash the filled name and give the row an id its shard never wrote.
+@@ -183,7 +185,7 @@ private static IEnumerable<DiagnosticEntry> DefaultedResultDiagnostics(List<stri
+         ExamplesBlockDescription = GetString(se, "examplesBlockDescription"),
+         ExamplesBlockIndex = ReadInt(se, "examplesBlockIndex"),
+         ExampleValues = ReadStringDictionary(se, "exampleValues"),
+-        ExampleFlatValues = ReadStringDictionary(se, "exampleFlatValues") ?? ReadStringDictionary(se, "exampleValues"),
++        ExampleFlatValues = ReadStringDictionary(se, "exampleFlatValues"),
+         OutlineTitle = GetString(se, "outlineTitle"),
+         // A scenario whose id keys on what 5.16.4 showed (plans/TITLES_AS_WRITTEN_PLAN.md 4.4): without it the merge would
+         // hash the name as shown and give the scenario an id its shard never wrote.
+diff --git a/src/Kronikol/Reports/Merge/MergeableReportRenderer.cs b/src/Kronikol/Reports/Merge/MergeableReportRenderer.cs
+index 3b2178ef..c9f88ba2 100644
+--- a/src/Kronikol/Reports/Merge/MergeableReportRenderer.cs
++++ b/src/Kronikol/Reports/Merge/MergeableReportRenderer.cs
+@@ -1,5 +1,6 @@
+ using Kronikol.ComponentDiagram;
+ using Kronikol.InternalFlow;
++using Kronikol.Naming;
+ 
+ namespace Kronikol.Reports.Merge;
+ 
+@@ -52,25 +53,31 @@ public static string Render(MergeableReport report, string outputPath, string? t
+     /// </summary>
+     internal static string RenderCarried(MergeableReport report, string outputPath, string? title = null, ReportConfigurationOptions? options = null, History.HistoryVerdicts? history = null)
+     {
+-        options ??= new ReportConfigurationOptions();
+-        title ??= "Test Run Report";
++        // What the runs' own reports were drawn with, where the caller says nothing.
++        options ??= report.RunOptions();
++        title ??= ReportGenerator.GetTestRunReportTitle(options);
+ 
+         var hasInternalFlow = report.InternalFlowSegments.Count > 0 || report.WholeTestFlow.Count > 0;
+ 
+         EmbeddedComponentDiagram? componentDiagram = null;
+-        if (report.ComponentRelationships.Length > 0)
++        var componentOptions = options.ComponentDiagramOptions ?? new ComponentDiagramOptions();
++        // A relationship is a caller, a service and a protocol, and the filter reads the first two of a call, so filtering the
++        // relationships gives what filtering the calls gave (#153).
++        var relationships = componentOptions.ParticipantFilter is { } keep
++            ? report.ComponentRelationships.Where(r => keep(r.Caller) && keep(r.Service)).ToArray()
++            : report.ComponentRelationships;
++        if (options.GenerateComponentDiagram && relationships.Length > 0)
+         {
+-            var componentOptions = options.ComponentDiagramOptions ?? new ComponentDiagramOptions();
+             // The report's colours when the component options name none, as the run report and ComponentDiagram.html
+             // take them: a merged report drew the default palette for the same options.
+             componentOptions.DependencyColors ??= options.DependencyColors;
+             // Browser-rendered reports use the non-C4 PlantUML dialect, drawn as a run's Components tab draws it (5.0.0,
+             // plans/OPTION_C_PLAN.md S11, D28): its Show control only where the shards carried the calls that say which
+             // scenarios made each connection's.
+-            componentDiagram = ComponentDiagramGenerator.GenerateEmbedded(report.ComponentRelationships, componentOptions, useC4: false,
++            componentDiagram = ComponentDiagramGenerator.GenerateEmbedded(relationships, componentOptions, useC4: false,
+                 logs: report.Interactions.Length > 0 ? report.Interactions : null);
+         }
+-        var componentDiagramPlantUml = componentDiagram?.PlantUml;
++        var componentDiagramPlantUml = ReportGenerator.ShouldEmbedComponentDiagram(options) ? componentDiagram?.PlantUml : null;
+ 
+         var internalFlowDataScript = BuildInternalFlowDataScript(report, options, componentDiagramPlantUml);
+ 
+@@ -90,55 +97,8 @@ internal static string RenderCarried(MergeableReport report, string outputPath,
+             ? null
+             : ReportGenerator.ScopeReportsDirectory(destinationDirectory);
+ 
+-        var written = ReportGenerator.GenerateHtmlReportCore(
+-            report.Diagrams,
+-            report.Features,
+-            report.StartTime,
+-            report.EndTime,
+-            stylesheet: null,
+-            fileName: fileName,
+-            title: title,
+-            includeTestRunData: true,
+-            internalFlowTracking: hasInternalFlow,
+-            internalFlowDataScript: internalFlowDataScript,
+-            wholeTestSegments: null,
+-            // Without these every merged scenario carrying a sequence diagram was labelled "no
+-            // interactions": the check fell through to the ambient log of the *merging* process,
+-            // which is always empty.
+-            trackedLogs: report.Interactions.Length > 0 ? report.Interactions : null,
+-            wholeTestVisualization: report.WholeTestVisualization,
+-            ciMetadata: report.CiMetadata,
+-            componentDiagramPlantUml: componentDiagramPlantUml,
+-            componentDiagram: componentDiagram,
+-            precomputedWholeTestContent: report.WholeTestFlow.Count > 0 ? report.WholeTestFlow : null,
+-            browserRenderWorkers: options.BrowserRenderWorkers,
+-            browserRenderCacheMegabytes: options.BrowserRenderCacheMegabytes,
+-            browserFragmentMaxHeight: options.BrowserFragmentMaxHeight,
+-            notePayloadFormat: options.NotePayloadFormat,
+-            fullSearchIndex: options.FullSearchIndex,
+-            toggleDefaults: ReportToggleDefaultsResolver.Resolve(options, specifications: false),
+-            // The shards' suite, so the HTML's data-stable-id attributes agree with the merged data file.
+-            //
+-            // `?? ""` rather than `?? null`, and the distinction is the whole point: GenerateHtmlReport
+-            // reads a null suite as "the caller did not say" and resolves one from the running assembly,
+-            // while the merged JSON beside it takes the same null and writes unscoped ids. A merge
+-            // produces a null suite deliberately — MergeableReportMerger keeps the suite only when every
+-            // shard agrees — so on that path the HTML would scope its ids to whatever process happened to
+-            // run the merge and every `#sid-` link out of the data file would miss. The empty string says
+-            // "deliberately no suite", which both writers agree means the pre-3.1.0 id.
+-            suite: report.Suite ?? "",
+-            // The shards' own diagnostics: until 4.6.0 the merged report's section listed none of them (F3).
+-            diagnostics: report.Diagnostics,
+-            // The calls of no scenario the shards wrote: the merged data file carried them, and until 4.7.3 its HTML drew
+-            // no Background calls section.
+-            background: BackgroundAttribution.Summarise(report.Interactions, report.Features),
+-            history: options.EmbedHistoryInReport && (options.ShowScenarioHistory || options.ShowHistorySection) ? history : null,
+-            showHistorySection: options.ShowHistorySection,
+-            showReportDiagnostics: options.ShowReportDiagnosticsSection,
+-            renderCollapsedSubStepsOnExpand: options.RenderCollapsedSubStepsOnExpand,
+-            showScenarioHistory: options.ShowScenarioHistory,
+-            // The shards' own marks, carried as the data file carries them.
+-            warmUp: report.WarmUp);
++        var written = ReportGenerator.WritePage(Page(report, options, hasInternalFlow, internalFlowDataScript, componentDiagram, history),
++            options, specifications: false, fileName, title);
+ 
+         // Normally a no-op now that the write is scoped to the destination. Kept for the one case the
+         // scope cannot cover — an outputPath with no directory part at all — where the write lands under
+@@ -164,6 +124,60 @@ internal static string RenderCarried(MergeableReport report, string outputPath,
+         return destination;
+     }
+ 
++    /// <summary>
++    /// The features the merged specifications describe: a scenario two reports ran, once. A report from before a file could say which result
++    /// was a default says that some were, in a diagnostic: there every result is taken for one, and the specifications are blank.
++    /// </summary>
++    internal static Feature[] Specified(MergeableReport report)
++    {
++        var unsaid = report.Diagnostics.Any(d => d.Kind == DiagnosticKind.ResultDefaulted) && !report.Features.Any(f => f.Scenarios.Any(s => s.ResultDefaulted));
++        return report.Features
++            .Select(f => f with { Scenarios = f.Scenarios.Where(s => !report.RanAgain.Contains(s.Id) || s.Result == ExecutionResult.Failed).Select(s => unsaid ? s with { ResultDefaulted = true } : s).ToArray() })
++            .Where(f => f.Scenarios.Length > 0)
++            .ToArray();
++    }
++
++    /// <summary>The Specifications page of the merged runs, written as a run writes its own: blank when a scenario failed.</summary>
++    internal static void WriteSpecifications(MergeableReport report, ReportConfigurationOptions options, string directory)
++    {
++        var hasInternalFlow = report.InternalFlowSegments.Count > 0 || report.WholeTestFlow.Count > 0;
++        using var scope = ReportGenerator.ScopeReportsDirectory(directory);
++        report = report with { Features = Specified(report) };
++        ReportGenerator.WritePage(Page(report, options, hasInternalFlow, BuildInternalFlowDataScript(report, options, componentDiagramPlantUml: null)),
++            options, specifications: true, $"{options.HtmlSpecificationsFileName}.html", options.SpecificationsTitle);
++    }
++
++    /// <summary>What the merged report's pages hold.</summary>
++    private static ReportGenerator.PageContent Page(MergeableReport report, ReportConfigurationOptions options, bool hasInternalFlow, string internalFlowDataScript,
++        EmbeddedComponentDiagram? componentDiagram = null, History.HistoryVerdicts? history = null)
++    {
++        var background = BackgroundAttribution.Summarise(report.Interactions, report.Features);
++        // `?? ""` rather than null: a page reads a null suite as "the caller did not say" and resolves one from the running assembly, while
++        // the merged data file beside it takes the same null and writes unscoped ids.
++        return new(report.Diagrams, report.Features, report.StartTime, report.EndTime, report.Suite ?? "")
++        {
++            DrawnInThePage = true,
++            InternalFlow = hasInternalFlow,
++            InternalFlowDataScript = internalFlowDataScript,
++            WholeTestSegments = null,
++            PrecomputedWholeTestContent = report.WholeTestFlow.Count > 0 ? report.WholeTestFlow : null,
++            WholeTestVisualization = report.WholeTestVisualization,
++            // Never null: a page given none reads the log of its own process.
++            TrackedLogs = report.Interactions,
++            CiMetadata = report.CiMetadata,
++            ComponentDiagram = componentDiagram,
++            ComponentDiagramDrawn = null,
++            Diagnostics = report.Diagnostics,
++            Background = background,
++            // The rules the runs' own pages named their background calls by, which the merged file carries.
++            BackgroundPaths = ReportGenerator.BackgroundCallPaths(background, History.HistoryShapeRules.Create(report.ShapeTemplates)),
++            History = history,
++            WarmUp = report.WarmUp,
++            TitleWords = new TitleWords(options.TitleWords),
++            SearchIndexCache = null
++        };
++    }
++
+     /// <summary>Whether <see cref="Render"/> writes the labs page for these inputs: the switch is on and there is history it may
+     /// show or a diagnostic to list.</summary>
+     internal static bool LabsPageWritten(MergeableReport report, ReportConfigurationOptions options, History.HistoryVerdicts? history) =>
+@@ -260,7 +274,9 @@ internal static void WriteCompressed(MergeableReport report, Stream destination)
+             // The shards' parties, merged (#190); none when no shard declared anything.
+             parties: report.Parties is { } rows ? new Kronikol.Parties.PartyTable(rows, report.ServiceId, Declared: true, []) : null,
+             // The shards' rules, when they agree (#192): a query of the merged file templates routes as their runs did.
+-            shapeTemplates: report.ShapeTemplates);
++            shapeTemplates: report.ShapeTemplates,
++            // None where no report said: a merge of old files is no better informed than they were.
++            reportOptions: report.OptionsSet is { } said ? ReportOptionsData.ToJson(said, ReportGenerator.KronikolVersion) : null);
+     }
+ 
+     /// <summary>
+diff --git a/src/Kronikol/Reports/Merge/MergedRunOutputs.cs b/src/Kronikol/Reports/Merge/MergedRunOutputs.cs
+index 732d5df8..a81cef93 100644
+--- a/src/Kronikol/Reports/Merge/MergedRunOutputs.cs
++++ b/src/Kronikol/Reports/Merge/MergedRunOutputs.cs
+@@ -36,7 +36,13 @@ public static class MergedRunOutputs
+     /// <param name="history">The merged run read against a cross-run ledger, when <c>merge --history</c> named one: the digest works through regressions first and carries a history line per failure, and the pointer says what changed.</param>
+     public static IReadOnlyCollection<string> Write(MergeableReport report, string htmlPath, string? dataFilePath,
+         ReportConfigurationOptions options, TextWriter output, TextWriter error, Func<string, string?>? getEnvironmentVariable = null,
+-        History.HistoryVerdicts? history = null)
++        History.HistoryVerdicts? history = null) =>
++        Write(report, htmlPath, dataFilePath, options, output, error, getEnvironmentVariable, history, inputs: null);
++
++    /// <summary><see cref="Write(MergeableReport, string, string?, ReportConfigurationOptions, TextWriter, TextWriter, Func{string, string?}?, History.HistoryVerdicts?)"/>, told the files the merge read, which it writes over none of.</summary>
++    internal static IReadOnlyCollection<string> Write(MergeableReport report, string htmlPath, string? dataFilePath,
++        ReportConfigurationOptions options, TextWriter output, TextWriter error, Func<string, string?>? getEnvironmentVariable,
++        History.HistoryVerdicts? history, IReadOnlyCollection<string>? inputs)
+     {
+         ArgumentNullException.ThrowIfNull(report);
+         ArgumentException.ThrowIfNullOrWhiteSpace(htmlPath);
+@@ -193,6 +199,60 @@ options with
+             CiSummaryWriter.Write(section, ci, getEnv, File.AppendAllText, output.WriteLine);
+         }
+ 
++        // The rest of what a run writes (#153): the specifications, whole here where each shard's hold its own part, and the component
++        // diagram's page. After everything that says how the run went, and one at a time: each page is drawn from the whole run, and one
++        // that cannot be written, for whatever reason, costs that file.
++        if (dataFilePath is not null)
++        {
++            var taken = new HashSet<string>(StringComparer.OrdinalIgnoreCase) { html, Path.GetFullPath(dataFilePath), MergeableReportRenderer.LabsPagePath(html), Path.Combine(directory, "CiSummary.md") };
++            taken.UnionWith(written.Select(name => Path.Combine(directory, name)));
++            taken.UnionWith((inputs ?? []).Select(Path.GetFullPath));
++
++            void Extra(string name, Action write)
++            {
++                if (!taken.Add(Path.Combine(directory, name)))
++                {
++                    error.WriteLine($"{name} was not written: this merge read or wrote a file of that name. Give -o another name.");
++                    return;
++                }
++                try { write(); written.Add(name); }
++                catch (Exception exception) { error.WriteLine($"Could not write {name}: {exception.GetType().Name}: {exception.Message}"); }
++            }
++
++            var specifies = options.GenerateSpecificationsReport || options.GenerateSpecificationsData || options.GenerateSpecificationsMarkdown;
++            if (specifies && report.Incomplete.Count > 0)
++            {
++                output.WriteLine("Specifications not written: " + string.Join("; ", report.Incomplete.Select(s => $"{(s.Suite is null ? "the merged reports hold" : $"{s.Suite}:")} {s.Held} of {s.Expected} tests")) + ". A shard's report is missing, or its run was a part of the suite.");
++                options = options with { GenerateSpecificationsReport = false, GenerateSpecificationsData = false, GenerateSpecificationsMarkdown = false };
++            }
++            else if (specifies && ReportGenerator.CannotVouchForSpecifications(ReportGenerator.SpecifiedFeatures(MergeableReportRenderer.Specified(report))))
++                output.WriteLine("The specifications are blank: a scenario failed, or its result is a default and no verdict, and they are only published from a green run.");
++
++            if (options.GenerateSpecificationsReport)
++                Extra($"{options.HtmlSpecificationsFileName}.html", () => MergeableReportRenderer.WriteSpecifications(report, options, directory));
++            if (options.GenerateSpecificationsData)
++            {
++                var name = $"{options.YamlSpecificationsFileName}.{ReportGenerator.GetDataFormatExtension(options.SpecificationsDataFormat)}";
++                Extra(name, () =>
++                {
++                    using var scope = ReportGenerator.ScopeReportsDirectory(directory);
++                    ReportGenerator.GenerateSpecificationsData(MergeableReportRenderer.Specified(report), name, options.SpecificationsTitle, options.SpecificationsDataFormat, generateBlankOnFailedTests: true);
++                });
++            }
++            if (options.GenerateSpecificationsMarkdown)
++                Extra($"{options.YamlSpecificationsFileName}.md", () => File.WriteAllText(Path.Combine(directory, $"{options.YamlSpecificationsFileName}.md"), SpecificationsMarkdownGenerator.Generate(MergeableReportRenderer.Specified(report), options.SpecificationsTitle)));
++            if (options.GenerateComponentDiagram)
++            {
++                var keep = options.ComponentDiagramOptions?.ParticipantFilter;
++                Extra("ComponentDiagram.html", () => ComponentDiagram.ComponentDiagramReportGenerator.Write(
++                    keep is null ? report.ComponentRelationships : report.ComponentRelationships.Where(r => keep(r.Caller) && keep(r.Service)).ToArray(),
++                    options with { PlantUmlRendering = PlantUmlRendering.BrowserJs }, directory));
++            }
++            if (options.GenerateCtrfReport)
++                Extra(CtrfReportGenerator.FileName, () => File.WriteAllText(Path.Combine(directory, CtrfReportGenerator.FileName),
++                    CtrfReportGenerator.Generate(report.Features, report.StartTime, report.EndTime, report.CiMetadata, report.KronikolVersion, report.Suite, history, report.ServiceId)));
++        }
++
+         if (options.PublishCiArtifacts)
+         {
+             // The files the merge carried beside the merged report, which it links.
+diff --git a/src/Kronikol/Reports/ReportGenerator.cs b/src/Kronikol/Reports/ReportGenerator.cs
+index c9bde8ea..d34f80ad 100644
+--- a/src/Kronikol/Reports/ReportGenerator.cs
++++ b/src/Kronikol/Reports/ReportGenerator.cs
+@@ -183,6 +183,9 @@ public static void CreateStandardReportsWithDiagrams(Feature[] features, DateTim
+     // an in-process run.
+     internal static void CreateStandardReportsWithDiagramsInEnvironment(Feature[] features, DateTime startRunTime, DateTime endRunTime, ReportConfigurationOptions options, RunEnvironment? environment, Func<string, string?> getEnv, Action<string>? beforeFirstWrite = null, IReadOnlyList<FlowSpan>? spans = null, string? historyBaseDirectory = null, AttachmentContext? attachments = null)
+     {
++        // The run settles some options for itself (no specifications of a part of the tests, SVG for internal flow), on a copy: the
++        // caller's object may write another report.
++        options = options with { ComponentDiagramOptions = options.ComponentDiagramOptions is { } component ? component with { } : null };
+         var previous = ActiveReportsDirectory.Value;
+         ActiveReportsDirectory.Value = ResolveReportsDirectory(options);
+         // A host that already scoped a collector (kronikol ingest, a dashboard) keeps it — its entries and
+@@ -297,6 +300,10 @@ private static void CreateStandardReportsWithDiagramsCore(Feature[] features, Da
+             Console.WriteLine("⚠ WARNING: " + message);
+         }
+ 
++        // What a mergeable file says of the options (ReportOptionsData), read as the project gave them: the rule just below turns
++        // the specifications off for a run that holds a part of its tests, which every shard does, and a merge holds them all.
++        var optionsAsGiven = options.GenerateMergeableData ? ReportOptionsData.ToJson(ReportOptionsData.NotAtDefault(options), KronikolVersion) : null;
++
+         if (options.ExpectedTestCount != null)
+         {
+             // the run's tests: a scenario that is not a test (an ingest's fold, a stack's start-up) is none of those expected
+@@ -557,15 +564,35 @@ string BuildFlowScript(InternalFlowTab startTab) =>
+         // One deep-search build cache shared by both HTML reports (§5.1): they render the same
+         // features/diagrams, so the expensive normalize+hash work happens once.
+         var searchIndexCache = new SearchIndex.SearchIndexBuildCache();
++        var runPage = new PageContent(diagrams, features, startRunTime, endRunTime, suite)
++        {
++            DrawnInThePage = false,
++            InternalFlow = options.InternalFlowTracking,
++            InternalFlowDataScript = internalFlowDataScript,
++            WholeTestSegments = wholeTestSegments,
++            PrecomputedWholeTestContent = null,
++            WholeTestVisualization = options.WholeTestFlowVisualization,
++            TrackedLogs = trackedLogs,
++            CiMetadata = ciMetadata,
++            ComponentDiagram = componentDiagram,
++            ComponentDiagramDrawn = componentDiagramDrawn,
++            Diagnostics = reportDiagnostics,
++            Background = background,
++            BackgroundPaths = backgroundPaths,
++            History = history?.Verdicts,
++            WarmUp = warmUp,
++            TitleWords = titleWords,
++            SearchIndexCache = searchIndexCache
++        };
+ 
+         if (options.GenerateSpecificationsReport)
+         {
+-            Add($"{options.HtmlSpecificationsFileName}.html", () => GenerateHtmlReportCore(diagrams, features, startRunTime, endRunTime, UserStylesheets(options.HtmlSpecificationsCustomStyleSheet, options), $"{options.HtmlSpecificationsFileName}.html", options.SpecificationsTitle, false, generateBlankOnFailedTests: true, lazyLoadImages: options.LazyLoadDiagramImages, diagramFormat: options.DiagramFormat, plantUmlRendering: options.PlantUmlRendering, inlineSvgRendering: options.InlineSvgRendering, internalFlowTracking: options.InternalFlowTracking, internalFlowDataScript: internalFlowDataScriptSpecifications, wholeTestSegments: wholeTestSegments, trackedLogs: trackedLogs, wholeTestVisualization: options.WholeTestFlowVisualization, showStepNumbers: options.SpecificationsShowStepNumbers, customCss: options.CustomCss, customFaviconBase64: options.CustomFaviconBase64, customLogoHtml: options.CustomLogoHtml, groupParameterizedTests: options.GroupParameterizedTests, maxParameterColumns: options.MaxParameterColumns, titleizeParameterNames: options.TitleizeParameterNames, titleWords: titleWords, showNoInteractionsMarker: options.ShowNoInteractionsMarker, browserRenderWorkers: options.BrowserRenderWorkers, browserRenderCacheMegabytes: options.BrowserRenderCacheMegabytes, browserFragmentMaxHeight: options.BrowserFragmentMaxHeight, separateBackgroundSteps: options.SeparateBackgroundSteps, collapseRepeatedStepKeywords: options.CollapseRepeatedStepKeywords, notePayloadFormat: options.NotePayloadFormat, fullSearchIndex: options.FullSearchIndex, searchIndexCache: searchIndexCache, toggleDefaults: ReportToggleDefaultsResolver.Resolve(options, specifications: true), backgroundOpensOnFailure: ReportToggleDefaultsResolver.BackgroundOpensOnFailure(options, specifications: true), suite: suite, renderCollapsedSubStepsOnExpand: options.RenderCollapsedSubStepsOnExpand, warmUp: warmUp));
++            Add($"{options.HtmlSpecificationsFileName}.html", () => WritePage(runPage with { InternalFlowDataScript = internalFlowDataScriptSpecifications }, options, specifications: true, $"{options.HtmlSpecificationsFileName}.html", options.SpecificationsTitle));
+         }
+ 
+         if (options.GenerateTestRunReport)
+         {
+-            Add($"{options.HtmlTestRunReportFileName}.html", () => GenerateHtmlReportCore(diagrams, features, startRunTime, endRunTime, UserStylesheets(null, options), $"{options.HtmlTestRunReportFileName}.html", GetTestRunReportTitle(options), true, lazyLoadImages: options.LazyLoadDiagramImages, diagramFormat: options.DiagramFormat, plantUmlRendering: options.PlantUmlRendering, inlineSvgRendering: options.InlineSvgRendering, internalFlowTracking: options.InternalFlowTracking, internalFlowDataScript: internalFlowDataScript, wholeTestSegments: wholeTestSegments, trackedLogs: trackedLogs, wholeTestVisualization: options.WholeTestFlowVisualization, ciMetadata: ciMetadata, showStepNumbers: options.TestRunReportShowStepNumbers, customCss: options.CustomCss, customFaviconBase64: options.CustomFaviconBase64, customLogoHtml: options.CustomLogoHtml, groupParameterizedTests: options.GroupParameterizedTests, maxParameterColumns: options.MaxParameterColumns, titleizeParameterNames: options.TitleizeParameterNames, titleWords: titleWords, componentDiagramPlantUml: ShouldEmbedComponentDiagram(options) ? componentDiagramPlantUml : null, componentDiagramDrawn: componentDiagramDrawn, componentDiagram: ShouldEmbedComponentDiagram(options) ? componentDiagram : null, showNoInteractionsMarker: options.ShowNoInteractionsMarker, diagnostics: reportDiagnostics, background: background, browserRenderWorkers: options.BrowserRenderWorkers, browserRenderCacheMegabytes: options.BrowserRenderCacheMegabytes, browserFragmentMaxHeight: options.BrowserFragmentMaxHeight, separateBackgroundSteps: options.SeparateBackgroundSteps, collapseRepeatedStepKeywords: options.CollapseRepeatedStepKeywords, notePayloadFormat: options.NotePayloadFormat, fullSearchIndex: options.FullSearchIndex, searchIndexCache: searchIndexCache, toggleDefaults: ReportToggleDefaultsResolver.Resolve(options, specifications: false), backgroundOpensOnFailure: ReportToggleDefaultsResolver.BackgroundOpensOnFailure(options, specifications: false), suite: suite, history: options.EmbedHistoryInReport && (options.ShowScenarioHistory || options.ShowHistorySection) ? history?.Verdicts : null, showHistorySection: options.ShowHistorySection, showReportDiagnostics: options.ShowReportDiagnosticsSection, renderCollapsedSubStepsOnExpand: options.RenderCollapsedSubStepsOnExpand, showScenarioHistory: options.ShowScenarioHistory, warmUp: warmUp, backgroundPaths: backgroundPaths));
++            Add($"{options.HtmlTestRunReportFileName}.html", () => WritePage(runPage, options, specifications: false, $"{options.HtmlTestRunReportFileName}.html", GetTestRunReportTitle(options)));
+             // Where each scenario sits in this report, for a page written after it, BDDfy's, to link to (#241).
+             ReportLinks.Record(Path.Combine(CurrentReportsDirectory, $"{options.HtmlTestRunReportFileName}.html"),
+                 features.SelectMany(f => f.Scenarios.Select(s => (s.Id, Anchor: "sid-" + ScenarioStableId.For(suite, f, s))))
+@@ -590,7 +617,7 @@ string BuildFlowScript(InternalFlowTab startTab) =>
+                 Add($"{options.HtmlTestRunReportFileName}.{testRunDataExtension}", () =>
+                 {
+                     var model = BuildRunMergeableModel(features, startRunTime, endRunTime, diagrams, dataLogs, perBoundarySegments, wholeTestSegments, ciMetadata, options, reportDiagnostics, suite, environment, attribution.Value, suppliedSpans?.Count, warmUp,
+-                        compressPayloads: !compressed && options.CompressTestRunReportPayloads, parties: parties, shapeTemplates: RunsTemplates(options));
++                        compressPayloads: !compressed && options.CompressTestRunReportPayloads, parties: parties, shapeTemplates: RunsTemplates(options), reportOptions: optionsAsGiven);
+                     if (compressed)
+                         WriteCompressedReport(model, $"{options.HtmlTestRunReportFileName}.{testRunDataExtension}");
+                     else
+@@ -1448,6 +1475,85 @@ public static string GenerateHtmlReport(DefaultDiagramsFetcher.DiagramAsCode[] d
+             // A caller that hands this method verdicts gets the per-scenario history, as before 4.6.0.
+             showScenarioHistory: history is not null);
+ 
++    /// <summary>
++    /// What a report page holds, whoever has it: a run, or a merge of runs. What the page looks like is the options'
++    /// (<see cref="WritePage"/>), so nothing here is an option.
++    /// </summary>
++    internal sealed record PageContent(DefaultDiagramsFetcher.DiagramAsCode[] Diagrams, Feature[] Features, DateTime StartTime, DateTime EndTime, string? Suite)
++    {
++        /// <summary>The page is drawn in the browser whatever the options' renderer: a merge has the diagrams' sources, not their pictures.</summary>
++        public required bool DrawnInThePage { get; init; }
++        public required bool InternalFlow { get; init; }
++        public required string InternalFlowDataScript { get; init; }
++        public required Dictionary<string, InternalFlowSegment>? WholeTestSegments { get; init; }
++        public required Dictionary<string, Merge.WholeTestFlowFragment>? PrecomputedWholeTestContent { get; init; }
++        public required WholeTestFlowVisualization WholeTestVisualization { get; init; }
++        public required RequestResponseLog[]? TrackedLogs { get; init; }
++        public required CiMetadata? CiMetadata { get; init; }
++        public required EmbeddedComponentDiagram? ComponentDiagram { get; init; }
++        public required ComponentDiagramReportGenerator.DrawnDiagram? ComponentDiagramDrawn { get; init; }
++        public required IReadOnlyList<DiagnosticEntry>? Diagnostics { get; init; }
++        public required BackgroundCalls? Background { get; init; }
++        public required IReadOnlyDictionary<Guid, string>? BackgroundPaths { get; init; }
++        public required HistoryVerdicts? History { get; init; }
++        public required WarmUpResult? WarmUp { get; init; }
++        public required TitleWords? TitleWords { get; init; }
++        public required SearchIndex.SearchIndexBuildCache? SearchIndexCache { get; init; }
++    }
++
++    /// <summary>
++    /// Writes the run report, or with <paramref name="specifications"/> the Specifications page, as <paramref name="options"/>
++    /// say: the one place an option becomes a page's, so a page a merge draws and the page its run drew cannot take
++    /// different ones (plans/MERGED_COMPONENT_DIAGRAM_PLAN.md R1).
++    /// </summary>
++    internal static string WritePage(PageContent page, ReportConfigurationOptions options, bool specifications, string fileName, string title) =>
++        GenerateHtmlReportCore(page.Diagrams, page.Features, page.StartTime, page.EndTime,
++            UserStylesheets(specifications ? options.HtmlSpecificationsCustomStyleSheet : null, options), fileName, title,
++            includeTestRunData: !specifications,
++            generateBlankOnFailedTests: specifications,
++            lazyLoadImages: options.LazyLoadDiagramImages,
++            diagramFormat: page.DrawnInThePage ? DiagramFormat.PlantUml : options.DiagramFormat,
++            plantUmlRendering: page.DrawnInThePage ? PlantUmlRendering.BrowserJs : options.PlantUmlRendering,
++            inlineSvgRendering: !page.DrawnInThePage && options.InlineSvgRendering,
++            internalFlowTracking: page.InternalFlow,
++            internalFlowDataScript: page.InternalFlowDataScript,
++            wholeTestSegments: page.WholeTestSegments,
++            trackedLogs: page.TrackedLogs,
++            wholeTestVisualization: page.WholeTestVisualization,
++            ciMetadata: specifications ? null : page.CiMetadata,
++            showStepNumbers: specifications ? options.SpecificationsShowStepNumbers : options.TestRunReportShowStepNumbers,
++            customCss: options.CustomCss,
++            customFaviconBase64: options.CustomFaviconBase64,
++            customLogoHtml: options.CustomLogoHtml,
++            groupParameterizedTests: options.GroupParameterizedTests,
++            maxParameterColumns: options.MaxParameterColumns,
++            titleizeParameterNames: options.TitleizeParameterNames,
++            titleWords: page.TitleWords,
++            componentDiagram: !specifications && ShouldEmbedComponentDiagram(options) ? page.ComponentDiagram : null,
++            componentDiagramDrawn: specifications ? null : page.ComponentDiagramDrawn,
++            precomputedWholeTestContent: page.PrecomputedWholeTestContent,
++            showNoInteractionsMarker: options.ShowNoInteractionsMarker,
++            diagnostics: specifications ? null : page.Diagnostics,
++            background: specifications ? null : page.Background,
++            backgroundPaths: specifications ? null : page.BackgroundPaths,
++            browserRenderWorkers: options.BrowserRenderWorkers,
++            browserRenderCacheMegabytes: options.BrowserRenderCacheMegabytes,
++            browserFragmentMaxHeight: options.BrowserFragmentMaxHeight,
++            separateBackgroundSteps: options.SeparateBackgroundSteps,
++            collapseRepeatedStepKeywords: options.CollapseRepeatedStepKeywords,
++            notePayloadFormat: options.NotePayloadFormat,
++            fullSearchIndex: options.FullSearchIndex,
++            searchIndexCache: page.SearchIndexCache,
++            toggleDefaults: ReportToggleDefaultsResolver.Resolve(options, specifications),
++            backgroundOpensOnFailure: ReportToggleDefaultsResolver.BackgroundOpensOnFailure(options, specifications),
++            suite: page.Suite,
++            history: !specifications && options.EmbedHistoryInReport && (options.ShowScenarioHistory || options.ShowHistorySection) ? page.History : null,
++            showHistorySection: !specifications && options.ShowHistorySection,
++            showReportDiagnostics: !specifications && options.ShowReportDiagnosticsSection,
++            showScenarioHistory: !specifications && options.ShowScenarioHistory,
++            renderCollapsedSubStepsOnExpand: options.RenderCollapsedSubStepsOnExpand,
++            warmUp: page.WarmUp);
++
+     /// <summary>
+     /// <see cref="GenerateHtmlReport"/> with the run report's component diagram as the report's renderer drew it
+     /// (<see cref="ComponentDiagramReportGenerator.DrawEmbedded"/>), which the page shows in its panel in place of drawing
+@@ -2746,7 +2852,7 @@ internal static string GenerateHtmlReportCore(DefaultDiagramsFetcher.DiagramAsCo
+                         body.Append(NoInteractionsMarkerHtml);
+                     }
+                 }
+-                else if (showNoInteractionsMarker)
++                else if (showNoInteractionsMarker && !(trackedLogs ?? RequestResponseLogger.RequestAndResponseLogs).Any(l => l.TestId == scenario.Id && !l.TrackingIgnore && !l.IsDiagramMarker))
+                 {
+                     body.Append(NoInteractionsMarkerHtml);
+                 }
+@@ -5823,6 +5929,8 @@ private static object[] BuildFeaturesJsonModel(Feature[] features, ILookup<strin
+                 // scenario's bytes stay as they were; a merge and the query read it back, where they used to lose it.
+                 if (s.NotATest)
+                     scenario = InsertAfter(scenario, "isHappyPath", "notATest", true);
++                if (s.ResultDefaulted)
++                    scenario = InsertAfter(scenario, "result", "resultDefaulted", true);
+ 
+                 // Beside name, and only on a scenario whose name is shown as written (5.9.1, plans/REPORT_UI_FIXES_PLAN.md N4,
+                 // N5), so every other scenario's bytes stay as they were; a merge reads it back and groups as this run did.
+@@ -5909,7 +6017,8 @@ private static object[] BuildFeaturesJsonModel(Feature[] features, ILookup<strin
+         WarmUpResult? warmUp = null,
+         bool compressPayloads = false,
+         PartyTable? parties = null,
+-        IReadOnlyList<HistoryShapeTemplate>? shapeTemplates = null)
++        IReadOnlyList<HistoryShapeTemplate>? shapeTemplates = null,
++        System.Text.Json.Nodes.JsonObject? reportOptions = null)
+     {
+         var diagramLookup = diagrams?.ToLookup(d => d.TestRuntimeId, d => d.CodeBehind);
+ 
+@@ -5959,7 +6068,8 @@ private static object[] BuildFeaturesJsonModel(Feature[] features, ILookup<strin
+             relationships, internalFlowSegmentData, wholeTestFlow,
+             options.WholeTestFlowVisualization, ciMetadata, diagnostics, trackedLogs,
+             stepPathsOverride: attribution?.StepPaths, annotationsOverride: attribution?.Annotations,
+-            suite: suite, environment: environment, compressPayloads: compressPayloads, warmUp: warmUp, parties: parties, shapeTemplates: shapeTemplates);
++            suite: suite, environment: environment, compressPayloads: compressPayloads, warmUp: warmUp, parties: parties, shapeTemplates: shapeTemplates,
++            reportOptions: reportOptions);
+     }
+ 
+     /// <summary>
+@@ -6025,7 +6135,8 @@ internal static string GenerateMergeableReportJson(
+         bool compressPayloads = false,
+         WarmUpResult? warmUp = null,
+         PartyTable? parties = null,
+-        IReadOnlyList<HistoryShapeTemplate>? shapeTemplates = null)
++        IReadOnlyList<HistoryShapeTemplate>? shapeTemplates = null,
++        System.Text.Json.Nodes.JsonObject? reportOptions = null)
+     {
+         var payloads = new ReportPayloads(compressPayloads);
+         // A merge hands in the shards' marks, None included, and never has them recomputed here.
+@@ -6096,6 +6207,8 @@ internal static string GenerateMergeableReportJson(
+ 
+         AddPartiesJson(data, parties);
+         AddShapeTemplatesJson(data, shapeTemplates);
++        if (reportOptions is not null)
++            data[ReportOptionsData.Key] = reportOptions;
+ 
+         return data;
+     }
+@@ -7060,7 +7173,7 @@ private static void AppendTestRunYamlLog(StringBuilder yml, RequestResponseLog l
+     /// Whether the specifications are written blank: a scenario failed, or its result is a default rather than a
+     /// verdict (<see cref="Scenario.ResultDefaulted"/>), so the run cannot say the system does what they describe.
+     /// </summary>
+-    private static bool CannotVouchForSpecifications(Feature[] features) =>
++    internal static bool CannotVouchForSpecifications(Feature[] features) =>
+         features.Any(x => x.Scenarios.Any(y => y.Result == ExecutionResult.Failed || y.ResultDefaulted));
+ 
+     /// <summary>
+@@ -7728,7 +7841,7 @@ internal static bool WritesCompressedReport(ReportConfigurationOptions options)
+     internal static string DataFileExtension(ReportConfigurationOptions options) =>
+         WritesCompressedReport(options) ? "krkl" : GetDataFormatExtension(options.TestRunReportDataFormat);
+ 
+-    private static string GetDataFormatExtension(DataFormat format) => format switch
++    internal static string GetDataFormatExtension(DataFormat format) => format switch
+     {
+         DataFormat.Json => "json",
+         DataFormat.Xml => "xml",
+@@ -7925,6 +8038,7 @@ private static string GenerateTestRunReportJsonSchema(bool pascalCasePropertyNam
+                 // this same schema beside it, so a schema that closed its root without declaring these
+                 // would make a merged report fail the contract shipped next to it. Optional, because the
+                 // standard file - the common case - has none of them.
++                ["reportOptions"] = new Dictionary<string, object?> { ["type"] = "object", ["description"] = "Mergeable only: the report options the run set, under their own names in camelCase, and the version whose defaults hold for the others (recordedBy). A merge draws with the ones its reports agree on" },
+                 ["mergeableFormatVersion"] = new Dictionary<string, object?> { ["type"] = "integer", ["description"] = "Present only on a report written with GenerateMergeableData. Versions the mergeable superset, separately from formatVersion, which versions the shape both files share." },
+                 ["wholeTestVisualization"] = new Dictionary<string, object?> { ["type"] = "string", ["enum"] = Enum.GetNames(typeof(WholeTestFlowVisualization)), ["description"] = "Mergeable only: which whole-test-flow rendering the run produced, so a merge rebuilds the same one" },
+                 ["componentRelationships"] = new Dictionary<string, object?>
+@@ -7999,6 +8113,7 @@ private static string GenerateTestRunReportJsonSchema(bool pascalCasePropertyNam
+                                         ["stableIdName"] = new Dictionary<string, object?> { ["type"] = "string", ["description"] = "Present only where the scenario's stableId is computed from another name than name: the name 5.16.4 showed and hashed, for a title the report now shows otherwise (words in capitals kept, a name the test wrote shown as written), so the scenario keeps its id. A merge computes ids from it" },
+                                         ["stableIdOutlineId"] = new Dictionary<string, object?> { ["type"] = new[] { "string", "null" }, ["description"] = "Present only beside stableIdName, where its stableId hashes an outline ID: the one 5.16.4 read from the name it showed. Absent beside stableIdName, the id hashes none" },
+                                         ["stableIdExampleValues"] = new Dictionary<string, object?> { ["type"] = new[] { "object", "null" }, ["description"] = "Present only beside stableIdName, where its stableId hashes example values: the ones 5.16.4 read from the name it showed. Absent beside stableIdName, the id hashes none", ["additionalProperties"] = new Dictionary<string, object?> { ["type"] = "string" } },
++                                        ["resultDefaulted"] = new Dictionary<string, object?> { ["type"] = "boolean", ["description"] = "Present, and true, only where result is a default and no verdict: a test that started and never ended, or one whose framework shows no result" },
+                                         ["notATest"] = new Dictionary<string, object?> { ["type"] = "boolean", ["description"] = "Present, and true, only on a scenario that is not a test, such as an ingest's \"Traffic outside any test\": it is drawn like any scenario, the run's counts and times, the timeline, the CI summary, Failures.md, the CTRF report and the specifications leave it out, and the history records it as N. Its result says only that it was drawn" },
+                                         ["errorMessage"] = new Dictionary<string, object?> { ["type"] = new[] { "string", "null" }, ["description"] = "The failure message the framework reported, when the scenario failed" },
+                                         ["errorStackTrace"] = new Dictionary<string, object?> { ["type"] = new[] { "string", "null" }, ["description"] = "The stack trace the framework reported, when the scenario failed" },
+diff --git a/src/Kronikol/Reports/ReportOptionsData.cs b/src/Kronikol/Reports/ReportOptionsData.cs
+new file mode 100644
+index 00000000..e197af13
+--- /dev/null
++++ b/src/Kronikol/Reports/ReportOptionsData.cs
+@@ -0,0 +1,231 @@
++using System.Reflection;
++using System.Text.Json;
++using System.Text.Json.Nodes;
++using System.Text.Json.Serialization;
++using Kronikol.ComponentDiagram;
++
++namespace Kronikol.Reports;
++
++/// <summary>
++/// A run's report options as data (plans/MERGED_COMPONENT_DIAGRAM_PLAN.md R2): the ones that decide what its pages look like
++/// and which files stand beside them, each under its own name in camelCase and only where it is not at its default. A
++/// mergeable file carries them as <c>reportOptions</c>, a merge draws with the ones its reports agree on, and
++/// <c>--report-options</c> reads a file of the same shape.
++/// </summary>
++/// <remarks>
++/// An option is carried when a page or a file a merge writes reads it and JSON can hold it. <see cref="NotCarried"/> says why
++/// each of the others is not, and a fact holds the two lists to every property there is, so a new option is one or the other.
++/// </remarks>
++internal static class ReportOptionsData
++{
++    /// <summary>The key of a mergeable file that holds them.</summary>
++    internal const string Key = "reportOptions";
++
++    internal static readonly string[] Carried =
++    [
++        // the titles
++        nameof(ReportConfigurationOptions.TestRunReportTitle), nameof(ReportConfigurationOptions.FixedNameForReceivingService), nameof(ReportConfigurationOptions.SpecificationsTitle),
++        // the look
++        nameof(ReportConfigurationOptions.CustomCss), nameof(ReportConfigurationOptions.CustomLogoHtml), nameof(ReportConfigurationOptions.CustomFaviconBase64),
++        nameof(ReportConfigurationOptions.HtmlSpecificationsCustomStyleSheet), nameof(ReportConfigurationOptions.InternalFlowPopupCustomStyleSheet), nameof(ReportConfigurationOptions.DependencyColors),
++        nameof(ReportConfigurationOptions.ComponentDiagramOptions),
++        // the scenarios
++        nameof(ReportConfigurationOptions.GroupParameterizedTests), nameof(ReportConfigurationOptions.MaxParameterColumns), nameof(ReportConfigurationOptions.TitleizeParameterNames), nameof(ReportConfigurationOptions.TitleWords),
++        nameof(ReportConfigurationOptions.SeparateBackgroundSteps), nameof(ReportConfigurationOptions.CollapseRepeatedStepKeywords), nameof(ReportConfigurationOptions.RenderCollapsedSubStepsOnExpand),
++        nameof(ReportConfigurationOptions.TestRunReportShowStepNumbers), nameof(ReportConfigurationOptions.SpecificationsShowStepNumbers), nameof(ReportConfigurationOptions.ShowNoInteractionsMarker),
++        // the start states and the engine
++        nameof(ReportConfigurationOptions.TestRunReportToggleDefaults), nameof(ReportConfigurationOptions.SpecificationsToggleDefaults), nameof(ReportConfigurationOptions.NotePayloadFormat), nameof(ReportConfigurationOptions.PayloadScrollLines),
++        nameof(ReportConfigurationOptions.InternalFlowHasDataBehavior), nameof(ReportConfigurationOptions.FullSearchIndex), nameof(ReportConfigurationOptions.LazyLoadDiagramImages),
++        nameof(ReportConfigurationOptions.BrowserRenderWorkers), nameof(ReportConfigurationOptions.BrowserRenderCacheMegabytes), nameof(ReportConfigurationOptions.BrowserFragmentMaxHeight),
++        nameof(ReportConfigurationOptions.ShowScenarioHistory), nameof(ReportConfigurationOptions.ShowReportDiagnosticsSection),
++        // the CI summary's pictures: the server is where the captured bodies in a diagram are sent
++        nameof(ReportConfigurationOptions.PlantUmlServerBaseUrl), nameof(ReportConfigurationOptions.MaxCiSummaryDiagrams),
++        // the outputs a run has to ask for
++        nameof(ReportConfigurationOptions.GenerateSpecificationsMarkdown), nameof(ReportConfigurationOptions.GenerateCtrfReport), nameof(ReportConfigurationOptions.SpecificationsDataFormat),
++    ];
++
++    /// <summary>
++    /// What only <c>--report-options</c> may set. The switches of the outputs a run writes by default: a shard told to write its data
++    /// file alone says nothing of what the merge is for. And the names of files, which a file somebody else wrote does not decide.
++    /// </summary>
++    internal static readonly string[] OfTheMergeAlone =
++    [
++        nameof(ReportConfigurationOptions.GenerateSpecificationsReport), nameof(ReportConfigurationOptions.GenerateSpecificationsData), nameof(ReportConfigurationOptions.GenerateComponentDiagram),
++        nameof(ReportConfigurationOptions.GenerateLabsReport), nameof(ReportConfigurationOptions.GenerateFailuresDigest), nameof(ReportConfigurationOptions.WriteAgentInstructions),
++        nameof(ReportConfigurationOptions.WriteQueryScript), nameof(ReportConfigurationOptions.GenerateServiceCard),
++        nameof(ReportConfigurationOptions.EmbedHistoryInReport), nameof(ReportConfigurationOptions.ShowHistorySection),
++        nameof(ReportConfigurationOptions.HtmlSpecificationsFileName), nameof(ReportConfigurationOptions.YamlSpecificationsFileName),
++    ];
++
++    /// <summary>What <see cref="ReportConfigurationOptions.ComponentDiagramOptions"/> carries: the rest are functions, or are read by nothing.</summary>
++    internal static readonly string[] CarriedOfComponentDiagram =
++    [
++        nameof(ComponentDiagram.ComponentDiagramOptions.Title), nameof(ComponentDiagram.ComponentDiagramOptions.EmbedInTestRunReport),
++        nameof(ComponentDiagram.ComponentDiagramOptions.PlantUmlTheme), nameof(ComponentDiagram.ComponentDiagramOptions.ArrowColorMode), nameof(ComponentDiagram.ComponentDiagramOptions.DependencyColors),
++    ];
++
++    private static readonly JsonSerializerOptions Json = new()
++    {
++        PropertyNamingPolicy = JsonNamingPolicy.CamelCase,
++        PropertyNameCaseInsensitive = true,
++        Encoder = System.Text.Encodings.Web.JavaScriptEncoder.UnsafeRelaxedJsonEscaping,
++        Converters = { new JsonStringEnumConverter(namingPolicy: null, allowIntegerValues: false) }
++    };
++
++    /// <summary>One option a file can carry: where it stands in the data, and how to read and set it on the options.</summary>
++    private sealed record Leaf(string Path, Type Type, Func<ReportConfigurationOptions, object?> Get, Action<ReportConfigurationOptions, object?> Set);
++
++    private static readonly Leaf[] Leaves = [.. Build(Carried)];
++    private static readonly Leaf[] AllLeaves = [.. Leaves, .. Build(OfTheMergeAlone).Skip(1)];
++
++    /// <summary>The member that says the options were recorded, and by which version, whose defaults hold for the ones not named.</summary>
++    private const string RecordedBy = "recordedBy";
++
++    private static IEnumerable<Leaf> Build(string[] names)
++    {
++        // A delegate cannot travel, but its answer can: how many tests the whole suite has.
++        yield return new Leaf("expectedTestCount", typeof(int?), o => o.ExpectedTestCount?.Invoke(), (o, v) => o.ExpectedTestCount = v is int count ? () => count : null);
++        foreach (var name in names)
++        {
++            var property = typeof(ReportConfigurationOptions).GetProperty(name)!;
++            var key = JsonNamingPolicy.CamelCase.ConvertName(name);
++            if (property.PropertyType == typeof(ComponentDiagramOptions))
++            {
++                foreach (var inner in CarriedOfComponentDiagram.Select(n => typeof(ComponentDiagramOptions).GetProperty(n)!))
++                    yield return new Leaf(key + "." + JsonNamingPolicy.CamelCase.ConvertName(inner.Name), inner.PropertyType,
++                        // Options given with nothing set still name the run's report: "Component Diagram - Test Run Report".
++                        o => o.ComponentDiagramOptions is { } c ? inner.GetValue(c) : null,
++                        (o, v) => inner.SetValue(o.ComponentDiagramOptions ??= new ComponentDiagramOptions { Title = "" }, v));
++            }
++            else if (property.PropertyType == typeof(ReportToggleDefaults))
++            {
++                foreach (var inner in typeof(ReportToggleDefaults).GetProperties(BindingFlags.Public | BindingFlags.Instance).Where(p => p.CanWrite))
++                    yield return new Leaf(key + "." + JsonNamingPolicy.CamelCase.ConvertName(inner.Name), inner.PropertyType,
++                        o => inner.GetValue(property.GetValue(o)), (o, v) => inner.SetValue(property.GetValue(o), v));
++            }
++            else
++                yield return new Leaf(key, property.PropertyType, property.GetValue, property.SetValue);
++        }
++    }
++
++    /// <summary>The carried options of <paramref name="options"/> that are not at their defaults, by path: each one's JSON.</summary>
++    internal static SortedDictionary<string, string> NotAtDefault(ReportConfigurationOptions options)
++    {
++        // A run given component diagram options is titled by them (GetTestRunReportTitle), whatever they say, so their title is
++        // written whenever they are given; the others are compared with their own defaults.
++        var defaults = new ReportConfigurationOptions { ComponentDiagramOptions = new ComponentDiagramOptions { Title = null! } };
++        var set = new SortedDictionary<string, string>(StringComparer.Ordinal);
++        foreach (var leaf in Leaves)
++        {
++            // Null and empty mean the same to every carried string that has a default of its own (the Specifications stylesheet),
++            // and a compressed file drops a null.
++            var value = leaf.Get(options) ?? (leaf.Type == typeof(string) && leaf.Get(defaults) is not null && leaf.Path[0] == 'h' ? "" : null);
++            if (value is null)
++                continue;
++            var text = JsonSerializer.Serialize(value, leaf.Type, Json);
++            if (text != JsonSerializer.Serialize(leaf.Get(defaults), leaf.Type, Json) && text is not ("[]" or "{}"))
++                set[leaf.Path] = text;
++        }
++        return set;
++    }
++
++    /// <summary>The options as a mergeable file holds them: always there, so that a file which says nothing is one that cannot.</summary>
++    internal static JsonObject ToJson(IReadOnlyDictionary<string, string> set, string version)
++    {
++        var root = new JsonObject { [RecordedBy] = version };
++        foreach (var (path, text) in set)
++        {
++            var dot = path.IndexOf('.');
++            var into = root;
++            if (dot > 0)
++                into = (JsonObject)(root[path[..dot]] ??= new JsonObject());
++            into[path[(dot + 1)..]] = JsonNode.Parse(text);
++        }
++        return root;
++    }
++
++    /// <summary>
++    /// Reads <paramref name="data"/> into the paths and values this build knows. What it does not know, a name or a value a
++    /// newer Kronikol writes, is handed to <paramref name="unknown"/> and left at its default: a report is not refused over
++    /// what it looks like.
++    /// </summary>
++    internal static SortedDictionary<string, string> Read(JsonElement data, Action<string>? unknown = null, bool fromTheMerge = false)
++    {
++        var set = new SortedDictionary<string, string>(StringComparer.Ordinal);
++        var leaves = fromTheMerge ? AllLeaves : Leaves;
++        if (data.ValueKind != JsonValueKind.Object)
++        {
++            unknown?.Invoke("the options are an object: { \"testRunReportTitle\": \"...\" }");
++            return set;
++        }
++        foreach (var property in data.EnumerateObject())
++        {
++            if (property.Name == RecordedBy)
++                continue;
++            if (property.Value.ValueKind == JsonValueKind.Object && !leaves.Any(l => l.Path == property.Name))
++                foreach (var inner in property.Value.EnumerateObject())
++                    Take(property.Name + "." + inner.Name, inner.Value);
++            else
++                Take(property.Name, property.Value);
++        }
++        return set;
++
++        void Take(string path, JsonElement value)
++        {
++            if (leaves.FirstOrDefault(l => string.Equals(l.Path, path, StringComparison.OrdinalIgnoreCase)) is not { } leaf)
++            {
++                unknown?.Invoke($"{path}: not a report option this build reads");
++                return;
++            }
++            try
++            {
++                var read = value.Deserialize(leaf.Type, Json);
++                if (read is null && leaf.Get(new ReportConfigurationOptions()) is not null)
++                    throw new JsonException();
++                // Set on options of their own and resolved as a page resolves them, so that a value a run would refuse is refused here,
++                // by its name, and not in the middle of a merge.
++                var trial = new ReportConfigurationOptions();
++                leaf.Set(trial, read);
++                _ = ReportToggleDefaultsResolver.Resolve(trial, specifications: true);
++                if (leaf.Path.EndsWith("FileName", StringComparison.Ordinal) && (read is not string name || name.Trim().Length == 0 || name.IndexOfAny(Path.GetInvalidFileNameChars()) >= 0))
++                    throw new JsonException();
++                set[leaf.Path] = JsonSerializer.Serialize(read, leaf.Type, Json);
++            }
++            catch (Exception exception) when (exception is JsonException or InvalidOperationException or NotSupportedException or TargetInvocationException or ArgumentException)
++            {
++                unknown?.Invoke($"{path}: {value.GetRawText()} is not a value it takes");
++            }
++        }
++    }
++
++    /// <summary>Sets each of <paramref name="set"/> on <paramref name="options"/>.</summary>
++    internal static ReportConfigurationOptions Apply(IReadOnlyDictionary<string, string> set, ReportConfigurationOptions options)
++    {
++        foreach (var leaf in AllLeaves)
++            if (set.TryGetValue(leaf.Path, out var text))
++                leaf.Set(options, JsonSerializer.Deserialize(text, leaf.Type, Json));
++        return options;
++    }
++
++    /// <summary>
++    /// What reports merged together agree on: an option every one of them has at the same value. One they differ on, one that
++    /// left it at its default among them, is left at its default, and named in <paramref name="differing"/>.
++    /// </summary>
++    internal static SortedDictionary<string, string> Agreed(IEnumerable<IReadOnlyDictionary<string, string>?> all, out IReadOnlyList<string> differing)
++    {
++        // A report written before a file could say votes neither way.
++        var reports = all.OfType<IReadOnlyDictionary<string, string>>().ToList();
++        var agreed = new SortedDictionary<string, string>(StringComparer.Ordinal);
++        var apart = new List<string>();
++        foreach (var path in reports.SelectMany(r => r.Keys).Distinct(StringComparer.Ordinal).Order(StringComparer.Ordinal))
++        {
++            var values = reports.Select(r => r.GetValueOrDefault(path)).Distinct(StringComparer.Ordinal).ToList();
++            if (values.Count == 1)
++                agreed[path] = values[0]!;
++            else
++                apart.Add(path);
++        }
++        differing = apart;
++        return agreed;
++    }
++}

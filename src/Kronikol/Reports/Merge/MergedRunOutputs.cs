@@ -29,7 +29,7 @@ public static class MergedRunOutputs
     /// <param name="report">The merged report.</param>
     /// <param name="htmlPath">Where the merged HTML was written. Every other file lands in its directory, and takes its base name wherever a name is derived from the report's.</param>
     /// <param name="dataFilePath">Where the merged data file was written, or null when it was not - in which case there is nothing for a schema to describe and nothing for <c>kronikol query</c> to open.</param>
-    /// <param name="options">The switches a run honours for the same outputs: <see cref="ReportConfigurationOptions.GenerateFailuresDigest"/>, <see cref="ReportConfigurationOptions.WriteAgentInstructions"/>, <see cref="ReportConfigurationOptions.WriteQueryScript"/>, <see cref="ReportConfigurationOptions.GenerateTestRunReportSchema"/>, <see cref="ReportConfigurationOptions.GenerateServiceCard"/>, <see cref="ReportConfigurationOptions.WriteCiSummary"/>, <see cref="ReportConfigurationOptions.WriteCiDebugSection"/>, <see cref="ReportConfigurationOptions.PublishCiArtifacts"/> and <see cref="ReportConfigurationOptions.WriteRunSummaryToConsole"/>.</param>
+    /// <param name="options">The switches a run honours for the same outputs: <see cref="ReportConfigurationOptions.GenerateFailuresDigest"/>, <see cref="ReportConfigurationOptions.WriteAgentInstructions"/>, <see cref="ReportConfigurationOptions.WriteQueryScript"/>, <see cref="ReportConfigurationOptions.GenerateTestRunReportSchema"/>, <see cref="ReportConfigurationOptions.GenerateServiceCard"/>, <see cref="ReportConfigurationOptions.WriteCiSummary"/>, <see cref="ReportConfigurationOptions.WriteCiDebugSection"/>, <see cref="ReportConfigurationOptions.PublishCiArtifacts"/> and <see cref="ReportConfigurationOptions.WriteRunSummaryToConsole"/>. The CI summary's pictures come from the PlantUML server the merged reports' runs use, or from <see cref="ReportConfigurationOptions.PlantUmlServerBaseUrl"/> where it is not at its default; where the reports differ or do not say, there are none, and the summary says why.</param>
     /// <param name="output">Where the pointer and any CI workflow commands go: the merge's stdout, which a CI step owns in a way the library under a test runner never does.</param>
     /// <param name="error">Where an output that could not be written is reported.</param>
     /// <param name="getEnvironmentVariable">The environment the CI detection and the CI writers read; the process's own when null.</param>
@@ -171,13 +171,22 @@ public static class MergedRunOutputs
 
         if (options.WriteCiSummary)
         {
+            // Which server draws a picture is where its diagram's bodies go: the runs' own, unless the caller names another. Options at
+            // their default name none; a merge asked the default's server on their word (plans/MERGE_AS_ONE_RUN_PLAN.md 2.7).
+            var plantUmlServer = options.PlantUmlServerBaseUrl != ReportConfigurationOptions.DefaultPlantUmlServerBaseUrl
+                ? options.PlantUmlServerBaseUrl ?? ""
+                : report.PlantUmlServer;
+            var noPictures = plantUmlServer is null ? report.NoPlantUmlServerBecause ?? MergeableReportMerger.SaysNoPlantUmlServer() : null;
+            if (noPictures is not null && report.Diagrams.Length > 0)
+                error.WriteLine($"⚠ WARNING: CiSummary.md shows its diagrams as their source, without pictures: {noPictures}.");
+
             Attempt("CiSummary.md", () =>
             {
                 // The merged report carries each scenario's diagram source whole, so the summary shows the
                 // one form rather than a truncated preview beside a full one.
                 var markdown = CiSummaryGenerator.GenerateMarkdown(
                         report.Features, report.Diagrams, report.Diagrams, report.StartTime, report.EndTime,
-                        options.MaxCiSummaryDiagrams, options.DiagramFormat, options.PlantUmlServerBaseUrl, options.LocalDiagramRenderer)
+                        options.MaxCiSummaryDiagrams, options.DiagramFormat, plantUmlServer ?? "", noPictures)
                     + RunSummaryConsoleWriter.BuildCiSummarySection(summary, reader);
 
                 File.WriteAllText(Path.Combine(directory, "CiSummary.md"), markdown);

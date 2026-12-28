@@ -20,7 +20,23 @@ public static partial class CiSummaryGenerator
         int maxDiagrams = 10,
         DiagramFormat diagramFormat = DiagramFormat.PlantUml,
         string plantUmlServerBaseUrl = "https://plantuml.com/plantuml",
-        Func<string, PlantUmlImageFormat, byte[]>? localDiagramRenderer = null)
+        Func<string, PlantUmlImageFormat, byte[]>? localDiagramRenderer = null) =>
+        GenerateMarkdown(features, truncatedDiagrams, fullDiagrams, startRunTime, endRunTime, maxDiagrams, diagramFormat, plantUmlServerBaseUrl, noPicturesBecause: null);
+
+    /// <summary>
+    /// The summary, with <paramref name="noPicturesBecause"/> said above its diagrams where <paramref name="plantUmlServerBaseUrl"/>
+    /// is empty: a merge of reports that name no one server between them (plans/MERGE_AS_ONE_RUN_PLAN.md 2.7).
+    /// </summary>
+    internal static string GenerateMarkdown(
+        Feature[] features,
+        DefaultDiagramsFetcher.DiagramAsCode[] truncatedDiagrams,
+        DefaultDiagramsFetcher.DiagramAsCode[] fullDiagrams,
+        DateTime startRunTime,
+        DateTime endRunTime,
+        int maxDiagrams,
+        DiagramFormat diagramFormat,
+        string plantUmlServerBaseUrl,
+        string? noPicturesBecause)
     {
         var sb = new StringBuilder();
         // The run's tests: a scenario that is not a test is in no count (plans/RUN_WINDOW_PLAN.md R1).
@@ -59,6 +75,12 @@ public static partial class CiSummaryGenerator
 
         var truncatedByTestId = truncatedDiagrams.ToLookup(d => d.TestRuntimeId);
         var fullByTestId = fullDiagrams.ToLookup(d => d.TestRuntimeId);
+
+        if (noPicturesBecause is not null && fullDiagrams.Length > 0)
+        {
+            sb.AppendLine($"*The diagrams are shown as their PlantUML source, without pictures: {noPicturesBecause}.*");
+            sb.AppendLine();
+        }
 
         if (hasFailed)
             AppendFailedScenarios(sb, features, truncatedByTestId, fullByTestId, failed, maxDiagrams, diagramFormat, plantUmlServerBaseUrl);
@@ -183,6 +205,8 @@ public static partial class CiSummaryGenerator
     {
         var truncatedList = truncatedDiagrams.ToArray();
         var fullList = fullDiagrams.ToArray();
+        // Without a server there is no picture to name: ![diagram](/svg/...) is a broken one, asked, source and all, of whoever shows the page.
+        var pictures = !string.IsNullOrWhiteSpace(plantUmlServerBaseUrl);
 
         // Check if truncation actually changed anything by comparing content
         var wasTruncated = truncatedList.Length != fullList.Length ||
@@ -192,7 +216,7 @@ public static partial class CiSummaryGenerator
         {
             // Render all truncated diagram parts first
             var isMultiPart = truncatedList.Length > 1;
-            for (var i = 0; i < truncatedList.Length; i++)
+            for (var i = 0; pictures && i < truncatedList.Length; i++)
             {
                 var partSuffix = isMultiPart ? $" (Part {i + 1})" : "";
                 var encoded = PlantUmlTextEncoder.Encode(DeactivateUrls(truncatedList[i].CodeBehind));
@@ -206,7 +230,7 @@ public static partial class CiSummaryGenerator
 
             // Then render all full diagram parts
             isMultiPart = fullList.Length > 1;
-            for (var i = 0; i < fullList.Length; i++)
+            for (var i = 0; pictures && i < fullList.Length; i++)
             {
                 var partSuffix = isMultiPart ? $" (Part {i + 1})" : "";
                 var encoded = PlantUmlTextEncoder.Encode(DeactivateUrls(fullList[i].CodeBehind));
@@ -234,7 +258,7 @@ public static partial class CiSummaryGenerator
         {
             // No truncation — render diagrams directly
             var isMultiPart = truncatedList.Length > 1;
-            for (var i = 0; i < truncatedList.Length; i++)
+            for (var i = 0; pictures && i < truncatedList.Length; i++)
             {
                 var partSuffix = isMultiPart ? $" (Part {i + 1})" : "";
                 var encoded = PlantUmlTextEncoder.Encode(DeactivateUrls(truncatedList[i].CodeBehind));

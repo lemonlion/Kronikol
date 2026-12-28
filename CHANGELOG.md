@@ -4,6 +4,36 @@ All notable changes to this project will be documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/), and this project adheres to [Semantic Versioning](https://semver.org/).
 
+## [5.37.1] - 2026-12-28
+
+A patch (5.37.0 to 5.37.1): `kronikol merge --ci-summary` takes its diagrams' pictures from the PlantUML server the merged
+runs use, where it asked plantuml.com whatever server they were given. Found while planning #153
+(`plans/MERGE_AS_ONE_RUN_PLAN.md`, section 2.7 and Q7). There is nothing new to call; a mergeable data file gains one key.
+
+### Fixed
+
+- **A merged CI summary asks the PlantUML server its runs use.** A CI job summary cannot draw a diagram, so `CiSummary.md`
+  shows each as a picture on a PlantUML server, at an address that holds the diagram's source, captured bodies included. A
+  run asks the server `PlantUmlServerBaseUrl` names. `kronikol merge --ci-summary` had no way to know it, and asked the
+  default, `https://plantuml.com/plantuml`. **If your runs name a PlantUML server of their own and you merge their reports
+  with `--ci-summary`, the merged summaries written before this release hold plantuml.com addresses with the diagrams of up
+  to ten scenarios each, and a page that shows such a summary asks plantuml.com for them.** The runs' own summaries, and
+  every HTML report, a merged one included, were never affected. Merges without `--ci-summary` were not either.
+- **An empty `PlantUmlServerBaseUrl` names no picture.** The summary held `![diagram](/svg/...)`, a broken picture. It now shows
+  each diagram's PlantUML source alone.
+
+### Changed
+
+- **A mergeable data file (`GenerateMergeableData`) says which PlantUML server its run uses**, as `plantUmlServerBaseUrl` in a new
+  root key, `reportOptions`, at the default too. The merged file says the one its reports agree on. The standard data file
+  does not change, and an older `kronikol merge` or `kronikol query` reads the file as before.
+- **Where the reports do not all name one server, the merged summary has no pictures.** It shows each diagram's source and says why, and so
+  does the merge's log. That is so where the runs use different servers, and **where a report was written before 5.37.1**, as
+  such a report cannot say: a merge of older reports with this version of `Kronikol.Tool` has its pictures back once the test
+  projects are on 5.37.1 as well.
+- `MergedRunOutputs.Write` follows the same rule for a caller whose options leave `PlantUmlServerBaseUrl` at its default. One set to
+  another server is asked, whatever the reports say.
+
 ## [5.37.0] - 2026-12-28
 
 A minor (5.36.5 to 5.37.0): on a `kronikol ingest` lane a call now names the sub-step it was made in, at any depth,
