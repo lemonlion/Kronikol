@@ -1,0 +1,28 @@
+What the report of each case says (R2, built on 5.42.2 + R2's commit): the `!` lines and the Diagnostics of `kronikol query summary`, and `kronikol query services`.
+The console's lines of the same cases are in hosted.txt. shard1 and shard2 are `stub` and shard3 is `own-cache`, merged with `kronikol merge`.
+
+own-cache
+  summary: nothing of the kind
+  services: Shop API | 1 services · a service missing here was never called
+stub
+  summary: ! 1 HTTP client(s) sent requests and none reached Kronikol's handler, so no diagram shows them: payments (1) in TestTrackingMessageHandler (Shop API). In front of…
+  summary: Diagnostics (1):
+  summary:   UnattributedInteractions ×1  1 HTTP client(s) sent requests and none reached Kronikol's handler, so no diagram shows th…
+  services: Shop API | 1 services · a service missing here was never called
+option-a-before
+  summary: nothing of the kind
+  services: Shop API | 1 services · a service missing here was never called
+option-a
+  summary: nothing of the kind
+  services: Shop API, Database | 2 services · a service missing here was never called
+three-steps
+  summary: nothing of the kind
+  services: Shop API, Database | 2 services · a service missing here was never called
+merged
+  summary: ! 1 HTTP client(s) sent requests and none reached Kronikol's handler, so no diagram shows them: payments (1) in TestTrackingMessageHandler (Shop API). In front of… (×2; summary --json lists all 2)
+  summary: Diagnostics (2):
+  summary:   UnattributedInteractions ×2  1 HTTP client(s) sent requests and none reached Kronikol's handler, so no diagram shows th…  (summary --json lists all 2)
+  services: Shop API | 1 services · a service missing here was never called
+merged, summary --json, each entry with its scenario
+  UnattributedInteractions [shard1] 1 HTTP client(s) sent requests and none reached Kronikol's handler, so no diagram shows them: payments (1) in TestTrackingMessageHandler (Shop API). In front of it: Stub. A stub belongs behind it; a cache or a check of the application's own may stand there. Make a stub the client's primary handler, or register the filter that adds it before TrackDependenciesForDiagrams.
+  UnattributedInteractions [shard2] 1 HTTP client(s) sent requests and none reached Kronikol's handler, so no diagram shows them: payments (1) in TestTrackingMessageHandler (Shop API). In front of it: Stub. A stub belongs behind it; a cache or a check of the application's own may stand there. Make a stub the client's primary handler, or register the filter that adds it before TrackDependenciesForDiagrams.

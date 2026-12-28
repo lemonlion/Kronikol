@@ -4,6 +4,33 @@ All notable changes to this project will be documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/), and this project adheres to [Semantic Versioning](https://semver.org/).
 
+## [5.42.3] - 2026-12-29
+
+A patch (5.42.2 to 5.42.3): what 5.42.2 says on the console is in the report as well, with nothing new to call. The second and last release for
+#198 (`plans/TRACKER_VERDICTS_PLAN.md` R2).
+
+### Fixed
+
+- **What a scenario lost is in its report, and not on the console alone.** Away from a CI `dotnet test` hides what a test process prints,
+  and `DiagnosticReport.html` is written only with `DiagnosticMode`, so whoever opened the report, or asked `kronikol query` about it, never
+  met the three warnings 5.42.2 brought: requests that a handler in front of Kronikol's answered, EF Core commands on a context that does not
+  read the options the interceptor is on, and calls a tracker left out because it could not read the request being served. Each is an entry
+  of the run's diagnostics now, of the kind `UnattributedInteractions`, beside the calls whose test id no scenario has. So it is under
+  *Report diagnostics* in `TestRunReport.labs.html` and in the data files, and `kronikol query` counts it in the line it gives that kind
+  before its answers. It says what to do about it, and names the scenario where it is one's alone.
+
+### Changed behaviour
+
+- **A suite that loses such calls has more to read**: an entry for each warning, the `!` line `kronikol query` has for the kind, and the
+  entries counted in `run.degraded` of `service.json`, which counts whatever a capture lost. A suite that loses none has nothing new.
+
+### Tests
+
+- A real host and a real report: two losses of a scenario are in the data file of the report that holds it, each with its remedy and its
+  scenario, on its labs page, in its service card and in `kronikol query summary`, and in no report that does not. Red without the change.
+  The words are the console's own, from one place.
+- Each remedy is the one for the tracker that lost the call, and an entry names a scenario only where the loss is that scenario's alone.
+
 ## [5.42.2] - 2026-12-29
 
 A patch (5.42.1 to 5.42.2): bug fixes, with nothing new to call. Closes #198 (`plans/TRACKER_VERDICTS_PLAN.md` R1). The words of the

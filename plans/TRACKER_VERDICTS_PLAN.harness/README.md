@@ -1,14 +1,14 @@
 # Harness for TRACKER_VERDICTS_PLAN.md (#198)
 
 Run on Windows 11, .NET 10.0.16: on 2026-12-27 against the published 5.35.2 and the plan's prototype, and on 2026-12-28 against 5.37.0 and
-the code that shipped.
+the code that shipped, R2's on 2026-12-29.
 
 | Folder | What it is |
 |---|---|
 | `probe/zeros/` | One program, 23 cases. Each builds a real host on `TestServer`, sends one request through it, writes a report with `DiagnosticMode` on, and prints what is true beside what the console and the page say. A case runs in a process of its own, because the tracker registry, the call log and the span listener belong to the process. |
 | `probe/zeros-proto/` | The same program built on a source tree (`-p:KronikolSource=<tree>`): the prototype's then, the release's now. |
 | `probe/run.sh` | `run.sh <project> <results folder> [cases...]`: every case, four at a time. |
-| `probe/hosted/` | A small application that knows nothing of Kronikol (`shop`), and a suite that hosts it with `WebApplicationFactory` (`suite`): whose handler answered in front, and the wiki's EF Core setup as it was and as it is. |
+| `probe/hosted/` | A small application that knows nothing of Kronikol (`shop`), and a suite that hosts it with `WebApplicationFactory` (`suite`): whose handler answered in front, and the wiki's EF Core setup as it was and as it is. Given a folder it writes the run's report there: `results/released/hosted-report.txt` is what each says. Outside a solution, set `ASPNETCORE_TEST_CONTENTROOT_SHOP_API` to `shop`. |
 | `probe/dim/` | What a component that says `HasHttpContextAccessor => true` reads as once the member is `bool?`. |
 | `facts/facts.csproj` | A small project named `Kronikol.Tests`, for the internals, that builds the core's facts from the tree in a fraction of the time the whole test project takes. The facts themselves are the repository's (`tests/Kronikol.Tests/Reports/TrackerVerdictTests.cs`, `Tracking/LostCallTests.cs` and `Tracking/ClientEntranceTests.cs`). `-p:Published=<version>` builds them on the packages, for the red run. `-p:Existing=true` adds the older tests of the same surfaces. |
 | `facts/mutants.py`, `mutate.sh` | A switch at each place the change decides something, in the core and in 13 extension packages, one build, and the facts under each switch. The tree it is given is a scratch one: the switches stay in it. |

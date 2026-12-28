@@ -1,7 +1,7 @@
 # Tracker verdicts plan: #198
 
 **Written:** 2026-12-27, at 5.35.2 (main at `895980fe`, whose `src/` is 5.35.2's). **Status: green-lit in full on 2026-12-28**, with the
-recommendations of §10. R1 (§5 to §7) is released as 5.42.2, 2026-12-29. What building it changed is in §13, and where that differs from §5, §13 is what shipped.
+recommendations of §10. R2 (§10, Q6) is released as 5.42.3, 2026-12-29. R1 (§5 to §7) is released as 5.42.2, 2026-12-29. What building it changed is in §13, and where that differs from §5, §13 is what shipped.
 
 Evidence labels: **RUN** (measured here, on the published 5.35.2 packages unless the line says the prototype), **READ** (in the source,
 `file:line` at `895980fe`), **INFERRED** (reasoned from facts, stated by none), **ISSUE** (taken from #198, not re-measured). Wiki lines are
@@ -469,6 +469,9 @@ These go to ROADMAP's Appendix C when the plan ends, unless the owner files them
   more, two of which would have failed a run or a client. Each round's cases were small real hosts, and none of the faults was one the facts
   had asked about. BreakfastProvider's suite was run on the published packages and on each version, and recorded the same calls throughout.
   Released as 5.42.2.
+- **2026-12-29, R2.** The three warnings are entries of the run's diagnostics (§13.5). It passed the core and EF Core facts, CI, a real host in
+  five cases and a merge of three shards, and BreakfastProvider's suite, whose report gained nothing. The comment of Appendix A is on #198.
+  Released as 5.42.3.
 
 ## 13. What building it changed
 
@@ -584,7 +587,19 @@ process that uses the package at all.
 
 The facts moved with it: 126 in the core, 30 for EF Core and a contract in each of 33 test projects, with 163 switches (`facts/mutants.py`), each caught by a fact (`results/mutations.txt`). On the published 5.39.0, 71 of the 82 in `TrackerVerdictTests` fail, and the other eleven are controls (`results/facts-5.39.0.txt`).
 
-## Appendix A. The comment closing #198, to post only at the owner's word
+### 13.5 In the report itself (R2, §10 Q6)
+
+- **An entry is the console's sentence, the remedy the page gives for that tracker, and the scenario's id where the loss is one scenario's
+  alone.** The sentence comes from one place, so the console and the report cannot say two things.
+- **On a real host (RUN, `probe/hosted` with a report folder, `results/released/hosted-report.txt`)** a stub in front leads every answer of
+  `kronikol query`, that of `services` included, which ends by saying that a service missing from it was never called. The application's own
+  cache and the wiki's two right EF Core setups add nothing, and neither does BreakfastProvider's whole suite (212 tests). Three shards
+  merged, two of which lost a call, keep an entry each, with its own scenario.
+- **Left out:** the tracker that found no scenario for any call (§13.3, the wiki's old setup) stays a fact of the console and of
+  `DiagnosticReport.html`. Its calls may be start-up work or seeding, and an entry leads every answer about the run, so a healthy suite
+  would carry it always.
+
+## Appendix A. The comment closing #198, posted 2026-12-29
 
 > Fixed in 5.42.2. The diagnostic page and the console no longer call a tracker misconfigured because nothing went through it.
 >

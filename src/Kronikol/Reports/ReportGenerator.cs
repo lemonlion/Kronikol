@@ -295,6 +295,16 @@ public static class ReportGenerator
         // here, before the outputs, so the data files, the labs page and kronikol query say so (F7).
         if (OrphanedCalls.Describe(OrphanedCalls.Find(features, runLogs)) is { } orphaned)
             ReportDiagnosticsScope.Record(DiagnosticKind.UnattributedInteractions, orphaned);
+        // And the calls made for a scenario and missing from it (#198), which until now only the console and the diagnostic page said.
+        try
+        {
+            foreach (var loss in TrackerReview.Of(TrackerReview.Made(TrackingComponentRegistry.GetRegisteredComponents()), features, runLogs).Losses())
+                ReportDiagnosticsScope.Record(DiagnosticKind.UnattributedInteractions, $"{loss.Said} {loss.Remedy}", loss.ScenarioId);
+        }
+        catch (Exception)
+        {
+            // It reads what suites wrote. The run's last lines say that it could not be told (ReportDiagnostics.Analyse).
+        }
         RecordOptionDiagnostics(options);
 
         // Decided here rather than with the outputs, so the diagnostic reaches the data files: a reports

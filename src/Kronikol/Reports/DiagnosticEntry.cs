@@ -20,7 +20,7 @@ public enum DiagnosticKind
     /// <summary>Step or assertion labels that still do not start with a capital letter after <see cref="StepText"/> ran.</summary>
     StepsNotStartingWithCapital,
 
-    /// <summary>Interactions that could not be attributed to a scenario.</summary>
+    /// <summary>Interactions that could not be attributed to a scenario, or that were made for a scenario and are missing from it.</summary>
     UnattributedInteractions,
 
     /// <summary>Unattributed interactions that <see cref="Kronikol.Ingestion.IngestRequest.DropUnattributed"/> discarded.</summary>

@@ -1,4 +1,7 @@
+using System.Net;
+using System.Text.Json;
 using Kronikol.Constants;
+using Kronikol.Query;
 using Kronikol.Reports;
 using Kronikol.Sql;
 using Kronikol.Tests.Reports;
@@ -112,6 +115,88 @@ public class LostCallTests
             return Task.CompletedTask;
         });
         Assert.Contains(advice, DiagnosticPage.Under(warned), StringComparison.Ordinal);
+    }
+
+    /// <summary>dotnet test hides the console, and the diagnostic page is written only when asked for.</summary>
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task What_a_scenario_lost_is_in_its_report_and_in_no_other(bool held)
+    {
+        var scenario = "";
+        await using var services = new ServiceCollection().AddHttpClient(_service).AddHttpMessageHandler(() => new AnsweringInFront()).Services
+            .TrackDependenciesForDiagrams(new TestTrackingMessageHandlerOptions { CallerName = _service }).BuildServiceProvider();
+        await LostCallContract.Serve(async () =>
+        {
+            scenario = ServedRequest.Of(new HttpContextAccessor())!.Scenario!.Value.Id;
+            await Send(new() { CallerName = _service });
+            await services.GetRequiredService<IHttpClientFactory>().CreateClient(_service).GetAsync(Address, TestContext.Current.CancellationToken);
+        });
+
+        var folder = Directory.CreateTempSubdirectory("kronikol-lost").FullName;
+        try
+        {
+            DefaultDiagramsFetcher.Reset();
+            ReportGenerator.CreateStandardReportsWithDiagrams(DiagnosticPage.Holding(held ? scenario : "another test's"), DateTime.UtcNow.AddMinutes(-1), DateTime.UtcNow, new ReportConfigurationOptions
+            {
+                ReportsFolderPath = folder, InternalFlowTracking = false, GenerateComponentDiagram = false, GenerateSpecificationsReport = false, GenerateSpecificationsData = false
+            });
+            using var report = JsonDocument.Parse(ReportFile.ReadAny(Path.Combine(folder, "TestRunReport.json")));
+            var said = (report.RootElement.TryGetProperty("diagnostics", out var all) ? all.EnumerateArray() : default)
+                .Where(d => d.GetProperty("message").GetString()!.Contains(_service, StringComparison.Ordinal)).ToArray();
+
+            if (!held)
+            {
+                Assert.Empty(said);
+                return;
+            }
+            Assert.All(said, d => Assert.Equal(("UnattributedInteractions", scenario), (d.GetProperty("kind").GetString(), d.GetProperty("scenarioId").GetString())));
+            Assert.Collection(said.Select(d => d.GetProperty("message").GetString()),
+                m => Assert.Matches($"^1 HTTP client\\(s\\) sent requests and none reached Kronikol's handler.*Make a stub the client's primary handler", m),
+                m => Assert.Matches($"^TestTrackingMessageHandler \\({_service}\\) left calls out of 1 scenario\\(s\\).*Set HttpContextAccessor = new HttpContextAccessor\\(\\) on its options", m));
+
+            // Wherever the run's diagnostics are read: the labs page, the service's card and kronikol query.
+            Assert.Contains($"HTTP client(s) sent requests and none reached Kronikol's handler, so no diagram shows them: {_service} (1)",
+                WebUtility.HtmlDecode(ReportHtml.Read(Path.Combine(folder, "TestRunReport.labs.html"))), StringComparison.Ordinal);
+            using var card = JsonDocument.Parse(File.ReadAllText(Path.Combine(folder, "service.json")));
+            Assert.Contains("UnattributedInteractions", card.RootElement.GetProperty("run").GetProperty("degraded").GetRawText(), StringComparison.Ordinal);
+            using var answer = new StringWriter();
+            Assert.Equal(0, QueryCommand.Run(["summary", folder, "--json"], answer, TextWriter.Null));
+            Assert.Contains($"so no diagram shows them: {_service} (1)", answer.ToString(), StringComparison.Ordinal);
+        }
+        finally
+        {
+            DefaultDiagramsFetcher.Reset();
+            Directory.Delete(folder, recursive: true);
+        }
+    }
+
+    /// <summary>The report is all its reader may have, so an entry says what to do, by what that tracker takes.</summary>
+    [Theory]
+    [InlineData("a call", "Set HttpContextAccessor = new HttpContextAccessor() on its options, or call AddTestTrackingContextPropagation() in the host.")]
+    [InlineData("a message", "Give it an accessor, new MessageTracker(options, new HttpContextAccessor()), with UseHttpContextCorrelation = true on its options.")]
+    [InlineData("a pair", "Pass it testInfoFetcher: TestInfoResolver.CreateHttpFallbackFetcher(new HttpContextAccessor(), CurrentTestInfo.Fetcher).")]
+    public async Task An_entry_says_what_to_do_and_names_the_scenario_only_where_it_is_ones_alone(string of, string remedy)
+    {
+        TrackingComponentRegistry.Clear();
+        List<string> scenarios = [];
+
+        await Lose();
+        Assert.Equal((remedy, scenarios[0]), (Entry().Remedy, Entry().ScenarioId));
+        await Lose();
+        Assert.Equal((remedy, null), (Entry().Remedy, Entry().ScenarioId));
+
+        Task<string> Lose() => LostCallContract.Serve(() =>
+        {
+            scenarios.Add(ServedRequest.Of(new HttpContextAccessor())!.Scenario!.Value.Id);
+            if (of == "a call") return Send(new() { CallerName = _service });
+            if (of == "a message") return Publish(new() { ServiceName = _service });
+            RequestResponseLogger.LogPair(HttpMethod.Get, Address, _service, "Caller");
+            return Task.CompletedTask;
+        });
+
+        TrackerReview.Loss Entry() =>
+            Assert.Single(TrackerReview.Of(TrackingComponentRegistry.GetRegisteredComponents(), [], []).Losses(), l => l.Said.Contains(_service, StringComparison.Ordinal));
     }
 
     [Fact]
