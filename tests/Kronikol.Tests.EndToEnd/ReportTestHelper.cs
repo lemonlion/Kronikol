@@ -868,6 +868,32 @@ public static class ReportTestHelper
     /// </summary>
     public static string GenerateMergedReport(string tempDir, string outputDir, string fileName, ReportConfigurationOptions? options = null)
     {
+        var outputPath = Path.Combine(tempDir, fileName);
+        MergeableReportRenderer.MergeFilesToHtml(WriteTwoRunners(tempDir, ExecutionResult.Failed), outputPath, "Combined Test Run Report", options);
+
+        File.Copy(outputPath, Path.Combine(outputDir, fileName), true);
+        return new Uri(outputPath).AbsoluteUri;
+    }
+
+    /// <summary>
+    /// The folder a merge of the two runners writes, report and all that stands beside it, with every test passed: the specifications of a red run are
+    /// blank, a merge's as a run's.
+    /// </summary>
+    public static string GenerateMergedRunOutputs(string tempDir, string outputDir, string folder)
+    {
+        var directory = Directory.CreateDirectory(Path.Combine(tempDir, folder)).FullName;
+        var merged = MergeableReportRenderer.MergeFiles(WriteTwoRunners(tempDir, ExecutionResult.Passed));
+        var html = MergeableReportRenderer.Render(merged, Path.Combine(directory, "TestRunReport.html"));
+        MergedRunOutputs.Write(merged, html, null, merged.RunOptions(), TextWriter.Null, TextWriter.Null, _ => null);
+
+        foreach (var name in new[] { "Specifications.html", "ComponentDiagram.html" })
+            File.Copy(Path.Combine(directory, name), Path.Combine(outputDir, $"{folder}-{name}"), true);
+        return directory;
+    }
+
+    /// <summary>The mergeable files of two runners: one with an order feature of two tests, the second of which ended as <paramref name="deletion"/>, and one that pays.</summary>
+    private static string[] WriteTwoRunners(string tempDir, ExecutionResult deletion)
+    {
         var start = new DateTime(2026, 1, 1, 10, 0, 0, DateTimeKind.Utc);
 
         // Runner 1: the "Order Feature".
@@ -903,7 +929,7 @@ public static class ReportTestHelper
                             new ScenarioStep { Keyword = "Then", Text = "the order is created", Status = ExecutionResult.Passed }
                         ]
                     },
-                    new Scenario { Id = "m2", DisplayName = "Delete order fails gracefully", Result = ExecutionResult.Failed, ErrorMessage = "404", Duration = TimeSpan.FromSeconds(1) }
+                    new Scenario { Id = "m2", DisplayName = "Delete order fails gracefully", Result = deletion, ErrorMessage = deletion == ExecutionResult.Failed ? "404" : null, Duration = TimeSpan.FromSeconds(1) }
                 ]
             }
         };
@@ -936,12 +962,7 @@ public static class ReportTestHelper
         var file2 = Path.Combine(tempDir, "runner2.json");
         File.WriteAllText(file1, json1);
         File.WriteAllText(file2, json2);
-
-        var outputPath = Path.Combine(tempDir, fileName);
-        MergeableReportRenderer.MergeFilesToHtml([file1, file2], outputPath, "Combined Test Run Report", options);
-
-        File.Copy(outputPath, Path.Combine(outputDir, fileName), true);
-        return new Uri(outputPath).AbsoluteUri;
+        return [file1, file2];
     }
 
     /// <summary>

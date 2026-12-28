@@ -52,13 +52,23 @@ public class MergeFollowsItsRunsOptionsTests : IDisposable
         Assert.DoesNotContain("differ", output, StringComparison.Ordinal);
     }
 
-    /// <summary>What a merge does not read yet is not asked of anybody.</summary>
+    /// <summary>The number of a suite's tests is that suite's own, and nothing for anybody to settle.</summary>
     [Fact]
-    public void Reports_that_differ_on_what_a_merge_does_not_read_are_said_nothing_of()
+    public void Reports_that_differ_on_how_many_tests_they_expect_are_said_nothing_of()
     {
-        var (_, output, _) = Merge([Shard("a", o => { o.SpecificationsTitle = "Orders"; o.ExpectedTestCount = () => 5; o.GenerateCtrfReport = true; }), Shard("b", o => o.SpecificationsToggleDefaults.FeaturesExpanded = true)]);
+        var (_, output, _) = Merge([Shard("a", o => o.ExpectedTestCount = () => 5), Shard("b", _ => { })]);
 
         Assert.DoesNotContain("differ", output, StringComparison.Ordinal);
+    }
+
+    /// <summary>What the specifications look like is asked for as the report's look is, and not of somebody who wants none.</summary>
+    [Fact]
+    public void Reports_that_differ_on_their_specifications_are_said_so()
+    {
+        var shards = new[] { Shard("a", o => o.SpecificationsTitle = "Orders"), Shard("b", o => o.SpecificationsToggleDefaults.FeaturesExpanded = true) };
+
+        Assert.Contains("The reports differ on 2 report options, left at their defaults: specificationsTitle, specificationsToggleDefaults.featuresExpanded.", Merge(shards).Output, StringComparison.Ordinal);
+        Assert.DoesNotContain("differ", Merge(shards, "--no-specifications").Output, StringComparison.Ordinal);
     }
 
     /// <summary>T16: a report from an older Kronikol cannot say, so the others decide. (On the server of a CI summary's pictures it keeps them out.)</summary>
@@ -151,7 +161,7 @@ public class MergeFollowsItsRunsOptionsTests : IDisposable
     {
         var folder = Path.GetDirectoryName(Merge([Shard("a", _ => { }), Shard("b", _ => { })]).File)!;
 
-        foreach (var name in new[] { "Combined.html", "Combined.json", "Failures.md", "CLAUDE.md", "AGENTS.md", "service.json", "query.cs" })
+        foreach (var name in new[] { "Combined.html", "Combined.json", "Failures.md", "CLAUDE.md", "AGENTS.md", "service.json", "query.cs", "Specifications.html", "Specifications.yml", "ComponentDiagram.html" })
             Assert.True(File.Exists(Path.Combine(folder, name)), name);
         Assert.Contains("id=\"tab-components\"", ReportHtml.Read(Path.Combine(folder, "Combined.html")), StringComparison.Ordinal);
     }
@@ -261,7 +271,7 @@ public class MergeFollowsItsRunsOptionsTests : IDisposable
         var folder = Path.GetDirectoryName(Merge(shards, "--ci-summary").File)!;
         Assert.Equal(1, File.ReadAllText(Path.Combine(folder, "CiSummary.md")).Split("![diagram](").Length - 1);
 
-        var file = OptionsFile("""{ "generateFailuresDigest": false, "writeAgentInstructions": false, "writeQueryScript": false, "generateServiceCard": false, "generateLabsReport": false }""");
+        var file = OptionsFile("""{ "generateFailuresDigest": false, "writeAgentInstructions": false, "writeQueryScript": false, "generateServiceCard": false, "generateLabsReport": false, "generateSpecificationsReport": false, "generateSpecificationsData": false, "generateComponentDiagram": false }""");
         folder = Path.GetDirectoryName(Merge(shards, "--report-options", file).File)!;
         Assert.Equal(["Combined.html", "Combined.json"], Directory.GetFiles(folder).Select(Path.GetFileName).Order());
     }

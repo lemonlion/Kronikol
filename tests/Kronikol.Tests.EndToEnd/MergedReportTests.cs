@@ -93,6 +93,32 @@ public class MergedReportTests : PlaywrightTestBase
         Assert.Equal(["1.", "2."], (await numbers.AllInnerTextsAsync()).Select(number => number.Trim()));
     }
 
+    /// <summary>
+    /// What a merge writes beside its report opens on its own (plans/MERGE_AS_ONE_RUN_PLAN.md T38): the specifications of both runners with their
+    /// diagrams, and the component diagram's page.
+    /// </summary>
+    [Fact]
+    public async Task Merged_specifications_and_component_diagram_open_and_draw()
+    {
+        var folder = GenerateMergedRunOutputs("MergedOutputs");
+
+        await Page.GotoReportAsync(new Uri(Path.Combine(folder, "Specifications.html")).AbsoluteUri);
+        await Page.Locator("details.feature").First.WaitForAsync(new() { Timeout = 10000 });
+        Assert.Equal(3, await Page.Locator("details.scenario").CountAsync());
+        var bodyText = await Page.Locator("body").TextContentAsync();
+        Assert.Contains("Create order successfully", bodyText!);
+        Assert.Contains("Process payment", bodyText!);
+        await ExpandFirstScenarioWithDiagram();
+        await Expect((await WaitForDiagramSvg()).First).ToBeVisibleAsync();
+
+        await Page.GotoAsync(new Uri(Path.Combine(folder, "ComponentDiagram.html")).AbsoluteUri);
+        var diagram = Page.Locator("#comp-diagram svg").First;
+        await diagram.WaitForAsync(new() { State = WaitForSelectorState.Visible, Timeout = 30000 });
+        var svgText = await diagram.TextContentAsync();
+        Assert.Contains("OrderService", svgText!);
+        Assert.Contains("PaymentService", svgText!);
+    }
+
     [Fact]
     public async Task Merged_report_sequence_diagram_renders()
     {

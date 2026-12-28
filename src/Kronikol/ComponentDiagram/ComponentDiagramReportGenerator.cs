@@ -20,6 +20,16 @@ public static class ComponentDiagramReportGenerator
         Dictionary<string, InternalFlowSegment>? perBoundarySegments = null,
         Dictionary<string, InternalFlowSegment>? wholeTestSegments = null)
     {
+        var logsArray = logs as RequestResponseLog[] ?? logs.ToArray();
+        return WriteComponentDiagramReport(ComponentDiagramGenerator.ExtractRelationships(logsArray, reportOptions.ComponentDiagramOptions?.ParticipantFilter), reportOptions);
+    }
+
+    /// <summary>
+    /// Writes the page of <paramref name="relationships"/> already counted: a run's, from its calls, and a merge's, the sum of what each run counted
+    /// under its own filter, which its calls no longer show.
+    /// </summary>
+    internal static ComponentDiagramResult WriteComponentDiagramReport(ComponentRelationship[] relationships, ReportConfigurationOptions reportOptions)
+    {
         var options = reportOptions.ComponentDiagramOptions ?? new ComponentDiagramOptions();
         options.DependencyColors ??= reportOptions.DependencyColors;
         var plantUmlServerBaseUrl = reportOptions.PlantUmlServerBaseUrl;
@@ -42,12 +52,9 @@ public static class ComponentDiagramReportGenerator
         };
         var useBrowserJs = reportOptions.PlantUmlRendering == PlantUmlRendering.BrowserJs;
 
-        var logsArray = logs as RequestResponseLog[] ?? logs.ToArray();
-        var relationships = ComponentDiagramGenerator.ExtractRelationships(logsArray, options.ParticipantFilter);
-
         var plantUml = ComponentDiagramGenerator.GeneratePlantUml(relationships, options, useC4: UsesC4(reportOptions.PlantUmlRendering));
 
-        var directory = Reports.ReportGenerator.ResolveReportsDirectory(reportOptions);
+        var directory = Reports.ReportGenerator.ReportsDirectoryFor(reportOptions);
         Directory.CreateDirectory(directory);
 
         var imgSrc = useBrowserJs

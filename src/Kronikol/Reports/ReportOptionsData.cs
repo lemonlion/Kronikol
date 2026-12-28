@@ -105,12 +105,11 @@ internal static class ReportOptionsData
     }
 
     /// <summary>
-    /// What a merge reads of them today: the options of the Specifications and the CTRF report travel for the merge that will write those files, and
-    /// saying that the reports differ on one of them would ask for something that changes nothing.
+    /// Whether a report that differs on the option is worth saying: a number of tests is each suite's own, and an option of the specifications changes
+    /// nothing in a merge that writes none.
     /// </summary>
-    internal static bool ReadByAMerge(string path) =>
-        path is not (ExpectedTests or "specificationsTitle" or "htmlSpecificationsCustomStyleSheet" or "specificationsShowStepNumbers" or "generateSpecificationsMarkdown" or "specificationsDataFormat" or "generateCtrfReport")
-        && !path.StartsWith("specificationsToggleDefaults.", StringComparison.Ordinal);
+    internal static bool ReadByAMerge(string path, bool specifications) =>
+        path != ExpectedTests && (specifications || !path.Contains("specifications", StringComparison.OrdinalIgnoreCase));
 
     /// <summary>What a report may say of itself.</summary>
     internal static readonly Leaf[] OfAReport = [.. Leaves(Carried)];

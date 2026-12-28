@@ -1,3 +1,5 @@
+using Kronikol.ComponentDiagram;
+
 namespace Kronikol.Reports.Merge;
 
 /// <summary>
@@ -17,8 +19,12 @@ namespace Kronikol.Reports.Merge;
 /// report's diagrams from an empty log and lose the summed component counts. Everything here arrives as a
 /// parameter, which is also what lets a test drive the CI branches without a CI.</para>
 ///
-/// <para>Each output is written on its own, so one that fails costs one file and not the tail; the run's
-/// own outputs are isolated the same way.</para>
+/// <para>Each output is written on its own, so one that fails, for whatever reason, costs one file and not the tail;
+/// the run's own outputs are isolated the same way.</para>
+///
+/// <para>Then the rest of what a run writes: the specifications, whole here where each shard's describe a part of the
+/// suite, and the component diagram's page (#153, plans/MERGE_AS_ONE_RUN_PLAN.md R3). They come after everything that says
+/// how the run went, and never over a file the merge read or wrote.</para>
 /// </remarks>
 public static class MergedRunOutputs
 {
@@ -29,7 +35,7 @@ public static class MergedRunOutputs
     /// <param name="report">The merged report.</param>
     /// <param name="htmlPath">Where the merged HTML was written. Every other file lands in its directory, and takes its base name wherever a name is derived from the report's.</param>
     /// <param name="dataFilePath">Where the merged data file was written, or null when it was not - in which case there is nothing for a schema to describe and nothing for <c>kronikol query</c> to open.</param>
-    /// <param name="options">The switches a run honours for the same outputs: <see cref="ReportConfigurationOptions.GenerateFailuresDigest"/>, <see cref="ReportConfigurationOptions.WriteAgentInstructions"/>, <see cref="ReportConfigurationOptions.WriteQueryScript"/>, <see cref="ReportConfigurationOptions.GenerateTestRunReportSchema"/>, <see cref="ReportConfigurationOptions.GenerateServiceCard"/>, <see cref="ReportConfigurationOptions.WriteCiSummary"/>, <see cref="ReportConfigurationOptions.WriteCiDebugSection"/>, <see cref="ReportConfigurationOptions.PublishCiArtifacts"/> and <see cref="ReportConfigurationOptions.WriteRunSummaryToConsole"/>. The CI summary's pictures come from the PlantUML server the merged reports' runs use, or from <see cref="ReportConfigurationOptions.PlantUmlServerBaseUrl"/> where it is not at its default; where the reports differ or do not say, there are none, and the summary says why.</param>
+    /// <param name="options">The switches a run honours for the same outputs: <see cref="ReportConfigurationOptions.GenerateFailuresDigest"/>, <see cref="ReportConfigurationOptions.WriteAgentInstructions"/>, <see cref="ReportConfigurationOptions.WriteQueryScript"/>, <see cref="ReportConfigurationOptions.GenerateTestRunReportSchema"/>, <see cref="ReportConfigurationOptions.GenerateServiceCard"/>, <see cref="ReportConfigurationOptions.WriteCiSummary"/>, <see cref="ReportConfigurationOptions.WriteCiDebugSection"/>, <see cref="ReportConfigurationOptions.GenerateSpecificationsReport"/>, <see cref="ReportConfigurationOptions.GenerateSpecificationsData"/>, <see cref="ReportConfigurationOptions.GenerateSpecificationsMarkdown"/>, <see cref="ReportConfigurationOptions.GenerateComponentDiagram"/>, <see cref="ReportConfigurationOptions.GenerateCtrfReport"/>, <see cref="ReportConfigurationOptions.PublishCiArtifacts"/> and <see cref="ReportConfigurationOptions.WriteRunSummaryToConsole"/>. The specifications are written as a run writes them: blank where a test failed or has no verdict, and not at all where the reports hold a part of a suite, which each suite's own number says, or <see cref="ReportConfigurationOptions.ExpectedTestCount"/> of the whole where the caller gives another. The CI summary's pictures come from the PlantUML server the merged reports' runs use, or from <see cref="ReportConfigurationOptions.PlantUmlServerBaseUrl"/> where it is not at its default; where the reports differ or do not say, there are none, and the summary says why.</param>
     /// <param name="output">Where the pointer and any CI workflow commands go: the merge's stdout, which a CI step owns in a way the library under a test runner never does.</param>
     /// <param name="error">Where an output that could not be written is reported.</param>
     /// <param name="getEnvironmentVariable">The environment the CI detection and the CI writers read; the process's own when null.</param>
@@ -57,9 +63,10 @@ public static class MergedRunOutputs
                 write();
                 written.Add(name);
             }
-            catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or InvalidOperationException)
+            // Any exception, as in a run: a step's text with a character XML cannot hold, or no memory left for a page, costs that file and not the pointer.
+            catch (Exception exception)
             {
-                error.WriteLine($"Could not write {name}: {exception.Message}");
+                error.WriteLine($"Could not write {name}: {RunEndOutput.BreakCommands(exception.Message)}");
             }
         }
 
@@ -231,6 +238,88 @@ public static class MergedRunOutputs
             HandOver("the job summary", () => CiSummaryWriter.Write(section, ci, getEnv, File.AppendAllText, said.Command, handoff));
         }
 
+        // The rest of what a run writes, each made from the whole of it: after everything that says how the run went, and before the upload that takes them.
+        // Never over a file this merge read or wrote, by where each is, as a link to a folder is that folder: `-o Specifications.html` would end as an
+        // empty report. Anything else of the name is replaced, as Failures.md is.
+        var places = new FolderSweep.RealPaths();
+        var read = report.ReadFrom.Select(places.OfFile).ToHashSet(StringComparer.OrdinalIgnoreCase);
+        var wrote = written.Select(name => Path.Combine(directory, name)).Append(html).Append(MergeableReportRenderer.LabsPagePath(html));
+        if (dataFilePath is not null)
+            wrote = wrote.Append(Path.GetFullPath(dataFilePath));
+        var ours = wrote.Select(places.OfFile).ToHashSet(StringComparer.OrdinalIgnoreCase);
+
+        string PlaceOf(string name) => places.OfFile(Path.GetFullPath(Path.Combine(directory, name)));
+
+        void AttemptBeside(string name, Action write)
+        {
+            var place = PlaceOf(name);
+            if (ours.Contains(place) || read.Contains(place))
+                error.WriteLine($"{name} was not written: this merge {(ours.Contains(place) ? "wrote" : "read")} a file of that name.");
+            else
+                Attempt(name, () =>
+                {
+                    ours.Add(place);
+                    write();
+                });
+        }
+
+        if (options.GenerateSpecificationsReport || options.GenerateSpecificationsData || options.GenerateSpecificationsMarkdown)
+        {
+            // A suite's name is a report's word, so it is said as text is, with nothing in it a CI would act on.
+            if (Lacking(report, options) is { } lacking)
+                said.Say($"Specifications not written: {lacking}. A shard's report is missing, or its run held a part of the suite.");
+            else
+                WriteSpecifications();
+        }
+        if (options.GenerateComponentDiagram)
+        {
+            // With the title a diagram has that was given none, where the reports agree on some of its options and on no title; drawn by the page, as a merge
+            // has no renderer.
+            var componentOptions = (options.ComponentDiagramOptions ?? new ComponentDiagramOptions()) with { };
+            if (string.IsNullOrWhiteSpace(componentOptions.Title))
+                componentOptions.Title = EmbeddedComponentDiagram.DefaultHeading;
+            AttemptBeside($"{componentOptions.FileName}.html", () =>
+            {
+                using var scope = ReportGenerator.ScopeReportsDirectory(directory);
+                ComponentDiagramReportGenerator.WriteComponentDiagramReport(MergeableReportRenderer.DrawnRelationships(report, options),
+                    options with { ComponentDiagramOptions = componentOptions, PlantUmlRendering = PlantUmlRendering.BrowserJs });
+            });
+        }
+        if (options.GenerateCtrfReport)
+            AttemptBeside(CtrfReportGenerator.FileName, () => File.WriteAllText(Path.Combine(directory, CtrfReportGenerator.FileName),
+                CtrfReportGenerator.Generate(report.Features, report.StartTime, report.EndTime, report.CiMetadata, report.KronikolVersion, report.Suite, history, report.ServiceId)));
+
+        void WriteSpecifications()
+        {
+            // A result that is a default in a file that cannot say which it is leaves them blank as one that is marked does.
+            var unmarked = report.HoldsUnmarkedDefaults
+                ? "a report says that some of its results are defaults and no verdicts, and an older Kronikol wrote it and did not mark which"
+                : null;
+            // Said of the files that will be there: one whose name is taken is not blank.
+            var files = ReportGenerator.SpecificationFiles(options).Where(name => PlaceOf(name) is var place && !ours.Contains(place) && !read.Contains(place)).ToList();
+            if (ReportGenerator.SaysSpecificationsAreBlank(files, report.Features, unmarked) is { } blank)
+                said.Say(blank);
+
+            void Specification(string name, Action write) =>
+                AttemptBeside(name, unmarked is null ? write : () => File.WriteAllText(Path.Combine(directory, name), string.Empty));
+
+            if (options.GenerateSpecificationsReport)
+                Specification($"{options.HtmlSpecificationsFileName}.html", () => MergeableReportRenderer.WriteSpecifications(report, options, directory));
+            if (options.GenerateSpecificationsData)
+            {
+                var name = $"{options.YamlSpecificationsFileName}.{ReportGenerator.GetDataFormatExtension(options.SpecificationsDataFormat)}";
+                Specification(name, () =>
+                {
+                    using var scope = ReportGenerator.ScopeReportsDirectory(directory);
+                    ReportGenerator.GenerateSpecificationsData(report.Features, name, options.SpecificationsTitle, options.SpecificationsDataFormat, generateBlankOnFailedTests: true);
+                });
+            }
+            // Never blank, in a run either: it is for whoever is looking into the failure.
+            if (options.GenerateSpecificationsMarkdown)
+                AttemptBeside($"{options.YamlSpecificationsFileName}.md", () => File.WriteAllText(Path.Combine(directory, $"{options.YamlSpecificationsFileName}.md"),
+                    SpecificationsMarkdownGenerator.Generate(report.Features, options.SpecificationsTitle)));
+        }
+
         if (options.PublishCiArtifacts)
         {
             // The files the merge carried beside the merged report, which it links.
@@ -244,6 +333,19 @@ public static class MergedRunOutputs
             RunSummaryConsoleWriter.Write(summary, ci, said.Say, said.Command, reader);
 
         return written;
+    }
+
+    /// <summary>
+    /// What the merge holds too little of to describe, as a clause, or null: each suite that its reports have a part of, or the whole, where the caller
+    /// says how many tests it has and the reports' own numbers do not come to that.
+    /// </summary>
+    private static string? Lacking(MergeableReport report, ReportConfigurationOptions options)
+    {
+        if (options.ExpectedTestCount?.Invoke() is not { } asked || asked == report.TestsOfItsSuites)
+            return report.Incomplete.Count == 0 ? null : string.Join("; ", report.Incomplete.Select(suite => $"{(suite.Suite is null ? "the merged reports hold" : $"{suite.Suite}:")} {suite.Held} of {suite.Expected} tests"));
+
+        var held = report.Features.Sum(f => f.Scenarios.Count(s => s is { NotATest: false, RanAgain: false }));
+        return held < asked ? $"the merged reports hold {held} of {asked} tests" : null;
     }
 
     /// <summary>

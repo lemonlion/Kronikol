@@ -38,7 +38,7 @@ public static partial class MergeableReportReader
             form ??= opened;
             return json;
         });
-        return form == Kronikol.Compression.ReportForm.Json ? report : report with { FileCompressed = true };
+        return report with { FileCompressed = form != Kronikol.Compression.ReportForm.Json, ReadFrom = [Path.GetFullPath(path)] };
     }
 
     /// <summary>Parses a mergeable report from a JSON string.</summary>
@@ -75,7 +75,7 @@ public static partial class MergeableReportReader
             if (StepStatuses.Count > 0)
                 yield return new DiagnosticEntry(
                     DiagnosticKind.ResultDefaulted,
-                    $"{StepStatuses.Count} step(s) in a merged shard recorded a status this build does not understand and are shown "
+                    $"{StepStatuses.Count}{OfSteps} recorded a status this build does not understand and are shown "
                     + $"without one. Seen: {Seen(StepStatuses)}.");
 
             if (AnnotationKinds.Count > 0)
@@ -90,6 +90,9 @@ public static partial class MergeableReportReader
                     $"{InteractionTypes.Count} interaction(s) in a merged shard recorded a type this build does not understand and "
                     + $"were read as {RequestResponseType.Request}. Seen: {Seen(InteractionTypes)}.");
         }
+
+        /// <summary>What tells the entry about steps from one about scenarios, whose kind it has had since 3.6.0.</summary>
+        internal const string OfSteps = " step(s) in a merged shard";
 
         /// <summary>Another batch's notes after these.</summary>
         public void Absorb(ParseNotes other)
@@ -119,6 +122,14 @@ public static partial class MergeableReportReader
     private static bool DeclaresAResult(JsonElement se) =>
         GetString(se, "result") is { } text && Enum.TryParse<ExecutionResult>(text, ignoreCase: true, out _);
 
+    /// <summary>
+    /// Whether a report's own diagnostics say that some of its results are defaults and none of its scenarios is marked as one: a file from before
+    /// the mark (<c>resultDefaulted</c>). An entry about steps is not one: their scenarios say how they ended.
+    /// </summary>
+    private static bool DefaultsWithoutAMark(IReadOnlyList<DiagnosticEntry> said, IEnumerable<Feature> features) =>
+        said.Any(entry => entry.Kind == DiagnosticKind.ResultDefaulted && !entry.Message.Contains(ParseNotes.OfSteps, StringComparison.Ordinal))
+        && !features.Any(f => f.Scenarios.Any(s => s.ResultDefaulted));
+
     private static IEnumerable<DiagnosticEntry> DefaultedResultDiagnostics(List<string> scenarios)
     {
         if (scenarios.Count == 0)
@@ -136,6 +147,8 @@ public static partial class MergeableReportReader
         DisplayName = GetString(se, "name") ?? "",
         Description = GetString(se, "description"),
         Result = ReadEnum(GetString(se, "result"), ExecutionResult.Passed),
+        // Said by the run, whose own specifications it left blank; or no result this build knows, and then the one above is a default as well.
+        ResultDefaulted = se.TryGetProperty("resultDefaulted", out var defaulted) && defaulted.ValueKind == JsonValueKind.True || !DeclaresAResult(se),
         // The data file writes an unknown duration as 0 (its schema says so), which reads back as no duration: until
         // 4.7.3 it read as a measured zero, and every such scenario had a "0ms" badge in the merged report.
         Duration = se.TryGetProperty("durationSeconds", out var d) && d.ValueKind == JsonValueKind.Number && d.GetDouble() > 0
@@ -146,6 +159,7 @@ public static partial class MergeableReportReader
         // The merge used to lose it: the merged report counted a shard's fold scenario as a passed test, and its
         // history called it passing against the ledger that recorded it as not a test (plans/RUN_WINDOW_PLAN.md R1, F7).
         NotATest = se.TryGetProperty("notATest", out var notATest) && notATest.ValueKind == JsonValueKind.True,
+        RanAgain = se.TryGetProperty("ranAgain", out var ranAgain) && ranAgain.ValueKind == JsonValueKind.True,
         NameAsWritten = se.TryGetProperty("nameAsWritten", out var asWritten) && asWritten.ValueKind == JsonValueKind.True,
         // A Reqnroll outline row named from its values keys its id on its outline's title (#101); without the mark the
         // merge would hash the filled name and give the row an id its shard never wrote.

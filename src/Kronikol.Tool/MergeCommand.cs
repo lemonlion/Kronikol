@@ -10,8 +10,8 @@ namespace Kronikol.Tool;
 /// single combined <c>TestRunReport.html</c> and, beside it, everything a run writes beside its report -
 /// the merged data file, so a sharded run is something <c>kronikol query</c> can read and something a
 /// later run can diff against; the failures digest and the instruction files, so it is something an
-/// agent can debug from; the schema when <c>--schema</c> asks for it; and the pointer, so the job log
-/// says where it all went.
+/// agent can debug from; the specifications of the whole suite and the component diagram's page; the schema
+/// when <c>--schema</c> asks for it; and the pointer, so the job log says where it all went.
 /// Returns a process exit code (0 = success).
 /// </summary>
 internal static class MergeCommand
@@ -32,6 +32,8 @@ internal static class MergeCommand
         var schema = false;
         var ciSummary = false;
         var publishArtifacts = false;
+        var specifications = true;
+        var componentDiagram = true;
         string? historyPath = null;
         string? optionsPath = null;
 
@@ -59,6 +61,12 @@ internal static class MergeCommand
                     break;
                 case "--publish-artifacts":
                     publishArtifacts = true;
+                    break;
+                case "--no-specifications":
+                    specifications = false;
+                    break;
+                case "--no-component-diagram":
+                    componentDiagram = false;
                     break;
                 case "--history":
                     if (++i >= args.Count) { error.WriteLine("Missing value for " + arg); return 2; }
@@ -153,6 +161,8 @@ internal static class MergeCommand
                 error.WriteLine("Could not read a report: " + ex.Message);
                 return 1;
             }
+            // The merge writes over nothing it read, the files the caller named beside the reports among them.
+            merged = merged with { ReadFrom = [.. merged.ReadFrom, .. new[] { optionsPath, historyPath }.OfType<string>().Select(Path.GetFullPath)] };
             // What may be missing is said in the report as well: whoever reads it does not see this job's log.
             if (found.Missing.Count > 0)
                 merged = merged with { Diagnostics = [.. merged.Diagnostics, .. found.Missing.Select(said => new DiagnosticEntry(DiagnosticKind.Other, "The merge " + said))] };
@@ -179,8 +189,13 @@ internal static class MergeCommand
                 merged = merged with { OptionsSet = ReportOptionsData.NotAtDefault(options) };
             if (told.ContainsKey(ReportOptionsData.Server))
                 merged = merged with { PlantUmlServer = options.PlantUmlServerBaseUrl, NoPlantUmlServerBecause = null };
+            // After the options were recorded: what this merge leaves out says nothing of what the runs asked for.
+            if (!specifications)
+                options.GenerateSpecificationsReport = options.GenerateSpecificationsData = options.GenerateSpecificationsMarkdown = false;
+            if (!componentDiagram)
+                options.GenerateComponentDiagram = false;
             // Said where the person who can settle it reads, and not in the report: nine projects have nine titles, and nothing is wrong with that.
-            var differing = merged.OptionsDiffering.Where(option => ReportOptionsData.ReadByAMerge(option) && !told.ContainsKey(option)).ToList();
+            var differing = merged.OptionsDiffering.Where(option => ReportOptionsData.ReadByAMerge(option, specifications) && !told.ContainsKey(option)).ToList();
             if (differing.Count > 0)
                 @out.WriteLine($"The reports differ on {differing.Count} report option{(differing.Count == 1 ? ", left at its default" : "s, left at their defaults")}: {string.Join(", ", differing)}. Set {(differing.Count == 1 ? "it" : "one")} with --report-options.");
             phase.Enter($"rendering the HTML report {output}", "render");
@@ -512,13 +527,14 @@ internal static class MergeCommand
 
     public static void PrintUsage(TextWriter w)
     {
-        w.WriteLine("Usage: kronikol merge <inputs...> [-o <output.html>] [-t <title>] [--no-json] [--schema] [--ci-summary] [--publish-artifacts] [--history <ledger>] [--report-options <file>]");
+        w.WriteLine("Usage: kronikol merge <inputs...> [-o <output.html>] [-t <title>] [--no-json] [--schema] [--ci-summary] [--publish-artifacts] [--no-specifications] [--no-component-diagram] [--history <ledger>] [--report-options <file>]");
         w.WriteLine();
         w.WriteLine("  Combines several mergeable TestRunReport.json or .krkl files (produced with");
         w.WriteLine("  ReportConfigurationOptions.GenerateMergeableData = true) into one combined HTML report, and");
         w.WriteLine("  writes beside it what a run writes beside its report: the merged data file - readable with");
         w.WriteLine("  `kronikol query`, and usable as the baseline a later run diffs against - plus Failures.md and");
-        w.WriteLine("  Failures.jsonl, CLAUDE.md and AGENTS.md, the data file's schema with --schema, and the labs page");
+        w.WriteLine("  Failures.jsonl, CLAUDE.md and AGENTS.md, Specifications.html and Specifications.yml,");
+        w.WriteLine("  ComponentDiagram.html, the data file's schema with --schema, and the labs page");
         w.WriteLine("  (<output>.labs.html) when --history read a ledger or a shard recorded a diagnostic. Ends with the pointer");
         w.WriteLine("  a run prints: where the files are, how big the data file is, what failed, and the command");
         w.WriteLine("  that explains it. A shard given twice - the same artifact in two folders, a previous merge's");
@@ -550,6 +566,13 @@ internal static class MergeCommand
         w.WriteLine("      --publish-artifacts");
         w.WriteLine("                       Hand the output directory to the CI artifact upload (GitHub Actions");
         w.WriteLine("                       `reports-path` output, Azure DevOps artifact.upload).");
+        w.WriteLine("      --no-specifications");
+        w.WriteLine("                       Write no specifications. Without it a merge writes them as a run does, for the");
+        w.WriteLine("                       whole suite: blank where a test failed or has no verdict, and none where the");
+        w.WriteLine("                       reports hold a part of a suite, by its ExpectedTestCount, which the merge says.");
+        w.WriteLine("                       Specifications.md and ctrf-report.json are written where the runs asked for them.");
+        w.WriteLine("      --no-component-diagram");
+        w.WriteLine("                       Write no ComponentDiagram.html, and leave the report's Components tab out.");
         w.WriteLine("      --history <path> Read the cross-run ledger (.kronikol/history.jsonl) and show what the last runs");
         w.WriteLine("                       said: the report's History tab, the History section, sparklines and verdicts");
         w.WriteLine("                       on the labs page beside it, and the history lines in Failures.md and the");

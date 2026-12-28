@@ -92,7 +92,8 @@ public record Scenario
     /// started and never ended, given <c>IngestRequest.ResultWhenUnknown</c>. The report's
     /// <c>ResultDefaulted</c> diagnostic says how many; this says which. The cross-run ledger records such
     /// a scenario as unknown rather than as the default, because a crashed worker's scenarios written as
-    /// passes would poison the trend permanently.
+    /// passes would poison the trend permanently. The data files write it as <c>resultDefaulted</c> (only where it is
+    /// true), so a merge leaves the specifications blank for it, as its run did.
     /// </summary>
     public bool ResultDefaulted { get; set; }
 
@@ -111,6 +112,13 @@ public record Scenario
     /// and is in no run's count, time or speed.
     /// </summary>
     public bool NotATest { get; set; }
+
+    /// <summary>
+    /// True, in a merged report alone, for a scenario that an earlier one of its reports had run already: a shard's beside its re-run's. The report
+    /// shows every run, and the specifications describe the scenario once. The merged file writes it as <c>ranAgain</c> (only where it is
+    /// true), so a merge of that file does not take two runs of one test for two tests.
+    /// </summary>
+    internal bool RanAgain { get; set; }
 
     /// <summary>
     /// True for a scenario whose name a person wrote and the report shows as written: a Gherkin scenario (the Reqnroll

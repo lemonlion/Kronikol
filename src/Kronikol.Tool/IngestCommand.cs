@@ -677,48 +677,13 @@ internal static class IngestCommand
     }
 
     /// <summary>
-    /// The specification outputs are written blank when any scenario failed, or has a default in place of a
-    /// verdict (a test that started and never ended), so a run cannot publish half-truths as documentation (the
-    /// rule Generated-Reports documents for in-process runs). On
-    /// this path nothing said so, and a user whose first ingest was of a red run found two empty files.
-    /// One line, not a diagnostic: the diagnostics list means "silence is a clean run", and this is the
-    /// run behaving as designed.
+    /// Says that the specifications were left blank and why, so that whoever ingested a red run for the first time does not find two empty files
+    /// (<see cref="ReportGenerator.SaysSpecificationsAreBlank"/>).
     /// </summary>
     private static void ExplainBlankSpecifications(Feature[] features, ReportConfigurationOptions options, TextWriter @out)
     {
-        var blank = new List<string>();
-        if (options.GenerateSpecificationsReport)
-            blank.Add($"{options.HtmlSpecificationsFileName}.html");
-        if (options.GenerateSpecificationsData)
-        {
-            // The generator's own mapping of format to extension, which is not reachable from here.
-            var extension = options.SpecificationsDataFormat switch
-            {
-                DataFormat.Json => "json",
-                DataFormat.Xml => "xml",
-                _ => "yml",
-            };
-            blank.Add($"{options.YamlSpecificationsFileName}.{extension}");
-        }
-        if (blank.Count == 0)
-            return;
-
-        // The scenarios the specifications describe (a scenario that is not a test is not one of them), and the
-        // generator's predicate: a failure, or a result that is a default rather than a verdict, blanks the files.
-        var scenarios = ReportGenerator.SpecifiedFeatures(features).SelectMany(f => f.Scenarios ?? []).ToArray();
-        var failed = scenarios.Count(s => s.Result == ExecutionResult.Failed);
-        var defaulted = scenarios.Count(s => s.Result != ExecutionResult.Failed && s.ResultDefaulted);
-        if (failed == 0 && defaulted == 0)
-            return;
-
-        var why = (failed, defaulted) switch
-        {
-            (_, 0) => $"{failed} of {scenarios.Length} scenario(s) failed",
-            (0, _) => $"{defaulted} of {scenarios.Length} scenario(s) have no verdict, only a default",
-            _ => $"{failed} of {scenarios.Length} scenario(s) failed, and {defaulted} of {scenarios.Length} have no verdict, only a default",
-        };
-        var names = blank.Count == 1 ? blank[0] + " is" : string.Join(" and ", blank) + " are";
-        @out.WriteLine($"{names} blank: {why}, and the specification is only published from a green run.");
+        if (ReportGenerator.SaysSpecificationsAreBlank(ReportGenerator.SpecificationFiles(options), features) is { } said)
+            @out.WriteLine(said);
     }
 
     /// <summary>How many scenarios a line about several names, before it counts the rest.</summary>
@@ -947,7 +912,7 @@ internal static class IngestCommand
         w.WriteLine("                           writes none unless asked.");
         w.WriteLine("  --headers <shown|hidden>  Whether the browserjs report's diagrams start with request and response");
         w.WriteLine("                           headers in their notes (default: hidden); readers can still switch either way.");
-        w.WriteLine("  --no-component-diagram   Skip ComponentDiagram.html.");
+        w.WriteLine("  --no-component-diagram   Write no ComponentDiagram.html, and leave the report's Components tab out.");
         w.WriteLine("  --no-redact              Do not redact credential headers at ingest (default: redact).");
         w.WriteLine("  --redact-header <name>   Additional header to redact (repeatable).");
         w.WriteLine("  --allow-empty            Generate even when nothing was ingested.");

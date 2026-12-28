@@ -332,7 +332,7 @@ public class MergeWritesTheRunOutputsTests : IDisposable
 
         Assert.True(exit == 0, error);
         var upload = Assert.Single(AgentCommand.In(output), c => c.IsUpload);
-        foreach (var name in new[] { "Combined.html", "Combined.json", "Failures.md", "CLAUDE.md", "query.cs", "Directory.Build.props" })
+        foreach (var name in new[] { "Combined.html", "Combined.json", "Failures.md", "CLAUDE.md", "query.cs", "Directory.Build.props", "Specifications.html", "Specifications.yml", "ComponentDiagram.html" })
             Assert.Equal(File.ReadAllBytes(Out(name)), File.ReadAllBytes(Path.Combine(upload.Data, name)));
     }
 

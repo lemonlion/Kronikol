@@ -22,6 +22,8 @@ public static class MergeableReportMerger
         if (reports is null || reports.Count == 0)
             throw new ArgumentException("At least one report is required to merge.", nameof(reports));
 
+        // Of every report given, the ones that add nothing included: a merge writes over none of them.
+        var readFrom = reports.SelectMany(r => r.ReadFrom).Distinct(StringComparer.Ordinal).ToArray();
         // Whose each scenario is, said on its feature before anything is compared, dropped or grouped.
         reports = reports.Select(WithItsSuiteOnItsFeatures).ToArray();
         var suiteDiagnostics = UnnamedDiagnostics(reports).ToArray();
@@ -30,7 +32,7 @@ public static class MergeableReportMerger
         var order = Enumerable.Range(0, reports.Count).OrderBy(i => LostItsSuites(reports[i])).ToArray();
         reports = DisambiguateRuntimeIds(reports, order);
         var (kept, duplicateDiagnostics) = DropWhatWasAlreadySupplied(reports, order);
-        reports = kept;
+        var (incomplete, testsOf) = CountTheSuites(kept, out reports);
 
         var interactions = reports.SelectMany(r => r.Interactions).ToArray();
         var serviceId = reports.Select(r => r.ServiceId).Distinct(StringComparer.Ordinal).Count() == 1 ? reports[0].ServiceId : null;
@@ -46,6 +48,11 @@ public static class MergeableReportMerger
         var ran = several || features.Length == 0 ? reports : [.. reports.Where(report => SuitesIn(report).Contains(string.IsNullOrEmpty(suite) ? null : suite, StringComparer.Ordinal))];
         // A report that cannot say votes neither way on how a page looks, where on the server it keeps the pictures out.
         var optionsSet = ReportOptionsData.Agreed(reports.Select(r => r.OptionsSet), out var optionsDiffering);
+        // One suite's number is not the whole's where there are several, and two suites of one size would agree on it.
+        var testsOfItsSuites = testsOf.Values.Aggregate((int?)0, (together, tests) => together + tests);
+        optionsSet?.Remove(ReportOptionsData.ExpectedTests);
+        if (testsOfItsSuites is { } all)
+            optionsSet?.Add(ReportOptionsData.ExpectedTests, all.ToString(CultureInfo.InvariantCulture));
 
         return new MergeableReport
         {
@@ -67,7 +74,7 @@ public static class MergeableReportMerger
                 .FirstOrDefault(v => v != WholeTestFlowVisualization.None),
             CiMetadata = ReconcileCiMetadata(ran),
             RunIds = RunIdsOf(ran),
-            Suites = several ? PartsOf(reports) : [],
+            Suites = several ? PartsOf(reports, testsOf) : [],
 
             // Only when every shard agrees, for the same reason `Suite` above is: there is no single
             // answer otherwise, and the merging machine's own environment is not one of the candidates.
@@ -88,6 +95,10 @@ public static class MergeableReportMerger
             NoPlantUmlServerBecause = noPlantUmlServerBecause,
             OptionsSet = optionsSet,
             OptionsDiffering = optionsDiffering,
+            Incomplete = incomplete,
+            TestsOfItsSuites = testsOfItsSuites,
+            HoldsUnmarkedDefaults = reports.Any(r => r.HoldsUnmarkedDefaults),
+            ReadFrom = readFrom,
             PayloadsCompressed = reports.Any(r => r.PayloadsCompressed),
             FileCompressed = reports.Any(r => r.FileCompressed),
             StepPaths = MergeByScenario(reports.Select(r => r.StepPaths)),
@@ -125,13 +136,13 @@ public static class MergeableReportMerger
         report.Features.Length > 0 ? report.Features.Select(f => f.Suite).Distinct(StringComparer.Ordinal) : [string.IsNullOrEmpty(report.Suite) ? null : report.Suite];
 
     /// <summary>What is true of each suite's own reports, as a merge of those alone would say it. One that holds several already says it of each.</summary>
-    private static SuitePart[] PartsOf(IReadOnlyList<MergeableReport> reports) =>
+    private static SuitePart[] PartsOf(IReadOnlyList<MergeableReport> reports, IReadOnlyDictionary<string, int?> testsOf) =>
         [.. reports.SelectMany(report => SuitesIn(report).Select(suite => (Suite: suite, Part: report.PartOf(suite), Report: report)))
             .GroupBy(its => its.Suite ?? "", StringComparer.Ordinal).Where(suite => suite.Any(its => its.Report.Features.Length > 0)).OrderBy(suite => suite.Key, StringComparer.Ordinal)
             .Select(suite =>
             {
                 var its = suite.Select(of => of.Report with { StartTime = of.Part.StartTime, EndTime = of.Part.EndTime, CiMetadata = of.Part.CiMetadata, RunIds = of.Part.RunIds }).ToList();
-                return new SuitePart(suite.First().Suite, its.Min(r => r.StartTime), its.Max(r => r.EndTime), ReconcileCiMetadata(its), RunIdsOf(its));
+                return new SuitePart(suite.First().Suite, its.Min(r => r.StartTime), its.Max(r => r.EndTime), ReconcileCiMetadata(its), RunIdsOf(its), testsOf.GetValueOrDefault(suite.Key));
             })];
 
     /// <summary>
@@ -164,6 +175,54 @@ public static class MergeableReportMerger
                     ? $"Report {unnamed[0]} names no suite, so the ids of its scenarios are computed without one and its history is what was recorded without one. "
                     : $"Reports {string.Join(", ", unnamed.SkipLast(1))} and {unnamed[^1]} name no suite, so the ids of their scenarios are computed without one and their history is what was recorded without one. ")
                 + $"Set ReportConfigurationOptions.SuiteName in {(unnamed.Count == 1 ? "that project" : "each of those projects")}.");
+    }
+
+    /// <summary>
+    /// The suites the reports hold a part of, and how many tests each suite has, by its name, or null where none of its reports says. Each is held against its
+    /// own number: counted together, one with a test to spare made up for one that lacked some (plans/MERGE_AS_ONE_RUN_PLAN.md 7). A scenario
+    /// counts once, however many of the reports ran it, as a shard and its re-run are not two of the suite's shards; rows of one report that share a name
+    /// are as many tests as they are rows, as its run counted them. Reports that name no suite are told apart by the number they give, and are one here,
+    /// under an empty name.
+    /// </summary>
+    /// <param name="reports">The reports, each scenario of theirs once for each time it ran, and each feature with its suite.</param>
+    /// <param name="marked">The same reports, with every scenario an earlier one of them had run already marked as such (<see cref="Scenario.RanAgain"/>).</param>
+    private static (IReadOnlyList<(string? Suite, int Held, int Expected)> Incomplete, IReadOnlyDictionary<string, int?> TestsOf) CountTheSuites(IReadOnlyList<MergeableReport> reports, out IReadOnlyList<MergeableReport> marked)
+    {
+        var parts = reports.SelectMany(report => SuitesIn(report).Select(suite => (Suite: suite, Number: report.PartOf(suite).ExpectedTests, Features: report.Features.Where(f => string.Equals(f.Suite, suite, StringComparison.Ordinal)).ToList()))).ToList();
+        // The largest any report of the suite gives: one of an older Kronikol gives none, and one from another platform may have fewer tests.
+        var said = parts.Where(part => part.Suite is not null).GroupBy(part => part.Suite!, StringComparer.Ordinal).ToDictionary(suite => suite.Key, suite => suite.Max(part => part.Number), StringComparer.Ordinal);
+        var incomplete = new List<(string?, int, int)>();
+        var testsOf = new Dictionary<string, int?>(StringComparer.Ordinal);
+        var again = new HashSet<Scenario>(ReferenceEqualityComparer.Instance);
+
+        foreach (var suite in parts.GroupBy(part => (part.Suite, Tests: part.Suite is { } name ? said[name] : part.Number)))
+        {
+            var held = new Dictionary<string, int>(StringComparer.Ordinal);
+            foreach (var part in suite)
+            {
+                var here = new Dictionary<string, int>(StringComparer.Ordinal);
+                foreach (var feature in part.Features)
+                    foreach (var scenario in feature.Scenarios.Where(s => s is { NotATest: false, RanAgain: false }))
+                    {
+                        var what = WhatItIs(part.Suite, feature, scenario);
+                        if ((here[what] = here.GetValueOrDefault(what) + 1) <= held.GetValueOrDefault(what))
+                            again.Add(scenario);
+                    }
+                foreach (var (what, rows) in here)
+                    held[what] = Math.Max(rows, held.GetValueOrDefault(what));
+            }
+
+            var its = suite.Key.Suite ?? "";
+            testsOf[its] = testsOf.TryGetValue(its, out var others) ? others + suite.Key.Tests : suite.Key.Tests;
+            if (suite.Key.Tests is { } tests && held.Values.Sum() is var holds && holds < tests)
+                incomplete.Add((suite.Key.Suite, holds, tests));
+        }
+
+        marked = again.Count == 0 ? reports
+            : [.. reports.Select(report => report.Features.Any(f => f.Scenarios.Any(again.Contains))
+                ? report with { Features = [.. report.Features.Select(f => f with { Scenarios = [.. f.Scenarios.Select(s => again.Contains(s) ? s with { RanAgain = true } : s)] })] }
+                : report)];
+        return (incomplete, testsOf);
     }
 
     /// <summary>
