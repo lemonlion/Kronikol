@@ -72,7 +72,7 @@ internal static class VerbTable
         new("--grep", "TEXT", "A substring filter: on scenarios the scenario name, on interactions and values the URI, unescaped as the file holds it or escaped as a listing prints it."),
         new("--step", "PATH", "Only calls made under this step path - 2, b0, 2.1 - and every step under it."),
         new("--sort", "KEY", "Order rows by calls, duration, bytes or errors; only services and interactions --group-by order theirs."),
-        new("--path", "JSONPATH", "One value out of a body: $.a.b[2]; [*] every element; ['a.b'] a dotted key; .length() a count. Quote it."),
+        new("--path", "JSONPATH", "One value out of a body: $.a.b[2]; $..b every b, however deep; [*] every element; ['a.b'] a dotted key; .length() a count. Quote it."),
         new("--in", "TARGETS", "Where grep looks, as a comma list: bodies, uris, steps, assertions, names, errors, headers, notes."),
         new("--where", "EXPR", "Keep only calls whose body satisfies EXPR, like $.success = false; req: targets the request body. A bare number or date is compared with what a value says, whatever type the body writes it in; quote the literal to compare a string as text. AND across repeats.", Repeatable: true),
         new("--group-by", "DIMS", "Bucket calls by a comma list of dimensions: service caller origin cause method status path route step phase category kind capturedBy."),
@@ -229,7 +229,7 @@ internal static class VerbTable
             ["--keys", "--path", "--lines", "--offset", "--limit"], Json: false,
             [
                 "  body         <report> b:4bdea521 [--keys] [--path $.a.b] [--lines 20-60] [--out F]",
-                "               --path grammar: $.a.b[2] · [*] every element · ['a.b'] dotted key · .length() count — quote the path"
+                "               --path grammar: $.a.b[2] · $..b at any depth · [*] every element · ['a.b'] dotted key · .length() count — quote the path"
             ]),
 
         new("note", "Payloads",

@@ -2,7 +2,7 @@
 
 **Date:** 2026-12-27 · **Repo version:** 5.35.2 (`main` at `895980fe`; line numbers are for that commit) · **Status:**
 **Green-lit in full 2026-12-28** ("Go with your recommendations and implement the plan in full"), every question of §9 at its
-recommendation. **R1 released as 5.39.1**, R2 to follow. Written at the owner's ask of 2026-12-27 to analyse #168 critically and, if it still holds, plan a fix for the
+recommendation. **Complete: R1 is 5.39.1, R2 is 5.40.0, and #168 is closed.** Written at the owner's ask of 2026-12-27 to analyse #168 critically and, if it still holds, plan a fix for the
 underlying problem. §12 says what the implementation does otherwise than the prototype this plan was tested on, and why.
 
 Evidence labels: **RUN** (measured on 2026-12-27 with the published 5.35.2 packages and tool, scripts and output in
@@ -331,6 +331,7 @@ are written as Spanner writes them, `INT64` and `NUMERIC` as strings, R1 is what
 - 2026-12-27 and 28: written, with the harness and a prototype of both releases, taken out of `src/` again.
 - 2026-12-28: green-lit in full; implemented on 5.37.0 (§12), and reviewed by a reader who had not written it (§12.2).
 - 2026-12-28: R1 released as 5.39.1, a patch (Q3).
+- 2026-12-28: R2 released as 5.40.0, a minor (§12.3), and #168 closed (Q6).
 
 ## 12. What the implementation does otherwise
 
@@ -431,6 +432,26 @@ each answer and each line said worked out from the `decimal` or the `DateTimeOff
 **Time** (RUN, `cost/results-r1.txt`): 5.37.0 and this release as Release builds in one process, turn and turn about on nine queries over 30,000
 documents, as this machine is never idle. A query takes 0.92 to 1.27 times what it took (the middle of eleven rounds' own ratios), and
 allocates at most 1.21 times as much (`values --path '$[*]'`, which keeps whole values).
+
+### 12.3 The second release
+
+`..` as §4.5 has it, in `PathEngine` (Q4). What it does beside that:
+
+- **`.*` is `[*]`**, as RFC 9535 writes it: `$..*` is what someone who knows the RFC types first. A key named `*` is written `['*']`.
+- **A path is written only for what a segment selects from.** The prototype wrote one for every value under the element, which cost more than
+  parsing the body.
+- **A name is found as it is printed**, half an emoji in it included (§12.1).
+- The skill's `query.py` refuses `..` and `.*` and names the tool, as it does for `[*]`.
+- **The nearest name is the nearest of the whole body**, and both values of a key written twice in one object are given: told apart by their
+  path alone, the second was lost where two `..` reached it. An independent review found both, and that the example the texts gave,
+  `values --path '$..CurrentAmount'`, read the replies alone, where an insert and an update have the field in the request (`--both`).
+
+RUN: 26 facts in `DescendantPathTests`, among them 8,000 random paths over random bodies against a second reading of the RFC, written to
+the letter with a list of nodes for each segment; 23 deliberate breaks, each caught (`mutants/results-r2.txt`); and the 66 clauses of §2.2 and
+every fact of R1 on the same build. The second reader (§12.2) asked 90,000 random questions, from a generator and a reading of the RFC of their own:
+none was answered wrongly, and one message named a missing key without the quotes it is typed with. `..` takes 0.94 to 1.14 times what the path it
+stands for takes over 30,000 documents, and allocates up to 1.28 times as much (`cost/results-r2.txt`). It has its own branch, so a path without it
+does not carry the cost.
 
 ## Appendix A. Edit sites at `895980fe`
 

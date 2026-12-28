@@ -23,7 +23,7 @@ Usage:
 
 Only in the real tool (not missing from the report — missing from this fallback):
     values (aggregation), interactions, flow, assertions, annotations, body, note,
-    diagram, compare, diff, and the extended --path grammar ([*], ['a.b'], .length()).
+    diagram, compare, diff, and the extended --path grammar ([*], ..name, ['a.b'], .length()).
 """
 
 import base64
@@ -695,8 +695,8 @@ def member(node, name):
 
 
 def pick(content, path):
-    if re.search(r"\.\.|\[\*\]|\['|\(\)", path):
-        die(f"{path}: this script reads $.a.b[2] alone; [*], ['a.b'] and .length() need the tool, kronikol query")
+    if re.search(r"\.\.|\.\*|\[\*\]|\['|\(\)", path):
+        die(f"{path}: this script reads $.a.b[2] alone; [*], .*, ..name, ['a.b'] and .length() need the tool, kronikol query")
     node, _ = body_json(content)
     if node is NOT_JSON:
         return f"(not JSON — {size(content)} of text)"

@@ -427,11 +427,10 @@ lists the cheap ways to look at it.
 |---|---|
 | `.name` | object property |
 | `[2]` | array index |
-| `[*]` | every element — prints one row per match, each with its concrete path (`$.items[2].price = 4173`), paged |
+| `[*]`, or `.*` | every element — prints one row per match, each with its concrete path (`$.items[2].price = 4173`), paged |
+| `..name` | every `name` in what the path has reached, however deep: `$..CurrentAmount` is a find's `$[*].CurrentAmount`, a findAndModify's `$.value.CurrentAmount` and, in its request, an insert's `$.documents[*].CurrentAmount` (`--request`, `--both`, or `req:` in a clause). `..` goes before any segment but `.length()` (`$..['a.b']`, `$..[0]`, `$.updates..q`), prints rows as `[*]` does, and gives each value once |
 | `['a.b']` | bracket-quoted property, for keys containing dots |
 | `.length()` | terminal only: array → element count, object → property count, string → char count |
-
-`..` (recursive descent) is refused, and the error names the `[*]` path to use: `$..price` → `$[*].price`.
 
 **Always single-quote a path** (`--path '$.items[*].price'`): `[*]` is shell-active in bash and
 PowerShell, and an unquoted one surfaces as a baffling miss rather than a shell error.

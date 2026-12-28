@@ -10,36 +10,42 @@ namespace Kronikol.Query;
 /// every emitted row is itself a valid <c>--path</c> input.
 ///
 /// <para>Grammar (a superset of the original <c>$.a.b[2].c</c>):
-/// <c>.name</c> object property · <c>[2]</c> array index · <c>[*]</c> every element (fans the traversal
-/// out; on an object, every property value) · <c>['a.b']</c> bracket-quoted property, for keys containing
-/// dots · <c>.length()</c> terminal only — array element count, object property count, string char
-/// count.</para>
+/// <c>.name</c> object property · <c>[2]</c> array index · <c>[*]</c>, or <c>.*</c>, every element (fans the
+/// traversal out; on an object, every property value) · <c>['a.b']</c> bracket-quoted property, for keys
+/// containing dots · <c>..name</c>, and <c>..</c> before any of these, the same wherever it is found in what the
+/// path has reached, however deep · <c>.length()</c> terminal only — array element count, object property count,
+/// string char count.</para>
 /// </summary>
 internal static class PathEngine
 {
-    internal readonly record struct Segment(string? Name, int? Index, bool Wildcard = false, bool Length = false);
+    internal readonly record struct Segment(string? Name, int? Index, bool Wildcard = false, bool Length = false, bool Descend = false);
 
     public static bool TryParse(string path, out List<Segment> segments, out string? error)
     {
-        segments = [];
+        var parsed = segments = [];
         error = null;
         var text = path.Trim();
         if (text.StartsWith('$'))
             text = text[1..];
 
         var i = 0;
+        var descend = false; // set by `..`, for the segment after it
         while (i < text.Length)
         {
             if (text[i] == '.')
             {
                 if (i + 1 < text.Length && text[i + 1] == '.')
                 {
-                    // JSONPath's recursive descent. Read as `.`, `$..x` quietly meant `$.x` and never matched an
-                    // array body (#168 F7); `[*]` is the walk this grammar has.
-                    error = WithoutRecursiveDescent(path.Trim()) is { } suggestion
-                        ? $"recursive descent (`..`) is not supported; `[*]` walks an array: `{suggestion}`"
-                        : "recursive descent (`..`) is not supported; name each level, with `[*]` to walk an array";
-                    return false;
+                    // One field sits at another path in each command: a find's `$[*].x`, a findAndModify's `$.value.x`, an
+                    // insert's `$.documents[*].x`. `$..x` is all of them (#168).
+                    i += 2;
+                    descend = true;
+                    if (i == text.Length || text[i] == '.')
+                    {
+                        error = $"`..` needs what to find after it, such as $..id, in {path}";
+                        return false;
+                    }
+                    continue;
                 }
                 i++;
                 continue;
@@ -62,7 +68,7 @@ internal static class PathEngine
                         error = $"['{key}'] names several keys — a path takes one";
                         return false;
                     }
-                    segments.Add(new Segment(key, null));
+                    Add(new Segment(key, null));
                     i = closeQuote + 2;
                     continue;
                 }
@@ -76,11 +82,11 @@ internal static class PathEngine
                 var inside = text[(i + 1)..close];
                 if (inside == "*")
                 {
-                    segments.Add(new Segment(null, null, Wildcard: true));
+                    Add(new Segment(null, null, Wildcard: true));
                 }
                 else if (int.TryParse(inside, out var index) && index >= 0)
                 {
-                    segments.Add(new Segment(null, index));
+                    Add(new Segment(null, index));
                 }
                 else
                 {
@@ -99,7 +105,17 @@ internal static class PathEngine
 
             if (name == "length()")
             {
-                segments.Add(new Segment(null, null, Length: true));
+                if (descend)
+                {
+                    error = $"`..length()` has nothing to count — name what to count, such as $..items.length(), in {path}";
+                    return false;
+                }
+                Add(new Segment(null, null, Length: true));
+                continue;
+            }
+            if (name == "*")
+            {
+                Add(new Segment(null, null, Wildcard: true));
                 continue;
             }
             if (name.EndsWith("()", StringComparison.Ordinal))
@@ -108,7 +124,7 @@ internal static class PathEngine
                 return false;
             }
             if (name.Length > 0)
-                segments.Add(new Segment(name, null));
+                Add(new Segment(name, null));
         }
 
         for (var s = 0; s < segments.Count - 1; s++)
@@ -119,6 +135,12 @@ internal static class PathEngine
             }
 
         return true;
+
+        void Add(Segment segment)
+        {
+            parsed.Add(segment with { Descend = descend });
+            descend = false;
+        }
     }
 
     /// <summary>
@@ -126,10 +148,33 @@ internal static class PathEngine
     /// fans the traversal out; a miss on any branch simply yields nothing for that branch — absence is
     /// reported by the caller, which knows whether it is an answer or an error.
     /// </summary>
-    public static IEnumerable<(string Path, PathValue Value)> SelectAll(JsonElement root, IReadOnlyList<Segment> segments) =>
-        Walk(root, "$", segments, 0);
+    public static IEnumerable<(string Path, PathValue Value)> SelectAll(JsonElement root, IReadOnlyList<Segment> segments)
+    {
+        var found = Walk(root, "$", segments, 0);
+        // `$..a..b` reaches one b through each a above it, and a value is counted once.
+        return segments.Count(s => s.Descend) > 1 ? found.Distinct(OneValue.Comparer) : found;
+    }
 
-    private static IEnumerable<(string, PathValue)> Walk(JsonElement element, string path, IReadOnlyList<Segment> segments, int at)
+    /// <summary>One value at one path. A key written twice in an object gives two values the same path, and each is one.</summary>
+    private sealed class OneValue : IEqualityComparer<(string Path, PathValue Value)>
+    {
+        public static readonly OneValue Comparer = new();
+        public bool Equals((string Path, PathValue Value) one, (string Path, PathValue Value) other) => one.Path == other.Path && one.Value.Equals(other.Value);
+        public int GetHashCode((string Path, PathValue Value) found) => found.Path.GetHashCode();
+    }
+
+    private static IEnumerable<(string, PathValue)> Walk(JsonElement element, string path, IReadOnlyList<Segment> segments, int at) =>
+        at < segments.Count && segments[at].Descend ? Descend(element, path, segments, at) : Step(element, path, segments, at);
+
+    /// <summary>The path from here, with this segment applied to the element and to everything under it.</summary>
+    private static IEnumerable<(string, PathValue)> Descend(JsonElement element, string path, IReadOnlyList<Segment> segments, int at)
+    {
+        foreach (var (under, holder) in Holders(element, path, segments[at]))
+            foreach (var found in Step(holder, under, segments, at))
+                yield return found;
+    }
+
+    private static IEnumerable<(string, PathValue)> Step(JsonElement element, string path, IReadOnlyList<Segment> segments, int at)
     {
         if (at == segments.Count)
         {
@@ -187,6 +232,48 @@ internal static class PathEngine
                 yield return found;
     }
 
+    private sealed record Crumb(Crumb? Above, JsonProperty? Property, int Index);
+
+    /// <summary>
+    /// The element and everything under it that <paramref name="segment"/> selects from, each before what it holds, as RFC
+    /// 9535 orders a descendant segment. A path is written only for those: writing one for every value in a body cost more
+    /// than parsing it.
+    /// </summary>
+    private static List<(string Path, JsonElement Element)> Holders(JsonElement root, string path, Segment segment)
+    {
+        var found = new List<(string, JsonElement)>();
+        Visit(root, null);
+        return found;
+
+        void Visit(JsonElement element, Crumb? crumb)
+        {
+            if (element.ValueKind == JsonValueKind.Object)
+            {
+                if (segment.Wildcard || (segment.Name is { } name && JsonText.TryGetMember(element, name, out _)))
+                    found.Add((Written(crumb), element));
+                foreach (var property in element.EnumerateObject())
+                    if (property.Value.ValueKind is JsonValueKind.Object or JsonValueKind.Array)
+                        Visit(property.Value, new Crumb(crumb, property, 0));
+            }
+            else if (element.ValueKind == JsonValueKind.Array)
+            {
+                if (segment.Wildcard || segment.Index < element.GetArrayLength())
+                    found.Add((Written(crumb), element));
+                var index = 0;
+                foreach (var item in element.EnumerateArray())
+                {
+                    if (item.ValueKind is JsonValueKind.Object or JsonValueKind.Array)
+                        Visit(item, new Crumb(crumb, null, index));
+                    index++;
+                }
+            }
+        }
+
+        string Written(Crumb? crumb) => crumb is null ? path
+            : crumb.Property is { } property ? Append(Written(crumb.Above), JsonText.NameOf(property))
+            : $"{Written(crumb.Above)}[{crumb.Index}]";
+    }
+
     /// <summary>
     /// Why a path missed, told against this body: the nearest key when a property is a near-miss, the
     /// actual kind when <c>length()</c> or an index hit the wrong kind, the array length when an index
@@ -199,6 +286,20 @@ internal static class PathEngine
 
         foreach (var segment in segments)
         {
+            if (segment.Descend)
+            {
+                // Where the name is there, what follows it missed, and in as many places as it is found.
+                if (segment.Name is not { } wanted || Holders(current, path, segment).Count > 0)
+                    return null;
+                var near = Holders(current, path, new Segment(null, null, Wildcard: true))
+                    .Where(h => h.Element.ValueKind == JsonValueKind.Object)
+                    .Select(h => (h.Path, Name: Nearest(h.Element, wanted, out var edits), Edits: edits))
+                    .Where(h => h.Name is not null)
+                    .OrderBy(h => h.Edits)
+                    .FirstOrDefault();
+                return $"{path}..{Append("", wanted).TrimStart('.')} is nowhere in this body" + (near.Name is null ? "" : $" — nearest: {Append(near.Path, near.Name)}");
+            }
+
             if (segment.Length)
                 return current.ValueKind is JsonValueKind.Array or JsonValueKind.Object or JsonValueKind.String
                     ? null
@@ -227,7 +328,7 @@ internal static class PathEngine
                 return $"{missed} is not in this body — {path} is a {KindName(current)}";
             if (!JsonText.TryGetMember(current, segment.Name!, out var next))
             {
-                var nearest = Nearest(current, segment.Name!);
+                var nearest = Nearest(current, segment.Name!, out _);
                 return nearest is null
                     ? $"{missed} is not in this body"
                     : $"{missed} is not in this body — nearest: {Append(path, nearest)}";
@@ -332,43 +433,11 @@ internal static class PathEngine
     /// so an emitted path always parses back to the same place.
     /// </summary>
     public static string Append(string path, string name) =>
-        // An empty key written `.x` read back as `..x`, recursive descent, which the parser refuses. A path is trimmed as it
-        // is read, a name that ends in `()` is a function, and one that holds ` = ` ends the path in a --where.
-        name.Length == 0 || name.AsSpan().ContainsAny('.', '[', ']') || name.Contains('\'') || char.IsWhiteSpace(name[^1]) || name.EndsWith("()", StringComparison.Ordinal) || WhereClause.EndsAPath(name)
+        // An empty key written `.x` read back as `..x`, any x below. A path is trimmed as it is read, a name that ends in
+        // `()` is a function, a star is every member, and one that holds ` = ` ends the path in a --where.
+        name.Length == 0 || name == "*" || name.AsSpan().ContainsAny('.', '[', ']') || name.Contains('\'') || char.IsWhiteSpace(name[^1]) || name.EndsWith("()", StringComparison.Ordinal) || WhereClause.EndsAPath(name)
             ? $"{path}['{name}']"
             : $"{path}.{name}";
-
-    /// <summary>
-    /// The path with each run of dots read as one level, walking an array with <c>[*]</c> unless it follows a bracket,
-    /// which already names the level; a bracket-quoted key keeps its dots. Null when the result does not parse either.
-    /// </summary>
-    private static string? WithoutRecursiveDescent(string path)
-    {
-        var text = new System.Text.StringBuilder();
-        for (var i = 0; i < path.Length; i++)
-        {
-            if (path[i] == '[' && i + 1 < path.Length && path[i + 1] == '\'')
-            {
-                var end = path.IndexOf("']", i + 2, StringComparison.Ordinal);
-                if (end < 0)
-                    return null;
-                text.Append(path, i, end + 2 - i);
-                i = end + 1;
-                continue;
-            }
-            if (path[i] == '.' && i + 1 < path.Length && path[i + 1] == '.')
-            {
-                while (i + 1 < path.Length && path[i + 1] == '.')
-                    i++;
-                text.Append(text.Length > 0 && text[^1] == ']' ? "." : "[*].");
-                continue;
-            }
-            text.Append(path[i]);
-        }
-
-        var suggestion = text.ToString();
-        return !suggestion.EndsWith('.') && TryParse(suggestion, out _, out _) ? suggestion : null;
-    }
 
     private static string KindName(JsonElement element) => element.ValueKind switch
     {
@@ -382,15 +451,18 @@ internal static class PathEngine
     };
 
     /// <summary>The closest key actually present: same letters first, then a spelling one or two edits away.</summary>
-    private static string? Nearest(JsonElement obj, string name)
+    private static string? Nearest(JsonElement obj, string name, out int bestDistance)
     {
         string? best = null;
-        var bestDistance = int.MaxValue;
+        bestDistance = int.MaxValue;
         foreach (var property in obj.EnumerateObject())
         {
             var present = JsonText.NameOf(property);
             if (string.Equals(present, name, StringComparison.OrdinalIgnoreCase))
+            {
+                bestDistance = 0;
                 return present;
+            }
             var distance = Levenshtein(present.ToLowerInvariant(), name.ToLowerInvariant(), 2);
             if (distance >= 0 && distance < bestDistance)
             {

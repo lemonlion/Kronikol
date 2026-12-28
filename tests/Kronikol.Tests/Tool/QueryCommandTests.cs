@@ -907,26 +907,6 @@ public class QueryCommandTests : IDisposable
     }
 
     [Fact]
-    public void Path_recursive_descent_is_refused_with_the_wildcard_to_use()
-    {
-        // #168 F7: the parser skipped every dot, so `$..price` was read as `$.price` and quietly matched nothing.
-        var (_, error, exit) = RunFull("http", Report(), "s3/i11", "--path", "$..price");
-
-        Assert.Equal(2, exit);
-        Assert.Contains("recursive descent (`..`) is not supported", error);
-        Assert.Contains("`$[*].price`", error);
-    }
-
-    [Fact]
-    public void Path_recursive_descent_inside_a_path_names_the_wildcard_there()
-    {
-        var (_, error, exit) = RunFull("http", Report(), "s3/i11", "--path", "$.items..price");
-
-        Assert.Equal(2, exit);
-        Assert.Contains("`$.items[*].price`", error);
-    }
-
-    [Fact]
     public void Where_never_orders_a_non_number_against_a_number_and_counts_it()
     {
         // #168 F7: ordered as text, an array or an object ("[…", { "$numberDecimal" : … }) came after every number,
@@ -1185,32 +1165,10 @@ public class QueryCommandTests : IDisposable
         Assert.Contains("1 string was read as the number it writes", bareError);
     }
 
-    [Theory]
-    [InlineData("$.a..b..c", "`$.a[*].b[*].c`")]
-    [InlineData("$.items[*]..price", "`$.items[*].price`")]
-    [InlineData("$...price", "`$[*].price`")]
-    public void Path_recursive_descent_suggests_a_path_that_parses(string path, string suggestion)
-    {
-        var (_, error, exit) = RunFull("http", Report(), "s3/i11", "--path", path);
-
-        Assert.Equal(2, exit);
-        Assert.Contains(suggestion, error);
-    }
-
-    [Fact]
-    public void Path_recursive_descent_with_nothing_after_it_suggests_no_path()
-    {
-        var (_, error, exit) = RunFull("http", Report(), "s3/i11", "--path", "$..");
-
-        Assert.Equal(2, exit);
-        Assert.Contains("recursive descent (`..`) is not supported", error);
-        Assert.DoesNotContain("`$[*].`", error);
-    }
-
     [Fact]
     public void An_empty_key_is_written_as_a_path_that_parses_back()
     {
-        // An empty key was written `.`, so `$..x` came out, and since 4.20.1 that path is refused.
+        // An empty key was written `.`, so `$..x` came out, which is every x in the body.
         var start = new DateTimeOffset(2026, 1, 1, 10, 0, 0, TimeSpan.Zero);
         var logs = Pair("t0", "api", HttpMethod.Get, "http://api/odd", "{}", HttpStatusCode.OK, start, responseBody: "{\"\":{\"x\":1}}");
         var report = Write("EmptyKey.json", BuildFeatures(false), logs);

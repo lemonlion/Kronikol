@@ -1,0 +1,1 @@
+23 caught (mutants.sh with DescendantPathTests and TypedValueQueryTests, 2026-12-28). With none of them on, 349 facts run and 0 fail.

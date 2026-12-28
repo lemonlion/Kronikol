@@ -119,6 +119,7 @@ matters.
 | "which assertions failed?" | `assertions --failed` (add `s3` to scope): flat list with resolved values, messages and `file:line` |
 | "what did X return?" | `interactions s3 --service X` → `http s3/iN --keys` → `--path` |
 | "what values did X ever return?" | `values --path '$.field' --service X` — distinct values, counted, with addresses |
+| "what did this field hold, in any command?" | `values --path '$..CurrentAmount' --service MongoDB --both`: a find's reply, a findAndModify's and an insert's request each keep a document at another path, and `..` finds the field in all of them. `--both` reads the requests too, where an insert and an update have it, and a filter; `body <address> --path '$..CurrentAmount'` prints the path of each |
 | "what did the messages on a topic carry?" | `values --path '$.field' --service Kafka --request`: a message's value is its request half's body |
 | "which calls returned a bad value?" | `interactions --where '$.success = false'` — run-wide; `req:$.x` targets the request |
 | "which calls held more than X?" / "what was dated from Y on?" | `interactions --where '$.amount > 500'`, `--where '$.createdAt >= 2026-12-27'`: a bare number or date is compared with what a value says, whether the body writes a JSON number, a string, MongoDB's `{ "$numberDecimal" : "…" }` or DynamoDB's `{"N":"…"}`. A note under the answer counts what could not be compared |

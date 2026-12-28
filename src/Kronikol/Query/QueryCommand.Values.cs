@@ -21,7 +21,7 @@ public static partial class QueryCommand
         if (!PathEngine.TryParse(options.Path, out var segments, out var parseError))
         {
             Refuse(error, RefusalKinds.Usage, $"Bad path: {parseError}");
-            error.WriteLine("Grammar: $.name · [2] · [*] · ['key.with.dots'] · .length() (last segment only). Quote the whole path — [*] is shell-active.");
+            error.WriteLine("Grammar: $.name · $..name (however deep) · [2] · [*] · ['key.with.dots'] · .length() (last segment only). Quote the whole path — [*] is shell-active.");
             return 2;
         }
         if (!PhaseIsValid(options, error))

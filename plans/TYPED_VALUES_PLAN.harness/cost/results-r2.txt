@@ -1,0 +1,9 @@
+What `..` costs beside the path it stands for (descend.cs): one Release engine, each question both ways, turn and turn about, 9 rounds, over
+30,000 documents (mid.json of big.py). 2026-12-28, on a machine busy with a dozen other builds: the times are the fastest rounds, the ratio is
+the middle one of the rounds' own ratios. The named path is the same with $[*] for $.. ($[*].Lines[*].sku for $..sku).
+
+                                                named ms    ..  ms   ratio  named MB    ..  MB  same answer
+interactions --where $..CurrentAmount > 99999 --count     286.1     344.5    1.01      45.1      56.7  True
+interactions --where $..n > 999990 --count         241.9     236.5    0.94      42.6      54.3  True
+values --path $..n --stats                         266.3     333.7    1.14      58.5      70.1  True
+values --path $..sku                               261.3     231.3    0.94      57.0      58.1  True

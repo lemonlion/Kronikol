@@ -52,7 +52,8 @@ written by Kronikol 5.14.0. They are not kept here: `gh run download` fetches th
 `big.py` writes a report of 500 calls answered with 60 documents each. `cost.cs` loads two builds of the engine into one process and runs
 each query on them in turn. Read the MB column, and compare Release with Release: a Debug build of the same code allocates 40% more, because
 its iterators keep every local. `results.txt` is both in Release. `turns.cs` (2026-12-28) measures time as well on a machine that is never
-idle: two engines in one process, turn and turn about on each query, and each round's own ratio.
+idle: two engines in one process, turn and turn about on each query, and each round's own ratio. `descend.cs` does the same for `..` and the
+path it stands for, in one engine (`results-r2.txt`).
 
 ## differential/ (2026-12-28, on 5.37.0)
 
@@ -73,7 +74,7 @@ What the implementation answers otherwise than the last release, and whether eac
 ## mutants/ (2026-12-28)
 
 `mutants_r1.py <worktree> on` breaks every rule of the first release once, each behind `MUTANT=<n>` in one build, and `off` takes them out
-again. `mutants.sh` runs the facts once for each. `results-r1.txt`.
+again. `mutants.sh` runs the facts once for each. `results-r1.txt`. `mutants_r2.py` and `results-r2.txt` are the second release's.
 
 ## prototype/
 

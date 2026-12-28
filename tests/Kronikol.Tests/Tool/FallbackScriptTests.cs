@@ -424,6 +424,7 @@ public class FallbackScriptTests : IDisposable
     [Theory]
     [InlineData("$.list[*].id")]
     [InlineData("$..id")]
+    [InlineData("$.list.*")]
     [InlineData("$.list['a.b']")]
     [InlineData("$.list.length()")]
     public void It_refuses_a_path_only_the_tool_reads(string path)

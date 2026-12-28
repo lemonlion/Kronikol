@@ -4,6 +4,29 @@ All notable changes to this project will be documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/), and this project adheres to [Semantic Versioning](https://semver.org/).
 
+## [5.40.0] - 2026-12-28
+
+A minor (5.39.1 to 5.40.0): a path of `kronikol query` can name a field wherever it is in a body, `$..CurrentAmount` (#168,
+`plans/TYPED_VALUES_PLAN.md` R2). One field of a document sits at a path of its own in each command that carries it: a MongoDB find
+answers with `$[*].CurrentAmount`, a findAndModify with `$.value.CurrentAmount`, and an insert sends
+`$.documents[*].CurrentAmount`, so one question about it took a command for each, and the reader had to know them all.
+
+### Added
+
+- **`..name` in a path** is every `name` in what the path has reached, however deep, for `--path`, `values --path` and `--where`.
+  `values --path '$..CurrentAmount' --service MongoDB --both` is every value of the field that went in or came out, a filter's
+  included, and `interactions --where '$..CurrentAmount > 500'` the calls whose reply holds more than 500 (`req:$..` asks the
+  request). It goes before any segment but `.length()` (`$..['a.b']`, `$..[0]`, `$.updates..q`, `$..items.length()`), and means what
+  RFC 9535 says it means, in its order. `--path` prints each match with the path that reads it alone. A value that can be reached in
+  two ways, as `$..a..b` can reach one, is given once, and a name that is nowhere in the body names the nearest that is.
+- **`.*`** is `[*]`, as RFC 9535 writes it.
+
+### Changed
+
+- `..` was refused, with a `[*]` path to use in its place. What stays refused is `..` with nothing after it to find, and
+  `..length()`, each with what to write.
+- A key named `*` is printed, and read, as `['*']`.
+
 ## [5.39.1] - 2026-12-28
 
 A patch (5.39.0 to 5.39.1): `kronikol query` compared everything that was not a JSON number as text, so a clause over a decimal, a

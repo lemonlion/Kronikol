@@ -561,7 +561,7 @@ public static partial class QueryCommand
         if (!PathEngine.TryParse(jsonPath, out var segments, out var parseError))
         {
             Refuse(error, RefusalKinds.Usage, $"Bad path: {parseError}");
-            error.WriteLine("Grammar: $.name · [2] · [*] · ['key.with.dots'] · .length() (last segment only). Quote the whole path — [*] is shell-active.");
+            error.WriteLine("Grammar: $.name · $..name (however deep) · [2] · [*] · ['key.with.dots'] · .length() (last segment only). Quote the whole path — [*] is shell-active.");
             return 2;
         }
 
@@ -575,7 +575,7 @@ public static partial class QueryCommand
         using (document)
         {
             var matches = PathEngine.SelectAll(document.RootElement, segments).ToList();
-            var fansOut = segments.Any(s => s.Wildcard);
+            var fansOut = segments.Any(s => s.Wildcard || s.Descend);
 
             if (matches.Count == 0)
             {
