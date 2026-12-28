@@ -6,8 +6,9 @@ using YamlDotNet.RepresentationModel;
 namespace Kronikol.Tests.Workflows;
 
 /// <summary>
-/// What made CI red on 2026-12-27 and 28 with nothing wrong in the commit: the CDN a report names refused the runners, and GitHub had
-/// no macOS machine to give. These facts hold the workflows to what replaced each.
+/// What made CI red on 2026-12-27 and 28 with nothing wrong in the commit: the CDN a report names refused the runners, GitHub had no
+/// macOS machine to give, and the history action's lane installed a version its own release had yet to publish. These facts hold the
+/// workflows to what replaced each.
 /// </summary>
 public class WorkflowsWaitOnNoOneElseTests
 {
@@ -68,6 +69,55 @@ public class WorkflowsWaitOnNoOneElseTests
         foreach (var file in new[] { "ci.yml", "macos.yml", "history-action.yml" })
             Assert.Contains(Scalar(Root(file), "name"), names);
     }
+
+    [Fact]
+    public void Every_job_of_the_history_lane_that_installs_the_tool_can_install_the_checkouts_own()
+    {
+        var jobs = ((YamlMappingNode)Root("history-action.yml")["jobs"]).Children
+            .Select(j => (Name: ((YamlScalarNode)j.Key).Value!, Job: (YamlMappingNode)j.Value))
+            .Select(j => (j.Name, j.Job, Steps: ((YamlSequenceNode)j.Job["steps"]).Cast<YamlMappingNode>().ToList()))
+            .ToList();
+        var installing = jobs.Where(j => j.Steps.Any(Installs)).ToList();
+
+        Assert.True(installing.Count >= 4, "the legs, the racers, the artifact route and the check");
+        Assert.All(installing, j =>
+        {
+            var source = j.Steps.FindIndex(s => Scalar(s, "uses") == "./.github/actions/unpublished-tool");
+            Assert.True(source >= 0 && source < j.Steps.FindIndex(s => Installs(s)), $"{j.Name} adds the checkout's own tool before it installs one");
+            // A sparse checkout has only what it lists.
+            var sparse = j.Steps.Select(s => s.Children.TryGetValue(new YamlScalarNode("with"), out var with) ? Scalar((YamlMappingNode)with, "sparse-checkout") : null)
+                .FirstOrDefault(v => v is not null);
+            Assert.True(sparse is null || sparse.Contains(".github/actions"), $"{j.Name} checks out .github/actions");
+        });
+    }
+
+    /// <summary>
+    /// One group for the whole repository holds one waiting run, so a pull request cancelled the one waiting before it: 14 of the 37 runs
+    /// up to 2026-12-28 ended that way. A group a pull request needs scratch branches a pull request, as every run deletes its own first.
+    /// </summary>
+    [Fact]
+    public void A_pull_requests_history_lane_neither_cancels_nor_writes_over_another_ones()
+    {
+        var root = Root("history-action.yml");
+
+        Assert.Contains("github.event.pull_request.number", Scalar((YamlMappingNode)root["concurrency"], "group"));
+        var env = (YamlMappingNode)root["env"];
+        var branches = env.Children.Keys.Select(k => ((YamlScalarNode)k).Value!).Where(k => k.StartsWith("LANE", StringComparison.Ordinal)).ToList();
+        Assert.True(branches.Count >= 3, "the legs', the artifact route's and the held ledger's");
+        Assert.All(branches, name => Assert.Contains("github.event.pull_request.number", Scalar(env, name)));
+
+        // "Re-run failed jobs" starts from what the legs that passed left there, so only a run that is whole clears up.
+        var clear = Job("history-action.yml", "clear");
+        var last = ((YamlSequenceNode)clear["needs"]).Select(n => ((YamlScalarNode)n).Value).ToList();
+        Assert.Contains("check", last);
+        Assert.Contains("held", last);
+        Assert.DoesNotContain("always()", Scalar(clear, "if"));
+        Assert.DoesNotContain("cancelled()", Scalar(clear, "if"));
+    }
+
+    private static bool Installs(YamlMappingNode step) =>
+        Scalar(step, "uses")?.StartsWith("./templates/github-actions/kronikol-history/", StringComparison.Ordinal) == true
+        || Scalar(step, "run")?.Contains("dotnet tool install Kronikol.Tool", StringComparison.Ordinal) == true;
 
     private static YamlMappingNode Job(string file, string job) => (YamlMappingNode)Root(file)["jobs"][job];
 

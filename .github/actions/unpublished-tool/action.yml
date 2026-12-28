@@ -1,0 +1,19 @@
+name: The checkout's own Kronikol.Tool
+description: >
+  Adds the Kronikol.Tool the lane's pack job made to this job's NuGet sources, so the kronikol-history action installs the version
+  its folder names before that version is on nuget.org, as it is not on the pull request that releases it.
+
+# bash and dotnet only, and paths from the environment: this also runs inside container jobs.
+runs:
+  using: composite
+  steps:
+    - uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c # v8.0.1
+      with:
+        name: lane-tool
+        path: lane-tool
+
+    - shell: bash
+      run: |
+        feed="$PWD/lane-tool"
+        if command -v cygpath > /dev/null; then feed=$(cygpath -w "$feed"); fi
+        dotnet nuget add source "$feed" --name lane-tool
