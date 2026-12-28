@@ -33,6 +33,7 @@ internal static class MergeCommand
         var ciSummary = false;
         var publishArtifacts = false;
         string? historyPath = null;
+        string? optionsPath = null;
 
         for (var i = 0; i < args.Count; i++)
         {
@@ -63,6 +64,10 @@ internal static class MergeCommand
                     if (++i >= args.Count) { error.WriteLine("Missing value for " + arg); return 2; }
                     historyPath = args[i];
                     break;
+                case "--report-options":
+                    if (++i >= args.Count) { error.WriteLine("Missing value for " + arg); return 2; }
+                    optionsPath = args[i];
+                    break;
                 case "-h" or "--help":
                     PrintUsage(@out);
                     return 0;
@@ -83,6 +88,17 @@ internal static class MergeCommand
             PrintUsage(error);
             return 2;
         }
+
+        // What the caller says the report looks like, over what its runs agree on: the file, and the title over the file.
+        var told = new SortedDictionary<string, string>(StringComparer.Ordinal);
+        if (optionsPath is not null)
+        {
+            if (ReportOptionsFile.Read(optionsPath, error) is not { } read)
+                return 2;
+            told = read;
+        }
+        if (title is not null)
+            told[ReportOptionsData.Title] = System.Text.Json.JsonSerializer.Serialize(title);
 
         MergeInputs found;
         try
@@ -121,6 +137,7 @@ internal static class MergeCommand
             @out.WriteLine("  " + f);
 
         string written;
+        ReportConfigurationOptions options;
         MergeableReport merged;
         History.HistoryVerdicts? history = null;
         var phase = new MergePhase(files);
@@ -155,10 +172,19 @@ internal static class MergeCommand
                 if (history is null)
                     return historyExit;
             }
-            // A default report, as a run writes: what --history read is on the labs page beside it, with the
-            // shards' diagnostics (plans/HISTORY_AND_DIAGNOSTICS_MOVE_PLAN.md).
+            // As its runs drew theirs, with what the caller says over it (plans/MERGE_AS_ONE_RUN_PLAN.md 6.2).
+            options = ReportOptionsData.Apply(told, merged.RunOptions());
+            // The merged file says what its page is drawn with, the flags included, so a merge of it draws the same.
+            if (merged.OptionsSet is not null || told.Count > 0)
+                merged = merged with { OptionsSet = ReportOptionsData.NotAtDefault(options) };
+            if (told.ContainsKey(ReportOptionsData.Server))
+                merged = merged with { PlantUmlServer = options.PlantUmlServerBaseUrl, NoPlantUmlServerBecause = null };
+            // Said where the person who can settle it reads, and not in the report: nine projects have nine titles, and nothing is wrong with that.
+            var differing = merged.OptionsDiffering.Where(option => ReportOptionsData.ReadByAMerge(option) && !told.ContainsKey(option)).ToList();
+            if (differing.Count > 0)
+                @out.WriteLine($"The reports differ on {differing.Count} report option{(differing.Count == 1 ? ", left at its default" : "s, left at their defaults")}: {string.Join(", ", differing)}. Set {(differing.Count == 1 ? "it" : "one")} with --report-options.");
             phase.Enter($"rendering the HTML report {output}", "render");
-            written = MergeableReportRenderer.RenderCarried(merged, output, title, options: new ReportConfigurationOptions(), history: history);
+            written = MergeableReportRenderer.RenderCarried(merged, output, title, options, history);
             @out.WriteLine($"Wrote combined report to {written}");
         }
         catch (OutOfMemoryException)
@@ -209,12 +235,9 @@ internal static class MergeCommand
         // load, no schema, no pointer in the job log and nothing in the job summary.
         try
         {
-            var options = new ReportConfigurationOptions
-            {
-                GenerateTestRunReportSchema = schema,
-                WriteCiSummary = ciSummary,
-                PublishCiArtifacts = publishArtifacts
-            };
+            options.GenerateTestRunReportSchema = schema;
+            options.WriteCiSummary = ciSummary;
+            options.PublishCiArtifacts = publishArtifacts;
             phase.Enter("writing the files beside the merged report; the report and its data file were written", "beside");
             MergedRunOutputs.Write(merged, written, dataFile, options, @out, error, getEnvironmentVariable, history);
             return 0;
@@ -489,7 +512,7 @@ internal static class MergeCommand
 
     public static void PrintUsage(TextWriter w)
     {
-        w.WriteLine("Usage: kronikol merge <inputs...> [-o <output.html>] [-t <title>] [--no-json] [--schema] [--ci-summary] [--publish-artifacts] [--history <ledger>]");
+        w.WriteLine("Usage: kronikol merge <inputs...> [-o <output.html>] [-t <title>] [--no-json] [--schema] [--ci-summary] [--publish-artifacts] [--history <ledger>] [--report-options <file>]");
         w.WriteLine();
         w.WriteLine("  Combines several mergeable TestRunReport.json or .krkl files (produced with");
         w.WriteLine("  ReportConfigurationOptions.GenerateMergeableData = true) into one combined HTML report, and");
@@ -514,7 +537,7 @@ internal static class MergeCommand
         w.WriteLine("  -o, --output <path>  Output HTML path (default: TestRunReport.html). The data file takes the same");
         w.WriteLine("                       name with .json (.krkl, compressed, when a shard was or -o names a .krkl),");
         w.WriteLine("                       and the schema --schema writes takes it with .schema.json.");
-        w.WriteLine("  -t, --title <text>   Report title (default: \"Test Run Report\").");
+        w.WriteLine("  -t, --title <text>   Report title (default: the one the runs' reports share, else \"Test Run Report\").");
         w.WriteLine("      --no-json        Write the HTML only (the report, and its labs page when it has one): no data");
         w.WriteLine("                       file, and none of the other files beside it.");
         w.WriteLine("      --schema         Also write the data file's schema beside it, <output>.schema.json; 5.0.0");
@@ -532,6 +555,13 @@ internal static class MergeCommand
         w.WriteLine("                       on the labs page beside it, and the history lines in Failures.md and the");
         w.WriteLine("                       pointer. Never writes to the ledger; `kronikol history record` folds the");
         w.WriteLine("                       shards' History.run.json fragments into it.");
+        w.WriteLine("      --report-options <file>");
+        w.WriteLine("                       What the merged report looks like, as a JSON object of report options:");
+        w.WriteLine("                       { \"testRunReportTitle\": \"Shop tests\", \"testRunReportToggleDefaults\":");
+        w.WriteLine("                       { \"featuresExpanded\": true } }. Without it the report looks as its runs' own do:");
+        w.WriteLine("                       a mergeable file says what its run was told (reportOptions, from 5.39.0), and an");
+        w.WriteLine("                       option the reports differ on is left at its default, which the merge says. The");
+        w.WriteLine("                       file has the last word, but for -t. A name or a value it does not know: exit 2.");
         w.WriteLine("  -h, --help           Show this help.");
         w.WriteLine();
         w.WriteLine("Example:");

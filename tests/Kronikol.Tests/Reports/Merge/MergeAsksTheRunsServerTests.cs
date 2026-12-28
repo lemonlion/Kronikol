@@ -132,7 +132,8 @@ public class MergeAsksTheRunsServerTests : IDisposable
     {
         var first = MergeInto("first", [Shard("a", Own), Shard("b", Other)]);
 
-        Assert.False(Root(first).ContainsKey("reportOptions"));
+        // It says that it was asked, and names no server.
+        Assert.Equal(["recordedBy"], Root(first)["reportOptions"]!.AsObject().Select(member => member.Key));
         var (summary, _, _) = Merge([first, Shard("c", Own)]);
         Assert.Empty(Pictures(summary));
     }

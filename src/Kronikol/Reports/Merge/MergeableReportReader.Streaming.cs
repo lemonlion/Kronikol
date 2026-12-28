@@ -46,7 +46,7 @@ public static partial class MergeableReportReader
     private static readonly HashSet<string> RootFields = new(StringComparer.Ordinal)
     {
         "kronikolVersion", "suite", "startTime", "endTime", "componentRelationships", "wholeTestVisualization", "ciMetadata",
-        "environment", "runIds", "suites", "serviceId", "parties", "shapeTemplates", "reportOptions", "diagnostics"
+        "environment", "runIds", "suites", "serviceId", "parties", "shapeTemplates", ReportOptionsData.Key, "diagnostics"
     };
 
     /// <summary>A feature's own keys the model reads; <c>scenarios</c> is walked.</summary>
@@ -507,9 +507,10 @@ public static partial class MergeableReportReader
             ServiceId = GetString(root, "serviceId"),
             Parties = ReadParties(root),
             ShapeTemplates = ReadShapeTemplates(root),
-            PlantUmlServer = root.TryGetProperty("reportOptions", out var reportOptions) && reportOptions.ValueKind == JsonValueKind.Object
-                ? GetString(reportOptions, "plantUmlServerBaseUrl")
+            PlantUmlServer = root.TryGetProperty(ReportOptionsData.Key, out var reportOptions) && reportOptions.ValueKind == JsonValueKind.Object
+                ? GetString(reportOptions, ReportOptionsData.Server)
                 : null,
+            OptionsSet = ReportOptionsData.OfReport(root),
             RunIds = ReadRunIds(root),
             Suites = [.. EnumerateArray(root, "suites").Where(part => part.ValueKind == JsonValueKind.Object)
                 .Select(part => new SuitePart(GetString(part, "suite") is { Length: > 0 } suite ? suite : null, ReadDate(part, "startTime"), ReadDate(part, "endTime"), ReadCiMetadata(part), ReadRunIds(part)))],

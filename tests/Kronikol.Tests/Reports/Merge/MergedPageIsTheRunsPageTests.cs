@@ -25,8 +25,8 @@ public class MergedPageIsTheRunsPageTests : IDisposable
 {
     private static readonly DateTime Start = new(2026, 12, 28, 10, 0, 0, DateTimeKind.Utc);
     private readonly string _dir = Directory.CreateTempSubdirectory("kronikol-merged-page").FullName;
-    /// <summary>The run's page with none of the options set, which each of them is held against.</summary>
-    private static string? _plain;
+    /// <summary>The page and the file of a run with none of the options set, which each of them is held against.</summary>
+    private static (string Page, string File)? _plain;
     /// <summary>Whether the diagrams have more than calls in them: a step bar, and the assertion of the scenario that calls nothing.</summary>
     private bool _barsAndNotes = true;
 
@@ -49,6 +49,19 @@ public class MergedPageIsTheRunsPageTests : IDisposable
     public void With_every_page_option_set_the_merged_page_is_the_runs_page()
     {
         AssertSamePage(Everything);
+    }
+
+    /// <summary>
+    /// T11: <c>kronikol merge</c> with nothing said draws the page its run drew, with every option set that a file can hold. A label's formatter is a
+    /// function, and cannot travel.
+    /// </summary>
+    [Fact]
+    public void The_command_told_nothing_draws_the_runs_page()
+    {
+        var (run, _) = Pages(o => { Everything(o); o.ComponentDiagramOptions!.RelationshipLabelFormatter = null; });
+
+        AssertSame(run, ByTheCommand());
+        AssertSame(Pages(_ => { }).Run, ByTheCommand());
     }
 
     /// <summary>A run none of whose diagrams could be drawn (a note width out of range), so that its flows have no link to open them.</summary>
@@ -101,9 +114,25 @@ public class MergedPageIsTheRunsPageTests : IDisposable
     {
         var (run, _) = AssertSamePage(Single[option]);
 
+        // T11: and told nothing, by the command, as the file says it. What a merge has is for the merge to say, and not for a run.
+        if (option != "GenerateComponentDiagram")
+            AssertSame(run, ByTheCommand());
         // The premise: the option changes the run's page at all, else the fact holds nothing.
-        Assert.NotEqual(_plain ??= Comparable(Pages(_ => { }).Run), Comparable(run));
+        var plain = Plain();
+        Assert.NotEqual(plain.Page, Comparable(run));
+
+        // And given to the merge alone, over a file whose run was not told it, as --report-options does. What a run writes into its titles, and the names its
+        // shapes go by, are the shards' own.
+        if (option is not ("TitleWords" or "HistoryShapeTemplates"))
+        {
+            File.WriteAllText(Path.Combine(_dir, "run", "TestRunReport.json"), plain.File);
+            AssertSame(run, Merged(Single[option]));
+        }
     }
+
+    /// <summary>A run told nothing: its page and its file, once for all of the facts.</summary>
+    private (string Page, string File) Plain() =>
+        _plain ??= (Comparable(Pages(_ => { }).Run), File.ReadAllText(Path.Combine(_dir, "run", "TestRunReport.json")));
 
     /// <summary>What the facts above rest on: two runs told the same have the same page, so that a page which differs says the option is on it.</summary>
     [Fact]
@@ -484,6 +513,16 @@ public class MergedPageIsTheRunsPageTests : IDisposable
     {
         RequestResponseLogger.Clear();
         DefaultDiagramsFetcher.Reset();
+    }
+
+    /// <summary>The page <c>kronikol merge</c> draws of the last run's file, given nothing but the file.</summary>
+    private string ByTheCommand(params string[] arguments)
+    {
+        var output = Path.Combine(_dir, "command", "TestRunReport.html");
+        var error = new StringWriter();
+        var exit = Kronikol.Tool.MergeCommand.Run([Path.Combine(_dir, "run", "TestRunReport.json"), "-o", output, .. arguments], TextWriter.Null, error, _ => null);
+        Assert.True(exit == 0, error.ToString());
+        return HtmlReportFile.ReadPlain(output);
     }
 
     private void Run(ReportConfigurationOptions options, Action<Feature[]> change, Func<string, string?>? environment = null)
