@@ -48,7 +48,9 @@ jobs:
         run: bash .github/scripts/fetch-engine.sh
 
       - name: Test
-        run: dotnet test tests/Kronikol.Tests/Kronikol.Tests.csproj --configuration Release --verbosity normal
+        run: |
+          bash .github/scripts/restore.sh tests/Kronikol.Tests/Kronikol.Tests.csproj
+          dotnet test tests/Kronikol.Tests/Kronikol.Tests.csproj --configuration Release --no-restore --verbosity normal
 
       - name: Pack
         run: dotnet pack release.slnf --configuration Release --no-build --output ./nupkgs -p:Version=${{ steps.version.outputs.VERSION }}
