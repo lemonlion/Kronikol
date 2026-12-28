@@ -17,7 +17,9 @@ namespace Kronikol.Tests.Tracking;
 /// <para><b>Why a source scan.</b> The property is about what the test sources DO, not about what the
 /// queue contains at some instant, so the honest check is the source. A class that genuinely has to
 /// clear the queue belongs in an xUnit collection declared with <c>DisableParallelization = true</c>,
-/// which runs after every parallel collection; name it here and in that collection's definition.</para>
+/// which runs after every parallel collection; name it here and in that collection's definition. There is
+/// one, <see cref="Reports.WholeRunComparisonCollection"/>: a fact that holds one whole run against another
+/// starts each with an empty log, as a run's own process does.</para>
 /// </summary>
 public class ProcessGlobalStoreTests
 {
@@ -31,15 +33,21 @@ public class ProcessGlobalStoreTests
             .Where(f => !f.Contains($"{Path.DirectorySeparatorChar}bin{Path.DirectorySeparatorChar}")
                         && !f.Contains($"{Path.DirectorySeparatorChar}obj{Path.DirectorySeparatorChar}"))
             // Code, not commentary: this file and the one it fixed both NAME the call in comments.
-            .Where(f => Regex.IsMatch(WithoutComments(File.ReadAllText(f)), @"RequestResponseLogger\s*\.\s*Clear\s*\("))
-            .Select(f => Path.GetRelativePath(TestsRoot, f).Replace('\\', '/'))
+            .Select(f => (Path: f, Code: WithoutComments(File.ReadAllText(f))))
+            .Where(s => Regex.IsMatch(s.Code, @"RequestResponseLogger\s*\.\s*Clear\s*\("))
+            .Where(s => !Regex.IsMatch(s.Code, @"\[Collection\((?:Reports\.)?WholeRunComparisonCollection\.Name\)\]"))
+            .Select(s => Path.GetRelativePath(TestsRoot, s.Path).Replace('\\', '/'))
             .ToList();
 
         Assert.True(offenders.Count == 0,
             "these test sources clear the process-global request log, which seventeen parallel classes read by test id: "
             + string.Join(", ", offenders)
-            + ". Pass the logs to the generator instead, or put the class in a DisableParallelization collection.");
+            + ". Pass the logs to the generator instead, or, when the class compares whole runs, put it in [Collection(WholeRunComparisonCollection.Name)].");
+        Assert.True(RunsAlone(typeof(Reports.WholeRunComparisonCollection)), "WholeRunComparisonCollection runs after every parallel collection");
     }
+
+    private static bool RunsAlone(Type collection) =>
+        collection.GetCustomAttributes(typeof(CollectionDefinitionAttribute), false).Cast<CollectionDefinitionAttribute>().Single().DisableParallelization;
 
     /// <summary>
     /// An in-process ingest clears the log as well (<c>IngestRequest.ClearExistingLogs</c> defaults to true), and a
@@ -171,11 +179,7 @@ public class ProcessGlobalStoreTests
             + "where an ingest resets it: " + string.Join(", ", elsewhere) + ". Put the class in [Collection(\"DiagramsFetcher\")], "
             + "or, when it compares whole runs, in [Collection(WholeRunComparisonCollection.Name)].");
 
-        var alone = typeof(Reports.WholeRunComparisonCollection)
-            .GetCustomAttributes(typeof(CollectionDefinitionAttribute), false)
-            .Cast<CollectionDefinitionAttribute>()
-            .Single();
-        Assert.True(alone.DisableParallelization, "WholeRunComparisonCollection runs after every parallel collection");
+        Assert.True(RunsAlone(typeof(Reports.WholeRunComparisonCollection)), "WholeRunComparisonCollection runs after every parallel collection");
     }
 
     private static string WithoutComments(string source) =>

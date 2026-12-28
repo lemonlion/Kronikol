@@ -15,7 +15,7 @@ Merged reports and shards are not committed; the probes write them again.
 | `probes/py/scale.py` | A mergeable file of `n` services with `k` dependencies each, to see how large the whole diagram gets | 2.5 |
 | `probes/accept.sh` | One suite run whole against the same suite in four shards, merged; a missing shard; a merge of a merge; an options file, good and bad | 7, 10 |
 | `probes/cases.ps1`, `probes/library.ps1` | Ten of the cases that broke the first design, over a `Kronikol.dll` loaded into PowerShell 7, with no build: the CI summary's server, a result that is a default, a shard beside its re-run, two half-run suites, shards that write their data file alone, `-o Specifications.html`, one agreed colour, one options object used twice, a report that cannot say, an output that throws | 2.7, 5, 6, 7, 10.2 |
-| `probes/server.ps1` | Where a merged CI summary takes its pictures: shards of a new and an old library, each written in a process of its own, merged by a new and an old tool. | 2.7, 16.1 |
+| `probes/server.ps1` | Where a merged CI summary takes its pictures: shards of a new and an old library, each written in a process of its own, merged by a new and an old tool. The published 5.37.1 beside 5.37.0: `results/server-5.37.1.txt` | 2.7, 16.1 |
 | `prototype.diff` | The second design: R1 without the old shards of its item 4, R2 without the table of changed defaults, R3 without the two `--no-` flags and the guard. `results/cost.txt` was measured on the first design | 5, 6, 7, 10 |
 | `results/` | What each printed | |
 

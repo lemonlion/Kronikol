@@ -71,6 +71,28 @@ public class MergedReportTests : PlaywrightTestBase
         Assert.Contains("Plain Flour", await table.InnerTextAsync());
     }
 
+    /// <summary>What its options say of a merged report is there to see (plans/MERGE_AS_ONE_RUN_PLAN.md T9): a merge took them and drew none of these.</summary>
+    [Fact]
+    public async Task Merged_report_shows_the_logo_the_css_and_the_step_numbers_it_is_given()
+    {
+        await Page.GotoReportAsync(GenerateMergedReport("MergedLook.html", new ReportConfigurationOptions
+        {
+            CustomLogoHtml = "<b id=\"shop-logo\">SHOP</b>",
+            CustomCss = "#shop-logo { color: rgb(1, 2, 3); }",
+            TestRunReportShowStepNumbers = true
+        }));
+
+        var logo = Page.Locator(".custom-logo #shop-logo");
+        await Expect(logo).ToBeVisibleAsync();
+        await Expect(logo).ToHaveCSSAsync("color", "rgb(1, 2, 3)");
+
+        await ExpandAllFeaturesAsync();
+        await ExpandAllScenariosAsync();
+        var numbers = Page.Locator("details.scenario").Filter(new() { HasText = "Create order successfully" }).First.Locator(".step-number");
+        await Expect(numbers.First).ToBeVisibleAsync();
+        Assert.Equal(["1.", "2."], (await numbers.AllInnerTextsAsync()).Select(number => number.Trim()));
+    }
+
     [Fact]
     public async Task Merged_report_sequence_diagram_renders()
     {

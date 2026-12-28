@@ -186,6 +186,9 @@ public static class ReportGenerator
     // runEnd: where what the run says at its end goes; null is where this process's lines reach the CI (RunEndOutput).
     internal static void CreateStandardReportsWithDiagramsInEnvironment(Feature[] features, DateTime startRunTime, DateTime endRunTime, ReportConfigurationOptions options, RunEnvironment? environment, Func<string, string?> getEnv, Action<string>? beforeFirstWrite = null, IReadOnlyList<FlowSpan>? spans = null, string? historyBaseDirectory = null, AttachmentContext? attachments = null, IReadOnlyList<string>? ciTitle = null, RunEndOutput? runEnd = null)
     {
+        // The run settles some options for itself (no specifications of a part of the tests, SVG for internal flow, the component
+        // diagram's colours), on a copy: the caller's object may write another report, a complete run's after a partial one's.
+        options = options with { ComponentDiagramOptions = options.ComponentDiagramOptions is { } component ? component with { } : null };
         var previous = ActiveReportsDirectory.Value;
         ActiveReportsDirectory.Value = ResolveReportsDirectory(options);
         // A host that already scoped a collector (kronikol ingest, a dashboard) keeps it — its entries and
@@ -580,15 +583,37 @@ public static class ReportGenerator
         // One deep-search build cache shared by both HTML reports (§5.1): they render the same
         // features/diagrams, so the expensive normalize+hash work happens once.
         var searchIndexCache = new SearchIndex.SearchIndexBuildCache();
+        var page = new PageContent(diagrams, features, startRunTime, endRunTime, suite)
+        {
+            DrawnInThePage = false,
+            InternalFlow = options.InternalFlowTracking,
+            InternalFlowDataScript = internalFlowDataScript,
+            WholeTestSegments = wholeTestSegments,
+            PrecomputedWholeTestContent = null,
+            WholeTestVisualization = options.WholeTestFlowVisualization,
+            TrackedLogs = trackedLogs,
+            TestsWithCalls = null,
+            CiMetadata = ciMetadata,
+            ComponentDiagram = componentDiagram,
+            ComponentDiagramDrawn = componentDiagramDrawn,
+            Diagnostics = reportDiagnostics,
+            Background = background,
+            BackgroundPaths = backgroundPaths,
+            History = history?.Verdicts,
+            WarmUp = warmUp,
+            TitleWords = titleWords,
+            SearchIndexCache = searchIndexCache
+        };
 
         if (options.GenerateSpecificationsReport)
         {
-            Add($"{options.HtmlSpecificationsFileName}.html", () => GenerateHtmlReportCore(diagrams, features, startRunTime, endRunTime, UserStylesheets(options.HtmlSpecificationsCustomStyleSheet, options), $"{options.HtmlSpecificationsFileName}.html", options.SpecificationsTitle, false, generateBlankOnFailedTests: true, lazyLoadImages: options.LazyLoadDiagramImages, diagramFormat: options.DiagramFormat, plantUmlRendering: options.PlantUmlRendering, inlineSvgRendering: options.InlineSvgRendering, internalFlowTracking: options.InternalFlowTracking, internalFlowDataScript: internalFlowDataScriptSpecifications, wholeTestSegments: wholeTestSegments, trackedLogs: trackedLogs, wholeTestVisualization: options.WholeTestFlowVisualization, showStepNumbers: options.SpecificationsShowStepNumbers, customCss: options.CustomCss, customFaviconBase64: options.CustomFaviconBase64, customLogoHtml: options.CustomLogoHtml, groupParameterizedTests: options.GroupParameterizedTests, maxParameterColumns: options.MaxParameterColumns, titleizeParameterNames: options.TitleizeParameterNames, titleWords: titleWords, showNoInteractionsMarker: options.ShowNoInteractionsMarker, browserRenderWorkers: options.BrowserRenderWorkers, browserRenderCacheMegabytes: options.BrowserRenderCacheMegabytes, browserFragmentMaxHeight: options.BrowserFragmentMaxHeight, separateBackgroundSteps: options.SeparateBackgroundSteps, collapseRepeatedStepKeywords: options.CollapseRepeatedStepKeywords, notePayloadFormat: options.NotePayloadFormat, fullSearchIndex: options.FullSearchIndex, searchIndexCache: searchIndexCache, toggleDefaults: ReportToggleDefaultsResolver.Resolve(options, specifications: true), backgroundOpensOnFailure: ReportToggleDefaultsResolver.BackgroundOpensOnFailure(options, specifications: true), suite: suite, renderCollapsedSubStepsOnExpand: options.RenderCollapsedSubStepsOnExpand, warmUp: warmUp));
+            Add($"{options.HtmlSpecificationsFileName}.html", () => WritePage(page with { InternalFlowDataScript = internalFlowDataScriptSpecifications },
+                options, specifications: true, $"{options.HtmlSpecificationsFileName}.html", options.SpecificationsTitle));
         }
 
         if (options.GenerateTestRunReport)
         {
-            Add($"{options.HtmlTestRunReportFileName}.html", () => GenerateHtmlReportCore(diagrams, features, startRunTime, endRunTime, UserStylesheets(null, options), $"{options.HtmlTestRunReportFileName}.html", GetTestRunReportTitle(options), true, lazyLoadImages: options.LazyLoadDiagramImages, diagramFormat: options.DiagramFormat, plantUmlRendering: options.PlantUmlRendering, inlineSvgRendering: options.InlineSvgRendering, internalFlowTracking: options.InternalFlowTracking, internalFlowDataScript: internalFlowDataScript, wholeTestSegments: wholeTestSegments, trackedLogs: trackedLogs, wholeTestVisualization: options.WholeTestFlowVisualization, ciMetadata: ciMetadata, showStepNumbers: options.TestRunReportShowStepNumbers, customCss: options.CustomCss, customFaviconBase64: options.CustomFaviconBase64, customLogoHtml: options.CustomLogoHtml, groupParameterizedTests: options.GroupParameterizedTests, maxParameterColumns: options.MaxParameterColumns, titleizeParameterNames: options.TitleizeParameterNames, titleWords: titleWords, componentDiagramPlantUml: ShouldEmbedComponentDiagram(options) ? componentDiagramPlantUml : null, componentDiagramDrawn: componentDiagramDrawn, componentDiagram: ShouldEmbedComponentDiagram(options) ? componentDiagram : null, showNoInteractionsMarker: options.ShowNoInteractionsMarker, diagnostics: reportDiagnostics, background: background, browserRenderWorkers: options.BrowserRenderWorkers, browserRenderCacheMegabytes: options.BrowserRenderCacheMegabytes, browserFragmentMaxHeight: options.BrowserFragmentMaxHeight, separateBackgroundSteps: options.SeparateBackgroundSteps, collapseRepeatedStepKeywords: options.CollapseRepeatedStepKeywords, notePayloadFormat: options.NotePayloadFormat, fullSearchIndex: options.FullSearchIndex, searchIndexCache: searchIndexCache, toggleDefaults: ReportToggleDefaultsResolver.Resolve(options, specifications: false), backgroundOpensOnFailure: ReportToggleDefaultsResolver.BackgroundOpensOnFailure(options, specifications: false), suite: suite, history: options.EmbedHistoryInReport && (options.ShowScenarioHistory || options.ShowHistorySection) ? history?.Verdicts : null, showHistorySection: options.ShowHistorySection, showReportDiagnostics: options.ShowReportDiagnosticsSection, renderCollapsedSubStepsOnExpand: options.RenderCollapsedSubStepsOnExpand, showScenarioHistory: options.ShowScenarioHistory, warmUp: warmUp, backgroundPaths: backgroundPaths));
+            Add($"{options.HtmlTestRunReportFileName}.html", () => WritePage(page, options, specifications: false, $"{options.HtmlTestRunReportFileName}.html", GetTestRunReportTitle(options)));
             // Where each scenario sits in this report, for a page written after it, BDDfy's, to link to (#241).
             ReportLinks.Record(Path.Combine(CurrentReportsDirectory, $"{options.HtmlTestRunReportFileName}.html"),
                 features.SelectMany(f => f.Scenarios.Select(s => (s.Id, Anchor: "sid-" + ScenarioStableId.For(suite, f, s))))
@@ -1497,6 +1522,96 @@ public static class ReportGenerator
             showScenarioHistory: history is not null);
 
     /// <summary>
+    /// What a report page holds, whoever has it: a run, or a merge of runs. What the page looks like is the options' (<see cref="WritePage"/>),
+    /// so nothing here is an option. Every member is required, so whoever makes one says each, and one added later does not compile until a
+    /// run and a merge both do (plans/MERGE_AS_ONE_RUN_PLAN.md R1).
+    /// </summary>
+    internal sealed record PageContent(DefaultDiagramsFetcher.DiagramAsCode[] Diagrams, Feature[] Features, DateTime StartTime, DateTime EndTime, string? Suite)
+    {
+        /// <summary>The page is drawn in the browser whatever renderer the options name: a merge has its diagrams' sources, not their pictures.</summary>
+        public required bool DrawnInThePage { get; init; }
+        public required bool InternalFlow { get; init; }
+        public required string InternalFlowDataScript { get; init; }
+        /// <summary>The whole-test flows to draw, as a run has them; <see cref="PrecomputedWholeTestContent"/> as a file holds them.</summary>
+        public required Dictionary<string, InternalFlowSegment>? WholeTestSegments { get; init; }
+        public required Dictionary<string, Merge.WholeTestFlowFragment>? PrecomputedWholeTestContent { get; init; }
+        public required WholeTestFlowVisualization WholeTestVisualization { get; init; }
+        /// <summary>The calls. Null reads this process's own, which a merge has none of.</summary>
+        public required RequestResponseLog[]? TrackedLogs { get; init; }
+        /// <summary>The scenarios that made a call, or null where <see cref="TrackedLogs"/> say it.</summary>
+        public required IReadOnlySet<string>? TestsWithCalls { get; init; }
+        public required CiMetadata? CiMetadata { get; init; }
+        public required EmbeddedComponentDiagram? ComponentDiagram { get; init; }
+        public required ComponentDiagramReportGenerator.DrawnDiagram? ComponentDiagramDrawn { get; init; }
+        public required IReadOnlyList<DiagnosticEntry>? Diagnostics { get; init; }
+        public required BackgroundCalls? Background { get; init; }
+        public required IReadOnlyDictionary<Guid, string>? BackgroundPaths { get; init; }
+        public required HistoryVerdicts? History { get; init; }
+        public required WarmUpResult? WarmUp { get; init; }
+        public required TitleWords? TitleWords { get; init; }
+        public required SearchIndex.SearchIndexBuildCache? SearchIndexCache { get; init; }
+    }
+
+    /// <summary>
+    /// Writes the run report or, with <paramref name="specifications"/>, the Specifications page, as <paramref name="options"/> say: the one
+    /// place an option becomes a page's, so that the page a merge draws and the page its run drew cannot take different ones.
+    /// </summary>
+    internal static string WritePage(PageContent page, ReportConfigurationOptions options, bool specifications, string fileName, string title) =>
+        GenerateHtmlReportCore(
+            page.Diagrams,
+            page.Features,
+            page.StartTime,
+            page.EndTime,
+            UserStylesheets(specifications ? options.HtmlSpecificationsCustomStyleSheet : null, options),
+            fileName,
+            title,
+            includeTestRunData: !specifications,
+            generateBlankOnFailedTests: specifications,
+            lazyLoadImages: options.LazyLoadDiagramImages,
+            diagramFormat: page.DrawnInThePage ? DiagramFormat.PlantUml : options.DiagramFormat,
+            plantUmlRendering: page.DrawnInThePage ? PlantUmlRendering.BrowserJs : options.PlantUmlRendering,
+            inlineSvgRendering: !page.DrawnInThePage && options.InlineSvgRendering,
+            internalFlowTracking: page.InternalFlow,
+            internalFlowDataScript: page.InternalFlowDataScript,
+            wholeTestSegments: page.WholeTestSegments,
+            trackedLogs: page.TrackedLogs,
+            testsWithCalls: page.TestsWithCalls,
+            wholeTestVisualization: page.WholeTestVisualization,
+            ciMetadata: specifications ? null : page.CiMetadata,
+            showStepNumbers: specifications ? options.SpecificationsShowStepNumbers : options.TestRunReportShowStepNumbers,
+            customCss: options.CustomCss,
+            customFaviconBase64: options.CustomFaviconBase64,
+            customLogoHtml: options.CustomLogoHtml,
+            groupParameterizedTests: options.GroupParameterizedTests,
+            maxParameterColumns: options.MaxParameterColumns,
+            titleizeParameterNames: options.TitleizeParameterNames,
+            titleWords: page.TitleWords,
+            componentDiagram: !specifications && ShouldEmbedComponentDiagram(options) ? page.ComponentDiagram : null,
+            componentDiagramDrawn: specifications ? null : page.ComponentDiagramDrawn,
+            precomputedWholeTestContent: page.PrecomputedWholeTestContent,
+            showNoInteractionsMarker: options.ShowNoInteractionsMarker,
+            diagnostics: specifications ? null : page.Diagnostics,
+            background: specifications ? null : page.Background,
+            backgroundPaths: specifications ? null : page.BackgroundPaths,
+            browserRenderWorkers: options.BrowserRenderWorkers,
+            browserRenderCacheMegabytes: options.BrowserRenderCacheMegabytes,
+            browserFragmentMaxHeight: options.BrowserFragmentMaxHeight,
+            separateBackgroundSteps: options.SeparateBackgroundSteps,
+            collapseRepeatedStepKeywords: options.CollapseRepeatedStepKeywords,
+            notePayloadFormat: options.NotePayloadFormat,
+            fullSearchIndex: options.FullSearchIndex,
+            searchIndexCache: page.SearchIndexCache,
+            toggleDefaults: ReportToggleDefaultsResolver.Resolve(options, specifications),
+            backgroundOpensOnFailure: ReportToggleDefaultsResolver.BackgroundOpensOnFailure(options, specifications),
+            suite: page.Suite,
+            history: !specifications && options.EmbedHistoryInReport && (options.ShowScenarioHistory || options.ShowHistorySection) ? page.History : null,
+            showHistorySection: !specifications && options.ShowHistorySection,
+            showReportDiagnostics: !specifications && options.ShowReportDiagnosticsSection,
+            showScenarioHistory: !specifications && options.ShowScenarioHistory,
+            renderCollapsedSubStepsOnExpand: options.RenderCollapsedSubStepsOnExpand,
+            warmUp: page.WarmUp);
+
+    /// <summary>
     /// <see cref="GenerateHtmlReport"/> with the run report's component diagram as the report's renderer drew it
     /// (<see cref="ComponentDiagramReportGenerator.DrawEmbedded"/>), which the page shows in its panel in place of drawing
     /// <paramref name="componentDiagramPlantUml"/> itself, and with <paramref name="componentDiagram"/>, the diagram as the
@@ -1554,7 +1669,8 @@ public static class ReportGenerator
         WarmUpResult? warmUp = null,
         EmbeddedComponentDiagram? componentDiagram = null,
         IReadOnlyDictionary<Guid, string>? backgroundPaths = null,
-        bool backgroundOpensOnFailure = false)
+        bool backgroundOpensOnFailure = false,
+        IReadOnlySet<string>? testsWithCalls = null)
     {
         // The Specifications page describes the tests, so a scenario that is not a test is not in it.
         if (!includeTestRunData)
@@ -1568,6 +1684,12 @@ public static class ReportGenerator
         // written as it was without them.
         warmUp ??= trackedLogs is null ? WarmUpResult.None : WarmUpCalls.Find(features, trackedLogs);
         var warmUpByScenario = warmUp.Calls.Values.ToLookup(m => m.ScenarioId, StringComparer.Ordinal);
+
+        // The scenarios that made no call, whose line says so: by the calls themselves, never by the diagram alone, as a scenario can have a
+        // diagram without a call in it (step bars, assertion notes) and calls without a diagram. A merge hands its scenarios' answer in.
+        if (showNoInteractionsMarker)
+            testsWithCalls ??= (trackedLogs ?? RequestResponseLogger.RequestAndResponseLogs)
+                .Where(l => l is { TrackingIgnore: false, IsDiagramMarker: false }).Select(l => l.TestId).ToHashSet(StringComparer.Ordinal);
 
         // The Components tab's diagram with the parts its controls draw it from: its source is the one the tab draws.
         if (componentDiagram is not null)
@@ -2525,7 +2647,7 @@ public static class ReportGenerator
                         ref plantUmlBrowserCounter, diagramDataMap, wholeTestSegments, trackedLogs, wholeTestVisualization, medianSpanCount,
                         titleizeParameterNames,
                         titleWords: titleWords,
-                        showNoInteractionsMarker: showNoInteractionsMarker,
+                        testsWithCalls: showNoInteractionsMarker ? testsWithCalls : null,
                         scenarioAnchorIds: scenarioAnchorIds,
                         takenAnchorIds: takenAnchorIds,
                         featureDisplayName: feature.DisplayName,
@@ -2787,14 +2909,12 @@ public static class ReportGenerator
                     // A diagram made only of step bars / assertion notes (a test that never touched a
                     // tracked dependency) still deserves the explicit "no interactions" affordance —
                     // especially as those notes are hidden by default in the browser.
-                    if (showNoInteractionsMarker && hasSequenceDiagrams
-                        && !(trackedLogs ?? RequestResponseLogger.RequestAndResponseLogs)
-                            .Any(l => l.TestId == scenario.Id && !l.TrackingIgnore && !l.IsOverrideStart && !l.IsOverrideEnd && !l.IsActionStart))
+                    if (showNoInteractionsMarker && hasSequenceDiagrams && !testsWithCalls!.Contains(scenario.Id))
                     {
                         body.Append(NoInteractionsMarkerHtml);
                     }
                 }
-                else if (showNoInteractionsMarker)
+                else if (showNoInteractionsMarker && !testsWithCalls!.Contains(scenario.Id))
                 {
                     body.Append(NoInteractionsMarkerHtml);
                 }
@@ -3773,7 +3893,7 @@ public static class ReportGenerator
         string[]? featureTags = null,
         TagChips? tagChips = null,
         Dictionary<string, Merge.WholeTestFlowFragment>? precomputedWholeTestContent = null,
-        bool showNoInteractionsMarker = false,
+        IReadOnlySet<string>? testsWithCalls = null,
         bool separateBackgroundSteps = false,
         bool collapseRepeatedStepKeywords = true,
         Dictionary<string, List<string>>? searchIndexPieces = null,
@@ -4274,7 +4394,7 @@ public static class ReportGenerator
                         var display = ri == 0 ? "" : " style=\"display:none\"";
                         body.Append($"<div id=\"{prefix}-diagram-{ri}\"{display}>");
                         var diagrams = diagramsByTestId[s.Id].ToArray();
-                        if (diagrams.Length == 0 && showNoInteractionsMarker)
+                        if (diagrams.Length == 0 && testsWithCalls is not null && !testsWithCalls.Contains(s.Id))
                             body.Append(NoInteractionsMarkerHtml);
                         if (diagrams.Length > 0)
                         {
@@ -8121,7 +8241,7 @@ public static class ReportGenerator
                                         ["examplesBlockDescription"] = new Dictionary<string, object?> { ["type"] = new[] { "string", "null" }, ["description"] = "Free-text description under the Examples: header" },
                                         ["examplesBlockIndex"] = new Dictionary<string, object?> { ["type"] = new[] { "integer", "null" }, ["description"] = "0-based position of the Examples: block within the outline" },
                                         ["exampleValues"] = new Dictionary<string, object?> { ["type"] = new[] { "object", "null" }, ["description"] = "Example parameter values for parameterized scenarios", ["additionalProperties"] = new Dictionary<string, object?> { ["type"] = "string" } },
-                                        ["exampleFlatValues"] = new Dictionary<string, object?> { ["type"] = new[] { "object", "null" }, ["description"] = "exampleValues flattened to one level (nested objects become dotted keys): the columns of the report's parameterized table, and what a merged report groups on", ["additionalProperties"] = new Dictionary<string, object?> { ["type"] = "string" } },
+                                        ["exampleFlatValues"] = new Dictionary<string, object?> { ["type"] = new[] { "object", "null" }, ["description"] = "exampleValues flattened to one level (nested objects become dotted keys), where the test framework's adapter did so: the columns of the parameterized table's flattened view, which a report draws where every row of the test has them", ["additionalProperties"] = new Dictionary<string, object?> { ["type"] = "string" } },
                                         ["exampleDisplayName"] = new Dictionary<string, object?> { ["type"] = new[] { "string", "null" }, ["description"] = "The display name of this example row when the producer gave one that differs from name" },
                                         ["backgroundSteps"] = new Dictionary<string, object?>
                                         {

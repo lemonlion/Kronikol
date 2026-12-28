@@ -164,7 +164,8 @@ public static partial class MergeableReportReader
         ExamplesBlockDescription = GetString(se, "examplesBlockDescription"),
         ExamplesBlockIndex = ReadInt(se, "examplesBlockIndex"),
         ExampleValues = ReadStringDictionary(se, "exampleValues"),
-        ExampleFlatValues = ReadStringDictionary(se, "exampleFlatValues") ?? ReadStringDictionary(se, "exampleValues"),
+        // What the file says. Filled from the values where it had none, it drew the merged report a second table of the same columns.
+        ExampleFlatValues = ReadStringDictionary(se, "exampleFlatValues"),
         OutlineTitle = GetString(se, "outlineTitle"),
         // A scenario whose id keys on what 5.16.4 showed (plans/TITLES_AS_WRITTEN_PLAN.md 4.4): without it the merge would
         // hash the name as shown and give the scenario an id its shard never wrote.

@@ -1,0 +1,29 @@
+each run's own summary:
+  a: 1 pictures from https://plantuml.corp.example, 1 sources
+  b: 1 pictures from https://plantuml.corp.example, 1 sources
+  other: 1 pictures from https://two.corp.example, 1 sources
+  default: 1 pictures from https://plantuml.com, 1 sources
+  empty: 0 pictures, 1 sources
+  old: 1 pictures from https://plantuml.corp.example, 1 sources
+merged:
+a + b, by 5.37.0 (exit 0): 2 pictures from https://plantuml.com, 2 sources
+a + b (exit 0): 2 pictures from https://plantuml.corp.example, 2 sources
+(a + b) + a third of that server (exit 0): 2 pictures from https://plantuml.corp.example, 2 sources
+a + other (exit 0): 0 pictures, 2 sources
+  ⚠ WARNING: CiSummary.md shows its diagrams as their source, without pictures: the reports' runs use 2 different PlantUML servers (https://plantuml.corp.example, https://two.corp.example).
+  in the summary: *The diagrams are shown as their PlantUML source, without pictures: the reports' runs use 2 different PlantUML servers (https://plantuml.corp.example, https://two.corp.example).*
+default alone (exit 0): 1 pictures from https://plantuml.com, 1 sources
+a + default (exit 0): 0 pictures, 2 sources
+  ⚠ WARNING: CiSummary.md shows its diagrams as their source, without pictures: the reports' runs use 2 different PlantUML servers (https://plantuml.corp.example, https://plantuml.com/plantuml).
+  in the summary: *The diagrams are shown as their PlantUML source, without pictures: the reports' runs use 2 different PlantUML servers (https://plantuml.corp.example, https://plantuml.com/plantuml).*
+empty alone (exit 0): 0 pictures, 1 sources
+old alone (exit 0): 0 pictures, 1 sources
+  ⚠ WARNING: CiSummary.md shows its diagrams as their source, without pictures: the report does not say which PlantUML server its run uses (a mergeable report says it since Kronikol 5.37.1).
+  in the summary: *The diagrams are shown as their PlantUML source, without pictures: the report does not say which PlantUML server its run uses (a mergeable report says it since Kronikol 5.37.1).*
+a + old (exit 0): 0 pictures, 2 sources
+  ⚠ WARNING: CiSummary.md shows its diagrams as their source, without pictures: 1 of 2 reports does not say which PlantUML server its run uses (a mergeable report says it since Kronikol 5.37.1).
+  in the summary: *The diagrams are shown as their PlantUML source, without pictures: 1 of 2 reports does not say which PlantUML server its run uses (a mergeable report says it since Kronikol 5.37.1).*
+a shard of the new build under 5.37.0's query:
+  ! mergeable-format report
+  TestRunReport.json  7.1 KB  Kronikol 5.37.1+e6d1d29bb0033c3e54e3ca9c675684a8d9dbbfcb
+  2026-12-27T10:00:00Z → 2026-12-27T10:00:30Z

@@ -4,6 +4,41 @@ All notable changes to this project will be documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/), and this project adheres to [Semantic Versioning](https://semver.org/).
 
+## [5.38.4] - 2026-12-28
+
+A patch (5.38.3 to 5.38.4): the code that draws a run's report draws a merged one now, so a merged report follows every option it is
+given, and three faults of merged pages are gone. The second release for #153 (`plans/MERGE_AS_ONE_RUN_PLAN.md` R1), after 5.37.1. There
+is nothing new to call. A run's own pages are byte for byte what they were, checked under 92 option settings.
+
+### Fixed
+
+- **`MergeableReportRenderer.Render` and `MergeFilesToHtml` follow the options they are given.** Both take a
+  `ReportConfigurationOptions`, and dropped sixteen settings of it that shape a run's page: `TestRunReportTitle`,
+  `FixedNameForReceivingService` and the component diagram's `Title`, which name the report where no `title` is given; `CustomCss`,
+  `CustomLogoHtml`, `CustomFaviconBase64` and `InternalFlowPopupCustomStyleSheet`; `GenerateComponentDiagram` and
+  `ComponentDiagramOptions.EmbedInTestRunReport`; `MaxParameterColumns`, `TitleizeParameterNames` and `TitleWords`;
+  `SeparateBackgroundSteps`, `CollapseRepeatedStepKeywords`, `TestRunReportShowStepNumbers` and `ShowNoInteractionsMarker`.
+  `GroupParameterizedTests` and `ComponentDiagramOptions.ParticipantFilter` were dropped as well. The filter leaves out of the merged
+  diagram what it leaves out of a run's, and the diagram has its Filtered view back.
+- **A scenario that made no calls says so in a merged report**, as it does in a run's: "No interactions captured for this scenario."
+  The line is for a scenario of which the file holds no call. A shard written before 3.1.0, or before 3.29.0 with internal-flow
+  tracking off, holds diagrams and not the calls in them, and there a diagram that draws a call is proof of one.
+- **A parameterised test has one table in a merged report.** It had two with the same columns and a button to swap them, as the
+  merge took the plain values for flattened ones where the file has none. Where the run did flatten them there are two, as on its own page.
+- **The Background calls table of a merged report names its calls by the runs' `HistoryShapeTemplates`**, which the merged file
+  carries. It went by the built-in rules, so three calls that a run lists in one row could be three rows.
+- **Writing a report leaves the options object as it was.** A run that held a part of its tests (`ExpectedTestCount`) switched the
+  Specifications off in the caller's object, so a complete run written with that object after it had none. A run and a merge also
+  wrote the report's `DependencyColors` into the caller's `ComponentDiagramOptions`.
+
+### Changed
+
+- **A program that passes options to `Render` or `MergeFilesToHtml` sees all of them obeyed**, so its merged report can look
+  different: more like its runs' own. The page is still drawn in the browser whatever `PlantUmlRendering` says, because a mergeable
+  file holds each diagram's source and not its picture.
+- **`kronikol merge`**, which passes none, gains the line for a scenario without calls and loses the second table.
+- The schema says of `exampleFlatValues` what it is: the values as the test framework's adapter flattened them, where it did.
+
 ## [5.38.3] - 2026-12-28
 
 A patch (5.38.2 to 5.38.3): bug fixes to what a diagram draws as a test's setup, with nothing new to call. Closes #196
