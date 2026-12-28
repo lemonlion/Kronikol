@@ -34,6 +34,7 @@ the answer with something else, **failed** no answer. The question asked is `--d
 | `clones.sh` | Every repository that did not come out clean, again on a real clone one commit deep (container) |
 | `verdicts.py` | The two together: a clone decides over a replay, and failures that a full checkout might not have are named |
 | `mutants.py`, `mutants.sh` | The released code broken one thing at a time, all in one build, and which facts notice |
+| `accept.py` | #114's repository with a published version: a real test project, its first query parsed, the tool, a merge given `Reports/*` and one in the root |
 | `results/` | What each printed |
 
 SDKs 10.0.100, 10.0.116, 10.0.204 and 11.0.101 were downloaded from Microsoft and checked against the published SHA-512; 10.0.300 and

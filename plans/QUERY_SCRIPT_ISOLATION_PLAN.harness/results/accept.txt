@@ -1,0 +1,115 @@
+python -I accept.py <version> <empty folder> <checkout>, with the packages from nuget.org, 2026-12-28, SDK 10.0.405 on Windows
+
+==== 5.38.1, the release before
+$ dotnet test tests/Shop.Tests
+  exit 0, 42 s, stdout 1206 characters, stderr 0
+  Kronikol.dll: ['5.38.1']; tests/Shop.Tests/bin/Debug/net10.0/Reports: ['AGENTS.md', 'CLAUDE.md', 'ComponentDiagram.html', 'Failures.jsonl', 'Failures.md', 'Run.json', 'Specifications.html', 'Specifications.yml', 'TestRunReport.html', 'TestRunReport.krkl', 'query.cs', 'service.json']
+  Directory.Build.props beside query.cs: False
+
+$ dotnet run --file tests/Shop.Tests/bin/Debug/net10.0/Reports/query.cs -- services tests/Shop.Tests/bin/Debug/net10.0/Reports --json
+  exit 0, 44 s, stdout 1330 characters, stderr 0
+  the first query: DOES NOT PARSE (Expecting value: line 1 column 1 (char 0))
+  first line: <work>\repo\tests\Shop.Tests\bin\Debug\net10.0\Reports\query.cs.csproj : warn
+  NU1507 lines: 2
+
+$ the same again
+  exit 0, 3 s, stdout 420 characters, stderr 0
+  the second: parses as JSON: formatVersion, command, report, kronikolVersion
+  first line: {"formatVersion":1,"command":"services","report":"tests/Shop.Tests/bin/Debug/net10.0/Reports\\TestRunReport.krkl","kronikolVersion":"5.38.1\u002Bacbcc
+  NU1507 lines: 0
+
+$ dotnet test again, unchanged
+  exit 0, 34 s, stdout 344 characters, stderr 0
+
+$ the query again
+  exit 0, 11 s, stdout 423 characters, stderr 0
+  a query after it: parses as JSON: formatVersion, command, report, kronikolVersion
+  first line: {"formatVersion":1,"command":"services","report":"tests/Shop.Tests/bin/Debug/net10.0/Reports\\TestRunReport.krkl","kronikolVersion":"5.38.1\u002Bacbcc
+  NU1507 lines: 0
+
+$ dotnet tool install Kronikol.Tool 5.38.1
+  exit 0, 16 s, stdout 130 characters, stderr 0
+
+$ kronikol merge "tests/Shop.Tests/bin/Debug/net10.0/Reports/*" -o combined/TestRunReport.html
+  exit 0, 28 s, stdout 627 characters, stderr 643
+  stderr: skipped 8 files Kronikol writes beside a report (ComponentDiagram.html, Failures.jsonl, Failures.md, Run.json, Specifications.html, Specifications.yml, TestRunReport.html, service.json)
+left 3 files that are no Kronikol report: <work>\repo\tests\Shop.Tests\bin\Debug\net10.0\Reports\AGENTS.md, <work>\repo\tests\Shop.Tests\bin\Debug\net10.0\Reports\CLAUDE.md, <work>\repo\tests\Sho
+
+$ dotnet run --file combined/query.cs -- services combined --json
+  exit 0, 19 s, stdout 1231 characters, stderr 0
+  a query in combined/: DOES NOT PARSE (Expecting value: line 1 column 1 (char 0))
+  first line: <work>\repo\combined\query.cs.csproj : warning NU1507: There are 2 package so
+  NU1507 lines: 2
+
+$ kronikol merge tests/Shop.Tests/bin/Debug/net10.0/Reports -o TestRunReport.html, in the root
+  exit 0, 7 s, stdout 600 characters, stderr 73
+  Directory.Build.props in the root: False
+
+$ dotnet run --file query.cs -- services . --json
+  exit 0, 34 s, stdout 1206 characters, stderr 0
+  a query in the root: DOES NOT PARSE (Expecting value: line 1 column 1 (char 0))
+  first line: <work>\repo\query.cs.csproj : warning NU1507: There are 2 package sources def
+  NU1507 lines: 2
+
+5.38.1: SOMETHING IS WRONG
+
+==== 5.38.2
+$ dotnet test tests/Shop.Tests
+  exit 0, 85 s, stdout 1200 characters, stderr 0
+  Kronikol.dll: ['5.38.2']; tests/Shop.Tests/bin/Debug/net10.0/Reports: ['AGENTS.md', 'CLAUDE.md', 'ComponentDiagram.html', 'Directory.Build.props', 'Failures.jsonl', 'Failures.md', 'Run.json', 'Specifications.html', 'Specifications.yml', 'TestRunReport.html', 'TestRunReport.krkl', 'query.cs', 'service.json']
+  Directory.Build.props beside query.cs: True
+
+$ dotnet run --file tests/Shop.Tests/bin/Debug/net10.0/Reports/query.cs -- services tests/Shop.Tests/bin/Debug/net10.0/Reports --json
+  exit 0, 15 s, stdout 423 characters, stderr 0
+  the first query: parses as JSON: formatVersion, command, report, kronikolVersion
+  first line: {"formatVersion":1,"command":"services","report":"tests/Shop.Tests/bin/Debug/net10.0/Reports\\TestRunReport.krkl","kronikolVersion":"5.38.2\u002B0fc08
+  NU1507 lines: 0
+
+$ the same again
+  exit 0, 4 s, stdout 423 characters, stderr 0
+  the second: parses as JSON: formatVersion, command, report, kronikolVersion
+  first line: {"formatVersion":1,"command":"services","report":"tests/Shop.Tests/bin/Debug/net10.0/Reports\\TestRunReport.krkl","kronikolVersion":"5.38.2\u002B0fc08
+  NU1507 lines: 0
+
+$ dotnet test again, unchanged
+  exit 0, 27 s, stdout 345 characters, stderr 0
+
+$ the query again
+  exit 0, 4 s, stdout 423 characters, stderr 0
+  a query after it: parses as JSON: formatVersion, command, report, kronikolVersion
+  first line: {"formatVersion":1,"command":"services","report":"tests/Shop.Tests/bin/Debug/net10.0/Reports\\TestRunReport.krkl","kronikolVersion":"5.38.2\u002B0fc08
+  NU1507 lines: 0
+
+$ dotnet tool install Kronikol.Tool 5.38.2
+  exit 0, 18 s, stdout 130 characters, stderr 0
+
+$ kronikol merge "tests/Shop.Tests/bin/Debug/net10.0/Reports/*" -o combined/TestRunReport.html
+  exit 0, 23 s, stdout 619 characters, stderr 786
+  stderr: skipped 8 files Kronikol writes beside a report (ComponentDiagram.html, Failures.jsonl, Failures.md, Run.json, Specifications.html, Specifications.yml, TestRunReport.html, service.json)
+left 4 files that are no Kronikol report: <work>\repo\tests\Shop.Tests\bin\Debug\net10.0\Reports\AGENTS.md, <work>\repo\tests\Shop.Tests\bin\Debug\net10.0\Reports\CLAUDE.md, <work>\repo\tests\Shop.Test
+
+$ dotnet run --file combined/query.cs -- services combined --json
+  exit 0, 22 s, stdout 389 characters, stderr 0
+  a query in combined/: parses as JSON: formatVersion, command, report, kronikolVersion
+  first line: {"formatVersion":1,"command":"services","report":"combined\\TestRunReport.krkl","kronikolVersion":"5.38.2\u002B0fc0819cac684e00879e4a3442937ca37b903c2
+  NU1507 lines: 0
+
+$ kronikol merge tests/Shop.Tests/bin/Debug/net10.0/Reports -o TestRunReport.html, in the root
+  exit 0, 8 s, stdout 592 characters, stderr 73
+  Directory.Build.props in the root: False
+
+$ dotnet run --file query.cs -- services . --json
+  exit 0, 86 s, stdout 382 characters, stderr 0
+  a query in the root: parses as JSON: formatVersion, command, report, kronikolVersion
+  first line: {"formatVersion":1,"command":"services","report":".\\TestRunReport.krkl","kronikolVersion":"5.38.2\u002B0fc0819cac684e00879e4a3442937ca37b903c23","not
+  NU1507 lines: 0
+
+5.38.2: EVERY ANSWER PARSES
+
+==== The first query in the root again, the two in turn, each compiled again with an empty NuGet cache
+5.38.2:  18.8 s, exit 0, NU1507 0, files fetched from the feeds 0
+5.38.1:  15.5 s, exit 0, NU1507 2, files fetched from the feeds 0
+5.38.1:  22.7 s, exit 0, NU1507 2, files fetched from the feeds 0
+5.38.2:  19.0 s, exit 0, NU1507 0, files fetched from the feeds 0
+5.38.2:  15.7 s, exit 0, NU1507 0, files fetched from the feeds 0
+5.38.1:  20.1 s, exit 0, NU1507 2, files fetched from the feeds 0

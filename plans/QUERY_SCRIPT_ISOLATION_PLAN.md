@@ -347,6 +347,12 @@ a run and a merge wrote, said so: seven cases failed until the ending was added 
 file is written into any (`replay-3`, `replay-4`). The script alone, as in a repository's root, on 10.0.401: in every one of the 226 it comes out as 5.35.2's did, clean in 187 (`replay-5`; the 196 of §2.2 count the
 clones as well). The repository with every setting at once: with the file it answers on all six SDKs (`sdks.txt`).
 
+**As published.** 5.38.2 went out on 2026-12-28 (`0fc0819c`), over 5.38.1. CI passed on this change over 5.37.1, 32 of 32 jobs, and on the release commit, 33 of 33. The history
+action's live lane passed on 5.38.3, which contains it, 12 of 12. The core suite on Windows, on exactly the released code: 14,190 tests, 3 skipped, and one failed that deletes a cache
+file other runs on the machine use too; it passed by itself. Then the packages from nuget.org in the issue's repository, with a real xUnit v3 test project (`accept.txt`): on 5.38.1 the
+first answer does not parse in the reports folder, in a merged one and in the repository's root. On 5.38.2 all three do, and a merge given `Reports/*` takes the new file for what it is. A
+first query in the root takes as long as it did, 19 seconds on a busy machine with either.
+
 Known and left: in a folder whose name holds an escape that is escaped again, `a%2520b`, the lookup still misses.
 
 **Facts.** 34 new cases beside the changed ones. 21 fail on 5.37.0's code (`facts.txt`). Of the second round's, nine failed on the first round's code; the others hold what it
