@@ -51,8 +51,8 @@ case $attempts in
     ;;
 esac
 
-if ! git check-ref-format --branch "$branch" > /dev/null 2>&1; then
-  kh_error "branch '$branch' is not a branch name git takes"
+if ! git -C "$KH_TEMP" check-ref-format --branch "$branch" > /dev/null 2> "$err"; then
+  kh_error "cannot record on '$branch' ($(kh_message "$err")); nothing was recorded"
   exit 1
 fi
 
@@ -60,7 +60,7 @@ fi
 # and .git are left out, so the tool is handed only runs that were whole.
 source=${KRONIKOL_HISTORY_PATH:-}
 if [ -n "$source" ]; then source=$(kh_posix "$source"); else source="$KH_TEMP/kronikol-history-fragments"; fi
-rm -rf "$fold"
+fold=$(kh_new_folder "$fold")
 mkdir -p "$fold"
 if [ -d "$source" ]; then
   (cd "$source" && find . \( -name .git -o -path '*/runs/.incoming-*' \) -prune -o -type f -name History.run.json -print) |
@@ -75,8 +75,35 @@ if [ -z "$(find "$fold" -type f -name History.run.json -print)" ]; then
   exit 0
 fi
 
+# Without a token git would push with whatever else it finds for the server: a .netrc, or a credential in a rewritten URL.
+case $KRONIKOL_HISTORY_REMOTE in
+  http://* | https://*)
+    if [ -z "$KRONIKOL_HISTORY_TOKEN" ]; then
+      kh_error "the token is empty, and every push to $KRONIKOL_HISTORY_REMOTE needs one; nothing was recorded. A secret that is not set, or that this event is not given, is empty"
+      exit 1
+    fi
+    ;;
+esac
+
+# A repository of the attempt's own. The remote is asked from there and from nowhere else: the job's checkout has a
+# configuration of its own, and the machine's can go by where a repository is or by its remote (includeIf, for a proxy),
+# which git reads only inside one. HEAD starts unborn, so a first commit is the orphan root and a fetched tip is reset
+# onto; and it starts on the data branch, as init -b has it from git 2.28 on. On the machine's own first branch, the
+# ledger's commit would get what the machine sets for that one (includeIf onbranch).
+start() {
+  repo=$(kh_new_folder "$repo")
+  if ! git init -q "$repo" 2> "$err" || ! git -C "$repo" remote add origin "$KRONIKOL_HISTORY_REMOTE" 2> "$err"; then
+    kh_error "could not start a repository to record in ($(kh_message "$err")); nothing was recorded"
+    exit 1
+  fi
+  git -C "$repo" symbolic-ref HEAD "refs/heads/$branch"
+  git -C "$repo" config user.name "github-actions[bot]"
+  git -C "$repo" config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+}
+start
+
 # The ledger never lives on the branch people merge code into.
-default=$(git ls-remote --symref "$KRONIKOL_HISTORY_REMOTE" HEAD 2> /dev/null | sed -n 's#^ref: refs/heads/\(.*\)[[:space:]]HEAD$#\1#p' || true)
+default=$(git -C "$repo" ls-remote --symref origin HEAD 2> /dev/null | sed -n 's#^ref: refs/heads/\(.*\)[[:space:]]HEAD$#\1#p' || true)
 if [ -n "$default" ] && [ "$default" = "$branch" ]; then
   kh_error "branch '$branch' is the repository's default branch; the ledger lives on a data branch of its own (kronikol-history by default)"
   exit 1
@@ -87,7 +114,7 @@ kh_tool_prepare
 # The branch's tip on the remote, into TIP: a commit id, or "absent". Anything else stops the phase.
 tip() {
   local listed status=0
-  listed=$(git ls-remote --exit-code "$KRONIKOL_HISTORY_REMOTE" "refs/heads/$branch" 2> "$err") || status=$?
+  listed=$(git -C "$repo" ls-remote --exit-code origin "refs/heads/$branch" 2> "$err") || status=$?
   case $status in
     0) TIP=${listed%%[[:space:]]*} ;;
     2) TIP=absent ;;
@@ -114,12 +141,6 @@ while [ "$attempt" -lt "$attempts" ]; do
   attempt=$((attempt + 1))
   tip
   base=$TIP
-  rm -rf "$repo"
-  # HEAD starts unborn on the branch, so a first commit is the orphan root and a fetched tip is reset onto.
-  git init -q -b "$branch" "$repo"
-  git -C "$repo" remote add origin "$KRONIKOL_HISTORY_REMOTE"
-  git -C "$repo" config user.name "github-actions[bot]"
-  git -C "$repo" config user.email "41898282+github-actions[bot]@users.noreply.github.com"
   if [ "$base" = absent ]; then
     if ! kh_tool history init --history "$(kh_native "$repo/history.jsonl")" > "$out" 2>&1; then
       kh_verbatim "$out"
@@ -128,13 +149,13 @@ while [ "$attempt" -lt "$attempts" ]; do
     fi
     readme > "$repo/README.md"
   else
-    if ! git -C "$repo" fetch -q --depth=1 origin "refs/heads/$branch" 2> "$err"; then
+    if ! git -C "$repo" fetch -q --depth=1 origin "+refs/heads/$branch:$KH_FETCHED" 2> "$err"; then
       kh_error "could not fetch $branch from $KRONIKOL_HISTORY_REMOTE ($(kh_message "$err")); nothing was recorded"
       exit 1
     fi
     # The branch may have moved since ls-remote: the base is what was fetched.
-    base=$(git -C "$repo" rev-parse FETCH_HEAD)
-    git -C "$repo" reset -q --hard FETCH_HEAD
+    base=$(git -C "$repo" rev-parse "$KH_FETCHED")
+    git -C "$repo" reset -q --hard "$base"
   fi
 
   status=0
@@ -203,7 +224,7 @@ while [ "$attempt" -lt "$attempts" ]; do
       rest="commit $base still holds the rest"
       [ "$base" != absent ] || rest="this was the branch's first record, so only the run's own fragments hold the rest"
       kh_warning "the ledger on $branch came close to the $KH_HOST_LIMIT $KH_HOST refuses a file at, so it keeps the last $stays of each suite, $bytes bytes; $rest"
-    elif awk -v b="$bytes" -v mb="$warn" 'BEGIN { exit !(mb + 0 > 0 && b + 0 >= mb * 1048576) }'; then
+    elif [ "$(kh_megabytes "$warn")" -gt 0 ] && [ "$bytes" -ge "$(kh_megabytes "$warn")" ]; then
       kh_warning "the ledger on $branch is $bytes bytes, past the $warn MB this warns from: every read fetches it whole and every test run reads it. $KH_HOST refuses a push that holds a file over $KH_HOST_LIMIT, $((KH_FILE_LIMIT - bytes)) bytes from here; close to it this phase keeps the last 50 runs of each suite and drops the rest"
     fi
     exit 0
@@ -219,6 +240,7 @@ while [ "$attempt" -lt "$attempts" ]; do
     exit 1
   fi
   echo "Kronikol history: push $attempt lost the race to another run; recording again on $branch as it is now"
+  start
 done
 
 kh_error "could not push the ledger to $branch after $attempts attempts, each lost to another run's push: record again, which is safe"

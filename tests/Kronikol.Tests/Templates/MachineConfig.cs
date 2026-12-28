@@ -24,7 +24,7 @@ internal sealed class MachineConfig
     /// <summary>The credential store, once <see cref="StoreCredential"/> made one.</summary>
     public string StoreFile => System.IO.Path.Combine(_directory, "credentials");
 
-    /// <summary>The file a helper that waits for a person writes to when it is asked.</summary>
+    /// <summary>The file a helper that waits for a person, or an askpass program, writes to when it is asked.</summary>
     public string AskedFile => System.IO.Path.Combine(_directory, "helper-asked");
 
     /// <summary>A credential helper holding another identity for the server, as a person's machine or a runner's can.</summary>
@@ -39,12 +39,28 @@ internal sealed class MachineConfig
     public MachineConfig HelperThatWaits(int seconds = 8) =>
         Set("credential.helper", $"!f() {{ echo asked >> \"{ChildProcess.Slashes(AskedFile)}\"; sleep {seconds}; echo username=someone; echo password=wrong; }}; f");
 
-    /// <summary>A hooks directory whose <c>pre-commit</c> and <c>pre-push</c> refuse everything, as a policy meant for people's commits does.</summary>
+    /// <summary>
+    /// An askpass program, as a desktop session or an editor's terminal sets one. It writes <see cref="AskedFile"/>
+    /// when asked and answers at once, where a real one opens a window and waits.
+    /// </summary>
+    public MachineConfig AskPass()
+    {
+        var program = System.IO.Path.Combine(_directory, "askpass");
+        File.WriteAllText(program, $"#!/bin/sh\necho asked >> \"{ChildProcess.Slashes(AskedFile)}\"\necho nobody\n");
+        if (!OperatingSystem.IsWindows())
+            File.SetUnixFileMode(program, UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute);
+        return Set("core.askPass", ChildProcess.Slashes(program));
+    }
+
+    /// <summary>
+    /// A hooks directory that refuses everything, as a policy meant for people's commits does. Its
+    /// <c>prepare-commit-msg</c> is one <c>--no-verify</c> does not skip.
+    /// </summary>
     public MachineConfig RefusingHooks()
     {
         var hooks = System.IO.Path.Combine(_directory, "hooks");
         Directory.CreateDirectory(hooks);
-        foreach (var hook in new[] { "pre-commit", "pre-push" })
+        foreach (var hook in new[] { "pre-commit", "prepare-commit-msg", "pre-push" })
         {
             var path = System.IO.Path.Combine(hooks, hook);
             File.WriteAllText(path, "#!/bin/sh\necho \"policy: every commit needs a ticket number\" >&2\nexit 1\n");
@@ -70,6 +86,18 @@ internal sealed class MachineConfig
 
     /// <summary>A header the machine sends to a server, as a self-hosted runner's global configuration can hold.</summary>
     public MachineConfig Header(string serverUrl, string header) => Set($"http.{serverUrl.TrimEnd('/')}/.extraheader", header);
+
+    /// <summary>
+    /// A credential git finds before it asks any helper: in the server's own URL, which a rewrite puts there, as CI jobs
+    /// do for private modules, and in the job's <c>.netrc</c>, which curl reads.
+    /// </summary>
+    public MachineConfig CredentialInTheUrlAndInNetrc(string serverUrl, string home, string user, string password)
+    {
+        var uri = new Uri(serverUrl);
+        foreach (var name in new[] { ".netrc", "_netrc" })
+            File.WriteAllText(System.IO.Path.Combine(home, name), $"machine {uri.Host} login {user} password {password}\n");
+        return Set($"url.{uri.Scheme}://{user}:{password}@{uri.Authority}/.insteadOf", serverUrl.TrimEnd('/') + "/");
+    }
 
     public MachineConfig Set(string key, string value)
     {

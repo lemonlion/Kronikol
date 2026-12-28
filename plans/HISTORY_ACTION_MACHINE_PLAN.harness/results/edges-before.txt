@@ -1,0 +1,238 @@
+# git 2.53.0 but for the cases that name another
+read on a machine with no git
+    exit 0, found false; server saw no request; helper not asked
+    ::warning::could not start a repository to read kronikol-history in (<work>/r5/take/before/scripts/read.sh: line 30: git: command not found); the tests run without history
+record on a machine with no git
+    exit 1, 0 recorded; server saw no request; helper not asked
+    ::error::branch 'kronikol-history' is not a branch name git takes
+read on a machine whose own git configuration does not parse
+    exit 0, found false; server saw no request; helper not asked
+    ::warning::could not start a repository to read kronikol-history in (fatal: bad config line 1 in file <job>/home/.gitconfig); the tests run without history
+record on a machine whose own git configuration does not parse
+    exit 1, 0 recorded; server saw no request; helper not asked
+    ::error::branch 'kronikol-history' is not a branch name git takes
+read in a job that sets GIT_CONFIG_COUNT=1 and no key
+    exit 0, found false; server saw no request; helper not asked
+    ::warning::could not start a repository to read kronikol-history in (error: missing config key GIT_CONFIG_KEY_0 fatal: unable to parse command-line config); the tests run without history
+record in a job that sets GIT_CONFIG_COUNT=1 and no key
+    exit 1, 0 recorded; server saw no request; helper not asked
+    ::error::could not read kronikol-history from <remote> (git ls-remote exit 128: error: missing config key GIT_CONFIG_KEY_0 fatal: unable to parse command-line config); nothing was recorded
+read with a wrong token on a machine with core.askPass
+    exit 0, found false; server saw unknown x2; helper askpass x2
+    ::warning::could not read kronikol-history from <remote> (git ls-remote exit 128: fatal: Authentication failed for '<remote>/'); the tests run without history
+record with a wrong token on a machine with core.askPass
+    exit 1, 0 recorded; server saw unknown x4; helper askpass x4
+    ::error::could not read kronikol-history from <remote> (git ls-remote exit 128: fatal: Authentication failed for '<remote>/'); nothing was recorded
+read with a wrong token on a machine with GIT_ASKPASS
+    exit 0, found false; server saw unknown x2; helper askpass x2
+    ::warning::could not read kronikol-history from <remote> (git ls-remote exit 128: fatal: Authentication failed for '<remote>/'); the tests run without history
+record with a wrong token on a machine with GIT_ASKPASS
+    exit 1, 0 recorded; server saw unknown x4; helper askpass x4
+    ::error::could not read kronikol-history from <remote> (git ls-remote exit 128: fatal: Authentication failed for '<remote>/'); nothing was recorded
+read with a wrong token on a machine with SSH_ASKPASS
+    exit 0, found false; server saw unknown x2; helper askpass x2
+    ::warning::could not read kronikol-history from <remote> (git ls-remote exit 128: fatal: Authentication failed for '<remote>/'); the tests run without history
+record with a wrong token on a machine with SSH_ASKPASS
+    exit 1, 0 recorded; server saw unknown x4; helper askpass x4
+    ::error::could not read kronikol-history from <remote> (git ls-remote exit 128: fatal: Authentication failed for '<remote>/'); nothing was recorded
+read with no token on a machine with core.askPass
+    exit 0, found false; server saw anonymous x1, unknown x1; helper askpass x2
+    ::warning::could not read kronikol-history from <remote> (git ls-remote exit 128: fatal: Authentication failed for '<remote>/'); the tests run without history
+record with no token on a machine with core.askPass
+    exit 1, 0 recorded; server saw anonymous x2, unknown x2; helper askpass x4
+    ::error::could not read kronikol-history from <remote> (git ls-remote exit 128: fatal: Authentication failed for '<remote>/'); nothing was recorded
+read with a wrong token on a machine with a helper for this server alone
+    exit 0, found false; server saw unknown x1; helper not asked
+    ::warning::could not read kronikol-history from <remote> (git ls-remote exit 128: fatal: could not read Username for '<server>': terminal prompts disabled); the tests run without history
+record with a wrong token on a machine with a helper for this server alone
+    exit 1, 0 recorded; server saw unknown x2; helper not asked
+    ::error::could not read kronikol-history from <remote> (git ls-remote exit 128: fatal: could not read Username for '<server>': terminal prompts disabled); nothing was recorded
+read with a wrong token, on a git that sends it
+    exit 0, found false; server saw unknown x1; helper not asked
+    ::warning::could not read kronikol-history from <remote> (git ls-remote exit 128: fatal: could not read Username for '<server>': terminal prompts disabled); the tests run without history
+record with a wrong token, on a git that sends it
+    exit 1, 0 recorded; server saw unknown x2; helper not asked
+    ::error::could not read kronikol-history from <remote> (git ls-remote exit 128: fatal: could not read Username for '<server>': terminal prompts disabled); nothing was recorded
+read on a machine with a header of its own for a narrower URL
+    exit 0, found true; server saw machine-user x9; helper not asked
+    (nothing)
+record on a machine with a header of its own for a narrower URL
+    exit 0, 1 recorded; server saw machine-user x9; helper not asked
+    (nothing)
+read on a machine that rewrites the server's URLs to ones holding a credential
+    exit 0, found true; server saw job-token x9; helper not asked
+    (nothing)
+record on a machine that rewrites the server's URLs to ones holding a credential
+    exit 0, 1 recorded; server saw job-token x9; helper not asked
+    (nothing)
+read on a machine whose .netrc has a credential for the server
+    exit 0, found true; server saw job-token x9; helper not asked
+    (nothing)
+record on a machine whose .netrc has a credential for the server
+    exit 0, 1 recorded; server saw job-token x9; helper not asked
+    (nothing)
+read on a machine that rewrites the server's URLs to another server's
+    exit 0, found false; server saw anonymous x1; helper not asked
+    ::warning::could not read kronikol-history from <remote> (git ls-remote exit 128: fatal: could not read Username for 'http://localhost:46677': terminal prompts disabled); the tests run without history
+record on a machine that rewrites the server's URLs to another server's
+    exit 1, 0 recorded; server saw anonymous x2; helper not asked
+    ::error::could not read kronikol-history from <remote> (git ls-remote exit 128: fatal: could not read Username for 'http://localhost:46677': terminal prompts disabled); nothing was recorded
+read on a repository the server redirects to its new name
+    exit 0, found true; server saw redirected x4, job-token x9; helper not asked
+    (nothing)
+record on a repository the server redirects to its new name
+    exit 0, 1 recorded; server saw redirected x4, job-token x9; helper not asked
+    (nothing)
+read on a machine that configures git for the runner's folder alone, from a checkout there
+    exit 0, found true; server saw job-token x9; helper not asked
+    (nothing)
+record on a machine that configures git for the runner's folder alone, from a checkout there
+    exit 0, 1 recorded; server saw job-token x9; helper not asked
+    (nothing)
+read on a machine that configures git for the runner's folder alone, from a job with no checkout
+    exit 0, found true; server saw job-token x9; helper not asked
+    (nothing)
+record on a machine that configures git for the runner's folder alone, from a job with no checkout
+    exit 1, 0 recorded; server saw no request; helper not asked
+    ::error::could not read kronikol-history from <remote> (git ls-remote exit 128: fatal: repository '<remote>/' not found); nothing was recorded
+read on 2.30.2, run from a checkout that persisted the job's token
+    exit 0, found false; server saw anonymous x1; helper not asked
+    ::warning::could not read kronikol-history from <remote> (git ls-remote exit 128: fatal: could not read Username for '<server>': terminal prompts disabled); the tests run without history
+record on 2.30.2, run from a checkout that persisted the job's token
+    exit 1, 0 recorded; server saw anonymous x1, job-token x4; helper not asked
+    ::error::could not fetch kronikol-history from <remote> (fatal: could not read Username for '<server>': terminal prompts disabled); nothing was recorded
+record from a checkout whose own configuration does not parse
+    exit 1, 0 recorded; server saw no request; helper not asked
+    ::error::branch 'kronikol-history' is not a branch name git takes
+record on 2.30.2, on a machine with a helper, hooks and core.autocrlf
+    exit 0, 1 recorded; server saw machine-user x9, anonymous x4; helper get x4, store x4; hooks that ran: post-commit prepare-commit-msg reference-transaction ; CRs in the ledger the tool wrote to: 2, in the one pushed: 0
+    (nothing)
+gate after a read that failed, the ledger being there
+    exit 0, no-ledger
+    ::notice::there is no ledger yet to read this run against, so there is nothing to gate; the first record starts one
+read with an empty token on a machine whose .netrc has a credential for the server
+    exit 0, found true; server saw machine-user x9, anonymous x4; helper not asked
+    (nothing)
+record with an empty token on a machine whose .netrc has a credential for the server
+    exit 0, 1 recorded; server saw machine-user x9, anonymous x4; helper not asked
+    (nothing)
+read in a job that sets GIT_TRACE_CURL=1
+    exit 0, found true; server saw job-token x9; helper not asked; files of the job's temporary directory with the header in: 0
+    (nothing)
+record in a job that sets GIT_TRACE_CURL=1
+    exit 0, 1 recorded; server saw job-token x9; helper not asked; files of the job's temporary directory with the header in: 0
+    (nothing)
+
+# the credential cases on git 2.30.2
+read with a wrong token on a machine with core.askPass
+    exit 0, found false; server saw anonymous x1, unknown x1; helper askpass x2
+    ::warning::could not read kronikol-history from <remote> (git ls-remote exit 128: fatal: Authentication failed for '<remote>/'); the tests run without history
+record with a wrong token on a machine with core.askPass
+    exit 1, 0 recorded; server saw anonymous x2, unknown x2; helper askpass x4
+    ::error::could not read kronikol-history from <remote> (git ls-remote exit 128: fatal: Authentication failed for '<remote>/'); nothing was recorded
+read with a wrong token on a machine with GIT_ASKPASS
+    exit 0, found false; server saw anonymous x1, unknown x1; helper askpass x2
+    ::warning::could not read kronikol-history from <remote> (git ls-remote exit 128: fatal: Authentication failed for '<remote>/'); the tests run without history
+record with a wrong token on a machine with GIT_ASKPASS
+    exit 1, 0 recorded; server saw anonymous x2, unknown x2; helper askpass x4
+    ::error::could not read kronikol-history from <remote> (git ls-remote exit 128: fatal: Authentication failed for '<remote>/'); nothing was recorded
+read with a wrong token on a machine with SSH_ASKPASS
+    exit 0, found false; server saw anonymous x1, unknown x1; helper askpass x2
+    ::warning::could not read kronikol-history from <remote> (git ls-remote exit 128: fatal: Authentication failed for '<remote>/'); the tests run without history
+record with a wrong token on a machine with SSH_ASKPASS
+    exit 1, 0 recorded; server saw anonymous x2, unknown x2; helper askpass x4
+    ::error::could not read kronikol-history from <remote> (git ls-remote exit 128: fatal: Authentication failed for '<remote>/'); nothing was recorded
+read with no token on a machine with core.askPass
+    exit 0, found false; server saw anonymous x1, unknown x1; helper askpass x2
+    ::warning::could not read kronikol-history from <remote> (git ls-remote exit 128: fatal: Authentication failed for '<remote>/'); the tests run without history
+record with no token on a machine with core.askPass
+    exit 1, 0 recorded; server saw anonymous x2, unknown x2; helper askpass x4
+    ::error::could not read kronikol-history from <remote> (git ls-remote exit 128: fatal: Authentication failed for '<remote>/'); nothing was recorded
+read with a wrong token on a machine with a helper for this server alone
+    exit 0, found true; server saw machine-user x9, anonymous x4; helper get x4, store x4
+    (nothing)
+record with a wrong token on a machine with a helper for this server alone
+    exit 0, 1 recorded; server saw machine-user x9, anonymous x4; helper get x4, store x4
+    (nothing)
+read with a wrong token, on a git that sends it
+    exit 0, found false; server saw anonymous x1; helper not asked
+    ::warning::could not read kronikol-history from <remote> (git ls-remote exit 128: fatal: could not read Username for '<server>': terminal prompts disabled); the tests run without history
+record with a wrong token, on a git that sends it
+    exit 1, 0 recorded; server saw anonymous x2; helper not asked
+    ::error::could not read kronikol-history from <remote> (git ls-remote exit 128: fatal: could not read Username for '<server>': terminal prompts disabled); nothing was recorded
+read on a machine with a header of its own for a narrower URL
+    exit 0, found true; server saw machine-user x9; helper not asked
+    (nothing)
+record on a machine with a header of its own for a narrower URL
+    exit 0, 1 recorded; server saw machine-user x9; helper not asked
+    (nothing)
+read on a machine that rewrites the server's URLs to ones holding a credential
+    exit 0, found true; server saw machine-user x9, anonymous x4; helper not asked
+    (nothing)
+record on a machine that rewrites the server's URLs to ones holding a credential
+    exit 0, 1 recorded; server saw machine-user x9, anonymous x4; helper not asked
+    (nothing)
+read on a repository the server redirects to its new name
+    exit 0, found false; server saw redirected x1, anonymous x1; helper not asked
+    ::warning::could not read kronikol-history from <remote> (git ls-remote exit 128: fatal: could not read Username for '<server>': terminal prompts disabled); the tests run without history
+record on a repository the server redirects to its new name
+    exit 1, 0 recorded; server saw redirected x2, anonymous x2; helper not asked
+    ::error::could not read kronikol-history from <remote> (git ls-remote exit 128: fatal: could not read Username for '<server>': terminal prompts disabled); nothing was recorded
+read on a machine whose .netrc has a credential for the server
+    exit 0, found true; server saw machine-user x9, anonymous x4; helper not asked
+    (nothing)
+record on a machine whose .netrc has a credential for the server
+    exit 0, 1 recorded; server saw machine-user x9, anonymous x4; helper not asked
+    (nothing)
+read on a machine that rewrites the server's URLs to another server's
+    exit 0, found false; server saw anonymous x1; helper not asked
+    ::warning::could not read kronikol-history from <remote> (git ls-remote exit 128: fatal: could not read Username for 'http://localhost:34423': terminal prompts disabled); the tests run without history
+record on a machine that rewrites the server's URLs to another server's
+    exit 1, 0 recorded; server saw anonymous x2; helper not asked
+    ::error::could not read kronikol-history from <remote> (git ls-remote exit 128: fatal: could not read Username for 'http://localhost:34423': terminal prompts disabled); nothing was recorded
+read on a machine that configures git for the runner's folder alone, from a checkout there
+    exit 0, found false; server saw anonymous x1; helper not asked
+    ::warning::could not read kronikol-history from <remote> (git ls-remote exit 128: fatal: could not read Username for '<server>': terminal prompts disabled); the tests run without history
+record on a machine that configures git for the runner's folder alone, from a checkout there
+    exit 1, 0 recorded; server saw anonymous x2; helper not asked
+    ::error::could not read kronikol-history from <remote> (git ls-remote exit 128: fatal: could not read Username for '<server>': terminal prompts disabled); nothing was recorded
+read on a machine that configures git for the runner's folder alone, from a job with no checkout
+    exit 0, found false; server saw anonymous x1; helper not asked
+    ::warning::could not read kronikol-history from <remote> (git ls-remote exit 128: fatal: could not read Username for '<server>': terminal prompts disabled); the tests run without history
+record on a machine that configures git for the runner's folder alone, from a job with no checkout
+    exit 1, 0 recorded; server saw no request; helper not asked
+    ::error::could not read kronikol-history from <remote> (git ls-remote exit 128: fatal: could not read Username for '<server>': terminal prompts disabled); nothing was recorded
+read with an empty token on a machine whose .netrc has a credential for the server
+    exit 0, found true; server saw machine-user x9, anonymous x4; helper not asked
+    (nothing)
+record with an empty token on a machine whose .netrc has a credential for the server
+    exit 0, 1 recorded; server saw machine-user x9, anonymous x4; helper not asked
+    (nothing)
+read in a job that sets GIT_TRACE_CURL=1
+    exit 0, found false; server saw anonymous x1; helper not asked; files of the job's temporary directory with the header in: 0
+    ::warning::could not read kronikol-history from <remote> (git ls-remote exit 128: 17:16:17.654535 http.c:756 == Info: Couldn't find host 127.0.0.1 in the (nil) file; using defaults 17:16:17.654627 http.c:756 == Info: Trying 127.0.0.1:43879... 17:16:17.654783 http.c:756 == Info: Connected to 127.0.0.1 (127.0.0.1) port 43879 (#0) 17:16:17.654854 http.c:703 => Send header, 0000000219 bytes (0x000000db) 17:16:17.654861 http.c:715 => Send header: GET /curl-trace-read/private.git/info/refs?service=git-upload-pack HTTP/1.1 17:16:17.654863 http.c:715 => Send header: Host: 127.0.0.1:43879 17:16:17.654865 http.c:715 => Send header: User-Agent: git/the-harness 17:16:17.654867 http.c:7); the tests run without history
+record in a job that sets GIT_TRACE_CURL=1
+    exit 1, 0 recorded; server saw anonymous x2; helper not asked; files of the job's temporary directory with the header in: 0
+    ::error::could not read kronikol-history from <remote> (git ls-remote exit 128: 17:16:27.124366 http.c:756 == Info: Couldn't find host 127.0.0.1 in the (nil) file; using defaults 17:16:27.124452 http.c:756 == Info: Trying 127.0.0.1:43879... 17:16:27.124602 http.c:756 == Info: Connected to 127.0.0.1 (127.0.0.1) port 43879 (#0) 17:16:27.124644 http.c:703 => Send header, 0000000221 bytes (0x000000dd) 17:16:27.124650 http.c:715 => Send header: GET /curl-trace-record/private.git/info/refs?service=git-upload-pack HTTP/1.1 17:16:27.124652 http.c:715 => Send header: Host: 127.0.0.1:43879 17:16:27.124653 http.c:715 => Send header: User-Agent: git/the-harness 17:16:27.124655 http.c); nothing was recorded
+
+# curl-trace on git 2.31.0
+read in a job that sets GIT_TRACE_CURL=1
+    exit 0, found true; server saw job-token x9; helper not asked; files of the job's temporary directory with the header in: 1
+    (nothing)
+record in a job that sets GIT_TRACE_CURL=1
+    exit 0, 1 recorded; server saw job-token x9; helper not asked; files of the job's temporary directory with the header in: 1
+    (nothing)
+# curl-trace on git 2.32.0
+read in a job that sets GIT_TRACE_CURL=1
+    exit 0, found true; server saw job-token x9; helper not asked; files of the job's temporary directory with the header in: 1
+    (nothing)
+record in a job that sets GIT_TRACE_CURL=1
+    exit 0, 1 recorded; server saw job-token x9; helper not asked; files of the job's temporary directory with the header in: 1
+    (nothing)
+# curl-trace on git 2.39.2
+read in a job that sets GIT_TRACE_CURL=1
+    exit 0, found true; server saw job-token x9; helper not asked; files of the job's temporary directory with the header in: 0
+    (nothing)
+record in a job that sets GIT_TRACE_CURL=1
+    exit 0, 1 recorded; server saw job-token x9; helper not asked; files of the job's temporary directory with the header in: 0
+    (nothing)

@@ -40,7 +40,10 @@ public class GitOriginTests : IDisposable
         Assert.All(results, r => Assert.Equal(0, r!.ExitCode));
     }
 
-    private ChildProcess.Result Git(string? machineConfig, string workingDirectory, params string[] arguments)
+    private ChildProcess.Result Git(string? machineConfig, string workingDirectory, params string[] arguments) =>
+        GitCalling(HttpOrigin.Agent, machineConfig, workingDirectory, arguments);
+
+    private ChildProcess.Result GitCalling(string agent, string? machineConfig, string workingDirectory, params string[] arguments)
     {
         var home = Path.Combine(_dir, "home");
         Directory.CreateDirectory(home);
@@ -49,6 +52,7 @@ public class GitOriginTests : IDisposable
         var environment = ChildProcess.BaseEnvironment(home, Path.GetTempPath(), machineConfig ?? empty);
         environment["PATH"] = string.Join(Path.PathSeparator, ChildProcess.SystemPath());
         environment["GIT_TERMINAL_PROMPT"] = "0";
+        environment["GIT_HTTP_USER_AGENT"] = agent;
         environment["GIT_AUTHOR_NAME"] = environment["GIT_COMMITTER_NAME"] = "person";
         environment["GIT_AUTHOR_EMAIL"] = environment["GIT_COMMITTER_EMAIL"] = "person@example.com";
         return ChildProcess.Run(GitProbe.Executable!, arguments, environment, workingDirectory, timeout: TimeSpan.FromMinutes(2));
@@ -103,6 +107,26 @@ public class GitOriginTests : IDisposable
         var statuses = http.Requests.Select(r => (r.Status, r.Who)).ToList();
         Assert.Contains((200, "token"), statuses);
         Assert.Contains((401, (string?)null), statuses);
+    }
+
+    [Theory]
+    [InlineData("git/2.53.0.windows.3 (Windows; x86_64) vscode/1.151.1")]
+    [InlineData("git/2.53.0.windows.3")]
+    public void Another_programs_git_is_turned_away_and_asked_for_no_credential(string agent)
+    {
+        // An editor opens every new repository it sees on the disk, and it and its extensions fetch in each. Answered 401,
+        // they had the machine's own credential manager asked, which noted this server in the person's git configuration
+        // (2026-12-28). Nor are their requests the job's, which the facts count.
+        SkipWithoutGit();
+        var origin = new BareOrigin(Path.Combine(_dir, "origin"));
+        using var http = new HttpOrigin(origin);
+        var machine = new MachineConfig(Path.Combine(_dir, "machine")).HelperThatWaits(0);
+
+        var listed = GitCalling(agent, machine.Path, _dir, "ls-remote", http.ServerUrl + "/octo/app.git");
+
+        Assert.NotEqual(0, listed.ExitCode);
+        Assert.False(File.Exists(machine.AskedFile), "the machine's credential helper was asked");
+        Assert.Empty(http.Requests);
     }
 
     [Fact]

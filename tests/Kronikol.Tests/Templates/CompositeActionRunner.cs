@@ -297,6 +297,9 @@ internal sealed record ActionRun(
     /// <summary>For a phase that sets the scene of a fact: its log says why, when it did not succeed.</summary>
     public void MustSucceed() => Assert.True(Succeeded, ToString());
 
+    /// <summary>The same for a read, which fails no job: without the ledger it says why in its log, and goes on.</summary>
+    public void MustFindTheLedger() => Assert.True(Succeeded && Outputs.GetValueOrDefault("found") == "true", ToString());
+
     public IReadOnlyList<string> Warnings => Annotations.Where(a => a.Kind == "warning").Select(a => a.Message).ToList();
 
     public IReadOnlyList<string> Errors => Annotations.Where(a => a.Kind == "error").Select(a => a.Message).ToList();
@@ -352,7 +355,7 @@ internal sealed class RunnerJob
 
     public string Root { get; }
     public string Workspace { get; }
-    public string Temp { get; }
+    public string Temp { get; set; }
     public string Home { get; }
     public string OsTemp { get; }
     public string EmptyGitConfig { get; }

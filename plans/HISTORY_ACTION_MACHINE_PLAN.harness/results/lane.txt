@@ -1,0 +1,61 @@
+# https://github.com/lemonlion/Kronikol/actions/runs/52363484495, 2026-12-28, on 3886e29a: 12 of its 13 jobs done and green, the last waiting for a machine
+
+== Delete the scratch branches: success
+
+== Read, test, gate, save and record (mcr.microsoft.com/dotnet/sdk:10.0-azurelinux3.0): success
+Kronikol history: 2678 bytes of ledger from kronikol-history-lane-185, history.jsonl in /__w/_temp/kronikol-history/history.jsonl
+gate: FAILED (new-failures 11 > 0)
+##[error]the history gate tripped on examples/Example.Api/tests/Example.Api.Tests.CiPreview.AllFailing/bin/Release/net10.0/Reports: new-failures: 11
+Kronikol history: pushed 5fde2a165c6479fda30a313373d4f74f0101e1a9 to kronikol-history-lane-185 on attempt 1
+Kronikol history: 6638 bytes of ledger from kronikol-history-lane-185, history.jsonl in /__w/_temp/kronikol-history/history.jsonl
+gate: failed; save: 1 fragment(s) as kronikol-history-test-1-b62a77fc; record: 1 recorded, pushed true; read again: found true
+
+== Read, test, gate, save and record (ubuntu-24.04): success
+##[notice]no kronikol-history-lane-185 branch on https://github.com/lemonlion/Kronikol.git yet, so this run has no history to be read against; the first record starts one
+##[notice]there is no ledger to read this run against, so there is nothing to gate: KRONIKOL_HISTORY is not set. Either no run is recorded yet, and the first record starts the ledger, or the read phase could not read it. Its message says which
+Kronikol history: pushed f34834b28f08f20824a10d42df90b7b52e8e564a to kronikol-history-lane-185 on attempt 1
+Kronikol history: 2678 bytes of ledger from kronikol-history-lane-185, history.jsonl in <temp>/kronikol-history/history.jsonl
+gate: no-ledger; save: 1 fragment(s) as kronikol-history-test-1-01121024; record: 1 recorded, pushed true; read again: found true
+
+== Read, test, gate, save and record (windows-latest): success
+Kronikol history: 6638 bytes of ledger from kronikol-history-lane-185, history.jsonl in D:\a\_temp\kronikol-history\history.jsonl
+gate: FAILED (new-failures 15 > 0)
+##[error]the history gate tripped on examples/Example.Api/tests/Example.Api.Tests.CiPreview.Mixed/bin/Release/net10.0/Reports: new-failures: 15
+Kronikol history: pushed 7fa08c0f6aa6f39e12efcfa56b84085171768d71 to kronikol-history-lane-185 on attempt 1
+Kronikol history: 11377 bytes of ledger from kronikol-history-lane-185, history.jsonl in D:\a\_temp\kronikol-history\history.jsonl
+gate: failed; save: 1 fragment(s) as kronikol-history-test-1-eed76306; record: 1 recorded, pushed true; read again: found true
+
+== Record from the saved artifacts: success
+Kronikol history: pushed 726405d0568f62cd95491a3bfae521db9ff96a7d to kronikol-history-lane-185-artifacts on attempt 1
+
+== Read and record on Debian 11's git: success
+Kronikol history: 12530 bytes of ledger from kronikol-history-lane-185, history.jsonl in /__w/_temp/kronikol-history/history.jsonl
+Kronikol history: pushed 6479170b5737bb617c3adae0af92d91c9b367758 to kronikol-history-lane-185 on attempt 1
+git version 2.30.2; read: found true; record: 1 recorded
+
+== Race 2: success
+Kronikol history: pushed de5fc480a7c480a5c45bbe0f5dce14bee3cb7c3e to kronikol-history-lane-185 on attempt 1
+
+== Race 1: success
+Kronikol history: pushed 8ec6dcfde90cc4ca5153751847828f60efaace02 to kronikol-history-lane-185 on attempt 1
+
+== Race 3: success
+Kronikol history: pushed 7ffbf2444a71cd5b349de997c62b89781f3c5522 to kronikol-history-lane-185 on attempt 1
+
+== Race 5: success
+Kronikol history: pushed f418d676d6da2d73beec8ad00576e350afbda5af to kronikol-history-lane-185 on attempt 1
+
+== Race 4: success
+Kronikol history: pushed ff36c891d30233354805f6d429b5d43e4c30da37 to kronikol-history-lane-185 on attempt 1
+
+== Race 6: success
+Kronikol history: pushed 34d9c04e48c8fdc840b1891dac39e6b9482198fc to kronikol-history-lane-185 on attempt 1
+
+== Check the scratch branches: waiting for a machine
+
+== The same check, run by hand on the two branches the lane left
+verified kronikol-history-lane-185.jsonl: no findings
+verified kronikol-history-lane-185-artifacts.jsonl: no findings
+kronikol-history-lane-185.jsonl: 3 leg lines, 7 racer lines, 0 duplicate roster lines, runs {('gh:52363484495:1', 'Example.Api.Tests.CiPreview.AllPassing'): 1, ('gh:52363484495:1', 'Example.Api.Tests.CiPreview.AllFailing'): 1, ('gh:52363484495:1', 'Example.Api.Tests.CiPreview.Mixed'): 1, ('gh:5236348449505:1', 'Example.Api.Tests.CiPreview.AllPassing'): 1, ('gh:5236348449507:1', 'Example.Api.Tests.CiPreview.AllPassing'): 1, ('gh:5236348449501:1', 'Example.Api.Tests.CiPreview.AllPassing'): 1, ('gh:5236348449503:1', 'Example.Api.Tests.CiPreview.AllPassing'): 1, ('gh:5236348449502:1', 'Example.Api.Tests.CiPreview.AllPassing'): 1, ('gh:5236348449504:1', 'Example.Api.Tests.CiPreview.AllPassing'): 1, ('gh:5236348449506:1', 'Example.Api.Tests.CiPreview.AllPassing'): 1}
+kronikol-history-lane-185-artifacts.jsonl: {('gh:52363484495:1', 'Example.Api.Tests.CiPreview.AllPassing'): 1, ('gh:52363484495:1', 'Example.Api.Tests.CiPreview.AllFailing'): 1, ('gh:52363484495:1', 'Example.Api.Tests.CiPreview.Mixed'): 1}, 0 duplicate roster lines
+all right

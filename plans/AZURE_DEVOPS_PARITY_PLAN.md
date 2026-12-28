@@ -481,6 +481,9 @@ machine's global configuration holds for that server, as a self-hosted runner's 
 it: two Authorization headers, which a server may refuse or read in either order. One given for no URL
 would not be sent at all (G2). Setting the same key empty first and then to the token sends the token
 alone, through `-c` and through `GIT_CONFIG_COUNT` alike (G11). This plan's prototypes do that (S12, R6).
+2.3's scripts set it under the server and the remote's own URL since #185 (`HISTORY_ACTION_MACHINE_PLAN.md`
+5.1), the key the agent persists under. With `bearer` their own credential helper answers in basic form after a
+refusal, which has to be tried here.
 The price is that any other header the machine adds for that server is dropped for these calls; a
 credential is the realistic case. §4.5 asks 2.3's `git.sh` for the same two settings.
 

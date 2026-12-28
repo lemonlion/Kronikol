@@ -1,0 +1,296 @@
+diff --git a/templates/github-actions/kronikol-history/README.md b/templates/github-actions/kronikol-history/README.md
+index 30ffb31e..7c2f354f 100644
+--- a/templates/github-actions/kronikol-history/README.md
++++ b/templates/github-actions/kronikol-history/README.md
+@@ -161,6 +161,17 @@ examples keep the checkout, which works everywhere.
+ - **The single-job shape gives the test job `contents: write`,** and `actions/checkout` leaves that token where the
+   tests can read it. Use two jobs when the tests should not hold a token that can push.
+ 
++## What the machine needs
++
++GitHub's hosted runners have all of it. A self-hosted runner, or the image of a job's `container:`, needs:
++
++- **bash,** which the steps run in. An Alpine image has none until it is installed.
++- **git 2.31 or later,** for `read` and `record`. They give git its settings and the token through the environment,
++  and an older git ignores both without a word. So `record` asks git first, and on an older one it fails before it
++  contacts the server, naming the version it found. `read` still reads a public repository there, from git 2.28 on,
++  and otherwise warns, naming the version. `gate` and `save` use no git.
++- **A .NET 10 SDK,** for `record` and `gate` ([The tool](#the-tool)).
++
+ ## Inputs and outputs
+ 
+ **read**
+@@ -269,12 +280,13 @@ package, installs a version that is not on nuget.org yet, and the step fails nam
+   refused, which is one more reason pull requests are not recorded by default.
+ - **Another repository.** With a personal access token or a GitHub App token, `repository` can name a central
+   repository that keeps the ledgers of many services.
+-- **What git is told.** The token goes to git as `actions/checkout`'s header, for the repository's server only,
+-  through the environment: it is in no file, no URL and no command line, and it is masked. The scripts' git keeps
+-  the machine's configuration (proxies, certificates, URL rewrites, commit signing) and sets five things over it:
+-  no prompt, no credential helper (so a wrong token fails at once and no helper of the machine's is asked or told to
+-  forget what it stores), no line-ending conversion, no hook of the machine's, and the header, emptied first so
+-  that one the machine holds for that server is not sent beside it.
++- **What git is told.** The token goes to git as `actions/checkout`'s header, for this repository only, through the
++  environment: it is in no file, no URL and no command line, and it is masked. The scripts' git keeps the machine's
++  configuration (proxies, certificates, URL rewrites, commit signing) and sets five things over it: no prompt and no
++  askpass program, no credential helper (so a wrong token fails at once and no helper of the machine's is asked or
++  told to forget what it stores), no line-ending conversion, no hook of the machine's, and the header, emptied first
++  so that one the machine holds for the server, or for the owner's repositories, is not sent beside it or in its
++  place. Git takes them from 2.31 on ([What the machine needs](#what-the-machine-needs)).
+ - **Signed commits.** A machine that signs every commit signs the ledger's commit too. A ruleset that requires
+   signed commits on every branch needs the data branch excluded, or runners that can sign.
+ 
+diff --git a/templates/github-actions/kronikol-history/scripts/gate.sh b/templates/github-actions/kronikol-history/scripts/gate.sh
+index 4fd1cea0..f1071caa 100644
+--- a/templates/github-actions/kronikol-history/scripts/gate.sh
++++ b/templates/github-actions/kronikol-history/scripts/gate.sh
+@@ -17,10 +17,10 @@ ledger=${KRONIKOL_HISTORY:-}
+ if [ -z "$ledger" ] || [ "$ledger" = off ] || [ ! -f "$(kh_posix "$ledger")" ]; then
+   kh_output result no-ledger
+   if [ "${KRONIKOL_HISTORY_TEST_OUTCOME:-}" = failure ]; then
+-    kh_error "the tests failed, and there is no ledger yet to tell a new failure from an old one"
++    kh_error "the tests failed, and the read phase named no ledger to tell a new failure from an old one"
+     exit 1
+   fi
+-  kh_notice "there is no ledger yet to read this run against, so there is nothing to gate; the first record starts one"
++  kh_notice "the read phase named no ledger to read this run against, so there is nothing to gate. Its own message says why: with no data branch yet, the first record starts one"
+   exit 0
+ fi
+ 
+diff --git a/templates/github-actions/kronikol-history/scripts/git.sh b/templates/github-actions/kronikol-history/scripts/git.sh
+index 64badce3..9bbfde63 100644
+--- a/templates/github-actions/kronikol-history/scripts/git.sh
++++ b/templates/github-actions/kronikol-history/scripts/git.sh
+@@ -3,20 +3,24 @@
+ # Their git keeps the machine's configuration (proxies, CA bundles, URL rewrites, commit signing) and sets five things
+ # of its own over it, through the environment, so that nothing reaches a file or a command line
+ # (plans/HISTORY_ACTION_PLAN.md section 4.9):
+-#   - no prompt and no credential manager window, so nothing waits for a person, as actions/checkout sets for its git;
++#   - no prompt, no askpass program and no credential manager window, so nothing waits for a person. actions/checkout
++#     sets the first and the last; git asks an askpass program whatever GIT_TERMINAL_PROMPT says, and none when
++#     GIT_ASKPASS is empty;
+ #   - no credential helper, so a wrong token fails at once, and no helper of the machine's is asked, made to wait or
+ #     told to erase what it stores (plan F15);
+ #   - no line-ending conversion: the ledger's bytes are the tool's;
+ #   - no hook of the machine's: a policy hook meant for people's commits does not stop the data commit;
+-#   - the token as actions/checkout's header, for the remote's server only, set after the same key is emptied, so a
+-#     header the machine holds for that server is not sent beside it (AZURE_DEVOPS_PARITY_PLAN.md F13).
++#   - the token as actions/checkout's header, for this remote only, set after the same key is emptied, so a header the
++#     machine holds for that server is not sent beside it (AZURE_DEVOPS_PARITY_PLAN.md F13). The key is the remote's
++#     whole URL because git takes the header of the longest URL that matches: one the machine holds for an owner's
++#     repositories would win over one for the server, and the push would be made as whoever it names.
+ # The token is masked before git first runs. The runner masks the token it hands out, not its base64 form.
+ #
+ # Needs KRONIKOL_HISTORY_REMOTE, KRONIKOL_HISTORY_TOKEN (may be empty) and KRONIKOL_HISTORY_AUTH: basic, the
+ # x-access-token form github.com takes, or bearer.
+ 
+ unset GIT_DIR GIT_WORK_TREE GIT_INDEX_FILE GIT_OBJECT_DIRECTORY GIT_ALTERNATE_OBJECT_DIRECTORIES GIT_NAMESPACE GIT_COMMON_DIR
+-export GIT_TERMINAL_PROMPT=0 GCM_INTERACTIVE=Never
++export GIT_TERMINAL_PROMPT=0 GCM_INTERACTIVE=Never GIT_ASKPASS=
+ 
+ # KEY and VALUE for every git this script runs, after whatever configuration the environment already carries.
+ kh_git_config() {
+@@ -27,12 +31,12 @@ kh_git_config() {
+ 
+ kh_git_config credential.helper ""
+ kh_git_config core.autocrlf false
+-kh_git_config core.hooksPath "$(kh_native "$KH_TEMP/kronikol-history-no-hooks")"
++KH_NO_HOOKS=$(kh_native "$KH_TEMP/kronikol-history-no-hooks")
++kh_git_config core.hooksPath "$KH_NO_HOOKS"
+ 
+ case "${KRONIKOL_HISTORY_REMOTE:?KRONIKOL_HISTORY_REMOTE names the repository that holds the ledger}" in
+   http://* | https://*)
+-    KH_SERVER=$(printf '%s\n' "$KRONIKOL_HISTORY_REMOTE" | sed -E 's#^(https?://[^/]+).*#\1/#')
+-    kh_git_config "http.$KH_SERVER.extraheader" ""
++    kh_git_config "http.$KRONIKOL_HISTORY_REMOTE.extraheader" ""
+     if [ -n "${KRONIKOL_HISTORY_TOKEN:-}" ]; then
+       case "${KRONIKOL_HISTORY_AUTH:?KRONIKOL_HISTORY_AUTH is basic or bearer}" in
+         basic) KH_CREDENTIAL=$(printf 'x-access-token:%s' "$KRONIKOL_HISTORY_TOKEN" | base64 | tr -d '\r\n') ;;
+@@ -43,8 +47,26 @@ case "${KRONIKOL_HISTORY_REMOTE:?KRONIKOL_HISTORY_REMOTE names the repository th
+           ;;
+       esac
+       kh_mask "$KH_CREDENTIAL"
+-      kh_git_config "http.$KH_SERVER.extraheader" "AUTHORIZATION: $KRONIKOL_HISTORY_AUTH $KH_CREDENTIAL"
++      kh_git_config "http.$KRONIKOL_HISTORY_REMOTE.extraheader" "AUTHORIZATION: $KRONIKOL_HISTORY_AUTH $KH_CREDENTIAL"
+       unset KH_CREDENTIAL
+     fi
+     ;;
+ esac
++
++# Whether git runs on this machine and has the settings above; when not, KH_GIT_PROBLEM says which. Git reads them from
++# the environment from 2.31 on, and an older one ignores them without a word: it would send no token, and ask the
++# machine's credential helper for one. So git is asked for one of them rather than for its version, which also finds a
++# machine with no git, and one whose own configuration stops git.
++kh_git_ready() {
++  local heard version status=0 err="$KH_TEMP/kronikol-history-git.err"
++  heard=$(git -C "$KH_TEMP" config --get core.hooksPath 2> "$err") || status=$?
++  [ "$heard" != "$KH_NO_HOOKS" ] || return 0
++  # Exit 1 is "no such key"; past it git, or the shell looking for git, stopped.
++  if [ "$status" -gt 1 ]; then
++    KH_GIT_PROBLEM="git does not run here ($(kh_message "$err"))"
++  else
++    version=$(git version)
++    KH_GIT_PROBLEM="git ${version#git version } ignores the settings and the token this action gives it through the environment, which git reads from version 2.31 on"
++  fi
++  return 1
++}
+diff --git a/templates/github-actions/kronikol-history/scripts/lib.sh b/templates/github-actions/kronikol-history/scripts/lib.sh
+index 12e77cd3..65c37088 100644
+--- a/templates/github-actions/kronikol-history/scripts/lib.sh
++++ b/templates/github-actions/kronikol-history/scripts/lib.sh
+@@ -70,6 +70,13 @@ kh_message() {
+   grep -v -e '^[[:space:]]*$' -e '^To ' "$1" 2> /dev/null | tr '\r\n' '  ' | sed -e 's/  */ /g' -e 's/ $//' | cut -c1-600
+ }
+ 
++# A number of megabytes, such as 50 or 0.5, in bytes, and anything else as 0. In bash alone: not every image has awk.
++kh_megabytes() {
++  local whole=${1%%.*} part=000000
++  case $1 in '' | . | *[!0-9.]* | *.*.*) echo 0; return ;; *.*) part=${1#*.}000000 ;; esac
++  echo $((10#${whole:-0} * 1048576 + 10#${part:0:6} * 1048576 / 1000000))
++}
++
+ # A path as this bash sees it, and as a Windows program does. Git for Windows' bash has cygpath; elsewhere a path is
+ # already both.
+ kh_posix() { if command -v cygpath > /dev/null 2>&1; then cygpath -u "$1"; else printf '%s' "$1"; fi; }
+diff --git a/templates/github-actions/kronikol-history/scripts/read.sh b/templates/github-actions/kronikol-history/scripts/read.sh
+index e31bb651..d47da9b0 100644
+--- a/templates/github-actions/kronikol-history/scripts/read.sh
++++ b/templates/github-actions/kronikol-history/scripts/read.sh
+@@ -5,6 +5,9 @@
+ # Failures.md and job summary then carry the verdicts; the run appends its own line to the copy, which nothing reads
+ # back.
+ #
++# A git that did not hear its settings (kh_git_ready) sends no token. A repository anyone may read needs none, so this
++# phase asks about git only once something has stopped it, and then says so before what the server answered.
++#
+ # It never fails the job, as a test run never fails over its history: everything that stops it is a warning or a
+ # notice, and the tests run without history. It uses a repository of its own, never the job's checkout, and fetches
+ # the branch's tip without its files (a blobless fetch), then only the three it reads: whatever else the branch holds
+@@ -25,11 +28,22 @@ nothing() {
+   exit 0
+ }
+ 
++# What stopped the read. It is git's fault first when git did not hear its settings: the server never saw the token.
++stopped() {
++  if kh_git_ready; then
++    kh_warning "$1; the tests run without history"
++  else
++    kh_warning "$KH_GIT_PROBLEM; $1; the tests run without history"
++  fi
++  nothing
++}
++
+ rm -rf "$repo" "$out"
+ mkdir -p "$out"
+-if ! git init -q -b "$branch" "$repo" 2> "$err" || ! git -C "$repo" remote add origin "$KRONIKOL_HISTORY_REMOTE" 2> "$err"; then
+-  kh_warning "could not start a repository to read $branch in ($(kh_message "$err")); the tests run without history"
+-  nothing
++# No helper of the machine's in the repository's own configuration too, where a git before 2.31 reads it.
++if ! git init -q "$repo" 2> "$err" || ! git -C "$repo" remote add origin "$KRONIKOL_HISTORY_REMOTE" 2> "$err" \
++  || ! git -C "$repo" config credential.helper "" 2> "$err"; then
++  stopped "could not start a repository to read $branch in ($(kh_message "$err"))"
+ fi
+ 
+ status=0
+@@ -41,14 +55,12 @@ case $status in
+     nothing
+     ;;
+   *)
+-    kh_warning "could not read $branch from $KRONIKOL_HISTORY_REMOTE (git ls-remote exit $status: $(kh_message "$err")); the tests run without history"
+-    nothing
++    stopped "could not read $branch from $KRONIKOL_HISTORY_REMOTE (git ls-remote exit $status: $(kh_message "$err"))"
+     ;;
+ esac
+ 
+ if ! git -C "$repo" fetch -q --depth=1 --filter=blob:none origin "refs/heads/$branch" 2> "$err"; then
+-  kh_warning "could not fetch $branch from $KRONIKOL_HISTORY_REMOTE ($(kh_message "$err")); the tests run without history"
+-  nothing
++  stopped "could not fetch $branch from $KRONIKOL_HISTORY_REMOTE ($(kh_message "$err"))"
+ fi
+ 
+ if [ -z "$(git -C "$repo" ls-tree --name-only FETCH_HEAD -- history.jsonl 2> /dev/null)" ]; then
+@@ -60,8 +72,7 @@ for file in history.jsonl quarantine.json aliases.json; do
+   if [ -n "$(git -C "$repo" ls-tree --name-only FETCH_HEAD -- "$file" 2> /dev/null)" ] \
+     && ! git -C "$repo" cat-file blob "FETCH_HEAD:$file" > "$out/$file" 2> "$err"; then
+     rm -rf "$out"
+-    kh_warning "could not read $file from $branch ($(kh_message "$err")); the tests run without history"
+-    nothing
++    stopped "could not read $file from $branch ($(kh_message "$err"))"
+   fi
+ done
+ 
+diff --git a/templates/github-actions/kronikol-history/scripts/record.sh b/templates/github-actions/kronikol-history/scripts/record.sh
+index 78d806e1..26397c47 100644
+--- a/templates/github-actions/kronikol-history/scripts/record.sh
++++ b/templates/github-actions/kronikol-history/scripts/record.sh
+@@ -51,6 +51,13 @@ case $attempts in
+     ;;
+ esac
+ 
++# Before git is first used. One that did not hear its settings would push without the token, or with whatever a helper
++# of the machine's holds, and one that does not run would read as a wrong branch name just below.
++if ! kh_git_ready; then
++  kh_error "$KH_GIT_PROBLEM; nothing was recorded"
++  exit 1
++fi
++
+ if ! git check-ref-format --branch "$branch" > /dev/null 2>&1; then
+   kh_error "branch '$branch' is not a branch name git takes"
+   exit 1
+@@ -76,7 +83,7 @@ if [ -z "$(find "$fold" -type f -name History.run.json -print)" ]; then
+ fi
+ 
+ # The ledger never lives on the branch people merge code into.
+-default=$(git ls-remote --symref "$KRONIKOL_HISTORY_REMOTE" HEAD 2> /dev/null | sed -n 's#^ref: refs/heads/\(.*\)[[:space:]]HEAD$#\1#p' || true)
++default=$(git -C "$KH_TEMP" ls-remote --symref "$KRONIKOL_HISTORY_REMOTE" HEAD 2> /dev/null | sed -n 's#^ref: refs/heads/\(.*\)[[:space:]]HEAD$#\1#p' || true)
+ if [ -n "$default" ] && [ "$default" = "$branch" ]; then
+   kh_error "branch '$branch' is the repository's default branch; the ledger lives on a data branch of its own (kronikol-history by default)"
+   exit 1
+@@ -87,7 +94,8 @@ kh_tool_prepare
+ # The branch's tip on the remote, into TIP: a commit id, or "absent". Anything else stops the phase.
+ tip() {
+   local listed status=0
+-  listed=$(git ls-remote --exit-code "$KRONIKOL_HISTORY_REMOTE" "refs/heads/$branch" 2> "$err") || status=$?
++  # Never from the job's directory: its checkout's configuration would answer for the machine's.
++  listed=$(git -C "$KH_TEMP" ls-remote --exit-code "$KRONIKOL_HISTORY_REMOTE" "refs/heads/$branch" 2> "$err") || status=$?
+   case $status in
+     0) TIP=${listed%%[[:space:]]*} ;;
+     2) TIP=absent ;;
+@@ -203,7 +211,7 @@ while [ "$attempt" -lt "$attempts" ]; do
+       rest="commit $base still holds the rest"
+       [ "$base" != absent ] || rest="this was the branch's first record, so only the run's own fragments hold the rest"
+       kh_warning "the ledger on $branch came close to the $KH_HOST_LIMIT $KH_HOST refuses a file at, so it keeps the last $stays of each suite, $bytes bytes; $rest"
+-    elif awk -v b="$bytes" -v mb="$warn" 'BEGIN { exit !(mb + 0 > 0 && b + 0 >= mb * 1048576) }'; then
++    elif [ "$(kh_megabytes "$warn")" -gt 0 ] && [ "$bytes" -ge "$(kh_megabytes "$warn")" ]; then
+       kh_warning "the ledger on $branch is $bytes bytes, past the $warn MB this warns from: every read fetches it whole and every test run reads it. $KH_HOST refuses a push that holds a file over $KH_HOST_LIMIT, $((KH_FILE_LIMIT - bytes)) bytes from here; close to it this phase keeps the last 50 runs of each suite and drops the rest"
+     fi
+     exit 0
+diff --git a/templates/github-actions/kronikol-history/scripts/tool.sh b/templates/github-actions/kronikol-history/scripts/tool.sh
+index 0d6c35fc..aa38e968 100644
+--- a/templates/github-actions/kronikol-history/scripts/tool.sh
++++ b/templates/github-actions/kronikol-history/scripts/tool.sh
+@@ -19,12 +19,21 @@ kh_tool_prepare() {
+   [ -z "${KRONIKOL_HISTORY_TOOL_COMMAND:-}" ] || return 0
+   [ -z "${KH_TOOL:-}" ] || return 0
+ 
+-  local version dir sdks sdk log
++  local version dir sdks line major sdk='' has='' log
+   version=$(kh_tool_version)
+   sdks=$(dotnet --list-sdks 2> /dev/null | tr -d '\r') || sdks=
+-  sdk=$(printf '%s\n' "$sdks" | awk '{ split($1, v, "."); if (v[1] + 0 >= 10) found = $0 } END { if (found != "") print found }')
++  # The newest, which is listed last. In bash alone: .NET's own image on Azure Linux has no awk, and an SDK that could
++  # not be looked for read as one that is not there.
++  while read -r line; do
++    major=${line%%.*}
++    case $major in '' | *[!0-9]*) continue ;; esac
++    has="$has${has:+, }${line%% *}"
++    [ "$major" -lt 10 ] || sdk=$line
++  done <<EOF
++$sdks
++EOF
+   if [ -z "$sdk" ]; then
+-    kh_error "Kronikol.Tool $version needs a .NET 10 SDK to install, and this machine has $(printf '%s' "$sdks" | awk 'NF { printf "%s%s", (n++ ? ", " : ""), $1 } END { if (!n) printf "none" }'): add actions/setup-dotnet with dotnet-version 10.0.x before this step, or give tool-command"
++    kh_error "Kronikol.Tool $version needs a .NET 10 SDK to install, and this machine has ${has:-none}: add actions/setup-dotnet with dotnet-version 10.0.x before this step, or give tool-command"
+     return 1
+   fi
+ 

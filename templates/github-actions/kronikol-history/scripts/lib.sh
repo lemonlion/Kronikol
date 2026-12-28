@@ -35,6 +35,10 @@ kh_mask() { echo "::add-mask::$(kh_data "$1")"; }
 # Eight random hex digits.
 kh_random() { od -An -N4 -tx1 /dev/urandom | tr -d ' \n'; }
 
+# The path of a folder to make new: this one, or one beside it where the old one stays. Windows deletes none that another
+# program has open, and a virus scanner or an editor opens a new one for a while.
+kh_new_folder() { if rm -rf "$1" 2> /dev/null; then printf '%s' "$1"; else printf '%s-%s' "$1" "$(kh_random)"; fi; }
+
 # NAME and VALUE into a file command, in the delimited form, so a value can hold anything.
 kh_file_value() {
   local delimiter
@@ -65,9 +69,19 @@ kh_verbatim() {
   echo "::kh$token::"
 }
 
-# The lines of a file that say what went wrong, on one line: blank lines and git's "To <remote>" left out.
+# The lines of a file that say what went wrong, on one line: blank lines and git's "To <remote>" left out, and any with a
+# header an old git traced, which the cut could leave half of, and no mask would know that half.
 kh_message() {
-  grep -v -e '^[[:space:]]*$' -e '^To ' "$1" 2> /dev/null | tr '\r\n' '  ' | sed -e 's/  */ /g' -e 's/ $//' | cut -c1-600
+  grep -v -e '^[[:space:]]*$' -e '^To ' "$1" 2> /dev/null | grep -v -i 'authorization:' | tr '\r\n' '  ' | sed -e 's/  */ /g' -e 's/ $//' | cut -c1-600
+}
+
+# The number of megabytes a value starts with, such as 50, 0.5 or 50MB, in bytes, and 0 when it starts with none. In
+# bash alone: not every image has awk.
+kh_megabytes() {
+  local number='^[[:space:]]*[+]?([0-9]*)[.]?([0-9]*)' part
+  [[ $1 =~ $number ]]
+  part=${BASH_REMATCH[2]}000000
+  echo $((10#${BASH_REMATCH[1]:-0} * 1048576 + 10#${part:0:6} * 1048576 / 1000000))
 }
 
 # A path as this bash sees it, and as a Windows program does. Git for Windows' bash has cygpath; elsewhere a path is

@@ -117,13 +117,15 @@ public class HistoryActionReadTests
         var job = world.Job(1);
         Directory.Delete(job.Workspace);
         BareOrigin.Git(world.Root, "clone", "-q", world.Origin.ServerUrl + "/octo/app.git", job.Workspace);
+        // But for what VS Code, open on the machine, writes into every repository it finds on the disk, this one too.
         string Snapshot() => string.Join("\n",
-            File.ReadAllText(Path.Combine(job.Workspace, ".git", "config")),
+            string.Join("\n", File.ReadLines(Path.Combine(job.Workspace, ".git", "config")).Where(line => !line.Contains("vscode-", StringComparison.Ordinal))),
             BareOrigin.Git(job.Workspace, "for-each-ref"),
             BareOrigin.Git(job.Workspace, "status", "--porcelain", "--ignored"),
             File.Exists(Path.Combine(job.Workspace, ".git", "FETCH_HEAD")).ToString(),
             BareOrigin.Git(job.Workspace, "count-objects", "-v"));
         var before = Snapshot();
+        BareOrigin.Git(job.Workspace, "config", "--add", "--local", "branch.main.vscode-merge-base", "origin/main");
 
         var read = HistoryWorld.Read(job);
 

@@ -19,12 +19,21 @@ kh_tool_prepare() {
   [ -z "${KRONIKOL_HISTORY_TOOL_COMMAND:-}" ] || return 0
   [ -z "${KH_TOOL:-}" ] || return 0
 
-  local version dir sdks sdk log
+  local version dir sdks line major sdk='' has='' log
   version=$(kh_tool_version)
   sdks=$(dotnet --list-sdks 2> /dev/null | tr -d '\r') || sdks=
-  sdk=$(printf '%s\n' "$sdks" | awk '{ split($1, v, "."); if (v[1] + 0 >= 10) found = $0 } END { if (found != "") print found }')
+  # The newest, which is listed last. In bash alone: .NET's own image on Azure Linux has no awk, and an SDK that could
+  # not be looked for read as one that is not there.
+  while read -r line; do
+    major=${line%%.*}
+    case $major in '' | *[!0-9]*) continue ;; esac
+    has="$has${has:+, }${line%% *}"
+    [ "$major" -lt 10 ] || sdk=$line
+  done <<EOF
+$sdks
+EOF
   if [ -z "$sdk" ]; then
-    kh_error "Kronikol.Tool $version needs a .NET 10 SDK to install, and this machine has $(printf '%s' "$sdks" | awk 'NF { printf "%s%s", (n++ ? ", " : ""), $1 } END { if (!n) printf "none" }'): add actions/setup-dotnet with dotnet-version 10.0.x before this step, or give tool-command"
+    kh_error "Kronikol.Tool $version needs a .NET 10 SDK to install, and this machine has ${has:-none}: add actions/setup-dotnet with dotnet-version 10.0.x before this step, or give tool-command"
     return 1
   fi
 

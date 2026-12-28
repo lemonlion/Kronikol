@@ -161,6 +161,19 @@ examples keep the checkout, which works everywhere.
 - **The single-job shape gives the test job `contents: write`,** and `actions/checkout` leaves that token where the
   tests can read it. Use two jobs when the tests should not hold a token that can push.
 
+## What the machine needs
+
+GitHub's hosted runners have all of it, but for `ubuntu-slim`, which has no .NET SDK. A self-hosted runner, or the image
+of a job's `container:`, needs:
+
+- **bash,** which the steps run in. On Windows it is the one that comes with Git for Windows. An Alpine image has none
+  until it is installed.
+- **git 2.18 or later,** for `read` and `record`.
+- **A .NET 10 SDK,** for `record` and `gate` ([The tool](#the-tool)).
+
+In a `container:` job, give `reports` and `path` relative to the workspace, as the examples do. The runner rewrites an
+absolute path for the container only where it starts a value, so one on a second line would name a path of the host.
+
 ## Inputs and outputs
 
 **read**
@@ -224,8 +237,9 @@ Outputs: `recorded` and `duplicates` (runs appended, and runs already there), `p
   `RUNNER_TEMP` and authenticate with `token`. So the checkout's version, `persist-credentials: false` and a job
   with no checkout at all change nothing.
 - **`read` fetches only what it reads:** the tip's commit and trees, then `history.jsonl`, `quarantine.json` and
-  `aliases.json`. Anything else on the branch is never downloaded. With no branch yet it says so and the tests run
-  without history; with a remote it cannot read it warns and they run without history.
+  `aliases.json`. Anything else on the branch is never downloaded, except by a git before 2.28, which can leave
+  nothing out of a first fetch. With no branch yet it says so and the tests run without history; with a remote it
+  cannot read it warns and they run without history.
 - **`save` keeps the tree below the workspace,** so `record` can tell reports directories apart and fold a run kept
   under `runs/` as an attempt of the run beside it. A reports directory in a hidden folder, such as
   `.logs/kronikol`, is saved. A rotation a killed run left half-done (`runs/.incoming-*`) is not.
@@ -276,12 +290,14 @@ package, installs a version that is not on nuget.org yet, and the step fails nam
   refused, which is one more reason pull requests are not recorded by default.
 - **Another repository.** With a personal access token or a GitHub App token, `repository` can name a central
   repository that keeps the ledgers of many services.
-- **What git is told.** The token goes to git as `actions/checkout`'s header, for the repository's server only,
-  through the environment: it is in no file, no URL and no command line, and it is masked. The scripts' git keeps
-  the machine's configuration (proxies, certificates, URL rewrites, commit signing) and sets five things over it:
-  no prompt, no credential helper (so a wrong token fails at once and no helper of the machine's is asked or told to
-  forget what it stores), no line-ending conversion, no hook of the machine's, and the header, emptied first so
-  that one the machine holds for that server is not sent beside it.
+- **What git is told.** The token goes to git as `actions/checkout`'s header, set for the repository's server, through the
+  environment: it is in no file, no URL and no command line, and it is masked. `record` stops when it is empty. The
+  scripts' git keeps the machine's configuration (proxies, certificates, URL rewrites, commit signing) and sets five
+  things over it: no prompt, no credential helper of the machine's (so a wrong token fails at once, and no helper or
+  askpass program is asked for another or told to forget what it stores), no line-ending conversion, no hook of the
+  machine's, and the header, emptied first so that one the machine holds, for the server or for the owner's
+  repositories, is not sent beside it or in its place. A URL rewrite of the machine's to SSH or to another server
+  stands: there the action is whoever the machine is, without the token.
 - **Signed commits.** A machine that signs every commit signs the ledger's commit too. A ruleset that requires
   signed commits on every branch needs the data branch excluded, or runners that can sign.
 

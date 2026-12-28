@@ -543,6 +543,9 @@ public class HistoryActionRecordTests
         Assert.Empty(job.Artifacts.Names);
         var line = Assert.Single(world.Ledger().Runs);
         Assert.Equal(("PP", "--"), (line.GetProperty("results").GetString(), line.GetProperty("attempts").GetString()));
+        // The tool leaves such a folder out as well, and one pinned with `version` may be older than that: it is not handed one.
+        var handed = Directory.EnumerateFiles(Path.Combine(job.Temp, "kronikol-history-fold"), "*", SearchOption.AllDirectories);
+        Assert.DoesNotContain(".incoming-", Assert.Single(handed), StringComparison.Ordinal);
     }
 
     [Fact]

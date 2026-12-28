@@ -18,26 +18,36 @@ namespace Kronikol.Tests.Templates;
 /// machine's credential store holds.</item>
 /// <item>A request with no credential it knows is answered 401 with a Basic challenge, which is what makes git ask
 /// the machine's credential helpers for one.</item>
+/// <item>With <c>anyoneReads</c> it is a public repository: a read with no credential at all is served. One with a
+/// credential the server does not know is still a 401, as github.com answers it.</item>
+/// <item>Only the facts' own git is served (<see cref="Agent"/>). Any other program's is told there is no repository, and is
+/// not in <see cref="Requests"/>: an editor that fetches in every new repository of the disk, answered 401, has the
+/// machine's real credential manager asked, and that writes the server into the person's git configuration.</item>
 /// </list>
 /// Every request is logged with its status, the bytes served, who it was served as and how many Authorization
 /// headers it carried; no secret is logged.
 /// </summary>
 internal sealed class HttpOrigin : IDisposable
 {
+    /// <summary>What the facts' git calls itself: <see cref="ChildProcess.BaseEnvironment"/> sets it.</summary>
+    public const string Agent = "git/the-facts-own";
+
     public const string Token = "origin-token-7f3a9c2e";
     public const string ReadOnlyToken = "origin-read-only-51d2b8";
     public const string OtherUser = "someone";
     public const string OtherPassword = "machine-password";
 
     private readonly BareOrigin _origin;
+    private readonly bool _anyoneReads;
     private readonly TcpListener _listener;
     private readonly CancellationTokenSource _stop = new();
     private readonly List<Request> _requests = [];
     private readonly string _home;
 
-    public HttpOrigin(BareOrigin origin)
+    public HttpOrigin(BareOrigin origin, bool anyoneReads = false)
     {
         _origin = origin;
+        _anyoneReads = anyoneReads;
         _home = Path.Combine(origin.Root, "http-home");
         Directory.CreateDirectory(_home);
         File.WriteAllText(Path.Combine(_home, "empty.gitconfig"), "");
@@ -106,18 +116,25 @@ internal sealed class HttpOrigin : IDisposable
 
             var method = requestLine[0];
             var target = requestLine[1];
+            if (Header("User-Agent") != Agent)
+            {
+                await ReplyAsync(stream, method, target, 404, [], [], null, 0, recorded: false);
+                return;
+            }
+
             var authorizations = headers.Where(h => string.Equals(h.Name, "Authorization", StringComparison.OrdinalIgnoreCase)).Select(h => h.Value).ToList();
             var known = authorizations.Select(Identity).Where(i => i is not null).ToList();
-            if (known.Count == 0)
+            var path = target.Split('?')[0];
+            var query = target.Contains('?') ? target[(target.IndexOf('?') + 1)..] : "";
+            var writes = path.Contains("git-receive-pack", StringComparison.Ordinal) || query.Contains("service=git-receive-pack", StringComparison.Ordinal);
+            if (known.Count == 0 && !(_anyoneReads && authorizations.Count == 0 && !writes))
             {
                 await ReplyAsync(stream, method, target, 401, [("WWW-Authenticate", "Basic realm=\"origin\"")], "Unauthorized\n"u8.ToArray(), null, authorizations.Count);
                 return;
             }
 
-            var (who, canWrite) = known[0]!.Value;
-            var path = target.Split('?')[0];
-            var query = target.Contains('?') ? target[(target.IndexOf('?') + 1)..] : "";
-            if (!canWrite && (path.Contains("git-receive-pack", StringComparison.Ordinal) || query.Contains("service=git-receive-pack", StringComparison.Ordinal)))
+            (string? who, var canWrite) = known.Count > 0 ? known[0]!.Value : (null, false);
+            if (!canWrite && writes)
             {
                 await ReplyAsync(stream, method, target, 403, [("Content-Type", "text/plain")], "Write access to repository not granted.\n"u8.ToArray(), who, authorizations.Count);
                 return;
@@ -158,7 +175,7 @@ internal sealed class HttpOrigin : IDisposable
     }
 
     private (int, List<(string, string)>, byte[]) RunBackend(string method, string path, string query, string contentType, string? contentEncoding,
-        string? gitProtocol, string who, byte[] body)
+        string? gitProtocol, string? who, byte[] body)
     {
         var start = new ProcessStartInfo(GitProbe.Executable!)
         {
@@ -181,7 +198,7 @@ internal sealed class HttpOrigin : IDisposable
         start.Environment["QUERY_STRING"] = query;
         start.Environment["CONTENT_TYPE"] = contentType;
         start.Environment["CONTENT_LENGTH"] = body.Length.ToString();
-        start.Environment["REMOTE_USER"] = who;
+        start.Environment["REMOTE_USER"] = who ?? "";
         start.Environment["REMOTE_ADDR"] = "127.0.0.1";
         if (contentEncoding is not null)
             start.Environment["HTTP_CONTENT_ENCODING"] = contentEncoding;
@@ -223,7 +240,8 @@ internal sealed class HttpOrigin : IDisposable
         return (status, headers, bytes[(split + separator)..]);
     }
 
-    private async Task ReplyAsync(NetworkStream stream, string method, string target, int status, List<(string Name, string Value)> headers, byte[] payload, string? who, int authorizations)
+    private async Task ReplyAsync(NetworkStream stream, string method, string target, int status, List<(string Name, string Value)> headers, byte[] payload, string? who, int authorizations,
+        bool recorded = true)
     {
         var head = new StringBuilder($"HTTP/1.1 {status} {Reason(status)}\r\n");
         foreach (var (name, value) in headers)
@@ -231,8 +249,11 @@ internal sealed class HttpOrigin : IDisposable
         head.Append("Content-Length: ").Append(payload.Length).Append("\r\nConnection: close\r\n\r\n");
         // recorded before the reply goes out: git could read the reply and exit, and the test read the requests, before a
         // record made after it (CI's Linux container missed a push's 403 so)
-        lock (_requests)
-            _requests.Add(new Request(method, target, status, payload.Length, who, authorizations));
+        if (recorded)
+        {
+            lock (_requests)
+                _requests.Add(new Request(method, target, status, payload.Length, who, authorizations));
+        }
         await stream.WriteAsync(Encoding.Latin1.GetBytes(head.ToString()));
         await stream.WriteAsync(payload);
         await stream.FlushAsync();

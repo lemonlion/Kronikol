@@ -1,0 +1,74 @@
+# The recipe's own scenarios on recipe/read.sh and recipe/record.sh, with the released Kronikol.Tool 5.37.0, git 2.53.0 on Linux.
+# HISTORY_ACTION_PLAN.harness: s1_wiki_recipe.sh W5
+== W5: the manual recipe of the new text (Without the action), its two run: blocks extracted from the page
+a. the first run, no branch yet. read: exit 0 (No kronikol-history branch yet: the first record starts it); KRONIKOL_HISTORY named: 0
+a. record: exit 0
+W5a: lines {'header': 1, 'roster': 3, 'shapes': 1, 'run': 3}; runs by id {'gh:101:1': 3}; duplicate roster lines 0
+W5a: history verify exit 0 (verified <tmp>/history.jsonl: no findings)
+W5a: commits on the branch: 1
+W5a: the branch holds: .gitattributes history.jsonl ; its .gitattributes: # The Kronikol history ledger is append-only: two branches that both appended merge without a conflict history.jsonl merge=union text eol=lf
+W5a: the commit: github-actions[bot] <41898282+github-actions[bot]@users.noreply.github.com>: Record run 101:1 (<sha>) [skip ci]
+b. a later run. read: exit 0; KRONIKOL_HISTORY named: 1; read: history.jsonl
+b. record: exit 0
+W5b: lines {'header': 1, 'roster': 3, 'shapes': 1, 'run': 6}; runs by id {'gh:101:1': 3, 'gh:102:1': 3}; duplicate roster lines 0
+W5b: history verify exit 0 (verified <tmp>/history.jsonl: no findings)
+W5b: commits on the branch: 2
+c. run 102's record step again, as a re-run of the record job: exit 0 (0 run(s) recorded, 3 already there, 0 failed, from 3 fragment(s) → <temp>/kronikol-history-record/history.jsonl)
+W5c: lines {'header': 1, 'roster': 3, 'shapes': 1, 'run': 6}; runs by id {'gh:101:1': 3, 'gh:102:1': 3}; duplicate roster lines 0
+W5c: history verify exit 0 (verified <tmp>/history.jsonl: no findings)
+W5c: commits on the branch: 2
+d. a person quarantines a scenario on the branch; run 103's read: exit 0; read: history.jsonl quarantine.json
+d. what run 103 reads as quarantined: 1691a1f9a3707e6f  flaky since the DB upgrade  by person  since 2026-12-28  until 2026-12-31
+d. record: exit 0
+W5d: lines {'header': 1, 'roster': 3, 'shapes': 1, 'run': 9}; runs by id {'gh:101:1': 3, 'gh:102:1': 3, 'gh:103:1': 3}; duplicate roster lines 0
+W5d: history verify exit 0 (verified <tmp>/history.jsonl: no findings)
+W5d: commits on the branch: 4
+W5d: the branch holds: .gitattributes history.jsonl quarantine.json
+e. a record job with nothing downloaded (every test job stopped before its report): exit 0 (No History.run.json to record)
+W5e: lines {'header': 1, 'roster': 3, 'shapes': 1, 'run': 9}; runs by id {'gh:101:1': 3, 'gh:102:1': 3, 'gh:103:1': 3}; duplicate roster lines 0
+W5e: history verify exit 0 (verified <tmp>/history.jsonl: no findings)
+W5e: commits on the branch: 4
+
+# RECIPES=manual N=6 s2b_race_trials.sh, 5 times 2 races
+branch exists: 10 races of 6 writers: 0 jobs failed, 0 runs lost, 0 duplicate roster lines, 144 lost races recorded again
+first run: 10 races of 6 writers: 0 jobs failed, 0 runs lost, 0 duplicate roster lines, 146 lost races recorded again
+
+# RECORD=manual N=6 s6_http.sh: H3 three times, then H4, H5 and H8 once
+first run: runs lost 0 of 6; duplicate roster lines 0; jobs failed 0; lost races recorded again 15
+existing run: runs lost 0 of 6; duplicate roster lines 0; jobs failed 0; lost races recorded again 15
+first run: runs lost 0 of 6; duplicate roster lines 0; jobs failed 0; lost races recorded again 15
+existing run: runs lost 0 of 6; duplicate roster lines 0; jobs failed 0; lost races recorded again 15
+first run: runs lost 0 of 6; duplicate roster lines 0; jobs failed 0; lost races recorded again 15
+existing run: runs lost 0 of 6; duplicate roster lines 0; jobs failed 0; lost races recorded again 15
+
+== H4: refusals over HTTP
+a. a read-only token (a fork's pull request): exit 1, pushes tried 1: ::error::the push was refused and kronikol-history did not move, so this was not a lost race
+b. a pre-receive hook refusing the branch:    exit 1, pushes tried 1: ::error::the push was refused and kronikol-history did not move, so this was not a lost race
+branch after H4: 1 run(s)
+
+== H5: the token and its header in outputs and files
+16 jobs: lines of their output holding the token or its header, other than the ::add-mask:: line: 0; files under their RUNNER_TEMP holding either (step env, outputs, summary, the action's repositories and their .git/config): 0
+
+== H8: the manual recipe's read step over HTTP: a blobless fetch whose blobs are fetched later, with the header
+right token: exit 0; KRONIKOL_HISTORY named: 1; read: history.jsonl
+wrong token: exit 0; KRONIKOL_HISTORY named: 0; read: ; ::warning::could not read kronikol-history (git ls-remote exit 128, git version 2.53.0; the token needs 2.31 or later): the tests run without history
+the token or its header in H8's output or files: 0 file(s); output lines other than ::add-mask::: 0
+
+# HISTORY_SIZE_PLAN.harness/scripts/wiki-recipe.sh on the page with recipe/ in it. The page before it gave the same, to the byte
+the page names the threshold on lines: 1
+a first run, no branch yet
+  exit 0; the branch holds 1 run(s) in 2660 bytes, 1 commit(s)
+a later run
+  exit 0; the branch holds 2 run(s) in 3793 bytes, 2 commit(s)
+that run again
+  exit 0; the branch holds 2 run(s) in 3793 bytes, 2 commit(s)
+a ledger of 3973688 bytes the next run takes past the origin's limit of 3974688, with the page as it was
+  exit 1; the branch holds 1952 run(s) in 3973688 bytes, 1 commit(s)
+  remote: error: File history.jsonl is 3974840 bytes; this exceeds the file size limit of 3974688 bytes
+  ::error::the push was refused and kronikol-history did not move, so this was not a lost race
+the same with the page as it is
+  exit 0; the branch holds 200 run(s) in 430227 bytes, 2 commit(s)
+the same with a prune that empties its file and is killed
+  exit 1; the branch holds 1952 run(s) in 3973688 bytes, 1 commit(s)
+  remote: error: File history.jsonl is 3974840 bytes; this exceeds the file size limit of 3974688 bytes
+  ::error::the push was refused and kronikol-history did not move, so this was not a lost race

@@ -140,8 +140,21 @@ public class HistoryActionStaticTests
                 Assert.DoesNotMatch(@"\bgit\b[^|;&]*\s-c\s", line);
                 Assert.DoesNotMatch(@"\bgit\b[^|;&]*\bconfig\b[^|;&]*(extraheader|credential)", line);
                 Assert.DoesNotMatch(@"https?://[^/\s""]*@", line);
+                // Only the shell itself sees the token: a program it is handed to, env as well, shows it in the process list.
+                if (Regex.IsMatch(line, @"\$\{?(KRONIKOL_HISTORY_TOKEN|KH_CREDENTIAL)\b"))
+                    Assert.DoesNotMatch(@"\b(env|git|curl|dotnet|bash|sh|tee)\b", line);
             }
         }
+    }
+
+    [Fact]
+    public void The_scripts_git_waits_for_nobody_and_hides_the_header_where_it_traces()
+    {
+        // No run here has a person at a terminal, and the git here hides the header however it is spelled. 2.32 and older
+        // look for "Authorization:" to the letter (plans/HISTORY_ACTION_MACHINE_PLAN.harness/edges.sh, curl-trace).
+        var lines = File.ReadAllLines(Path.Combine(HistoryWorld.Folder, "scripts", "git.sh"));
+        Assert.Contains("export GIT_TERMINAL_PROMPT=0 GCM_INTERACTIVE=Never", lines);
+        Assert.Contains(lines, line => line.Contains("kh_git_header \"Authorization: $KRONIKOL_HISTORY_AUTH $KH_CREDENTIAL\"", StringComparison.Ordinal));
     }
 
     /// <summary>A quote left open (an apostrophe in a <c>${VAR:?message}</c> word opens one) stops every phase at its first line.</summary>
@@ -157,6 +170,13 @@ public class HistoryActionStaticTests
             var result = ChildProcess.Run(BashProbe.Executable!, ["-n", script], environment, home);
             Assert.True(result.ExitCode == 0, $"{Path.GetFileName(script)}: {result.Stderr}");
         }
+    }
+
+    [Fact]
+    public void No_script_calls_awk_which_NETs_own_image_on_Azure_Linux_does_not_have()
+    {
+        foreach (var script in Scripts())
+            Assert.All(File.ReadAllLines(script).Where(l => !l.TrimStart().StartsWith('#')), l => Assert.DoesNotMatch(@"\bawk\b", l));
     }
 
     [Fact]
@@ -346,10 +366,10 @@ public class HistoryActionStaticTests
     }
 
     [Theory]
-    [InlineData(1, 1, 1, true)]
-    [InlineData(1, 1, 3, true)] // macOS got no runner twice, and only the failed jobs were run again
-    [InlineData(1, 1, 0, false)] // a leg that recorded nothing
-    public void The_lanes_check_counts_a_leg_whichever_attempt_recorded_it(int ubuntu, int windows, int macos, bool passes)
+    [InlineData(1, 1, 1, 1, true)]
+    [InlineData(1, 1, 1, 3, true)] // macOS got no runner twice, and only the failed jobs were run again
+    [InlineData(1, 1, 1, 0, false)] // a leg that recorded nothing
+    public void The_lanes_check_counts_a_leg_whichever_attempt_recorded_it(int ubuntu, int azureLinux, int windows, int macos, bool passes)
     {
         Assert.SkipWhen(!BashProbe.IsAvailable, "bash not available");
         Assert.SkipWhen(!PythonProbe.IsAvailable, "no python on PATH");
@@ -362,8 +382,9 @@ public class HistoryActionStaticTests
             // The step from its Python on: what comes before fetches the two branches and verifies them with the released tool.
             var script = Path.Combine(root, "step.sh");
             File.WriteAllText(script, "fail=0\n" + run[run.IndexOf("python3 - ", StringComparison.Ordinal)..].Replace("python3 - ", $"{PythonProbe.Name} - "));
-            var legs = new[] { ubuntu, windows, macos }.Select((attempt, leg) => (Id: $"gh:42:{attempt}", Suite: $"Leg{leg}", Recorded: attempt > 0)).Where(l => l.Recorded).ToList();
-            var racers = Enumerable.Range(1, 6).Select(n => (Id: $"gh:420{n}:{Math.Max(macos, 1)}", Suite: "Leg0", Recorded: true));
+            var legs = new[] { ubuntu, azureLinux, windows, macos }.Select((attempt, leg) => (Id: $"gh:42:{attempt}", Suite: $"Leg{leg}", Recorded: attempt > 0)).Where(l => l.Recorded).ToList();
+            // The six racers, and Debian 11's run.
+            var racers = Enumerable.Range(1, 7).Select(n => (Id: $"gh:420{n}:{Math.Max(macos, 1)}", Suite: "Leg0", Recorded: true));
             void Ledger(string branch, IEnumerable<(string Id, string Suite, bool Recorded)> lines) => File.WriteAllLines(Path.Combine(root, $"{branch}.jsonl"),
                 lines.Select(l => $$"""{"t":"run","id":"{{l.Id}}","suite":"{{l.Suite}}"}"""));
             Ledger("lane", legs.Concat(racers));
@@ -380,7 +401,7 @@ public class HistoryActionStaticTests
             var result = ChildProcess.Run(BashProbe.Executable!, ["--noprofile", "--norc", "-e", ChildProcess.Slashes(script)], environment, root);
 
             Assert.True(result.ExitCode == (passes ? 0 : 1), $"exit {result.ExitCode}: {result.Stdout}{result.Stderr}");
-            Assert.Contains($"{legs.Count} leg lines, 6 racer lines, 0 duplicate roster lines", result.Stdout);
+            Assert.Contains($"{legs.Count} leg lines, 7 racer lines, 0 duplicate roster lines", result.Stdout);
         }
         finally
         {

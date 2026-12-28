@@ -4,6 +4,49 @@ All notable changes to this project will be documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/), and this project adheres to [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+A change to a CI template, which no package carries (`plans/HISTORY_ACTION_MACHINE_PLAN.md`, #185). It fixes bugs and adds nothing to
+call, so it counts as a patch towards the next release. Copy the folder `templates/github-actions/kronikol-history` again, or
+reference the next release tag, to get it.
+
+### Fixed
+
+- **The history action works on a git older than 2.31 (#185).** Its scripts give git the job's token and three settings in
+  variables that git reads from 2.31 on, and an older one ignored them without a word. A private repository could then be neither
+  read nor recorded on, and the message named something else. With a credential helper on the machine it was worse: `record` on
+  git 2.28 to 2.30 pushed as whoever the helper holds, and the job was green. Such a git now gets the same token and settings in
+  the variable `git -c` uses, which every git reads. `read` and `record` were run on 13 versions from 2.17.1 to 2.56.1, on a
+  private and a public repository, and every request carried the job's token. Before 2.28 git takes no filter on a first fetch, so
+  there `read` fetches the branch's whole tip, as it now does from a server that refuses the filter.
+- **No header, credential or askpass program of the machine's takes the token's place.** A header set for one owner's repositories
+  (`http.https://github.com/<owner>/.extraheader`) did, on a current git too, so `read` and `record` ran as somebody else and the
+  job was green. So did a credential in the machine's `.netrc` or in a rewritten URL where the token was empty, as a secret that
+  is not set is: `record` stops there now, and says so. And after a wrong token git asked the machine's askpass program for
+  another, and a real one opens a window and waits. It is not asked now, and the message is `Authentication failed`.
+- **`record` and `gate` work where there is no `awk`.** .NET's own .NET 10 images on Azure Linux have none. There `gate` said the
+  machine had no .NET 10 SDK, and `record` ended with exit code 127 and no annotation.
+- **`record` takes nothing from the job's checkout.** It asked for the branch's tip and the default branch from inside it, so a URL
+  rewrite in the checkout's configuration sent those questions to another server than the push, and a configuration that git
+  cannot parse stopped the phase. It asks from its own repository now. What the machine sets for repositories by their place or
+  their remote (`includeIf`, for a proxy, say) reaches the questions there, in a job without a checkout as well.
+- **`read` and `record` work beside a program that looks into their folders.** Windows deletes no folder that a virus scanner or an
+  editor has open, and `record`, which starts again in a new one after a lost race, ended there with no annotation and the run not
+  recorded. It takes another folder now. And a program that fetches in every repository it finds emptied `FETCH_HEAD`, where both
+  phases looked for the branch's tip, so `read` said that the branch held no ledger yet. The tip has a name of its own now.
+- **A failure is named for what it is.** Without git, or with a machine configuration that git cannot parse, `record` said that the
+  branch's name was not one git takes. It quotes git now. `gate` without a ledger said there was none yet, also when there
+  was one that `read` could not reach. It now says why it has none.
+
+### Changed
+
+- **A machine whose git, header or credential helper made the action run as another identity runs it with `token` now.** If that
+  token is empty or cannot write, `record` fails and says which, where the job was green before.
+
+The action's README has a section on what the machine needs: bash, git 2.18 or later and a .NET 10 SDK. The wiki's recipe for a
+workflow that cannot call the action gives git the token the same way now, and asks the server from its own repository. It needs
+git 2.31, and says so when it meets an older one.
+
 ## [5.39.0] - 2026-12-28
 
 A minor (5.38.4 to 5.39.0): the `Kronikol` package brings a VSTest logger and an MSBuild property for it, `KronikolTestLogger`, which

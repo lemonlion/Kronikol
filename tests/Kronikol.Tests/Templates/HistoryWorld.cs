@@ -17,11 +17,13 @@ internal sealed class HistoryWorld : IDisposable
 
     private readonly Dictionary<long, ArtifactStore> _runs = [];
 
-    public HistoryWorld(bool http = false)
+    /// <param name="http">Served over HTTP, behind a token, rather than as a file.</param>
+    /// <param name="anyoneReads">Over HTTP, a public repository: reading it needs no token.</param>
+    public HistoryWorld(bool http = false, bool anyoneReads = false)
     {
         Root = Directory.CreateTempSubdirectory("kronikol-history-action").FullName;
         Origin = new BareOrigin(Path.Combine(Root, "origin"));
-        Http = http ? new HttpOrigin(Origin) : null;
+        Http = http ? new HttpOrigin(Origin, anyoneReads) : null;
     }
 
     public string Root { get; }

@@ -157,13 +157,28 @@ internal sealed class BareOrigin
         return ChildProcess.Run(GitProbe.Executable!, arguments, environment, workingDirectory, timeout: TimeSpan.FromMinutes(2));
     }
 
-    /// <summary>Deletes a tree git wrote, whose object files are read-only on Windows.</summary>
-    public static void DeleteTree(string directory)
+    /// <summary>
+    /// Deletes a tree git wrote, whose object files are read-only on Windows. Something can hold it for a moment yet there, a git on
+    /// its way out or a virus scanner, so it is tried again for <paramref name="patience"/>, ten seconds unless given, and then left:
+    /// a temporary folder that stays behind says nothing about what a fact asserts.
+    /// </summary>
+    public static void DeleteTree(string directory, TimeSpan? patience = null)
     {
-        if (!Directory.Exists(directory))
-            return;
-        foreach (var file in Directory.EnumerateFiles(directory, "*", SearchOption.AllDirectories))
-            File.SetAttributes(file, FileAttributes.Normal);
-        Directory.Delete(directory, recursive: true);
+        var until = DateTime.UtcNow + (patience ?? TimeSpan.FromSeconds(10));
+        while (Directory.Exists(directory))
+        {
+            try
+            {
+                foreach (var file in Directory.EnumerateFiles(directory, "*", SearchOption.AllDirectories))
+                    File.SetAttributes(file, FileAttributes.Normal);
+                Directory.Delete(directory, recursive: true);
+            }
+            catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+            {
+                if (DateTime.UtcNow >= until)
+                    return;
+                Thread.Sleep(100);
+            }
+        }
     }
 }

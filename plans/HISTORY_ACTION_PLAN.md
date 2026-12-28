@@ -590,7 +590,8 @@ alone: 1.0 MB for eighteen lanes, 40 to 66 KB each (§2.5).
      history.
 3. `git fetch --depth=1 --filter=blob:none origin <branch>`: the tip's commit and trees, no file. `git
    show` of `history.jsonl`, `quarantine.json` and `aliases.json` then fetches those three blobs and
-   writes them into `$RUNNER_TEMP/kronikol-history/`. A companion the branch does not hold is not there
+   writes them into `$RUNNER_TEMP/kronikol-history/`. A git before 2.28 takes no filter on a first fetch and
+   gets the tip whole (`HISTORY_ACTION_MACHINE_PLAN.md` 5.2). A companion the branch does not hold is not there
    afterwards. Whatever else the tip holds, such as 9.4's views, is never downloaded: 31.5 KB against
    3.4 MB with a 25 MB file beside the ledger (`s6` H6). A server that refuses the filter sends
    everything, which is the depth-1 fetch. If Q3's read window is taken, `history.window.jsonl` is read
@@ -746,8 +747,12 @@ comparison. That a read right after a push sees it is not documented; §11 has w
   command line. Checkout keeps it off the command line too, by writing a placeholder and swapping the
   value into its file, "to avoid the credential being captured by process creation audit events". The
   base64 pair is masked with `::add-mask::` before its first use: the runner masks `github.token`
-  itself, not its base64 form. In the 42 jobs of `s6`, the token and its header reached no output line
+  itself, not its base64 form. (Corrected 2026-12-28: it masks the base64 forms of every secret too,
+  `HostContext.cs:103-105`; the mask covers the whole pair.) In the 42 jobs of `s6`, the token and its header reached no output line
   and no file under `RUNNER_TEMP`, the action's own `.git/config` included (H5).
+  **Since #185** (2026-12-28, `HISTORY_ACTION_MACHINE_PLAN.md` 5.1) the header is set for the remote's own
+  URL as well, as git prefers the longer of two that match, and a git before 2.31 gets the same settings
+  in `GIT_CONFIG_PARAMETERS`.
 - **The one-job shape gives the test job `contents: write`.** The tests then run in a job whose token can
   push, and `actions/checkout` persists that token by default where the job's later processes can read
   it. The two-job shape keeps the test job at `contents: read`. The README says so.
@@ -783,7 +788,7 @@ through the environment, in `scripts/git.sh`:
 | Setting | Why | Evidence |
 |---|---|---|
 | `GIT_TERMINAL_PROMPT=0`, `GCM_INTERACTIVE=Never` | Nothing waits for a person | What `actions/checkout` sets for its own git; F15 |
-| `credential.helper` set to empty | A wrong token fails at once. No helper of the machine's is asked, so none waits and none is told to erase what it stores | F15 (`s6` H1: the store emptied without it, kept with it; 8.0 s against 0.0 s) |
+| `credential.helper` set to empty | A wrong token fails at once. No helper of the machine's is asked, so none waits and none is told to erase what it stores. Since #185 the action has a helper of its own for the server, which answers with the token again, so that no askpass program is asked either | F15 (`s6` H1: the store emptied without it, kept with it; 8.0 s against 0.0 s); `HISTORY_ACTION_MACHINE_PLAN.md` 5.1 |
 | `core.autocrlf=false` | The ledger's bytes are the tool's | Windows' default is `true` (§2.4) |
 | `core.hooksPath` to a path that does not exist, and `--no-verify` | A machine's policy hook for people's commits does not stop the data commit | `s10` M2: such a hook refused a plain commit; the prototype pushed |
 | `http.<server>/.extraheader` | The token (§4.8) | `s6` H1 c, H3, H5 |
