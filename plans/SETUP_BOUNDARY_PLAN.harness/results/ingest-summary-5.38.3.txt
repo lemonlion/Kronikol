@@ -1,0 +1,17 @@
+I1  Given calls, When calls                         5.38.3: given | 5.38.3-phased: given
+I2  a hook calls, no Given                          5.38.3: - | 5.38.3-phased: -
+I3  no Given and no call before the When            5.38.3: - | 5.38.3-phased: -
+I4  a hook calls, a Then first                      5.38.3: - | 5.38.3-phased: -
+I5  no Given, the capturer phased its calls         5.38.3: seed | 5.38.3-phased: seed
+I6  a hook calls, then When Then Given When         5.38.3: - | 5.38.3-phased: -
+I7  a Background Given calls, then When             5.38.3: - | 5.38.3-phased: -
+I8  a Background Given and When call, then When     5.38.3: - | 5.38.3-phased: -
+I9  no Given, the call stamped 0.4 ms early         5.38.3: - | 5.38.3-phased: -
+I10 no Given, calls with no timestamp               5.38.3: - | 5.38.3-phased: -
+I11 When Then Given When, no hook                   5.38.3: - | 5.38.3-phased: -
+I12 a Background When, then Given When              5.38.3: login given | 5.38.3-phased: login given
+I13 a Background Given When, then Given When        5.38.3: background login given | 5.38.3-phased: background login given
+I14 a hook call the capturer phased Setup           5.38.3: hook | 5.38.3-phased: hook
+I15 When and Then with no call, then Given When     5.38.3: - | 5.38.3-phased: -
+I16 a Background with no call, the act stamped ear  5.38.3: - | 5.38.3-phased: -
+I17 a Background Given and When call, then only a   5.38.3: - | 5.38.3-phased: -

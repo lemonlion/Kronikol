@@ -508,6 +508,11 @@ ends a window, and this plan reads only where one starts.
   at the fifth cut found nine more places. The Background went from the fix to Q5, F10 and I15 joined it, and the empty box was closed without
   moving a step's bar. Each sequence the two reviews named is a shape in the probes or a fact in §5.
 - **2026-12-28.** Green-lit in full and executed. §13.
+- **2026-12-28, the published packages.** All four probes on 5.38.3 from nuget.org (`results/*5.38.3*`) read as the prototype's, arrow for
+  arrow: 37 of 43 Reqnroll scenarios with a box, 33 of the 39 left to Kronikol, with the workaround and without; the fetcher's shapes, where
+  F11 to F13, which the prototype never ran, read as on 5.37.0; the 17 ingest shapes, with `--phase-from-steps` and without; the four with calls
+  left out. With `SeparateSetup` off the 43 scenarios read as on 5.37.0. CI on the release commit passed, 33 of 33 jobs, and so did the
+  history action's live lane on the published tool, 12 of 12. #196 has its comment and is closed.
 
 ## 13. The record
 

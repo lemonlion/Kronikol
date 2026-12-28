@@ -36,7 +36,9 @@ bash probes/run-ingest.sh <work dir> <results dir> <Kronikol.Tool folder> 5.35.2
 ```
 
 `probes/skipped` is a plain `dotnet run -p:KronikolVersion=5.35.2`, and the same swap for the prototype. The swap works because the patch changes
-`Kronikol.dll` alone and no public member. After R1 ships, the scripts on its version are the acceptance.
+`Kronikol.dll` alone and no public member. On R1's version, 5.38.3 from nuget.org, the same scripts were the acceptance, and every
+result reads as the prototype's. In the first half hour after a release, set `RestoreNoHttpCache=true`: NuGet keeps its list of versions that long,
+and a restore then finds no such version.
 
 `read_partitions.py` reads the PlantUML source a report carries for each scenario, and prints which arrows stand inside the Setup partition. Its
 first version took a line holding only `}` for the partition's end, which is how a JSON note ends too, and read S01's box as one arrow.
@@ -65,6 +67,7 @@ all 34 breaks, each behind a switch that reads an environment variable. It copie
 |---|---|
 | `results/<version>-plain.txt`, `-workaround.txt`, `-separate-off.txt` | The Reqnroll probe, arrow by arrow |
 | `results/prototype-plain.txt`, `-workaround.txt` | The same on the patch |
+| `results/*5.38.3*` | All four probes on the published packages of R1 |
 | `results/fetcher-*.txt`, `results/ingest-*.txt`, `results/skipped.txt` | The other probes. `ingest-summary.txt` has every shape on one line, both libraries and both modes. F7 to F10 were added after the older versions were run |
 | `results/5.9.1-plain-first-run.txt` | An earlier run of the first 16 shapes on 5.9.1, where the one box was S09's and held the act |
 | `results/setup-filter.txt` | What the page's filter takes out of S03, S06, S13 and I11, at 5.35.2 and on the patch |
