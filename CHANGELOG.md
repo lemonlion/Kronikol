@@ -4,6 +4,39 @@ All notable changes to this project will be documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/), and this project adheres to [Semantic Versioning](https://semver.org/).
 
+## [5.36.0] - 2026-12-28
+
+A minor (5.35.5 to 5.36.0): a project scaffolded from a `kronikol-*` template comes with one file more, a `.ignore` (#218,
+`plans/AGENTS_IGNORE_PLAN.md` R2). It also moves the version the templates pin, which had stood still since 5.5.0.
+
+### Added
+
+- **Every `dotnet new kronikol-*` template ships the `.ignore` that `kronikol init-agents` writes**, so a search of a new
+  project finds the newest run's `Failures.md` under `bin/` from the first run. In the project's own folder the rules work
+  on every ripgrep, 14 included, however the search is started: of the repository, of the project's folder, or in it. Git
+  does not read the file.
+
+### Fixed
+
+- **The templates pin Kronikol 5.35.3.** They pinned 5.4.4, so a project created in the last two months started 31 minor
+  releases behind. They are to name the release before the one that ships them, and from 5.5.1 on no release moved them. A
+  fact now fails once the pin is more than ten releases old.
+
+### Changed
+
+- The rules are one file in the repository, `templates/agents/.ignore`, which the templates pack and `init-agents` writes, as
+  the skill and the instructions already were. What `init-agents` writes is byte for byte what 5.35.3 wrote.
+
+### Tests
+
+- `TemplateAgentFilesTests` holds three things to the files `init-agents` writes: what the template package carries, what
+  CI's template job looks for in the package and in every scaffold, and what the package's README names. A file added to one
+  and not to the others fails.
+- `InitAgentsCommandTests` holds the `.ignore` the command writes to the file the templates ship, byte for byte, and
+  `PluginManifestTests` holds the pin to the last ten releases. Six of these facts fail on 5.35.3's code.
+- CI's template job packs the package, scaffolds all twelve templates, compares the `.ignore` in each byte for byte, and
+  builds and tests each on the new pin.
+
 ## [5.35.5] - 2026-12-28
 
 A patch (5.35.4 to 5.35.5): bug fixes in `kronikol query`, with nothing new to call (`plans/BODY_ADDRESS_PLAN.md`, #239).

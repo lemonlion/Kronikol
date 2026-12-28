@@ -26,6 +26,9 @@
 *.ico       binary
 *.nupkg     binary
 
+# Written into repositories as it is, by the templates and kronikol init-agents: one line ending, whatever a checkout's is.
+templates/agents/.ignore text eol=lf
+
 # The cross-run history ledger is append-only: two branches that both appended merge without a conflict
 history.jsonl merge=union text eol=lf
 

@@ -30,6 +30,8 @@ public class InitAgentsCommandTests : IDisposable
 
     private static string CanonicalBlockFile => Path.Combine(RepoRoot, "templates", "agents", "CLAUDE.md");
 
+    private static string CanonicalIgnoreFile => Path.Combine(RepoRoot, "templates", "agents", ".ignore");
+
     private (string Output, string Error, int Exit) Run(params string[] args)
     {
         var output = new StringWriter();
@@ -75,6 +77,14 @@ public class InitAgentsCommandTests : IDisposable
         Run();
 
         Assert.Equal(File.ReadAllBytes(CanonicalBlockFile), File.ReadAllBytes(Path.Combine(_directory, "CLAUDE.md")));
+    }
+
+    [Fact]
+    public void A_fresh_ignore_file_is_the_one_the_templates_ship_and_nothing_else()
+    {
+        Run();
+
+        Assert.Equal(File.ReadAllBytes(CanonicalIgnoreFile), File.ReadAllBytes(Path.Combine(_directory, ".ignore")));
     }
 
     [Fact]
@@ -416,10 +426,12 @@ public class InitAgentsCommandTests : IDisposable
         // The dotnet new templates ship this same file, and the template engine rewrites SERVICE_NAME,
         // DOWNSTREAM_SERVICE, 15050, net10.0 and KronikolComponentTests in every source file it copies.
         // A token here would silently become something else in a scaffolded project.
-        var block = File.ReadAllText(CanonicalBlockFile);
-
-        foreach (var token in InitAgentsCommand.TemplateSubstitutionTokens)
-            Assert.DoesNotContain(token, block, StringComparison.Ordinal);
+        foreach (var file in new[] { CanonicalBlockFile, CanonicalIgnoreFile })
+        {
+            var block = File.ReadAllText(file);
+            foreach (var token in InitAgentsCommand.TemplateSubstitutionTokens)
+                Assert.DoesNotContain(token, block, StringComparison.Ordinal);
+        }
     }
 
     private static int CountOf(string text, string needle)

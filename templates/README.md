@@ -56,6 +56,7 @@ the runs it produces:
 |---|---|
 | `.claude/skills/kronikol-test-debugging/` | The skill: the command ladder, the recipes, the full flag reference, and a Python fallback for a machine without the .NET 10 SDK (with it, the `query.cs` every run writes beside its report needs nothing installed) |
 | `CLAUDE.md`, `AGENTS.md` | Byte-identical instruction files pointing at the reports directory and the skill — two names because Claude Code reads one and Codex, Cursor and Copilot read the other |
+| `.ignore` | Rules for ripgrep and the search tools built on it, so that a search finds the newest run's `Failures.md` under `bin/`, which `.gitignore` excludes. Git does not read this file |
 
 They need no setup. An agent that opens the project reads them and knows to run `kronikol query`, or
 `dotnet run --file query.cs` from the reports directory where it may not install the tool, rather than open

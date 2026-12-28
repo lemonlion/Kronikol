@@ -400,7 +400,7 @@ jobs:
           # template engine's default excludes keeps it in the scaffold) and nothing in a scaffolded
           # project fails to build without it.
           SKILL=".claude/skills/kronikol-test-debugging"
-          AGENT_FILES="$SKILL/SKILL.md $SKILL/references/commands.md $SKILL/scripts/query.py CLAUDE.md AGENTS.md"
+          AGENT_FILES="$SKILL/SKILL.md $SKILL/references/commands.md $SKILL/scripts/query.py CLAUDE.md AGENTS.md .ignore"
           unzip -o -q "$PKG" -d "$RUNNER_TEMP/tpl-pkg"
           # templates/ is also the home of the GitHub Actions templates, which are copied or referenced and ship
           # in no package. Only the csproj's list of folders keeps them out, so a wildcard Content item would
@@ -448,6 +448,10 @@ jobs:
             # silently changed.
             if ! diff -q templates/skills/kronikol-test-debugging/SKILL.md "$RUNNER_TEMP/tpl-smoke/$short/$SKILL/SKILL.md"; then
               echo "::error::$short scaffolded a SKILL.md that is not the canonical one"
+              exit 1
+            fi
+            if ! diff -q templates/agents/.ignore "$RUNNER_TEMP/tpl-smoke/$short/.ignore"; then
+              echo "::error::$short scaffolded a .ignore that is not the canonical one"
               exit 1
             fi
             dotnet build "$RUNNER_TEMP/tpl-smoke/$short" --configuration Release

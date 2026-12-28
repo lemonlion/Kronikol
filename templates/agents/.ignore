@@ -1,0 +1,32 @@
+# kronikol:begin
+# Kronikol writes its reports under the build output, which .gitignore excludes. These lines put the newest
+# run's Failures.md, Failures.jsonl, CLAUDE.md and AGENTS.md back within reach of a content search, in every
+# project of the repository, and nothing else: the report itself is tens of megabytes, read through kronikol
+# query. A search started inside a bin/ follows them too: rg -u searches everything there.
+# A rule of your own below this block wins over it. Git does not read this file.
+!**/artifacts/
+**/artifacts/*/
+!**/bin/
+**/bin/*/**
+!**/bin/**/
+!**/bin/**/attachments/**
+**/bin/**/attachments/
+!**/bin/**/runs/**
+**/bin/**/runs/
+!**/bin/**/Failures.md
+!**/bin/**/Failures.jsonl
+!**/bin/**/CLAUDE.md
+!**/bin/**/AGENTS.md
+!**/.logs/
+**/.logs/**
+!**/.logs/kronikol/
+!**/.logs/kronikol/**/
+!**/.logs/**/attachments/**
+**/.logs/**/attachments/
+!**/.logs/**/runs/**
+**/.logs/**/runs/
+!**/.logs/**/Failures.md
+!**/.logs/**/Failures.jsonl
+!**/.logs/**/CLAUDE.md
+!**/.logs/**/AGENTS.md
+# kronikol:end

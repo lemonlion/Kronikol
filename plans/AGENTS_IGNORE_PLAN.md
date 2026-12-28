@@ -358,3 +358,18 @@ code, 26 of them judged on Linux and two that only Windows shows. On Linux the f
 ordinary user, and as root all but the 18 that need a folder root may not list, which skip. The core suite
 passed on Windows before the review's fixes (12,791 passed, 2 skipped) and the classes they touch after them, and CI's whole
 matrix ran on the release's commit before the tag.
+
+R1 was accepted with the published tool: it writes the measured block, byte for byte; in this repository, with a report four
+folders down, ripgrep 14.1.1 and 16.0 and Claude Code's Grep found nothing before and its `Failures.md` and `Failures.jsonl`
+after, from the root and in the reports folder; and a search took the same time with the block and without.
+
+### R2, 5.36.0 (2026-12-28)
+
+- **Every `dotnet new kronikol-*` template ships the `.ignore`** (Q4, F4), and the rules are one file, `templates/agents/.ignore`,
+  that the templates pack and `init-agents` writes. In the project's own folder they work on ripgrep 14 too, whichever way the
+  search is started (`results/released-nested.txt`).
+- **Found on the way: the templates pinned Kronikol 5.4.4.** They are to name the release before the one that ships them, and
+  none of the 89 releases from 5.5.1 to 5.35.3 moved them. They pin 5.35.3, and a fact fails once the pin is more than ten
+  releases old.
+- `TemplateAgentFilesTests` holds the package, CI's template job and the package's README to the files `init-agents` writes. Six
+  of the release's facts fail on 5.35.3's code.

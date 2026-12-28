@@ -95,8 +95,7 @@ It installs the `kronikol-test-debugging` skill into `.claude/skills/` and adds 
 to `CLAUDE.md` and `AGENTS.md` — both, because Claude Code reads one and Codex, Cursor and Copilot read
 the other. It also adds a few rules to `.ignore`, so that a search of the repository finds the newest run's
 `Failures.md` under the build output `.gitignore` excludes. Safe to re-run: each block is delimited and
-replaced in place. A project scaffolded from a `kronikol-*` template ships with the skill and the
-instructions already. See
+replaced in place. A project scaffolded from a `kronikol-*` template ships with all of it already. See
 [Querying Reports](https://github.com/lemonlion/Kronikol/wiki/Querying-Reports#using-it-from-an-ai-agent).
 
 ## Documentation

@@ -121,6 +121,22 @@ public class PluginManifestTests
             $"the templates pin {pinned[0]}, which is not behind this repository's {repository}; a template is restored against a package that is already published");
     }
 
+    /// <summary>
+    /// Behind, and not far behind: a project starts on the version its template pins. No release from 5.5.1 to 5.35.3 moved
+    /// the pins, 89 of them, and nothing noticed that a new project started on 5.4.4.
+    /// </summary>
+    [Fact]
+    public void The_version_the_templates_pin_is_one_of_the_last_ten_released()
+    {
+        var released = Regex.Matches(File.ReadAllText(Path.Combine(RepoRoot, "CHANGELOG.md")), @"^## \[(\d+\.\d+\.\d+)\]", RegexOptions.Multiline)
+            .Select(heading => heading.Groups[1].Value).ToList();
+        var pinned = TemplatePins()[0].Version;
+
+        // The first heading is this release's own, whose packages are not published while it is being written.
+        Assert.True(released.Skip(1).Take(10).Contains(pinned, StringComparer.Ordinal),
+            $"the templates pin {pinned}, which is not one of the ten releases before {released[0]}: move all twelve pins to a version nuget.org lists for each of their packages");
+    }
+
     private static List<(string Template, string Package, string Version)> TemplatePins()
     {
         var pins = new List<(string Template, string Package, string Version)>();

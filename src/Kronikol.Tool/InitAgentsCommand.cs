@@ -6,7 +6,7 @@ namespace Kronikol.Tool;
 /// <summary>
 /// Implements <c>kronikol init-agents</c>: install into an existing repository what the
 /// <c>dotnet new kronikol-*</c> templates ship with a new one - the <c>kronikol-test-debugging</c> skill
-/// under <c>.claude/skills/</c>, and the instruction block in <c>CLAUDE.md</c> and <c>AGENTS.md</c> - and the rules in
+/// under <c>.claude/skills/</c>, the instruction block in <c>CLAUDE.md</c> and <c>AGENTS.md</c>, and the rules in
 /// <c>.ignore</c> that let a search find what a run wrote.
 ///
 /// <para><b>Why it exists.</b> The report is only useful to an agent that knows not to open it, and until
@@ -73,38 +73,7 @@ internal static class InitAgentsCommand
     /// find what it did. That cannot be had for the files directly in the folders on the way to a report: there a search
     /// finds the four files, and <c>-u</c> the rest.</para>
     /// </summary>
-    private const string IgnoreBody = """
-        # Kronikol writes its reports under the build output, which .gitignore excludes. These lines put the newest
-        # run's Failures.md, Failures.jsonl, CLAUDE.md and AGENTS.md back within reach of a content search, in every
-        # project of the repository, and nothing else: the report itself is tens of megabytes, read through kronikol
-        # query. A search started inside a bin/ follows them too: rg -u searches everything there.
-        # A rule of your own below this block wins over it. Git does not read this file.
-        !**/artifacts/
-        **/artifacts/*/
-        !**/bin/
-        **/bin/*/**
-        !**/bin/**/
-        !**/bin/**/attachments/**
-        **/bin/**/attachments/
-        !**/bin/**/runs/**
-        **/bin/**/runs/
-        !**/bin/**/Failures.md
-        !**/bin/**/Failures.jsonl
-        !**/bin/**/CLAUDE.md
-        !**/bin/**/AGENTS.md
-        !**/.logs/
-        **/.logs/**
-        !**/.logs/kronikol/
-        !**/.logs/kronikol/**/
-        !**/.logs/**/attachments/**
-        **/.logs/**/attachments/
-        !**/.logs/**/runs/**
-        **/.logs/**/runs/
-        !**/.logs/**/Failures.md
-        !**/.logs/**/Failures.jsonl
-        !**/.logs/**/CLAUDE.md
-        !**/.logs/**/AGENTS.md
-        """;
+    private const string IgnoreResource = "agents/.ignore";
 
 
     /// <summary>
@@ -200,10 +169,7 @@ internal static class InitAgentsCommand
 
             {
                 var ignore = Path.Combine(root, IgnoreFileName);
-                // One line ending throughout: with Environment.NewLine after LFs, a second run on Windows found a CRLF,
-                // rewrote the file in it and said "updated".
-                var rules = Kronikol.Reports.AgentInstructionsBlock.Wrap(IgnoreBody.ReplaceLineEndings("\n"), IgnoreBegin, IgnoreEnd) + "\n";
-                var (merged, problem) = Merge(ignore, Encoding.UTF8.GetBytes(rules), IgnoreBegin, IgnoreEnd, above: true);
+                var (merged, problem) = Merge(ignore, Resource(IgnoreResource), IgnoreBegin, IgnoreEnd, above: true);
                 if (merged is null)
                 {
                     error.WriteLine($"{ignore}: {problem}");
@@ -338,11 +304,11 @@ internal static class InitAgentsCommand
         w.WriteLine("Usage: kronikol init-agents [<dir>]");
         w.WriteLine();
         w.WriteLine("  Teaches the agents working in a repository how to debug its test runs: installs the");
-        w.WriteLine("  kronikol-test-debugging skill under .claude/skills/ and adds the instruction block to");
-        w.WriteLine("  CLAUDE.md and AGENTS.md. This is what `dotnet new kronikol-*` ships with a new project;");
-        w.WriteLine("  init-agents is for the repositories that came first. It also writes a block of rules in");
-        w.WriteLine("  .ignore, so that ripgrep and the search tools built on it find the newest run's Failures.md");
-        w.WriteLine("  under the build output .gitignore excludes. Git does not read that file.");
+        w.WriteLine("  kronikol-test-debugging skill under .claude/skills/, adds the instruction block to");
+        w.WriteLine("  CLAUDE.md and AGENTS.md, and writes a block of rules in .ignore, so that ripgrep and the");
+        w.WriteLine("  search tools built on it find the newest run's Failures.md under the build output");
+        w.WriteLine("  .gitignore excludes (git does not read that file). This is what `dotnet new kronikol-*`");
+        w.WriteLine("  ships with a new project; init-agents is for the repositories that came first.");
         w.WriteLine();
         w.WriteLine("Arguments:");
         w.WriteLine("  <dir>        Repository root (default: the current directory). It must already exist.");

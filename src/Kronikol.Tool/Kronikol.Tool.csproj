@@ -37,6 +37,7 @@
     <EmbeddedResource Include="..\..\templates\skills\kronikol-test-debugging\references\commands.md" LogicalName="skills/kronikol-test-debugging/references/commands.md" />
     <EmbeddedResource Include="..\..\templates\skills\kronikol-test-debugging\scripts\query.py" LogicalName="skills/kronikol-test-debugging/scripts/query.py" />
     <EmbeddedResource Include="..\..\templates\agents\CLAUDE.md" LogicalName="agents/CLAUDE.md" />
+    <EmbeddedResource Include="..\..\templates\agents\.ignore" LogicalName="agents/.ignore" />
   </ItemGroup>
 
   <ItemGroup>
