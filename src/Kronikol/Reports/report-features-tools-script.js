@@ -143,7 +143,8 @@
                 return;
             }
             card.open = true;
-            card.scrollIntoView({ block: 'start' });
+            if (typeof jump_into_view === 'function') jump_into_view(card, 'start');
+            else card.scrollIntoView({ block: 'start' });
             var summary = card.querySelector(':scope > summary');
             if (summary) summary.focus({ preventScroll: true });
             return;

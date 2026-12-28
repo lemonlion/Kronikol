@@ -171,10 +171,12 @@
                 window.scrollBy(0, d);
             }
         }
-        // the browser's own scroll anchoring would move the page as well: off while the box opens or closes
+        // the browser's own scroll anchoring would move the page as well: off while the box opens or closes (counted, as
+        // holdScrollAnchoring in context-menu-script.js says)
         function moving(fn) {
+            window._anchoringHeld = (window._anchoringHeld || 0) + 1;
             root.style.overflowAnchor = 'none';
-            try { fn(); } finally { requestAnimationFrame(function () { root.style.overflowAnchor = ''; }); }
+            try { fn(); } finally { requestAnimationFrame(function () { if (!--window._anchoringHeld) root.style.overflowAnchor = ''; }); }
         }
         // pinned, the box takes at most what leaves the bar 60% of the window, and scrolls inside past that; at rest it
         // is in the page's flow and takes what it needs

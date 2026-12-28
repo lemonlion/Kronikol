@@ -1,9 +1,9 @@
 # BACK_LANDING_PLAN: the reader is returned to where they were
 
-**Status:** GREEN-LIT IN FULL 2026-12-28 ("Go with your recommendations and implement the plan in full"), being built: the
-log (section 11) has where it stands. Written 2026-12-27 at the owner's ask: "critically analyse #235, and if
-it has any validity to it, create a detailed well researched plan to fix the underlying problem (which may be different
-from the proposed solution)". Covers #235 ("`BackForwardRestoreTests.R16` fails now and then in WebKit: Back lands
+**Status:** GREEN-LIT IN FULL 2026-12-28 ("Go with your recommendations and implement the plan in full"), being built: R1 is out
+as 5.37.2 and R2 as 5.42.1, R3 is to follow, and the log (section 11) has the rest. Written 2026-12-27 at the owner's
+ask: "critically analyse #235, and if it has any validity to it, create a detailed well researched plan to fix the
+underlying problem (which may be different from the proposed solution)". Covers #235 ("`BackForwardRestoreTests.R16` fails now and then in WebKit: Back lands
 128.5 px from where the scenario stood"). Measured on main at 16559d9f (5.35.2), and line numbers hold there. NAV is
 `src/Kronikol/Reports/report-navigation-script.js`, UH is `report-url-hash-function.js` and CSS is `stylesheets.css`
 beside it. The probes, their raw output and the prototype are in `BACK_LANDING_PLAN.harness/` (Appendix A).
@@ -136,6 +136,9 @@ machine other work kept busy. "Forced" means the probe or fact made the page mov
 | **F10** | Back between two rows of one outline: the address names the first row and the second stays chosen | all three by the code; tried in Chromium | the wrong row | as it was: left out (4.5) |
 | **F11** | A scenario closed while it is off the screen (Collapse all) keeps the height it had open. Found while R1 was built | Chromium, Firefox until it is drawn; WebKit 26.4 and 27.2 on the screen too, its title and blank space, or blank alone | a page of 25,167 px where it is 12,543; what is read moves 142 to 151 px | not in the prototype: R3 (4.6) |
 | **F12** | In the gap between two features the place is kept by the top of the whole list. Found by R1's fact R25 | all three by the code; tried in Chromium | whatever changed height above since: 56 px forced | 0 px (P11) |
+| **F13** | A place at a fraction of a pixel is put back a pixel further up. Found by R19 on CI, while R2 was built | WebKit, which scrolls by whole pixels and cuts off what is over | a pixel at each reload: 894 to 888 px in six | 0 px (P17) |
+| **F14** | A link's scenario, left before the diagrams above it are drawn, is pushed off the screen on the way back: the place was kept by the scenario above, under the bar. Found by trying the rules no fact held (5.4), while R2 was built | all three | 1,477 px, and 1,934 in another report; the prototype did the same | 0 px (P18) |
+| **F15** | A reload near the end of the page comes back low: until the diagrams are drawn again the page ends above the place. Found by a fact for the status line's rule (P10), while R2 was built | all three | 187, 186 and 96 px | 0 px (P6, P10) |
 
 - **M1, the issue's steps up to the press** (`r16.js --rec 0 --short 1 --still 250`, WebKit 26.4, the press 0.7 to 1 s
   after the note).
@@ -248,35 +251,60 @@ prototype's patch, without P11 and P14 to P16 and with P5, is `prototype/r1-the-
   how far down the window it stands. A `ResizeObserver` on the body puts it back whenever anything changes height, after
   the layout and before the paint, so the reader sees it stand still.
   - The browser's own anchoring is off meanwhile (`overflow-anchor: none` on the root). It anchors on what is at the top
-    of the window, often the very diagram that grows, and where it does anchor right the two would add up.
+    of the window, often the very diagram that grows. Of two diagrams drawn at once it makes up for one, its scroll is
+    taken for the reader's, and the other pushes the place away (R34, 2,954 px in Chromium).
   - **Let go** at the reader's first wheel, touch move, key, press or click, at any other landing, and at any scroll the
     page did not make: find in page, a dragged scrollbar, a screen reader.
-  - **Two scrolls are the browser's own, and are undone.** One is the page growing too short for where it stood. The
-    other is an address that names an element of the page: `#scenario-<slug>`, which a failure cluster's link and a
+  - **Two scrolls are the browser's own, and are undone.** One is the page growing too short for where it stood, known by a
+    scroll up with another page height, where the page stood at its end before it or does after it. By its end now alone it
+    was not enough: WebKit lays out a shorter page and a taller one in one frame, and says that it scrolled in the next (R40).
+    The other is an address that names an element of the page: `#scenario-<slug>`, which a failure cluster's link and a
     scenario's link button write, is the scenario's own id, so the browser scrolls to it as the page loads, after the page
-    has put the reader where they were. In a landing's first ten frames a scroll that no wheel, key or press announced is
-    therefore undone rather than taken for the reader's. (`#sid-` addresses name no element.)
+    has put the reader where they were. At such an address a scroll that no wheel, key or press announced is therefore
+    undone in a landing's first ten frames, rather than taken for the reader's. (`#sid-` addresses name no element, and
+    there it is taken for theirs. The prototype undid it at every address, and R3's Expand all was scrolled back 8,225 px.)
   - **The zoom keeps no place of its own meanwhile.** A diagram drawn in parts of different widths is brought to one zoom
     level as its parts are first drawn, and the zoom's own place keeping then moved the page from under the landing.
-    `placeBefore` answers null while a landing is held, and the zoom's hold of the anchoring no longer ends the
-    landing's.
+    `placeBefore` answers null while a landing is held. Whoever keeps a place itself has the browser's anchoring off, a landing,
+    a zoom and the filter box as it opens, and the three are counted together (`window._anchoringHeld`): the last gives it back.
+  - **The way to a search match** lets go of the landing before it zooms small words to be read, as the zoom has to keep them where
+    they are, and then holds the diagram and not the mark's own outline, which goes as the marks are drawn again. Words of a note
+    taller than the window are brought to the middle across the picture too, where it is wider than its box: older than R2, that one.
   - It replaces both ten-frame loops. `settle` stays, as what ends an arrival.
 - **P7. What holds the target is laid out before anything is aimed.** `lay_out(el)` sets `content-visibility: visible` on
-  the skipped scenario and gives it back when the landing is let go: in the next frame, not in the press that lets it go,
-  as the browser skips the scenario for the rest of that event, and whatever asks what is under the pointer (the zoom's
-  first notch) is told the scenario; and at the height it has, so that nothing moves. "From the top or centred" is then
-  asked of the real
-  height (F7), and a place deep in a scenario is on the screen together with its scenario, so its diagram is drawn (F6).
+  the skipped scenario and gives it back when the landing is let go: two frames on. Not in the press that lets it go, as the
+  browser skips the scenario for the rest of that event, and whatever asks what is under the pointer (the zoom's first
+  notch) is told the scenario. And not before the browser has noted the height the scenario has by then, or it counts at an
+  earlier one, and the page goes up by the difference (R42). "From the top or centred" is then asked of the real height (F7), and a place deep in a scenario is on the screen together with its scenario, so its diagram is drawn (F6).
 - **P8. A place inside a drawn diagram saves the diagram's height.** The entry gains `tall: [[box id, height], ...]`, for
   the drawn diagrams of its scenario that start above the line. A page loaded again gives an undrawn box that height
-  until it is drawn, and a box still waiting counts as drawn, so a second reload keeps it. A diagram that comes back at
+  until it is drawn, however long that is, and a box still waiting counts as drawn, so a second reload keeps it. A diagram that comes back at
   another height, because its settings are the page's again, is left as far down as it was, in proportion.
 - **P9. A diagram's part is no address.** Parts are made as a diagram is drawn; its box is what a loaded page has.
-- **P10. The status line is no anchor.** With anchoring off on the root, Chromium anchored on the hidden
-  `.kron-nav-status` at the end of the body and moved the window by the whole growth. It gets `overflow-anchor: none`.
+- **P10. The status line is no anchor** (`overflow-anchor: none` on the hidden `.kron-nav-status` at the end of the body).
+  Chromium looks for positioned elements apart from the rest, and took this one though the root says there are to be no
+  anchors: with the page's end in the window it moved by the whole of a diagram drawn above, which let the landing go. On the
+  element itself, so it holds for the zoom's and the filter box's hold of the anchoring as well.
+- **P17. A place is kept to a hundredth of a pixel (F13),** where it was rounded to a whole one, and `scroll_page_to` adds a
+  hair to each height it goes to, so one that comes out at 893.999 is 894 in WebKit too. The other browsers go to the nearest
+  their screen has. The heights of P8 are kept as finely.
+- **P18. A place the page still holds is the place (F14).** `capture()` starts from the element a landing holds, or the
+  scenario it is in where it has no address of its own, and asks what is under the bar only when none is held. A press saves the place
+  before it lets the landing go, as the page listens for it first. It is saved where it is held, not where it stands: a
+  diagram inserted a moment before has pushed it down, and the page makes up for that in the next frame (seen in WebKit 27.2,
+  1,001 px).
 
-In code: UH (`lay_out`, `hold_landing`, `let_go_of_landing`, `jump_into_view`, `reveal_url_anchor`), NAV (`address`,
-`capture`, `drawnAbove`, `reserve`, `restore`, `settle`, `arrive`, the status line), `report-search-hit-script.js`
+- **P19. In a lower window a place stands as far down it as it did.** A short scenario lands in the middle, and held at that
+  height as a phone is turned on its side, its title was at the very end of the window (378 px of 390). `in_this_window` takes
+  the share of what shows below the bar, and gives the old height back with the old window. The place of something held carries
+  the window's height (`h`) for the same: Forward after the phone was turned.
+- **P20. The top of the page is the top.** There the first thing with an address is the first feature, half a window down. Held to
+  it, the page scrolled down by whatever came to stand above it: 200 px where the header grew that much after a reload. A place
+  saved at the top is a scroll to the top, and nothing is held. A held place counts at where the page would stand, not where it
+  does: a short report, loaded again, cannot scroll until its diagram is drawn, and a second reload then is not at the top (R46).
+
+In code: UH (`lay_out`, `hold_landing`, `let_go_of_landing`, `jump_into_view`, `in_this_window`, `reveal_url_anchor`), NAV (`address`,
+`capture`, `drawnAbove`, `reserve`, `restore`, `settle`, `arrive`), `report-search-hit-script.js`
 (`centre`, `drawnNow`, `flowPlace`), `report-features-tools-script.js` (`openRow`), `context-menu-script.js`
 (`placeBefore`, `holdScrollAnchoring`) and `report-export-function.js` (`export_undrawn`: a height this page holds a
 diagram at stays out of the export, where it stayed for good). The patch is `prototype/r2-the-landing.patch`, on top of
@@ -403,7 +431,24 @@ R16 passes on R1 in every run tried, and needs no change until R3.
 | R19, a reload, two reloads or another page, from 70% down a tall diagram: whole, in parts, in wide parts of different widths (9 rows) | P7, P8, P9, P6's zoom rule | the diagram never drawn in any row |
 | R20, a link's scenario stays where the link put it while the open diagrams above are drawn (three engines) | P6; and that the reader's first press moves nothing (P7) | 2,954 px in Chromium, 1,477 in Firefox; in WebKit its ten frames held it on this machine (M6) |
 | R24, a reload at `#scenario-<slug>`, and that such a link lands where the same scenario's `#sid-` does (three engines) | P6's first ten frames | 1,355 px in WebKit; green in Chromium and Firefox. The prototype's first form failed it by 217 px in Chromium and WebKit |
-| R21, a reader who moves on is not brought back (the wheel; a scroll no script made) | P6's letting go | green, a guard |
+| R21, a reader who moves on is not brought back (the wheel; a scroll no script made; a script's, in the first frames at a `#sid-` address), nor is a page whose landing shows no more moved | P6's letting go | green, a guard |
+| R33, reload after reload the page stands where it stood (three engines) | P17 | 3 px after three in WebKit; green in Chromium and Firefox |
+| R34, a link's scenario left before the diagrams above it were drawn is there on the way back (Back in three engines; the one above growing at the very press; a reload) | P18 | 1,477 px in Chromium and Firefox, 1,343 in WebKit |
+| R35, the room of the diagram the reader was in is kept until it is drawn again: over two reloads, and two minutes on | P8 | 1,028 px |
+| R36, whatever brought the reader there the place is held: a link among diagrams that are zoomed as they are drawn, a row of the Summary, a match in an error taller than the window, a match left by a tab and come back to by the other | P6, P18 | 1,477 px, or the scenario above gone from the window |
+| R37, the scenario opened above a landing opens where the reader pressed it (a click, the keyboard) | P6's letting go | green, a guard |
+| R38, a diagram drawn again at another height is left as far down it as it was | P8's proportion | never drawn |
+| R39, a reload near the end of the page (three engines) | F15: P6, P10 | 187, 186, 96 px |
+| R40, a page grown too short for a moment, and longer again at once or 300 ms later (three engines) | P6, the browser's own scroll | 363 and 82 px in WebKit, 81 in Chromium; green in Firefox |
+| R41, a reader who goes up from the end of the page: an address typed in, a scroll no script made | P6's letting go | green, a guard |
+| R42, a reader who scrolls on in the frame a diagram is drawn (three engines) | P7's two frames | green, a guard |
+| R43, a reload 6,000 px down a scenario of 300 steps (three engines) | P7 on the way back | 1,636 px in Chromium, 1,763 in WebKit; in Firefox the step had its place, and other scenarios were shown there |
+| R44, a phone turned on its side after a link, and between Back and Forward (Chromium, WebKit) | P19 | green, a guard: nothing is held, and the browser keeps the title in the window |
+| R45, a reader at the top of the page is returned to the top: the header grows after the reload, a phone is turned | P20 | green, a guard |
+| R46, two reloads of a report shorter than the window until its diagram is drawn | P20 | 250 px |
+| R47, a landing let go, or the filter box opened, in the middle of a zoom leaves the browser's anchoring off | P6 | the box red, as it counted no one else |
+| `SearchHitTests.The_words_of_a_note_taller_than_the_window_are_on_the_screen`: drawn small, and zoomed by the reader | P6 | green; 2,071 px across a window of 1,280 |
+| `SearchHitTests.A_match_stays_where_it_was_brought_once_its_marks_are_drawn_again` | P6 | green, a guard |
 | `StableIdDeepLinkTests.A_sid_link_far_down_to_a_scenario_taller_than_the_window_lands_on_its_title` (three engines) | P7 | -697, -717, -717 px |
 | `ExportFilteredHtmlRenderingTests.A_height_the_page_holds_a_diagram_at_stays_out_of_the_export` | the export's reset | red |
 | `DeepLinkReportTests.Report_expands_scenario_from_hash_on_load`, changed | the height is asked after `lay_out` | red |
@@ -424,13 +469,24 @@ R16 passes on R1 in every run tried, and needs no change until R3.
   | the closed scenario's height dropped | the closed scenarios fact |
   | `hold_landing` returns at once | R20 |
   | the wheel, or the foreign scroll, no longer lets go | R21, one row each |
-  | `lay_out` does nothing | R19, the tall link |
-  | `tall` not saved; not reserved; a reserved box not counted as drawn | R19; R19; R19's "reload twice" |
+  | `lay_out` does nothing; `restore` does not call it | the tall link; R43 |
+  | `tall` not saved; not reserved; a reserved box not counted as drawn; the room given up with time, or never | R19; R35, each |
+  | a diagram at another height left as many pixels down | R38 |
   | a part keeps its address | R19 in parts |
   | the browser's own scroll taken for the reader's from the first frame | R24 |
   | the zoom keeps its place during a landing | R19 in wide parts |
-  | the status line without `overflow-anchor`; the browser's anchoring left on during a landing | none yet, see 5.4 |
-  | the scenario given back inside the press | R4 |
+  | a place kept to a whole pixel; no hair on top | R33 in WebKit, each |
+  | what is under the bar is the place while a landing is held; it is saved where it stands; an element with no address goes by the bar | R34; its row of the press; R36 |
+  | the browser's anchoring left on during a landing; the status line an anchor | R34; R39 in Chromium |
+  | a scroll in the first frames undone at every address | R21's row of a script |
+  | the scenario given back inside the press; in the next frame; never | R4; R42 in Firefox and WebKit; R20 |
+  | no press lets a landing go; an arrival does not; what shows no more is held | R37; R41; R21 |
+  | a page grown too short is the reader's scroll; known by where it stands now alone; by where it stood alone; by its end and not its height | R40 in Firefox and WebKit; R40, one row each; R41 |
+  | a Summary row only scrolls; a match in a tall place is not held | R36, one row each |
+  | a landing stands as far down a lower window; a saved place knows no window | R44 |
+  | the top of the page is held to the first feature there; a held place counts at where the page stands | R45; R46 |
+  | a landing, or the filter box, gives the anchoring back whoever else has it off | R47, one row each |
+  | a match is held by its mark's outline; zoomed under the landing; brought to the middle down the page alone | the three facts of `SearchHitTests` |
 
 - **The whole end-to-end suite and the core suite**, announced to peers before they run.
 
@@ -450,14 +506,14 @@ was run again.
 | The core suite's report tests (`Kronikol.Tests.Reports`), which read the page's scripts and styles | both, final | 3,102 passed, 0 failed, 1 skipped |
 | The end-to-end suite, 2,221 facts | both with F8's rule in, before the review's fixes | five failed, all of them F8's (4.5) |
 | The sixteen end-to-end classes nearest to what came after (Back and Forward, links, the search's way, focus, the bar, toggles, zoom, the export) | both, final, in Chromium | 256 passed, 0 failed, 41 Firefox and WebKit rows skipped on purpose. **The whole suite has not run on the final prototype**; it does at each release (5.3) |
-| Mutations | both, final | 17 of 20 caught, each by the rows meant for it. Survived: the wheel not letting go (its own scroll does), and two that go together, the browser's anchoring left on during a landing and the status line as its anchor. Both rules come of one return that ended 857 px off with the anchoring on. **R2's first step writes a fact for them, a Back inside the page with diagrams above still to draw, or drops both** |
+| Mutations | both, final | 17 of 20 caught, each by the rows meant for it. Survived: the wheel not letting go (its own scroll does), and two that go together, the browser's anchoring left on during a landing and the status line as its anchor |
 
 ## 6. Releases
 
 **R1, a patch, the next free number. Closes #235.** P1 to P4, P11 and P14 to P16, the facts of 5.1. It stands alone: the
 saving fix by itself left 0 of 53 of the issue's presses wrong (M1).
 
-**R2, a patch, after it.** P6 to P10, the facts of 5.2.
+**R2, a patch, after it.** P6 to P10 and P17 to P20, the facts of 5.2.
 
 **R3, a patch, after that.** P5, P12 and P13 (F4 and F11), added 2026-12-28.
 
@@ -540,9 +596,9 @@ otherwise once looked into: nothing is left to report. The questions as they wer
 - **A click with no press before it**, as some screen readers send. It leaves with the note from when the reader last
   stopped, as today. A bare click lets a landing go, but Playwright cannot send one that a browser takes for a reader's,
   so a rule for the note could not be tested.
-- **Diagrams drawn as images** (`PlantUmlRendering.Server`) are not saved by P8: their `<img>` has no size until it is
-  loaded. The landing is held all the same. R2's first step measures a reload inside a tall one, and adds images to
-  `drawnAbove` if it is off.
+- **Diagrams drawn as images** (`PlantUmlRendering.Server`) are not saved by P8, though their `<img>` has no size until it is
+  loaded. Measured while R2 was built, 3,000 px down a picture of 4,200: a reload returns to the pixel in all three engines,
+  on the released report as well, as the browser has the picture at hand and gives it its size at once.
 
 ## 10. Risks
 
@@ -615,6 +671,43 @@ otherwise once looked into: nothing is left to report. The questions as they wer
   Linux: 54 tests, none skipped, all passed, 3.5 minutes. The one failure since was `L1` in WebKit, 24 px off: it compared how
   far the page was scrolled, which in an engine that anchors nothing is not where things stand. The fourth run, on the lane as
   committed: 57 tests, none skipped, all passed, 5 minutes 15 with the three browsers installed and the project built.
+- **2026-12-28, R2 built** (5.42.1), on main at 5.38.0. What building it changed:
+  - **R19 was a pixel off on CI,** in two WebKit rows. The place was rounded to a whole pixel and WebKit cuts off what is over,
+    so each reload stood one further up the page, for as long as there have been saved places (F13, P17, R33).
+  - **The two rules no fact held** (5.4: the browser's anchoring, the status line) were to get one or go. The case named for
+    them, a Back inside the page with the diagrams above still to be drawn, was 1,934 px off with both rules in. The place was
+    the scenario under the bar, not the one the link had opened (F14, P18, R34). On the corrected code the same fact shows what
+    the anchoring's rule is for, 2,954 px without it. The status line's still changed nothing, and went, until a rule was
+    asked of every line of the patch (below).
+  - **P18's first form asked where the held scenario stood.** In WebKit 27.2 that was the moment after a diagram had pushed it
+    down, and Back stood there. It is saved where it is held.
+  - **The rule for the first ten frames undid any scroll,** also those of the page's own scripts. R3's Expand all found it.
+  - **Every rule of the patch was then taken out in turn, not only those of 5.3's list,** and nine of them were held by no
+    fact. R35 to R43 are theirs. Four of the nine hid a fault or were not needed:
+    - The status line's rule (P10), taken out that morning, is what a reload near the end of the page needs in Chromium (F15,
+      R39). The sixteen landings it had been tried on were links, whose place is on the screen either way.
+    - The same fact failed now and then in WebKit, 57 px off. The scroll event of a page cut short came after the diagram that
+      made it longer again, so the page's own end no longer showed it (P6, R40).
+    - The height written on a scenario as it was given back did nothing where it was needed. In the frame a diagram is drawn
+      the browser takes the height it noted before that. Two frames do it, with nothing written (P7, R42).
+    - A count of the landings that had laid a scenario out was not needed: the one after is on the screen.
+  - **What a hold does that the released report did not** was asked next, and two things came of it: a phone turned on its side
+    lost the title (P19, R44), and a reader at the top of the page did not stay there (P20, R45). Both are guards, as the released
+    report holds nothing.
+  - **An independent review of R2 and R3**, by an agent with the code and its intent, on the state before those changes. Seven
+    faults, five of them R3's (4.6). R2's two, both in WebKit: a page left alone moved by 2,842 px a minute after a reload, as
+    the heights kept for two diagrams far above were given up with time (now only once they are drawn, R35), and an export
+    could hold a scenario the reader had closed at the height it had open (the height written on it, gone since: R20 asks
+    that a landing leaves nothing behind).
+  - **A second independent review**, of both patches as they were before P19 and P20, found two regressions of R2's on the way to
+    a search match, which no fact had: a match in a wide diagram ended beside the window, zoomed while the page held the place
+    (x 1,355 of a box that ends at 1,229, in Chromium and Firefox), and one in a long body was pushed off the window in WebKit in
+    10 of 14 runs, held by an outline that had gone. Both are fixed and right again on the reviewer's own pages, in three engines.
+    Its third, by reading, was the anchoring's hold given back by whoever was done first. It also found that a scroll no wheel, key
+    or press announced can be undone once, where the page stands at its end and grows in the very same frame. That one stays: by the
+    time the browser speaks, nothing tells it from its own scroll, and the next one goes through.
+  - **A fact raced on CI.** R34's row of the press listened for a press that Playwright tried twice; it grows and presses in one go
+    now.
 
 ## Appendix A. Harness
 

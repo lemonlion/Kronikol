@@ -4,6 +4,42 @@ All notable changes to this project will be documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/), and this project adheres to [Semantic Versioning](https://semver.org/).
 
+## [5.42.1] - 2026-12-29
+
+A patch (5.42.0 to 5.42.1): bug fixes in where a link, a reload or Back leaves the reader of a report while the page round them is
+still being drawn, with nothing new to call or set (`plans/BACK_LANDING_PLAN.md` R2, found while planning #235).
+
+### Fixed
+
+- **A link to a scenario keeps it on the screen while the diagrams above it are drawn.** The page aimed at the scenario again for
+  ten frames after the jump. A diagram above it, drawn a second later, then pushed it down by the diagram's whole height, off the
+  screen. It is now held where the link put it until the reader scrolls, clicks or presses a key. The same goes for Back, Forward,
+  a reload, *Next Failure*, a row of the Summary, a match of the search, and the links of the Timeline and History tabs.
+- **A reload inside a tall diagram, and Back to one from another page, return to the same line of it.** The place was kept by the
+  diagram's box, which is a few lines tall until it is drawn, so the reader came back to the scenarios below it, and the diagram,
+  above the window by then, was never drawn.
+- **A reload near the end of the page returns to the place.** The page is too short for it until its diagrams are drawn again, and
+  the reader came back up to 190 px off.
+- **Back returns to the scenario a link had opened, also when it was left before the diagrams above it were drawn.** The place was
+  kept by the scenario that stood under the report's bar, the one above, and that one's own diagram pushed the link's off the screen.
+- **A link to a scenario taller than the window lands on its title.** One the browser had not drawn yet was measured by its
+  placeholder and centred, with its title some 700 px above the window.
+- **A reload at a `#scenario-` address keeps the reader's place in Safari,** where it went back to the scenario the address names.
+- **Reloading does not creep in Safari.** Most places stand at a fraction of a pixel, and each reload could leave the page a pixel
+  further up.
+- **A search match in a wide diagram is brought into view sideways too.** In a note taller than the window, its words were brought to
+  the middle down the page alone, and in a diagram the reader had zoomed they could stand to the right of what shows.
+- **An export made while a diagram is being drawn again** (a toggle just clicked) does not keep the old diagram's height under it.
+
+Seven of the report's scripts change, so the Kronikol4J ledger has the entry.
+
+### Tests
+
+- `BackForwardLandingTests` R19 to R21, R24, R29 and R33 to R47, and facts in `SearchHitTests`, `StableIdDeepLinkTests` and
+  `ExportFilteredHtmlRenderingTests`: 69 cases, 26 of them in Firefox and WebKit. Forty-four deliberate breaks, one for
+  every rule of the change, each caught.
+- A fact on a diagram zoomed and drawn again, which raced the drawing on CI, waits for it now.
+
 ## [5.42.0] - 2026-12-29
 
 A minor (5.41.0 to 5.42.0): a size for the history ledger, `--max-size` and `--keep-branch` on `kronikol history record` and `prune`, the

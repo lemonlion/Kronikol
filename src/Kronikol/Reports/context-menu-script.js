@@ -1328,13 +1328,14 @@
     // Safari. A zoom keeps the reader's place itself (Z6), so the browser's own adjustment is held off from the change to
     // the frame after, or the two would add up. A panel of its own (the internal-flow popup) needs no hold: its one
     // picture, zoomed under the pointer, is in view, and the browser anchors on it or on what is above it, neither of
-    // which moves.
-    var anchoringHeld = 0;
+    // which moves. Counted, with a landing the page holds (hold_landing, report-url-hash-function.js) and the filter box
+    // as it opens: the last of them gives it back.
     function holdScrollAnchoring() {
         var root = document.documentElement;
-        if (!anchoringHeld++) root.style.overflowAnchor = 'none';
+        window._anchoringHeld = (window._anchoringHeld || 0) + 1;
+        root.style.overflowAnchor = 'none';
         requestAnimationFrame(function() {
-            setTimeout(function() { if (!--anchoringHeld) root.style.overflowAnchor = ''; }, 0);
+            setTimeout(function() { if (!--window._anchoringHeld) root.style.overflowAnchor = ''; }, 0);
         });
     }
 
@@ -1353,8 +1354,11 @@
     // The reader's place before a zoom: the point of a picture under the pointer, as a fraction of the picture; with no
     // pointer over the box, what is in the middle of the window (a picture's point, or the element there). A point
     // between two parts of a diagram, in the space that parts them, is taken in the nearest part (until 5.7.3 nothing
-    // kept it, though the browser's own scroll anchoring was held off).
+    // kept it, though the browser's own scroll anchoring was held off). None while the page holds a place it brought the
+    // reader to (hold_landing, report-url-hash-function.js): no reader zooms then, a press lets go of it first, and it is
+    // the zoom each picture gets as it is first drawn, which would move the page from under that place.
     function placeBefore(box, pics, x, y) {
+        if (window._landing) return null;
         if (typeof x !== 'number' || typeof y !== 'number') {
             x = window.innerWidth / 2;
             y = window.innerHeight / 2;

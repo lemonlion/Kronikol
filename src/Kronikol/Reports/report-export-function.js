@@ -110,6 +110,9 @@ function export_data_scripts(exported, keptTokens) {
 function export_undrawn(feature) {
     var copy = feature.cloneNode(true);
     copy.querySelectorAll('.plantuml-browser').forEach(function (el) {
+        // a height this page holds the box at (one it returned into and has not drawn yet, one being drawn again) is not the
+        // export's, which draws the diagram with settings of its own
+        el.style.minHeight = el.style.boxSizing = '';
         if (!el.hasAttribute('data-rendered') && !el.hasAttribute('data-queued')) return;
         var ownSource = window._getPumlZ && window._getPumlZ(el);
         el.innerHTML = '';

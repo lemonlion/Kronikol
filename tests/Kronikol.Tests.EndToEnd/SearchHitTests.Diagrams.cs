@@ -530,6 +530,71 @@ public partial class SearchHitTests
         Assert.True(font >= 9.95, $"the words went back to {font:F2} px");
     }
 
+    // H34: twelve services side by side, drawn small to fit, and one of the last answers with a body that is taller than the window
+    // once its words are zoomed to be read. The zoom keeps the words where they are, but not while the page held them itself, and
+    // then they stood to the right of the box
+    [Theory]
+    [InlineData("drawn small")]
+    [InlineData("zoomed by the reader")]
+    public async Task The_words_of_a_note_taller_than_the_window_are_on_the_screen(string before)
+    {
+        var calls = Enumerable.Range(1, 12).SelectMany(n => DiagramApiReports.Call("h34-a", n, "GET", $"/shelf/{n}",
+            DiagramApiReports.Body($"shelf{n}", n == 9 ? 38 : 4), service: $"The Pantry Shelf Service {n:D2}")).ToArray();
+        await OpenDiagramsAsync(DiagramApiReports.Write(TempDir, OutputDir, $"hit-h34-{before.Length}.html", [new("h34-a", "Ask every shelf", calls)],
+            ResolvedToggleDefaults.BuiltIn with { FeaturesExpanded = true, ScenariosExpanded = true }));
+        await Page.SetViewportSizeAsync(1280, 500);
+        if (before == "zoomed by the reader")
+        {
+            var box = Page.Locator("[data-diagram-type='plantuml']").First;
+            await box.Locator("svg").First.WaitForAsync(new() { State = WaitForSelectorState.Attached, Timeout = 60000 });
+            await ZoomSliderOf(box).EvaluateAsync("s => { s.value = s.max; s.dispatchEvent(new Event('input', { bubbles: true })); }");
+        }
+        await SearchForDiagramLineAsync("shelf9_30");
+        const string where = """
+            const t = [...document.querySelectorAll("details.scenario [data-diagram-type='plantuml'] svg text")].find(t => t.textContent.indexOf('shelf9_30') >= 0);
+            const r = t.getBoundingClientRect(), x = (r.left + r.right) / 2, y = (r.top + r.bottom) / 2, hit = document.elementFromPoint(x, y);
+            const stands = [x, y, hit && hit.closest('svg') === t.ownerSVGElement ? 1 : 0, innerWidth, innerHeight, t.ownerSVGElement.getBoundingClientRect().height];
+            """;
+        // as the page zooms them, too: it brings them back to the middle a quarter of a second later
+        await Page.EvaluateAsync("() => document.addEventListener('input', e => { if (e.target.matches('.diagram-zoom-slider')) requestAnimationFrame(() => { " + where + " window.__zoomed = window.__zoomed || stands; }); }, true)");
+        await FollowToMatchAsync(DiagramLine());
+        await Page.WaitForFunctionAsync("() => { const m = window.kronikol_marks.marked(); return !!m && m.count > 0; }", null,
+            new() { Timeout = 30000, PollingInterval = 200 });
+        // the zoom that follows, its drawing, and the words brought back to the middle
+        await Page.EvaluateAsync("async () => { await window.kronikol_diagrams.whenDrawn(document.querySelector(\"details.scenario [data-diagram-type='plantuml']\"), { timeout: 10000 }); await new Promise(r => setTimeout(r, 1500)); }");
+
+        // (across the picture: down it a zoom keeps the middle of the window, and they were not there)
+        if (before == "drawn small") Assert.InRange((await Page.EvaluateAsync<double[]>("() => window.__zoomed"))[0], 0, 1229);
+        var word = await Page.EvaluateAsync<double[]>("() => { " + where + " return stands; }");
+        Assert.True(word[5] > word[4], $"premise: the picture is taller than the window ({word[5]} px)");
+        Assert.True(word[2] == 1, $"the words stand at {word[0]:F0}, {word[1]:F0} in a window of {word[3]} x {word[4]}, and are not on the screen");
+    }
+
+    // H35: a long body's scroll box is made after the way has ended, and the marks are drawn again with it. The page held the
+    // outline of the mark it had brought the reader to, which was gone then, and let go
+    [Fact]
+    public async Task A_match_stays_where_it_was_brought_once_its_marks_are_drawn_again()
+    {
+        var scenarios = Enumerable.Range(1, 6).Select(n => new DiagramApiReports.Scenario($"h35-{n}", $"Fill jar {n}",
+            [.. Enumerable.Range(1, 4).SelectMany(k => DiagramApiReports.Call($"h35-{n}", k, "GET", $"/jar/{n}/{k}", DiagramApiReports.Body($"jar{n}k{k}", 6)))])).ToArray();
+        await OpenDiagramsAsync(DiagramApiReports.Write(TempDir, OutputDir, "hit-h35.html", scenarios,
+            ResolvedToggleDefaults.BuiltIn with { FeaturesExpanded = true, ScenariosExpanded = true }));
+        await SearchForDiagramLineAsync("jar5k2_04");
+        await FollowToMatchAsync(DiagramLine());
+        await Page.WaitForFunctionAsync("() => { const m = window.kronikol_marks.marked(); return !!m && m.count > 0 && !window._plantumlRendering; }", null,
+            new() { Timeout = 30000, PollingInterval = 200 });
+        await Page.WaitForTimeoutAsync(1000);
+
+        const string top = "[...document.querySelectorAll('details.scenario svg text')].find(t => t.textContent.indexOf('jar5k2_04') >= 0).getBoundingClientRect().top";
+        var was = await Page.EvaluateAsync<double>("() => " + top);
+        Assert.InRange(was, 100, 700);
+        // the marks go, and then something above grows
+        await Page.EvaluateAsync("() => { document.querySelectorAll('.kron-mark-svg').forEach(m => m.remove()); document.querySelectorAll('details.scenario')[3].style.paddingBottom = '300px'; }");
+        await TwoAnimationFramesAsync(Page);
+        await Page.WaitForTimeoutAsync(300);
+        Assert.InRange(await Page.EvaluateAsync<double>("() => " + top) - was, -2, 2);
+    }
+
     // two scenarios each reading a database, which the report starts with hidden
     private string LedgerReport(string fileName) => DiagramApiReports.Write(TempDir, OutputDir, fileName,
     [

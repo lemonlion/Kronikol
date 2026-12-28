@@ -307,22 +307,20 @@ public class DiagramZoomTests : PlaywrightTestBase
         await OpenScenarioSettingsAsync();
         await Page.Locator(".diagram-toggle .details-radio-btn[data-state='collapsed']").First.ClickAsync();
 
+        // The collapse draws the diagram again and puts new controls in place of the old ones, so a slider seen before it is over
+        // can be gone by the time it is used (on CI, on 2026-12-28).
+        Assert.True(await Page.EvaluateAsync<bool>("() => kronikol_diagrams.whenDrawn(document.querySelector('[data-diagram-type=plantuml]'), { timeout: 15000 })"));
+
+        // Zoom via slider, found and used in one go
         await Page.WaitForFunctionAsync("""
             () => {
-                var c = document.querySelector('[data-diagram-type="plantuml"]');
-                var svg = c && c.querySelector('svg');
-                return svg && svg.offsetParent !== null && c.querySelectorAll('.diagram-zoom-slider').length > 0;
-            }
-        """, null, new() { Timeout = 15000, PollingInterval = 200 });
-
-        // Zoom via slider
-        await Page.EvaluateAsync("""
-            () => {
                 var slider = document.querySelector('[data-diagram-type=plantuml]').querySelector(':scope > .diagram-zoom-controls .diagram-zoom-slider');
+                if (!slider) return false;
                 slider.value = '100';
                 slider.dispatchEvent(new Event('input', { bubbles: true }));
+                return true;
             }
-        """);
+        """, null, new() { Timeout = 15000, PollingInterval = 200 });
 
         await Expect(GetDiagramContainer()).ToHaveClassAsync(new System.Text.RegularExpressions.Regex("diagram-natural-size"));
     }

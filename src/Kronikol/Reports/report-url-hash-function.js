@@ -101,38 +101,122 @@ function reveal_url_anchor(anchor, keepScroll) {
         el.click();
         target = el.closest('details.scenario-parameterized') || el;
     }
-    // centred, or from its top when it is taller than the window below the bar (5.2.0: a failure cluster's link went to
-    // the top, the rest centred, and a tall open scenario centred had its title above the window)
-    var room = window.innerHeight - (parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--kron-nav-h')) || 0);
-    if (!keepScroll) jump_into_view(target, target.getBoundingClientRect().height > room ? 'start' : 'center');
+    if (!keepScroll) jump_into_view(target);
     return target;
 }
+// Lays out the cards that hold an element before anything is aimed at it, and answers with what gives them back to the
+// browser. A card the browser skips (content-visibility: auto) counts as its placeholder: a jump centred the placeholder,
+// a scenario taller than the window among them, and a place deep inside a card stood on the screen while the card itself
+// was above the window, where the browser went on skipping it and its diagram was never drawn.
+function lay_out(el) {
+    var shown = [];
+    for (var c = el; c && c !== document.body; c = c.parentElement) {
+        if (c.localName !== 'details' || getComputedStyle(c).contentVisibility !== 'auto') continue;
+        c.style.contentVisibility = 'visible';
+        shown.push(c);
+    }
+    // Given back two frames on. Not in the press that lets a landing go: for the rest of that event the browser skips the
+    // card, and whatever asked what is under the pointer (the zoom's first notch) was told the card. And not before the
+    // browser has noted the height it has by then (contain-intrinsic-size: auto), or it would count at an earlier one.
+    return function () {
+        requestAnimationFrame(function () {
+            requestAnimationFrame(function () { shown.forEach(function (c) { c.style.contentVisibility = ''; }); });
+        });
+    };
+}
+// Scrolls the page to a height, at once. WebKit goes to a whole pixel and cuts off what is over, so a height worked out a
+// hair under one was the pixel before it. The other browsers go to the nearest their screen has, and lose the hair added.
+function scroll_page_to(y) { window.scrollTo({ top: Math.max(0, y) + 0.01, left: window.scrollX || 0, behavior: 'instant' }); }
+// Without a block: centred, or from its top when it is taller than the window below the bar (5.2.0: a failure cluster's
+// link went to the top, the rest centred, and a tall open scenario centred had its title above the window)
 function jump_into_view(target, block) {
     // At once, not smoothly. A feature or scenario has content-visibility: auto, so one the browser has
     // never drawn counts as its placeholder height (500 px for a closed feature about 60 px tall). A
     // smooth scroll is aimed once, across those placeholders, and they shrink to their true size as it
     // passes them: it ended past the target, at the bottom of the page. A jump draws only what it lands
-    // among, but those shrink in the frames after it, which moves the target wherever the browser does
-    // not anchor the scroll (Safari 26 and older have no scroll anchoring; Safari 27 turns it on), so the
-    // jump is re-aimed while that settles.
-    // A target that grows downward, a diagram drawn inside it, does not move its top and is left alone. A later aim, the
-    // way to a search's match going on from the scenario to its words (plans/SEARCH_PLAN.md 4.6.5), stops an earlier one,
-    // which would otherwise pull the page back.
-    var frames = 10, aimed, mine = ++_jump_aims;
+    // among, and what it lands among goes on changing: the scenarios shrink to their size in the frames after it, and
+    // with scenarios open the diagrams near it are drawn over the seconds after it, a thousand pixels each. So the
+    // target is held where the jump put it (hold_landing) until the reader moves. Until then it was aimed again for ten
+    // frames, and a diagram drawn above it later pushed it off the screen.
     // the bar's height for the scroll margins, which a tab just shown measures only in its next frame
     if (typeof window.kronikol_measure_bar === 'function') window.kronikol_measure_bar();
-    function aim() {
-        target.scrollIntoView({ behavior: 'instant', block: block });
-        aimed = target.getBoundingClientRect().top;
-    }
-    aim();
-    requestAnimationFrame(function settle() {
-        if (mine !== _jump_aims) return;
-        if (Math.abs(target.getBoundingClientRect().top - aimed) > 1) aim();
-        if (--frames > 0) requestAnimationFrame(settle);
-    });
+    let_go_of_landing();
+    var give_back = lay_out(target);
+    var room = window.innerHeight - (parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--kron-nav-h')) || 0);
+    target.scrollIntoView({ behavior: 'instant', block: block || (target.getBoundingClientRect().height > room ? 'start' : 'center') });
+    var top = target.getBoundingClientRect().top, height = window.innerHeight;
+    hold_landing(target, function () { return in_this_window(top, height); }, give_back);
 }
-var _jump_aims = 0;
+// Where something that stood this far down a window of that height stands in the window there is now: as far down it as it
+// was, where that is lower (a phone turned on its side), and still below the report's bar.
+function in_this_window(top, height) {
+    var foot = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--kron-nav-h')) || 0;
+    var share = (window.innerHeight - foot) / (height - foot);
+    return share < 1 && top > foot ? foot + (top - foot) * share : top;
+}
+// A place the page brought the reader to (a jump, a Back, a reload) is held where it was put: an element, and how far its
+// top stands below the window's (a number, or a function when it depends on the page). Whatever is laid out or drawn
+// around it, the window is scrolled by what the element moved, in the frame that moved it and before that frame is
+// painted, so the reader sees it stand still. The browser's own scroll anchoring is held off meanwhile: it anchors on
+// what is at the top of the window, often inside the diagram that grows, so of two diagrams drawn at once it makes up for
+// one, and its scroll was taken for the reader's. Let go at the reader's first wheel, touch, key or press, at any other
+// landing, and at a scroll the page did not make (find in page, a screen reader), which is the reader going elsewhere. Not
+// such a scroll in the first ten frames at an address that names an element of the page (#scenario-...): the browser
+// scrolls to it by itself, after the page has put the reader where they were. over runs when it is let go.
+var _landing = null;
+function address_names_an_element() {
+    var name = location.hash.substring(1);
+    try { return !!name && !!(document.getElementById(name) || document.getElementById(decodeURIComponent(name))); } catch (e) { return false; }
+}
+function let_go_of_landing() {
+    var held = _landing;
+    _landing = null;
+    if (held) held.stop();
+}
+function hold_landing(el, top, over) {
+    let_go_of_landing();
+    var root = document.documentElement, held = { stop: stop, el: el, off: off }, early = address_names_an_element() ? 10 : 0;
+    var y, height;   // where the page stood when last seen, and how high it was
+    function see() { y = window.scrollY; height = root.scrollHeight; }
+    // (a click with no press before it is a screen reader's)
+    var ends = ['wheel', 'touchmove', 'keydown', 'pointerdown', 'mousedown', 'click'];
+    // how far it stands from there now: something round it has just grown, and the page is still to make up for it
+    function off() { return el.getBoundingClientRect().top - (typeof top === 'function' ? top() : top); }
+    function keep() {
+        if (_landing !== held) return;
+        if (!el.isConnected || !el.getClientRects().length) { let_go_of_landing(); return; }
+        if (Math.abs(off()) > 1) scroll_page_to(window.scrollY + off());
+        see();
+    }
+    // The page grew too short for where it stood, and the browser took it up to its end: no one scrolled. Known by its end
+    // and its height: as a page is loaded, what made it shorter and a diagram that makes it longer again can come in one frame,
+    // before the browser says that it scrolled.
+    function cut_short() {
+        var room = window.innerHeight + 2;
+        return window.scrollY < y && root.scrollHeight !== height && (y >= height - room || window.scrollY >= root.scrollHeight - room);
+    }
+    function scrolled() {
+        if (Math.abs(window.scrollY - y) <= 2) return;
+        if (early > 0 || cut_short()) keep();
+        else let_go_of_landing();
+    }
+    var watch = typeof ResizeObserver === 'function' ? new ResizeObserver(keep) : null;
+    function stop() {
+        if (watch) watch.disconnect();
+        ends.forEach(function (k) { window.removeEventListener(k, let_go_of_landing, true); });
+        window.removeEventListener('scroll', scrolled);
+        if (!--window._anchoringHeld) root.style.overflowAnchor = '';
+        if (over) over();
+    }
+    _landing = held;
+    see();
+    window._anchoringHeld = (window._anchoringHeld || 0) + 1;   // (with a zoom: holdScrollAnchoring, context-menu-script.js)
+    root.style.overflowAnchor = 'none';
+    ends.forEach(function (k) { window.addEventListener(k, let_go_of_landing, { capture: true, passive: true }); });
+    window.addEventListener('scroll', scrolled, { passive: true });
+    if (watch) watch.observe(document.body);
+    if (early) requestAnimationFrame(function tick() { if (_landing === held && --early > 0) requestAnimationFrame(tick); });
+}
 // The page's link carries every filter (5.0.0, plans/OPTION_C_PLAN.md S5, Q5: hash v2). Each 4.x parameter keeps its
 // meaning, so a link copied from a 4.x report opens the same view (but for one with deps= and no depmode=: it meant
 // AND, and now means OR, the filter's default): deps= is the chosen dependencies and depmode= their

@@ -235,7 +235,7 @@
         return opened(section).then(function () {
             if (!live(me)) return null;
             chooseView(flame);
-            flame.scrollIntoView({ block: 'center', inline: 'nearest' });
+            centre(flame);
             return api && api.whenDrawn ? api.whenDrawn(flame, { timeout: 15000 }) : frame();
         }).then(function () { return live(me) ? flame : null; });
     }
@@ -262,7 +262,7 @@
         }
         // near, so it is drawn and laid out, then waited for
         function drawnNow() {
-            host.scrollIntoView({ block: 'center', inline: 'nearest' });
+            centre(host);
             // a diagram not shown is never drawn: nothing to wait for
             if (!host.getClientRects().length) return frame();
             return api && api.whenDrawn ? api.whenDrawn(host, { timeout: 15000 }) : frame();
@@ -354,18 +354,30 @@
 
     // ---- told: centred, marked, focused, said ----
 
-    // The place centred in the window, as a jump settles it; a place taller than the window (a long error, a whole picture)
-    // has the words the marks found (a rect or a range) brought to the middle instead, and any earlier jump's settling is
-    // stopped, which would pull the page back to the scenario.
+    // The place centred in the window, as a jump puts it; in a place taller than the window (a long error, a whole picture)
+    // the words the marks found (a rect or a range) are brought to the middle instead. It is held there (hold_landing), and
+    // no longer where the link's own jump had put its scenario. In a diagram it is the diagram that is held: the place can be
+    // the outline of a mark, which goes as the marks are drawn again.
     function centre(el, target) {
-        var r = target && (target.getBoundingClientRect ? target.getBoundingClientRect() : target);
-        if (el.getBoundingClientRect().height > window.innerHeight * 0.8 && r && typeof r.top === 'number' && (r.width || r.height)) {
-            if (typeof _jump_aims === 'number') _jump_aims++;
+        var r = target && (target.getBoundingClientRect ? target.getBoundingClientRect() : target), held = el.closest('.plantuml-browser') || el;
+        var tall = el.getBoundingClientRect().height > window.innerHeight * 0.8 && r && typeof r.top === 'number' && (r.width || r.height);
+        if (tall) {
+            across(el, r);
             window.scrollBy(0, r.top + r.height / 2 - window.innerHeight / 2);
+        }
+        else if (typeof jump_into_view === 'function') jump_into_view(el, 'center');
+        else el.scrollIntoView({ block: 'center' });
+        if ((tall || held !== el) && typeof hold_landing === 'function') hold_landing(held, held.getBoundingClientRect().top);
+    }
+    // Words to the side of what shows of a picture wider than the box it scrolls in, brought to the middle of it. (A place
+    // shorter than the window is by the browser, which scrolls every box it is in.)
+    function across(el, r) {
+        for (var box = el; box && box !== doc.body; box = box.parentElement) {
+            if (!(box.scrollWidth > box.clientWidth + 1) || getComputedStyle(box).overflowX === 'visible') continue;
+            var left = box.getBoundingClientRect().left + box.clientLeft;
+            if (r.left < left || r.right > left + box.clientWidth) box.scrollLeft += r.left + r.width / 2 - left - box.clientWidth / 2;
             return;
         }
-        if (typeof jump_into_view === 'function') jump_into_view(el, 'center');
-        else el.scrollIntoView({ block: 'center' });
     }
     // Words a diagram draws under 10 px (a wide diagram fit to its column) zoomed until they read at 10 px, by the
     // diagram's own zoom slider (context-menu-script.js), which keeps the middle of the window where it is; the words are
@@ -392,6 +404,8 @@
             var now = Number(slider.value) || 100, want = Math.min(Number(slider.max) || 100, Math.ceil(now * 10 / font));
             if (want <= now) return;
             slider.value = String(want);
+            // (the page lets go of the place first: while it holds one, a zoom keeps none of its own)
+            if (typeof let_go_of_landing === 'function') let_go_of_landing();
             slider.dispatchEvent(new Event('input', { bubbles: true }));
             // a drawing that follows (a note's width fitted to its column) may put the fit level back: looked at again once
             // it is done, and the words centred
