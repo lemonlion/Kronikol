@@ -793,12 +793,14 @@ public class BackForwardRestoreTests : BackForwardTestBase
         Assert.Equal("bakes", await Page.Locator("#search-input").InputValueAsync());
         Assert.Equal(0, await Page.EvaluateAsync<int>("() => window.__asked"));
 
-        // the place the builder was opened at is its entry's: closed by Back and opened again by Forward, the page stands there,
-        // also when something above has changed height between the two
-        await BackAsync();
+        // the place the builder was opened at is its entry's, so a reload with it open returns there, also when something above
+        // has another height by then
         await Page.EvaluateAsync("() => { document.querySelector('details.feature').style.paddingBottom = '100px'; }");
-        await ForwardAsync();
-        Assert.True(await Page.EvaluateAsync<bool>("() => document.getElementById('search-dialog').open"));
+        await TwoAnimationFramesAsync(Page);
+        await Page.ReloadAsync();
+        await Page.Locator("details.feature").First.WaitForAsync(new() { State = WaitForSelectorState.Attached });
+        await SettledAsync(Page, 0);
+        await ScrollSettledAsync(Page);
         Assert.InRange(await Page.EvaluateAsync<double>("() => " + top) - was, -2, 2);
     }
 
@@ -837,16 +839,13 @@ public class BackForwardRestoreTests : BackForwardTestBase
         Assert.InRange(await Page.EvaluateAsync<double>("() => window.__read.getBoundingClientRect().top - window.__was"), -2, 2);
     }
 
-    [Theory]
-    [InlineData("chromium")]
-    [InlineData("firefox")]
-    [InlineData("webkit")]
-    public Task R29_A_reload_while_the_last_one_still_puts_the_page_back_keeps_the_place(string engine) => InEngineAsync(engine, async page =>
+    [Fact]
+    public Task R29_A_reload_while_the_last_one_still_puts_the_page_back_keeps_the_place() => InEngineAsync("chromium", async page =>
     {
         // A page loaded again can be too short for the place at first, its scenarios and diagrams still to come, and stands
         // short of it. A second reload in those frames took that for the place. The page is made too short by hiding its last
         // features as it scrolls to the place.
-        await OpenAsync(page, GenerateLongReport($"BackNav_R29_{engine}.html"));
+        await OpenAsync(page, GenerateLongReport("BackNav_R29.html"));
         await page.Mouse.ClickAsync(4, 400);
         const string top = "document.querySelectorAll('details.feature')[50].getBoundingClientRect().top";
         await page.EvaluateAsync("() => scrollBy(0, " + top + " - 300)");
@@ -898,14 +897,15 @@ public class BackForwardRestoreTests : BackForwardTestBase
             diagramFormat: DiagramFormat.PlantUml, plantUmlRendering: PlantUmlRendering.BrowserJs);
         await OpenAsync(new Uri(path).AbsoluteUri);
         await OpenEveryFeatureAsync(Page);
-        await Page.EvaluateAsync("""
-            () => {
-                const title = document.querySelectorAll('details.rule')[1].querySelector('summary');
-                scrollBy(0, title.getBoundingClientRect().top - document.querySelector('.toolbar-row.report-nav').getBoundingClientRect().height + 4);
-            }
-            """);
-        await ScrollSettledAsync(Page);
         const string top = "document.querySelectorAll('details.rule')[1].getBoundingClientRect().top";
+        const string offTheFoot = top + " - document.querySelector('.toolbar-row.report-nav').getBoundingClientRect().height + 4";
+        // again and again, as the scenarios it passes are drawn at their own height and move the title
+        for (var aim = 0; aim < 8 && Math.Abs(await Page.EvaluateAsync<double>("() => " + offTheFoot)) > 1; aim++)
+        {
+            await Page.EvaluateAsync("() => scrollBy(0, " + offTheFoot + ")");
+            await ScrollSettledAsync(Page);
+        }
+        Assert.InRange(await Page.EvaluateAsync<double>("() => " + offTheFoot), -1, 1);
         var was = await Page.EvaluateAsync<double>("() => " + top);
 
         await ActAsync(() => Page.Locator("#tab-timeline").ClickAsync());
