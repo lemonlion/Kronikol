@@ -950,7 +950,7 @@ internal static class IngestCommand
         w.WriteLine("                           the producer wrote them (default: upper-case the first letter of");
         w.WriteLine("                           keyword-less labels and of every title).");
         w.WriteLine("  --attribute-by-window [id]  Attribute interactions that carry no testId to the test that was");
-        w.WriteLine("                           running at their timestamp, and print how many it attributed; the");
+        w.WriteLine("                           running when their call was made, and print how many it attributed; the");
         w.WriteLine("                           optional id is the capturer's fallback marker (e.g. \"session\") which");
         w.WriteLine("                           counts as \"no testId\".");
         w.WriteLine("  --run-window             Keep only this run's traffic: drop interactions whose request lies before");
