@@ -1,0 +1,15 @@
+# package-flow/packed-edges.sh on R2 as built, 2026-12-28, Windows 11, SDK 10.0.405: an xUnit v3 suite on the packed Kronikol.xUnit3 alone, green, on Azure DevOps' variables
+named-twice: exit 0, 1 sections, 1 uploads, Passed:     2 
+settings-loggers: exit 0, 1 sections, 1 uploads, Passed:     2 
+by-assembly: exit 0, 1 sections, 1 uploads, Passed:     2 
+by-assembly-unnamed: exit 0, 0 sections, 0 uploads, Passed:     2 
+off: exit 0, 0 sections, 0 uploads, Passed:     2 
+publish-two: exit 0, 0 sections, 0 uploads, 
+Kronikol.TestLogger.dll
+Pay.Tests.dll
+Shop.Tests.dll
+a-project-on-another: exit 0, 1 sections, 1 uploads, Passed:     2 
+two-frameworks: exit 0, 2 sections, 2 uploads, Passed:     2 Passed:     2 
+artifactname=TestReports-Twice.Tests-net10.0
+artifactname=TestReports-Twice.Tests-net10.0-windows7.0
+platform-through-msbuild: exit 0, 0 sections, 0 uploads, Passed: 2 

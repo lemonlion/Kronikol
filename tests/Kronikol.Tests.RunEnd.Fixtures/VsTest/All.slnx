@@ -1,0 +1,6 @@
+<Solution>
+  <Project Path="RunEnd.xUnit2/RunEnd.xUnit2.csproj" />
+  <Project Path="RunEnd.xUnit3/RunEnd.xUnit3.csproj" />
+  <Project Path="RunEnd.NUnit4/RunEnd.NUnit4.csproj" />
+  <Project Path="RunEnd.MSTest/RunEnd.MSTest.csproj" />
+</Solution>

@@ -218,6 +218,8 @@ run under xUnit 2 at `normal` or above, as an xUnit v3 executable, or as TUnit u
 --output Detailed`. `kronikol merge` and `kronikol ingest` do work, because there the tool is the step's
 own process.
 
+*(Since 2026-12-28 there is a better stdout: a VSTest logger in the package runs in `vstest.console` and prints what the test host leaves for it, `CI_DELIVERY_PLAN.md`, 5.38.1 and 5.39.0. What is left for a pipeline step is that plan's §5.7: a passing run on the testing platform under the .NET 10 SDK, an assembly tested without its project, and a step in restricted mode. S2's template shrinks to those.)*
+
 **The fix is GitHub's shape, not a better stdout.** On GitHub the library writes files and a workflow step
 uploads them. Azure DevOps has no file channel for logging commands (DOC [LOG]), so the equivalent is a
 pipeline step after the tests that posts what the library wrote: the recipe and template of S2. The
@@ -523,7 +525,7 @@ logging-commands page gives for it, `##vso[task.addattachment type=Distributedta
 and dashes (the agent refuses a name holding a character its OS forbids in file names, DOC [TCE]). That
 the Extensions tab titles a section with that name is INFERRED; S0's A4 shows it.
 
-**One summary posted twice.** The agent queues every attachment against the timeline record of the step
+**One summary posted twice.** *(Since 5.39.0 the library's own command gets through under `dotnet test`, so restricted mode on the tests' step now switches the summary and the upload off. It is the choice of someone who does not want the tests' output to drive the agent at all, not the default advice.)* The agent queues every attachment against the timeline record of the step
 that printed it (`QueueFileUpload(_mainTimelineId, _record.Id, type, name, …)`, DOC [EC]). So where the
 library's own command gets through, its post and the template's are two attachments on two records, and
 two sections (INFERRED; S0's A4 shows the tab). The recipe removes the case rather than documenting it:

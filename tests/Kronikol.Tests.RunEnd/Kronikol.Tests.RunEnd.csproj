@@ -1,7 +1,7 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
-  <!-- Runs the suites of ..\Kronikol.Tests.RunEnd.Fixtures as their users do and reads what reaches the caller. It references
-       no Kronikol project: what it looks at is a child process's output and files. -->
+  <!-- Runs the suites of ..\Kronikol.Tests.RunEnd.Fixtures as their users do and reads what reaches the caller. Of Kronikol it
+       references the VSTest logger alone: the rest of what it looks at is a child process's output and files. -->
   <PropertyGroup>
     <TargetFramework>net10.0</TargetFramework>
     <ImplicitUsings>enable</ImplicitUsings>
@@ -25,6 +25,7 @@
   </ItemGroup>
 
   <ItemGroup>
+    <ProjectReference Include="..\..\src\Kronikol.TestLogger\Kronikol.TestLogger.csproj" />
     <Using Include="Xunit" />
   </ItemGroup>
 

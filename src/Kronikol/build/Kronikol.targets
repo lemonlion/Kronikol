@@ -1,0 +1,43 @@
+<Project>
+
+  <!-- Under dotnet test a test host's stdout belongs to vstest.console, which keeps most of what is written there at the
+       end of a run. Kronikol's logger prints it from vstest.console's own process, so that on a CI the summary, the
+       reports' upload, the annotation and the pointer to the report reach the step (plans/CI_DELIVERY_PLAN.md 5.3).
+
+       KronikolTestLogger says where it is registered: unset, on a CI only (Azure DevOps, GitHub Actions); true, on every
+       machine; false, nowhere. A pipeline can set it as a variable of that name. Microsoft.Testing.Platform takes no VSTest
+       logger: its own dotnet test runs no VSTest target, and where MSBuild starts it (TestingPlatformDotnetTestSupport) it
+       warns about one that is named, MTP0001, so there none is. -->
+  <PropertyGroup>
+    <KronikolTestLoggerPath Condition="'$(KronikolTestLoggerPath)' == ''">$(MSBuildThisFileDirectory)..\tasks\netstandard2.0\Kronikol.TestLogger.dll</KronikolTestLoggerPath>
+  </PropertyGroup>
+
+  <!-- Beside the test assembly, where VSTest looks for a logger, and also where the assembly is tested without this project:
+       dotnet test Shop.Tests.dll finds it with a logger argument of its own, kronikol. -->
+  <ItemGroup Condition="'$(IsTestProject)' == 'true' And '$(KronikolTestLogger)' != 'false'">
+    <None Include="$(KronikolTestLoggerPath)" Link="Kronikol.TestLogger.dll" CopyToOutputDirectory="PreserveNewest" Visible="false" Pack="false" />
+  </ItemGroup>
+
+  <!-- A target, because a logger named on the command line makes VSTestLogger a global property, which only a target can add
+       to. VSTest stops the whole test run over a logger it cannot find, so this one is left out where it might not: in an
+       output built without it and tested with no build, and with run settings by which VSTest does not look beside the test
+       assembly, TestAdapterLoadingStrategy and a DesignMode that is true, from a file or the command line. -->
+  <Target Name="_KronikolAddTestLogger" BeforeTargets="VSTest"
+          Condition="'$(IsTestProject)' == 'true' And '$(KronikolTestLogger)' != 'false' And '$(TestingPlatformDotnetTestSupport)' != 'true' And ('$(KronikolTestLogger)' == 'true' Or '$(TF_BUILD)' != '' Or '$(GITHUB_ACTIONS)' != '')">
+    <PropertyGroup>
+      <_KronikolRunSettingsFile>$(VSTestSetting)</_KronikolRunSettingsFile>
+      <_KronikolRunSettingsFile Condition="'$(_KronikolRunSettingsFile)' == ''">$(RunSettingsFilePath)</_KronikolRunSettingsFile>
+      <_KronikolRunSettings>$(VSTestCLIRunSettings)</_KronikolRunSettings>
+      <_KronikolRunSettings Condition="$([System.IO.File]::Exists('$(_KronikolRunSettingsFile)'))">$(_KronikolRunSettings)$([System.IO.File]::ReadAllText('$(_KronikolRunSettingsFile)'))</_KronikolRunSettings>
+      <_KronikolRunSettings>$(_KronikolRunSettings.Replace(' ', '').ToLowerInvariant())</_KronikolRunSettings>
+      <_KronikolLoggerIsFound>true</_KronikolLoggerIsFound>
+      <_KronikolLoggerIsFound Condition="'$(VSTestNoBuild)' == 'true' And !Exists('$(TargetDir)Kronikol.TestLogger.dll')">false</_KronikolLoggerIsFound>
+      <_KronikolLoggerIsFound Condition="$(_KronikolRunSettings.Contains('testadapterloadingstrategy'))">false</_KronikolLoggerIsFound>
+      <_KronikolLoggerIsFound Condition="$(_KronikolRunSettings.Contains('designmode>true')) Or $(_KronikolRunSettings.Contains('designmode=true'))">false</_KronikolLoggerIsFound>
+    </PropertyGroup>
+    <PropertyGroup Condition="'$(_KronikolLoggerIsFound)' == 'true'">
+      <VSTestLogger>$(VSTestLogger);kronikol</VSTestLogger>
+    </PropertyGroup>
+  </Target>
+
+</Project>

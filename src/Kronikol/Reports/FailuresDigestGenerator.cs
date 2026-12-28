@@ -23,7 +23,7 @@ public sealed record FailuresDigest(string Markdown, string Jsonl);
 /// <param name="SameRun">
 /// True for an earlier attempt of this same run. False for the run BEFORE this one, which this run has
 /// just moved under <c>runs/</c>: a failure, an instinctive re-run, and "# No failures" written over it
-/// (#80). The console says so too, but under <c>dotnet test</c> few runners show it, and this is the file a
+/// (#80). The console says so too, but off CI few runners show it under <c>dotnet test</c>, and this is the file a
 /// reader is told to open first.
 /// </param>
 public sealed record FailuresDigestEarlierAttempt(string Directory, int Failed, int Scenarios, bool SameRun = true);

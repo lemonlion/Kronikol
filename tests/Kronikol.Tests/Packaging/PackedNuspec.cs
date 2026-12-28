@@ -51,8 +51,24 @@ internal static class PackedNuspec
     public static List<string> Files(string project) =>
         Pack($"src/{project}/{project}.csproj", archive => archive.Entries.Select(entry => entry.FullName).ToList());
 
-    /// <summary>One dependency of a packed nuspec: its group's target framework, the package and the version.</summary>
-    private sealed record Dependency(string Group, string Id, string Version);
+    /// <summary>What the packed <c>src/<paramref name="project"/></c> has under each of <paramref name="files"/>.</summary>
+    public static List<string> Contents(string project, params string[] files) =>
+        Pack($"src/{project}/{project}.csproj", archive => files.Select(file =>
+        {
+            using var reader = new StreamReader(archive.GetEntry(file)!.Open());
+            return reader.ReadToEnd();
+        }).ToList());
+
+    /// <summary>The packages the packed <c>src/<paramref name="project"/></c> asks for.</summary>
+    public static List<string> DependencyIds(string project) =>
+        Dependencies($"src/{project}/{project}.csproj").Select(dependency => dependency.Id).Distinct().ToList();
+
+    /// <summary>What the packed <c>src/<paramref name="project"/></c> keeps from its consumers of <paramref name="package"/>, as the nuspec writes it.</summary>
+    public static string? Excluded(string project, string package) =>
+        Dependencies($"src/{project}/{project}.csproj").Single(dependency => dependency.Id == package).Exclude;
+
+    /// <summary>One dependency of a packed nuspec: its group's target framework, the package, the version and what of it is kept back.</summary>
+    private sealed record Dependency(string Group, string Id, string Version, string? Exclude);
 
     /// <summary>
     /// Packs a project this suite built, for the one framework the suites run on, and reads every dependency of every
@@ -68,7 +84,8 @@ internal static class PackedNuspec
                 .Select(element => new Dependency(
                     (string?)element.Parent?.Attribute("targetFramework") ?? "",
                     (string)element.Attribute("id")!,
-                    (string)element.Attribute("version")!))
+                    (string)element.Attribute("version")!,
+                    (string?)element.Attribute("exclude")))
                 .ToList();
         });
 

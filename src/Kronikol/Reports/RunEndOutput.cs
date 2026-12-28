@@ -6,11 +6,13 @@ namespace Kronikol.Reports;
 /// Where what a run says at its end goes: the CI commands, the log's copy of "Debug this run", the pointer with GitHub's
 /// annotation, and the warnings (plans/CI_DELIVERY_PLAN.md 5.1).
 ///
-/// <para><b>Whose stdout it is.</b> A process <c>vstest.console</c> started writes to <see cref="Console.Out"/>, as it
-/// always has: what is behind it is the runner's to keep or show, and under xUnit v3 the stream below it carries the
-/// adapter's own messages. Any other test program on CI writes to its real stdout (<see cref="RunEndStdout"/>), which reaches
-/// the step where the framework's stand-in for <see cref="Console.Out"/> keeps a green run's lines to itself. Off CI, and in a
-/// program that runs no tests, it is <see cref="Console.Out"/>, whoever is there to read it.</para>
+/// <para><b>Whose stdout it is.</b> Where Kronikol's VSTest logger listens, a test host leaves its lines for it
+/// (<see cref="RunEndFolder"/>), and it prints them where the step hears them. Without it a process <c>vstest.console</c>
+/// started writes to <see cref="Console.Out"/>, as it always has: what is behind it is the runner's to keep or show, and under
+/// xUnit v3 the stream below it carries the adapter's own messages. Any other test program on CI writes to its real stdout
+/// (<see cref="RunEndStdout"/>), which reaches the step where the framework's stand-in for <see cref="Console.Out"/> keeps a
+/// green run's lines to itself. Off CI, and in a program that runs no tests, it is <see cref="Console.Out"/>, whoever is there
+/// to read it.</para>
 ///
 /// <para><b>Two kinds of line.</b> <see cref="Command"/> takes one of Kronikol's own CI commands and writes it as it is.
 /// <see cref="Say"/> takes everything else, and first breaks whatever a CI would read as a command, since a warning quotes
@@ -27,6 +29,12 @@ internal sealed class RunEndOutput
     private readonly Func<bool, bool> _reaches;
 
     private RunEndOutput(Action<string> say, Action<string> command, Func<bool, bool> reaches) => (_say, _command, _reaches) = (say, command, reaches);
+
+    /// <summary>What a command is printed in. A letter it lacks comes out as another, so a name is settled for it beforehand (<see cref="AzureDevOpsHandoff"/>).</summary>
+    internal Encoding PrintsIn { get; private init; } = Console.OutputEncoding;
+
+    /// <summary>Why the CI may hear nothing of what is written here and what to do about it, in one line; null where it does, or no more can be done.</summary>
+    internal string? Unheard { get; private init; }
 
     /// <summary>
     /// The output of the report generation in flight, or this process's own where none is. An <see cref="AsyncLocal{T}"/> for
@@ -46,8 +54,13 @@ internal sealed class RunEndOutput
     internal static RunEndOutput For(Func<string, string?> getEnv, RunEndProcess? process = null)
     {
         process ??= RunEndProcess.Current;
-        if (process.InVsTest || CiEnvironmentDetector.Detect(getEnv) == CiEnvironment.None)
-            return new RunEndOutput(Console.WriteLine, Console.WriteLine, _ => false);
+        // First of all, off CI too: whoever put the logger there wants to read these lines.
+        if (RunEndFolder.ListeningTo(process, getEnv) is { } folder)
+            return new RunEndOutput(folder.Leave, folder.Leave, _ => true) { PrintsIn = folder.PrintedIn };
+
+        var ci = CiEnvironmentDetector.Detect(getEnv);
+        if (process.InVsTest || ci == CiEnvironment.None)
+            return new RunEndOutput(Console.WriteLine, Console.WriteLine, _ => false) { Unheard = process.InVsTest && ci == CiEnvironment.AzureDevOps ? NoLogger : null };
         if (!process.RunsTests)
             return new RunEndOutput(Console.WriteLine, Console.WriteLine, _ => true);
 
@@ -55,6 +68,11 @@ internal sealed class RunEndOutput
         var failureShows = !process.IgnoresExitCode && string.IsNullOrEmpty(getEnv("TESTINGPLATFORM_EXITCODE_IGNORE"));
         return new RunEndOutput(RunEndStdout.Write, RunEndStdout.WriteCommand, failed => !process.UnderMsBuild && (!process.UnderDotnetTest || failed && failureShows));
     }
+
+    private const string NoLogger =
+        "Azure DevOps may hear nothing of this run: VSTest keeps most of what a test process prints, and Kronikol's logger, which passes it on, is not in this run. "
+        + "The package adds it where the tests run through their project on a CI. Tested as an assembly they need it named, --logger:kronikol: after dotnet test Shop.Tests.dll, or in the VSTest task's other console options. "
+        + "Where KronikolTestLogger is false, or run settings name TestAdapterLoadingStrategy or set DesignMode, a pipeline step has to post CiSummary.md and publish the reports.";
 
     /// <summary>A writer that is the step's stdout: a command's own, as <c>kronikol merge</c> has.</summary>
     internal static RunEndOutput To(Action<string> writeLine) => new(writeLine, writeLine, _ => true);

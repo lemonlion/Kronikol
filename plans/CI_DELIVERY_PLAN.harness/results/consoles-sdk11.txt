@@ -1,0 +1,37 @@
+# package-flow/consoles.sh on R2 as built, 2026-12-28, Windows 11, .NET SDK 11.0.101 (no Visual Studio console), then each framework's fixture
+# passing and failing with that SDK's `dotnet test`. The two exits of 1 under design-named are the premise of the guard, as in consoles.txt.
+sdk-slash: exit 0, 1 sections, 1 uploads, passed 2 , folders left 0
+sdk-colon: exit 0, 1 sections, 1 uploads, passed 2 , folders left 0
+sdk-blank: exit 1, 0 sections, 0 uploads, passed , folders left 0 | The Test Logger URI '' is not valid.  The Test Logger will be ignored.
+sdk-two-assemblies: exit 0, 2 sections, 2 uploads, passed 2 2 , folders left 0
+sdk-chosen-tests: exit 0, 1 sections, 1 uploads, passed 1 , folders left 0
+project: exit 0, 1 sections, 1 uploads, passed 2 , folders left 0
+project-listing: exit 0, 0 sections, 0 uploads, passed , folders left 0
+project-no-match: exit 0, 0 sections, 0 uploads, passed , folders left 0
+project-blame: exit 0, 1 sections, 1 uploads, passed 2 , folders left 0
+project-coverage: exit 0, 1 sections, 1 uploads, passed 2 , folders left 0
+project-msbuild-output: exit 0, 1 sections, 1 uploads, passed 2 , folders left 0
+assembly-colon: exit 0, 1 sections, 1 uploads, passed 2 , folders left 0
+assembly-listing: exit 0, 0 sections, 0 uploads, passed , folders left 0
+design-named: exit 1, 0 sections, 0 uploads, passed , folders left 0 | Could not find a test logger with AssemblyQualifiedName, URI or FriendlyName 'kronikol'.
+design-named-by-argument: exit 1, 0 sections, 0 uploads, passed , folders left 0 | Could not find a test logger with AssemblyQualifiedName, URI or FriendlyName 'kronikol'.
+design-false-named: exit 0, 1 sections, 1 uploads, passed 2 , folders left 0
+design-project: exit 0, 0 sections, 0 uploads, passed 2 , folders left 0
+folder-as-settings: exit 1, 0 sections, 0 uploads, passed , folders left 0
+adapter-path-here: exit 0, 1 sections, 1 uploads, passed 2 , folders left 0
+adapter-path-here-and-trx: exit 0, 1 sections, 1 uploads, passed 2 , folders left 0
+adapter-path-elsewhere: exit 0, 1 sections, 1 uploads, passed 2 , folders left 0
+adapter-paths-in-settings: exit 0, 1 sections, 1 uploads, passed 2 , folders left 0
+adapter-paths-elsewhere-in-settings: exit 0, 1 sections, 1 uploads, passed 2 , folders left 0
+assembly-adapter-path: exit 0, 1 sections, 1 uploads, passed 2 , folders left 0
+xUnit2-green: exit 0, 1 sections, 1 uploads, passed 2 , folders left 0
+xUnit2-red: exit 1, 1 sections, 1 uploads, passed 1 , folders left 0
+xUnit3-green: exit 0, 1 sections, 1 uploads, passed 2 , folders left 0
+xUnit3-red: exit 1, 1 sections, 1 uploads, passed 1 , folders left 0
+NUnit4-green: exit 0, 1 sections, 1 uploads, passed 2 , folders left 0
+NUnit4-red: exit 1, 1 sections, 1 uploads, passed 1 , folders left 0
+MSTest-green: exit 0, 1 sections, 1 uploads, passed 2 , folders left 0
+MSTest-red: exit 1, 1 sections, 1 uploads, passed 1 , folders left 0
+# A net11.0 suite on the packed Kronikol.xUnit3 alone, restored, built and tested by one `dotnet test` of that SDK.
+packed-red: exit 1, 1 sections, 1 uploads; Failed!  - Failed:     1, Passed:     1, Skipped:     0, Total:     2, Duration: 2 s - Shop.Tests.dll (net11.0)
+packed-green: exit 0, 1 sections, 1 uploads; Passed!  - Failed:     0, Passed:     2, Skipped:     0, Total:     2, Duration: 212 ms - Shop.Tests.dll (net11.0)

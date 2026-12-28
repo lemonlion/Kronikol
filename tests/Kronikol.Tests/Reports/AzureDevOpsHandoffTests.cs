@@ -176,7 +176,7 @@ public class AzureDevOpsHandoffTests : IDisposable
         var command = Assert.Single(AgentCommand.In(Run(failing: true, o => { o.WriteCiSummary = true; o.PublishCiArtifacts = true; }, Agent(("SYSTEM_HOSTTYPE", hostType)))));
 
         Assert.True(command.IsSection);
-        Assert.Contains("release", Assert.Single(Diagnostics(), d => d.Kind == nameof(DiagnosticKind.OptionNotApplied)).Message);
+        Assert.Contains("release", Assert.Single(NotApplied()));
         Assert.DoesNotContain("in this build's `", File.ReadAllText(command.Data));
 
         var (exit, output, error) = Merge(Agent(("SYSTEM_HOSTTYPE", hostType)), "--ci-summary", "--publish-artifacts");
@@ -198,7 +198,7 @@ public class AzureDevOpsHandoffTests : IDisposable
         var command = Assert.Single(AgentCommand.In(Run(failing: true, o => { o.WriteCiSummary = true; o.PublishCiArtifacts = true; }, env)));
 
         Assert.True(command.IsSection);
-        var said = Assert.Single(Diagnostics(), d => d.Kind == nameof(DiagnosticKind.OptionNotApplied)).Message;
+        var said = Assert.Single(NotApplied());
         Assert.All(new[] { "SYSTEM_HOSTTYPE", "SYSTEM_STAGENAME", "SYSTEM_PHASENAME", "SYSTEM_JOBNAME" }, name => Assert.Contains(name, said));
         Assert.DoesNotContain("in this build's `", File.ReadAllText(command.Data));
 
@@ -656,6 +656,10 @@ public class AzureDevOpsHandoffTests : IDisposable
         using var document = JsonDocument.Parse(ReportFile.ReadAny(Path.Combine(Reports, "TestRunReport.json")));
         return ReportFile.Items(document.RootElement, "diagnostics").Select(d => (d.GetProperty("kind").GetString()!, d.GetProperty("message").GetString()!)).ToArray();
     }
+
+    /// <summary>Why something was not handed over. Not that this suite, a run under VSTest with no logger, may not be heard (<see cref="RunEndLoggerFolderTests"/>).</summary>
+    private string[] NotApplied() =>
+        Diagnostics().Where(d => d.Kind == nameof(DiagnosticKind.OptionNotApplied) && !d.Message.Contains("--logger:kronikol", StringComparison.Ordinal)).Select(d => d.Message).ToArray();
 
     private void InTheAgentsTempFolder(AgentCommand command)
     {

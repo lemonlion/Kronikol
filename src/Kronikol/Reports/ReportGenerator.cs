@@ -562,7 +562,7 @@ public static class ReportGenerator
         if (ciEnvironment == CiEnvironment.AzureDevOps)
         {
             RunIsolated("what Azure DevOps is handed", () => handoff = AzureDevOpsHandoff.ForRun(getEnv, ciTitle ?? AzureDevOpsHandoff.TitleOfThisRun(suite),
-                section: options.WriteCiSummary || writesDebugSection, upload: options.PublishCiArtifacts ? options.CiArtifactName : null));
+                section: options.WriteCiSummary || writesDebugSection, upload: options.PublishCiArtifacts ? options.CiArtifactName : null, RunEndOutput.Current.PrintsIn));
         }
         if (handoff?.NotApplied is { } notHandedOver)
         {
@@ -570,6 +570,9 @@ public static class ReportGenerator
             if (printsDiagnostics)
                 RunEndOutput.Current.Say("⚠ WARNING: " + notHandedOver);
         }
+        // In the report alone: where the console is heard after all, so are the commands.
+        if (handoff is { HandsOver: true } && RunEndOutput.Current.Unheard is { } unheard)
+            ReportDiagnosticsScope.Record(DiagnosticKind.OptionNotApplied, unheard);
 
         // Before the one copy of the diagnostics every output reads, or a mismatch reaches none of them (#129).
         if (options.GenerateTestRunReportData || options.GenerateFailuresDigest)
@@ -805,9 +808,9 @@ public static class ReportGenerator
             suppliedSpans: suppliedSpans?.Count);
         foreach (var message in diagnostics)
         {
-            // A warning goes where the run's last words go. The counts are printed on every run, for whoever reads the tests'
-            // own output, and stay in it.
-            if (message.StartsWith("Warning:", StringComparison.Ordinal))
+            // A warning about this run goes where the run's last words go. What every run says is printed for whoever reads the
+            // tests' own output, and stays in it.
+            if (ReportDiagnostics.IsNews(message))
                 RunEndOutput.Current.Say(message);
             else
                 RunEndOutput.Print(message);

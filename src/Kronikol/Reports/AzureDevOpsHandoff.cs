@@ -46,6 +46,9 @@ internal sealed class AzureDevOpsHandoff
     /// <summary>The artifact the reports go up as, or null when nothing will be uploaded.</summary>
     internal string? ArtifactName { get; }
 
+    /// <summary>Whether anything is.</summary>
+    internal bool HandsOver => _folder is not null;
+
     /// <summary>Why something that was asked for is not handed over and what to do about it, in one line; null when it is, or nothing was asked for.</summary>
     internal string? NotApplied { get; }
 

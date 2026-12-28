@@ -1,0 +1,25 @@
+# agentcheck/frameworks.sh on R2 as built, 2026-12-28 (agent 5.283.1), Windows 11, SDK 10.0.405: dotnet test under VSTest, each framework green and red
+xUnit2-green: exit 0
+xUnit2-red: exit 1
+xUnit3-green: exit 0
+xUnit3-red: exit 1
+NUnit4-green: exit 0
+NUnit4-red: exit 1
+MSTest-green: exit 0
+MSTest-red: exit 1
+xUnit2-green.txt: the agent acted on 2 line(s); summary sections 1; uploads started 1; step result from commands: unchanged
+  section "Kronikol - RunEnd.xUnit2 net10.0 - Staging Smoke linux" from a file that exists
+xUnit2-red.txt: the agent acted on 2 line(s); summary sections 1; uploads started 1; step result from commands: unchanged
+  section "Kronikol - RunEnd.xUnit2 net10.0 - Staging Smoke linux" from a file that exists
+xUnit3-green.txt: the agent acted on 2 line(s); summary sections 1; uploads started 1; step result from commands: unchanged
+  section "Kronikol - RunEnd.xUnit3 net10.0 - Staging Smoke linux" from a file that exists
+xUnit3-red.txt: the agent acted on 2 line(s); summary sections 1; uploads started 1; step result from commands: unchanged
+  section "Kronikol - RunEnd.xUnit3 net10.0 - Staging Smoke linux" from a file that exists
+NUnit4-green.txt: the agent acted on 2 line(s); summary sections 1; uploads started 1; step result from commands: unchanged
+  section "Kronikol - RunEnd.NUnit4 net10.0 - Staging Smoke linux" from a file that exists
+NUnit4-red.txt: the agent acted on 2 line(s); summary sections 1; uploads started 1; step result from commands: unchanged
+  section "Kronikol - RunEnd.NUnit4 net10.0 - Staging Smoke linux" from a file that exists
+MSTest-green.txt: the agent acted on 2 line(s); summary sections 1; uploads started 1; step result from commands: unchanged
+  section "Kronikol - RunEnd.MSTest net10.0 - Staging Smoke linux" from a file that exists
+MSTest-red.txt: the agent acted on 2 line(s); summary sections 1; uploads started 1; step result from commands: unchanged
+  section "Kronikol - RunEnd.MSTest net10.0 - Staging Smoke linux" from a file that exists

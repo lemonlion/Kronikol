@@ -21,7 +21,7 @@ public static class CiArtifactPublisher
         int retentionDays = 1)
     {
         var handoff = environment == CiEnvironment.AzureDevOps
-            ? AzureDevOpsHandoff.ForOne(Environment.GetEnvironmentVariable, [], section: false, upload: artifactName)
+            ? AzureDevOpsHandoff.ForOne(Environment.GetEnvironmentVariable, [], section: false, upload: artifactName, RunEndOutput.Current.PrintsIn)
             : null;
         if (handoff?.NotApplied is { } problem)
             Console.Error.WriteLine(RunEndOutput.BreakCommands(problem));
@@ -71,11 +71,12 @@ public static class CiArtifactPublisher
             .OrderBy(file => file.Item1, StringComparer.Ordinal)
             .ToArray();
 
-    /// <param name="retained">
-    /// The runs kept under <c>runs/</c> (an earlier attempt of this same run, on CI), and the report's own attachment copies:
-    /// each file with the folder it has on disk, so the artifact opens with <c>--run</c> and links its screenshots exactly as
-    /// the directory does. GitHub Actions is handed the directory, and uploads them with it.
-    /// </param>
+    /// <summary>
+    /// Publishes the report's files and, beside them, <paramref name="retained"/>: the runs kept under <c>runs/</c> (an earlier
+    /// attempt of this same run, on CI), and the report's own attachment copies. Each has the folder it has on disk, so the
+    /// artifact opens with <c>--run</c> and links its screenshots exactly as the directory does. GitHub Actions is handed the
+    /// directory, and uploads them with it.
+    /// </summary>
     internal static void Publish(
         string[] reportFilePaths,
         CiEnvironment environment,

@@ -14,7 +14,7 @@ public static class CiSummaryWriter
     public static void Write(string markdown, CiEnvironment environment)
     {
         var handoff = environment == CiEnvironment.AzureDevOps
-            ? AzureDevOpsHandoff.ForRun(Environment.GetEnvironmentVariable, AzureDevOpsHandoff.TitleOfThisRun(RunSuite.Current), section: true, upload: null)
+            ? AzureDevOpsHandoff.ForRun(Environment.GetEnvironmentVariable, AzureDevOpsHandoff.TitleOfThisRun(RunSuite.Current), section: true, upload: null, RunEndOutput.Current.PrintsIn)
             : null;
         if (handoff?.NotApplied is { } problem)
             Console.Error.WriteLine(RunEndOutput.BreakCommands(problem));

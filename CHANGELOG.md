@@ -4,6 +4,67 @@ All notable changes to this project will be documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/), and this project adheres to [Semantic Versioning](https://semver.org/).
 
+## [5.39.0] - 2026-12-28
+
+A minor (5.38.4 to 5.39.0): the `Kronikol` package brings a VSTest logger and an MSBuild property for it, `KronikolTestLogger`, which
+are new. It is the second half of #177 (`plans/CI_DELIVERY_PLAN.md` R2), and closes it.
+
+Under `dotnet test`, what a test process prints is `vstest.console`'s to keep, and it keeps nearly all of it. So on Azure DevOps the job
+summary and the reports' upload, which are lines on stdout, never reached the build, and on GitHub Actions neither did a failing run's
+annotation. The logger runs in the process the pipeline's step does hear. Kronikol leaves its last lines for it, and it prints them.
+
+### Added
+
+- **`dotnet test` hands Azure DevOps the summary and the reports with no pipeline step.** xUnit v2, xUnit v3, NUnit 4 and MSTest under
+  VSTest, passing and failing. With `WriteCiSummary` the build's page has the summary of each test project, with `PublishCiArtifacts`
+  its reports are an artifact, and with neither a failing run posts its "Debug this run" section.
+- **A failing run under `dotnet test` is annotated on GitHub Actions,** and its "Debug this run" section is in the job's log, where
+  `gh run view --log` shows it. The options for both have been on since 3.1.0 and 3.3.0.
+- **The logger, `kronikol`,** comes with the package and registers itself on Azure DevOps and GitHub Actions, through whichever
+  Kronikol package a test project references. It adds no dependency. A test assembly run without its project
+  (`dotnet test Shop.Tests.dll`, Azure DevOps' `VSTest` task) takes it with `--logger:kronikol`.
+- **`KronikolTestLogger`,** an MSBuild property, says where it is registered: unset, on a CI only; `true`, on every machine, which
+  prints the line that says where the reports are after every local `dotnet test`; `false`, nowhere. A pipeline can set it as a
+  variable.
+
+### Fixed
+
+- **The two weavers' packages name their files as they are looked up.** Packed on Linux, as every release is, `Kronikol.AssertionTracking`
+  and `Kronikol.StepTracking` carried `tasks/netstandard2.0//Mono.Cecil.dll` and `buildTransitive//…`, with two slashes. NuGet's own
+  client unpacks that, so builds worked; a tool that looks a file of a package up by its name did not find it.
+- **The warning about components that were never invoked names only those.** A suite makes a client for each test, and some tests
+  make no call. The line listed every such instance, one name 18 times over in a suite of this repository, and called it a likely
+  misconfiguration. It now names a component once, and only where no instance of it was used, as the diagnostic report has done.
+
+### Changed behaviour
+
+- **One more line in the log for each passing test project** on a CI: where its reports are. `WriteRunSummaryToConsole` switches it off.
+  A warning the run has, as of a request nobody answered, is there too.
+- **A pipeline step that posts the summary, as this project's wiki showed, posts it a second time.** Take the step out. The same goes
+  for a publish step where `PublishCiArtifacts` is on, though the two artifacts have different names.
+- **A run that may not have been heard says so.** On Azure DevOps under VSTest without the logger, the run records an `OptionNotApplied`
+  diagnostic with what to do, on its labs page and in its data file.
+
+### What still needs a step
+
+A passing run on Microsoft.Testing.Platform (TUnit) under the .NET 10 SDK, whose `dotnet test` shows such a program's output only when it
+fails; run settings that name `TestAdapterLoadingStrategy` or set `DesignMode`, where VSTest could not find the logger and would stop the
+run, so it is left out; and a step in restricted mode. The wiki has a step for them that prints nothing where there is nothing to post.
+
+### Tests
+
+- `Kronikol.Tests.RunEnd` runs all four frameworks with `dotnet test`, passing and failing, with an Azure DevOps agent's variables and
+  with GitHub's, and reads each command from its output as the CI does. Before this release a failing MSTest run was the only one of
+  them that delivered anything.
+- It also runs the cases that could stop a test run: the logger's file missing, settings that hide it, a folder that cannot be made, a
+  write that fails; and four projects finishing at once on one stdout.
+- `TestLoggerRegistrationTests` asks MSBuild, for twenty ways a run can be started, whether the packaged targets name the logger in it.
+- CI packs `Kronikol` and an adapter, builds a suite on the packages alone, and finds both commands in its `dotnet test` output.
+- An independent review of the code found nine faults, three of which could have failed a consumer's step, and this repository's CI two
+  more; each was fixed before the release. 47 deliberate breaks, each caught.
+- The logger was run on the .NET 11 SDK, and in the `vstest.console.exe` of Visual Studio 2022 and 18, which Azure DevOps' `VSTest` task
+  starts. The agent's own published code took what all four frameworks' runs printed.
+
 ## [5.38.4] - 2026-12-28
 
 A patch (5.38.3 to 5.38.4): the code that draws a run's report draws a merged one now, so a merged report follows every option it is

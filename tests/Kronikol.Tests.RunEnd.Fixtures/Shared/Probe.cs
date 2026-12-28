@@ -9,7 +9,7 @@ public static class Probe
     {
         SpecificationsTitle = "Run end",
         // A folder a run, so the runs of one build do not write over each other.
-        ReportsFolderPath = Asked("REPORTS") ?? "Reports",
+        ReportsFolderPath = Path.Combine(Asked("REPORTS") ?? "Reports", Asked("REPORTS_EACH") == "1" ? typeof(Probe).Assembly.GetName().Name! : ""),
         WriteCiSummary = Asked("SUMMARY") == "1",
         PublishCiArtifacts = Asked("UPLOAD") == "1",
     };
