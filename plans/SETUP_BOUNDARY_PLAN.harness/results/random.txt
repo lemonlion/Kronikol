@@ -1,0 +1,190 @@
+# 5.37.0, and the same with another Kronikol.dll in its place, seed 196
+
+adapter: 3000 worlds, 1391 with a call in a box (819 before), 2359 judged by the rule
+   2428  the same box, or none in both
+    572  gains a box
+      0  wrong
+    gains a box, for one:
+         c1 / [When <- c2 > ] [THEN ] c3 [Then [Then c4 ] ] c5 [But c6 ]
+             before None  now ['c1']
+    gains a box, for one:
+         c1 c2 / [When c3 ]
+             before None  now ['c1', 'c2']
+
+fetcher: 3000 worlds, 1117 with a call in a box (1314 before), 3000 judged by the rule
+   2793  the same box, or none in both
+    131  loses a box that held a When no setup call came before
+     66  loses a box that held an act
+     10  its box ends later
+      0  wrong
+    loses a box that held a When no setup call came before, for one:
+         none:THEN=c1 two:WHEN=c2 one:BUT=c3 <When one:AND=c4 > one:WHEN=c5 none:THEN=c6
+             before ['c1', 'c2', 'c3', 'c4']  now None
+    loses a box that held a When no setup call came before, for one:
+         none:WHEN=c1 one:WHEN=c2 none:CUSTOM=c3 one:GIVEN=c4 none:-=c5 none:GIVEN=c6 one:WHEN=c7
+             before ['c1', 'c2', 'c3', 'c4', 'c5', 'c6']  now None
+    loses a box that held an act, for one:
+         two:AND=c1 none:AND=c2 none:-=c3 <Then one:THEN=c4 > one:WHEN=c5 two:WHEN=c6
+             before ['c1', 'c2', 'c3', 'c4', 'c5']  now None
+    loses a box that held an act, for one:
+         one:GIVEN=c1 none:WHEN=c2 one:-=c3 two:THEN=c4 one:CUSTOM=c5 two:CUSTOM=c6
+             before ['c1', 'c2', 'c3', 'c4']  now None
+    its box ends later, for one:
+         <Then two:WHEN=c1 > <Then two:GIVEN=c2 > two:GIVEN=c3 two:WHEN=c4 !action two:GIVEN=c5
+             before ['c1', 'c2', 'c3']  now ['c1', 'c2', 'c3', 'c4']
+    its box ends later, for one:
+         one:AND=c1 <Given two:WHEN=c2 > one:WHEN=c3 two:BUT=c4 one:CUSTOM=c5 <Then one:-=c6 > !action one:WHEN=c7
+             before ['c1', 'c2']  now ['c1', 'c2', 'c3', 'c4', 'c5', 'c6']
+
+drawing: 2000 worlds, 954 with a call in a box (954 before), 2000 judged by the rule
+   1297  the same box, or none in both
+    806  an answer whose call is left out goes, or one whose call is drawn comes
+    682  a box with no call in it goes, or an answer left alone in one
+     21  other
+      0  wrong
+    an answer whose call is left out goes, or one whose call is drawn comes, for one:
+         bar c1-setup-action-once a1 c2-setup-once a2
+             before None  now None
+    an answer whose call is left out goes, or one whose call is drawn comes, for one:
+         c1-setup-once a1 c2-big a2 !action c3-action a3 c4 a4 bar c5-setup a5 c6-setup-once-big a6
+             before ['c2']  now ['c2']
+    a box with no call in it goes, or an answer left alone in one, for one:
+         c1-setup-big a1 !action bar c2-setup-big a2 bar c3 a3 bar c4-setup a4 c5-big a5
+             before []  now None
+    a box with no call in it goes, or an answer left alone in one, for one:
+         c1-setup-once a1 c2-big a2 !action c3-action a3 c4 a4 bar c5-setup a5 c6-setup-once-big a6
+             before ['c2']  now ['c2']
+    other, for one:
+         bar c1 a1 c2-setup-once-big a2 bar c3-setup-action a3 c4 !action a4 c5-action a5 c6-once a6 c7-setup a7 bar c8-setup-action a8
+             before ['c1', 'c4']  now ['c1', 'c4']
+    other, for one:
+         c1-setup-big a1 bar c2-action a2 bar c3-setup-once-big a3 c4-setup-action-once bar c5-setup-once a4 a5 c6 a6 c7-once a7 !action c8-action-once a8
+             before ['c2', 'c6', 'c7']  now ['c2', 'c6', 'c7']
+
+ingest: 2500 worlds, 431 with a call in a box (554 before), 1874 judged by the rule
+   2330  the same box, or none in both
+    110  loses a box that held an act
+     28  loses a box that held no act the lane has seen
+     17  its box ends sooner
+     15  gains a box
+      0  wrong
+    loses a box that held an act, for one:
+         When@1000 Given@2000 Given@3000 When@4000 But@5000 / c1@3000 c2@5500 whole
+             before ['c1']  now None
+    loses a box that held an act, for one:
+         When@1000 / c1@1000:Action c2@1006:Action c3@1001:Action c4@999 c5@1000:Setup fine
+             before ['c4', 'c1', 'c5']  now None
+    loses a box that held no act the lane has seen, for one:
+         Then@1000 Given@1000.4 And@1001.8 When@1001.8 / c1@1002 c2@1004 c3@ c4@1000 c5@ fine --phase-from-steps
+             before ['c3', 'c5', 'c4']  now None
+    loses a box that held no act the lane has seen, for one:
+         Then@1000 Given@2000 When@3000 / c1@200 whole
+             before ['c1']  now None
+    its box ends sooner, for one:
+         But@1000 Then@1000.4 When@1000.8 Then@1001.1999999999999 Given@1002.5999999999999 / c1@1003:Setup c2@1000 c3@999:Setup c4@1003:Action fine
+             before ['c3', 'c2', 'c1']  now ['c3']
+    its box ends sooner, for one:
+         *When@1000 When@2000 Given@3000 When@4000 / c1@800:Setup c2@3600 c3@6600 c4@3000:Action c5@2000:Action whole
+             before ['c1', 'c5', 'c4', 'c2']  now ['c1']
+    gains a box, for one:
+         But@1000 And@2000 Then@3000 Given@4000 / c1@1800:Setup c2@6900 whole
+             before None  now ['c1']
+    gains a box, for one:
+         When@1000 *When@2000 Given@3000 / c1@:Setup whole
+             before None  now ['c1']
+
+# 5.37.0, and the same with another Kronikol.dll in its place, seed 2026
+
+adapter: 3000 worlds, 1425 with a call in a box (861 before), 2351 judged by the rule
+   2436  the same box, or none in both
+    564  gains a box
+      0  wrong
+    gains a box, for one:
+         / [But c1 ] [When ] [Then c2 <When c3 > ] [- c4 ]
+             before None  now ['c1']
+    gains a box, for one:
+         c1 c2 / [WHEN [GIVEN c3 c4 ] ] [GIVEN ] c5 [But c6 c7 ] c8 [Given c9 c10 ] [GIVEN ]
+             before None  now ['c1', 'c2']
+
+fetcher: 3000 worlds, 1114 with a call in a box (1280 before), 3000 judged by the rule
+   2822  the same box, or none in both
+    103  loses a box that held a When no setup call came before
+     63  loses a box that held an act
+     12  its box ends later
+      0  wrong
+    loses a box that held a When no setup call came before, for one:
+         <Then one:WHEN=c1 > none:CUSTOM=c2 one:GIVEN=c3 one:WHEN=c4 none:AND=c5 two:WHEN=c6
+             before ['c1', 'c2', 'c3']  now None
+    loses a box that held a When no setup call came before, for one:
+         one:WHEN=c1 two:THEN=c2 two:BUT=c3 one:GIVEN=c4 two:BUT=c5 one:WHEN=c6 one:BUT=c7
+             before ['c1', 'c2', 'c3', 'c4', 'c5']  now None
+    loses a box that held an act, for one:
+         <When two:CUSTOM=c1 > two:BUT=c2 one:WHEN=c3 two:WHEN=c4 two:AND=c5 none:THEN=c6
+             before ['c1', 'c2', 'c3']  now None
+    loses a box that held an act, for one:
+         one:BUT=c1 two:CUSTOM=c2 one:BUT=c3 two:THEN=c4 one:WHEN=c5 one:BUT=c6
+             before ['c1', 'c2', 'c3', 'c4']  now None
+    its box ends later, for one:
+         one:WHEN=c1 none:GIVEN=c2 one:THEN=c3 two:AND=c4 two:CUSTOM=c5 !action one:WHEN=c6 one:WHEN=c7
+             before ['c1', 'c2', 'c3', 'c4']  now ['c1', 'c2', 'c3', 'c4', 'c5']
+    its box ends later, for one:
+         one:GIVEN=c1 one:BUT=c2 two:THEN=c3 none:THEN=c4 one:WHEN=c5 none:BUT=c6 !action two:GIVEN=c7
+             before ['c1', 'c2', 'c3', 'c4']  now ['c1', 'c2', 'c3', 'c4', 'c5', 'c6']
+
+drawing: 2000 worlds, 955 with a call in a box (955 before), 2000 judged by the rule
+   1339  the same box, or none in both
+    803  an answer whose call is left out goes, or one whose call is drawn comes
+    644  a box with no call in it goes, or an answer left alone in one
+     17  other
+      0  wrong
+    an answer whose call is left out goes, or one whose call is drawn comes, for one:
+         c1-setup-once a1 !action bar c2 a2
+             before []  now None
+    an answer whose call is left out goes, or one whose call is drawn comes, for one:
+         bar c1-action-once a1 bar c2-setup-once bar c3-once c4-action-once c5-setup-once c6-setup-action a2 a3 a4 a5 a6
+             before None  now None
+    a box with no call in it goes, or an answer left alone in one, for one:
+         c1-setup-action a1 c2-setup-big a2 !action bar c3-setup bar c4-setup a3 c5 c6-once a4 a5 a6
+             before []  now None
+    a box with no call in it goes, or an answer left alone in one, for one:
+         c1-setup-once a1 !action bar c2 a2
+             before []  now None
+    other, for one:
+         c1-action a1 c2-setup-once-big a2 c3-action a3 bar c4 a4 c5-setup !action c6 a5 a6
+             before ['c1', 'c3', 'c4']  now ['c1', 'c3', 'c4']
+    other, for one:
+         c1-action-once a1 c2 bar c3-setup-once-big a2 a3 c4-setup a4 c5-once-big a5 c6 c7-big !action a6 bar c8-once a7 a8
+             before ['c1', 'c2', 'c5', 'c6', 'c7']  now ['c1', 'c2', 'c5', 'c6', 'c7']
+
+ingest: 2500 worlds, 477 with a call in a box (583 before), 1874 judged by the rule
+   2320  the same box, or none in both
+    101  loses a box that held an act
+     31  loses a box that held no act the lane has seen
+     26  gains a box
+     22  its box ends sooner
+      0  wrong
+    loses a box that held an act, for one:
+         Then@1000 Given@2000 Then@3000 When@4000 / c1@1700 c2@ whole
+             before ['c2', 'c1']  now None
+    loses a box that held an act, for one:
+         When@1000 Given@2000 When@3000 When@4000 / c1@2100:Action c2@1500 whole --phase-from-steps
+             before ['c2', 'c1']  now None
+    loses a box that held no act the lane has seen, for one:
+         When@1000 Given@1000 When@1001 Then@1001.4 / c1@1000 c2@1004 c3@1000 fine
+             before ['c1', 'c3']  now None
+    loses a box that held no act the lane has seen, for one:
+         When@1000 When@1001 Given@1002 When@1003.4 But@1003.8 / c1@1002:Setup c2@1005:Action fine --phase-from-steps
+             before ['c1']  now None
+    gains a box, for one:
+         But@1000 But@1000 When@1001.4 / c1@1004 c2@1007:Setup c3@1000:Setup c4@1002:Setup fine --phase-from-steps
+             before None  now ['c3', 'c4']
+    gains a box, for one:
+         When@1000 But@2000 / c1@2000:Setup c2@4800 c3@400 whole
+             before None  now ['c3', 'c1']
+    its box ends sooner, for one:
+         When@1000 And@1000.4 Given@1000.8 Given@1001.1999999999999 Given@1001.5999999999999 / c1@1006:Action c2@1007 c3@999:Setup c4@1001:Setup c5@1006:Action fine
+             before ['c3', 'c4']  now ['c3']
+    its box ends sooner, for one:
+         When@1000 When@1001.4 Given@1001.8 Then@1002.1999999999999 Given@1002.1999999999999 / c1@1002:Setup c2@1001:Action c3@1005:Setup c4@999:Setup c5@1001:Action fine
+             before ['c4', 'c2', 'c5']  now ['c4']
+

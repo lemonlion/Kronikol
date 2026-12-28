@@ -251,10 +251,10 @@ public sealed class IngestRequest
     /// </summary>
     /// <remarks>
     /// A phase draws nothing on its own. The Setup partition is <see cref="ReportConfigurationOptions.SeparateSetup"/>'s:
-    /// with it on, each test gets the Setup/Action boundary an in-process run draws, at the start of its first
-    /// <c>When</c>/<c>Then</c> step that follows a <c>Given</c> step whether or not this is set, else just before its
-    /// first call phased Action that follows one phased Setup, the phases this sets among them. Until 4.1.0 this option
-    /// was documented as partitioning the diagram, and never did.
+    /// with it on, each test gets a Setup/Action boundary, at the start of its first <c>When</c>/<c>Then</c> step where a
+    /// <c>Given</c> step came before it whether or not this is set, else just before its first call phased Action where one
+    /// phased Setup came before it, the phases this sets among them. Until 4.1.0 this option was documented as
+    /// partitioning the diagram, and never did.
     /// </remarks>
     public bool PhaseFromSteps { get; init; }
 
@@ -1387,7 +1387,7 @@ public static class IngestPipeline
             StringComparer.Ordinal);
 
     /// <summary>
-    /// Gives each test the Setup/Action boundary an in-process run would have drawn, so
+    /// Gives each test its Setup/Action boundary, so
     /// <see cref="ReportConfigurationOptions.SeparateSetup"/> partitions an ingested diagram (the drawing needs the
     /// boundary, a <see cref="DiagramMarkerKind.Phase"/> marker; a call's phase alone draws nothing). Called only when
     /// that option is on: a marker also ends a run of identical calls the collapser would fold, so every ingest without
@@ -1395,11 +1395,16 @@ public static class IngestPipeline
     /// </summary>
     /// <remarks>
     /// <para>The boundary is the record <see cref="InteractionRecord.FromLog"/> writes for <c>StartAction()</c>. It goes
-    /// at the start of the test's first Action step that follows a Setup step (<see cref="IngestAttribution.BuildStepWindows"/>),
+    /// at the start of the test's first Action step where a Setup step came before it (<see cref="IngestAttribution.BuildStepWindows"/>),
     /// placed ahead of every record at that instant; when the steps place none, just before the test's first request
-    /// phased Action that follows one phased Setup (phases the capturer wrote, or <see cref="IngestRequest.PhaseFromSteps"/>
-    /// set). As in-process, only after something happened in setup: from the steps, a boundary with no call of the test
-    /// before it is not added.</para>
+    /// phased Action where one phased Setup came before it (phases the capturer wrote, or <see cref="IngestRequest.PhaseFromSteps"/>
+    /// set). One with no phase counts as Action from the start of the first Action step, and where no call of that act was captured
+    /// the boundary is the start of the first Setup step after it. From the steps, a boundary with no call of the test before it is
+    /// not added.</para>
+    /// <para>It goes at the first act or nowhere (#196): the Setup partition would hold that act, and the page's Setup filter would
+    /// hide it. So the steps of a test that goes When, Then, Given, When place none. Nor do those of one that starts with a When,
+    /// where in-process a framework's first When draws one: here only two programs' clocks say what came before it, and a call
+    /// stamped a moment early, or not at all, can be the When's own.</para>
     /// <para>A test whose capture carries its own boundary keeps it, and so does one whose capture draws its own step
     /// bars: that is a store projected from an in-process run, which drew whatever boundary it had.</para>
     /// </remarks>
@@ -1412,17 +1417,18 @@ public static class IngestPipeline
                 .Select(r => r.TestId),
             StringComparer.Ordinal);
 
-        // Per test, the start of its first Action step that follows a Setup step.
-        var fromSteps = new Dictionary<string, DateTimeOffset>(StringComparer.Ordinal);
+        // Per test, the start of its first Action step, whether a Setup step came before it, and the start of the first one after it.
+        var firstAct = new Dictionary<string, DateTimeOffset>(StringComparer.Ordinal);
         var afterSetup = new HashSet<string>(StringComparer.Ordinal);
+        var setupAfterAct = new Dictionary<string, DateTimeOffset>(StringComparer.Ordinal);
         foreach (var window in IngestAttribution.BuildStepWindows(testRecords))
         {
-            if (fromSteps.ContainsKey(window.TestId))
-                continue;
-            if (window.Phase == TestPhase.Setup)
+            if (window.Phase == TestPhase.Action)
+                firstAct.TryAdd(window.TestId, window.Start);
+            else if (window.Phase == TestPhase.Setup && firstAct.ContainsKey(window.TestId))
+                setupAfterAct.TryAdd(window.TestId, window.Start);
+            else if (window.Phase == TestPhase.Setup)
                 afterSetup.Add(window.TestId);
-            else if (window.Phase == TestPhase.Action && afterSetup.Contains(window.TestId))
-                fromSteps[window.TestId] = window.Start;
         }
 
         // Where each boundary goes in the list: the sort that follows is stable, so a record sorts ahead of any other
@@ -1437,33 +1443,50 @@ public static class IngestPipeline
             if (captureOwns.Contains(test.Key))
                 continue;
 
-            if (fromSteps.TryGetValue(test.Key, out var at))
+            DateTimeOffset? act = firstAct.TryGetValue(test.Key, out var began) ? began : null;
+            if (act is { } at && afterSetup.Contains(test.Key))
             {
                 if (test.Any(x => (x.Record.Timestamp ?? DateTimeOffset.MinValue) < at))
                     boundaries.Add((0, SetupBoundary(test.Key, at)));
                 continue;
             }
 
+            DateTimeOffset? late = setupAfterAct.TryGetValue(test.Key, out var later) ? later : null;
             var setupSeen = false;
             foreach (var (record, index) in test.OrderBy(x => x.Record.Timestamp ?? DateTimeOffset.MinValue).ThenBy(x => x.Index))
             {
                 if (string.Equals(record.Type, "Response", StringComparison.OrdinalIgnoreCase))
                     continue;
+                if (MadeSince(record, late))
+                    break;
                 var phase = record.ResolvedPhase;
                 if (phase == TestPhase.Setup)
-                    setupSeen = true;
-                else if (phase == TestPhase.Action && setupSeen)
                 {
-                    boundaries.Add((index, SetupBoundary(test.Key, record.Timestamp)));
+                    setupSeen = true;
+                }
+                // At the first act or nowhere, as from the steps, which say so of a call its capturer did not phase.
+                else if (phase == TestPhase.Action || MadeSince(record, act))
+                {
+                    if (setupSeen)
+                        boundaries.Add((index, SetupBoundary(test.Key, record.Timestamp)));
+                    setupSeen = false;
                     break;
                 }
             }
+
+            // No call of the first act was captured, so what was setup before it ends at the Setup step after it.
+            if (setupSeen && late is { } end)
+                boundaries.Add((0, SetupBoundary(test.Key, end)));
         }
 
         // Latest place first, so each insertion leaves the places still to come where they were.
         foreach (var (index, boundary) in boundaries.OrderByDescending(b => b.Index))
             records.Insert(index, boundary);
     }
+
+    /// <summary>Whether a record was made once a step had begun, as finely as its time was written; false where either has none.</summary>
+    private static bool MadeSince(InteractionRecord record, DateTimeOffset? began) =>
+        record.Timestamp is { } made && began is { } start && IngestTime.AsFineAs(made.UtcTicks, start.UtcTicks) <= made.UtcTicks;
 
     /// <summary>The Setup/Action boundary as <see cref="InteractionRecord.FromLog"/> writes the one <c>StartAction()</c> logs.</summary>
     private static InteractionRecord SetupBoundary(string testId, DateTimeOffset? at) => new()

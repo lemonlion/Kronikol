@@ -1,0 +1,11 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- The name lets it call the library's internals (StartFrame), as an adapter does. run.sh builds it on a published Kronikol and swaps another library in. -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <AssemblyName>Kronikol.Tests</AssemblyName>
+    <RootNamespace>RandomWorlds</RootNamespace>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="Kronikol" Version="$(KronikolVersion)" />
+  </ItemGroup>
+</Project>

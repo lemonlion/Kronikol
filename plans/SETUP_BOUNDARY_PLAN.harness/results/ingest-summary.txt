@@ -1,0 +1,17 @@
+I1  Given calls, When calls                         5.35.2: given | 5.35.2-phased: given | prototype: given | prototype-phased: given
+I2  a hook calls, no Given                          5.35.2: - | 5.35.2-phased: - | prototype: - | prototype-phased: -
+I3  no Given and no call before the When            5.35.2: - | 5.35.2-phased: - | prototype: - | prototype-phased: -
+I4  a hook calls, a Then first                      5.35.2: - | 5.35.2-phased: - | prototype: - | prototype-phased: -
+I5  no Given, the capturer phased its calls         5.35.2: seed | 5.35.2-phased: seed | prototype: seed | prototype-phased: seed
+I6  a hook calls, then When Then Given When         5.35.2: hook act given | 5.35.2-phased: hook act given | prototype: - | prototype-phased: -
+I7  a Background Given calls, then When             5.35.2: - | 5.35.2-phased: - | prototype: - | prototype-phased: -
+I8  a Background Given and When call, then When     5.35.2: - | 5.35.2-phased: - | prototype: - | prototype-phased: -
+I9  no Given, the call stamped 0.4 ms early         5.35.2: - | 5.35.2-phased: - | prototype: - | prototype-phased: -
+I10 no Given, calls with no timestamp               5.35.2: - | 5.35.2-phased: - | prototype: - | prototype-phased: -
+I11 When Then Given When, no hook                   5.35.2: act given | 5.35.2-phased: act given | prototype: - | prototype-phased: -
+I12 a Background When, then Given When              5.35.2: login given | 5.35.2-phased: login given | prototype: login given | prototype-phased: login given
+I13 a Background Given When, then Given When        5.35.2: background login given | 5.35.2-phased: background login given | prototype: background login given | prototype-phased: background login given
+I14 a hook call the capturer phased Setup           5.35.2: hook | 5.35.2-phased: hook | prototype: hook | prototype-phased: hook
+I15 When and Then with no call, then Given When     5.35.2: given | 5.35.2-phased: given | prototype: - | prototype-phased: -
+I16 a Background with no call, the act stamped ear  5.35.2: - | 5.35.2-phased: - | prototype: - | prototype-phased: -
+I17 a Background Given and When call, then only a   5.35.2: - | 5.35.2-phased: - | prototype: - | prototype-phased: -

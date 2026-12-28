@@ -1,0 +1,362 @@
+# 5.9.1, workaround. restored: "Kronikol.Extensions.EfCore.Relational/5.9.1" "Kronikol.ReqNRoll.Core/5.9.1" "Kronikol.ReqNRoll.xUnit2/5.9.1" "Kronikol/5.9.1" 
+Passed!  - Failed:     0, Passed:    43, Skipped:     0, Total:    43
+37 of 43 scenarios have a Setup partition
+A S01 Given posts, When fetches                                  SETUP BOX in the box: 4  outside: 4
+        | test>muffinAPI POST: /muffins
+        | muffinAPI>muffinDB Insert: <local path>
+        | muffinDB>muffinAPI OK
+        | muffinAPI>test Created
+          test>muffinAPI GET: /muffins
+          muffinAPI>muffinDB Select: <local path>
+          muffinDB>muffinAPI OK
+          muffinAPI>test OK
+A S02 the same again on the same client                          SETUP BOX in the box: 4  outside: 4
+        | test>muffinAPI POST: /muffins
+        | muffinAPI>muffinDB Insert: <local path>
+        | muffinDB>muffinAPI OK
+        | muffinAPI>test Created
+          test>muffinAPI GET: /muffins
+          muffinAPI>muffinDB Select: <local path>
+          muffinDB>muffinAPI OK
+          muffinAPI>test OK
+A S03 Given seeds the database, When fetches                     SETUP BOX in the box: 2  outside: 4
+        | test>muffinDB Insert: <local path>
+        | muffinDB>test OK
+          test>muffinAPI GET: /muffins
+          muffinAPI>muffinDB Select: <local path>
+          muffinDB>muffinAPI OK
+          muffinAPI>test OK
+A S04 Given sets up a mock and seeds, When fetches               SETUP BOX in the box: 2  outside: 4
+        | test>muffinDB Insert: <local path>
+        | muffinDB>test OK
+          test>muffinAPI GET: /muffins
+          muffinAPI>muffinDB Select: <local path>
+          muffinDB>muffinAPI OK
+          muffinAPI>test OK
+A S05 Given only sets up a mock, When fetches                    -         in the box: 0  outside: 4
+          test>muffinAPI GET: /muffins
+          muffinAPI>muffinDB Select: <local path>
+          muffinDB>muffinAPI OK
+          muffinAPI>test OK
+A S06 a hook seeds and there is no Given                         SETUP BOX in the box: 2  outside: 4
+        | test>muffinDB Insert: <local path>
+        | muffinDB>test OK
+          test>muffinAPI GET: /muffins
+          muffinAPI>muffinDB Select: <local path>
+          muffinDB>muffinAPI OK
+          muffinAPI>test OK
+A S07 a hook seeds and the Given only sets up a mock             SETUP BOX in the box: 2  outside: 4
+        | test>muffinDB Insert: <local path>
+        | muffinDB>test OK
+          test>muffinAPI GET: /muffins
+          muffinAPI>muffinDB Select: <local path>
+          muffinDB>muffinAPI OK
+          muffinAPI>test OK
+A S08 a hook seeds and the Given posts                           SETUP BOX in the box: 6  outside: 4
+        | test>muffinDB Insert: <local path>
+        | muffinDB>test OK
+        | test>muffinAPI POST: /muffins
+        | muffinAPI>muffinDB Insert: <local path>
+        | muffinDB>muffinAPI OK
+        | muffinAPI>test Created
+          test>muffinAPI GET: /muffins
+          muffinAPI>muffinDB Select: <local path>
+          muffinDB>muffinAPI OK
+          muffinAPI>test OK
+A S09 Given seeds, When makes no HTTP call, Then fetches         SETUP BOX in the box: 2  outside: 6
+        | test>muffinDB Insert: <local path>
+        | muffinDB>test OK
+          test>muffinDB Update: <local path>
+          muffinDB>test OK
+          test>muffinAPI GET: /muffins
+          muffinAPI>muffinDB Select: <local path>
+          muffinDB>muffinAPI OK
+          muffinAPI>test OK
+A S10 Given then Then                                            SETUP BOX in the box: 2  outside: 4
+        | test>muffinDB Insert: <local path>
+        | muffinDB>test OK
+          test>muffinAPI GET: /muffins
+          muffinAPI>muffinDB Select: <local path>
+          muffinDB>muffinAPI OK
+          muffinAPI>test OK
+A S11 When Then Given When Then                                  -         in the box: 0  outside: 10
+          test>muffinAPI GET: /muffins
+          muffinAPI>muffinDB Select: <local path>
+          muffinDB>muffinAPI OK
+          muffinAPI>test OK
+          test>muffinDB Insert: <local path>
+          muffinDB>test OK
+          test>muffinAPI GET: /muffins
+          muffinAPI>muffinDB Select: <local path>
+          muffinDB>muffinAPI OK
+          muffinAPI>test OK
+A S12 a hook seeds and says StartSetup, and there is no Given    SETUP BOX in the box: 2  outside: 4
+        | test>muffinDB Insert: <local path>
+        | muffinDB>test OK
+          test>muffinAPI GET: /muffins
+          muffinAPI>muffinDB Select: <local path>
+          muffinDB>muffinAPI OK
+          muffinAPI>test OK
+A S13 a hook seeds and a Then is the first step                  SETUP BOX in the box: 2  outside: 4
+        | test>muffinDB Insert: <local path>
+        | muffinDB>test OK
+          test>muffinAPI GET: /muffins
+          muffinAPI>muffinDB Select: <local path>
+          muffinDB>muffinAPI OK
+          muffinAPI>test OK
+A S14 rows 1                                                     SETUP BOX in the box: 2  outside: 4
+        | test>muffinDB Insert: <local path>
+        | muffinDB>test OK
+          test>muffinAPI GET: /muffins
+          muffinAPI>muffinDB Select: <local path>
+          muffinDB>muffinAPI OK
+          muffinAPI>test OK
+A S14 rows 2                                                     SETUP BOX in the box: 2  outside: 4
+        | test>muffinDB Insert: <local path>
+        | muffinDB>test OK
+          test>muffinAPI GET: /muffins
+          muffinAPI>muffinDB Select: <local path>
+          muffinDB>muffinAPI OK
+          muffinAPI>test OK
+A S17 a hook posts over the client and there is no Given         SETUP BOX in the box: 4  outside: 4
+        | test>muffinAPI POST: /muffins
+        | muffinAPI>muffinDB Insert: <local path>
+        | muffinDB>muffinAPI OK
+        | muffinAPI>test Created
+          test>muffinAPI GET: /muffins
+          muffinAPI>muffinDB Select: <local path>
+          muffinDB>muffinAPI OK
+          muffinAPI>test OK
+A S18 a hook posts over the client and the Given only sets up a  SETUP BOX in the box: 4  outside: 4
+        | test>muffinAPI POST: /muffins
+        | muffinAPI>muffinDB Insert: <local path>
+        | muffinDB>muffinAPI OK
+        | muffinAPI>test Created
+          test>muffinAPI GET: /muffins
+          muffinAPI>muffinDB Select: <local path>
+          muffinDB>muffinAPI OK
+          muffinAPI>test OK
+A S19 no Given, and a later When calls StartAction first         -         in the box: 0  outside: 8
+          test>muffinAPI GET: /muffins
+          muffinAPI>muffinDB Select: <local path>
+          muffinDB>muffinAPI OK
+          muffinAPI>test OK
+          test>muffinAPI GET: /muffins?after=StartAction
+          muffinAPI>muffinDB Select: <local path>
+          muffinDB>muffinAPI OK
+          muffinAPI>test OK
+A S20 a Given, and a later When calls StartAction first          SETUP BOX in the box: 2  outside: 8
+        | test>muffinDB Insert: <local path>
+        | muffinDB>test OK
+          test>muffinAPI GET: /muffins
+          muffinAPI>muffinDB Select: <local path>
+          muffinDB>muffinAPI OK
+          muffinAPI>test OK
+          test>muffinAPI GET: /muffins?after=StartAction
+          muffinAPI>muffinDB Select: <local path>
+          muffinDB>muffinAPI OK
+          muffinAPI>test OK
+A S21 a hook seeds and there is a Given only after the first act SETUP BOX in the box: 2  outside: 10
+        | test>muffinDB Insert: <local path>
+        | muffinDB>test OK
+          test>muffinAPI GET: /muffins
+          muffinAPI>muffinDB Select: <local path>
+          muffinDB>muffinAPI OK
+          muffinAPI>test OK
+          test>muffinDB Insert: <local path>
+          muffinDB>test OK
+          test>muffinAPI GET: /muffins
+          muffinAPI>muffinDB Select: <local path>
+          muffinDB>muffinAPI OK
+          muffinAPI>test OK
+B S01 Given posts, When fetches                                  SETUP BOX in the box: 4  outside: 4
+        | test>muffinAPI POST: /muffins
+        | muffinAPI>muffinDB Insert: <local path>
+        | muffinDB>muffinAPI OK
+        | muffinAPI>test Created
+          test>muffinAPI GET: /muffins
+          muffinAPI>muffinDB Select: <local path>
+          muffinDB>muffinAPI OK
+          muffinAPI>test OK
+B S02 the same again on the same client                          SETUP BOX in the box: 4  outside: 4
+        | test>muffinAPI POST: /muffins
+        | muffinAPI>muffinDB Insert: <local path>
+        | muffinDB>muffinAPI OK
+        | muffinAPI>test Created
+          test>muffinAPI GET: /muffins
+          muffinAPI>muffinDB Select: <local path>
+          muffinDB>muffinAPI OK
+          muffinAPI>test OK
+B S03 Given seeds the database, When fetches                     SETUP BOX in the box: 2  outside: 4
+        | test>muffinDB Insert: <local path>
+        | muffinDB>test OK
+          test>muffinAPI GET: /muffins
+          muffinAPI>muffinDB Select: <local path>
+          muffinDB>muffinAPI OK
+          muffinAPI>test OK
+B S04 Given sets up a mock and seeds, When fetches               SETUP BOX in the box: 2  outside: 4
+        | test>muffinDB Insert: <local path>
+        | muffinDB>test OK
+          test>muffinAPI GET: /muffins
+          muffinAPI>muffinDB Select: <local path>
+          muffinDB>muffinAPI OK
+          muffinAPI>test OK
+B S05 Given only sets up a mock, When fetches                    -         in the box: 0  outside: 4
+          test>muffinAPI GET: /muffins
+          muffinAPI>muffinDB Select: <local path>
+          muffinDB>muffinAPI OK
+          muffinAPI>test OK
+B S06 a hook seeds and there is no Given                         SETUP BOX in the box: 2  outside: 4
+        | test>muffinDB Insert: <local path>
+        | muffinDB>test OK
+          test>muffinAPI GET: /muffins
+          muffinAPI>muffinDB Select: <local path>
+          muffinDB>muffinAPI OK
+          muffinAPI>test OK
+B S07 a hook seeds and the Given only sets up a mock             SETUP BOX in the box: 2  outside: 4
+        | test>muffinDB Insert: <local path>
+        | muffinDB>test OK
+          test>muffinAPI GET: /muffins
+          muffinAPI>muffinDB Select: <local path>
+          muffinDB>muffinAPI OK
+          muffinAPI>test OK
+B S08 a hook seeds and the Given posts                           SETUP BOX in the box: 6  outside: 4
+        | test>muffinDB Insert: <local path>
+        | muffinDB>test OK
+        | test>muffinAPI POST: /muffins
+        | muffinAPI>muffinDB Insert: <local path>
+        | muffinDB>muffinAPI OK
+        | muffinAPI>test Created
+          test>muffinAPI GET: /muffins
+          muffinAPI>muffinDB Select: <local path>
+          muffinDB>muffinAPI OK
+          muffinAPI>test OK
+B S09 Given seeds, When makes no HTTP call, Then fetches         SETUP BOX in the box: 2  outside: 6
+        | test>muffinDB Insert: <local path>
+        | muffinDB>test OK
+          test>muffinDB Update: <local path>
+          muffinDB>test OK
+          test>muffinAPI GET: /muffins
+          muffinAPI>muffinDB Select: <local path>
+          muffinDB>muffinAPI OK
+          muffinAPI>test OK
+B S10 Given then Then                                            SETUP BOX in the box: 2  outside: 4
+        | test>muffinDB Insert: <local path>
+        | muffinDB>test OK
+          test>muffinAPI GET: /muffins
+          muffinAPI>muffinDB Select: <local path>
+          muffinDB>muffinAPI OK
+          muffinAPI>test OK
+B S11 When Then Given When Then                                  -         in the box: 0  outside: 10
+          test>muffinAPI GET: /muffins
+          muffinAPI>muffinDB Select: <local path>
+          muffinDB>muffinAPI OK
+          muffinAPI>test OK
+          test>muffinDB Insert: <local path>
+          muffinDB>test OK
+          test>muffinAPI GET: /muffins
+          muffinAPI>muffinDB Select: <local path>
+          muffinDB>muffinAPI OK
+          muffinAPI>test OK
+B S12 a hook seeds and says StartSetup, and there is no Given    SETUP BOX in the box: 2  outside: 4
+        | test>muffinDB Insert: <local path>
+        | muffinDB>test OK
+          test>muffinAPI GET: /muffins
+          muffinAPI>muffinDB Select: <local path>
+          muffinDB>muffinAPI OK
+          muffinAPI>test OK
+B S13 a hook seeds and a Then is the first step                  SETUP BOX in the box: 2  outside: 4
+        | test>muffinDB Insert: <local path>
+        | muffinDB>test OK
+          test>muffinAPI GET: /muffins
+          muffinAPI>muffinDB Select: <local path>
+          muffinDB>muffinAPI OK
+          muffinAPI>test OK
+B S14 rows 1                                                     SETUP BOX in the box: 2  outside: 4
+        | test>muffinDB Insert: <local path>
+        | muffinDB>test OK
+          test>muffinAPI GET: /muffins
+          muffinAPI>muffinDB Select: <local path>
+          muffinDB>muffinAPI OK
+          muffinAPI>test OK
+B S14 rows 2                                                     SETUP BOX in the box: 2  outside: 4
+        | test>muffinDB Insert: <local path>
+        | muffinDB>test OK
+          test>muffinAPI GET: /muffins
+          muffinAPI>muffinDB Select: <local path>
+          muffinDB>muffinAPI OK
+          muffinAPI>test OK
+B S17 a hook posts over the client and there is no Given         SETUP BOX in the box: 4  outside: 4
+        | test>muffinAPI POST: /muffins
+        | muffinAPI>muffinDB Insert: <local path>
+        | muffinDB>muffinAPI OK
+        | muffinAPI>test Created
+          test>muffinAPI GET: /muffins
+          muffinAPI>muffinDB Select: <local path>
+          muffinDB>muffinAPI OK
+          muffinAPI>test OK
+B S18 a hook posts over the client and the Given only sets up a  SETUP BOX in the box: 4  outside: 4
+        | test>muffinAPI POST: /muffins
+        | muffinAPI>muffinDB Insert: <local path>
+        | muffinDB>muffinAPI OK
+        | muffinAPI>test Created
+          test>muffinAPI GET: /muffins
+          muffinAPI>muffinDB Select: <local path>
+          muffinDB>muffinAPI OK
+          muffinAPI>test OK
+B S19 no Given, and a later When calls StartAction first         -         in the box: 0  outside: 8
+          test>muffinAPI GET: /muffins
+          muffinAPI>muffinDB Select: <local path>
+          muffinDB>muffinAPI OK
+          muffinAPI>test OK
+          test>muffinAPI GET: /muffins?after=StartAction
+          muffinAPI>muffinDB Select: <local path>
+          muffinDB>muffinAPI OK
+          muffinAPI>test OK
+B S20 a Given, and a later When calls StartAction first          SETUP BOX in the box: 2  outside: 8
+        | test>muffinDB Insert: <local path>
+        | muffinDB>test OK
+          test>muffinAPI GET: /muffins
+          muffinAPI>muffinDB Select: <local path>
+          muffinDB>muffinAPI OK
+          muffinAPI>test OK
+          test>muffinAPI GET: /muffins?after=StartAction
+          muffinAPI>muffinDB Select: <local path>
+          muffinDB>muffinAPI OK
+          muffinAPI>test OK
+B S21 a hook seeds and there is a Given only after the first act SETUP BOX in the box: 2  outside: 10
+        | test>muffinDB Insert: <local path>
+        | muffinDB>test OK
+          test>muffinAPI GET: /muffins
+          muffinAPI>muffinDB Select: <local path>
+          muffinDB>muffinAPI OK
+          muffinAPI>test OK
+          test>muffinDB Insert: <local path>
+          muffinDB>test OK
+          test>muffinAPI GET: /muffins
+          muffinAPI>muffinDB Select: <local path>
+          muffinDB>muffinAPI OK
+          muffinAPI>test OK
+C S15 the Background seeds and the scenario starts with a When   SETUP BOX in the box: 2  outside: 4
+        | test>muffinDB Insert: <local path>
+        | muffinDB>test OK
+          test>muffinAPI GET: /muffins
+          muffinAPI>muffinDB Select: <local path>
+          muffinDB>muffinAPI OK
+          muffinAPI>test OK
+C S16 the same again                                             SETUP BOX in the box: 2  outside: 4
+        | test>muffinDB Insert: <local path>
+        | muffinDB>test OK
+          test>muffinAPI GET: /muffins
+          muffinAPI>muffinDB Select: <local path>
+          muffinDB>muffinAPI OK
+          muffinAPI>test OK
+D S22 the Background holds a Given and a When                    SETUP BOX in the box: 2  outside: 6
+        | test>muffinDB Insert: <local path>
+        | muffinDB>test OK
+          test>muffinDB Update: <local path>
+          muffinDB>test OK
+          test>muffinAPI GET: /muffins
+          muffinAPI>muffinDB Select: <local path>
+          muffinDB>muffinAPI OK
+          muffinAPI>test OK

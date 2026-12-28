@@ -1,0 +1,81 @@
+{"event": "start", "testId": "I1 Given calls, When calls", "testName": "I1 Given calls, When calls", "feature": "Muffins", "timestamp": "2026-12-27T10:00:00Z"}
+{"event": "step", "testId": "I1 Given calls, When calls", "keyword": "Given", "text": "step 0", "status": "passed", "durationMs": 1000, "timestamp": "2026-12-27T10:00:01Z"}
+{"event": "step", "testId": "I1 Given calls, When calls", "keyword": "When", "text": "step 1", "status": "passed", "durationMs": 1000, "timestamp": "2026-12-27T10:00:02Z"}
+{"event": "step", "testId": "I1 Given calls, When calls", "keyword": "Then", "text": "step 2", "status": "passed", "durationMs": 1000, "timestamp": "2026-12-27T10:00:03Z"}
+{"event": "end", "testId": "I1 Given calls, When calls", "status": "passed", "durationMs": 9000, "timestamp": "2026-12-27T10:00:09Z"}
+{"event": "start", "testId": "I2 a hook calls, no Given", "testName": "I2 a hook calls, no Given", "feature": "Muffins", "timestamp": "2026-12-27T10:00:00Z"}
+{"event": "step", "testId": "I2 a hook calls, no Given", "keyword": "When", "text": "step 0", "status": "passed", "durationMs": 1000, "timestamp": "2026-12-27T10:00:01Z"}
+{"event": "step", "testId": "I2 a hook calls, no Given", "keyword": "Then", "text": "step 1", "status": "passed", "durationMs": 1000, "timestamp": "2026-12-27T10:00:02Z"}
+{"event": "end", "testId": "I2 a hook calls, no Given", "status": "passed", "durationMs": 9000, "timestamp": "2026-12-27T10:00:09Z"}
+{"event": "start", "testId": "I3 no Given and no call before the When", "testName": "I3 no Given and no call before the When", "feature": "Muffins", "timestamp": "2026-12-27T10:00:00Z"}
+{"event": "step", "testId": "I3 no Given and no call before the When", "keyword": "When", "text": "step 0", "status": "passed", "durationMs": 1000, "timestamp": "2026-12-27T10:00:01Z"}
+{"event": "step", "testId": "I3 no Given and no call before the When", "keyword": "Then", "text": "step 1", "status": "passed", "durationMs": 1000, "timestamp": "2026-12-27T10:00:02Z"}
+{"event": "end", "testId": "I3 no Given and no call before the When", "status": "passed", "durationMs": 9000, "timestamp": "2026-12-27T10:00:09Z"}
+{"event": "start", "testId": "I4 a hook calls, a Then first", "testName": "I4 a hook calls, a Then first", "feature": "Muffins", "timestamp": "2026-12-27T10:00:00Z"}
+{"event": "step", "testId": "I4 a hook calls, a Then first", "keyword": "Then", "text": "step 0", "status": "passed", "durationMs": 1000, "timestamp": "2026-12-27T10:00:01Z"}
+{"event": "end", "testId": "I4 a hook calls, a Then first", "status": "passed", "durationMs": 9000, "timestamp": "2026-12-27T10:00:09Z"}
+{"event": "start", "testId": "I5 no Given, the capturer phased its calls", "testName": "I5 no Given, the capturer phased its calls", "feature": "Muffins", "timestamp": "2026-12-27T10:00:00Z"}
+{"event": "step", "testId": "I5 no Given, the capturer phased its calls", "keyword": "When", "text": "step 0", "status": "passed", "durationMs": 1000, "timestamp": "2026-12-27T10:00:01Z"}
+{"event": "step", "testId": "I5 no Given, the capturer phased its calls", "keyword": "Then", "text": "step 1", "status": "passed", "durationMs": 1000, "timestamp": "2026-12-27T10:00:02Z"}
+{"event": "end", "testId": "I5 no Given, the capturer phased its calls", "status": "passed", "durationMs": 9000, "timestamp": "2026-12-27T10:00:09Z"}
+{"event": "start", "testId": "I6 a hook calls, then When Then Given When", "testName": "I6 a hook calls, then When Then Given When", "feature": "Muffins", "timestamp": "2026-12-27T10:00:00Z"}
+{"event": "step", "testId": "I6 a hook calls, then When Then Given When", "keyword": "When", "text": "step 0", "status": "passed", "durationMs": 1000, "timestamp": "2026-12-27T10:00:01Z"}
+{"event": "step", "testId": "I6 a hook calls, then When Then Given When", "keyword": "Then", "text": "step 1", "status": "passed", "durationMs": 1000, "timestamp": "2026-12-27T10:00:02Z"}
+{"event": "step", "testId": "I6 a hook calls, then When Then Given When", "keyword": "Given", "text": "step 2", "status": "passed", "durationMs": 1000, "timestamp": "2026-12-27T10:00:03Z"}
+{"event": "step", "testId": "I6 a hook calls, then When Then Given When", "keyword": "When", "text": "step 3", "status": "passed", "durationMs": 1000, "timestamp": "2026-12-27T10:00:04Z"}
+{"event": "end", "testId": "I6 a hook calls, then When Then Given When", "status": "passed", "durationMs": 9000, "timestamp": "2026-12-27T10:00:09Z"}
+{"event": "start", "testId": "I7 a Background Given calls, then When", "testName": "I7 a Background Given calls, then When", "feature": "Muffins", "timestamp": "2026-12-27T10:00:00Z"}
+{"event": "step", "testId": "I7 a Background Given calls, then When", "keyword": "Given", "text": "step 0", "status": "passed", "durationMs": 1000, "timestamp": "2026-12-27T10:00:01Z", "background": true}
+{"event": "step", "testId": "I7 a Background Given calls, then When", "keyword": "When", "text": "step 1", "status": "passed", "durationMs": 1000, "timestamp": "2026-12-27T10:00:02Z"}
+{"event": "step", "testId": "I7 a Background Given calls, then When", "keyword": "Then", "text": "step 2", "status": "passed", "durationMs": 1000, "timestamp": "2026-12-27T10:00:03Z"}
+{"event": "end", "testId": "I7 a Background Given calls, then When", "status": "passed", "durationMs": 9000, "timestamp": "2026-12-27T10:00:09Z"}
+{"event": "start", "testId": "I8 a Background Given and When call, then When", "testName": "I8 a Background Given and When call, then When", "feature": "Muffins", "timestamp": "2026-12-27T10:00:00Z"}
+{"event": "step", "testId": "I8 a Background Given and When call, then When", "keyword": "Given", "text": "step 0", "status": "passed", "durationMs": 1000, "timestamp": "2026-12-27T10:00:01Z", "background": true}
+{"event": "step", "testId": "I8 a Background Given and When call, then When", "keyword": "When", "text": "step 1", "status": "passed", "durationMs": 1000, "timestamp": "2026-12-27T10:00:02Z", "background": true}
+{"event": "step", "testId": "I8 a Background Given and When call, then When", "keyword": "When", "text": "step 2", "status": "passed", "durationMs": 1000, "timestamp": "2026-12-27T10:00:03Z"}
+{"event": "end", "testId": "I8 a Background Given and When call, then When", "status": "passed", "durationMs": 9000, "timestamp": "2026-12-27T10:00:09Z"}
+{"event": "start", "testId": "I9 no Given, the call stamped 0.4 ms early", "testName": "I9 no Given, the call stamped 0.4 ms early", "feature": "Muffins", "timestamp": "2026-12-27T10:00:00Z"}
+{"event": "step", "testId": "I9 no Given, the call stamped 0.4 ms early", "keyword": "When", "text": "step 0", "status": "passed", "durationMs": 1000, "timestamp": "2026-12-27T10:00:01.000400Z"}
+{"event": "step", "testId": "I9 no Given, the call stamped 0.4 ms early", "keyword": "Then", "text": "step 1", "status": "passed", "durationMs": 1000, "timestamp": "2026-12-27T10:00:02.000400Z"}
+{"event": "end", "testId": "I9 no Given, the call stamped 0.4 ms early", "status": "passed", "durationMs": 9000, "timestamp": "2026-12-27T10:00:09Z"}
+{"event": "start", "testId": "I10 no Given, calls with no timestamp", "testName": "I10 no Given, calls with no timestamp", "feature": "Muffins", "timestamp": "2026-12-27T10:00:00Z"}
+{"event": "step", "testId": "I10 no Given, calls with no timestamp", "keyword": "When", "text": "step 0", "status": "passed", "durationMs": 1000, "timestamp": "2026-12-27T10:00:01Z"}
+{"event": "step", "testId": "I10 no Given, calls with no timestamp", "keyword": "Then", "text": "step 1", "status": "passed", "durationMs": 1000, "timestamp": "2026-12-27T10:00:02Z"}
+{"event": "end", "testId": "I10 no Given, calls with no timestamp", "status": "passed", "durationMs": 9000, "timestamp": "2026-12-27T10:00:09Z"}
+{"event": "start", "testId": "I11 When Then Given When, no hook", "testName": "I11 When Then Given When, no hook", "feature": "Muffins", "timestamp": "2026-12-27T10:00:00Z"}
+{"event": "step", "testId": "I11 When Then Given When, no hook", "keyword": "When", "text": "step 0", "status": "passed", "durationMs": 1000, "timestamp": "2026-12-27T10:00:01Z"}
+{"event": "step", "testId": "I11 When Then Given When, no hook", "keyword": "Then", "text": "step 1", "status": "passed", "durationMs": 1000, "timestamp": "2026-12-27T10:00:02Z"}
+{"event": "step", "testId": "I11 When Then Given When, no hook", "keyword": "Given", "text": "step 2", "status": "passed", "durationMs": 1000, "timestamp": "2026-12-27T10:00:03Z"}
+{"event": "step", "testId": "I11 When Then Given When, no hook", "keyword": "When", "text": "step 3", "status": "passed", "durationMs": 1000, "timestamp": "2026-12-27T10:00:04Z"}
+{"event": "end", "testId": "I11 When Then Given When, no hook", "status": "passed", "durationMs": 9000, "timestamp": "2026-12-27T10:00:09Z"}
+{"event": "start", "testId": "I12 a Background When, then Given When", "testName": "I12 a Background When, then Given When", "feature": "Muffins", "timestamp": "2026-12-27T10:00:00Z"}
+{"event": "step", "testId": "I12 a Background When, then Given When", "keyword": "When", "text": "step 0", "status": "passed", "durationMs": 1000, "timestamp": "2026-12-27T10:00:01Z", "background": true}
+{"event": "step", "testId": "I12 a Background When, then Given When", "keyword": "Given", "text": "step 1", "status": "passed", "durationMs": 1000, "timestamp": "2026-12-27T10:00:02Z"}
+{"event": "step", "testId": "I12 a Background When, then Given When", "keyword": "When", "text": "step 2", "status": "passed", "durationMs": 1000, "timestamp": "2026-12-27T10:00:03Z"}
+{"event": "end", "testId": "I12 a Background When, then Given When", "status": "passed", "durationMs": 9000, "timestamp": "2026-12-27T10:00:09Z"}
+{"event": "start", "testId": "I13 a Background Given When, then Given When", "testName": "I13 a Background Given When, then Given When", "feature": "Muffins", "timestamp": "2026-12-27T10:00:00Z"}
+{"event": "step", "testId": "I13 a Background Given When, then Given When", "keyword": "Given", "text": "step 0", "status": "passed", "durationMs": 1000, "timestamp": "2026-12-27T10:00:01Z", "background": true}
+{"event": "step", "testId": "I13 a Background Given When, then Given When", "keyword": "When", "text": "step 1", "status": "passed", "durationMs": 1000, "timestamp": "2026-12-27T10:00:02Z", "background": true}
+{"event": "step", "testId": "I13 a Background Given When, then Given When", "keyword": "Given", "text": "step 2", "status": "passed", "durationMs": 1000, "timestamp": "2026-12-27T10:00:03Z"}
+{"event": "step", "testId": "I13 a Background Given When, then Given When", "keyword": "When", "text": "step 3", "status": "passed", "durationMs": 1000, "timestamp": "2026-12-27T10:00:04Z"}
+{"event": "end", "testId": "I13 a Background Given When, then Given When", "status": "passed", "durationMs": 9000, "timestamp": "2026-12-27T10:00:09Z"}
+{"event": "start", "testId": "I14 a hook call the capturer phased Setup", "testName": "I14 a hook call the capturer phased Setup", "feature": "Muffins", "timestamp": "2026-12-27T10:00:00Z"}
+{"event": "step", "testId": "I14 a hook call the capturer phased Setup", "keyword": "When", "text": "step 0", "status": "passed", "durationMs": 1000, "timestamp": "2026-12-27T10:00:01Z"}
+{"event": "step", "testId": "I14 a hook call the capturer phased Setup", "keyword": "Then", "text": "step 1", "status": "passed", "durationMs": 1000, "timestamp": "2026-12-27T10:00:02Z"}
+{"event": "end", "testId": "I14 a hook call the capturer phased Setup", "status": "passed", "durationMs": 9000, "timestamp": "2026-12-27T10:00:09Z"}
+{"event": "start", "testId": "I15 When and Then with no call, then Given When", "testName": "I15 When and Then with no call, then Given When", "feature": "Muffins", "timestamp": "2026-12-27T10:00:00Z"}
+{"event": "step", "testId": "I15 When and Then with no call, then Given When", "keyword": "When", "text": "step 0", "status": "passed", "durationMs": 1000, "timestamp": "2026-12-27T10:00:01Z"}
+{"event": "step", "testId": "I15 When and Then with no call, then Given When", "keyword": "Then", "text": "step 1", "status": "passed", "durationMs": 1000, "timestamp": "2026-12-27T10:00:02Z"}
+{"event": "step", "testId": "I15 When and Then with no call, then Given When", "keyword": "Given", "text": "step 2", "status": "passed", "durationMs": 1000, "timestamp": "2026-12-27T10:00:03Z"}
+{"event": "step", "testId": "I15 When and Then with no call, then Given When", "keyword": "When", "text": "step 3", "status": "passed", "durationMs": 1000, "timestamp": "2026-12-27T10:00:04Z"}
+{"event": "end", "testId": "I15 When and Then with no call, then Given When", "status": "passed", "durationMs": 9000, "timestamp": "2026-12-27T10:00:09Z"}
+{"event": "start", "testId": "I16 a Background with no call, the act stamped early", "testName": "I16 a Background with no call, the act stamped early", "feature": "Muffins", "timestamp": "2026-12-27T10:00:00Z"}
+{"event": "step", "testId": "I16 a Background with no call, the act stamped early", "keyword": "Given", "text": "step 0", "status": "passed", "durationMs": 1000, "timestamp": "2026-12-27T10:00:01.000400Z", "background": true}
+{"event": "step", "testId": "I16 a Background with no call, the act stamped early", "keyword": "When", "text": "step 1", "status": "passed", "durationMs": 1000, "timestamp": "2026-12-27T10:00:02.000400Z"}
+{"event": "step", "testId": "I16 a Background with no call, the act stamped early", "keyword": "Then", "text": "step 2", "status": "passed", "durationMs": 1000, "timestamp": "2026-12-27T10:00:03.000400Z"}
+{"event": "end", "testId": "I16 a Background with no call, the act stamped early", "status": "passed", "durationMs": 9000, "timestamp": "2026-12-27T10:00:09Z"}
+{"event": "start", "testId": "I17 a Background Given and When call, then only a Then", "testName": "I17 a Background Given and When call, then only a Then", "feature": "Muffins", "timestamp": "2026-12-27T10:00:00Z"}
+{"event": "step", "testId": "I17 a Background Given and When call, then only a Then", "keyword": "Given", "text": "step 0", "status": "passed", "durationMs": 1000, "timestamp": "2026-12-27T10:00:01Z", "background": true}
+{"event": "step", "testId": "I17 a Background Given and When call, then only a Then", "keyword": "When", "text": "step 1", "status": "passed", "durationMs": 1000, "timestamp": "2026-12-27T10:00:02Z", "background": true}
+{"event": "step", "testId": "I17 a Background Given and When call, then only a Then", "keyword": "Then", "text": "step 2", "status": "passed", "durationMs": 1000, "timestamp": "2026-12-27T10:00:03Z"}
+{"event": "end", "testId": "I17 a Background Given and When call, then only a Then", "status": "passed", "durationMs": 9000, "timestamp": "2026-12-27T10:00:09Z"}

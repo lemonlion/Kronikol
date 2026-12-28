@@ -1,5 +1,6 @@
 using Microsoft.Data.Sqlite;
 using Kronikol.Extensions.Sqlite;
+using Kronikol.PlantUml;
 using Kronikol.Sql;
 using Kronikol.Tracking;
 using Xunit;
@@ -185,6 +186,33 @@ public class TrackingSqliteResponseCaptureTests : IDisposable
         Assert.Contains("\"name\":\"Pancakes\"", response.Content);
         Assert.Equal("2 rows [id, name]", response.SetupVariant!.Content);
         Assert.Contains("\"name\":\"Pancakes\"", response.ActionVariant!.Content);
+    }
+
+    // #196's review: a PRAGMA is classed Other, which Summarised leaves out. Its answer said nothing of that, so it was drawn alone, in a Setup partition of its
+    // own. The tracker this is about is the one SqlClient, Npgsql, MySqlConnector, Oracle, ClickHouse and this package share.
+    [Theory]
+    [MemberData(nameof(ExecutePaths))]
+    public async Task A_statement_left_out_in_setup_draws_no_answer_either(string path)
+    {
+        TestPhaseContext.Reset();
+        _options.SetupVerbosity = SqlTrackingVerbosityLevel.Summarised;
+        using (var pragma = _tracking.CreateCommand())
+        {
+            pragma.CommandText = "PRAGMA foreign_keys = OFF";
+            await Execute(pragma, path);
+        }
+
+        DefaultTrackingDiagramOverride.StartAction(_testId);
+        using (var act = _tracking.CreateCommand())
+        {
+            act.CommandText = "SELECT COUNT(*) FROM breakfasts";
+            act.ExecuteScalar();
+        }
+
+        Assert.True(GetLogsForTest().First(l => l.Type == RequestResponseType.Request).SetupVariant!.Skip);
+        var source = PlantUmlCreator.GetPlantUmlImageTagsPerTestId(GetLogsForTest(), separateSetup: true).Single().PlantUmls.Single().PlainText;
+        Assert.DoesNotMatch(@"(?m)^partition\b.*\bSetup\s*$", source);
+        Assert.Single(System.Text.RegularExpressions.Regex.Matches(source, @"(?m)^\w+ -(?:\[[^\]]*\])?-> \w+:"));
     }
 
     [Fact]

@@ -1,0 +1,10 @@
+# 5.35.2
+K1 the only setup call is left out                     a box of 0 arrow(s)
+K2 one is left out and one is drawn                    a box of 2 arrow(s)
+K3 a Given draws, its And's only call is left out      a box of 2 arrow(s) + bar 'Given a' + bar 'And b'
+K4 a big setup call splits the diagram, one left out   a box of 1 arrow(s) | a box of 1 arrow(s) | a box of 0 arrow(s)
+# the prototype
+K1 the only setup call is left out                     no box
+K2 one is left out and one is drawn                    a box of 2 arrow(s)
+K3 a Given draws, its And's only call is left out      a box of 2 arrow(s) + bar 'Given a' + bar 'And b'
+K4 a big setup call splits the diagram, one left out   a box of 1 arrow(s) | a box of 1 arrow(s) | no box

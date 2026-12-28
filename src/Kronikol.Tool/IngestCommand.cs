@@ -974,8 +974,9 @@ internal static class IngestCommand
         w.WriteLine("                           files and for kronikol query, and print how many records took one. The");
         w.WriteLine("                           diagram's Setup partition is --separate-setup's.");
         w.WriteLine("  --separate-setup         Draw each test's setup calls inside a Setup partition: the calls before its");
-        w.WriteLine("                           first When/Then step that follows a Given step, else before its first call");
-        w.WriteLine("                           phased Action that follows one phased Setup. A capture's own boundary wins.");
+        w.WriteLine("                           first When/Then step, where a Given step came before it, else before its first");
+        w.WriteLine("                           call phased Action, where one phased Setup did. It ends at the test's first");
+        w.WriteLine("                           act, whatever Given comes later. A capture's own boundary wins.");
         w.WriteLine("  --attachments-base <dir> Resolve relative attachment paths in --tests, and relative attachment URLs in");
         w.WriteLine("                           --cucumber-messages, against this directory (default: the working directory).");
         w.WriteLine("  --source-root <dir>      Write a tests record's absolute sourceFile relative to this directory (default: the");

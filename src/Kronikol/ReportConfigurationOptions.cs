@@ -115,11 +115,12 @@ public record ReportConfigurationOptions
 
     /// <summary>
     /// When <c>true</c>, a sequence diagram draws the calls a test made before its Setup/Action boundary inside a
-    /// <c>Setup</c> partition. The boundary is the first step that goes from Setup to Action, or <c>StartAction()</c>, or for a
-    /// framework that starts no steps the one its client logs before its first request after a request made in a Given
-    /// step; <c>kronikol ingest --separate-setup</c> synthesises it from the test's steps or its calls' phases. A test with
-    /// no boundary, or no call before it, draws no partition. Default:
-    /// <c>false</c>.
+    /// <c>Setup</c> partition. In a BDD scenario the boundary is the first When or Then step, but where that is a Then with no
+    /// Given before it there is none. On a suite of step attributes it is the first <c>[WhenStep]</c> after a <c>[GivenStep]</c>, if
+    /// no <c>[WhenStep]</c> or <c>[ThenStep]</c> came earlier. <c>StartAction()</c> sets it by hand. For a framework that starts no
+    /// steps it is the one its client logs before its first request after a request made in a Given step, and
+    /// <c>kronikol ingest --separate-setup</c> places it from the test's steps or its calls' phases; neither places one after an
+    /// act it has seen. A test with no boundary, or no call drawn before it, draws no partition. Default: <c>false</c>.
     /// </summary>
     public bool SeparateSetup { get; set; }
 

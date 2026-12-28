@@ -5,6 +5,7 @@ using Kronikol.Tests.LightBDD.xUnit2;
 using Kronikol.Tracking;
 using LightBDD.Core.Configuration;
 using LightBDD.Core.ExecutionContext;
+using LightBDD.Core.Extensibility.Execution;
 using LightBDD.Framework;
 using LightBDD.Framework.Configuration;
 using LightBDD.Framework.Scenarios;
@@ -304,5 +305,59 @@ public class StepPhaseScenarioTests : FeatureFixture
             _ => When_asking_the_fetcher("when"));
 
         Assert_reads("given=Setup", "when=Action");
+    }
+}
+
+/// <summary>
+/// #196 (plans/SETUP_BOUNDARY_PLAN.md 4.2) on LightBDD: <see cref="IScenarioSetUp.OnScenarioSetUp"/> runs before a scenario's first step, so what it does is
+/// the scenario's setup, whether the scenario then has a Given or starts with its When.
+/// </summary>
+public class ScenarioSetUpBoundaryTests : FeatureFixture, IScenarioSetUp
+{
+    private static readonly MessageTracker Tracker = new(new MessageTrackerOptions
+    {
+        CallerName = "Test",
+        ServiceName = "Bus",
+        CurrentTestInfoFetcher = () => ("A scenario", Id),
+    });
+
+    private string? _id;
+
+    private static string Id => ScenarioExecutionContext.CurrentScenario.Info.RuntimeId.ToString();
+
+    private static Task Send(string label)
+    {
+        Tracker.TrackSendEvent("bus", label, new Uri($"bus://shop/{label}"));
+        return Task.CompletedTask;
+    }
+
+    public Task OnScenarioSetUp()
+    {
+        _id = Id;
+        return Send("seeded");
+    }
+
+    private Task Given_something_is_arranged() => Send("arranged");
+    private Task When_it_works() => Send("worked");
+    private Task Then_it_is_checked() => Send("checked");
+
+    private string Story() => string.Join(' ', RequestResponseLogger.RequestAndResponseLogs
+        .Where(l => l.TestId == _id && (l.IsActionStart || (l.Type == RequestResponseType.Request && !l.IsDiagramMarker)))
+        .Select(l => l.IsActionStart ? "|" : l.Uri.AbsolutePath.Trim('/')));
+
+    [Scenario]
+    public async Task A_scenario_that_starts_with_a_When_has_its_set_up_before_the_boundary()
+    {
+        await Runner.RunScenarioAsync(_ => When_it_works(), _ => Then_it_is_checked());
+
+        Assert.Equal("seeded | worked checked", Story());
+    }
+
+    [Scenario]
+    public async Task A_scenario_with_a_Given_has_both_before_it()
+    {
+        await Runner.RunScenarioAsync(_ => Given_something_is_arranged(), _ => When_it_works(), _ => Then_it_is_checked());
+
+        Assert.Equal("seeded arranged | worked checked", Story());
     }
 }

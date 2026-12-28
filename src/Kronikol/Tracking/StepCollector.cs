@@ -226,15 +226,20 @@ public static class StepCollector
                             state.ActionStartDrawn = false;
                     }
 
-                    // The Setup/Action boundary: the first time this test's steps go from Setup to Action, and never once an Action step
-                    // has run, as a Setup partition over it would hide an act. For the same reason not at a step attribute's Then, as a
-                    // test's body can hold its act between a Given and a Then.
-                    startsAction = says == TestPhase.Action && (state.Phase == TestPhase.Setup || (isFrame && state.CallInSetupStep))
-                        && !state.ActionStartDrawn && !state.ActionStepSeen
-                        && (isFrame || keyword != "Then");
+                    // The Setup/Action boundary: the first time this test's steps go from Setup to Action, or a framework's first When with no
+                    // Setup before it (#196), as what ran before that is a hook's, or a step's that says nothing. Never once an Action step has
+                    // run, as a Setup partition over it would hide an act. For the same reason not at a step attribute's Then, as a test's
+                    // body can hold its act between a Given and a Then, nor, with no Setup before it, at a framework's Then, or at its When once
+                    // a step attribute has acted inside a step that says nothing. A step attribute has no phaseKeyword, so its first When
+                    // draws none.
+                    var afterSetup = state.Phase == TestPhase.Setup || (isFrame && state.CallInSetupStep);
+                    startsAction = says == TestPhase.Action && !state.ActionStartDrawn && !state.ActionStepSeen
+                        && (afterSetup ? isFrame || keyword != "Then" : !state.ActedInFrame && string.Equals(phaseKeyword, "When", StringComparison.OrdinalIgnoreCase));
                     state.ActionStepSeen |= says == TestPhase.Action;
+                    state.ActedInFrame |= says == TestPhase.Action && LastOpenFrame(state) is not null;
                     state.ActionStartDrawn |= startsAction;
-                    if (startsAction && isFrame)
+                    // With no Setup step before it, a StartAction() in a later step was the only boundary such a test had, so that still decides.
+                    if (startsAction && isFrame && afterSetup)
                         state.BoundaryStep = step;
                     if (startsAction)
                     {
@@ -308,7 +313,9 @@ public static class StepCollector
     /// <summary>
     /// Draws the boundary from the step type an HTTP handler reports for a call, for a test whose framework starts no steps
     /// here: a custom <c>CurrentStepTypeFetcher</c>, or LightBDD with no step decorator. What it has seen is the test's, not
-    /// the handler's: a handler shared by two tests drew the boundary for the first alone.
+    /// the handler's: a handler shared by two tests drew the boundary for the first alone. It sees calls and not steps, so it
+    /// draws one only where the client that acts is one a setup call went through. Once it has seen an act over another client none is
+    /// drawn, by a step attribute after this one either, as the Setup partition would hold that act.
     /// </summary>
     internal static void NoteCallInStepType(string testId, string stepType, object client)
     {
@@ -328,13 +335,26 @@ public static class StepCollector
             }
 
             if (!state.ClientsInSetup.Contains(client))
+            {
+                // An act over a client no setup call went through draws no boundary, and any drawn after it would have the partition hold
+                // it. Before any setup call the word can be the last test's, which a fetcher still answers: a Then, the likeliest, is not read
+                // as an act, and a When stops this path alone, as a step attribute says itself where the test is.
+                if (PhaseConfiguration.ResolvePhaseFromStepType(stepType) == TestPhase.Action)
+                {
+                    state.ActionStartDrawn |= state.CallInSetupStep;
+                    state.ActedBeforeSetup |= !state.CallInSetupStep && !stepType.StartsWith("THEN", StringComparison.OrdinalIgnoreCase);
+                }
+
                 return;
+            }
 
             state.ClientsPastBoundary.Add(client);
 
-            // Another client drew it: this one's first call past it still reads Action, as its fetcher named it.
-            if (state.ActionStartDrawn)
+            // Another client drew it, or acted first: this one's first call past it still reads Action, as its fetcher named it. Its place has
+            // passed, drawn or not.
+            if (state.ActionStartDrawn || state.ActedBeforeSetup)
             {
+                state.ActionStartDrawn = true;
                 TestPhaseContext.Current = TestPhase.Action;
                 return;
             }
@@ -350,7 +370,8 @@ public static class StepCollector
 
     /// <summary>
     /// A consumer's <c>StartAction()</c>: whether to log its marker. It overrides a framework step's boundary while that step is open
-    /// in this flow, or a woven step's at any time, and only the first one counts, as a second asks for the same boundary again.
+    /// in this flow, or at any time where the test had no Setup step before it, and a woven step's at any time. Only the first one
+    /// counts, as a second asks for the same boundary again.
     /// </summary>
     internal static bool NoteExplicitBoundary(string? testId, out bool replacesBoundary)
     {
@@ -1193,8 +1214,13 @@ public static class StepCollector
 
         public bool ActionStepSeen { get; set; }
 
+        /// <summary>A step attribute's When or Then ran inside a framework's step that says nothing about phases.</summary>
+        public bool ActedInFrame { get; set; }
+
         /// <summary>A boundary of this test's has been logged, so the next one replaces it.</summary>
         public bool BoundaryLogged { get; set; }
+
+        /// <summary>The boundary is drawn, or the test has acted past the place it would have had.</summary>
         public bool ActionStartDrawn { get; set; }
         public bool ExplicitBoundaryDrawn { get; set; }
         public HashSet<object> ClientsInSetup { get; } = [];
@@ -1202,6 +1228,9 @@ public static class StepCollector
         public CollectedStep? BoundaryStep { get; set; }
         public bool ClientDrewBoundary { get; set; }
         public bool CallInSetupStep { get; set; }
+
+        /// <summary>An HTTP handler's fetcher named a call a When before it named any a setup one, so that path draws no boundary.</summary>
+        public bool ActedBeforeSetup { get; set; }
         public List<FileAttachment>? ScenarioAttachments { get; set; }
     }
 

@@ -1,0 +1,140 @@
+diff --git a/src/Kronikol/Ingestion/IngestPipeline.cs b/src/Kronikol/Ingestion/IngestPipeline.cs
+index 598aa3d8..80626b90 100644
+--- a/src/Kronikol/Ingestion/IngestPipeline.cs
++++ b/src/Kronikol/Ingestion/IngestPipeline.cs
+@@ -1363,16 +1363,19 @@ private static void AddSetupBoundaries(List<InteractionRecord> records, List<Tes
+                 .Select(r => r.TestId),
+             StringComparer.Ordinal);
+ 
+-        // Per test, the start of its first Action step that follows a Setup step.
++        // Per test, the start of its first Action step when a Setup step came before it: a partition up to a later one would hold that
++        // act. Where the act came first, the start of the Setup step after it, which a boundary from the calls' phases does not pass.
+         var fromSteps = new Dictionary<string, DateTimeOffset>(StringComparer.Ordinal);
++        var setupAfterAct = new Dictionary<string, DateTimeOffset>(StringComparer.Ordinal);
+         var afterSetup = new HashSet<string>(StringComparer.Ordinal);
++        var acted = new HashSet<string>(StringComparer.Ordinal);
+         foreach (var window in IngestAttribution.BuildStepWindows(testRecords))
+         {
+-            if (fromSteps.ContainsKey(window.TestId))
+-                continue;
+-            if (window.Phase == TestPhase.Setup)
++            if (window.Phase == TestPhase.Setup && acted.Contains(window.TestId))
++                setupAfterAct.TryAdd(window.TestId, window.Start);
++            else if (window.Phase == TestPhase.Setup)
+                 afterSetup.Add(window.TestId);
+-            else if (window.Phase == TestPhase.Action && afterSetup.Contains(window.TestId))
++            else if (window.Phase == TestPhase.Action && acted.Add(window.TestId) && afterSetup.Contains(window.TestId))
+                 fromSteps[window.TestId] = window.Start;
+         }
+ 
+@@ -1400,12 +1403,16 @@ private static void AddSetupBoundaries(List<InteractionRecord> records, List<Tes
+             {
+                 if (string.Equals(record.Type, "Response", StringComparison.OrdinalIgnoreCase))
+                     continue;
++                if (setupAfterAct.TryGetValue(test.Key, out var late) && (record.Timestamp ?? DateTimeOffset.MinValue) >= late)
++                    break;
+                 var phase = record.ResolvedPhase;
+                 if (phase == TestPhase.Setup)
+                     setupSeen = true;
+-                else if (phase == TestPhase.Action && setupSeen)
++                else if (phase == TestPhase.Action)
+                 {
+-                    boundaries.Add((index, SetupBoundary(test.Key, record.Timestamp)));
++                    // At the first act or nowhere, as with the steps.
++                    if (setupSeen)
++                        boundaries.Add((index, SetupBoundary(test.Key, record.Timestamp)));
+                     break;
+                 }
+             }
+diff --git a/src/Kronikol/PlantUml/PlantUmlCreator.cs b/src/Kronikol/PlantUml/PlantUmlCreator.cs
+index cb803d37..c9671d86 100644
+--- a/src/Kronikol/PlantUml/PlantUmlCreator.cs
++++ b/src/Kronikol/PlantUml/PlantUmlCreator.cs
+@@ -286,9 +286,10 @@ private static PlantUmlResult[] CreatePlantUml(
+         var hasActionStart = separateSetup && tracesForTest.Any(t => t.IsActionStart);
+ 
+         var actionStartIndex = BoundaryIndex(tracesForTest);
++        // A call the suite's SetupVerbosity leaves out draws nothing, and a partition round those alone would be an empty box.
+         var hasSetupTraces = hasActionStart && tracesForTest
+             .Take(actionStartIndex)
+-            .Any(t => !t.IsOverrideStart && !t.IsOverrideEnd && !t.IsActionStart);
++            .Any(t => !t.IsOverrideStart && !t.IsOverrideEnd && !t.IsActionStart && t.SetupVariant is not { Skip: true });
+         var setupPartitionClosed = false;
+         var effectiveColor = setupHighlightColor ?? DiagramLook.SetupFill;
+         var partitionLine = highlightSetup ? $"partition {effectiveColor} Setup" : "partition Setup";
+@@ -367,14 +368,14 @@ private static PlantUmlResult[] CreatePlantUml(
+             if (currentlyOverriding)
+                 continue;
+ 
+-            if (hasSetupTraces && !builder.HasOpenPartition && !setupPartitionClosed)
+-                builder.OpenPartition(partitionLine);
+-
+             // Resolve phase variant: pick Setup or Action variant based on position relative to IsActionStart
+             var activeVariant = isInActionPhase ? trace.ActionVariant : trace.SetupVariant;
+             if (activeVariant is { Skip: true })
+                 continue;
+ 
++            if (hasSetupTraces && !builder.HasOpenPartition && !setupPartitionClosed)
++                builder.OpenPartition(partitionLine);
++
+             var effectiveMethod = activeVariant?.Method ?? trace.Method;
+             var effectiveUri = activeVariant?.Uri ?? trace.Uri;
+             var effectiveContent = activeVariant is not null ? activeVariant.Content : trace.Content;
+diff --git a/src/Kronikol/Tracking/StepCollector.cs b/src/Kronikol/Tracking/StepCollector.cs
+index edf70d68..36e641c5 100644
+--- a/src/Kronikol/Tracking/StepCollector.cs
++++ b/src/Kronikol/Tracking/StepCollector.cs
+@@ -220,15 +220,17 @@ internal static int LastStepIdOf(string? testId)
+                             state.ActionStartDrawn = false;
+                     }
+ 
+-                    // The Setup/Action boundary: the first time this test's steps go from Setup to Action, and never once an Action step
+-                    // has run, as a Setup partition over it would hide an act. For the same reason not at a step attribute's Then, as a
+-                    // test's body can hold its act between a Given and a Then.
+-                    startsAction = says == TestPhase.Action && (state.Phase == TestPhase.Setup || (isFrame && state.CallInSetupStep))
+-                        && !state.ActionStartDrawn && !state.ActionStepSeen
+-                        && (isFrame || keyword != "Then");
++                    // The Setup/Action boundary: the first time this test's steps go from Setup to Action, or a framework's first When where
++                    // none of its steps has said a phase, as what ran before it is a hook's. Never once an Action step has run, as a Setup
++                    // partition over it would hide an act. For the same reason not at a step attribute's Then, nor at a framework's with no
++                    // Given before it: the act can stand before either.
++                    var afterSetup = state.Phase == TestPhase.Setup || (isFrame && state.CallInSetupStep);
++                    startsAction = says == TestPhase.Action && !state.ActionStartDrawn && !state.ActionStepSeen
++                        && (afterSetup ? isFrame || keyword != "Then" : isFrame && string.Equals(phaseKeyword, "When", StringComparison.OrdinalIgnoreCase));
+                     state.ActionStepSeen |= says == TestPhase.Action;
+                     state.ActionStartDrawn |= startsAction;
+-                    if (startsAction && isFrame)
++                    // With no Setup step before it the boundary yields to a StartAction() wherever that comes, as a woven step's does.
++                    if (startsAction && isFrame && afterSetup)
+                         state.BoundaryStep = step;
+                     if (startsAction)
+                     {
+@@ -322,12 +324,18 @@ internal static void NoteCallInStepType(string testId, string stepType, object c
+             }
+ 
+             if (!state.ClientsInSetup.Contains(client))
++            {
++                // An act over a client no setup call went through draws no boundary, and one drawn after it would have the partition hold
++                // it. A Then before any setup call is no act: it can be a word the last test left behind.
++                state.ActSeen |= PhaseConfiguration.ResolvePhaseFromStepType(stepType) == TestPhase.Action
++                    && (state.CallInSetupStep || !stepType.StartsWith("THEN", StringComparison.OrdinalIgnoreCase));
+                 return;
++            }
+ 
+             state.ClientsPastBoundary.Add(client);
+ 
+-            // Another client drew it: this one's first call past it still reads Action, as its fetcher named it.
+-            if (state.ActionStartDrawn)
++            // Another client drew it, or acted first: this one's first call past it still reads Action, as its fetcher named it.
++            if (state.ActionStartDrawn || state.ActSeen)
+             {
+                 TestPhaseContext.Current = TestPhase.Action;
+                 return;
+@@ -1197,6 +1205,7 @@ private class TestStepState
+         public CollectedStep? BoundaryStep { get; set; }
+         public bool ClientDrewBoundary { get; set; }
+         public bool CallInSetupStep { get; set; }
++        public bool ActSeen { get; set; }
+         public List<FileAttachment>? ScenarioAttachments { get; set; }
+     }
+ 

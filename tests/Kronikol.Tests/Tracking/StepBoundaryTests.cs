@@ -52,6 +52,19 @@ public class StepBoundaryTests
 
     private static int Markers(string id) => Logs(id).Count(l => l.IsActionStart);
 
+    /// <summary>
+    /// How many step bars stand before the boundary the diagram goes by: the last marker that says it replaces one, or else the first
+    /// (<c>PlantUmlCreator.BoundaryIndex</c>).
+    /// </summary>
+    private static int BarsBeforeTheBoundary(string id)
+    {
+        var logs = Logs(id);
+        var replacing = Array.FindLastIndex(logs, l => l.IsActionStart && l.PlantUml == DefaultTrackingDiagramOverride.ReplacesBoundary);
+        var boundary = replacing >= 0 ? replacing : Array.FindIndex(logs, l => l.IsActionStart);
+        Assert.True(boundary >= 0, "no boundary");
+        return logs.Take(boundary).Count(l => l is { IsOverrideStart: true, MarkerKind: DiagramMarkerKind.Step });
+    }
+
     [Fact]
     public void The_first_Action_step_after_a_Setup_step_draws_one_boundary_after_its_bar()
     {
@@ -68,37 +81,93 @@ public class StepBoundaryTests
         Done(id);
     }
 
+    // #196 (plans/SETUP_BOUNDARY_PLAN.md 4.2): a framework says each of its steps as it starts, so what ran before its first When is a hook's.
     [Theory]
-    [InlineData(true)]
-    [InlineData(false)]
-    public void A_When_first_draws_none(bool adapter)
+    [InlineData("When")]
+    [InlineData("WHEN")]
+    public void A_frameworks_When_first_draws_one_after_its_bar(string keyword)
     {
         var id = NewTestId();
 
-        if (adapter)
-            AdapterStep(id, "WHEN");
-        else
-            AttributeStep(id, "When");
+        Adapter(id, keyword);
+
+        var logs = Logs(id);
+        Assert.Equal(1, Markers(id));
+        var bar = Array.FindLastIndex(logs, l => l.MarkerKind == DiagramMarkerKind.Step);
+        Assert.True(bar >= 0 && bar < Array.FindIndex(logs, l => l.IsActionStart), "the When's bar comes first, and closes the Setup partition");
+        Done(id);
+    }
+
+    // A step attribute can stand anywhere in a test's body, so with no [GivenStep] before it nothing says that what came first was setup.
+    [Fact]
+    public void A_step_attributes_When_first_draws_none()
+    {
+        var id = NewTestId();
+
+        AttributeStep(id, "When");
 
         Assert.Equal(0, Markers(id));
     }
 
-    // review/E05: a Setup partition over the first act would have the page's Setup filter hide it.
-    [Theory]
-    [InlineData(true)]
-    [InlineData(false)]
-    public void When_Then_Given_When_draws_none(bool adapter)
+    // The act of such a scenario is in its Then, or ran in a hook before it.
+    [Fact]
+    public void A_frameworks_Then_first_draws_none_nor_does_a_When_after_it()
     {
         var id = NewTestId();
-        string[] steps = ["When", "Then", "Given", "When"];
 
-        foreach (var step in steps)
-            if (adapter)
-                AdapterStep(id, step);
-            else
-                AttributeStep(id, step);
+        AdapterStep(id, "Then");
+        AdapterStep(id, "When");
 
         Assert.Equal(0, Markers(id));
+    }
+
+    // review/E05: a Setup partition over the first act would have the page's Setup filter hide it, so a framework's boundary goes before that act.
+    [Fact]
+    public void A_frameworks_When_Then_Given_When_draws_one_before_the_first_act()
+    {
+        var id = NewTestId();
+
+        AdapterStep(id, "When");
+        Assert.Equal(1, Markers(id));
+        foreach (var step in new[] { "Then", "Given", "When" })
+            AdapterStep(id, step);
+
+        Assert.Equal(1, Markers(id));
+        Assert.Equal(1, BarsBeforeTheBoundary(id));
+    }
+
+    [Fact]
+    public void Step_attributes_When_Then_Given_When_draw_none()
+    {
+        var id = NewTestId();
+
+        foreach (var step in new[] { "When", "Then", "Given", "When" })
+            AttributeStep(id, step);
+
+        Assert.Equal(0, Markers(id));
+    }
+
+    // Where a scenario has no Given, a StartAction() was the only boundary it had, so it decides wherever it comes. After a Given one in a later step is too
+    // late (A_StartAction_after_that_step_ended_logs_nothing).
+    [Theory]
+    [InlineData("before the When", 0)]
+    [InlineData("in the When", 1)]
+    [InlineData("in the Then", 2)]
+    public void With_no_Given_a_StartAction_decides_wherever_it_comes(string where, int barsBefore)
+    {
+        var id = NewTestId();
+
+        if (where == "before the When")
+            DefaultTrackingDiagramOverride.StartAction(id);
+        foreach (var step in new[] { "When", "Then" })
+        {
+            Adapter(id, step);
+            if (where == $"in the {step}")
+                DefaultTrackingDiagramOverride.StartAction(id);
+            Done(id);
+        }
+
+        Assert.Equal(barsBefore, BarsBeforeTheBoundary(id));
     }
 
     [Fact]
@@ -329,6 +398,68 @@ public class StepBoundaryTests
         Done(id);
     }
 
+    // The same hook before a scenario that starts with a When: all it did is before the act, its own [WhenStep] too.
+    [Fact]
+    public void A_woven_Given_and_When_before_a_frameworks_first_When_leave_the_boundary_to_the_framework()
+    {
+        var id = NewTestId();
+
+        AttributeStep(id, "Given");
+        AttributeStep(id, "When");
+        Assert.Equal(1, Markers(id));
+
+        AdapterStep(id, "WHEN");
+
+        Assert.Equal(2, Markers(id));
+        Assert.Equal(3, BarsBeforeTheBoundary(id));
+    }
+
+    // A framework's step with no word of its own says nothing about phases, and a [WhenStep] its body calls says that the scenario has acted. So the When
+    // after it, with no Given between them, draws none. The hook's, above, ran before any step of the scenario, so it is setup whatever its attributes say.
+    [Theory]
+    [InlineData("When")]
+    [InlineData("Then")]
+    public void A_frameworks_When_after_a_step_attributes_act_inside_a_step_with_no_word_draws_none(string act)
+    {
+        var id = NewTestId();
+
+        Adapter(id, null);
+        AttributeStep(id, act);
+        Done(id);
+        AdapterStep(id, "When");
+
+        Assert.Equal(0, Markers(id));
+    }
+
+    [Fact]
+    public void A_boundary_step_attributes_drew_inside_a_frameworks_step_with_no_word_stays_where_it_is()
+    {
+        var id = NewTestId();
+
+        Adapter(id, null);
+        AttributeStep(id, "Given");
+        AttributeStep(id, "When");
+        Done(id);
+        AdapterStep(id, "When");
+
+        Assert.Equal(1, Markers(id));
+    }
+
+    // One that says something decides for what is inside it, so its [WhenStep] is a label and the boundary is the framework's.
+    [Fact]
+    public void A_step_attributes_act_inside_a_frameworks_Given_takes_no_boundary_from_the_When_after_it()
+    {
+        var id = NewTestId();
+
+        Adapter(id, "Given");
+        AttributeStep(id, "When");
+        Done(id);
+        AdapterStep(id, "When");
+
+        Assert.Equal(1, Markers(id));
+        Assert.Equal(2, BarsBeforeTheBoundary(id));
+    }
+
     // review5/R05, B02, B16: once a framework's steps have begun, a woven keyword on a flow with nothing open above it is its own.
     [Fact]
     public void A_woven_When_after_a_frameworks_steps_began_draws_none()
@@ -466,6 +597,23 @@ public class StepBoundaryTests
         StepCollector.NoteCallInStepType(id, "AND", client);
         Done(id);
         Adapter(id, "WHEN");
+
+        Assert.Equal(1, Markers(id));
+        Done(id);
+    }
+
+    // That call backs the boundary as a Given does, so a StartAction() in a later step is too late here too.
+    [Fact]
+    public void An_And_first_with_a_call_keeps_its_boundary_from_a_StartAction_in_a_later_step()
+    {
+        var id = NewTestId();
+
+        Adapter(id, "AND");
+        StepCollector.NoteCallInStepType(id, "AND", new object());
+        Done(id);
+        AdapterStep(id, "WHEN");
+        Adapter(id, "THEN");
+        DefaultTrackingDiagramOverride.StartAction(id);
 
         Assert.Equal(1, Markers(id));
         Done(id);

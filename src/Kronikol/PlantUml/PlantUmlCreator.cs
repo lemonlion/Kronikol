@@ -218,6 +218,33 @@ public static partial class PlantUmlCreator
         return replacing >= 0 ? replacing : traces.FindIndex(t => t.IsActionStart);
     }
 
+    /// <summary>
+    /// The places of the records that the verbosity of the phase they were made in leaves out (<see cref="PhaseVariant.Skip"/>). A call and its answer go
+    /// together, as its request says: the answer can come after the boundary, and the tracker the SQL client packages share says so on the request alone.
+    /// </summary>
+    private static HashSet<int> LeftOut(List<RequestResponseLog> traces, int actionStartIndex)
+    {
+        var leftOut = new HashSet<int>();
+        var calls = new Dictionary<Guid, bool>();
+        for (var i = 0; i < traces.Count; i++)
+        {
+            var trace = traces[i];
+            if (trace.IsOverrideStart || trace.IsOverrideEnd || trace.IsActionStart)
+                continue;
+
+            var skip = (i > actionStartIndex ? trace.ActionVariant : trace.SetupVariant) is { Skip: true };
+            if (trace.Type == RequestResponseType.Request)
+                calls[trace.RequestResponseId] = skip;
+            else if (calls.TryGetValue(trace.RequestResponseId, out var callSkipped))
+                skip = callSkipped;
+
+            if (skip)
+                leftOut.Add(i);
+        }
+
+        return leftOut;
+    }
+
     private static PlantUmlResult[] CreatePlantUml(
         List<RequestResponseLog> tracesForTest,
         Func<string, string>? requestPreFormattingProcessor,
@@ -251,6 +278,10 @@ public static partial class PlantUmlCreator
         bool systemUiFont = false,
         DiagramRoles? roles = null)
     {
+        // A boundary that another replaced is not on the page, so nothing below sees it: it would end a run of identical calls.
+        var boundary = BoundaryIndex(tracesForTest);
+        tracesForTest = tracesForTest.Where((t, i) => !t.IsActionStart || i == boundary).ToList();
+
         // With no partition to draw, the boundary is not on the page, so it must not end a run of identical calls.
         // Nor with a call that takes its phase variant from its place: there it is on the page after all.
         var heldBoundary = !separateSetup && collapseConsecutiveIdenticalCalls && !tracesForTest.Any(t => t.SetupVariant is not null || t.ActionVariant is not null)
@@ -286,9 +317,12 @@ public static partial class PlantUmlCreator
         var hasActionStart = separateSetup && tracesForTest.Any(t => t.IsActionStart);
 
         var actionStartIndex = BoundaryIndex(tracesForTest);
+        // What the suite's SetupVerbosity leaves out draws nothing, so a partition for that alone would be an empty box.
+        var leftOut = LeftOut(tracesForTest, actionStartIndex);
         var hasSetupTraces = hasActionStart && tracesForTest
             .Take(actionStartIndex)
-            .Any(t => !t.IsOverrideStart && !t.IsOverrideEnd && !t.IsActionStart);
+            .Where((t, i) => !t.IsOverrideStart && !t.IsOverrideEnd && !t.IsActionStart && !leftOut.Contains(i))
+            .Any();
         var setupPartitionClosed = false;
         var effectiveColor = setupHighlightColor ?? DiagramLook.SetupFill;
         var partitionLine = highlightSetup ? $"partition {effectiveColor} Setup" : "partition Setup";
@@ -367,14 +401,14 @@ public static partial class PlantUmlCreator
             if (currentlyOverriding)
                 continue;
 
+            if (leftOut.Contains(traceIndex))
+                continue;
+
             if (hasSetupTraces && !builder.HasOpenPartition && !setupPartitionClosed)
                 builder.OpenPartition(partitionLine);
 
             // Resolve phase variant: pick Setup or Action variant based on position relative to IsActionStart
             var activeVariant = isInActionPhase ? trace.ActionVariant : trace.SetupVariant;
-            if (activeVariant is { Skip: true })
-                continue;
-
             var effectiveMethod = activeVariant?.Method ?? trace.Method;
             var effectiveUri = activeVariant?.Uri ?? trace.Uri;
             var effectiveContent = activeVariant is not null ? activeVariant.Content : trace.Content;

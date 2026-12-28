@@ -1,0 +1,7 @@
+F1 one client: Given calls, When calls                             boundary, before it: given
+F2 the same client, the next test                                  boundary, before it: given
+F3 two clients: one arranges, the other acts                       no boundary
+F4 the Given seeds without the client, When calls                  no boundary
+F5 a hook seeds before any step, When calls                        no boundary
+F6 When, Then, Given, When                                         boundary, before it: when1, then, given
+# restored "Kronikol/5.31.0"

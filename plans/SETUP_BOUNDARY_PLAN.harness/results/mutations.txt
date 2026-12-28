@@ -1,0 +1,95 @@
+# mutations/mutate.py on R1's code: every break, and the facts that caught it. M31 and M34 had survived; they are as run again on the facts written for them.
+none  CLEAN     423 run, 0 failed  no mutant
+M1    CAUGHT    380 run, 2 failed  a boundary with no Given behind it no longer yields to a later StartAction()
+        An_explicit_StartAction_in_a_later_step_of_a_scenario_with_no_Given_takes_the_partition_with_it
+        With_no_Given_a_StartAction_decides_wherever_it_comes
+M2    CAUGHT    380 run, 1 failed  any first Action step draws one, a Then too
+        A_frameworks_Then_first_draws_none_nor_does_a_When_after_it
+M3    CAUGHT    380 run, 5 failed  LightBDD's upper case WHEN is not read
+        A_boundary_step_attributes_drew_inside_a_frameworks_step_with_no_word_stays_where_it_is
+        A_frameworks_When_after_a_step_attributes_act_inside_a_step_with_no_word_draws_none
+        A_frameworks_When_first_draws_one_after_its_bar
+        A_woven_Given_and_When_before_a_frameworks_first_When_leave_the_boundary_to_the_framework
+M4    CAUGHT    380 run, 6 failed  a step attribute's When first draws one too
+        A_boundary_step_attributes_drew_inside_a_frameworks_step_with_no_word_stays_where_it_is
+        A_frameworks_When_after_a_step_attributes_act_inside_a_step_with_no_word_draws_none
+        A_step_attributes_When_first_draws_none
+        A_woven_When_under_a_fetchers_Given_draws_no_boundary
+        Step_attributes_When_Then_Given_When_draw_none
+M5    CAUGHT    380 run, 2 failed  none is drawn once an Action step has run: dropped
+        A_frameworks_Then_first_draws_none_nor_does_a_When_after_it
+        Step_attributes_When_Then_Given_When_draw_none
+M6    CAUGHT    380 run, 8 failed  the handler never notes an act
+        After_an_act_an_explicit_StartAction_is_the_only_boundary
+        Once_an_act_was_seen_no_client_draws_a_boundary
+        Once_an_act_was_seen_no_step_attribute_draws_a_boundary
+M7    CAUGHT    380 run, 1 failed  a Then before any setup call is an act
+        What_the_last_test_left_behind_and_a_word_of_the_suites_own_are_no_act
+M8    CAUGHT    380 run, 1 failed  a Then after a setup call is no act
+        Once_an_act_was_seen_no_client_draws_a_boundary
+M9    CAUGHT    380 run, 2 failed  a word of the suite's own is an act
+        What_the_last_test_left_behind_and_a_word_of_the_suites_own_are_no_act
+M10   CAUGHT    380 run, 1 failed  after an act the first call past setup no longer reads Action
+        A_call_reads_the_same_phase_with_no_boundary_drawn
+M11   CAUGHT    43 run, 5 failed  ingest: from the steps, a boundary at the last Action step after a Setup one
+        After_a_Given_the_partition_ends_at_the_first_When_or_Then
+        An_unphased_act_written_a_moment_before_its_step_ends_the_partition
+        The_calls_phases_draw_the_partition_round_what_came_before_the_first_act
+M12   CAUGHT    43 run, 13 failed  ingest: a Setup step after an act counts as one before the next
+        A_late_Givens_call_written_a_moment_before_it_is_no_setup
+        After_a_Given_the_partition_ends_at_the_first_When_or_Then
+        Once_an_act_has_run_no_partition_is_drawn
+        The_calls_phases_draw_the_partition_round_what_came_before_the_first_act
+M13   CAUGHT    43 run, 1 failed  ingest: from the calls' phases, a boundary at a later act
+        Once_an_act_has_run_no_partition_is_drawn
+M14   CAUGHT    43 run, 8 failed  ingest: the calls' phases are read past a Given that follows an act
+        A_late_Givens_call_written_a_moment_before_it_is_no_setup
+        Once_an_act_has_run_no_partition_is_drawn
+        The_calls_phases_draw_the_partition_round_what_came_before_the_first_act
+M15   CAUGHT    43 run, 3 failed  ingest: a call at the instant that Given began is still before it
+        A_late_Givens_call_written_a_moment_before_it_is_no_setup
+        Once_an_act_has_run_no_partition_is_drawn
+M16   CAUGHT    43 run, 1 failed  ingest: that Given is the last one after an act, not the first
+        Once_an_act_has_run_no_partition_is_drawn
+M17   CAUGHT    380 run, 2 failed  a call that is left out counts as a setup to box
+        A_setup_whose_only_call_is_left_out_draws_no_partition
+M18   CAUGHT    380 run, 2 failed  the box is opened before it is known whether the call is drawn
+        The_last_part_of_a_split_setup_whose_only_call_is_left_out_draws_no_partition
+M19   CAUGHT    380 run, 1 failed  the last setup call is one that is drawn, so the bar of a step whose call is left out falls outside
+        A_setup_with_a_call_left_out_and_one_drawn_holds_the_one_and_both_steps_bars
+M20   CAUGHT    380 run, 2 failed  an act over another client after a setup call stops the handler's path alone, and not a step attribute
+        Once_an_act_was_seen_no_client_draws_a_boundary
+        Once_an_act_was_seen_no_step_attribute_draws_a_boundary
+M21   CAUGHT    380 run, 1 failed  nor does an act over the setup's own client, where a When came before the setup
+        Once_an_act_was_seen_no_step_attribute_draws_a_boundary
+M22   CAUGHT    380 run, 2 failed  a When the last test left behind takes a step attribute's boundary
+        What_the_last_test_left_behind_takes_no_boundary_from_a_step_attribute
+M23   CAUGHT    380 run, 3 failed  a step attribute's act inside a framework's step with no word is not noted
+        A_boundary_step_attributes_drew_inside_a_frameworks_step_with_no_word_stays_where_it_is
+        A_frameworks_When_after_a_step_attributes_act_inside_a_step_with_no_word_draws_none
+M24   CAUGHT    380 run, 1 failed  a hook's counts as one too
+        A_woven_Given_and_When_before_a_frameworks_first_When_leave_the_boundary_to_the_framework
+M25   CAUGHT    43 run, 4 failed  ingest: a call its capturer did not phase is never an act
+        An_unphased_act_written_a_moment_before_its_step_ends_the_partition
+        The_calls_phases_draw_the_partition_round_what_came_before_the_first_act
+M26   CAUGHT    43 run, 1 failed  ingest: its whole millisecond is compared with a finer step's start as it is
+        An_unphased_act_written_a_moment_before_its_step_ends_the_partition
+M27   CAUGHT    43 run, 1 failed  ingest: one made before the first act is an act too
+        The_calls_phases_draw_the_partition_round_what_came_before_the_first_act
+M28   CAUGHT    380 run, 5 failed  an answer is drawn as its own variant says
+        A_setup_whose_only_call_is_left_out_draws_no_partition
+        An_answer_that_comes_after_the_boundary_is_drawn_if_its_call_is
+        The_last_part_of_a_split_setup_whose_only_call_is_left_out_draws_no_partition
+M29   CAUGHT    380 run, 1 failed  an answer its own variant leaves out is left out though its call is drawn
+        An_answer_that_comes_after_the_boundary_is_drawn_if_its_call_is
+M30   CAUGHT    380 run, 2 failed  a boundary another replaced still ends a run of identical calls
+        A_boundary_that_gave_way_does_not_end_a_run_of_identical_calls_in_the_partition
+M31   CAUGHT    380 run, 1 failed  a call after the boundary is left out by the setup variant
+        A_setup_with_a_call_left_out_and_one_drawn_holds_the_one_and_both_steps_bars
+M32   CAUGHT    43 run, 2 failed  ingest: a later Given's own call, written in whole milliseconds, is compared with its finer start as it is
+        A_late_Givens_call_written_a_moment_before_it_is_no_setup
+M33   CAUGHT    43 run, 3 failed  ingest: an act none of whose calls were captured takes the boundary away
+        The_calls_phases_draw_the_partition_round_what_came_before_the_first_act
+M34   CAUGHT    43 run, 2 failed  ingest: and adds one where an act has placed one
+        The_calls_phases_draw_the_partition_round_what_came_before_the_first_act
+34 of 34 caught
