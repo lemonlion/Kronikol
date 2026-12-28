@@ -3,7 +3,7 @@ name: History action
 # Runs the kronikol-history action for real, on the pull requests that change it (plans/HISTORY_ACTION_PLAN.md S3b):
 # github.com's git and artifact service and the hosted Windows and macOS runners, none of which the facts in
 # tests/Kronikol.Tests/Templates can hold. One leg and one job run in containers, whose paths and whose git are not the
-# machine's (plans/HISTORY_ACTION_MACHINE_PLAN.md). It writes to two scratch branches it deletes first, never to
+# machine's (plans/HISTORY_ACTION_MACHINE_PLAN.md). It writes to scratch branches it deletes first, never to
 # kronikol-history. Not a required check: a workflow its paths filter skips never reports, and a required check would
 # wait for it.
 on:
@@ -11,21 +11,25 @@ on:
     branches: [ main ]
     paths:
       - 'templates/github-actions/kronikol-history/**'
+      # Every release moves it, and a version number is nothing this lane can test.
+      - '!templates/github-actions/kronikol-history/VERSION'
       - '.github/workflows/history-action.yml'
+      - '.github/actions/unpublished-tool/**'
   workflow_dispatch:
 
 permissions:
   contents: read
 
-# One lane at a time: each starts by deleting the scratch branches.
+# One lane a pull request, with scratch branches of its own: a group holds one waiting run, so with one group for them all each
+# pull request cancelled the one before it. A run by hand has the names without a number.
 concurrency:
-  group: history-action-lane
+  group: history-action-lane${{ github.event.pull_request.number && format('-{0}', github.event.pull_request.number) }}
   cancel-in-progress: true
 
 env:
-  LANE: kronikol-history-lane
-  LANE_ARTIFACTS: kronikol-history-lane-artifacts
-  LANE_HELD: kronikol-history-lane-held
+  LANE: kronikol-history-lane${{ github.event.pull_request.number && format('-{0}', github.event.pull_request.number) }}
+  LANE_ARTIFACTS: kronikol-history-lane${{ github.event.pull_request.number && format('-{0}', github.event.pull_request.number) }}-artifacts
+  LANE_HELD: kronikol-history-lane${{ github.event.pull_request.number && format('-{0}', github.event.pull_request.number) }}-held
 
 jobs:
   reset:
@@ -43,11 +47,32 @@ jobs:
             gh api -X DELETE "repos/$REPOSITORY/git/refs/heads/$branch" > /dev/null 2>&1 && echo "deleted $branch" || echo "no $branch to delete"
           done
 
+  # The action installs the Kronikol.Tool its folder names, which on the pull request of a release is not on nuget.org yet: every
+  # such run failed, one leg after the other. The checkout's own tool is packed here and each job adds it to its NuGet sources.
+  pack:
+    name: Pack the checkout's Kronikol.Tool
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: '10.0.x'
+
+      - run: dotnet pack src/Kronikol.Tool --configuration Release --output lane-tool
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: lane-tool
+          path: lane-tool/*.nupkg
+          if-no-files-found: error
+
   # Each leg runs its own example project, so each is a suite of its own and records one line; the four race each
   # other to the branch, the first of them making it.
   test:
     name: Read, test, gate, save and record (${{ matrix.container || matrix.os }})
-    needs: reset
+    needs: [reset, pack]
     runs-on: ${{ matrix.os }}
     # Empty for the legs that name none, which then run on the machine.
     container: ${{ matrix.container }}
@@ -75,6 +100,8 @@ jobs:
         if: ${{ !matrix.container }}
         with:
           dotnet-version: '10.0.x'
+
+      - uses: ./.github/actions/unpublished-tool
 
       - id: read
         uses: ./templates/github-actions/kronikol-history/read
@@ -149,11 +176,15 @@ jobs:
     steps:
       - uses: actions/checkout@v7
         with:
-          sparse-checkout: templates/github-actions
+          sparse-checkout: |
+            .github/actions
+            templates/github-actions
 
       - uses: actions/setup-dotnet@v6
         with:
           dotnet-version: '10.0.x'
+
+      - uses: ./.github/actions/unpublished-tool
 
       - id: read
         uses: ./templates/github-actions/kronikol-history/read
@@ -207,7 +238,11 @@ jobs:
     steps:
       - uses: actions/checkout@v7
         with:
-          sparse-checkout: templates/github-actions
+          sparse-checkout: |
+            .github/actions
+            templates/github-actions
+
+      - uses: ./.github/actions/unpublished-tool
 
       - uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c # v8.0.1
         with:
@@ -246,7 +281,11 @@ jobs:
     steps:
       - uses: actions/checkout@v7
         with:
-          sparse-checkout: templates/github-actions
+          sparse-checkout: |
+            .github/actions
+            templates/github-actions
+
+      - uses: ./.github/actions/unpublished-tool
 
       - id: record
         uses: ./templates/github-actions/kronikol-history/record
@@ -269,7 +308,11 @@ jobs:
     steps:
       - uses: actions/checkout@v7
         with:
-          sparse-checkout: templates/github-actions
+          sparse-checkout: |
+            .github/actions
+            templates/github-actions
+
+      - uses: ./.github/actions/unpublished-tool
 
       - uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c # v8.0.1
         with:
@@ -318,7 +361,8 @@ jobs:
   check:
     name: Check the scratch branches
     needs: [test, old-git, race, artifacts]
-    if: ${{ !cancelled() }}
+    # A leg that failed or got no machine is red already, and leaves nothing here to count.
+    if: ${{ !cancelled() && needs.test.result == 'success' }}
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v7
@@ -326,6 +370,8 @@ jobs:
       - uses: actions/setup-dotnet@v6
         with:
           dotnet-version: '10.0.x'
+
+      - uses: ./.github/actions/unpublished-tool
 
       - env:
           RUN: ${{ github.run_id }}
@@ -358,3 +404,26 @@ jobs:
           sys.exit(0 if ok else 1)
           PY
           exit $fail
+
+  # Only after a run that is whole: "Re-run failed jobs" goes on from what the legs that passed left on the branches. Those of a pull
+  # request that closed on a red run go with the next one's. A run by hand leaves its own, to be read.
+  clear:
+    name: Delete a pull request's scratch branches
+    needs: [check, held]
+    if: ${{ github.event_name == 'pull_request' }}
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+      pull-requests: read
+    steps:
+      - env:
+          GH_TOKEN: ${{ github.token }}
+          REPOSITORY: ${{ github.repository }}
+          NUMBER: ${{ github.event.pull_request.number }}
+        run: |
+          gh api --paginate "repos/$REPOSITORY/git/matching-refs/heads/kronikol-history-lane-" --jq '.[].ref' |
+            sed -nE 's#^refs/heads/(kronikol-history-lane-([0-9]+)(-artifacts|-held)?)$#\1 \2#p' |
+            while read -r branch number; do
+              [ "$number" = "$NUMBER" ] || [ "$(gh api "repos/$REPOSITORY/pulls/$number" --jq .state)" = closed ] || continue
+              gh api -X DELETE "repos/$REPOSITORY/git/refs/heads/$branch" > /dev/null && echo "deleted $branch"
+            done
