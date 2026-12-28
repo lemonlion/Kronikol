@@ -1435,10 +1435,10 @@ public class LongPayloadScrollTests : PlaywrightTestBase
     /// own units, whatever the SVG is drawn at, while it reports the box where it should be: a diagram zoomed out, or a wide
     /// one shrunk to fit (the default), showed its long payloads' boxes at full size, spilling out of their cards over the
     /// rest of the diagram, and a fact on the box's geometry passed. So the fact reads pixels: the window around the card
-    /// with the box shown and with it hidden must differ only inside the card. A local leg (CI installs Chromium only).
+    /// with the box shown and with it hidden must differ only inside the card.
     /// </summary>
     [Fact]
-    public Task A_scaled_diagram_s_scroll_box_is_painted_inside_its_card() => InEngineAsync("webkit", async page =>
+    public Task A_scaled_diagram_s_scroll_box_is_painted_inside_its_card_in_WebKit() => InEngineAsync("webkit", async page =>
     {
         await page.SetViewportSizeAsync(900, 1000);
         await page.GotoReportAsync(LongPayloadReports.ScrollMix(TempDir, OutputDir, "scroll-b16.html", Expanded(), false));
@@ -1553,7 +1553,7 @@ public class LongPayloadScrollTests : PlaywrightTestBase
     /// scaled or not; the wheel, a click and the keys reach the box all the same.)
     /// </summary>
     [Fact]
-    public Task A_wheel_over_a_scaled_diagram_s_scroll_box_scrolls_the_box() => InEngineAsync("webkit", async page =>
+    public Task A_wheel_over_a_scaled_diagram_s_scroll_box_scrolls_the_box_in_WebKit() => InEngineAsync("webkit", async page =>
     {
         var (idx, x, y, scrollY) = await HalfSizeBoxAsync(page, "scroll-b16-wheel.html");
 

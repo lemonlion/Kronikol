@@ -352,40 +352,48 @@ public abstract class PlaywrightTestBase : IAsyncLifetime
     }
 
     /// <summary>
-    /// Runs <paramref name="body"/> on the test's Chromium page, or on a page of Playwright's own Firefox or WebKit, skipped
-    /// where that browser is not installed (CI installs Chromium only). Never an installed Chrome or Edge (CLAUDE.md).
+    /// Runs <paramref name="body"/> on the test's Chromium page, or on a page of Playwright's own Firefox or WebKit
+    /// (<see cref="LaunchAsync"/>, which skips the test where that browser is not installed).
     /// </summary>
     protected async Task InEngineAsync(string engine, Func<IPage, Task> body)
     {
         if (engine == "chromium") { await body(Page); return; }
         using var playwright = await Playwright.CreateAsync();
-        var browser = await LaunchAsync(playwright, engine);
-        Assert.SkipWhen(browser is null, $"{engine} is not installed (CI installs chromium only)");
-        await using var _ = browser!;
-        var page = await OpenPageAsync(browser!, new BrowserNewPageOptions { ViewportSize = new() { Width = ViewportWidth, Height = ViewportHeight } });
+        await using var browser = await LaunchAsync(playwright, engine);
+        var page = await OpenPageAsync(browser, new BrowserNewPageOptions { ViewportSize = new() { Width = ViewportWidth, Height = ViewportHeight } });
         await body(page);
     }
 
     /// <summary>
-    /// Launches Playwright's own Firefox or WebKit, or null where it is not installed (CI installs Chromium only), as
-    /// FilterBarTests does. Never an installed Chrome or Edge (CLAUDE.md).
+    /// Playwright's own Firefox or WebKit. Where it does not start the test is skipped: CI installs Chromium alone, but for
+    /// one lane, E2E (Firefox &amp; WebKit), which runs every test that has one of the two in its name or its row. That lane sets
+    /// <see cref="EnginesRequired"/>, and there the test fails instead: until the lane came none of these tests had ever run
+    /// in CI, and each run was green, so a fault only they could show (#235) was taken for a flake. Never an installed Chrome
+    /// or Edge (CLAUDE.md).
     /// </summary>
-    protected static async Task<IBrowser?> LaunchAsync(IPlaywright playwright, string engine)
+    internal static async Task<IBrowser> LaunchAsync(IPlaywright playwright, string engine, BrowserTypeLaunchOptions? options = null)
     {
+        var browser = engine switch
+        {
+            "firefox" => playwright.Firefox,
+            "webkit" => playwright.Webkit,
+            _ => throw new ArgumentOutOfRangeException(nameof(engine), engine, null)
+        };
         try
         {
-            return engine switch
-            {
-                "firefox" => await playwright.Firefox.LaunchAsync(new BrowserTypeLaunchOptions { Headless = true, Proxy = EngineMirror.Shared.Proxy }),
-                "webkit" => await playwright.Webkit.LaunchAsync(new BrowserTypeLaunchOptions { Headless = true, Proxy = EngineMirror.Shared.Proxy }),
-                _ => throw new ArgumentOutOfRangeException(nameof(engine), engine, null)
-            };
+            options ??= new BrowserTypeLaunchOptions { Headless = true };
+            options.Proxy ??= EngineMirror.Shared.Proxy;
+            return await browser.LaunchAsync(options);
         }
-        catch (PlaywrightException)
+        catch (PlaywrightException) when (Environment.GetEnvironmentVariable(EnginesRequired) != "true")
         {
-            return null;
+            Assert.Skip($"{engine} is not installed here (CI's E2E (Firefox & WebKit) lane installs it)");
+            throw;
         }
     }
+
+    /// <summary>The environment variable under which a Firefox or WebKit that does not start fails its test.</summary>
+    internal const string EnginesRequired = "KRONIKOL_ENGINES_REQUIRED";
 
     protected Task FillSearchBar(string query, bool toSearchTab = false) => FillSearchBar(Page, query, toSearchTab);
 

@@ -270,17 +270,13 @@ public class FocusClearOfTheBarTests : PlaywrightTestBase
         ShiftTabUnderTheBarAsync(Page, "Focus_ShiftTab.html");
 
     // Firefox scrolls nothing for a control that already shows in part, so the page has to: Playwright's own Firefox,
-    // skipped where it is not installed (CI installs Chromium only), as FormStateRestorationTests is
+    // skipped where it is not installed (LaunchAsync)
     [Fact]
     public async Task Shift_Tab_to_a_scenario_half_under_the_bar_brings_it_below_the_bar_in_Firefox()
     {
         using var playwright = await Playwright.CreateAsync();
-        IBrowser? firefox = null;
-        try { firefox = await playwright.Firefox.LaunchAsync(new BrowserTypeLaunchOptions { Headless = true }); }
-        catch (PlaywrightException) { firefox = null; }
-        Assert.SkipWhen(firefox is null, "Firefox is not installed (CI installs chromium only)");
-        await using var _ = firefox!;
-        var page = await OpenPageAsync(firefox!, new BrowserNewPageOptions { ViewportSize = new() { Width = ViewportWidth, Height = ViewportHeight } });
+        await using var firefox = await LaunchAsync(playwright, "firefox");
+        var page = await OpenPageAsync(firefox, new BrowserNewPageOptions { ViewportSize = new() { Width = ViewportWidth, Height = ViewportHeight } });
 
         await ShiftTabUnderTheBarAsync(page, "Focus_ShiftTab_Firefox.html");
     }

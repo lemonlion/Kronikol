@@ -18,16 +18,8 @@ public class SearchBuilderEngineTests : PlaywrightTestBase
     public async Task The_builder_runs_a_search_in_Firefox_and_WebKit(string engine)
     {
         using var playwright = await Playwright.CreateAsync();
-        IBrowser? browser = null;
-        try
-        {
-            var type = engine == "firefox" ? playwright.Firefox : playwright.Webkit;
-            browser = await type.LaunchAsync(new BrowserTypeLaunchOptions { Headless = true });
-        }
-        catch (PlaywrightException) { browser = null; }
-        Assert.SkipWhen(browser is null, $"{engine} is not installed (CI installs chromium only)");
-        await using var _ = browser!;
-        var page = await OpenPageAsync(browser!, new BrowserNewPageOptions { ViewportSize = new() { Width = 1280, Height = 800 } });
+        await using var browser = await LaunchAsync(playwright, engine);
+        var page = await OpenPageAsync(browser, new BrowserNewPageOptions { ViewportSize = new() { Width = 1280, Height = 800 } });
         await page.GotoReportAsync(SearchReports.Write(TempDir, OutputDir, $"BuilderEngine_{engine}.html"));
         await page.Locator("details.feature").First.WaitForAsync(new() { State = WaitForSelectorState.Attached });
 

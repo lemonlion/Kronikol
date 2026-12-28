@@ -613,7 +613,8 @@ otherwise once looked into: nothing is left to report. The questions as they wer
   its browser is not installed and fails it where `KRONIKOL_ENGINES_REQUIRED` is set. The lane finds its tests by name
   (`firefox|webkit`), so four facts that did not say their browser were renamed and a fact holds the rest to it. First run on
   Linux: 54 tests, none skipped, all passed, 3.5 minutes. The one failure since was `L1` in WebKit, 24 px off: it compared how
-  far the page was scrolled, which in an engine that anchors nothing is not where things stand.
+  far the page was scrolled, which in an engine that anchors nothing is not where things stand. The fourth run, on the lane as
+  committed: 57 tests, none skipped, all passed, 5 minutes 15 with the three browsers installed and the project built.
 
 ## Appendix A. Harness
 

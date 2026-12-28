@@ -341,19 +341,12 @@ public class CompressedReportTests(PlaywrightFixture fixture) : PlaywrightTestBa
     public async Task Firefox_with_its_zstd_preference_on_decodes_the_page_natively()
     {
         using var playwright = await Microsoft.Playwright.Playwright.CreateAsync();
-        IBrowser? firefox = null;
-        try
+        await using var firefox = await LaunchAsync(playwright, "firefox", new BrowserTypeLaunchOptions
         {
-            firefox = await playwright.Firefox.LaunchAsync(new BrowserTypeLaunchOptions
-            {
-                Headless = true,
-                FirefoxUserPrefs = new Dictionary<string, object> { ["dom.compression_streams.zstd.enabled"] = true },
-            });
-        }
-        catch (PlaywrightException) { }
-        Assert.SkipWhen(firefox is null, "firefox is not installed (CI installs chromium only)");
-        await using var _ = firefox!;
-        var page = await OpenPageAsync(firefox!);
+            Headless = true,
+            FirefoxUserPrefs = new Dictionary<string, object> { ["dom.compression_streams.zstd.enabled"] = true },
+        });
+        var page = await OpenPageAsync(firefox);
         await page.GotoReportAsync(Generate("Compressed_Native.html"));
         Assert.Equal("native", (await LoadAsync(page)).GetProperty("pagePath").GetString());
         await DrawAllAsync(page);

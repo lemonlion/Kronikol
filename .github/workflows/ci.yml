@@ -135,6 +135,16 @@ jobs:
             projects: tests/Kronikol.Tests.EndToEnd
             filter: NoteYamlToggleTests|NoteYamlInternalsTests
             needs-playwright: true
+          # Every fact and row of the groups round this one that runs in Playwright's own Firefox or WebKit. They install
+          # Chromium alone and skip these; here all three are installed, and one that does not start fails its test
+          # (KRONIKOL_ENGINES_REQUIRED). The filter finds them by the browser in a test's name or row, which
+          # EngineLaneTests holds every such test to. Until this lane none had run in CI, and #235, a fault of the report's
+          # that only they showed, was taken for a flake.
+          - name: E2E (Firefox & WebKit)
+            projects: tests/Kronikol.Tests.EndToEnd
+            filter: firefox|webkit
+            needs-playwright: true
+            browsers: chromium firefox webkit
           # Everything in Kronikol.Tests.EndToEnd NOT named by a group above runs here,
           # so a NEW E2E test class is CI-covered by default. The filter-exclude list is
           # the union of every class named in the E2E groups above, plus the three
@@ -277,20 +287,23 @@ jobs:
           dotnet build ${{ matrix.projects }} --configuration Release
           PLAYWRIGHT=${{ matrix.projects }}/bin/Release/net10.0/playwright.ps1
           for attempt in 1 2 3; do
-            sudo timeout --kill-after=30s 10m pwsh "$PLAYWRIGHT" install-deps chromium && break
+            sudo timeout --kill-after=30s 10m pwsh "$PLAYWRIGHT" install-deps ${{ matrix.browsers || 'chromium' }} && break
             [ "$attempt" = 3 ] && exit 1
-            echo "::warning::installing Chromium's packages failed or took over 10 minutes (attempt $attempt of 3); trying again"
+            echo "::warning::installing the packages of ${{ matrix.browsers || 'chromium' }} failed or took over 10 minutes (attempt $attempt of 3); trying again"
             sudo dpkg --configure -a
           done
           for attempt in 1 2 3; do
-            timeout --kill-after=30s 10m pwsh "$PLAYWRIGHT" install chromium && break
+            timeout --kill-after=30s 10m pwsh "$PLAYWRIGHT" install ${{ matrix.browsers || 'chromium' }} && break
             [ "$attempt" = 3 ] && exit 1
-            echo "::warning::downloading Chromium failed or took over 10 minutes (attempt $attempt of 3); trying again"
+            echo "::warning::downloading ${{ matrix.browsers || 'chromium' }} failed or took over 10 minutes (attempt $attempt of 3); trying again"
           done
 
       - name: Build & Test
         if: ${{ !matrix.mtp-run && !matrix.discover-remaining && !matrix.templates-build }}
         shell: bash
+        env:
+          # a test of Firefox or WebKit whose browser does not start: failed where the entry installs them, skipped elsewhere
+          KRONIKOL_ENGINES_REQUIRED: ${{ matrix.browsers && 'true' || 'false' }}
         run: |
           FILTER_ARG=""
           if [ -n "${{ matrix.filter }}" ]; then

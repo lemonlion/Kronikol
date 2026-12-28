@@ -267,7 +267,7 @@ public class HistoryRingsTests : PlaywrightTestBase
     // where Firefox restores a form's state (a probe of 2026-10-26: a plain radio kept Oldest first across the reload, one
     // with autocomplete="off" did not); the report draws its page from a script, which Firefox never restores.
     [Fact]
-    public async Task A_reload_opens_newest_first_again()
+    public async Task A_reload_opens_newest_first_again_in_Firefox()
     {
         var labs = HistoryReportHelper.GenerateWithLabsPage(TempDir, OutputDir, "HistoryRings_Reload.html").Page;
         await InEngineAsync("firefox", async page =>
