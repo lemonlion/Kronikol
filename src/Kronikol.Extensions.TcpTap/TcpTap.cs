@@ -1065,7 +1065,7 @@ public class TcpTap : IAsyncDisposable
         if (text is null)
             return null;
         if (_options.BodyCapBytes is { } cap && text.Length > cap)
-            return $"{text[..cap]}\n\n…truncated ({text.Length} chars total)";
+            return RequestResponseLogger.Capped(text, cap);
         return text;
     }
 

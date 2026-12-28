@@ -44,10 +44,11 @@ public static partial class QueryCommand
 
         using var cache = new BodyCache(index);
         var buckets = new Dictionary<string, ValueBucket>(StringComparer.Ordinal);
-        var numbers = new List<(double Value, string Address)>();
+        var numbers = new List<(ExactNumber Value, string Address)>();
+        var distinct = new HashSet<ExactNumber>();
         var evaluated = 0;
         var distinctBodies = new HashSet<string>(StringComparer.Ordinal);
-        int absent = 0, nonNumeric = 0, bodiless = 0, unpaired = 0, nonJson = 0, unevaluable = 0, truncated = 0;
+        int absent = 0, nonNumeric = 0, writtenAsText = 0, bodiless = 0, unpaired = 0, nonJson = 0, unevaluable = 0, truncated = 0;
 
         foreach (var (scenario, request, response) in AllInteractions(index, only))
         {
@@ -85,7 +86,7 @@ public static partial class QueryCommand
             Action<string> note = options.Json ? writer.Note : error.WriteLine;
             if (unevaluable > 0)
                 note($"{unevaluable} call{(unevaluable == 1 ? "" : "s")} had no evaluable body — excluded by --where");
-            NoteNotNumbers(note, clauses);
+            NoteReadings(note, clauses);
             if (truncated > 0)
                 note($"! {truncated} {(truncated == 1 ? "body was" : "bodies were")} capped at capture time — the rest was never recorded");
             return 0;
@@ -96,14 +97,16 @@ public static partial class QueryCommand
 
         if (options.Stats)
         {
-            writer.Line($"  count {numbers.Count} · absent {absent} · non-numeric {nonNumeric} · distinct {numbers.Select(n => n.Value).Distinct().Count()}");
+            writer.Line($"  count {numbers.Count} · absent {absent} · non-numeric {nonNumeric} · distinct {distinct.Count}");
             if (numbers.Count > 0)
             {
                 var sorted = numbers.OrderBy(n => n.Value).ToList();
-                var sum = numbers.Sum(n => n.Value);
-                writer.Line($"  min {N(sorted[0].Value)} ({sorted[0].Address}) · median {N(sorted[numbers.Count / 2].Value)}"
-                            + $" · max {N(sorted[^1].Value)} ({sorted[^1].Address}) · sum {N(sum)} · mean {N(sum / numbers.Count)}");
+                var (sum, mean) = SumAndMean(numbers);
+                writer.Line($"  min {sorted[0].Value} ({sorted[0].Address}) · median {sorted[numbers.Count / 2].Value}"
+                            + $" · max {sorted[^1].Value} ({sorted[^1].Address}) · sum {sum} · mean {mean}");
             }
+            if (writtenAsText > 0)
+                writer.Line($"{writtenAsText} of the numbers {(writtenAsText == 1 ? "was" : "were")} written as text");
             Footnotes();
             writer.Footer("");
             return 0;
@@ -149,32 +152,43 @@ public static partial class QueryCommand
             foreach (var (_, value) in PathEngine.SelectAll(document.RootElement, segments))
             {
                 any = true;
-                Record(value.Row(), address, tag, value);
+                Record(value, address, tag);
+                if (!options.Stats)
+                    continue;
+                if (value.TryScalar(target.DependencyCategory, out var scalar) && scalar.TryNumber(readText: true, out var number))
+                {
+                    numbers.Add((number, address));
+                    // The double of a fraction is one value, in however many digits each writer of it gives it.
+                    distinct.Add(!number.IsWhole && scalar.Double is { } written && ExactNumber.TryParse(written.ToString("R", CultureInfo.InvariantCulture), out var shortest) ? shortest : number);
+                    if (scalar.IsText)
+                        writtenAsText++;
+                }
+                else
+                {
+                    nonNumeric++;
+                }
             }
             if (!any)
             {
                 // A body the path misses is an answer — "one response was missing the field" is exactly
                 // the bug this command exists to find.
                 absent++;
-                Record("(absent)", address, tag, null);
+                Record(null, address, tag);
             }
         }
 
-        void Record(string key, string address, string tag, PathValue? value)
+        // Counted by the whole value and printed cut: under the cut one, two values alike in their first sixty characters
+        // were one row (#168).
+        void Record(PathValue? value, string address, string tag)
         {
-            var bucketKey = options.Both ? tag + " " + key : key;
+            const string absence = "(absent)";
+            var whole = value?.Compact() ?? absence;
+            var bucketKey = options.Both ? tag + " " + whole : whole;
             if (!buckets.TryGetValue(bucketKey, out var bucket))
-                buckets[bucketKey] = bucket = new ValueBucket(key, options.Both ? tag : null);
+                buckets[bucketKey] = bucket = new ValueBucket(value?.Row() ?? absence, options.Both ? tag : null);
             bucket.Count++;
             if (bucket.Addresses.Count < 2)
                 bucket.Addresses.Add(address);
-            if (value is { } v)
-            {
-                if (v.TryNumber(out var number))
-                    numbers.Add((number, address));
-                else
-                    nonNumeric++;
-            }
         }
 
         void Footnotes()
@@ -187,12 +201,45 @@ public static partial class QueryCommand
                 writer.Line($"{nonJson} {(nonJson == 1 ? "body was" : "bodies were")} not JSON — counted, not evaluated");
             if (unevaluable > 0)
                 writer.Line($"{unevaluable} call{(unevaluable == 1 ? "" : "s")} had no evaluable body — excluded by --where");
-            NoteNotNumbers(writer.Note, clauses);
+            NoteReadings(writer.Note, clauses);
             if (truncated > 0)
                 writer.Note($"! {truncated} {(truncated == 1 ? "body was" : "bodies were")} capped at capture time — the rest was never recorded");
         }
+    }
 
-        static string N(double value) => value.ToString("0.####", CultureInfo.InvariantCulture);
+    /// <summary>
+    /// The sum, as a decimal where one holds every value and else as a double, and the mean to four decimals, or to four
+    /// significant digits when it is a small fraction: at four decimals a rate of 0.00001234 read 0 (#168).
+    /// </summary>
+    private static (string Sum, string Mean) SumAndMean(List<(ExactNumber Value, string Address)> numbers)
+    {
+        try
+        {
+            var sum = 0m;
+            var held = true;
+            foreach (var (value, _) in numbers)
+            {
+                held &= value.TryDecimal(out var one);
+                sum += one;
+            }
+            if (held)
+            {
+                var mean = sum / numbers.Count;
+                var decimals = 4;
+                for (var size = Math.Abs(mean); size is > 0 and < 0.1m && decimals < 28; size *= 10)
+                    decimals++;
+                return (Plain(sum), Plain(Math.Round(mean, decimals)));
+            }
+        }
+        catch (OverflowException)
+        {
+            // The values each fit a decimal and their sum does not.
+        }
+
+        var total = numbers.Sum(n => n.Value.ToDouble());
+        return (total.ToString("G15", CultureInfo.InvariantCulture), (total / numbers.Count).ToString("G15", CultureInfo.InvariantCulture));
+
+        static string Plain(decimal value) => value.ToString("0.############################", CultureInfo.InvariantCulture);
     }
 
     private sealed class ValueBucket(string value, string? direction)

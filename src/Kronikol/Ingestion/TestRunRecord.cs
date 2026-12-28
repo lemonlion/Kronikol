@@ -267,7 +267,7 @@ public sealed record TestRunRecord
 
     /// <summary>Parses one NDJSON line.</summary>
     public static TestRunRecord FromJson(string json) =>
-        JsonSerializer.Deserialize<TestRunRecord>(json, InteractionRecord.JsonOptions)
+        JsonSerializer.Deserialize<TestRunRecord>(JsonText.Readable(json), InteractionRecord.JsonOptions)
         ?? throw new JsonException("The line did not contain a test-run object.");
 }
 

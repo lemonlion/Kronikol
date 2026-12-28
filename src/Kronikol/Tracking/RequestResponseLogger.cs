@@ -51,7 +51,7 @@ public static class RequestResponseLogger
     public static bool CaptureBackground { get; set; }
 
     /// <summary>The first <paramref name="max"/> characters, one fewer where the cut would split a surrogate pair, and the marker that says how long the content was.</summary>
-    private static string Capped(string content, int max)
+    internal static string Capped(string content, int max)
     {
         var cut = max > 0 && char.IsHighSurrogate(content[max - 1]) ? max - 1 : max;
         return $"{content[..cut]}\n\n…truncated ({content.Length} chars total)";

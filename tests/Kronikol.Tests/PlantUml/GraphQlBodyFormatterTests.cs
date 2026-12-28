@@ -30,6 +30,25 @@ public class GraphQlBodyFormatterTests
     }
 
     [Fact]
+    public void A_request_that_holds_half_a_character_is_formatted()
+    {
+        // JavaScript's slice leaves half of an emoji it cuts, and JSON.stringify writes the half as an escape .NET parses and
+        // then refuses to read: the exception came out of the formatter and took the scenario's diagram with it.
+        var result = GraphQlBodyFormatter.TryFormat(
+            """{"query":"mutation Say($text: String) { say(text: $text) { id } }","variables":{"text":"Great \ud83d","n":5}}""",
+            GraphQlBodyFormat.FormattedWithMetadata);
+
+        Assert.StartsWith("mutation Say($text: String) {\n", result);
+        Assert.Contains("\"text\": \"Great \\uFFFD\"", result);
+        Assert.Contains("\"n\": 5", result);
+
+        // Or holds the half itself, where it was cut in this process.
+        Assert.Contains("\"text\": \"Great \\uFFFD\"", GraphQlBodyFormatter.TryFormat(
+            """{"query":"mutation Say($text: String) { say(text: $text) { id } }","variables":{"text":"Great ½"}}""".Replace('½', '\ud83d'),
+            GraphQlBodyFormat.FormattedWithMetadata));
+    }
+
+    [Fact]
     public void Json_mode_always_returns_null()
     {
         // Json mode means "don't touch it, let the normal JSON formatter handle it"

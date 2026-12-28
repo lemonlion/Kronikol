@@ -939,10 +939,10 @@ public class QueryCommandTests : IDisposable
     }
 
     [Fact]
-    public void Where_does_not_order_an_extended_json_decimal_against_a_number_as_text()
+    public void Where_orders_an_extended_json_decimal_as_the_number_it_holds()
     {
         // The issue's own question: relaxed extended JSON writes a decimal as { "$numberDecimal" : "…" }, and as text
-        // "{" comes after every digit, so `> 500` held for a decimal of 12. It is not a number, so it fails the clause.
+        // "{" comes after every digit, so `> 500` held for a decimal of 12. It is read as the number it holds.
         var start = new DateTimeOffset(2026, 1, 1, 10, 0, 0, TimeSpan.Zero);
         var logs = new List<RequestResponseLog>();
         logs.AddRange(Pair("t0", "mongo", "Find ← loans", "mongodb:///app/loans", "{}", HttpStatusCode.OK, start,
@@ -952,8 +952,8 @@ public class QueryCommandTests : IDisposable
         var report = Write("Decimals.json", BuildFeatures(false), logs.ToArray());
 
         Assert.Equal("1", Run("interactions", report, "s0", "--where", "$.CurrentAmount > 500", "--count").Trim());
-        Assert.Contains("1 value was not a number for --where \"$.CurrentAmount > 500\", and failed it",
-            Run("interactions", report, "s0", "--where", "$.CurrentAmount > 500"));
+        Assert.Equal("1", Run("interactions", report, "s0", "--where", "$.CurrentAmount < 500", "--count").Trim());
+        Assert.DoesNotContain("not a number", Run("interactions", report, "s0", "--where", "$.CurrentAmount > 500"));
     }
 
     [Fact]
@@ -1060,7 +1060,6 @@ public class QueryCommandTests : IDisposable
 
     // ─── The #168 audit (after 4.20.2) ──────────────
 
-    /// <summary>Thirty totals of 600 and one decimal, which an ordering against a number cannot compare.</summary>
     /// <summary>One service named two ways by its callers (F7), calling one path written two ways.</summary>
     private string CaseReport()
     {
@@ -1099,6 +1098,7 @@ public class QueryCommandTests : IDisposable
         Assert.Contains(grouped.Split('\n'), l => l.StartsWith("/Orders/1 ", StringComparison.Ordinal));
     }
 
+    /// <summary>Thirty totals of 600 and one that is a word, which an ordering against a number cannot compare.</summary>
     private string ManyTotalsReport()
     {
         var start = new DateTimeOffset(2026, 1, 1, 10, 0, 0, TimeSpan.Zero);
@@ -1107,7 +1107,7 @@ public class QueryCommandTests : IDisposable
             logs.AddRange(Pair("t0", "mongo", "Find ← loans", "mongodb:///app/loans", "{}", HttpStatusCode.OK, start.AddSeconds(i),
                 responseBody: "{ \"total\" : 600 }"));
         logs.AddRange(Pair("t0", "mongo", "Find ← loans", "mongodb:///app/loans", "{}", HttpStatusCode.OK, start.AddSeconds(31),
-            responseBody: "{ \"total\" : { \"$numberDecimal\" : \"700\" } }"));
+            responseBody: "{ \"total\" : \"n/a\" }"));
         return Write("ManyTotals.json", BuildFeatures(false), logs.ToArray());
     }
 
@@ -1179,9 +1179,10 @@ public class QueryCommandTests : IDisposable
         var report = Write("Codes.json", BuildFeatures(false), logs.ToArray());
 
         Assert.Equal("1", Run("interactions", report, "s0", "--where", "$.code > \"500\"", "--count").Trim());
+        // A bare one is a number, and reads the string as the number it writes (#168, plans/TYPED_VALUES_PLAN.md Q1).
         var (bare, bareError, _) = RunFull("interactions", report, "s0", "--where", "$.code > 500", "--count");
-        Assert.Equal("0", bare.Trim());
-        Assert.Contains("1 value was not a number", bareError);
+        Assert.Equal("1", bare.Trim());
+        Assert.Contains("1 string was read as the number it writes", bareError);
     }
 
     [Theory]

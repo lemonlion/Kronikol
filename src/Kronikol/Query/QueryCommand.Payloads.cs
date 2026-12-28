@@ -385,7 +385,7 @@ public static partial class QueryCommand
             return 0;
         }
 
-        return EmitPayload(index, options, writer, error, PayloadReader.Read(index, interaction.Body), interaction.BodyHash, "--body for all");
+        return EmitPayload(index, options, writer, error, PayloadReader.Read(index, interaction.Body), interaction.BodyHash, interaction.DependencyCategory, "--body for all");
     }
 
     private static int Body(ReportIndex index, QueryOptions options, QueryWriter writer, TextWriter error)
@@ -397,10 +397,14 @@ public static partial class QueryCommand
         }
 
         BodyEntry? entry;
+        InteractionEntry? call;
         if (given.Kind == AddressKind.Body)
         {
             if (!TryBody(index, given, error, out entry))
                 return 2;
+            call = Address.TryParse(entry.Occurrences[0], out var first)
+                ? index.Scenario(first.Scenario)?.Interactions.FirstOrDefault(i => i.Ordinal == first.Interaction)
+                : null;
         }
         else if (given.Kind == AddressKind.Interaction)
         {
@@ -414,7 +418,7 @@ public static partial class QueryCommand
                 return 2;
             }
 
-            var call = holder.Interactions.FirstOrDefault(i => i.Ordinal == given.Interaction);
+            call = holder.Interactions.FirstOrDefault(i => i.Ordinal == given.Interaction);
             if (call is null)
             {
                 Refuse(error, RefusalKinds.NotFound, $"No interaction i{given.Interaction} in {holder.Address} — it has {holder.Interactions.Count}.");
@@ -444,7 +448,7 @@ public static partial class QueryCommand
         writer.Line();
 
         // body prints the whole payload without a flag, and refuses --body.
-        return EmitPayload(index, options, writer, error, PayloadReader.Read(index, entry.First), entry.Hash, "without --keys for all");
+        return EmitPayload(index, options, writer, error, PayloadReader.Read(index, entry.First), entry.Hash, call?.DependencyCategory, "without --keys for all");
     }
 
     /// <summary>
@@ -480,9 +484,10 @@ public static partial class QueryCommand
 
     /// <summary>
     /// The one place a payload is rendered, so every route to one offers the same four cheap views and the
-    /// same escape to a file. <paramref name="whole"/> is how the caller's verb is asked for all of it.
+    /// same escape to a file. <paramref name="category"/> is the dependency category of a call that carried it, and
+    /// <paramref name="whole"/> is how the caller's verb is asked for all of it.
     /// </summary>
-    private static int EmitPayload(ReportIndex index, QueryOptions options, QueryWriter writer, TextWriter error, string? body, string hash, string whole)
+    private static int EmitPayload(ReportIndex index, QueryOptions options, QueryWriter writer, TextWriter error, string? body, string hash, string? category, string whole)
     {
         if (body is null)
         {
@@ -505,7 +510,7 @@ public static partial class QueryCommand
 
         if (options.Keys)
         {
-            foreach (var line in PathEngine.Keys(body))
+            foreach (var line in PathEngine.Keys(body, category))
                 writer.Line(line);
             // Past the budget the whole of it is refused, below, so the footer names the way there is.
             writer.Footer($"--path $.<one of these> for a value · {(PastBudget(options, PayloadReader.Pretty(body)) ? "--out F for all" : whole)} {QueryWriter.Size(Encoding.UTF8.GetByteCount(body))}");

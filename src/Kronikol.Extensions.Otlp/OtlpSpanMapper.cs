@@ -535,6 +535,6 @@ public static class OtlpSpanMapper
             return null;
         if (value.Length <= cap)
             return value;
-        return $"{value[..cap]}\n\n…truncated ({value.Length} chars total)";
+        return RequestResponseLogger.Capped(value, cap);
     }
 }

@@ -59,6 +59,24 @@ public class TornLineToleranceTests : IDisposable
     }
 
     [Fact]
+    public void A_line_that_holds_half_a_character_is_read()
+    {
+        // A capturer in JavaScript that caps a body with slice can cut an emoji in two, and JSON.stringify writes the half
+        // that is left as an escape. The line is JSON, and it was skipped as malformed: the call was not in the report.
+        var malformed = new List<MalformedLine>();
+        var interactions = NdjsonInteractionReader.Read(new StringReader(
+            """{"type":"Request","method":"POST","uri":"http://x/","serviceName":"a","callerName":"b","testId":"t","content":"{\"say\":\"Great \ud83d","headers":[{"key":"x-note","value":"\uDE00 cut"}]}"""),
+            "capture.ndjson", malformed);
+        var tests = NdjsonTestRunReader.Read(new StringReader(
+            """{"event":"testStart","testId":"t","name":"Says \ud83d\ude00 and \ud83d"}"""), "tests.jsonl", malformed);
+
+        Assert.Empty(malformed);
+        Assert.Equal("{\"say\":\"Great \uFFFD", Assert.Single(interactions).Content);
+        Assert.Equal("\uFFFD cut", interactions[0].Headers![0].Value);
+        Assert.Equal("Says 😀 and \uFFFD", Assert.Single(tests).Name);
+    }
+
+    [Fact]
     public void The_excerpt_is_capped_so_a_huge_torn_line_cannot_flood_the_output()
     {
         var malformed = new List<MalformedLine>();

@@ -446,6 +446,21 @@ public class RedisDecoderTests
     }
 
     [Fact]
+    public void AValueIsNotCutInsideACharacter()
+    {
+        // Half an emoji is no text, and the note of a call that held one could not be drawn.
+        using var harness = DecoderHarness.Redis(o =>
+        {
+            o.BodyCapBytes = 3;
+            o.MaxBulkBytes = 1000;
+        });
+        harness.ClientToServer(Resp.Command("GET", "k"));
+        harness.ServerToClient(Resp.Bulk("ab😀cd"));
+
+        Assert.Equal("ab\n\n…truncated (6 chars total)", Assert.Single(harness.Sink.Responses).Content);
+    }
+
+    [Fact]
     public void MaxBulkBytesDefaultsToTheRecordCapThenToTheBufferCap()
     {
         Assert.Equal(65536, new RedisTapOptions().EffectiveMaxBulkBytes);

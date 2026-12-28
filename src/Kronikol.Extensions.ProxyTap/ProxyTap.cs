@@ -1030,7 +1030,7 @@ public sealed class ProxyTap : IAsyncDisposable
             return $"<{raw.Length} bytes, undecodable content-encoding '{contentEncoding}'>";
 
         if (_options.BodyCapBytes is { } cap && text.Length > cap)
-            return $"{text[..cap]}\n\n…truncated ({text.Length} chars total)";
+            return RequestResponseLogger.Capped(text, cap);
 
         return text;
     }
