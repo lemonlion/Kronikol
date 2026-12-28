@@ -1,4 +1,5 @@
 using System.Linq.Expressions;
+using Kronikol.Tracking;
 
 namespace Kronikol;
 
@@ -8,8 +9,8 @@ namespace Kronikol;
 /// </summary>
 public static class DiagramFocus
 {
-    private static readonly AsyncLocal<FocusHolder> PendingRequestFocus = new();
-    private static readonly AsyncLocal<FocusHolder> PendingResponseFocus = new();
+    private static readonly FlowValue<FocusHolder?> PendingRequestFocus = new();
+    private static readonly FlowValue<FocusHolder?> PendingResponseFocus = new();
 
     public static void Request<T>(params Expression<Func<T, object?>>[] fields)
     {
@@ -51,8 +52,8 @@ public static class DiagramFocus
 
     internal static void ClearAll()
     {
-        PendingRequestFocus.Value = null!;
-        PendingResponseFocus.Value = null!;
+        PendingRequestFocus.Value = null;
+        PendingResponseFocus.Value = null;
     }
 
     internal static string ExtractPropertyName<T>(Expression<Func<T, object?>> expression)

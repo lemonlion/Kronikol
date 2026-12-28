@@ -164,6 +164,107 @@ public class DetachHostedServicesTests
         Assert.False(TestIdentityScope.IsDetached);
     }
 
+    private sealed class DisposalLog : List<string>;
+
+    private class Service : IHostedService
+    {
+        public Task StartAsync(CancellationToken cancellationToken) => Task.CompletedTask;
+        public Task StopAsync(CancellationToken cancellationToken) => Task.CompletedTask;
+    }
+
+    private sealed class DisposableService(DisposalLog log) : Service, IDisposable
+    {
+        public void Dispose() => log.Add(TestIdentityScope.IsDetached ? "disposed, detached" : "disposed");
+    }
+
+    private sealed class AsyncDisposableService(DisposalLog log) : Service, IAsyncDisposable
+    {
+        public ValueTask DisposeAsync()
+        {
+            log.Add(TestIdentityScope.IsDetached ? "disposed asynchronously, detached" : "disposed asynchronously");
+            return ValueTask.CompletedTask;
+        }
+    }
+
+    private sealed class ServiceDisposableBothWays(DisposalLog log) : Service, IDisposable, IAsyncDisposable
+    {
+        public void Dispose() => log.Add("disposed");
+
+        public ValueTask DisposeAsync()
+        {
+            log.Add("disposed asynchronously");
+            return ValueTask.CompletedTask;
+        }
+    }
+
+    public static MatrixTheoryData<Type, string, bool> Disposals => new(
+        [typeof(Service), typeof(DisposableService), typeof(AsyncDisposableService), typeof(ServiceDisposableBothWays)],
+        ["a type", "an instance", "a factory", "a factory that gives a service registered by itself"],
+        [false, true]);
+
+    /// <summary>
+    /// The container disposes of what a registration made for it, and not of an instance it was given. The wrapper stands where
+    /// the service did, so it has to pass that on, or a service's own clean-up never runs (found with #214).
+    /// </summary>
+    [Theory]
+    [MemberData(nameof(Disposals))]
+    public async Task A_service_is_disposed_of_with_its_host_as_it_would_have_been(Type service, string registeredAs, bool asynchronously)
+    {
+        Assert.Equal(await DisposeOfHost(detached: false), await DisposeOfHost(detached: true));
+
+        async Task<string> DisposeOfHost(bool detached)
+        {
+            var log = new DisposalLog();
+            var services = new ServiceCollection();
+            services.AddSingleton(log);
+            object New(IServiceProvider provider) => ActivatorUtilities.CreateInstance(provider, service);
+            if (registeredAs == "a type")
+                services.AddSingleton(typeof(IHostedService), service);
+            else if (registeredAs == "an instance")
+                services.AddSingleton(typeof(IHostedService), New(services.BuildServiceProvider()));
+            else if (registeredAs == "a factory")
+                services.AddSingleton(typeof(IHostedService), New);
+            else
+                services.AddSingleton(service).AddSingleton(typeof(IHostedService), provider => provider.GetRequiredService(service));
+            if (detached)
+                services.DetachHostedServicesFromTestIdentity();
+            var host = services.BuildServiceProvider();
+            Assert.Single(host.GetServices<IHostedService>());
+
+            try
+            {
+                if (asynchronously)
+                    await host.DisposeAsync();
+                else
+                    host.Dispose();
+            }
+            catch (InvalidOperationException e) when (e.Message.Contains("only implements IAsyncDisposable", StringComparison.Ordinal))
+            {
+                log.Add("the container cannot dispose of it synchronously");
+            }
+
+            return string.Join(", ", log).Replace(", detached", "", StringComparison.Ordinal);
+        }
+    }
+
+    [Fact]
+    public async Task A_service_is_disposed_of_detached_as_it_is_stopped()
+    {
+        var log = new DisposalLog();
+        var services = new ServiceCollection();
+        services.AddSingleton(log);
+        services.AddHostedService<DisposableService>();
+        services.AddHostedService<AsyncDisposableService>();
+        services.DetachHostedServicesFromTestIdentity();
+        var host = services.BuildServiceProvider();
+        Assert.Equal(2, host.GetServices<IHostedService>().Count());
+
+        await host.DisposeAsync();
+
+        Assert.Equal(["disposed asynchronously, detached", "disposed, detached"], log);
+        Assert.False(TestIdentityScope.IsDetached);
+    }
+
     [Fact]
     public void Context_propagation_detaches_the_hosted_services_as_part_of_the_deal()
     {

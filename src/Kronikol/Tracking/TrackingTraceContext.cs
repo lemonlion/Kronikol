@@ -8,7 +8,7 @@ namespace Kronikol.Tracking;
 /// </summary>
 public static class TrackingTraceContext
 {
-    private static readonly AsyncLocal<Guid?> Current = new();
+    private static readonly FlowValue<Guid?> Current = new();
 
     public static Guid? CurrentTraceId => Current.Value;
 

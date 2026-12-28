@@ -69,6 +69,42 @@ public class IdentityPropagationTests
         Assert.Equal("Service A", Single(sent, CallerKey));
     }
 
+    /// <summary>
+    /// Work the request handed to a flow that did not inherit its own, as the default HybridCache runs a fetch (#214): there is
+    /// no HttpContext there, and the request may have ended. The call still carries what the request said.
+    /// </summary>
+    [Theory]
+    [MemberData(nameof(CallKinds.All), MemberType = typeof(CallKinds))]
+    public async Task A_call_in_a_flow_given_its_callers_carries_the_requests_trace(CallKind kind)
+    {
+        var inboundTraceId = Guid.NewGuid();
+        var accessor = new StubAccessor(Inbound("A scenario", _testId, inboundTraceId.ToString()));
+        var interceptor = new GrpcTrackingInterceptor(Options(o => o.CurrentTestInfoFetcher = null), accessor);
+        var flow = CallersFlow.Capture(accessor);
+        accessor.HttpContext = null;
+        var sent = new TaskCompletionSource<Metadata>(TaskCreationOptions.RunContinuationsAsynchronously);
+
+        ThreadPool.UnsafeQueueUserWorkItem(_ => Work(), null);
+        async void Work()
+        {
+            try
+            {
+                flow.Resume();
+                sent.SetResult((await CallKinds.InvokeAsync(interceptor, kind)).Options.Headers ?? new Metadata());
+            }
+            catch (Exception e)
+            {
+                sent.SetException(e);
+            }
+        }
+
+        var headers = await sent.Task;
+        Assert.Equal(inboundTraceId.ToString(), Single(headers, TraceIdKey));
+        Assert.Equal("UTF-8''" + Uri.EscapeDataString(_testId), Single(headers, IdKey));
+        Assert.NotEmpty(Logs());
+        Assert.All(Logs(), l => Assert.Equal((inboundTraceId, AttributionSource.RequestHeader), (l.TraceId, l.AttributionSource!.Value)));
+    }
+
     [Theory]
     [MemberData(nameof(CallKinds.All), MemberType = typeof(CallKinds))]
     public async Task A_host_with_no_accessor_passes_on_the_identity_its_middleware_put_in_scope(CallKind kind)

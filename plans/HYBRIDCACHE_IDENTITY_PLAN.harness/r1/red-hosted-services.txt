@@ -1,0 +1,39 @@
+Facts for two faults found beside #214, before their fixes: a wrapped hosted service was never disposed of.
+
+Kronikol.Tests Total: 85, Errors: 0, Failed: 18, Skipped: 0, Not Run: 0, Time: 37.588s
+  DetachHostedServicesTests.A_service_is_disposed_of_with_its_host_as_it_would_have_been(service: typeof(DisposableService), registeredAs: "a type", asynchronously: False)
+      Expected: "disposed" Actual: ""
+  DetachHostedServicesTests.A_service_is_disposed_of_with_its_host_as_it_would_have_been(service: typeof(DisposableService), registeredAs: "a type", asynchronously: True)
+      Expected: "disposed" Actual: ""
+  DetachHostedServicesTests.A_service_is_disposed_of_with_its_host_as_it_would_have_been(service: typeof(DisposableService), registeredAs: "a factory", asynchronously: False)
+      Expected: "disposed" Actual: ""
+  DetachHostedServicesTests.A_service_is_disposed_of_with_its_host_as_it_would_have_been(service: typeof(DisposableService), registeredAs: "a factory", asynchronously: True)
+      Expected: "disposed" Actual: ""
+  DetachHostedServicesTests.A_service_is_disposed_of_with_its_host_as_it_would_have_been(service: typeof(DisposableService), registeredAs: "a factory that gives a service registered by itsel"···, asynchronously: False)
+      Expected: "disposed, disposed" Actual: "disposed"
+  DetachHostedServicesTests.A_service_is_disposed_of_with_its_host_as_it_would_have_been(service: typeof(DisposableService), registeredAs: "a factory that gives a service registered by itsel"···, asynchronously: True)
+      Expected: "disposed, disposed" Actual: "disposed"
+  DetachHostedServicesTests.A_service_is_disposed_of_with_its_host_as_it_would_have_been(service: typeof(AsyncDisposableService), registeredAs: "a type", asynchronously: False)
+      Expected: "the container cannot dispose of it synchronously" Actual: ""
+  DetachHostedServicesTests.A_service_is_disposed_of_with_its_host_as_it_would_have_been(service: typeof(AsyncDisposableService), registeredAs: "a type", asynchronously: True)
+      Expected: "disposed asynchronously" Actual: ""
+  DetachHostedServicesTests.A_service_is_disposed_of_with_its_host_as_it_would_have_been(service: typeof(AsyncDisposableService), registeredAs: "a factory", asynchronously: False)
+      Expected: "the container cannot dispose of it synchronously" Actual: ""
+  DetachHostedServicesTests.A_service_is_disposed_of_with_its_host_as_it_would_have_been(service: typeof(AsyncDisposableService), registeredAs: "a factory", asynchronously: True)
+      Expected: "disposed asynchronously" Actual: ""
+  DetachHostedServicesTests.A_service_is_disposed_of_with_its_host_as_it_would_have_been(service: typeof(AsyncDisposableService), registeredAs: "a factory that gives a service registered by itsel"···, asynchronously: True)
+      Expected: "disposed asynchronously, disposed asynchronously" Actual: "disposed asynchronously"
+  DetachHostedServicesTests.A_service_is_disposed_of_with_its_host_as_it_would_have_been(service: typeof(ServiceDisposableBothWays), registeredAs: "a type", asynchronously: False)
+      Expected: "disposed" Actual: ""
+  DetachHostedServicesTests.A_service_is_disposed_of_with_its_host_as_it_would_have_been(service: typeof(ServiceDisposableBothWays), registeredAs: "a type", asynchronously: True)
+      Expected: "disposed asynchronously" Actual: ""
+  DetachHostedServicesTests.A_service_is_disposed_of_with_its_host_as_it_would_have_been(service: typeof(ServiceDisposableBothWays), registeredAs: "a factory", asynchronously: False)
+      Expected: "disposed" Actual: ""
+  DetachHostedServicesTests.A_service_is_disposed_of_with_its_host_as_it_would_have_been(service: typeof(ServiceDisposableBothWays), registeredAs: "a factory", asynchronously: True)
+      Expected: "disposed asynchronously" Actual: ""
+  DetachHostedServicesTests.A_service_is_disposed_of_with_its_host_as_it_would_have_been(service: typeof(ServiceDisposableBothWays), registeredAs: "a factory that gives a service registered by itsel"···, asynchronously: False)
+      Expected: "disposed, disposed" Actual: "disposed"
+  DetachHostedServicesTests.A_service_is_disposed_of_with_its_host_as_it_would_have_been(service: typeof(ServiceDisposableBothWays), registeredAs: "a factory that gives a service registered by itsel"···, asynchronously: True)
+      Expected: "disposed asynchronously, disposed asynchronously" Actual: "disposed asynchronously"
+  DetachHostedServicesTests.A_service_is_disposed_of_detached_as_it_is_stopped
+      Expected: ["disposed asynchronously, detached", "disposed, detached"] Actual: []

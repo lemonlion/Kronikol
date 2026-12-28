@@ -1,0 +1,37 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <IsPackable>false</IsPackable>
+    <IsTestProject>true</IsTestProject>
+    <!-- Not the project's name: a namespace that ends in HybridCache hides the type. -->
+    <RootNamespace>Kronikol.Tests.HybridCaching</RootNamespace>
+    <!-- A project of its own, as the newest cache brings the 11.0 Microsoft.Extensions abstractions, on which no other suite
+         should run. It takes the newest 11.x, whose HybridCache has members the one Kronikol is built against does not, and
+         with -p:FloorRun=true the first release there was, whose HybridCache has none
+         (plans/HYBRIDCACHE_IDENTITY_PLAN.md 7.1). -p:HybridVersion=<release> runs any other. -->
+    <HybridVersion Condition="'$(HybridVersion)' == '' and '$(FloorRun)' == 'true'">9.3.0</HybridVersion>
+    <HybridVersion Condition="'$(HybridVersion)' == ''">11.*</HybridVersion>
+    <!-- Keyed caches came with 9.10, and the overloads whose factory is given the entry's context with 11.0. -->
+    <DefineConstants Condition="!$(HybridVersion.StartsWith('9.3.'))">$(DefineConstants);KEYED_CACHES</DefineConstants>
+    <DefineConstants Condition="!$(HybridVersion.StartsWith('9.')) and !$(HybridVersion.StartsWith('10.'))">$(DefineConstants);ENTRY_CONTEXT</DefineConstants>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="coverlet.collector" Version="10.0.0">
+      <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
+      <PrivateAssets>all</PrivateAssets>
+    </PackageReference>
+    <PackageReference Include="Microsoft.NET.Test.Sdk" Version="18.5.1" />
+    <PackageReference Include="xunit.v3" Version="3.2.2" />
+    <PackageReference Include="xunit.runner.visualstudio" Version="3.1.5" />
+    <!-- The newest 11.x, or -p:HybridVersion's; -p:FloorRun=true drops this reference for the first release there was. -->
+    <PackageReference Include="Microsoft.Extensions.Caching.Hybrid" Version="$(HybridVersion)" Condition="'$(FloorRun)' != 'true'" />
+    <PackageReference Include="Microsoft.Extensions.Caching.Hybrid" Version="$(HybridVersion)" Condition="'$(FloorRun)' == 'true'" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\Kronikol\Kronikol.csproj" />
+    <ProjectReference Include="..\..\src\Kronikol.Extensions.Grpc\Kronikol.Extensions.Grpc.csproj" />
+    <ProjectReference Include="..\..\src\Kronikol.Extensions.Kafka\Kronikol.Extensions.Kafka.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <Compile Include="..\Kronikol.Tests.Kafka\KafkaFakes.cs" Link="KafkaFakes.cs" />
+  </ItemGroup>
+</Project>

@@ -1,0 +1,59 @@
+any-cache-wrapped	hybrid Total: 107, Failed: 2	units Total: 97, Failed: 0	HybridCacheRegistrationTests.A_suites_own_HybridCache_is_left_as_registered(setup: Propagation)
+asks-itself-assertion	hybrid Total: 107, Failed: 8	units Total: 97, Failed: 1	HybridCacheFetchTests.TrackDependenciesForDiagrams_alone_carries_a_fetch(caller: "the test itself, in a step, with a focus and a tra"···)
+asks-itself-fallback	hybrid Total: 107, Failed: 0	units Total: 97, Failed: 1	CallersFlowTests.A_suites_lookup_is_asked_where_the_caller_was(who: "CreateHttpFallbackFetcher, for the test")
+asks-itself-flush	hybrid Total: 107, Failed: 0	units Total: 97, Failed: 1	CallersFlowTests.A_suites_lookup_is_asked_where_the_caller_was(who: "DeferredLogFlushHandler, for the test")
+asks-itself-step-phase	hybrid Total: 107, Failed: 0	units Total: 97, Failed: 2	CallersFlowTests.A_suites_lookup_is_asked_where_the_caller_was(who: "a woven step, for the test's id")
+asks-itself-step-type	hybrid Total: 107, Failed: 2	units Total: 97, Failed: 1	HybridCacheFetchTests.TrackDependenciesForDiagrams_alone_carries_a_fetch(caller: "the test itself, its steps told by a fetcher")
+asks-itself-woven-step	hybrid Total: 107, Failed: 8	units Total: 97, Failed: 2	HybridCacheFetchTests.TrackDependenciesForDiagrams_alone_carries_a_fetch(caller: "the test itself, in a step, with a focus and a tra"···)
+bridge-reads-only-its-own	hybrid Total: 107, Failed: 0	units Total: 97, Failed: 3	ServedRequestTests.What_the_caller_handed_over_does_not_see_a_request_that_has_ended(who: "TestTrackingServerBridge")
+built-by-ActivatorUtilities	hybrid Total: 107, Failed: 2	units Total: 97, Failed: 0	HybridCacheUnchangedTests.A_carried_cache_answers_as_the_bare_one_does(script: "set, removed, and removed by tag", l2: "an L2 of buffers")
+caller-given-back-nothing	hybrid Total: 107, Failed: 0	units Total: 97, Failed: 2	CallersFlowTests.A_callers_own_flow_is_given_back
+caller-not-given-back	hybrid Total: 107, Failed: 3	units Total: 97, Failed: 1	HybridCacheUnchangedTests.The_callers_own_flow_is_as_it_was_after_a_key_the_cache_refuses(factory: "a factory that answers")
+exceptions-wrapped	hybrid Total: 107, Failed: 1	units Total: 97, Failed: 0	HybridCacheRegistrationTests.A_cache_that_cannot_be_constructed_fails_as_it_did
+factory-async	hybrid Total: 107, Failed: 7	units Total: 97, Failed: 0	HybridCacheUnchangedTests.The_callers_own_flow_is_as_it_was_after_a_key_the_cache_refuses(factory: "a factory that answers")
+factory-not-the-callers-part	hybrid Total: 107, Failed: 2	units Total: 97, Failed: 0	HybridCacheFetchTests.What_a_fetch_leaves_running_is_not_its_requests_for_ever(asRegistered: MiddlewareAlone, carried: Propagation)
+hosted-instance-disposed	hybrid Total: 107, Failed: 0	units Total: 97, Failed: 6	DetachHostedServicesTests.A_service_is_disposed_of_with_its_host_as_it_would_have_been(service: typeof(Kronikol.Tests.Tracking.DetachHostedServicesTes
+hosted-service-never-disposed	hybrid Total: 107, Failed: 0	units Total: 97, Failed: 18	DetachHostedServicesTests.A_service_is_disposed_of_with_its_host_as_it_would_have_been(service: typeof(Kronikol.Tests.Tracking.DetachHostedServicesTes
+instance-made-a-factory	hybrid Total: 107, Failed: 2	units Total: 97, Failed: 0	HybridCacheRegistrationTests.A_suites_own_HybridCache_is_left_as_registered(setup: Propagation)
+keyed-not-carried	hybrid Total: 107, Failed: 4	units Total: 97, Failed: 0	HybridCacheRegistrationTests.A_default_cache_is_carried_however_it_was_registered(setup: Propagation)
+later-scope-ignored	hybrid Total: 107, Failed: 0	units Total: 97, Failed: 1	ServedRequestTests.What_has_named_a_scenario_of_its_own_is_not_a_request_that_has_ended
+left-alone-silently	hybrid Total: 107, Failed: 1	units Total: 97, Failed: 0	HybridCacheRegistrationTests.A_cache_whose_new_members_cannot_be_passed_on_is_left_as_registered
+lifetime-singleton	hybrid Total: 107, Failed: 2	units Total: 97, Failed: 0	HybridCacheRegistrationTests.The_lifetime_and_the_options_stay_the_applications(lifetime: Scoped)
+lookup-asked-in-the-fetch	hybrid Total: 107, Failed: 19	units Total: 97, Failed: 15	HybridCacheRegistrationTests.A_keyed_cache_is_carried(setup: Propagation)
+lookup-asked-of-the-outer-fetch	hybrid Total: 107, Failed: 4	units Total: 97, Failed: 1	HybridCacheFetchTests.TrackDependenciesForDiagrams_alone_carries_a_fetch(caller: "the test itself, through a fetch inside a fetch")
+lookup-without-the-request	hybrid Total: 107, Failed: 0	units Total: 97, Failed: 1	ServedRequestTests.A_lookup_that_reads_the_request_finds_it_too
+members-to-come-fail	hybrid Total: 107, Failed: 2	units Total: 97, Failed: 0	HybridCacheRegistrationTests.A_member_that_cannot_be_expressed_leaves_the_cache_alone(member: "FetchAsync")
+newer-member-not-carried	hybrid Total: 107, Failed: 3	units Total: 97, Failed: 0	HybridCacheFetchTests.A_fetch_whose_factory_is_given_the_entrys_context_is_its_callers_too(overload: "a key", cancellable: True)
+newer-member-not-given-back	hybrid Total: 107, Failed: 2	units Total: 97, Failed: 0	HybridCacheUnchangedTests.A_carried_cache_answers_as_the_bare_one_does(script: "set, removed, and removed by tag", l2: "an L2")
+newer-members-not-found	hybrid Total: 107, Failed: 11	units Total: 97, Failed: 0	HybridCacheRegistrationTests.Every_member_a_subclass_can_override_goes_on_to_the_cache
+no-accessor-still-reads	hybrid Total: 107, Failed: 0	units Total: 97, Failed: 8	ServedRequestTests.What_the_caller_handed_over_does_not_see_a_request_that_has_ended(who: "the HTTP handler, for the scenario and the trace")
+no-cache-given	hybrid Total: 107, Failed: 2	units Total: 97, Failed: 0	HybridCacheRegistrationTests.A_suites_own_HybridCache_is_left_as_registered(setup: Propagation)
+no-identity-passes-through	hybrid Total: 107, Failed: 17	units Total: 97, Failed: 0	HybridCacheFetchTests.TrackDependenciesForDiagrams_alone_carries_a_fetch(caller: "a request in each of two steps at once")
+none	hybrid Total: 107, Failed: 0	units Total: 97, Failed: 0	
+not-by-Propagation	hybrid Total: 107, Failed: 29	units Total: 97, Failed: 0	HybridCacheRegistrationTests.Every_member_a_subclass_can_override_goes_on_to_the_cache
+not-by-TrackDependencies	hybrid Total: 107, Failed: 13	units Total: 97, Failed: 0	HybridCacheFetchTests.TrackDependenciesForDiagrams_alone_carries_a_fetch(caller: "a request in each of two steps at once")
+part-not-given-back	hybrid Total: 107, Failed: 4	units Total: 97, Failed: 6	HybridCacheFetchTests.The_write_to_the_L2_is_the_callers_once_its_request_has_ended(setup: Propagation, cancellable: True)
+reader-grpc	hybrid Total: 107, Failed: 4	units Total: 97, Failed: 0	HybridCacheFetchTests.TrackDependenciesForDiagrams_alone_carries_a_fetch(caller: "a request in each of two steps at once")
+reader-kafka	hybrid Total: 107, Failed: 4	units Total: 97, Failed: 0	HybridCacheFetchTests.TrackDependenciesForDiagrams_alone_carries_a_fetch(caller: "a request in each of two steps at once")
+reader-message-any-trace	hybrid Total: 107, Failed: 0	units Total: 97, Failed: 1	ServedRequestTests.A_message_keeps_its_scenario_whatever_its_requests_trace_is(trace: null, source: TestContext)
+request-not-from-the-outer-fetch	hybrid Total: 107, Failed: 2	units Total: 97, Failed: 0	HybridCacheFetchTests.TrackDependenciesForDiagrams_alone_carries_a_fetch(caller: "a request, through a fetch inside a fetch")
+request-not-given	hybrid Total: 107, Failed: 12	units Total: 97, Failed: 16	HybridCacheFetchTests.The_next_hosts_calls_are_the_scenarios
+request-not-seen-while-served	hybrid Total: 107, Failed: 8	units Total: 97, Failed: 6	HybridCacheFetchTests.The_next_hosts_calls_are_the_scenarios
+request-outlives-in-the-callers-part	hybrid Total: 107, Failed: 2	units Total: 97, Failed: 7	HybridCacheFetchTests.What_a_fetch_leaves_running_is_not_its_requests_for_ever(asRegistered: MiddlewareAlone, carried: Propagation)
+request-trace-not-given	hybrid Total: 107, Failed: 5	units Total: 97, Failed: 2	HybridCacheFetchTests.The_next_hosts_calls_are_the_scenarios
+state-in-a-type-of-its-own	hybrid Total: 107, Failed: 6	units Total: 97, Failed: 0	HybridCacheRegistrationTests.A_caller_of_the_cache_itself_joins_one_of_the_carried_cache(carriedFirst: True)
+throwing-accessor-fails-the-call	hybrid Total: 107, Failed: 0	units Total: 97, Failed: 5	ServedRequestTests.An_accessor_that_throws_reads_no_request(who: "every tracker, for the scenario")
+uncut-fetch-not-given	hybrid Total: 107, Failed: 2	units Total: 97, Failed: 6	HybridCacheFetchTests.The_write_to_the_L2_is_the_callers_once_its_request_has_ended(setup: Propagation, cancellable: False)
+uncut-lookup-asked-of-the-caller	hybrid Total: 107, Failed: 0	units Total: 97, Failed: 7	CallersFlowTests.Work_that_inherited_its_callers_flow_asks_in_its_own(who: "every tracker, for the test")
+value-ambient-trace	hybrid Total: 107, Failed: 2	units Total: 97, Failed: 1	HybridCacheFetchTests.TrackDependenciesForDiagrams_alone_carries_a_fetch(caller: "the test itself, in a step, with a focus and a tra"···)
+value-detached-flow	hybrid Total: 107, Failed: 4	units Total: 97, Failed: 1	HybridCacheFetchTests.TrackDependenciesForDiagrams_alone_carries_a_fetch(caller: "a detached hosted service")
+value-from-message	hybrid Total: 107, Failed: 2	units Total: 97, Failed: 1	HybridCacheFetchTests.TrackDependenciesForDiagrams_alone_carries_a_fetch(caller: "a message a consumer took")
+value-identity	hybrid Total: 107, Failed: 8	units Total: 97, Failed: 2	HybridCacheFetchTests.What_a_fetch_leaves_running_is_not_its_requests_for_ever(asRegistered: MiddlewareAlone, carried: Propagation)
+value-inbound-trace	hybrid Total: 107, Failed: 1	units Total: 97, Failed: 1	HybridCacheFetchTests.A_fetch_that_can_be_cancelled_records_what_one_that_cannot_records(caller: "a request in each of two steps at once")
+value-phase	hybrid Total: 107, Failed: 2	units Total: 97, Failed: 1	HybridCacheFetchTests.TrackDependenciesForDiagrams_alone_carries_a_fetch(caller: "the test itself, in a step, with a focus and a tra"···)
+value-request-focus	hybrid Total: 107, Failed: 2	units Total: 97, Failed: 1	HybridCacheFetchTests.TrackDependenciesForDiagrams_alone_carries_a_fetch(caller: "the test itself, in a step, with a focus and a tra"···)
+value-response-focus	hybrid Total: 107, Failed: 2	units Total: 97, Failed: 1	HybridCacheFetchTests.TrackDependenciesForDiagrams_alone_carries_a_fetch(caller: "the test itself, in a step, with a focus and a tra"···)
+value-scope-mark	hybrid Total: 107, Failed: 6	units Total: 97, Failed: 1	HybridCacheFetchTests.TrackDependenciesForDiagrams_alone_carries_a_fetch(caller: "a scope")
+value-step	hybrid Total: 107, Failed: 2	units Total: 97, Failed: 1	HybridCacheFetchTests.TrackDependenciesForDiagrams_alone_carries_a_fetch(caller: "the test itself, in a step, with a focus and a tra"···)
+value-store	hybrid Total: 107, Failed: 2	units Total: 97, Failed: 1	HybridCacheFetchTests.TrackDependenciesForDiagrams_alone_carries_a_fetch(caller: "the test itself, in a step, with a focus and a tra"···)
+wrapped-again	hybrid Total: 107, Failed: 1	units Total: 97, Failed: 0	HybridCacheRegistrationTests.A_cache_is_carried_once_however_often_the_setup_runs

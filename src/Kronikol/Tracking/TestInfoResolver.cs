@@ -28,6 +28,8 @@ public readonly record struct TestIdentity(string Name, string Id, AttributionSo
 /// a host started inside a test would otherwise carry that test into every background call it makes. In a
 /// detached flow with no scope, the flow's owner window (<see cref="TestIdentityScope.OwnerWindow"/>, a
 /// scenario whose document the flow just wrote) answers with <see cref="AttributionSource.DocumentFlow"/>.
+/// Work that a request or a test asked for and a library runs on a flow of its own, as the default <c>HybridCache</c> runs a
+/// fetch, resolves as its caller would: by the headers the caller's request had, and by the delegate asked where the caller was.
 /// <see cref="ResolveWithSource(IHttpContextAccessor?, Func{ValueTuple{string, string}}?)"/> says which
 /// level answered, and that mark travels with the call so the report can tell a scenario's own work from
 /// work that merely inherited its context.
@@ -70,7 +72,7 @@ public static class TestInfoResolver
         IHttpContextAccessor? httpContextAccessor,
         Func<(string Name, string Id)>? currentTestInfoFetcher)
     {
-        Func<(string Name, string Id)?>? nullable = currentTestInfoFetcher is null ? null : () => currentTestInfoFetcher();
+        Func<(string Name, string Id)?>? nullable = currentTestInfoFetcher is null ? null : () => CallersFlow.Ask(currentTestInfoFetcher);
         return ResolveWithSource(httpContextAccessor, nullable);
     }
 
@@ -84,8 +86,8 @@ public static class TestInfoResolver
         IHttpContextAccessor? httpContextAccessor,
         Func<(string Name, string Id)?>? currentTestInfoFetcher)
     {
-        if (TryResolveFromHttpContext(httpContextAccessor, out var fromHeaders))
-            return new TestIdentity(fromHeaders.Name, fromHeaders.Id, AttributionSource.RequestHeader);
+        if (ServedRequest.Of(httpContextAccessor)?.Scenario is { } served)
+            return new TestIdentity(served.Name, served.Id, AttributionSource.RequestHeader);
 
         // A detached flow is nobody's scenario unless a scope says otherwise: the framework context it
         // inherited is exactly what it must not use.
@@ -102,7 +104,7 @@ public static class TestInfoResolver
 
         try
         {
-            var delegateResult = currentTestInfoFetcher?.Invoke();
+            var delegateResult = currentTestInfoFetcher is null ? null : CallersFlow.Ask(currentTestInfoFetcher);
             if (delegateResult is not null && !IsUnknownIdentity(delegateResult.Value))
                 return new TestIdentity(delegateResult.Value.Name, delegateResult.Value.Id, AttributionSource.TestContext);
         }
@@ -150,39 +152,7 @@ public static class TestInfoResolver
         IHttpContextAccessor? httpContextAccessor,
         Func<(string Name, string Id)> fallback)
     {
-        return () =>
-        {
-            if (TryResolveFromHttpContext(httpContextAccessor, out var result))
-                return result;
-
-            return fallback();
-        };
-    }
-
-    private static bool TryResolveFromHttpContext(
-        IHttpContextAccessor? httpContextAccessor,
-        out (string Name, string Id) result)
-    {
-        result = default;
-
-        try
-        {
-            var httpContext = httpContextAccessor?.HttpContext;
-            if (httpContext is not null &&
-                httpContext.Request.Headers.TryGetValue(TestTrackingHttpHeaders.CurrentTestNameHeader, out var testName) &&
-                httpContext.Request.Headers.TryGetValue(TestTrackingHttpHeaders.CurrentTestIdHeader, out var testId) &&
-                testName.Count > 0 && testId.Count > 0)
-            {
-                result = (TrackingHeaderValue.Decode(testName[0]!), TrackingHeaderValue.Decode(testId[0]!));
-                return true;
-            }
-        }
-        catch
-        {
-            // HttpContext access can fail in edge cases — fall through to delegate
-        }
-
-        return false;
+        return () => ServedRequest.Of(httpContextAccessor)?.Scenario ?? CallersFlow.Ask(fallback);
     }
 
     private static bool IsUnknownIdentity((string Name, string Id) identity) =>

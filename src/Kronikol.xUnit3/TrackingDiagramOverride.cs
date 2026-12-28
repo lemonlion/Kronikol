@@ -54,7 +54,7 @@ public static class TrackingDiagramOverride
     {
         try
         {
-            var id = TestContext.Current.Test?.UniqueID;
+            var id = CallersFlow.Ask(() => TestContext.Current.Test?.UniqueID);
             if (id is not null) return id;
         }
         catch

@@ -1,0 +1,57 @@
+The fetch facts on 5.35.2's src/ (895980fe), before any of R1 was written. The guards are not listed: they passed.
+
+Kronikol.Tests.HybridCache Total: 31, Errors: 0, Failed: 27, Skipped: 0, Not Run: 0, Time: 9.311s
+  HybridCacheFetchTests.Twenty_scenarios_at_once_each_keep_their_own_calls
+      Assert.All() Failure: 60 out of 70 items in the collection did not pass.
+  HybridCacheFetchTests.TrackDependenciesForDiagrams_alone_carries_a_fetch(caller: "a request in each of two steps at once")
+      a fetch that can be cancelled: 26 of 35 lines differ.
+  HybridCacheFetchTests.TrackDependenciesForDiagrams_alone_carries_a_fetch(caller: "the test itself, in a step, with a focus and a tra"···)
+      a fetch that can be cancelled: 19 of 23 lines differ.
+  HybridCacheFetchTests.TrackDependenciesForDiagrams_alone_carries_a_fetch(caller: "the test itself, its steps told by a fetcher")
+      a fetch that can be cancelled: 21 of 26 lines differ.
+  HybridCacheFetchTests.TrackDependenciesForDiagrams_alone_carries_a_fetch(caller: "a scope")
+      a fetch that can be cancelled: 22 of 22 lines differ.
+  HybridCacheFetchTests.TrackDependenciesForDiagrams_alone_carries_a_fetch(caller: "a message a consumer took")
+      a fetch that can be cancelled: 21 of 22 lines differ.
+  HybridCacheFetchTests.TrackDependenciesForDiagrams_alone_carries_a_fetch(caller: "a detached hosted service")
+      a fetch that can be cancelled: 15 of 19 lines differ.
+  HybridCacheFetchTests.TrackDependenciesForDiagrams_alone_carries_a_fetch(caller: "a detached flow at work on a scenario's document")
+      a fetch that can be cancelled: 15 of 17 lines differ.
+  HybridCacheFetchTests.TrackDependenciesForDiagrams_alone_carries_a_fetch(caller: "the test itself, through a fetch inside a fetch")
+      a fetch that can be cancelled: 20 of 22 lines differ.
+  HybridCacheFetchTests.TrackDependenciesForDiagrams_alone_carries_a_fetch(caller: "a request, through a fetch inside a fetch")
+      a fetch that can be cancelled: 15 of 17 lines differ.
+  HybridCacheFetchTests.A_fetch_of_a_test_that_has_ended_expires(cancellable: True)
+      Expected: Tuple ("unknown", Expired, "scenario-<id>") Actual: Tuple ("unknown", None, null)
+  HybridCacheFetchTests.A_fetchs_calls_are_recorded_with_CaptureBackground_off
+      Expected: "Bus" Actual: "Orders API"
+  HybridCacheFetchTests.The_write_to_the_L2_is_the_callers_once_its_request_has_ended(setup: Propagation, cancellable: True)
+      Expected: ···"9b8a4f889fdcf96cc12bb74b scenario-ca548e5d9b8a4f88"··· Actual: ···"9b8a4f889fdcf96cc12bb74b unknown by None"
+  HybridCacheFetchTests.The_write_to_the_L2_is_the_callers_once_its_request_has_ended(setup: Propagation, cancellable: False)
+      Expected: ···"-<id> by RequestHeader" Actual: ···"-<id> by Scope"
+  HybridCacheFetchTests.The_write_to_the_L2_is_the_callers_once_its_request_has_ended(setup: TrackDependencies, cancellable: True)
+      Expected: ···"d44d41b883c5e838d6c24146 scenario-fcdffef6d44d41b8"··· Actual: ···"d44d41b883c5e838d6c24146 unknown by None"
+  HybridCacheFetchTests.The_write_to_the_L2_is_the_callers_once_its_request_has_ended(setup: TrackDependencies, cancellable: False)
+      Expected: ···"20fa4ffe81515702b42280c8 scenario-823edbc520fa4ffe"··· Actual: ···"20fa4ffe81515702b42280c8 unknown by None"
+  HybridCacheFetchTests.A_fetch_two_scenarios_share_is_the_first_ones(cancellable: True)
+      Expected: "scenario-<id>" Actual: "unknown"
+  HybridCacheFetchTests.A_fetch_that_can_be_cancelled_records_what_one_that_cannot_records(caller: "a request in each of two steps at once")
+      a fetch that can be cancelled: 38 of 43 lines differ.
+  HybridCacheFetchTests.A_fetch_that_can_be_cancelled_records_what_one_that_cannot_records(caller: "the test itself, in a step, with a focus and a tra"···)
+      a fetch that can be cancelled: 19 of 23 lines differ.
+  HybridCacheFetchTests.A_fetch_that_can_be_cancelled_records_what_one_that_cannot_records(caller: "the test itself, its steps told by a fetcher")
+      a fetch that can be cancelled: 21 of 26 lines differ.
+  HybridCacheFetchTests.A_fetch_that_can_be_cancelled_records_what_one_that_cannot_records(caller: "a scope")
+      a fetch that can be cancelled: 22 of 22 lines differ.
+  HybridCacheFetchTests.A_fetch_that_can_be_cancelled_records_what_one_that_cannot_records(caller: "a message a consumer took")
+      a fetch that can be cancelled: 21 of 22 lines differ.
+  HybridCacheFetchTests.A_fetch_that_can_be_cancelled_records_what_one_that_cannot_records(caller: "a detached hosted service")
+      a fetch that can be cancelled: 15 of 19 lines differ.
+  HybridCacheFetchTests.A_fetch_that_can_be_cancelled_records_what_one_that_cannot_records(caller: "a detached flow at work on a scenario's document")
+      a fetch that can be cancelled: 15 of 17 lines differ.
+  HybridCacheFetchTests.A_fetch_that_can_be_cancelled_records_what_one_that_cannot_records(caller: "the test itself, through a fetch inside a fetch")
+      a fetch that can be cancelled: 20 of 22 lines differ.
+  HybridCacheFetchTests.A_fetch_that_can_be_cancelled_records_what_one_that_cannot_records(caller: "a request, through a fetch inside a fetch")
+      a fetch that can be cancelled: 22 of 22 lines differ.
+  HybridCacheFetchTests.The_next_hosts_calls_are_the_scenarios
+      Expected: ···"917c490bbcc186f6e2db51af scenario-448878db917c490b"··· Actual: ···"917c490bbcc186f6e2db51af unknown by RequestHeader"

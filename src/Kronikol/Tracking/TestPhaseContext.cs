@@ -8,7 +8,7 @@ namespace Kronikol.Tracking;
 /// </summary>
 public static class TestPhaseContext
 {
-    private static readonly AsyncLocal<TestPhase> CurrentPhase = new();
+    private static readonly FlowValue<TestPhase> CurrentPhase = new();
 
     /// <summary>Gets or sets the current test phase for the executing async context.</summary>
     public static TestPhase Current

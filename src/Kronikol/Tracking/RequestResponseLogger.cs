@@ -14,7 +14,7 @@ public static class RequestResponseLogger
 
     // A test's own store (IsolateForTests). The report flows read the whole process's log, so a test asserting what a
     // run writes would otherwise read every other test's calls, which a run now reports as calls under an unknown id.
-    private static readonly AsyncLocal<ConcurrentQueue<RequestResponseLog>?> IsolatedStore = new();
+    private static readonly FlowValue<ConcurrentQueue<RequestResponseLog>?> IsolatedStore = new();
 
     private static ConcurrentQueue<RequestResponseLog> Store => IsolatedStore.Value ?? RequestsAndResponses;
 

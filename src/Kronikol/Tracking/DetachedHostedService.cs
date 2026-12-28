@@ -13,7 +13,12 @@ namespace Kronikol.Tracking;
 /// <see cref="TestIdentityScope.Begin"/>) is still attributed to it.
 /// See <c>ServiceCollectionHelper.DetachHostedServicesFromTestIdentity</c>.
 /// </remarks>
-internal sealed class DetachedHostedService(IHostedService inner) : IHostedLifecycleService
+/// <param name="inner">The service being wrapped.</param>
+/// <param name="isTheContainers">
+/// Whether the container would have disposed of the service: it does of what a registration made for it, and not of an instance
+/// it was given.
+/// </param>
+internal sealed class DetachedHostedService(IHostedService inner, bool isTheContainers) : IHostedLifecycleService, IDisposable, IAsyncDisposable
 {
     /// <summary>The service being wrapped.</summary>
     public IHostedService Inner { get; } = inner;
@@ -33,6 +38,38 @@ internal sealed class DetachedHostedService(IHostedService inner) : IHostedLifec
 
     public Task StoppedAsync(CancellationToken cancellationToken) =>
         Inner is IHostedLifecycleService lifecycle ? Detached(() => lifecycle.StoppedAsync(cancellationToken)) : Task.CompletedTask;
+
+    /// <summary>
+    /// The container disposes of the wrapper, as that is what the registration now makes, so the wrapper disposes of the service
+    /// the way the container would have.
+    /// </summary>
+    public ValueTask DisposeAsync()
+    {
+        if (!isTheContainers)
+            return ValueTask.CompletedTask;
+        if (Inner is not IAsyncDisposable disposable)
+        {
+            Dispose();
+            return ValueTask.CompletedTask;
+        }
+
+        using (TestIdentityScope.Detach())
+            return disposable.DisposeAsync();
+    }
+
+    /// <inheritdoc cref="DisposeAsync"/>
+    public void Dispose()
+    {
+        if (!isTheContainers)
+            return;
+        using (TestIdentityScope.Detach())
+        {
+            if (Inner is IDisposable disposable)
+                disposable.Dispose();
+            else if (Inner is IAsyncDisposable)
+                throw new InvalidOperationException($"'{Inner.GetType().FullName}' type only implements IAsyncDisposable. Use DisposeAsync to dispose the container.");
+        }
+    }
 
     /// <summary>
     /// Starts <paramref name="work"/> inside a detached scope. The scope is left as soon as the work has

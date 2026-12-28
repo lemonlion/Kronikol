@@ -192,7 +192,9 @@ other, whichever is registered first (P8).
 
 ## 6. The design
 
-The prototype (`prototype/prototype.patch`, research written before its facts) has everything in this section.
+The prototype (`prototype/prototype.patch`, research written before its facts) has everything in this section but for what
+building R1 changed, which section 11 lists: the caller's state goes on untouched (6.5), the suite's lookups are asked in more
+places (6.4), and three things about registrations (6.5).
 
 ### 6.1 The caller's flow, given to the fetch
 
@@ -205,8 +207,19 @@ When the fetch begins, `Resume()` gives its flow Kronikol's own ambient values a
 notes whose flow it was given. The rest of the caller's context is never restored. It is used for one more thing: the suite's
 own lookups are asked in it (6.4). A cache hit costs only the taking.
 
-A fetch that is not cut is given the same. It has the ambient values already, and gains the request, which is what its late L2
-write lacks (2.3). So when Microsoft's cache flows the context itself one day, nothing here has to change.
+A fetch that is not cut is given the same. It has the ambient values already, and gains the request, which is what its late
+L2 write lacks (2.3). Its lookups are still asked where it is, as a test's own factory can move on, into a step of its own
+for one. So when Microsoft's cache flows the context itself one day, nothing here has to change.
+
+The fetch has two parts, and they see the caller's request differently:
+
+- **What the caller handed over**, the factory, sees it as the caller's own flow does: while it is being served, before any
+  scope the factory begins, and not after. A factory can be the first to build something that lives on, a consumer or another
+  host, and that would otherwise be the request's for the rest of the run.
+- **The cache's own part**, its reads and writes around the factory, still sees it once it has ended, as the write comes
+  after the answer by design. Where something in that part has since said whose it is, or that it is nobody's, it does not.
+
+Whether the request is still being served is asked in the caller's context, where its `HttpContext` is.
 
 ### 6.2 Kronikol's ambient values, listed
 
@@ -233,7 +246,8 @@ each of them, so a new one has to be put on one side or the other.
 ### 6.3 One reader of the request being served
 
 Nine places read the request through `IHttpContextAccessor`. A new internal `ServedRequest.Of(accessor)` reads the headers
-of the current `HttpContext` or, in a flow given its caller's, what they said there.
+of the current `HttpContext` or, in a flow given its caller's, what they said there. The middleware, which is handed its
+request, reads it the same way. A fact names the files that may read an `HttpContext`, so a new tracker cannot be a tenth.
 
 | Reader | Takes | In a cut fetch today | R1 |
 |---|---|---|---|
@@ -253,9 +267,15 @@ A tracker given no accessor does not read the request in the request's own flow,
 ### 6.4 The suite's own lookups, asked where the caller was
 
 A framework knows its running test by the context it runs it in, so on a cut flow its lookup throws or answers nothing. In a
-flow given its caller's, `CurrentTestInfoFetcher` and `CurrentStepTypeFetcher` are asked inside the caller's context
-(`ExecutionContext.Run`). The source stays `TestContext`, so a call made after the test ended still expires. Proved in real
-runs of xUnit v3, NUnit 4, MSTest and TUnit (P6, P9).
+flow that was cut from its caller's, every lookup a suite hands Kronikol is asked inside the caller's context
+(`ExecutionContext.Run`), by one method, `CallersFlow.Ask`:
+
+- `CurrentTestInfoFetcher`, for every tracker, for `CreateHttpFallbackFetcher` and for `DeferredLogFlushHandler`;
+- `CurrentStepTypeFetcher`, for the HTTP handler;
+- `Track.TestIdResolver`, for an assertion, a woven step and a step's phase, which a test's own factory can hold.
+
+The source stays `TestContext`, so a call made after the test ended still expires. Proved in real runs of xUnit v3, NUnit 4,
+MSTest and TUnit (P6, P9). A fact scans the source for a lookup asked any other way.
 
 ### 6.5 The cache
 
@@ -264,20 +284,32 @@ original is built as it was. The result is wrapped only when it is Microsoft's d
 type is internal. Both `AddTestTrackingContextPropagation` and `TrackDependenciesForDiagrams` do this (Q2): 27 files of the
 templates and examples call the second and none the first.
 
-The wrapper passes each call on with the caller's state and factory in a carrier, and its own runner as the factory:
+The wrapper passes each call on as it came, but for the factory, around which it puts one that gives the fetch its caller's
+flow first:
 
-- **One state type for every call**, varying with the caller's state type alone. That is the cache's own rule for joining
-  (section 4). The first prototype's type varied with the factory's too, and an 11.0-style call beside an older one for the
-  same key threw; P4 found it.
-- **The runner is not an async method.** The cache calls it straight from `BackgroundFetchAsync`, so what it restores lasts to
-  the end of the fetch, the L2 write included. An async runner would undo it on return.
-- **The caller's own flow is put back.** For a key the cache will not take (empty, too long) it runs the factory on the
-  caller's own flow. The wrapper restores that flow before it returns.
+- **The caller's state is not touched.** The cache joins calls for one key by the type of their state and throws when it
+  differs (section 4), and never looks at the factory. The prototype put the state in a carrier of its own, whose type had to
+  vary with the state's alone, and even so a call that reached the same cache some other way would have thrown. With the state
+  left alone that cannot happen, whoever holds the cache.
+- **The new factory is not an async method.** The cache calls it straight from `BackgroundFetchAsync`, so what it restores
+  lasts to the end of the fetch, the L2 write included. An async one would undo it on return.
+- **The caller's own flow is given back.** For a key the cache will not take (empty, too long) it runs the factory on the
+  caller's own flow. The wrapper takes back what it gave, and leaves what the factory itself changed there.
 - **Members this build does not know are passed on.** A subclass built on 10.0 inherits the base class's own route for Hybrid
   11's new overloads, which writes the value itself and so changes caching (section 4). At first use the carrier compares the
   running `HybridCache` with the members it was compiled against. If there are more, it emits a small subclass that passes
-  each one on, carrying the factory where the member takes one (Q3). Where code cannot be made at run time (Native AOT), such
-  a cache is left as registered.
+  each one on, carrying the factory where the member takes one (Q3). Where that cannot be done, because no code can be made at
+  run time (Native AOT) or a member is one the emitter cannot express, the cache is left as registered and the run's
+  diagnostics say so.
+
+And three things about what is registered, each found while building R1:
+
+- **A suite's own instance stays an instance.** The container disposes of what a factory gave it and not of an instance, so a
+  fake that several hosts share would have been disposed of by the first to stop.
+- **The cache is constructed without `ActivatorUtilities`.** It has two constructors that take as many arguments, and
+  `ActivatorUtilities` refuses to choose between them for a container that does not implement `IServiceProviderIsService`. The
+  application's cache could then not be resolved at all.
+- **A factory that gives no cache** still gives none.
 
 ### 6.6 The read of the L2 (R2)
 
@@ -311,6 +343,9 @@ collection, with all 200 entries still cached (P8).
 - **An application's own wrapper around the default cache.** With Scrutor 5 and later it is covered, as `Decorate` registers
   the original again under a key. Made by hand, or with Scrutor 4, it hides the default cache and is left alone (P8, Q4).
 - **A flow the application cuts itself** stays cut. `TestIdentityScope.Begin` in it says whose it is.
+- **What a factory starts and leaves running** is recorded as when it is started on the request's own flow. Under
+  `AddTestTrackingContextPropagation` it keeps the request's scope, as any work a request starts does. Under
+  `TrackDependenciesForDiagrams` alone it is nobody's once the request has ended.
 
 ### 6.8 Designs not taken
 
@@ -377,50 +412,65 @@ fact, so it is a reference and not the code to ship.
 
 `HybridCacheFetchTests`, on a TestServer host with the five trackers of 2.4:
 
-1. `A_fetch_that_can_be_cancelled_records_what_one_that_cannot_records`, a theory over the nine callers, comparing every line.
+1. `A_fetch_that_can_be_cancelled_records_what_one_that_cannot_records`, a theory over the nine callers, comparing every line:
+   each field of each call but the ones that are new in every run, so that a field added later is compared too.
 2. `The_next_hosts_calls_are_the_scenarios`.
 3. `A_fetchs_calls_are_recorded_with_CaptureBackground_off`.
 4. `The_write_to_the_L2_is_the_callers_once_its_request_has_ended`, over both tokens and both setup calls. The L2 waits until
    the request has ended before it records, so no run depends on a race.
-5. `TrackDependenciesForDiagrams_alone_carries_a_fetch`.
-6. `A_fetch_of_a_test_that_has_ended_expires`. Red: `None`, not `Expired`.
+5. `TrackDependenciesForDiagrams_alone_carries_a_fetch`, the same theory for the other setup call.
+6. `A_fetch_of_a_test_that_has_ended_expires`. Red: `None`, not `Expired`. And
+   `What_a_fetch_leaves_running_is_not_its_requests_for_ever`, on both setup calls: what it records once the request has
+   ended, by itself, for a message and detached, is what the same work records when it was started on the request's own flow.
 7. `A_fetch_two_scenarios_share_is_the_first_ones`.
 8. `Twenty_scenarios_at_once_each_keep_their_own_calls`.
 9. `The_factory_sees_no_HttpContext_and_no_Activity`. A guard.
 
 `HybridCacheUnchangedTests`, guards, each seen to fail on a mutation:
 
-10. `A_carried_cache_answers_as_the_bare_one_does`: P4's script on both, with no L2, an L2, a buffer L2 and an in-memory one,
-    and two bare caches compared as a control. It covers hits, throws, refused keys, tags, ten callers at once with and
-    without a scenario, the first caller leaving, and on 11.x the new overloads alone and beside the old.
+10. `A_carried_cache_answers_as_the_bare_one_does`: P4's script in ten parts on both, with no L2, an L2, a buffer L2 and an
+    in-memory one, and two bare caches compared as a control. It covers hits, values a caller could change, throws, refused
+    keys, options, tags, ten callers at once with and without a scenario, two types for one key, the first caller leaving, and
+    on 11.x the new overloads alone and beside the old.
 11. `The_callers_own_flow_is_as_it_was_after_a_key_the_cache_refuses`, also when the factory throws, and for the new overload.
 
 `HybridCacheRegistrationTests`:
 
 12. `A_suites_own_HybridCache_is_left_as_registered`: an instance, a mock made by a factory, another implementation. A guard.
 13. `A_cache_is_carried_once_however_often_the_setup_runs`. A guard.
-14. `A_keyed_cache_is_carried` (keyed caches came with 10.0).
+14. `A_keyed_cache_is_carried` (keyed caches came with 9.10).
 15. `The_lifetime_and_the_options_stay_the_applications`. A guard.
 16. `Every_member_a_subclass_can_override_goes_on_to_the_cache`, by reflection over the running `HybridCache`. It fails on the
     first cache that brings a member the emitter cannot pass on.
-17. `A_cache_whose_new_members_cannot_be_passed_on_is_left_as_registered`, through an internal switch for dynamic code.
+17. `A_cache_whose_new_members_cannot_be_passed_on_is_left_as_registered`, through an internal switch for dynamic code, with
+    its diagnostic.
+18. `A_caller_of_the_cache_itself_joins_one_of_the_carried_cache`: one instance, reached both ways. A guard.
+19. `A_container_that_does_not_say_what_it_can_resolve_still_gives_the_cache`. A guard.
+20. `The_cache_has_nothing_to_dispose_of`: it fails on the first cache that has, as the container would then dispose of the
+    carrier and not of the cache. A guard.
 
 `CallersFlowTests` in `Kronikol.Tests`, which cut a flow themselves and need no cache:
 
-18. `A_flow_given_its_callers_has_every_ambient_value`, a theory over the eleven.
-19. `Every_AsyncLocal_of_the_core_is_carried_or_named_with_its_reason`, by reflection.
-20. `A_suites_lookup_is_asked_where_the_caller_was`: the identity, the step type, and a fetch inside a fetch.
-21. `A_caller_that_stopped_its_context_from_flowing_gives_nothing`.
-22. `ServedRequestTests`: one theory row for each reader of 6.3 in the core, and one fact each in `Kronikol.Tests.Grpc` and
-    `Kronikol.Tests.Kafka`: `A_call_in_a_flow_given_its_callers_carries_the_requests_trace`.
+21. `A_flow_given_its_callers_has_every_ambient_value`, a theory over the eleven.
+22. `Every_AsyncLocal_of_the_core_is_carried_or_named_with_its_reason`, by reflection.
+23. `A_suites_lookup_is_asked_where_the_caller_was`, a theory over the seven that ask one, with
+    `Work_inside_work_asks_where_the_first_caller_was` and `Work_that_inherited_its_callers_flow_asks_in_its_own`.
+24. `A_caller_that_stopped_its_context_from_flowing_gives_nothing`, `A_callers_own_flow_is_given_back` and
+    `Nothing_of_the_callers_own_is_left_behind_by_asking`.
+25. `No_code_asks_a_suites_lookup_itself` and, in `ServedRequestTests`, `No_tracker_reads_the_request_itself`: scans of the
+    source, so that a new tracker cannot be one more place that loses a call.
+26. `ServedRequestTests`: one theory row for each reader of 6.3 in the core, for each part of the work (6.1), while the
+    request is served and after, and one fact each in `Kronikol.Tests.Grpc` and `Kronikol.Tests.Kafka`:
+    `A_call_in_a_flow_given_its_callers_carries_the_requests_trace`.
+27. `AdapterOverrideFlowTests`: each adapter's own `TrackingDiagramOverride` asks its framework by `CallersFlow.Ask` too.
 
 **Mutations**, each caught by a fact above. All were tried on the prototype (`prototype/mutations.txt`):
 
 - each of the eleven values left out of the list;
 - the request, or only its trace, not given; the request's flow given only where the fetch was cut;
 - the identity lookup, or the step type's, asked on the fetch's own flow; a nested fetch asking the outer fetch;
-- a caller without a scenario passed straight through; the state type varying with the factory's;
-- an async runner; the caller's flow not put back; a new overload not passed on; any cache wrapped.
+- a caller without a scenario passed straight through; the state in a type of the carrier's own;
+- an async factory; the caller's flow not given back; a new overload not passed on; any cache wrapped.
 
 **Docs:**
 
@@ -447,7 +497,7 @@ fact, so it is a reference and not the code to ship.
 
 1. `The_read_of_the_L2_is_the_callers`, over a miss and a hit, on `IDistributedCache` and on `IBufferDistributedCache`. Red.
 2. `A_key_two_scenarios_ask_for_is_read_as_the_first_ones`, with one string for both. Red.
-3. `A_keyed_L2_is_read_as_the_callers` (from 10.0). Red.
+3. `A_keyed_L2_is_read_as_the_callers` (from 9.10). Red.
 4. `An_in_memory_L2_is_still_left_out`. A guard.
 5. `The_application_still_resolves_the_IDistributedCache_it_registered`. A guard.
 6. `Nothing_of_a_caller_outlives_its_fetch`: P8's hits, joined calls, and fetches whose L2 read is off. A guard.
@@ -561,3 +611,23 @@ Answered on 2026-12-27: "implement the plan in full (go with all your reccommend
     calls under its class's name.
   - The branch was moved onto `895980fe`, which changes tests and plans only, so every citation stands.
 - 2026-12-27, green-lit: "implement the plan in full (go with all your reccommendations)".
+- 2026-12-27 and 28, R1 built from its facts, on `895980fe`:
+  - Red first: 27 of the 31 fetch facts on 5.35.2's code, and 32 unit facts on skeletons of the new types
+    (`r1/red-on-5.35.2.txt`, `r1/red-on-skeletons.txt`). Reading each reason mattered: 18 of the first 28 had failed on a
+    check of my own, before they came to the defect.
+  - Changed from the prototype while building: the caller's state is no longer wrapped, only the factory (6.5); assertions, woven
+    steps and a step's phase ask where the caller was too (6.4); a suite's own instance stays an instance, the cache is built
+    without `ActivatorUtilities`, and a factory that gives no cache still gives none (6.5).
+  - An outside review of the code found one defect that every fact had passed: a request given to a fetch was seen by all that the
+    fetch started, before any later scope, message or detachment, and for ever. A consumer or a host first built in a cached
+    factory would have had other scenarios' messages recorded as the first one's. The work is now in two parts (6.1), held by ten
+    facts that failed on the code as reviewed (`r1/red-review.txt`). The review also found that each adapter's own
+    `TrackingDiagramOverride` lost its test in a cut fetch, two facts that proved less than they said, and that keyed caches came
+    with 9.10 and not 10.0.
+  - Two faults found beside it, each fixed here with its facts. `AddTestTrackingContextPropagation` wraps each hosted service, and
+    the wrapper disposed of nothing, so a service's own clean-up never ran (`r1/red-hosted-services.txt`). And NUnit's
+    `CurrentTestInfo.Fetcher` named each test by its fixture.
+  - Checks: the core suite (12,844 passed, 2 skipped, and two facts about this release's own files, fixed and run again), the new
+    project on 9.3.0, 9.10.0, 10.11.1 and 11.1.0, gRPC, Kafka and every framework adapter's suite, 58 deliberate breaks, each
+    caught (`r1/breaks.tsv`), and CI. One script of the new project failed by chance twice in 58 runs, on a tag still being read;
+    it was fixed and repeated 704 times. Released as 5.36.1.

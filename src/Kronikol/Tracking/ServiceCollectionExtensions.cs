@@ -13,11 +13,17 @@ namespace Kronikol.Tracking;
 /// </summary>
 public static class ServiceCollectionHelper
 {
+    /// <summary>
+    /// Tracks what the application sends by <see cref="IHttpClientFactory"/>, and records what a <c>HybridCache</c> fetch calls
+    /// as its caller's, as <see cref="AddTestTrackingContextPropagation"/> does. Call it after the application's own
+    /// registrations, as <c>WebApplicationFactory.ConfigureTestServices</c> is: a cache registered later is not seen.
+    /// </summary>
     public static IServiceCollection TrackDependenciesForDiagrams(IServiceCollection services, TestTrackingMessageHandlerOptions options)
     {
         services.AddSingleton(options);
         services.AddHttpContextAccessor();
         services.AddSingleton<IHttpMessageHandlerBuilderFilter, TrackingHttpMessageHandlerBuilderFilter>();
+        HybridCacheCarrier.CarryThroughRegisteredCaches(services);
 
         return services;
     }
@@ -65,11 +71,17 @@ public static class ServiceCollectionHelper
     /// (<see cref="DetachHostedServicesFromTestIdentity"/>): the same execution context that carries the
     /// identity into a test's own background work would otherwise carry it into every loop the host runs,
     /// for as long as the host lives.</para>
+    /// <para>And records what a <c>HybridCache</c> fetch calls as its caller's. Microsoft's default cache, given a token that can
+    /// be cancelled, as a request's can, runs the whole fetch without its caller's execution context, so what the factory calls,
+    /// the write of the distributed cache and what the next host calls had no scenario. The read of the distributed cache comes
+    /// before anything of the caller's and still has none. The factory still sees no <c>HttpContext</c>, as in production. Every
+    /// default cache registered when this is called is covered, keyed or not; any other cache stays as registered.</para>
     /// </summary>
     public static IServiceCollection AddTestTrackingContextPropagation(this IServiceCollection services)
     {
         services.TryAddEnumerable(ServiceDescriptor.Singleton<IStartupFilter, TestTrackingContextStartupFilter>());
         services.DetachHostedServicesFromTestIdentity();
+        HybridCacheCarrier.CarryThroughRegisteredCaches(services);
         return services;
     }
 
@@ -115,7 +127,7 @@ public static class ServiceCollectionHelper
                 ?? (original.ImplementationFactory is { } factory
                     ? (IHostedService)factory(provider)
                     : (IHostedService)ActivatorUtilities.CreateInstance(provider, original.ImplementationType!));
-            return new DetachedHostedService(inner);
+            return new DetachedHostedService(inner, isTheContainers: original.ImplementationInstance is null);
         }
     }
 }

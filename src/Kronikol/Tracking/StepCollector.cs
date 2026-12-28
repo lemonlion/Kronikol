@@ -18,7 +18,7 @@ public static class StepCollector
     private static readonly ConcurrentDictionary<string, TestStepState> States = new();
 
     // The step this flow of execution is inside. It follows awaits, so two sub-steps running at once each see their own.
-    private static readonly AsyncLocal<CollectedStep?> FlowStep = new();
+    private static readonly FlowValue<CollectedStep?> FlowStep = new();
 
     // Process-wide: a per-test count restarts when ClearSteps runs, and a stale stamp would read a new step.
     private static int _lastOrdinal;
@@ -384,7 +384,7 @@ public static class StepCollector
 
         try
         {
-            return resolver() is not null;
+            return CallersFlow.Ask(resolver) is not null;
         }
         catch
         {
@@ -913,8 +913,7 @@ public static class StepCollector
     {
         try
         {
-            var resolved = Track.TestIdResolver?.Invoke();
-            if (resolved is not null)
+            if (Track.TestIdResolver is { } resolver && CallersFlow.Ask(resolver) is { } resolved)
                 return resolved;
         }
         catch

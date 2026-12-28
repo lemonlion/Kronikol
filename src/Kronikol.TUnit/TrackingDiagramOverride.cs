@@ -67,6 +67,6 @@ public static class TrackingDiagramOverride
     }
 
     private static string? GetTestId() =>
-        TestContext.Current?.Id
+        CallersFlow.Ask(() => TestContext.Current?.Id)
         ?? (TestIdentityScope.Current ?? TestIdentityScope.GlobalFallback)?.Id;
 }

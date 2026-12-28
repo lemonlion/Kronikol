@@ -476,8 +476,7 @@ public static class Track
     {
         try
         {
-            var resolved = TestIdResolver?.Invoke();
-            if (resolved is not null)
+            if (TestIdResolver is { } resolver && CallersFlow.Ask(resolver) is { } resolved)
                 return resolved;
         }
         catch

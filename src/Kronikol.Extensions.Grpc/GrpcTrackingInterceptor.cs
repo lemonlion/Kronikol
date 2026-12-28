@@ -679,23 +679,7 @@ public class GrpcTrackingInterceptor : Interceptor, ITrackingComponent
     }
 
     /// <summary>The Kronikol trace id of the request the host is serving, when it carries one that is a GUID.</summary>
-    private Guid? InboundTraceId()
-    {
-        try
-        {
-            var headers = _httpContextAccessor?.HttpContext?.Request.Headers;
-            if (headers is not null &&
-                headers.TryGetValue(TestTrackingHttpHeaders.TraceIdHeader, out var values) &&
-                Guid.TryParse(values.FirstOrDefault(), out var traceId))
-                return traceId;
-        }
-        catch
-        {
-            // HttpContext access can fail in edge cases, as TestInfoResolver notes: the call gets a trace id of its own.
-        }
-
-        return null;
-    }
+    private Guid? InboundTraceId() => ServedRequest.Of(_httpContextAccessor)?.Trace;
 
     /// <summary>
     /// The call's options with metadata of its own. The caller's <see cref="Metadata"/> is never written to: it may be

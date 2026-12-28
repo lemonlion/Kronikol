@@ -70,6 +70,14 @@ public class IdentityOutsideATestTests : DiagrammedComponentTest
         Assert.That(OutsideATest.MarkersHolding(_oneTimeSetUpMarker), Is.Empty);
     }
 
+    // NUnit's TestAdapter.DisplayName is the fixture's name, so every test of a fixture's was logged under one (found with #214).
+    [TestCase(1)]
+    [TestCase(2)]
+    public void In_a_test_the_fetcher_names_that_test_and_not_its_fixture(int row)
+    {
+        Assert.That(CurrentTestInfo.Fetcher(), Is.EqualTo(($"In_a_test_the_fetcher_names_that_test_and_not_its_fixture({row})", TestContext.CurrentContext.Test.ID)));
+    }
+
     [Test]
     public void On_a_thread_the_test_did_not_reach_the_fetcher_throws()
     {

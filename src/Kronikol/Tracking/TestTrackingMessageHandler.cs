@@ -1,6 +1,5 @@
 using System.Diagnostics;
 using Microsoft.AspNetCore.Http;
-using Microsoft.Extensions.Primitives;
 using Kronikol.Constants;
 
 namespace Kronikol.Tracking;
@@ -197,29 +196,15 @@ public class TestTrackingMessageHandler : DelegatingHandler, ITrackingComponent
         var requestContentString = request.Content is null ? null : await HttpContentReader.ReadContentAsStringAsync(request.Content!, cancellationToken);
         var requestHeaders = request.Headers.SelectMany(x => x.Value.Select(value => (x.Key, (string?)value))).ToArray();
 
-        StringValues currentTestNameHeaders = new();
-        var hasCurrentTestNameHeader = false;
-
-        StringValues currentTestIdHeaders = new();
-        var hasCurrentTestIdHeader = false;
-
-        StringValues traceIdHeaders = new();
-        var hasTraceIdHeader = false;
-
-        if (_httpContextAccessor?.HttpContext is not null)
-        {
-            hasTraceIdHeader = _httpContextAccessor.HttpContext.Request.Headers.TryGetValue(TestTrackingHttpHeaders.TraceIdHeader, out traceIdHeaders);
-            hasCurrentTestNameHeader = _httpContextAccessor.HttpContext.Request.Headers.TryGetValue(TestTrackingHttpHeaders.CurrentTestNameHeader, out currentTestNameHeaders);
-            hasCurrentTestIdHeader = _httpContextAccessor.HttpContext.Request.Headers.TryGetValue(TestTrackingHttpHeaders.CurrentTestIdHeader, out currentTestIdHeaders);
-        }
+        var served = ServedRequest.Of(_httpContextAccessor);
 
         // Resolve test info once. A request that carries the scenario's own headers is that scenario's
         // (RequestHeader); anything else goes through the shared chain, which honours a detached flow
         // and says which level answered. Nothing resolved: skip all tracking and just forward.
         TestIdentity currentTestInfo;
-        if (hasCurrentTestNameHeader && hasCurrentTestIdHeader)
+        if (served?.Scenario is { } scenario)
         {
-            currentTestInfo = new TestIdentity(TrackingHeaderValue.Decode(currentTestNameHeaders.First()!), TrackingHeaderValue.Decode(currentTestIdHeaders.First()!), AttributionSource.RequestHeader);
+            currentTestInfo = new TestIdentity(scenario.Name, scenario.Id, AttributionSource.RequestHeader);
         }
         else
         {
@@ -233,8 +218,7 @@ public class TestTrackingMessageHandler : DelegatingHandler, ITrackingComponent
         // sends the message again), since the header is left as it is and the called host reads that one; else the
         // request being served's; else a new one. A trace id another tool wrote in some other form must not fail the
         // application's call.
-        var traceId = TraceIdOf(request.Headers)
-                      ?? (hasTraceIdHeader && Guid.TryParse(traceIdHeaders.First(), out var inboundTraceId) ? inboundTraceId : Guid.NewGuid());
+        var traceId = TraceIdOf(request.Headers) ?? served?.Trace ?? Guid.NewGuid();
 
         // The identity goes on every outgoing request, whether this handler resolved it or took it from the request the
         // host is serving, so a host passes its scenario on to the next host as the gRPC interceptor does. Each header
@@ -248,11 +232,13 @@ public class TestTrackingMessageHandler : DelegatingHandler, ITrackingComponent
         var (serviceName, namedByRemoteHostFallback) = ResolveServiceName(request.RequestUri!);
         TestClient?.Saw(serviceName);
 
-        if (!hasCurrentTestNameHeader)
+        // A step's type and a pending focus are for a call the test makes itself, not for what a host calls while serving one.
+        var isTheTestsOwn = served?.Scenario is null;
+        if (isTheTestsOwn)
             InjectImplicitActionStartIfNeeded(currentTestInfo);
 
-        var requestFocusFields = !hasCurrentTestNameHeader ? DiagramFocus.ConsumePendingRequestFocus() : null;
-        var responseFocusFields = !hasCurrentTestNameHeader ? DiagramFocus.ConsumePendingResponseFocus() : null;
+        var requestFocusFields = isTheTestsOwn ? DiagramFocus.ConsumePendingRequestFocus() : null;
+        var responseFocusFields = isTheTestsOwn ? DiagramFocus.ConsumePendingResponseFocus() : null;
 
         var trackingIgnore = requestHeaders.Any(x => string.Equals(x.Key, TestTrackingHttpHeaders.Ignore, StringComparison.OrdinalIgnoreCase))
                              || !PhaseConfiguration.ShouldTrack(_trackDuringSetup, _trackDuringAction);
@@ -398,7 +384,7 @@ public class TestTrackingMessageHandler : DelegatingHandler, ITrackingComponent
         string? currentStepType;
         try
         {
-            currentStepType = _currentStepTypeFetcher();
+            currentStepType = CallersFlow.Ask(_currentStepTypeFetcher);
         }
         catch
         {

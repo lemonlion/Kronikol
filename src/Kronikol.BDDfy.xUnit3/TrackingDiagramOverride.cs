@@ -53,7 +53,7 @@ public static class TrackingDiagramOverride
     {
         try
         {
-            var id = Xunit.TestContext.Current.Test?.UniqueID;
+            var id = CallersFlow.Ask(() => Xunit.TestContext.Current.Test?.UniqueID);
             if (id is not null) return id;
         }
         catch

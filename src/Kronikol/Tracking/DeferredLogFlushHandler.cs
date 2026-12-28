@@ -47,7 +47,7 @@ public class DeferredLogFlushHandler : DelegatingHandler
             return;
         try
         {
-            var (testName, testId) = _testInfoFetcher();
+            var (testName, testId) = CallersFlow.Ask(_testInfoFetcher);
             PendingRequestResponseLogs.FlushAll(testName, testId, afterAThrow);
         }
         catch

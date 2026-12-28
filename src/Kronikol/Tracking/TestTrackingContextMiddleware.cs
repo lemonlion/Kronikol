@@ -1,5 +1,4 @@
 using Microsoft.AspNetCore.Http;
-using Kronikol.Constants;
 
 namespace Kronikol.Tracking;
 
@@ -26,14 +25,10 @@ public class TestTrackingContextMiddleware
 
     public async Task InvokeAsync(HttpContext context)
     {
-        if (context.Request.Headers.TryGetValue(TestTrackingHttpHeaders.CurrentTestNameHeader, out var name) &&
-            context.Request.Headers.TryGetValue(TestTrackingHttpHeaders.CurrentTestIdHeader, out var id) &&
-            name.Count > 0 && id.Count > 0)
+        var request = ServedRequest.Read(context.Request.Headers);
+        if (request.Scenario is { } scenario)
         {
-            var trace = context.Request.Headers.TryGetValue(TestTrackingHttpHeaders.TraceIdHeader, out var traces) && Guid.TryParse(traces.FirstOrDefault(), out var parsed)
-                ? parsed
-                : (Guid?)null;
-            using (TestIdentityScope.Begin(TrackingHeaderValue.Decode(name[0]!), TrackingHeaderValue.Decode(id[0]!), trace))
+            using (TestIdentityScope.Begin(scenario.Name, scenario.Id, request.Trace))
             {
                 await _next(context);
             }

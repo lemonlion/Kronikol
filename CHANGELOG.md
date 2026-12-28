@@ -4,6 +4,70 @@ All notable changes to this project will be documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/), and this project adheres to [Semantic Versioning](https://semver.org/).
 
+## [5.36.1] - 2026-12-28
+
+A patch (5.36.0 to 5.36.1): bug fixes, with nothing new to call (`plans/HYBRIDCACHE_IDENTITY_PLAN.md` R1, #214).
+
+### Fixed
+
+- **What a `HybridCache` fetch calls is recorded as its caller's (#214).** Given a token that can be cancelled, as a request's
+  `RequestAborted` and a test's own can, Microsoft's default cache runs the whole fetch on a work item without its caller's
+  execution context, which is how Kronikol knows whose call it sees. So everything the fetch called was lost to its scenario:
+  what the factory calls, the write of the distributed cache behind the `HybridCache`, and every call the next host makes, as
+  the request to it carried no identity headers. With the default settings those calls were recorded nowhere, and nothing said
+  so. They now have the scenario, source, step, phase and trace they have when the token cannot be cancelled. Of the six calls
+  of the plan's example, one was in its scenario and five are now. The sixth, the read of the distributed cache, comes before
+  anything of the caller's runs and is still nobody's.
+  - There is nothing to call for it. `AddTestTrackingContextPropagation()` and `TrackDependenciesForDiagrams(...)` each cover
+    every default `HybridCache` registered before them, keyed ones too. Any other `HybridCache`, such as a mock, stays exactly
+    as the suite registered it.
+  - The application's code sees no difference. The factory still finds no `HttpContext` and no `Activity`, as in production, so
+    one that wrongly reads them fails in a test too; and answers, exceptions, joined calls, cancellation and what the
+    distributed cache is asked are what they were, on 9.3, 9.10, 10.11 and 11.1.
+  - A test that calls its service itself is covered as a request is: a test framework's own lookup is asked where the test was.
+  - What the factory starts and leaves running, a consumer or another host for one, is recorded as when it is started on the
+    request's own flow. It does not stay the request's once that has ended.
+- **The write of the distributed cache is its scenario's when the request ends first.** The cache answers its caller and writes
+  afterwards, with any token. Under `TrackDependenciesForDiagrams(...)` alone a write that came after the request's end was
+  nobody's.
+- **An application's hosted services are disposed of again.** `AddTestTrackingContextPropagation()` and
+  `DetachHostedServicesFromTestIdentity()` wrap each hosted service, and the wrapper had nothing to dispose of, so the container
+  disposed of no service registered by its type or by a factory, and its own clean-up (a consumer closed, a timer stopped, a
+  `BackgroundService` cancelled) never ran. The wrapper now passes the disposal on as the container would have done it, and
+  leaves a service registered as an instance alone, as the container does.
+- **On NUnit a call is logged under its test's name.** `CurrentTestInfo.Fetcher` gave NUnit's `DisplayName`, which is the
+  fixture's, so the diagnostic report listed every test of a fixture under one name, and so did the identity headers. Ids were
+  right, and so was which scenario a call is drawn in.
+
+### Changed behaviour
+
+- **Scenarios gain calls they made all along.** Where a suite reads through a `HybridCache`, a scenario's diagram and data have
+  the calls behind it, and a dependency reached only that way appears for the first time. The history reads such a scenario as
+  changed once, and a service card's hash moves once. On a host several scenarios share, the scenario that misses has the
+  fetch's calls and the others a hit, so which has them can change from run to run.
+- `TestTrackingServerBridge.GetCurrentTestInfo` and `TestInfoResolver.CreateHttpFallbackFetcher` answer in such a fetch with
+  the scenario of the request that asked for it, and each adapter's `TrackingDiagramOverride` finds its test there.
+- A hosted service's `Dispose` or `DisposeAsync` runs when its host is disposed of. One that fails there fails the disposal, as it
+  does without Kronikol.
+- An `IHttpContextAccessor` that throws no longer fails the application's own call through `TestTrackingMessageHandler` or
+  `MessageTracker`: the call is made, and its scenario is looked for as if no request were served.
+
+### Tests
+
+- `Kronikol.Tests.HybridCache`, a new project, on a TestServer host with five trackers (HTTP, gRPC, Kafka, messages, a database):
+  107 facts on the newest cache (11.1), and 92 on the first there was (9.3), CI's floor run. Every field of every recorded call is
+  compared with the same fetch when its token cannot be cancelled, for nine kinds of caller and both setup calls. 27 of its first
+  31 fetch facts failed on 5.35.2.
+- The same project holds a carried cache to a bare one, in ten scripts on four kinds of distributed cache: answers, exceptions,
+  joined calls, cancellation, tags, and every call the distributed cache gets, with a second bare cache as the control.
+- `CallersFlowTests`, `ServedRequestTests` and `AdapterOverrideFlowTests` in the core suite, and a fact each in the gRPC and Kafka
+  suites. Two scans of the source keep a new tracker from reading the request, or asking a suite's lookup, by itself.
+- `DetachHostedServicesTests`: a wrapped service is disposed of exactly as an unwrapped one is, over four kinds of service, four
+  ways to register it and both ways to dispose of a host (18 facts failed before the fix).
+- An outside review found a request given to a fetch was seen by all the fetch started, for ever. The fix has ten facts that
+  failed on the code as reviewed.
+- 58 deliberate breaks, each caught (`plans/HYBRIDCACHE_IDENTITY_PLAN.harness/r1/breaks.tsv`).
+
 ## [5.36.0] - 2026-12-28
 
 A minor (5.35.5 to 5.36.0): a project scaffolded from a `kronikol-*` template comes with one file more, a `.ignore` (#218,

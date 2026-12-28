@@ -47,21 +47,21 @@ public static class TestIdentityScope
     /// </summary>
     public static readonly (string Name, string Id) UnknownIdentity = (UnknownTestName, UnknownTestId);
 
-    private static readonly AsyncLocal<(string Name, string Id)?> CurrentIdentity = new();
+    private static readonly FlowValue<(string Name, string Id)?> CurrentIdentity = new();
 
     // Tells one Begin from another with the same identity: a flow that inherited its scope from one that began its own.
-    private static readonly AsyncLocal<object?> CurrentMark = new();
+    private static readonly FlowValue<object?> CurrentMark = new();
 
     /// <summary>What marks the scope this flow is in, null with none.</summary>
     internal static object? Mark => CurrentMark.Value;
 
-    private static readonly AsyncLocal<Guid?> CurrentInboundTrace = new();
+    private static readonly FlowValue<Guid?> CurrentInboundTrace = new();
 
     /// <summary>The trace of the call this flow is serving, which <see cref="TestTrackingContextMiddleware"/> read from its headers; null in any other flow.</summary>
     internal static Guid? InboundTrace => CurrentInboundTrace.Value;
     // The flow's state is an object the slot refers to, not a value in the slot: a tracker deep inside a
     // database SDK's async call can then leave something (the owner window) for the flow that called it.
-    private static readonly AsyncLocal<DetachedFlow?> Flow = new();
+    private static readonly FlowValue<DetachedFlow?> Flow = new();
 
     /// <summary>
     /// Whether the current flow is detached from any test identity: inside <see cref="Detach"/>, or work
@@ -218,7 +218,7 @@ public static class TestIdentityScope
     }
 
     /// <summary>True while <see cref="Current"/> was set by <see cref="SetFromMessage"/>.</summary>
-    private static readonly AsyncLocal<bool> FromMessage = new();
+    private static readonly FlowValue<bool> FromMessage = new();
 
     private sealed class IdentityScope((string Name, string Id)? previous, bool previousFromMessage, object? previousMark, Guid? previousTrace) : IDisposable
     {

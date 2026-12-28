@@ -330,6 +330,47 @@ public class KafkaTraceContextTests
         Assert.All(entries, e => Assert.Equal(served, e.TraceId));
     }
 
+    /// <summary>
+    /// Work the request handed to a flow that did not inherit its own, as the default HybridCache runs a fetch (#214): there is
+    /// no HttpContext there, and the request may have ended. The message still carries what the request said.
+    /// </summary>
+    [Fact]
+    public async Task A_call_in_a_flow_given_its_callers_carries_the_requests_trace()
+    {
+        var test = Guid.NewGuid().ToString();
+        var served = Guid.NewGuid();
+        var accessor = RequestHeaderAccessor.For($"Test {test}", test);
+        accessor.HttpContext!.Request.Headers[TestTrackingHttpHeaders.TraceIdHeader] = served.ToString();
+        var options = MakeOptions();
+        options.CurrentTestInfoFetcher = null;
+        var inner = new FakeProducer<string, string>();
+        var producer = new TrackingKafkaProducer<string, string>(inner, new KafkaTracker(options, accessor), options);
+        var flow = CallersFlow.Capture(accessor);
+        accessor.HttpContext = null;
+        var done = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+
+        ThreadPool.UnsafeQueueUserWorkItem(_ => Work(), null);
+        async void Work()
+        {
+            try
+            {
+                flow.Resume();
+                await producer.ProduceAsync("orders", new Message<string, string> { Key = "k", Value = "v" });
+                done.SetResult();
+            }
+            catch (Exception e)
+            {
+                done.SetException(e);
+            }
+        }
+
+        await done.Task;
+        Assert.Equal(served.ToString(), Header(Assert.Single(inner.ProducedMessages).Message.Headers, TestTrackingMessageHeaders.TraceId));
+        var entries = LogsOf(test);
+        Assert.Equal(2, entries.Length);
+        Assert.All(entries, e => Assert.Equal((served, AttributionSource.RequestHeader), (e.TraceId, e.AttributionSource!.Value)));
+    }
+
     [Fact]
     public async Task A_message_produced_outside_a_request_carries_the_produces_own_trace_id()
     {

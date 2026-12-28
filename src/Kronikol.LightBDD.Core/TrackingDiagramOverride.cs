@@ -1,3 +1,4 @@
+using Kronikol.Tracking;
 using LightBDD.Core.ExecutionContext;
 
 namespace Kronikol.LightBDD;
@@ -37,5 +38,5 @@ public static class TrackingDiagramOverride
         DefaultTrackingDiagramOverride.StartSetup(GetTestId());
     }
 
-    private static string GetTestId() => ScenarioExecutionContext.CurrentScenario.Info.RuntimeId.ToString();
+    private static string GetTestId() => CallersFlow.Ask(() => ScenarioExecutionContext.CurrentScenario.Info.RuntimeId.ToString());
 }

@@ -15,6 +15,9 @@
 
 	<ItemGroup>
 		<InternalsVisibleTo Include="Kronikol.Tests" />
+		<InternalsVisibleTo Include="Kronikol.Tests.HybridCache" />
+		<!-- NewerHybridCacheMembers: the subclass it makes at run time derives from the internal CarryingHybridCache -->
+		<InternalsVisibleTo Include="Kronikol.HybridCacheMembers" />
 		<InternalsVisibleTo Include="Kronikol.Tests.EndToEnd" />
 		<!-- width regression facts render the step bar / assertion note emitters through real Java PlantUML -->
 		<InternalsVisibleTo Include="Kronikol.Tests.PlantUml.Ikvm" />

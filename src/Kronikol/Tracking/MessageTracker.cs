@@ -365,28 +365,10 @@ public class MessageTracker : ITrackingComponent
     private (string TestName, string TestId, Guid TraceId, AttributionSource Source)? GetTestInfo(Guid requestResponseId)
     {
         var pairTrace = requestResponseId == Guid.Empty ? Guid.NewGuid() : requestResponseId;
-        var context = _httpContextAccessor?.HttpContext;
-        if (context is not null)
-        {
-            var headers = context.Request.Headers;
-
-            headers.TryGetValue(TestTrackingHttpHeaders.CurrentTestNameHeader, out var testNameValues);
-            headers.TryGetValue(TestTrackingHttpHeaders.CurrentTestIdHeader, out var testIdValues);
-            headers.TryGetValue(TestTrackingHttpHeaders.TraceIdHeader, out var traceIdValues);
-
-            // A trace id another tool wrote in some other form must not fail the call: the identity still
-            // holds, and the call gets a trace id of its own.
-            var hasHeaders = testNameValues.Count > 0 && testIdValues.Count > 0 && traceIdValues.Count > 0;
-            if (hasHeaders)
-            {
-                return (
-                    TrackingHeaderValue.Decode(testNameValues.First()!),
-                    TrackingHeaderValue.Decode(testIdValues.First()!),
-                    Guid.TryParse(traceIdValues.First(), out var inboundTraceId) ? inboundTraceId : pairTrace,
-                    AttributionSource.RequestHeader
-                );
-            }
-        }
+        // A trace id another tool wrote in some other form must not fail the call: the identity still
+        // holds, and the call gets a trace id of its own.
+        if (ServedRequest.Of(_httpContextAccessor) is { Scenario: { } scenario, TraceHeader: not null } served)
+            return (scenario.Name, scenario.Id, served.Trace ?? pairTrace, AttributionSource.RequestHeader);
 
         // The shared chain: the framework context, an explicit scope, the global fallback — and a detached
         // flow, which resolves to nothing unless a scope names its scenario.

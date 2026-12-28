@@ -1,0 +1,25 @@
+The facts written for the outside review's findings, on R1 as it was reviewed: a request given to a fetch was seen by all the fetch started, for ever.
+
+Kronikol.Tests.HybridCache Total: 37, Errors: 0, Failed: 2, Skipped: 0, Not Run: 0, Time: 11.431s
+  HybridCacheFetchTests.What_a_fetch_leaves_running_is_not_its_requests_for_ever(asRegistered: MiddlewareAlone, carried: Propagation)
+      Expected: "ID-on-its-own ID by Scope" Actual: "ID-on-its-own ID by RequestHeader"
+  HybridCacheFetchTests.What_a_fetch_leaves_running_is_not_its_requests_for_ever(asRegistered: Nothing, carried: TrackDependencies)
+      Expected: "ID-on-its-own unknown by None" Actual: "ID-on-its-own ID by RequestHeader"
+
+Kronikol.Tests Total: 97, Errors: 0, Failed: 8, Skipped: 0, Not Run: 0, Time: 1.653s
+  ServedRequestTests.A_lookup_that_reads_the_request_finds_it_too
+      Expected: "nobody" Actual: "served-<id>"
+  ServedRequestTests.What_the_caller_handed_over_does_not_see_a_request_that_has_ended(who: "every tracker, for the scenario")
+      Assert.Contains() Failure: Sub-string not found
+  ServedRequestTests.What_the_caller_handed_over_does_not_see_a_request_that_has_ended(who: "CreateHttpFallbackFetcher")
+      Assert.Contains() Failure: Sub-string not found
+  ServedRequestTests.What_the_caller_handed_over_does_not_see_a_request_that_has_ended(who: "TestTrackingServerBridge")
+      Assert.Contains() Failure: Sub-string not found
+  ServedRequestTests.What_the_caller_handed_over_does_not_see_a_request_that_has_ended(who: "the HTTP handler, for the scenario and the trace")
+      Assert.Contains() Failure: Sub-string not found
+  ServedRequestTests.What_the_caller_handed_over_does_not_see_a_request_that_has_ended(who: "the message tracker, for the scenario and the trac"···)
+      Assert.Contains() Failure: Sub-string not found
+  ServedRequestTests.What_has_named_a_scenario_of_its_own_is_not_a_request_that_has_ended
+      Expected: "in a scope" Actual: "served-<id>"
+  ServedRequestTests.Work_done_there_and_then_gives_back_which_part_its_caller_was_in
+      Expected: Tuple (False, True) Actual: Tuple (True, True)

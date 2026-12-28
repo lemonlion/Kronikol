@@ -1,0 +1,67 @@
+The unit facts on skeletons of the new types that do nothing, before R1 was written.
+
+Kronikol.Tests Total: 46, Errors: 0, Failed: 32, Skipped: 0, Not Run: 0, Time: 39.164s
+  ServedRequestTests.A_name_that_is_not_plain_ASCII_is_read_as_the_test_named_it
+      System.NullReferenceException : Object reference not set to an instance of an object.
+  ServedRequestTests.A_flow_that_serves_a_request_itself_reads_that_one
+      Expected: "another-id" Actual: null
+  ServedRequestTests.No_tracker_reads_the_request_itself
+      Expected: "Kronikol/Tracking/MessageTracker.cs" Actual: "Kronikol.Extensions.Grpc/GrpcTrackingInterceptor.c"···
+  ServedRequestTests.A_flow_given_its_callers_reads_the_request_its_caller_was_serving(who: "every tracker, for the scenario")
+      Expected: "TestIdentity { Name = A test, Id = served-05f1c458"··· Actual: "TestIdentity { Name = Nobody's test, Id = nobody, "···
+  ServedRequestTests.A_flow_given_its_callers_reads_the_request_its_caller_was_serving(who: "CreateHttpFallbackFetcher")
+      Expected: "(A test, served-<id>)" Actual: "(Nobody's test, nobody)"
+  ServedRequestTests.A_flow_given_its_callers_reads_the_request_its_caller_was_serving(who: "TestTrackingServerBridge")
+      Expected: "(A test, served-<id>)" Actual: ""
+  ServedRequestTests.A_flow_given_its_callers_reads_the_request_its_caller_was_serving(who: "the HTTP handler, for the scenario and the trace")
+      Expected: "A test served-<id>, by"··· Actual: "Nobody's test nobody, by TestContext, in the trace"···
+  ServedRequestTests.A_flow_given_its_callers_reads_the_request_its_caller_was_serving(who: "the message tracker, for the scenario and the trac"···)
+      Expected: "A test served-<id>, by"··· Actual: "Nobody's test nobody, by TestContext, in the trace"···
+  ServedRequestTests.A_message_keeps_its_scenario_whatever_its_requests_trace_is(trace: "not-a-guid", source: RequestHeader)
+      Expected: Tuple (RequestHeader, "served-<id>", True) Actual: Tuple (TestContext, "served-<id>", True)
+  CallersFlowTests.Every_value_that_follows_a_flow_is_in_the_theory_above
+      Expected: [] Actual: ["DiagramFocus.PendingRequestFocus", "DiagramFocus.PendingResponseFocus", "RequestResponseLogger.IsolatedStore", "StepCollector.FlowStep", "TestIdentityScope.CurrentIdentity", ···
+  CallersFlowTests.No_code_asks_a_suites_lookup_itself
+      Assert.Contains() Failure: Filter not matched in collection
+  CallersFlowTests.A_callers_own_flow_is_given_back
+      Assert.NotNull() Failure: Value is null
+  CallersFlowTests.A_flow_given_its_callers_has_every_ambient_value(name: "TestIdentityScope.CurrentIdentity")
+      Expected: Tuple ("A test", "callers-flow-<id>") Actual: null
+  CallersFlowTests.A_flow_given_its_callers_has_every_ambient_value(name: "TestIdentityScope.CurrentMark")
+      Expected: Object { } Actual: null
+  CallersFlowTests.A_flow_given_its_callers_has_every_ambient_value(name: "TestIdentityScope.CurrentInboundTrace")
+      Expected: <guid> Actual: null
+  CallersFlowTests.A_flow_given_its_callers_has_every_ambient_value(name: "TestIdentityScope.Flow")
+      Expected: DetachedFlow { Window = null } Actual: null
+  CallersFlowTests.A_flow_given_its_callers_has_every_ambient_value(name: "TestIdentityScope.FromMessage")
+      Expected: Tuple ("callers-flow-<id>", null) Actual: Tuple (null, null)
+  CallersFlowTests.A_flow_given_its_callers_has_every_ambient_value(name: "TestPhaseContext.CurrentPhase")
+      Expected: Action Actual: Unknown
+  CallersFlowTests.A_flow_given_its_callers_has_every_ambient_value(name: "StepCollector.FlowStep")
+      Expected: Tuple (1, True) Actual: Tuple (1, False)
+  CallersFlowTests.A_flow_given_its_callers_has_every_ambient_value(name: "TrackingTraceContext.Current")
+      Expected: <guid> Actual: null
+  CallersFlowTests.A_flow_given_its_callers_has_every_ambient_value(name: "RequestResponseLogger.IsolatedStore")
+      Expected: 2 Actual: 0
+  CallersFlowTests.A_flow_given_its_callers_has_every_ambient_value(name: "DiagramFocus.PendingRequestFocus")
+      Expected: Name Actual: null
+  CallersFlowTests.A_flow_given_its_callers_has_every_ambient_value(name: "DiagramFocus.PendingResponseFocus")
+      Expected: Price Actual: null
+  CallersFlowTests.Work_inside_work_asks_where_the_first_caller_was
+      Expected: ["the caller's test"] Actual: [null]
+  CallersFlowTests.Every_AsyncLocal_of_the_core_is_carried_or_named_with_its_reason
+      Expected: "CallersFlow.Given" Actual: "CompressedPage.PieceBytesOverride"
+  CallersFlowTests.A_suites_lookup_is_asked_where_the_caller_was(who: "every tracker, for the test")
+      Expected: <generated> ["the caller's test"] Actual: DistinctIterator<string> [null]
+  CallersFlowTests.A_suites_lookup_is_asked_where_the_caller_was(who: "CreateHttpFallbackFetcher, for the test")
+      System.InvalidOperationException : No test runs in this flow.
+  CallersFlowTests.A_suites_lookup_is_asked_where_the_caller_was(who: "the HTTP handler, for the type of the step")
+      Expected: <generated> ["the caller's test"] Actual: DistinctIterator<string> [null]
+  CallersFlowTests.A_suites_lookup_is_asked_where_the_caller_was(who: "DeferredLogFlushHandler, for the test")
+      Expected: <generated> ["the caller's test"] Actual: DistinctIterator<string> [null]
+  CallersFlowTests.A_suites_lookup_is_asked_where_the_caller_was(who: "an assertion, for the test's id")
+      Expected: <generated> ["the caller's test"] Actual: DistinctIterator<string> [null]
+  CallersFlowTests.A_suites_lookup_is_asked_where_the_caller_was(who: "a woven step, for the test's id")
+      Expected: <generated> ["the caller's test"] Actual: DistinctIterator<string> [null]
+  CallersFlowTests.A_suites_lookup_is_asked_where_the_caller_was(who: "a step's phase, for whether this flow is the test'"···)
+      Expected: <generated> ["the caller's test"] Actual: DistinctIterator<string> [null]

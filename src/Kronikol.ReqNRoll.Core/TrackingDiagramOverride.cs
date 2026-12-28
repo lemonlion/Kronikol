@@ -1,3 +1,5 @@
+using Kronikol.Tracking;
+
 namespace Kronikol.ReqNRoll;
 
 /// <summary>
@@ -36,6 +38,6 @@ public static class TrackingDiagramOverride
     }
 
     private static string GetTestId() =>
-        ReqNRollTestContext.CurrentTestInfo?.Id
+        CallersFlow.Ask(() => ReqNRollTestContext.CurrentTestInfo?.Id)
         ?? throw new InvalidOperationException("No ReqNRoll scenario is currently executing.");
 }
