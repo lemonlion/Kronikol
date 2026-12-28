@@ -1,0 +1,33 @@
+== 1. InteractionMerger: a wire view (NdjsonInteractionWriter's record) and a span view (url.full as sent) of one call
+      2 records out = folded; 4 = both views kept, so the call is drawn twice
+   http://shop/products/7               wire uri "http://shop/products/7"           span uri "http://shop/products/7"               -> 2 records
+   http://shop/products/7?q=a%20b       wire uri "http://shop/products/7?q=a b"     span uri "http://shop/products/7?q=a%20b"       -> 2 records
+   http://shop/products/a%20b           wire uri "http://shop/products/a b"         span uri "http://shop/products/a%20b"           -> 4 records
+   http://shop/products/caf%C3%A9       wire uri "http://shop/products/café"        span uri "http://shop/products/caf%C3%A9"       -> 4 records
+   http://shop/products/7%20            wire uri "http://shop/products/7 "          span uri "http://shop/products/7%20"            -> 4 records
+   http://shop/a%20b/7                  wire uri "http://shop/a b/7"                span uri "http://shop/a%20b/7"                  -> 2 records
+
+== 2. OtlpSpanMapper: url.full as exported, whether it is an RFC 3986 URI, and the address the tap reads back from it
+   http://shop/products/7               url.full "http://shop/products/7"             well formed: True  read back http://shop/products/7
+   http://shop/products/a%20b           url.full "http://shop/products/a b"           well formed: False read back http://shop/products/a%20b
+   http://shop/products/caf%C3%A9       url.full "http://shop/products/café"          well formed: True  read back http://shop/products/caf%C3%A9
+   http://shop/products/7%20            url.full "http://shop/products/7 "            well formed: True  read back http://shop/products/7   <- another address
+   http://shop/search?q=foo%20          url.full "http://shop/search?q=foo "          well formed: True  read back http://shop/search?q=foo   <- another address
+
+== 3. What each tracker records of a name with an end space
+   Redis Raw GET "user:7"                                     label "GET"                              uri "redis://cache:6379/0/user:7"
+   Redis Raw GET "user:7 "                                    label "GET"                              uri "redis://cache:6379/0/user:7"
+   Redis Raw GET "user#7"                                     label "GET"                              uri "redis://cache:6379/0/user#7"
+   Redis Raw GET "user?7"                                     label "GET"                              uri "redis://cache:6379/0/user?7"
+   Redis Raw GET "50%20"                                      label "GET"                              uri "redis://cache:6379/0/50%20"
+   Redis Detailed GET "user:7"                                label "Get"                              uri "redis://db0/user:7"
+   Redis Detailed GET "user:7 "                               label "Get"                              uri "redis://db0/user:7"
+   Redis Detailed GET "user#7"                                label "Get"                              uri "redis://db0/user#7"
+   Redis Detailed GET "user?7"                                label "Get"                              uri "redis://db0/user?7"
+   Redis Detailed GET "50%20"                                 label "Get"                              uri "redis://db0/50%20"
+   S3 GET /report%20                                          label "GetObject"                        uri "s3://bucket/report%20"
+   Cloud Storage GET o/report%20                              label "Download → bucket/report "        uri "gcs:///bucket/report"
+   Blob GET /box/report%20                                    label "Download"                         uri "https://acct.blob.core.windows.net/box/report%20"
+   S3 GET /report%23a                                         label "GetObject"                        uri "s3://bucket/report%23a"
+   Cloud Storage GET o/report%23a                             label "Download → bucket/report#a"       uri "gcs:///bucket/report#a"
+   Blob GET /box/report%23a                                   label "Download"                         uri "https://acct.blob.core.windows.net/box/report%23a"

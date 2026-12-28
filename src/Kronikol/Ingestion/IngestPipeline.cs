@@ -1291,7 +1291,7 @@ public static class IngestPipeline
         }
         catch (Exception ex)
         {
-            diagnostics.Add(DiagnosticKind.Other, $"DropUnattributed threw for {record.ServiceName} {record.Uri}: {ex.GetType().Name}: {ex.Message}");
+            diagnostics.Add(DiagnosticKind.Other, $"DropUnattributed threw for {record.ServiceName} {RecordedUri.Visible(record.Uri)}: {ex.GetType().Name}: {ex.Message}");
             return false;
         }
     }

@@ -1,3 +1,4 @@
+using System.Text.RegularExpressions;
 using Kronikol.Ingestion;
 using Kronikol.Reports;
 using Kronikol.Tracking;
@@ -80,6 +81,65 @@ public class TornLineToleranceTests : IDisposable
 
         Assert.Throws<FormatException>(() =>
             NdjsonTestRunReader.Read(new StringReader("{\"event\":\"en"), "tests.jsonl"));
+    }
+
+    private const string Line = """{"type":"Request","method":"GET","uri":"http://x/a","serviceName":"a","callerName":"b","testId":"t","requestResponseId":"1","timestamp":"2026-08-22T10:00:01Z","headers":[{"key":"k","value":"v"}]}""";
+
+    /// <summary>
+    /// A null where a call needs a text is an empty one, which every pass reads: an empty <c>testId</c> is a call to attribute, an empty <c>uri</c> the
+    /// root of <c>http://unknown/</c>. The reader asked only that the member be written, so a null went through (found beside #233).
+    /// </summary>
+    [Theory]
+    [InlineData("uri")]
+    [InlineData("serviceName")]
+    [InlineData("callerName")]
+    [InlineData("testId")]
+    public void A_null_where_a_call_needs_a_text_is_an_empty_one(string member)
+    {
+        var malformed = new List<MalformedLine>();
+
+        var record = Assert.Single(NdjsonInteractionReader.Read(new StringReader(Nulled(Line, member)), "capture.ndjson", malformed));
+
+        Assert.Empty(malformed);
+        Assert.Equal("", member switch { "uri" => record.Uri, "serviceName" => record.ServiceName, "callerName" => record.CallerName, _ => record.TestId });
+    }
+
+    /// <summary>One null in one line ended the whole ingest with an unhandled exception, where the null was first used.</summary>
+    [Theory]
+    [InlineData("uri")]
+    [InlineData("serviceName")]
+    [InlineData("callerName")]
+    [InlineData("testId")]
+    [InlineData("headers")]
+    public void One_null_in_a_feed_does_not_end_its_ingest(string member)
+    {
+        var capture = Path.Combine(_dir, "nulls.ndjson");
+        var second = Line.Replace("\"requestResponseId\":\"1\"", "\"requestResponseId\":\"2\"", StringComparison.Ordinal);
+        File.WriteAllText(capture, Line + "\n" + (member == "headers" ? second.Replace("\"headers\":[", "\"headers\":[null,", StringComparison.Ordinal) : Nulled(second, member)) + "\n");
+        var options = IngestPipeline.DefaultOptions();
+        options.ReportsFolderPath = Path.Combine(_dir, "Nulls");
+
+        var result = IngestPipeline.Run(new IngestRequest { InteractionFiles = [capture], Options = options });
+
+        Assert.True(File.Exists(result.TestRunReportHtml));
+        Assert.Equal(2, result.InteractionCount);
+        Assert.DoesNotContain(result.Diagnostics, d => d.Kind == DiagnosticKind.MalformedLine);
+    }
+
+    /// <summary>A marker names no participant and no address, so a null there never mattered.</summary>
+    [Fact]
+    public void A_step_line_with_nulls_for_a_calls_members_draws_its_bar()
+    {
+        var record = InteractionRecord.FromJson("""{"kind":"step","type":"Request","uri":null,"serviceName":null,"callerName":null,"testId":"t","text":"it asks","timestamp":"2026-08-22T10:00:01Z"}""");
+
+        Assert.Contains("It asks", record.ToLogs().First().PlantUml);
+    }
+
+    private static string Nulled(string line, string member)
+    {
+        var nulled = Regex.Replace(line, $"(\"{member}\":)\"[^\"]*\"", "$1null");
+        Assert.Contains($"\"{member}\":null", nulled);
+        return nulled;
     }
 
     [Fact]

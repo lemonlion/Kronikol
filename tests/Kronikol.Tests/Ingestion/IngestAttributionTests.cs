@@ -633,7 +633,7 @@ public class IngestAttributionTests : IDisposable
 
         var result = IngestPipeline.Run(new IngestRequest
         {
-            Interactions = [Anonymous("redis", 30, testId: "session")],
+            Interactions = [Anonymous("redis", 30, testId: "session") with { Uri = "redis://db0/user:7 " }],
             TestRecords = [new TestRunRecord { Event = "start", TestId = "first", TestName = "first", Timestamp = T0 }],
             Options = options,
             WindowAttributionFallbackId = "session",
@@ -642,7 +642,8 @@ public class IngestAttributionTests : IDisposable
         });
 
         Assert.Contains(InteractionsInReport(result), i => i.Service == "redis");
-        Assert.Contains(result.Diagnostics, d => d.Message.Contains("the host's predicate is broken"));
+        // The record's address with the space it ends in, which a diagnostic's line would hide (#233).
+        Assert.Contains(result.Diagnostics, d => d.Message.Contains("threw for redis redis://db0/user:7%20: InvalidOperationException: the host's predicate is broken"));
     }
 
     /// <summary>

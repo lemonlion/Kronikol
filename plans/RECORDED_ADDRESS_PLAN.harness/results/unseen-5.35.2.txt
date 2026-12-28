@@ -1,0 +1,42 @@
+== interactions
+   s0/i0     Svc              GET /foo                                                       OK         1 ms|
+   s0/i2     Svc              GET /foo                                                       OK         1 ms|
+   s0/i4     Svc              GET /foo%C2%A0                                                 OK         1 ms|
+   s0/i6     Svc              GET /foo%E3%80%80                                              OK         1 ms|
+   s0/i8     Svc              GET /foo%E2%80%8B                                              OK         1 ms|
+   s0/i10    Svc              GET /foo%E2%80%AE                                              OK         1 ms|
+   s0/i12    Svc              GET /a%20%20b                                                  OK         1 ms|
+   s0/i14    Svc              GET /a%20b                                                     OK         1 ms|
+   s0/i16    Svc              GET /a%C2%A0b                                                  OK         1 ms|
+== interactions --group-by route
+   route  calls errors   median      max bodies     bytes|
+   /foo       1      0     1 ms     1 ms      0       0 B|
+   /foo       1      0     1 ms     1 ms      0       0 B|
+   /foo       1      0     1 ms     1 ms      0       0 B|
+   /foo       1      0     1 ms     1 ms      0       0 B|
+   /foo\u200B      1      0     1 ms     1 ms      0       0 B|
+   /foo\u202E      1      0     1 ms     1 ms      0       0 B|
+   /a b       1      0     1 ms     1 ms      0       0 B|
+   /a b       1      0     1 ms     1 ms      0       0 B|
+   /a\u00A0b       1      0     1 ms     1 ms      0       0 B|
+   9 buckets|
+== grep http://h/ --in uris (requests)
+   s0/i0     uri        http://h/foo|
+   s0/i2     uri        http://h/foo|
+   s0/i4     uri        http://h/foo|
+   s0/i6     uri        http://h/foo|
+   s0/i8     uri        http://h/foo\u200B|
+   s0/i10    uri        http://h/foo\u202E|
+   s0/i12    uri        http://h/a b|
+   s0/i14    uri        http://h/a b|
+   s0/i16    uri        http://h/a\u00A0b|
+== http, one call at a time
+   GET http://h/foo|
+   GET http://h/foo|
+   GET http://h/foo|
+   GET http://h/foo|
+   GET http://h/foo\u200B|
+   GET http://h/foo\u202E|
+   GET http://h/a b|
+   GET http://h/a b|
+   GET http://h/a\u00A0b|

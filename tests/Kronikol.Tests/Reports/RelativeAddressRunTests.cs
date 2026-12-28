@@ -246,6 +246,7 @@ public class RelativeAddressRunTests : IDisposable
     [InlineData("kafka:///orders", true)]
     [InlineData("orders", false)]
     [InlineData("/orders?page=1", false)]
+    [InlineData("/redirect?to=http://svc/orders", false)]
     [InlineData("mailto:a@b", false)]
     public void An_address_is_absolute_when_it_says_so(string address, bool absolute)
     {

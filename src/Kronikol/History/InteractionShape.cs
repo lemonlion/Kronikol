@@ -501,6 +501,20 @@ public static partial class InteractionShape
     /// </summary>
     internal static string StatementLine(string content) => FailureText.Truncate(FailureText.FirstLine(content), HeadRaw);
 
+    /// <summary>
+    /// A call's line (<see cref="ShapeCall"/>) as a reader can see it, from its path on (<see cref="RecordedUri.Visible"/>): a call with no
+    /// method leaves two spaces before the path, which are no part of an address.
+    /// </summary>
+    internal static string Shown(string line)
+    {
+        var path = line.IndexOf(" /", StringComparison.Ordinal);
+        // An address with no slash before it, a relative one or a urn:, is not told from the words before it but by its last segment: what
+        // stands between the last slash or space in it and the status, which is the line's last word.
+        if (path < 0 && line.LastIndexOf(' ') is > 0 and var status)
+            path = Math.Max(0, line.AsSpan(0, status).TrimEnd(' ').LastIndexOfAny(' ', '/'));
+        return path < 0 ? line : line[..path] + RecordedUri.Visible(line[path..]);
+    }
+
     /// <summary>The two fingerprints and the call count for a scenario's calls.</summary>
     public static (string ShapeSet, string ShapeOrdered, int Calls) Fingerprint(IReadOnlyList<ShapeCall> calls)
     {

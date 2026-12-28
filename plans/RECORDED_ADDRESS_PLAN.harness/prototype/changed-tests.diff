@@ -1,0 +1,83 @@
+diff --git a/tests/Kronikol.Tests.TcpTap/TcpTapTests.cs b/tests/Kronikol.Tests.TcpTap/TcpTapTests.cs
+index 3cd8fa51..96ee75c7 100644
+--- a/tests/Kronikol.Tests.TcpTap/TcpTapTests.cs
++++ b/tests/Kronikol.Tests.TcpTap/TcpTapTests.cs
+@@ -493,6 +493,36 @@ public async Task ASlowDecoderDropsSegmentsRatherThanSlowingTheWire()
+ 
+     // ---- attribution, spans and sinks -------------------------------------------------------------
+ 
++    /// <summary>OpenTelemetry's <c>url.full</c> is an RFC 3986 URL, and the tag held the unescaped text (#233, plans/RECORDED_ADDRESS_PLAN.md).</summary>
++    [Fact]
++    public async Task AnActivityCarriesItsAddressEscaped()
++    {
++        var addresses = new List<object?>();
++        using var listener = new ActivityListener
++        {
++            ShouldListenTo = source => source.Name == TcpTapCore.ActivitySourceName,
++            Sample = (ref ActivityCreationOptions<ActivityContext> _) => ActivitySamplingResult.AllDataAndRecorded,
++            ActivityStopped = activity => { lock (addresses) addresses.Add(activity.GetTagItem("url.full")); },
++        };
++        ActivitySource.AddActivityListener(listener);
++
++        await using var server = new StubServer(_ => Encoding.UTF8.GetBytes(Resp.Bulk("v")));
++        var sink = new RecordingSink();
++        await using var tap = new RedisTap(RedisOptions(server, sink, o => o.EmitActivities = true));
++        await tap.StartAsync();
++
++        var (client, stream) = await ConnectAsync(tap);
++        using (client)
++        {
++            await stream.WriteAsync(Encoding.UTF8.GetBytes(Resp.Command("GET", "a b")));
++            await ReadAtLeastAsync(stream, Resp.Bulk("v").Length);
++        }
++
++        Assert.True(await Wait.UntilAsync(() => sink.Responses.Count == 1));
++        lock (addresses)
++            Assert.Equal("redis://db0/a%20b", Assert.Single(addresses));
++    }
++
+     [Fact]
+     public async Task ActivitiesAreEmittedWhenSomethingIsListening()
+     {
+diff --git a/tests/Kronikol.Tests/History/HistoryShapesTests.cs b/tests/Kronikol.Tests/History/HistoryShapesTests.cs
+index e21e3019..8bfb356e 100644
+--- a/tests/Kronikol.Tests/History/HistoryShapesTests.cs
++++ b/tests/Kronikol.Tests/History/HistoryShapesTests.cs
+@@ -285,6 +285,37 @@ public void A_change_against_a_line_that_predates_the_lists_is_counted_not_named
+         Assert.Contains("the same number of calls", scenario.Evidence);
+     }
+ 
++    /// <summary>#233: the line keeps the space of a path that ends in <c>%20</c>, and the evidence named one call as both new and gone.</summary>
++    [Fact]
++    public void The_evidence_tells_two_paths_apart_that_differ_in_an_end_space()
++    {
++        const string red = "Test>orders GET /colours/red 200", spaced = "Test>orders GET /colours/red  200";
++        var roster = Roster("a1");
++        var before = HistoryShapes.Create([red]);
++        var ledger = Ledger(before, Run(roster, "gh:1:1", before, [red]));
++        var now = HistoryShapes.Create([spaced]);
++
++        var scenario = HistoryAnalyzer.Analyse(ledger, roster, Run(roster, "gh:2:1", now, [spaced]), new HistoryAnalysisOptions(), shapes: now).Scenarios[0];
++
++        Assert.Equal([spaced], scenario.NewCalls);
++        Assert.Contains("; new: Test>orders GET /colours/red%20 200; gone: Test>orders GET /colours/red 200", scenario.Evidence);
++    }
++
++    /// <summary>A call with no method has two spaces before its path, which are the line's and not the address's.</summary>
++    [Fact]
++    public void The_evidence_prints_a_call_without_a_method_as_it_is_kept()
++    {
++        const string bare = "Test>orders  /topic/a -";
++        var roster = Roster("a1");
++        var before = HistoryShapes.Create([Orders]);
++        var ledger = Ledger(before, Run(roster, "gh:1:1", before, [Orders]));
++        var now = HistoryShapes.Create([Orders, bare]);
++
++        var scenario = HistoryAnalyzer.Analyse(ledger, roster, Run(roster, "gh:2:1", now, [Orders, bare]), new HistoryAnalysisOptions(), shapes: now).Scenarios[0];
++
++        Assert.Contains("; new: " + bare, scenario.Evidence);
++    }
++
+     [Fact]
+     public void Many_new_calls_are_capped_in_the_evidence_but_all_listed_on_the_verdict()
+     {

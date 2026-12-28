@@ -126,7 +126,7 @@ public static class DiagnosticReportGenerator
         {
             sb.AppendLine($"<h3 class=\"warn\">⚠ {unpaired.Length} Unpaired Request(s)</h3><table><tr><th>Test</th><th>Service</th><th>Method</th><th>URI</th></tr>");
             foreach (var r in unpaired.Take(50))
-                sb.AppendLine($"<tr><td>{Escape(r.TestName)}</td><td>{Escape(r.ServiceName)}</td><td>{r.Method.Value}</td><td>{Escape(r.Uri.ToString())}</td></tr>");
+                sb.AppendLine($"<tr><td>{Escape(r.TestName)}</td><td>{Escape(r.ServiceName)}</td><td>{r.Method.Value}</td><td>{Escape(RecordedUri.Visible(r.Uri.ToString()))}</td></tr>");
             sb.AppendLine("</table>");
         }
 

@@ -1,0 +1,2 @@
+The plan's facts on 5.35.2's code (16559d9f), Windows, .NET 10.0.16:  Kronikol.Tests.TcpTap Total: 1, Errors: 0, Failed: 1, Skipped: 0, Not Run: 0
+Kronikol.Tests.TcpTap.TcpTapTests.AnActivityCarriesItsAddressEscaped

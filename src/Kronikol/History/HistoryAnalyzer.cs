@@ -882,7 +882,7 @@ public static partial class HistoryAnalyzer
         const int shown = 3;
         if (calls.Count == 0)
             return "";
-        var listed = string.Join(", ", calls.Take(shown));
+        var listed = string.Join(", ", calls.Take(shown).Select(InteractionShape.Shown));
         var more = calls.Count > shown ? $" and {(calls.Count - shown).ToString(CultureInfo.InvariantCulture)} more" : "";
         return $"; {label}: {listed}{more}";
     }

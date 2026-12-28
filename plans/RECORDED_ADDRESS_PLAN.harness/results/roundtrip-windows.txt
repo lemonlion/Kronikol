@@ -1,0 +1,34 @@
+.NET 10.0.16, win-x64
+
+== path end: 3 of 289 do not come back
+   byte 20: captured http://h/search/foo%20  stored "http://h/search/foo "  read http://h/search/foo
+   two spaces: captured http://h/search/foo%20%20  stored "http://h/search/foo  "  read http://h/search/foo
+   backslash, space: captured http://h/search/foo%5C%20  stored "http://h/search/foo%5C "  read http://h/search/foo%5C
+
+== path middle: 0 of 289 do not come back
+
+== path segment start: 0 of 289 do not come back
+
+== query end: 3 of 289 do not come back
+   byte 20: captured http://h/q?a=foo%20  stored "http://h/q?a=foo "  read http://h/q?a=foo
+   two spaces: captured http://h/q?a=foo%20%20  stored "http://h/q?a=foo  "  read http://h/q?a=foo
+   backslash, space: captured http://h/q?a=foo%5C%20  stored "http://h/q?a=foo%5C "  read http://h/q?a=foo%5C
+
+== query middle: 0 of 289 do not come back
+
+== fragment end: 3 of 289 do not come back
+   byte 20: captured http://h/q#foo%20  stored "http://h/q#foo "  read http://h/q#foo
+   two spaces: captured http://h/q#foo%20%20  stored "http://h/q#foo  "  read http://h/q#foo
+   backslash, space: captured http://h/q#foo%5C%20  stored "http://h/q#foo%5C "  read http://h/q#foo%5C
+
+== spanner path end: 3 of 289 do not come back
+   byte 20: captured spanner://p/foo%20  stored "spanner://p/foo "  read spanner://p/foo
+   two spaces: captured spanner://p/foo%20%20  stored "spanner://p/foo  "  read spanner://p/foo
+   backslash, space: captured spanner://p/foo%5C%20  stored "spanner://p/foo%5C "  read spanner://p/foo%5C
+
+== spanner path middle: 0 of 289 do not come back
+
+== empty-host path end: 3 of 289 do not come back
+   byte 20: captured redis:///0/foo%20  stored "redis:///0/foo "  read redis:///0/foo
+   two spaces: captured redis:///0/foo%20%20  stored "redis:///0/foo  "  read redis:///0/foo
+   backslash, space: captured redis:///0/foo%5C%20  stored "redis:///0/foo%5C "  read redis:///0/foo%5C

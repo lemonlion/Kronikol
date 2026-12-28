@@ -1,0 +1,36 @@
+Mutants of the prototype, all in one build behind KRONIKOL_MUTANT (probes/mutants.py), against the plan's facts (probes/run-mutants.sh).
+Without a mutant one fact fails, the guard, as the switches add parses to the sources it reads; it is left out of every count.
+read-absolute was caught by nothing on Windows on the first run. A_merge_reads_a_relative_address_as_logged was added for it, and catches it (2 rows).
+
+background-table             caught      1  The_background_calls_table_shows_the_end_space 
+diagnostics-page             caught      1  The_diagnostics_page_shows_the_end_space_of_an_unanswered_call 
+diff-refusal                 caught      1  Diff_shows_the_end_space_of_a_shape_the_new_run_makes_fewer_times 
+diff-shape                   caught      1  Diff_shows_the_end_space_of_the_shape_two_calls_share 
+digest-relative              caught      1  A_relative_address_shows_its_end_space 
+escaped-off                  caught      6  AnActivityCarriesItsAddressEscaped An_exported_address_is_the_escaped_one_and_reads_back_as_recorded×5 
+flow-warm-up                 caught      1  Flow_shows_the_end_space_in_the_shape_of_a_first_call 
+fold-raw-text                caught      3  A_wire_view_and_a_span_view_of_one_call_are_folded×3 
+grep-line                    caught      6  A_verb_that_prints_the_address_whole_prints_its_end_space A_view_of_the_stored_text_shows_what_a_line_cannot×5 
+history-evidence             caught      1  The_evidence_tells_two_paths_apart_that_differ_in_an_end_space 
+history-lines                caught      1  Query_history_tells_two_paths_apart_that_differ_in_an_end_space 
+holds-stored-only            caught      4  A_path_as_a_row_prints_it_is_found×4 
+holds-unescapes-the-needle   caught      1  A_path_as_a_row_prints_it_is_found 
+http-line                    caught      6  A_verb_that_prints_the_address_whole_prints_its_end_space A_view_of_the_stored_text_shows_what_a_line_cannot×5 
+ingest-parses                caught      3  A_span_whose_address_ends_in_a_space_keeps_it An_ingested_address_reads_alike_on_every_system The_feed_this_package_writes_reads_back_as_the_addresses_logged 
+merge-parses                 caught      1  A_merge_reads_every_address_as_recorded 
+number-grep-line             caught      1  A_number_found_in_an_address_shows_its_end_space 
+older-rules-repaired         caught      1  The_older_rules_read_a_mended_address_as_they_did 
+pairing-parses               caught      3  Diff_pairs_a_call_with_the_same_address_and_not_with_its_neighbour Diff_pairs_an_address_written_with_the_space_with_one_written_with_its_escape Diff_refuses_a_call_the_new_run_makes_only_with_an_end_space_and_prints_it 
+py-holds                     caught      4  The_fallback_script_finds_an_address_as_the_tool_does×4 
+py-visible                   caught      1  The_fallback_script_prints_the_end_space 
+read-absolute                caught      2  A_merge_reads_a_relative_address_as_logged×2
+read-no-fallback             caught      1  An_ingested_address_reads_alike_on_every_system 
+read-no-repair               caught     18  A_listing_prints_the_end_space_of_a_path A_merge_reads_every_address_as_recorded A_path_as_a_row_prints_it_is_found×2 A_path_that_is_only_a_space_is_not_the_root A_span_whose_address_ends_in_a_space_keeps_it A_wire_view_and_a_spa
+read-one-space               caught      3  A_merge_reads_every_address_as_recorded Every_address_a_file_holds_reads_back_as_the_one_recorded The_feed_this_package_writes_reads_back_as_the_addresses_logged 
+route-cell                   caught      6  A_route_that_ends_in_a_space_is_printed_so A_view_of_the_stored_text_shows_what_a_line_cannot×5 
+short-relative               caught      1  A_relative_address_shows_its_end_space 
+shown-whole-line             caught      1  The_evidence_prints_a_call_without_a_method_as_it_is_kept 
+tap-drops-the-path           caught      2  A_span_whose_address_is_a_path_keeps_it×2 
+tooltip                      caught      1  The_warm_up_tooltip_shows_the_end_space 
+unknown-unrepaired           caught      1  An_ingested_address_reads_alike_on_every_system 
+visible-space-only           caught      4  A_view_of_the_stored_text_shows_what_a_line_cannot×4 

@@ -1,0 +1,604 @@
+diff --git a/.claude/skills/kronikol-test-debugging/scripts/query.py b/.claude/skills/kronikol-test-debugging/scripts/query.py
+index f469b226..288e5359 100644
+--- a/.claude/skills/kronikol-test-debugging/scripts/query.py
++++ b/.claude/skills/kronikol-test-debugging/scripts/query.py
+@@ -33,6 +33,7 @@ import json
+ import os
+ import re
+ import sys
++from urllib.parse import quote
+ 
+ BUDGET = 6000
+ 
+@@ -225,6 +226,18 @@ def one_line(text, limit=120):
+     return flat if len(flat) <= limit else flat[:limit] + "…"
+ 
+ 
++def visible(address):
++    """An address as a line can show it: the file holds it unescaped, so a %20 at the end is a space, which one_line trims."""
++    unseen = r"[^\S ]|[\u200b-\u200f\u202a-\u202e\u2060-\u206f\ufeff]| (?= |\Z)"
++    return re.sub(unseen, lambda found: quote(found.group()), address or "")
++
++
++def holds(address, part):
++    """Whether an address holds part, unescaped as the file writes it or escaped as a listing prints a path."""
++    escaped = quote(address, safe="%/:?#[]@!$&'()*+,;=-._~|") if "%" in part else ""
++    return part.lower() in address.lower() or part.lower() in escaped.lower()
++
++
+ def walk_steps(scenario):
+     """Every step and sub-step with its stepPath address, background steps first."""
+ 
+@@ -451,8 +464,8 @@ def cmd_grep(_path, report, args):
+                 lines.append(f"s{index}/{path:<6} step       {one_line(haystack, 110)}")
+ 
+         for i, interaction in enumerate(scenario.get("httpInteractions") or []):
+-            if needle.lower() in (interaction.get("uri") or "").lower():
+-                lines.append(f"s{index}/i{i:<5} uri        {one_line(interaction.get('uri'), 110)}")
++            if holds(interaction.get("uri") or "", needle):
++                lines.append(f"s{index}/i{i:<5} uri        {one_line(visible(interaction.get('uri')), 110)}")
+ 
+             content = interaction.get("content")
+             if not content or needle.lower() not in content.lower():
+@@ -539,7 +552,7 @@ def cmd_http(_path, report, args):
+     interaction = interactions[index]
+     lines = [
+         f"{address}  {interaction.get('type')}  {interaction.get('callerName')} → {interaction.get('serviceName')}",
+-        f"{interaction.get('method')} {interaction.get('uri')}",
++        f"{interaction.get('method')} {visible(interaction.get('uri'))}",
+     ]
+     for label, key in (("status", "statusCode"), ("in step", "stepPath"), ("trace", "activityTraceId")):
+         if interaction.get(key):
+diff --git a/src/Kronikol.Extensions.Otlp/MappedSpan.cs b/src/Kronikol.Extensions.Otlp/MappedSpan.cs
+index 79054578..8e471792 100644
+--- a/src/Kronikol.Extensions.Otlp/MappedSpan.cs
++++ b/src/Kronikol.Extensions.Otlp/MappedSpan.cs
+@@ -93,7 +93,7 @@ public sealed record MappedSpan(
+     {
+         var requestResponseId = InteractionRecord.ToGuid(SpanId);
+         var traceId = InteractionRecord.ToGuid(TraceId);
+-        var uri = System.Uri.TryCreate(Uri, UriKind.Absolute, out var absolute) ? absolute : new Uri("http://unknown/");
++        var uri = InteractionRecord.AddressOf(Uri, out _);
+         var name = TestName ?? TestIdentityScope.UnknownTestName;
+ 
+         OneOf<HttpStatusCode, string>? status = null;
+diff --git a/src/Kronikol.Extensions.Otlp/OtlpSpanMapper.cs b/src/Kronikol.Extensions.Otlp/OtlpSpanMapper.cs
+index 78735eff..71f14331 100644
+--- a/src/Kronikol.Extensions.Otlp/OtlpSpanMapper.cs
++++ b/src/Kronikol.Extensions.Otlp/OtlpSpanMapper.cs
+@@ -214,7 +214,7 @@ public static OtlpExportSpan Map(RequestResponseLog? request, RequestResponseLog
+             : (primary.CallerName, primary.ServiceName);
+         var attributes = new List<OtlpExportAttribute>(17)
+         {
+-            OtlpExportAttribute.Str("url.full", primary.Uri.ToString()),
++            OtlpExportAttribute.Str("url.full", RecordedUri.Escaped(primary.Uri)),
+         };
+ 
+         // Only on the web: through NDJSON a label that reads as a verb is an HttpMethod on any scheme (a Cosmos DB Delete, a SQL DELETE).
+diff --git a/src/Kronikol.Extensions.TcpTap/TcpTap.cs b/src/Kronikol.Extensions.TcpTap/TcpTap.cs
+index 68ea5500..540ed6b1 100644
+--- a/src/Kronikol.Extensions.TcpTap/TcpTap.cs
++++ b/src/Kronikol.Extensions.TcpTap/TcpTap.cs
+@@ -988,7 +988,7 @@ public void Record(TapInteraction interaction)
+                 activity.SetTag("kronikol.service", _options.ServiceName);
+                 activity.SetTag("kronikol.test.id", identity.Id);
+                 activity.SetTag("db.system", _options.DependencyCategory);
+-                activity.SetTag("url.full", interaction.Uri.ToString());
++                activity.SetTag("url.full", RecordedUri.Escaped(interaction.Uri));
+                 activity.SetEndTime(interaction.ResponseTimestamp.UtcDateTime);
+                 activityTraceId = activity.TraceId.ToString();
+                 activitySpanId = activity.SpanId.ToString();
+diff --git a/src/Kronikol/History/HistoryAnalyzer.cs b/src/Kronikol/History/HistoryAnalyzer.cs
+index 3afec977..0ec9778e 100644
+--- a/src/Kronikol/History/HistoryAnalyzer.cs
++++ b/src/Kronikol/History/HistoryAnalyzer.cs
+@@ -882,7 +882,7 @@ private static string NamedCalls(string label, IReadOnlyList<string> calls)
+         const int shown = 3;
+         if (calls.Count == 0)
+             return "";
+-        var listed = string.Join(", ", calls.Take(shown));
++        var listed = string.Join(", ", calls.Take(shown).Select(InteractionShape.Shown));
+         var more = calls.Count > shown ? $" and {(calls.Count - shown).ToString(CultureInfo.InvariantCulture)} more" : "";
+         return $"; {label}: {listed}{more}";
+     }
+diff --git a/src/Kronikol/History/InteractionShape.cs b/src/Kronikol/History/InteractionShape.cs
+index 05573d1e..a40f919a 100644
+--- a/src/Kronikol/History/InteractionShape.cs
++++ b/src/Kronikol/History/InteractionShape.cs
+@@ -501,6 +501,16 @@ internal static string StatementHead(string content, HistoryShapeRules? rules) =
+     /// </summary>
+     internal static string StatementLine(string content) => FailureText.Truncate(FailureText.FirstLine(content), HeadRaw);
+ 
++    /// <summary>
++    /// A call's line (<see cref="ShapeCall"/>) as a reader can see it (<see cref="RecordedUri.Visible"/>), from its path on: a call
++    /// with no method leaves two spaces before the path, which are no part of an address.
++    /// </summary>
++    internal static string Shown(string line)
++    {
++        var path = line.IndexOf(" /", StringComparison.Ordinal);
++        return path < 0 ? line : line[..path] + RecordedUri.Visible(line[path..]);
++    }
++
+     /// <summary>The two fingerprints and the call count for a scenario's calls.</summary>
+     public static (string ShapeSet, string ShapeOrdered, int Calls) Fingerprint(IReadOnlyList<ShapeCall> calls)
+     {
+diff --git a/src/Kronikol/Ingestion/InteractionMerger.cs b/src/Kronikol/Ingestion/InteractionMerger.cs
+index 0ae97399..78589e4f 100644
+--- a/src/Kronikol/Ingestion/InteractionMerger.cs
++++ b/src/Kronikol/Ingestion/InteractionMerger.cs
+@@ -189,7 +189,8 @@ private static string KeyOf(InteractionRecord request) =>
+             request.CallerName.ToLowerInvariant(),
+             request.ServiceName.ToLowerInvariant(),
+             Verb(request.Method),
+-            LastSegment(request.Uri));
++            // A wire capturer's text is unescaped, as Uri.ToString() writes it, and a span's is as it was sent.
++            LastSegment(RecordedUri.Read(request.Uri)?.ToString() ?? request.Uri));
+ 
+     /// <summary>The first word of a method label, lowercased: <c>Get (Hit)</c> → <c>get</c>, <c>Find ← Trial</c> → <c>find</c>.</summary>
+     internal static string Verb(string? method)
+diff --git a/src/Kronikol/Ingestion/InteractionRecord.cs b/src/Kronikol/Ingestion/InteractionRecord.cs
+index 7afe97a8..10dbeb4e 100644
+--- a/src/Kronikol/Ingestion/InteractionRecord.cs
++++ b/src/Kronikol/Ingestion/InteractionRecord.cs
+@@ -323,10 +323,7 @@ public RequestResponseLog ToLog(string? testNameOverride = null)
+         var phase = ResolvedPhase;
+         var metaType = ParseMember(MetaType, RequestResponseMetaType.Default);
+ 
+-        // A scheme holding what no scheme may (an OpenTelemetry system name's underscore, aws_sqs) is read with hyphens in
+-        // its place. Until #192 R1 the address was kept as the path of http://unknown/, which history's rules 6 and 7 read.
+-        var mended = System.Uri.TryCreate(Uri, UriKind.Absolute, out var absolute) ? null : SchemeMended(Uri);
+-        var uri = absolute ?? mended ?? Unknown(Uri);
++        var uri = AddressOf(Uri, out var mended);
+ 
+         return new RequestResponseLog(
+             testNameOverride ?? TestName ?? TestIdentityScope.UnknownTestName,
+@@ -357,13 +354,29 @@ public RequestResponseLog ToLog(string? testNameOverride = null)
+             DurationMs = DurationMs,
+             Error = string.IsNullOrWhiteSpace(Error) ? null : Error,
+             TestDouble = string.IsNullOrWhiteSpace(TestDouble) ? null : TestDouble,
+-            RecordedBefore8 = mended is null ? null : new RecordedBefore(ParseMethod(Method), Unknown(Uri)),
++            RecordedBefore8 = mended ? new RecordedBefore(ParseMethod(Method), new Uri(AtUnknown(Uri))) : null,
+             ReadFromRecord = true,
+         };
+     }
+ 
++    /// <summary>
++    /// The address a record's text stands for (<see cref="RecordedUri.Read"/>), always an absolute one: a relative address, or a
++    /// text that is none, is the path of <c>http://unknown/</c>, on every operating system. A scheme holding what no scheme may
++    /// (an OpenTelemetry system name's underscore, <c>aws_sqs</c>) is <paramref name="mended"/>: read with hyphens in its place.
++    /// Until #192 R1 such an address was kept as the path of <c>http://unknown/</c>, which history's rules 6 and 7 read.
++    /// </summary>
++    internal static Uri AddressOf(string uri, out bool mended)
++    {
++        mended = false;
++        if (RecordedUri.Read(uri) is { IsAbsoluteUri: true } read)
++            return read;
++        var hyphened = SchemeMended(uri);
++        mended = hyphened is not null;
++        return hyphened ?? RecordedUri.Read(AtUnknown(uri))!;
++    }
++
+     /// <summary>A relative address, or one that does not parse, as the path of <c>http://unknown/</c>.</summary>
+-    private static Uri Unknown(string uri) => new("http://unknown" + (uri.StartsWith('/') ? uri : "/" + uri));
++    private static string AtUnknown(string uri) => "http://unknown" + (uri.StartsWith('/') ? uri : "/" + uri);
+ 
+     /// <summary>
+     /// <paramref name="uri"/> with the underscores of its scheme as hyphens (<c>aws_sqs://</c> to <c>aws-sqs://</c>), or
+@@ -375,7 +388,7 @@ public RequestResponseLog ToLog(string? testNameOverride = null)
+         var colon = uri.IndexOf("://", StringComparison.Ordinal);
+         if (colon <= 0 || !char.IsAsciiLetter(uri[0]) || !uri[..colon].All(c => char.IsAsciiLetterOrDigit(c) || c is '+' or '-' or '.' or '_'))
+             return null;
+-        return System.Uri.TryCreate(uri[..colon].Replace('_', '-') + uri[colon..], UriKind.Absolute, out var mended) ? mended : null;
++        return RecordedUri.Read(uri[..colon].Replace('_', '-') + uri[colon..]) is { IsAbsoluteUri: true } mended ? mended : null;
+     }
+ 
+     private static string? LowerHexOrNull(string? id) => string.IsNullOrWhiteSpace(id) ? null : id.Trim().ToLowerInvariant();
+diff --git a/src/Kronikol/Query/CallPairing.cs b/src/Kronikol/Query/CallPairing.cs
+index 1482e347..d46f15e9 100644
+--- a/src/Kronikol/Query/CallPairing.cs
++++ b/src/Kronikol/Query/CallPairing.cs
+@@ -1,5 +1,6 @@
+ using Kronikol.Constants;
+ using Kronikol.History;
++using Kronikol.Tracking;
+ 
+ namespace Kronikol.Query;
+ 
+@@ -168,14 +169,11 @@ Result Found(InteractionEntry call, bool onShape, int at, int oldCount, int newC
+     }
+ 
+     /// <summary>
+-    /// The path and query a call is identified by, or the URI as written when it is not absolute. A scheme
+-    /// is required, because on Unix a bare <c>/orders?x=1</c> parses as an absolute file URI whose query is
+-    /// escaped into its path, and the same report would key differently on two operating systems.
++    /// The path and query a call is identified by, or the URI as written when it is not absolute, so one report
++    /// keys alike on every operating system (<see cref="RecordedUri.TryAbsolute"/>).
+     /// </summary>
+     internal static string Target(InteractionEntry entry) =>
+-        entry.Uri.Contains("://", StringComparison.Ordinal) && Uri.TryCreate(entry.Uri, UriKind.Absolute, out var uri)
+-            ? uri.PathAndQuery
+-            : entry.Uri;
++        RecordedUri.TryAbsolute(entry.Uri, out var uri) ? uri.PathAndQuery : entry.Uri;
+ 
+     /// <summary>The call in a few words: service, method and target, leaving out whichever the call has none of.</summary>
+     internal static string Describe(InteractionEntry entry, string target) =>
+diff --git a/src/Kronikol/Query/QueryCommand.Diff.cs b/src/Kronikol/Query/QueryCommand.Diff.cs
+index 318f0da4..fd956265 100644
+--- a/src/Kronikol/Query/QueryCommand.Diff.cs
++++ b/src/Kronikol/Query/QueryCommand.Diff.cs
+@@ -1,3 +1,4 @@
++using Kronikol.Tracking;
+ using System.Text;
+ using System.Text.Json;
+ 
+@@ -203,9 +204,10 @@ private static int CrossRunBodyDiff(ReportIndex left, ReportIndex right, string
+         // A rule the pairing could not apply, named once, as a run and route name it; both sides share the one set.
+         foreach (var problem in oldKeys.Problems)
+             note("pairing: " + problem);
+-        var keyText = CallPairing.Describe(oldInteraction, pairing.OnShape ? pairing.Shape : pairing.Target);
++        var shape = RecordedUri.Visible(pairing.Shape);
++        var keyText = CallPairing.Describe(oldInteraction, pairing.OnShape ? shape : pairing.Target);
+         if (pairing.OnShape)
+-            note($"! no call in {rightLabel} {match.Address} has that URI; matched on its shape {pairing.Shape} (the URIs differ in what looks like an id)");
++            note($"! no call in {rightLabel} {match.Address} has that URI; matched on its shape {shape} (the URIs differ in what looks like an id)");
+         if (pairing.OldCount > 1 || pairing.NewCount > 1)
+             note($"! {keyText} is made {pairing.OldCount}× in {leftLabel} {oldScenario.Address} and {pairing.NewCount}× in {rightLabel} {match.Address}; this is the {Nth(pairing.Position)}, matched in order");
+ 
+@@ -256,7 +258,7 @@ private static int RefuseUnpaired(ReportIndex right, string leftLabel, string ri
+             CallPairing.Refusal.NoResponse =>
+                 $"the call it pairs with, {pairing.PartnerCall!.Address(match)}, has no response recorded.",
+             CallPairing.Refusal.Fewer when pairing.OnShape =>
+-                $"{match.Address} makes {pairing.NewCount} {calls} calls shaped {pairing.Shape} once those with the same URI are paired; {leftLabel} {oldAddress} is the {Nth(pairing.Position)} of {pairing.OldCount}.",
++                $"{match.Address} makes {pairing.NewCount} {calls} calls shaped {RecordedUri.Visible(pairing.Shape)} once those with the same URI are paired; {leftLabel} {oldAddress} is the {Nth(pairing.Position)} of {pairing.OldCount}.",
+             CallPairing.Refusal.Fewer =>
+                 $"{match.Address} makes {pairing.NewCount} {call} calls; {leftLabel} {oldAddress} is the {Nth(pairing.Position)} of {pairing.OldCount}.",
+             _ =>
+diff --git a/src/Kronikol/Query/QueryCommand.GroupBy.cs b/src/Kronikol/Query/QueryCommand.GroupBy.cs
+index 8ce8fe99..344bca59 100644
+--- a/src/Kronikol/Query/QueryCommand.GroupBy.cs
++++ b/src/Kronikol/Query/QueryCommand.GroupBy.cs
+@@ -119,7 +119,7 @@ private static int GroupedInteractions(ReportIndex index, BodyCache cache, List<
+             writer.Note("! step \"2\" spans scenarios — the same path is a different step in each; scope with s3 for one scenario's steps");
+ 
+         // A route is cut in text as the listing cuts a call's summary: 47 of one lane's 160 routes ran past 100 characters.
+-        string Cell(int i, string value) => dims[i].Equals("route", StringComparison.OrdinalIgnoreCase) ? QueryWriter.OneLine(value, RouteWidth) : value;
++        string Cell(int i, string value) => dims[i].Equals("route", StringComparison.OrdinalIgnoreCase) ? QueryWriter.OneLine(RecordedUri.Visible(value), RouteWidth) : value;
+         var widths = dims.Select((d, i) => Math.Max(d.Length, ordered.Count == 0 ? 0 : ordered.Max(b => Cell(i, b.Values[i]).Length)) + 2).ToArray();
+         writer.Line(string.Concat(dims.Select((d, i) => d.PadRight(widths[i]))) + $"{"calls",5} {"errors",6} {"median",8} {"max",8} {"bodies",6} {"bytes",9}");
+ 
+diff --git a/src/Kronikol/Query/QueryCommand.History.cs b/src/Kronikol/Query/QueryCommand.History.cs
+index 9c59bfad..8837d466 100644
+--- a/src/Kronikol/Query/QueryCommand.History.cs
++++ b/src/Kronikol/Query/QueryCommand.History.cs
+@@ -403,9 +403,9 @@ private static void WriteScenario(QueryWriter writer, HistoryReading reading, Hi
+                         + (entry.PreviousShapeSet is { } shape && entry.ShapeSet is { } now && !string.Equals(shape, now, StringComparison.Ordinal) ? " · set of calls changed since the previous run" : ""));
+         // The evidence names three of each and says "and N more"; the rest were only in --json.
+         foreach (var call in entry.NewCalls)
+-            writer.Line($"  new:  {call}");
++            writer.Line($"  new:  {InteractionShape.Shown(call)}");
+         foreach (var call in entry.GoneCalls)
+-            writer.Line($"  gone: {call}");
++            writer.Line($"  gone: {InteractionShape.Shown(call)}");
+         if (entry.Quarantine is { } quarantine)
+             writer.Line($"quarantined: {QueryWriter.Flat(quarantine.Reason)}"
+                         + (quarantine.AddedBy is { } by ? $" · by {by}" : "")
+diff --git a/src/Kronikol/Query/QueryCommand.Narrative.cs b/src/Kronikol/Query/QueryCommand.Narrative.cs
+index eecc555e..294b0ef0 100644
+--- a/src/Kronikol/Query/QueryCommand.Narrative.cs
++++ b/src/Kronikol/Query/QueryCommand.Narrative.cs
+@@ -1,3 +1,4 @@
++using Kronikol.Tracking;
+ using Kronikol.Reports;
+ 
+ namespace Kronikol.Query;
+@@ -819,11 +820,12 @@ private static int Flow(ReportIndex index, QueryOptions options, QueryWriter wri
+             return null;
+         var baseline = warmUp.BaselineMs < 1000 ? $"{warmUp.BaselineMs:0.#} ms" : $"{warmUp.BaselineMs / 1000:0.##} s";
+         var later = $"later calls {baseline} median ({warmUp.BaselineCalls})";
++        var shape = RecordedUri.Visible(warmUp.Shape);
+         if (!warmUp.Waited)
+-            return $"first {warmUp.Shape} of the run: {later}";
++            return $"first {shape} of the run: {later}";
+         return FirstCallAddress(index, warmUp) is { } first
+-            ? $"waited for {first}, the run's first {warmUp.Shape}: {later}"
+-            : $"waited for the run's first {warmUp.Shape}: {later}";
++            ? $"waited for {first}, the run's first {shape}: {later}"
++            : $"waited for the run's first {shape}: {later}";
+     }
+ 
+     /// <summary>For a call that waited, the address of the run's first call of its shape, the call it waited for; null for
+diff --git a/src/Kronikol/Query/QueryCommand.NumberGrep.cs b/src/Kronikol/Query/QueryCommand.NumberGrep.cs
+index 444d920b..d786eabf 100644
+--- a/src/Kronikol/Query/QueryCommand.NumberGrep.cs
++++ b/src/Kronikol/Query/QueryCommand.NumberGrep.cs
+@@ -1,3 +1,4 @@
++using Kronikol.Tracking;
+ using System.Globalization;
+ using System.Text.Json;
+ using System.Text.RegularExpressions;
+@@ -83,7 +84,7 @@ bool Matches(double value) => wanted.Any(n =>
+             if (targets.Contains("uris"))
+                 foreach (var interaction in scenario.Interactions)
+                     if (TokenIn(interaction.Uri) is { } token)
+-                        hits.Add($"{interaction.Address(scenario),-9} uri        {QueryWriter.OneLine(interaction.Uri, 100)}{Approx(token)}");
++                        hits.Add($"{interaction.Address(scenario),-9} uri        {QueryWriter.OneLine(RecordedUri.Visible(interaction.Uri), 100)}{Approx(token)}");
+ 
+             if (targets.Contains("headers"))
+                 foreach (var interaction in scenario.Interactions.Where(i => i.HeaderCount > 0))
+diff --git a/src/Kronikol/Query/QueryCommand.Payloads.cs b/src/Kronikol/Query/QueryCommand.Payloads.cs
+index 65ec6d27..a78c0c61 100644
+--- a/src/Kronikol/Query/QueryCommand.Payloads.cs
++++ b/src/Kronikol/Query/QueryCommand.Payloads.cs
+@@ -1,3 +1,4 @@
++using Kronikol.Tracking;
+ using System.Globalization;
+ using System.Text;
+ 
+@@ -190,7 +191,7 @@ private static bool Matches(ScenarioEntry scenario, InteractionEntry interaction
+             return false;
+         if (options.Step is { } step && !Address.PathCoveredBy(interaction.StepPath, step))
+             return false;
+-        if (options.Grep is { } grep && !interaction.Uri.Contains(grep, StringComparison.OrdinalIgnoreCase))
++        if (options.Grep is { } grep && !RecordedUri.Holds(interaction.Uri, grep))
+             return false;
+ 
+         if (options.Status is { } status)
+@@ -325,7 +326,7 @@ private static int Http(ReportIndex index, QueryOptions options, QueryWriter wri
+         }
+ 
+         writer.Line($"{address}  {interaction.Type}  {QueryWriter.OneLine(interaction.CallerName, 40)} → {QueryWriter.OneLine(interaction.ServiceName, 40)}");
+-        writer.Line($"{interaction.Method} {QueryWriter.OneLine(interaction.Uri, 200)}");
++        writer.Line($"{interaction.Method} {QueryWriter.OneLine(RecordedUri.Visible(interaction.Uri), 200)}");
+         // `500 InternalServerError` reads better than either half alone, and keeps the file greppable
+         // by name now that the name is no longer what is stored.
+         if (StatusOf(interaction) is { Text: not null } or { Code: not null })
+diff --git a/src/Kronikol/Query/QueryCommand.Search.cs b/src/Kronikol/Query/QueryCommand.Search.cs
+index 10d2e19a..8aa6f0f1 100644
+--- a/src/Kronikol/Query/QueryCommand.Search.cs
++++ b/src/Kronikol/Query/QueryCommand.Search.cs
+@@ -1,4 +1,6 @@
+ 
++using Kronikol.Tracking;
++
+ namespace Kronikol.Query;
+ 
+ /// <summary>
+@@ -102,8 +104,8 @@ internal static int Grep(ReportIndex index, QueryOptions options, QueryWriter wr
+             }
+ 
+             if (targets.Contains("uris"))
+-                foreach (var interaction in scenario.Interactions.Where(i => i.Uri.Contains(needle, StringComparison.OrdinalIgnoreCase)))
+-                    hits.Add($"{interaction.Address(scenario),-9} uri        {QueryWriter.OneLine(interaction.Uri, 110)}");
++                foreach (var interaction in scenario.Interactions.Where(i => RecordedUri.Holds(i.Uri, needle)))
++                    hits.Add($"{interaction.Address(scenario),-9} uri        {QueryWriter.OneLine(RecordedUri.Visible(interaction.Uri), 110)}");
+ 
+             if (targets.Contains("headers"))
+                 foreach (var interaction in scenario.Interactions.Where(i => i.HeaderCount > 0))
+diff --git a/src/Kronikol/Query/ReportIndex.cs b/src/Kronikol/Query/ReportIndex.cs
+index 0042c24a..6df1aed7 100644
+--- a/src/Kronikol/Query/ReportIndex.cs
++++ b/src/Kronikol/Query/ReportIndex.cs
+@@ -400,7 +400,7 @@ public string Summary()
+     public string ShortUri()
+     {
+         if (!RecordedUri.TryAbsolute(Uri, out var uri))
+-            return Uri;
++            return RecordedUri.Visible(Uri);
+         var tail = uri.PathAndQuery;
+         return tail is "/" or "" ? uri.Host : tail;
+     }
+diff --git a/src/Kronikol/Reports/DiagnosticReportGenerator.cs b/src/Kronikol/Reports/DiagnosticReportGenerator.cs
+index c0a6c9f9..a77cf14c 100644
+--- a/src/Kronikol/Reports/DiagnosticReportGenerator.cs
++++ b/src/Kronikol/Reports/DiagnosticReportGenerator.cs
+@@ -126,7 +126,7 @@ internal static string BuildHtml(
+         {
+             sb.AppendLine($"<h3 class=\"warn\">⚠ {unpaired.Length} Unpaired Request(s)</h3><table><tr><th>Test</th><th>Service</th><th>Method</th><th>URI</th></tr>");
+             foreach (var r in unpaired.Take(50))
+-                sb.AppendLine($"<tr><td>{Escape(r.TestName)}</td><td>{Escape(r.ServiceName)}</td><td>{r.Method.Value}</td><td>{Escape(r.Uri.ToString())}</td></tr>");
++                sb.AppendLine($"<tr><td>{Escape(r.TestName)}</td><td>{Escape(r.ServiceName)}</td><td>{r.Method.Value}</td><td>{Escape(RecordedUri.Visible(r.Uri.ToString()))}</td></tr>");
+             sb.AppendLine("</table>");
+         }
+ 
+diff --git a/src/Kronikol/Reports/FailuresDigestGenerator.cs b/src/Kronikol/Reports/FailuresDigestGenerator.cs
+index 0f278f8f..a3576871 100644
+--- a/src/Kronikol/Reports/FailuresDigestGenerator.cs
++++ b/src/Kronikol/Reports/FailuresDigestGenerator.cs
+@@ -430,7 +430,7 @@ private static string Summarise(RequestResponseLog log)
+         var method = ReportGenerator.MethodText(log.Method);
+         var target = RecordedUri.TryAbsolute(log.Uri.ToString(), out var uri)
+             ? uri.PathAndQuery is "/" or "" ? uri.Host : uri.PathAndQuery
+-            : log.Uri.ToString();
++            : RecordedUri.Visible(log.Uri.ToString());
+ 
+         // A database call's statement is the only place its identity lives; its URI is a synthetic
+         // scheme://service/table. One line of it beats a path that says nothing.
+diff --git a/src/Kronikol/Reports/Merge/MergeableReportReader.cs b/src/Kronikol/Reports/Merge/MergeableReportReader.cs
+index 5c5ac70d..499efecd 100644
+--- a/src/Kronikol/Reports/Merge/MergeableReportReader.cs
++++ b/src/Kronikol/Reports/Merge/MergeableReportReader.cs
+@@ -438,21 +438,6 @@ private static Dictionary<string, JsonElement> ReadObjectMap(JsonElement root, s
+         _ => method
+     };
+ 
+-    /// <summary>
+-    /// An address as <see cref="Uri"/> takes it back. A path ending in <c>%20</c> is written with the space itself, as
+-    /// <see cref="Uri.ToString"/> writes it, and parsing that text trims the space, so the path a merge read was not the one the
+-    /// run recorded, and history read the call as changed.
+-    /// </summary>
+-    private static string? EndSpacesEscaped(string? address)
+-    {
+-        // Only an absolute address: Uri keeps a relative one's end space as it was written.
+-        if (address is null || !RecordedUri.TryAbsolute(address, out _))
+-            return address;
+-
+-        var kept = address.TrimEnd(' ');
+-        return kept.Length == address.Length ? address : kept + string.Concat(Enumerable.Repeat("%20", address.Length - kept.Length));
+-    }
+-
+     /// <summary>
+     /// Rebuilds one scenario's captured traffic. Only the real interactions are in the file - the
+     /// diagram markers are dropped at write time - so <c>stepPath</c> is read back rather than
+@@ -500,7 +485,7 @@ private static void ReadInteraction(JsonElement element, string testName, string
+             TestId: testId,
+             Method: parsedMethod,
+             Content: element.TryGetProperty("content", out var content) ? Payload(content, notes) : null,
+-            Uri: Uri.TryCreate(EndSpacesEscaped(GetString(element, "uri")), UriKind.RelativeOrAbsolute, out var uri) ? uri : new Uri("about:blank"),
++            Uri: RecordedUri.Read(GetString(element, "uri")) ?? new Uri("about:blank"),
+             Headers: ReadHeaders(element),
+             ServiceName: GetString(element, "serviceName") ?? "",
+             CallerName: GetString(element, "callerName") ?? "",
+diff --git a/src/Kronikol/Reports/ReportGenerator.cs b/src/Kronikol/Reports/ReportGenerator.cs
+index c9bde8ea..75c55a5b 100644
+--- a/src/Kronikol/Reports/ReportGenerator.cs
++++ b/src/Kronikol/Reports/ReportGenerator.cs
+@@ -5132,7 +5132,7 @@ static string Time(double ms)
+         {
+             if (!first)
+                 text.Append(", ");
+-            text.Append(call.Shape).Append(' ').Append(Time(call.DurationMs))
++            text.Append(RecordedUri.Visible(call.Shape)).Append(' ').Append(Time(call.DurationMs))
+                 .Append(call.Kind == WarmUpMark.WaitedKind ? ", waiting for the run's first" : "")
+                 .Append(" (").Append(first ? "later calls " : "").Append(Baseline(call.BaselineMs)).Append(')');
+             first = false;
+@@ -5271,7 +5271,7 @@ internal static string RenderBackgroundCalls(BackgroundCalls background, IReadOn
+             html.Append($"<td>{System.Net.WebUtility.HtmlEncode(row.Key.Scenario)}</td>");
+             html.Append($"<td>{System.Net.WebUtility.HtmlEncode(row.Key.ServiceName)}</td>");
+             html.Append($"<td>{System.Net.WebUtility.HtmlEncode(row.Key.Method)}</td>");
+-            html.Append($"<td>{System.Net.WebUtility.HtmlEncode(row.Key.Path)}</td>");
++            html.Append($"<td>{System.Net.WebUtility.HtmlEncode(RecordedUri.Visible(row.Key.Path))}</td>");
+             html.Append($"<td>{row.Calls.ToString(CultureInfo.InvariantCulture)}</td>");
+             html.Append($"<td>{(row.LastAt is { } at ? FormatInstant(at) : "")}</td>");
+             html.Append("</tr>");
+@@ -8253,7 +8253,7 @@ private static string GenerateTestRunReportJsonSchema(bool pascalCasePropertyNam
+                     {
+                         ["type"] = new Dictionary<string, object?> { ["type"] = "string", ["enum"] = new[] { "Request", "Response" }, ["description"] = "Which half of a call this is; the two halves share requestResponseId" },
+                         ["method"] = new Dictionary<string, object?> { ["type"] = new[] { "string", "null" }, ["description"] = "HTTP verb, or the operation label a non-HTTP tracker recorded (SELECT, Get for a cache, Publish for a message); null for a bare event" },
+-                        ["uri"] = new Dictionary<string, object?> { ["type"] = "string", ["format"] = "uri", ["description"] = "The request URI; for non-HTTP dependencies a synthetic scheme://service/path the tracker built" },
++                        ["uri"] = new Dictionary<string, object?> { ["type"] = "string", ["description"] = "The request's address, unescaped wherever that is unambiguous: %C3%A9 is written as é and %20 as a space, one at the end too, which a URI parser trims, so escape the spaces at the end before parsing it. For non-HTTP dependencies a synthetic scheme://service/path the tracker built. Relative when the run logged a relative one" },
+                         ["serviceName"] = new Dictionary<string, object?> { ["type"] = "string", ["description"] = "The dependency (callee), as named in the diagram" },
+                         ["callerName"] = new Dictionary<string, object?> { ["type"] = "string", ["description"] = "The caller: the system under test, or the test itself" },
+                         ["content"] = new Dictionary<string, object?>
+diff --git a/src/Kronikol/Tracking/RecordedUri.cs b/src/Kronikol/Tracking/RecordedUri.cs
+index 0c333431..af433512 100644
+--- a/src/Kronikol/Tracking/RecordedUri.cs
++++ b/src/Kronikol/Tracking/RecordedUri.cs
+@@ -5,18 +5,63 @@ namespace Kronikol.Tracking;
+ /// (<c>new Uri("orders", UriKind.Relative)</c> through <see cref="MessageTracker"/>), and <see cref="Uri"/> refuses these members on
+ /// a relative one with an <see cref="InvalidOperationException"/>, which cost a run its diagram and its report.
+ /// </summary>
+-internal static class RecordedUri
++internal static partial class RecordedUri
+ {
+     /// <summary>The path and query, or a relative address as it was written.</summary>
+     internal static string PathAndQuery(Uri uri) => uri.IsAbsoluteUri ? uri.PathAndQuery : uri.OriginalString;
+ 
+-    /// <summary>A recorded address read as an absolute one. On Linux <see cref="Uri.TryCreate(string, UriKind, out Uri)"/> takes <c>/orders?page=1</c> for a file, whose query it escapes into the path.</summary>
++    /// <summary>
++    /// The address a stored text stands for, or null when it is none. A report's data file, the ingest feed and an export all
++    /// hold <see cref="Uri.ToString"/>'s text, and parsing it gives the address back but for one thing: <see cref="Uri"/> trims
++    /// a space at the end, which <c>ToString</c> writes for a <c>%20</c> there, so <c>/search/foo%20</c> read as
++    /// <c>/search/foo</c> (#233). Every reader of such a text reads it here.
++    /// </summary>
++    /// <remarks>
++    /// Never under <see cref="UriKind.Absolute"/>, which on Unix takes <c>/orders?page=1</c> for a file and escapes its query
++    /// into the path; under <see cref="UriKind.RelativeOrAbsolute"/> it is relative on every system. A relative address is
++    /// kept as it was written, its end space too.
++    /// </remarks>
++    internal static Uri? Read(string? text)
++    {
++        if (!Uri.TryCreate(text, UriKind.RelativeOrAbsolute, out var uri))
++            return null;
++        if (!uri.IsAbsoluteUri || !text.EndsWith(' '))
++            return uri;
++
++        var kept = text.TrimEnd(' ');
++        var escaped = kept + string.Concat(Enumerable.Repeat("%20", text.Length - kept.Length));
++        // A host cannot end in a space, so a text that ends with its host held no %20 and is read as it was.
++        return Uri.TryCreate(escaped, UriKind.Absolute, out var whole) ? whole : uri;
++    }
++
++    /// <summary>A stored text read as an absolute address (<see cref="Read"/>): one that names its scheme and an authority.</summary>
+     internal static bool TryAbsolute(string address, [System.Diagnostics.CodeAnalysis.NotNullWhen(true)] out Uri? uri)
+     {
+-        uri = null;
+-        return address.Contains("://", StringComparison.Ordinal) && Uri.TryCreate(address, UriKind.Absolute, out uri);
++        uri = address.Contains("://", StringComparison.Ordinal) && Read(address) is { IsAbsoluteUri: true } read ? read : null;
++        return uri is not null;
+     }
+ 
++    /// <summary>An address as a URI is written (RFC 3986), escaped, for what asks for one: OpenTelemetry's <c>url.full</c>. A relative one as it was written.</summary>
++    internal static string Escaped(Uri uri) => uri.IsAbsoluteUri ? uri.AbsoluteUri : uri.OriginalString;
++
++    /// <summary>
++    /// A stored text as a line can show it, of an address or of a key made from one (<c>CallOperation</c>): a space at the end or
++    /// beside another, and any other space, control or formatting character, written as its escape. A terminal and a page show
++    /// none of them, and <c>QueryWriter.OneLine</c> trims or folds most, so two addresses printed alike.
++    /// </summary>
++    internal static string Visible(string text) => Unseen().Replace(text, match => Uri.EscapeDataString(match.Value));
++
++    /// <summary>
++    /// Whether an address holds <paramref name="part"/>, in either form a reader has seen it in: unescaped, as the file holds
++    /// it, or escaped, as a listing prints its path. A part that is in the escaped form alone holds an escape.
++    /// </summary>
++    internal static bool Holds(string address, string part) =>
++        address.Contains(part, StringComparison.OrdinalIgnoreCase)
++        || (part.Contains('%') && TryAbsolute(address, out var uri) && uri.AbsoluteUri.Contains(part, StringComparison.OrdinalIgnoreCase));
++
++    [System.Text.RegularExpressions.GeneratedRegex(@"[\p{Z}\p{Cc}\p{Cf}-[ ]]| (?= |\z)")]
++    private static partial System.Text.RegularExpressions.Regex Unseen();
++
+     /// <summary>The path, or a relative address as it was written up to its query or fragment.</summary>
+     internal static string AbsolutePath(Uri uri)
+     {
+diff --git a/templates/skills/kronikol-test-debugging/scripts/query.py b/templates/skills/kronikol-test-debugging/scripts/query.py
+index f469b226..288e5359 100644
+--- a/templates/skills/kronikol-test-debugging/scripts/query.py
++++ b/templates/skills/kronikol-test-debugging/scripts/query.py
+@@ -33,6 +33,7 @@ import json
+ import os
+ import re
+ import sys
++from urllib.parse import quote
+ 
+ BUDGET = 6000
+ 
+@@ -225,6 +226,18 @@ def one_line(text, limit=120):
+     return flat if len(flat) <= limit else flat[:limit] + "…"
+ 
+ 
++def visible(address):
++    """An address as a line can show it: the file holds it unescaped, so a %20 at the end is a space, which one_line trims."""
++    unseen = r"[^\S ]|[\u200b-\u200f\u202a-\u202e\u2060-\u206f\ufeff]| (?= |\Z)"
++    return re.sub(unseen, lambda found: quote(found.group()), address or "")
++
++
++def holds(address, part):
++    """Whether an address holds part, unescaped as the file writes it or escaped as a listing prints a path."""
++    escaped = quote(address, safe="%/:?#[]@!$&'()*+,;=-._~|") if "%" in part else ""
++    return part.lower() in address.lower() or part.lower() in escaped.lower()
++
++
+ def walk_steps(scenario):
+     """Every step and sub-step with its stepPath address, background steps first."""
+ 
+@@ -451,8 +464,8 @@ def cmd_grep(_path, report, args):
+                 lines.append(f"s{index}/{path:<6} step       {one_line(haystack, 110)}")
+ 
+         for i, interaction in enumerate(scenario.get("httpInteractions") or []):
+-            if needle.lower() in (interaction.get("uri") or "").lower():
+-                lines.append(f"s{index}/i{i:<5} uri        {one_line(interaction.get('uri'), 110)}")
++            if holds(interaction.get("uri") or "", needle):
++                lines.append(f"s{index}/i{i:<5} uri        {one_line(visible(interaction.get('uri')), 110)}")
+ 
+             content = interaction.get("content")
+             if not content or needle.lower() not in content.lower():
+@@ -539,7 +552,7 @@ def cmd_http(_path, report, args):
+     interaction = interactions[index]
+     lines = [
+         f"{address}  {interaction.get('type')}  {interaction.get('callerName')} → {interaction.get('serviceName')}",
+-        f"{interaction.get('method')} {interaction.get('uri')}",
++        f"{interaction.get('method')} {visible(interaction.get('uri'))}",
+     ]
+     for label, key in (("status", "statusCode"), ("in step", "stepPath"), ("trace", "activityTraceId")):
+         if interaction.get(key):

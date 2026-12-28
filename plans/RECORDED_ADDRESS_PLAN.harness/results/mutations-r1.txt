@@ -1,0 +1,68 @@
+# The release's 65 mutants, 2026-12-28, on a copy of the files the change touches and their facts (probes/mutants-release.py). A line: the mutant, how many of
+# the facts run fail under it that pass without one, and which. Without a mutant one fact fails, the guard, which sees the mutants' own code.
+# linux-span-host-parses is the same code on Windows: none of 144 there; on Linux (.NET 10.0.12) 2 of the OTLP suite's 7.
+absolute-without-authority   caught      1 of 144  An_address_is_absolute_when_it_says_so
+background-table             caught      1 of 144  The_background_calls_table_shows_the_end_space
+describe-target              caught      2 of 144  Every_verb_shows_the_end_of_the_addresses_it_prints A_refusal_shows_the_end_space_of_the_calls_it_lists
+diagnostics-page             caught      1 of 144  The_diagnostics_page_shows_the_end_space_of_an_unanswered_call
+diff-partner                 caught      1 of 144  Every_verb_shows_the_end_of_the_addresses_it_prints
+diff-refusal                 caught      1 of 144  Diff_shows_the_end_space_of_a_shape_the_new_run_makes_fewer_times
+diff-refusal-rows            caught      1 of 144  A_refusal_shows_the_end_space_of_the_calls_it_lists
+diff-shape                   caught      2 of 144  Every_verb_shows_the_end_of_the_addresses_it_prints Diff_shows_the_end_space_of_the_shape_two_calls_share
+digest-relative              caught      1 of 144  A_relative_address_shows_its_end_space
+filter-stored-only           caught      9 of 144  An_address_is_found_as_any_view_prints_it×9
+flow-warm-up                 caught      1 of 144  Flow_shows_the_end_space_in_the_shape_of_a_first_call
+grep-line                    caught      7 of 144  A_view_of_the_stored_text_shows_what_a_line_cannot×5 Every_verb_shows_the_end_of_the_addresses_it_prints A_verb_that_prints_the_address_whole_prints_its_end_space
+grep-stored-only             caught      9 of 144  An_address_is_found_as_any_view_prints_it×9
+history-calls                caught      2 of 144  Query_history_tells_two_paths_apart_that_differ_in_an_end_space Every_verb_shows_the_end_of_the_addresses_it_prints
+history-evidence             caught      1 of 144  The_evidence_tells_two_paths_apart_that_differ_in_an_end_space
+history-gone                 caught      1 of 144  Query_history_tells_two_paths_apart_that_differ_in_an_end_space
+history-new                  caught      1 of 144  Query_history_tells_two_paths_apart_that_differ_in_an_end_space
+holds-any-percent            caught      2 of 144  An_address_is_found_as_any_view_prints_it×2
+holds-not-as-shown           caught      3 of 144  An_address_is_found_as_any_view_prints_it×3
+holds-not-escaped            caught      6 of 144  An_address_is_found_as_any_view_prints_it×6
+holds-stored-only            caught      9 of 144  An_address_is_found_as_any_view_prints_it×9
+holds-unescapes-the-needle   caught      3 of 144  An_address_is_found_as_any_view_prints_it×3
+holds-without-an-escape      caught      3 of 144  An_address_is_found_as_any_view_prints_it×3
+http-line                    caught      7 of 144  A_view_of_the_stored_text_shows_what_a_line_cannot×5 Every_verb_shows_the_end_of_the_addresses_it_prints A_verb_that_prints_the_address_whole_prints_its_end_space
+ingest-parses                caught     10 of 144  An_ingested_address_reads_alike_on_every_system×6 A_span_names_one_address_and_one_service_whoever_reads_it×2 The_feed_this_package_writes_reads_back_as_the_addresses_logged Carried_members_survive_the_writer_and_the_reader
+ingest-without-a-scheme      caught      3 of 144  An_ingested_address_reads_alike_on_every_system×2 A_span_names_one_address_and_one_service_whoever_reads_it
+linux-span-host-parses       caught      2 of 7    A_span_names_one_address_and_one_service_whoever_reads_it×2 (Linux)
+mended-unrepaired            caught      1 of 144  An_ingested_address_reads_alike_on_every_system
+merge-parses                 caught      1 of 144  A_merge_reads_every_address_as_recorded
+null-callername              caught      2 of 144  One_null_in_a_feed_does_not_end_its_ingest A_null_where_a_call_needs_a_text_is_an_empty_one
+null-header                  caught      1 of 144  One_null_in_a_feed_does_not_end_its_ingest
+null-servicename             caught      2 of 144  One_null_in_a_feed_does_not_end_its_ingest A_null_where_a_call_needs_a_text_is_an_empty_one
+null-testid                  caught      2 of 144  One_null_in_a_feed_does_not_end_its_ingest A_null_where_a_call_needs_a_text_is_an_empty_one
+null-uri                     caught      2 of 144  One_null_in_a_feed_does_not_end_its_ingest A_null_where_a_call_needs_a_text_is_an_empty_one
+number-grep-line             caught      2 of 144  Every_verb_shows_the_end_of_the_addresses_it_prints A_number_found_in_an_address_shows_its_end_space
+older-rules-repaired         caught      1 of 144  The_older_rules_read_a_mended_address_as_they_did
+pairing-parses               caught      5 of 144  Every_verb_shows_the_end_of_the_addresses_it_prints Diff_refuses_a_call_the_new_run_makes_only_with_an_end_space_and_prints_it Diff_pairs_an_address_written_with_the_space_with_one_written_with_its_escape Diff_pairs_a_call_with_th
+path-relative                caught      2 of 144  Every_verb_shows_the_end_of_the_addresses_it_prints A_relative_address_shows_its_end_space
+py-any-percent               caught      2 of 17   The_fallback_script_finds_an_address_as_the_tool_does
+py-holds-not-as-shown        caught      3 of 17   The_fallback_script_finds_an_address_as_the_tool_does
+py-holds-not-escaped         caught      6 of 17   The_fallback_script_finds_an_address_as_the_tool_does
+py-holds-stored-only         caught      9 of 17   The_fallback_script_finds_an_address_as_the_tool_does
+py-pipe                      caught      1 of 17   The_fallback_script_finds_an_address_as_the_tool_does
+py-relative-escaped          caught      2 of 17   The_fallback_script_finds_an_address_as_the_tool_does
+py-visible                   caught      4 of 17   The_fallback_script_finds_an_address_as_the_tool_does×3 The_fallback_script_prints_the_end_space
+read-absolute                caught      4 of 144  A_merge_reads_a_shard_holding_a_relative_address×2 A_merge_reads_a_relative_address_as_logged×2
+read-no-fallback             caught      1 of 144  An_ingested_address_reads_alike_on_every_system
+read-no-repair               caught     22 of 144  An_ingested_address_reads_alike_on_every_system×6 Two_paths_that_differ_in_an_end_space_are_two_rows The_feed_this_package_writes_reads_back_as_the_addresses_logged The_digest_prints_the_end_space_of_a_failing_call Every_verb_sho
+read-one-space               caught      3 of 144  The_feed_this_package_writes_reads_back_as_the_addresses_logged Every_address_a_file_holds_reads_back_as_the_one_recorded A_merge_reads_every_address_as_recorded
+read-repairs-a-drive-path    caught      1 of 144  An_ingested_address_reads_alike_on_every_system
+read-repairs-a-host          caught      1 of 144  An_ingested_address_reads_alike_on_every_system
+read-scheme-case             caught      1 of 144  An_ingested_address_reads_alike_on_every_system
+route-cell                   caught      7 of 144  A_view_of_the_stored_text_shows_what_a_line_cannot×5 Every_verb_shows_the_end_of_the_addresses_it_prints A_route_that_ends_in_a_space_is_printed_so
+short-relative               caught      2 of 144  Every_verb_shows_the_end_of_the_addresses_it_prints A_relative_address_shows_its_end_space
+shown-end-alone              caught      1 of 144  A_line_shows_the_end_of_its_address
+shown-needs-a-slash          caught      6 of 144  A_line_shows_the_end_of_its_address×5 Every_verb_shows_the_end_of_the_addresses_it_prints
+shown-whole-line             caught      5 of 144  A_line_shows_the_end_of_its_address×4 The_evidence_prints_a_call_without_a_method_as_it_is_kept
+span-host-without-a-scheme   caught      1 of 144  A_span_names_one_address_and_one_service_whoever_reads_it
+tap-drops-the-path           caught      4 of 144  A_span_names_one_address_and_one_service_whoever_reads_it×4
+throwing-predicate           caught      1 of 144  A_predicate_that_throws_keeps_the_record_and_says_so
+tooltip                      caught      1 of 144  The_warm_up_tooltip_shows_the_end_space
+unknown-unrepaired           caught      1 of 144  An_ingested_address_reads_alike_on_every_system
+visible-end-only             caught     14 of 144  A_line_shows_the_end_of_its_address×9 Query_history_tells_two_paths_apart_that_differ_in_an_end_space×2 The_evidence_tells_two_paths_apart_that_differ_in_an_end_space Every_verb_shows_the_end_of_the_addresses_it_prints A_view_of
+visible-every-space          caught     25 of 144  A_line_shows_the_end_of_its_address×12 An_address_is_found_as_any_view_prints_it×3 Query_history_tells_two_paths_apart_that_differ_in_an_end_space×2 A_view_of_the_stored_text_shows_what_a_line_cannot×2 The_warm_up_tooltip_show
+visible-space-only           caught      5 of 144  A_view_of_the_stored_text_shows_what_a_line_cannot×4 A_line_shows_the_end_of_its_address

@@ -1,0 +1,113 @@
+
+$ kronikol query interactions es/run/new s0
+s0/i0     Svc              GET /search/foo                                                NotFound     1 ms  → 24 B b:09fa27d0
+s0/i2     Svc              GET /foo                                                       OK         1 ms  → 25 B b:9ad57951
+s0/i4     Svc              GET /foo%20/bar                                                OK         1 ms  → 21 B b:a4fb0d5d
+s0/i6     Svc              GET /q?a=foo                                                   OK         1 ms  → 21 B b:0f84f6d6
+4 calls
+
+$ kronikol query interactions es/run/new s1
+s1/i0     Svc              GET /orders/foo                                                NotFound     1 ms  → 42 B b:724e9063
+s1/i2     Svc              GET /orders/foo                                                OK         1 ms  → 27 B b:26e97d92
+2 calls
+
+$ kronikol query interactions es/run/new --group-by method,path
+method  path          calls errors   median      max bodies     bytes
+GET     /a                3      0     1 ms     1 ms      1       6 B
+GET     /orders/foo       2      1     1 ms     1 ms      2      69 B
+GET     /                 2      0     1 ms     1 ms      1       4 B
+GET     /items/9          2      1     1 ms     1 ms      2      31 B
+GET     /search/foo       1      1     1 ms     1 ms      1      24 B
+GET     /foo              1      0     1 ms     1 ms      1      25 B
+GET     /foo%20/bar       1      0     1 ms     1 ms      1      21 B
+GET     /q                1      0     1 ms     1 ms      1      21 B
+GET     /stock/7          1      1     1 ms     1 ms      1      15 B
+GET     /a%20b            1      0     1 ms     1 ms      1       2 B
+GET     /a%2520           1      0     1 ms     1 ms      1       2 B
+GET     /caf%C3%A9        1      0     1 ms     1 ms      1       2 B
+Get     /user:7           1      0     1 ms     1 ms      1       1 B
+Send    /sub              1      0     1 ms     1 ms      1       1 B
+GET     orders%20         1      0     1 ms     1 ms      1       2 B
+GET     orders            1      0     1 ms     1 ms      1       2 B
+GET     /colours/red      1      0     1 ms     1 ms      1      14 B
+17 buckets
+
+$ kronikol query interactions es/run/new s1 --group-by route
+route        calls errors   median      max bodies     bytes
+/orders/foo      1      1     1 ms     1 ms      1      42 B
+/orders/foo      1      0     1 ms     1 ms      1      27 B
+2 buckets
+
+$ kronikol query http es/run/new s1/i0
+s1/i0  Request  Caller → Svc
+GET http://h/orders/foo
+took 1 ms
+response s1/i1 · 42 B b:724e9063
+body: none
+
+$ kronikol query grep es/run/new orders/foo --in uris
+s1/i0     uri        http://h/orders/foo
+s1/i1     uri        http://h/orders/foo
+s1/i2     uri        http://h/orders/foo
+s1/i3     uri        http://h/orders/foo
+4 hits
+
+$ kronikol query interactions es/run/new --grep /foo%20/bar
+nothing matched
+22 calls in the run · drop a filter, or try services
+
+$ kronikol query interactions es/run/new --grep /orders/foo%20
+nothing matched
+22 calls in the run · drop a filter, or try services
+
+$ kronikol query compare es/run/new s5 s4
+s5 Neighbour fails  [Failed]  1s
+s4 Neighbour passes  [Passed]  1s
+steps: 1 vs 1, 1 differ
+    0  - When it calls [Failed]
+       + When it calls [Passed]
+calls: 1 vs 1
+  identical
+bodies: 1 vs 1, 0 byte-identical
+first differing body: diff s5/i1 s4/i1
+a passing neighbour is the best oracle for a failing scenario — the first differing call is usually the answer
+
+$ kronikol query diff es/run/old es/run/new --body s1/i1
+! Svc GET /orders/foo is made 2× in old\TestRunReport.krkl s1 and 2× in new\TestRunReport.krkl s1; this is the 1st, matched in order
+- old\TestRunReport.krkl s1/i1  b:26e97d92  27 B
++ new\TestRunReport.krkl s1/i1  b:724e9063  42 B
+call: Svc GET /orders/foo  (response)
+$.which: "plain" → "spaced"
+$.total: 1 → (absent)
+$.error: (absent) → "no such order"
+3 paths differ
+
+$ kronikol query diff es/run/old es/run/new --body s2/i1
+- old\TestRunReport.krkl s2/i1  b:0a447221  14 B
++ new\TestRunReport.krkl s2/i1  b:f6e5983e  15 B
+call: Svc GET /stock/7  (response)
+$.found: true → false
+1 paths differ
+
+$ kronikol query history es/run/new s6 --history led.jsonl
+s6  End space › A server that takes the space  sid:c8e18a44e34dc29d
+verdict: behaviour-changed
+evidence: same status, different calls: the same number of calls as local:20261227T120000Z:08f8c3d5 (1), a different set; new: Caller>Svc GET /colours/red 200; gone: Caller>Svc GET /colours/red 200
+runs seen: 1 · verdicts: 2 · failed 0 · flips 0 · failing episodes 0 · flip rate 0.00 · fail rate 0.00
+duration: 1000 ms
+calls: 1 · set of calls changed since the previous run
+  new:  Caller>Svc GET /colours/red  200
+  gone: Caller>Svc GET /colours/red 200
+stream: local · 1 earlier run(s) in the window
+last runs, oldest first (this run last):
+  P  local:20261227T120000Z:08f8c3d5 2026-12-27T12:00:00Z  1000 ms
+  P  local:20261227T130000Z:08f8c3d5 2026-12-27T13:00:00Z  1000 ms
+s6 · 1 earlier run(s) on local · next: history · failures
+
+$ kronikol ingest calls.ndjson, then query interactions s1 and its diagram
+! 7 scenario(s) recorded no result and were reported as Passed. Set IngestRequest.ResultWhenUnknown = Executio
+s1/i0     Svc              GET /orders/foo                                                NotFound     1 ms  �
+s1/i2     Svc              GET /orders/foo                                                OK         1 ms  →
+2 calls
+caller -[#438DD5]> svc: GET: /orders/foo
+caller -[#438DD5]> svc: GET: /orders/foo

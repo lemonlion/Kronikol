@@ -1,0 +1,11 @@
+== run 0, ingested by 5.35.2
+! no ledger at <work>/ih/led.jsonl yet — every scenario reads as its first run; the next recorded run starts the history
+== run 1, ingested by 5.35.2
+== run 2, ingested by the prototype
+  behaviour-changed  ???        no verdict in this run: the result was defaulted; same status, different calls: the same number of calls a … o%20 404; gone: Caller>Svc GET /foo 200, Caller>Svc GET /search/foo 404
+  behaviour-changed  ???        no verdict in this run: the result was defaulted; same status, different calls: the same number of calls a … Caller>Svc GET /orders/foo%20 404; gone: Caller>Svc GET /orders/foo 404
+  behaviour-changed  ???        no verdict in this run: the result was defaulted; same status, different calls: the same number of calls a … : Caller>Svc GET /stock/{n}%20 404; gone: Caller>Svc GET /stock/{n} 404
+  behaviour-changed  ???        no verdict in this run: the result was defaulted; same status, different calls: the same number of calls a … Caller>Svc GET /db0/user:{n} 200, Caller>Svc GET /orders 200 and 1 more
+  behaviour-changed  ???        no verdict in this run: the result was defaulted; same status, different calls: the same number of calls a … : Caller>Svc GET /items/{n}%20 404; gone: Caller>Svc GET /items/{n} 404
+  behaviour-changed  ???        no verdict in this run: the result was defaulted; same status, different calls: the same number of calls a … ller>Svc GET /colours/red%20 200; gone: Caller>Svc GET /colours/red 200
+== run 3, ingested by the prototype

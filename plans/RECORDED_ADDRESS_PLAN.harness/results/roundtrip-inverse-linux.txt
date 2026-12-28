@@ -1,0 +1,21 @@
+.NET 10.0.12, linux-x64
+path end, alone: 278 addresses, plain parse loses 4 ("%20" "%20%20" "%5C%20" "%C3%A9%20"), read loses 0
+path end, a non-ASCII path before it: 278 addresses, plain parse loses 7 ("%20" "%20%20" "%5C%20" "%C3%A9%20" " " "  " "\u00E9 "), read loses 0
+path end, a non-ASCII query or fragment after it: 278 addresses, plain parse loses 4 ("%20" "%20%20" "%5C%20" "%C3%A9%20"), read loses 0
+whole path, alone: 278 addresses, plain parse loses 4 ("%20" "%20%20" "%5C%20" "%C3%A9%20"), read loses 0
+whole path, a non-ASCII path before it: 278 addresses, plain parse loses 4 ("%20" "%20%20" "%5C%20" "%C3%A9%20"), read loses 0
+whole path, a non-ASCII query or fragment after it: 278 addresses, plain parse loses 4 ("%20" "%20%20" "%5C%20" "%C3%A9%20"), read loses 0
+query end, alone: 278 addresses, plain parse loses 4 ("%20" "%20%20" "%5C%20" "%C3%A9%20"), read loses 0
+query end, a non-ASCII path before it: 278 addresses, plain parse loses 7 ("%20" "%20%20" "%5C%20" "%C3%A9%20" " " "  " "\u00E9 "), read loses 0
+query end, a non-ASCII query or fragment after it: 278 addresses, plain parse loses 4 ("%20" "%20%20" "%5C%20" "%C3%A9%20"), read loses 0
+fragment end, alone: 278 addresses, plain parse loses 3 ("%20" "%20%20" "%5C%20"), read loses 0
+fragment end, a non-ASCII query or fragment after it: 278 addresses, plain parse loses 3 ("%20" "%20%20" "%5C%20"), read loses 0
+own scheme path end, alone: 278 addresses, plain parse loses 4 ("%20" "%20%20" "%5C%20" "%C3%A9%20"), read loses 0
+own scheme path end, a non-ASCII path before it: 278 addresses, plain parse loses 7 ("%20" "%20%20" "%5C%20" "%C3%A9%20" " " "  " "\u00E9 "), read loses 0
+own scheme path end, a non-ASCII query or fragment after it: 278 addresses, plain parse loses 4 ("%20" "%20%20" "%5C%20" "%C3%A9%20"), read loses 0
+no authority, alone: 278 addresses, plain parse loses 4 ("%20" "%20%20" "%5C%20" "%C3%A9%20"), read loses 0
+no authority, a non-ASCII path before it: 278 addresses, plain parse loses 4 ("%20" "%20%20" "%5C%20" "%C3%A9%20"), read loses 0
+no authority, a non-ASCII query or fragment after it: 278 addresses, plain parse loses 4 ("%20" "%20%20" "%5C%20" "%C3%A9%20"), read loses 0
+table: 9174 addresses, plain parse loses 75, read loses 0
+random: 1000000 addresses, 48651 stored with an end space; plain parse wrong for 48652 (1 of them without one); read wrong for 1
+     sqlite:///a:/?A%F0%9F%98%80./  stored "sqlite:///a:/?%41%F0%9F%98%80.//a:/?A\uD83D\uDE00./"  read sqlite:///a:/?A%F0%9F%98%80.//a:/?A%F0%9F%98%80./

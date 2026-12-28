@@ -1,0 +1,19 @@
+.NET 11.0.1
+kept    http://h/foo%20                    AbsoluteUri http://h/foo%20                    PathAndQuery /foo%20
+CHANGED http://h/caf%C3%A9/foo%20          AbsoluteUri http://h/caf%C3%A9/foo             PathAndQuery /caf%C3%A9/foo
+CHANGED http://h/caf\u00E9/foo%20          AbsoluteUri http://h/caf%C3%A9/foo             PathAndQuery /caf%C3%A9/foo
+CHANGED http://h/caf%C3%A9%20              AbsoluteUri http://h/caf%C3%A9                 PathAndQuery /caf%C3%A9
+kept    http://h/caf%C3%A9/foo%20?a=1      AbsoluteUri http://h/caf%C3%A9/foo%20?a=1      PathAndQuery /caf%C3%A9/foo%20?a=1
+kept    http://h/caf%C3%A9/foo%20#x        AbsoluteUri http://h/caf%C3%A9/foo%20#x        PathAndQuery /caf%C3%A9/foo%20
+CHANGED http://h/caf%C3%A9?q=foo%20        AbsoluteUri http://h/caf%C3%A9?q=foo           PathAndQuery /caf%C3%A9?q=foo
+CHANGED http://h/foo?q=caf%C3%A9%20        AbsoluteUri http://h/foo?q=caf%C3%A9           PathAndQuery /foo?q=caf%C3%A9
+kept    http://h/foo%20?q=%C3%A9           AbsoluteUri http://h/foo%20?q=%C3%A9           PathAndQuery /foo%20?q=%C3%A9
+kept    http://h/caf%C3%A9/foo%09          AbsoluteUri http://h/caf%C3%A9/foo%09          PathAndQuery /caf%C3%A9/foo%09
+kept    http://h/caf%C3%A9/foo%0A          AbsoluteUri http://h/caf%C3%A9/foo%0A          PathAndQuery /caf%C3%A9/foo%0A
+kept    http://h/caf%C3%A9/foo%20/         AbsoluteUri http://h/caf%C3%A9/foo%20/         PathAndQuery /caf%C3%A9/foo%20/
+kept    http://h/caf%C3%A9/foo%2520        AbsoluteUri http://h/caf%C3%A9/foo%2520        PathAndQuery /caf%C3%A9/foo%2520
+kept    http://h/caf%C3%A9/foo%20%09       AbsoluteUri http://h/caf%C3%A9/foo%20%09       PathAndQuery /caf%C3%A9/foo%20%09
+CHANGED http://h/%E2%82%AC/foo%20          AbsoluteUri http://h/%E2%82%AC/foo             PathAndQuery /%E2%82%AC/foo
+CHANGED http://h/%FF/foo%20                AbsoluteUri http://h/%FF/foo                   PathAndQuery /%FF/foo
+CHANGED redis://db0/caf%C3%A9%20           AbsoluteUri redis://db0/caf%C3%A9              PathAndQuery /caf%C3%A9
+HttpClient asked for /caf%C3%A9/foo when given /caf%C3%A9/foo%20

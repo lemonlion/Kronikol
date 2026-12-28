@@ -1,5 +1,6 @@
 using System.Text;
 using System.Text.Json;
+using Kronikol.Tracking;
 
 namespace Kronikol.Query;
 
@@ -205,7 +206,7 @@ public static partial class QueryCommand
             note("pairing: " + problem);
         var keyText = CallPairing.Describe(oldInteraction, pairing.OnShape ? pairing.Shape : pairing.Target);
         if (pairing.OnShape)
-            note($"! no call in {rightLabel} {match.Address} has that URI; matched on its shape {pairing.Shape} (the URIs differ in what looks like an id)");
+            note($"! no call in {rightLabel} {match.Address} has that URI; matched on its shape {RecordedUri.Visible(pairing.Shape)} (the URIs differ in what looks like an id)");
         if (pairing.OldCount > 1 || pairing.NewCount > 1)
             note($"! {keyText} is made {pairing.OldCount}× in {leftLabel} {oldScenario.Address} and {pairing.NewCount}× in {rightLabel} {match.Address}; this is the {Nth(pairing.Position)}, matched in order");
 
@@ -218,7 +219,7 @@ public static partial class QueryCommand
         // What call this is, so a reader can check the pair: the URI both sides share, or on the shape both.
         var half = oldInteraction.Type.ToLowerInvariant();
         var call = pairing.OnShape
-            ? $"call: {CallPairing.Describe(oldInteraction, pairing.Target)} → {CallPairing.Target(pairing.PartnerCall!)}  ({half})"
+            ? $"call: {CallPairing.Describe(oldInteraction, pairing.Target)} → {RecordedUri.Visible(CallPairing.Target(pairing.PartnerCall!))}  ({half})"
             : $"call: {CallPairing.Describe(oldInteraction, pairing.Target)}  ({half})";
 
         var leftRef = new BodyRef($"{leftLabel} {oldAddress}", oldHash, oldInteraction.BodyLength, PayloadReader.Read(left, oldInteraction.Body));
@@ -256,7 +257,7 @@ public static partial class QueryCommand
             CallPairing.Refusal.NoResponse =>
                 $"the call it pairs with, {pairing.PartnerCall!.Address(match)}, has no response recorded.",
             CallPairing.Refusal.Fewer when pairing.OnShape =>
-                $"{match.Address} makes {pairing.NewCount} {calls} calls shaped {pairing.Shape} once those with the same URI are paired; {leftLabel} {oldAddress} is the {Nth(pairing.Position)} of {pairing.OldCount}.",
+                $"{match.Address} makes {pairing.NewCount} {calls} calls shaped {RecordedUri.Visible(pairing.Shape)} once those with the same URI are paired; {leftLabel} {oldAddress} is the {Nth(pairing.Position)} of {pairing.OldCount}.",
             CallPairing.Refusal.Fewer =>
                 $"{match.Address} makes {pairing.NewCount} {call} calls; {leftLabel} {oldAddress} is the {Nth(pairing.Position)} of {pairing.OldCount}.",
             _ =>
@@ -276,7 +277,7 @@ public static partial class QueryCommand
         else
         {
             const int shown = 6;
-            var rows = string.Join(", ", listed.Take(shown).Select(i => $"{i.Address(match)} {QueryWriter.OneLine(CallPairing.Target(i), 80)}"));
+            var rows = string.Join(", ", listed.Take(shown).Select(i => $"{i.Address(match)} {QueryWriter.OneLine(RecordedUri.Visible(CallPairing.Target(i)), 80)}"));
             error.WriteLine($"{match.Address}'s {noun} calls: {rows}" + (listed.Count > shown ? $" ({shown} of {listed.Count})" : ""));
         }
 

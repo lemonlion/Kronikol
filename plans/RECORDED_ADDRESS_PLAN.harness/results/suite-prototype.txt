@@ -1,0 +1,19 @@
+The whole core suite (tests/Kronikol.Tests) on the prototype, Windows, .NET 10.0.16, 2026-12-27, in four parts at once on a busy machine:
+
+  Tool                                    1,431 passed, 0 failed, 1 skipped
+  History, Ingestion, Tracking            2,779 passed, 0 failed
+  Reports                                 3,390 passed, 0 failed, 1 skipped
+  the rest                                5,206 passed, 4 failed
+
+The four that failed, each of which runs Node, asks a CDN or has a time limit:
+
+  Templates.PrReportLinkActionTests.A_comment_saved_with_CRLF_line_endings_still_stops_an_older_run_and_the_next_rewrite_restores_LF
+  Templates.PrReportLinkActionTests.A_newer_run_replaces_only_its_own_line
+  InternalFlow.SpanAttributionTests.A_call_record_handed_in_twice_does_not_hang_the_builder (30 s)
+  PlantUml.NodeJsPlantUmlRendererTests.The_engine_files_on_the_cdn_hash_to_the_known_constants
+
+Their three classes run again alone on the same build: 132 passed, 0 failed.
+
+tests/Kronikol.Tests.Otlp: 463 passed. tests/Kronikol.Tests.TcpTap: 510 passed, 7 skipped, before its new fact was added; the fact passes.
+
+The facts added after this run (9 rows here, 1 in TcpTap) touch no source file, and pass (green-core-prototype.txt).

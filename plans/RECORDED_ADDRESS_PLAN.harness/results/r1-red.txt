@@ -1,0 +1,103 @@
+# The first release's facts on main's code (895980fe, 5.35.2's src), 2026-12-27. Red list, then totals.
+# Windows, .NET 10.0.16
+History.HistoryShapesTests.The_evidence_tells_two_paths_apart_that_differ_in_an_end_space
+Ingestion.RequestResponseLogRoundTripTests.Carried_members_survive_the_writer_and_the_reader
+Otlp.RecordedAddressTests.A_span_names_one_address_and_one_service_whoever_reads_it(url: "/orders?page=1", address: "http://unknown/orders?page=1", service: "http")
+Otlp.RecordedAddressTests.A_span_names_one_address_and_one_service_whoever_reads_it(url: "/redirect?to=http://shop/orders", address: "http://unknown/redirect?to=http://shop/orders", service: "http")
+Otlp.RecordedAddressTests.A_span_names_one_address_and_one_service_whoever_reads_it(url: "http://shop/products/7 ", address: "http://shop/products/7%20", service: "shop")
+Otlp.RecordedAddressTests.A_span_names_one_address_and_one_service_whoever_reads_it(url: "orders/7", address: "http://unknown/orders/7", service: "http")
+Tracking.RecordedAddressTests.A_listing_prints_the_end_space_of_a_path
+Tracking.RecordedAddressTests.A_number_found_in_an_address_shows_its_end_space
+Tracking.RecordedAddressTests.A_path_that_is_only_a_space_is_not_the_root
+Tracking.RecordedAddressTests.A_refusal_shows_the_end_space_of_the_calls_it_lists
+Tracking.RecordedAddressTests.A_relative_address_shows_its_end_space
+Tracking.RecordedAddressTests.A_report_validates_with_formats_asserted
+Tracking.RecordedAddressTests.A_route_that_ends_in_a_space_is_printed_so
+Tracking.RecordedAddressTests.A_verb_that_prints_the_address_whole_prints_its_end_space(verb: "grep", argument: "/search/foo")
+Tracking.RecordedAddressTests.A_verb_that_prints_the_address_whole_prints_its_end_space(verb: "http", argument: "s0/i0")
+Tracking.RecordedAddressTests.A_view_of_the_stored_text_shows_what_a_line_cannot(path: "/a%20%20b", shown: "/a%20 b")
+Tracking.RecordedAddressTests.A_view_of_the_stored_text_shows_what_a_line_cannot(path: "/foo%C2%A0", shown: null)
+Tracking.RecordedAddressTests.A_view_of_the_stored_text_shows_what_a_line_cannot(path: "/foo%E2%80%8B", shown: null)
+Tracking.RecordedAddressTests.A_view_of_the_stored_text_shows_what_a_line_cannot(path: "/foo%E2%80%AE", shown: null)
+Tracking.RecordedAddressTests.A_view_of_the_stored_text_shows_what_a_line_cannot(path: "/foo%E3%80%80", shown: null)
+Tracking.RecordedAddressTests.An_address_is_found_as_any_view_prints_it(text: "%20", calls: 7)
+Tracking.RecordedAddressTests.An_address_is_found_as_any_view_prints_it(text: "/a%7Cb", calls: 1)
+Tracking.RecordedAddressTests.An_address_is_found_as_any_view_prints_it(text: "/caf%C3%A9", calls: 2)
+Tracking.RecordedAddressTests.An_address_is_found_as_any_view_prints_it(text: "/caf%c3%a9/menu%20", calls: 1)
+Tracking.RecordedAddressTests.An_address_is_found_as_any_view_prints_it(text: "/café/menu%20", calls: 1)
+Tracking.RecordedAddressTests.An_address_is_found_as_any_view_prints_it(text: "/foo%20/bar", calls: 1)
+Tracking.RecordedAddressTests.An_address_is_found_as_any_view_prints_it(text: "/search/foo%20", calls: 1)
+Tracking.RecordedAddressTests.An_address_is_found_as_any_view_prints_it(text: "orders/9%20", calls: 1)
+Tracking.RecordedAddressTests.An_ingested_address_reads_alike_on_every_system(written: "//svc/orders?page=1", expected: "http://unknown//svc/orders?page=1")
+Tracking.RecordedAddressTests.An_ingested_address_reads_alike_on_every_system(written: "/orders/7 ", expected: "http://unknown/orders/7%20")
+Tracking.RecordedAddressTests.An_ingested_address_reads_alike_on_every_system(written: "aws_sqs://broker/orders ", expected: "aws-sqs://broker/orders%20")
+Tracking.RecordedAddressTests.An_ingested_address_reads_alike_on_every_system(written: "urn:orders:7 ", expected: "urn:orders:7%20")
+Tracking.RecordedAddressTests.Compare_names_the_call_whose_only_difference_is_the_end_space
+Tracking.RecordedAddressTests.Diff_pairs_a_call_with_the_same_address_and_not_with_its_neighbour
+Tracking.RecordedAddressTests.Diff_pairs_an_address_written_with_the_space_with_one_written_with_its_escape
+Tracking.RecordedAddressTests.Diff_refuses_a_call_the_new_run_makes_only_with_an_end_space_and_prints_it
+Tracking.RecordedAddressTests.Diff_shows_the_end_space_of_a_shape_the_new_run_makes_fewer_times
+Tracking.RecordedAddressTests.Diff_shows_the_end_space_of_the_shape_two_calls_share
+Tracking.RecordedAddressTests.Every_address_a_file_holds_reads_back_as_the_one_recorded
+Tracking.RecordedAddressTests.Every_verb_shows_the_end_of_the_addresses_it_prints
+Tracking.RecordedAddressTests.Flow_shows_the_end_space_in_the_shape_of_a_first_call
+Tracking.RecordedAddressTests.Nothing_else_parses_a_stored_address
+Tracking.RecordedAddressTests.Query_history_tells_two_paths_apart_that_differ_in_an_end_space
+Tracking.RecordedAddressTests.The_background_calls_table_shows_the_end_space
+Tracking.RecordedAddressTests.The_diagnostics_page_shows_the_end_space_of_an_unanswered_call
+Tracking.RecordedAddressTests.The_digest_prints_the_end_space_of_a_failing_call
+Tracking.RecordedAddressTests.The_fallback_script_finds_an_address_as_the_tool_does(text: "%20", calls: 7)
+Tracking.RecordedAddressTests.The_fallback_script_finds_an_address_as_the_tool_does(text: "/a%7Cb", calls: 1)
+Tracking.RecordedAddressTests.The_fallback_script_finds_an_address_as_the_tool_does(text: "/caf%C3%A9", calls: 2)
+Tracking.RecordedAddressTests.The_fallback_script_finds_an_address_as_the_tool_does(text: "/caf%c3%a9/menu%20", calls: 1)
+Tracking.RecordedAddressTests.The_fallback_script_finds_an_address_as_the_tool_does(text: "/café/menu%20", calls: 1)
+Tracking.RecordedAddressTests.The_fallback_script_finds_an_address_as_the_tool_does(text: "/foo%20/bar", calls: 1)
+Tracking.RecordedAddressTests.The_fallback_script_finds_an_address_as_the_tool_does(text: "/search/foo%20", calls: 1)
+Tracking.RecordedAddressTests.The_fallback_script_finds_an_address_as_the_tool_does(text: "orders/9%20", calls: 1)
+Tracking.RecordedAddressTests.The_fallback_script_prints_the_end_space
+Tracking.RecordedAddressTests.The_feed_this_package_writes_reads_back_as_the_addresses_logged
+Tracking.RecordedAddressTests.The_warm_up_tooltip_shows_the_end_space
+Tracking.RecordedAddressTests.Two_paths_that_differ_in_an_end_space_are_two_rows
+ Kronikol.Tests Total: 129, Errors: 0, Failed: 54, Skipped: 0, Not Run: 0, Time: 72.007s
+ Kronikol.Tests.Otlp Total: 6, Errors: 0, Failed: 4, Skipped: 0, Not Run: 0, Time: 2.595s
+
+# Red on Linux (.NET 10.0.12, mcr.microsoft.com/dotnet/sdk:10.0) and not on Windows
+Reports.RelativeAddressRunTests.An_address_is_absolute_when_it_says_so(address: "/redirect?to=http://svc/orders", absolute: False)
+Tracking.RecordedAddressTests.An_ingested_address_reads_alike_on_every_system(written: "/orders/7%20", expected: "http://unknown/orders/7%20")
+Tracking.RecordedAddressTests.An_ingested_address_reads_alike_on_every_system(written: "/orders?page=1", expected: "http://unknown/orders?page=1")
+ Kronikol.Tests Total: 129, Errors: 0, Failed: 48, Skipped: 13, Not Run: 0, Time: 4.770s
+ Kronikol.Tests.Otlp Total: 6, Errors: 0, Failed: 4, Skipped: 0, Not Run: 0, Time: 0.120s
+
+# Found while building it: red with the rest of the release in place, on a tree of the changed files alone
+History.HistoryShapesTests.A_line_shows_the_end_of_its_address(kept: "Test>orders  notes  -", shown: "Test>orders  notes%20 -")
+History.HistoryShapesTests.A_line_shows_the_end_of_its_address(kept: "Test>orders GET notes  -", shown: "Test>orders GET notes%20 -")
+History.HistoryShapesTests.A_line_shows_the_end_of_its_address(kept: "Test>orders GET notes  -", shown: "Test>orders GET notes%C2%A0 -")
+History.HistoryShapesTests.A_line_shows_the_end_of_its_address(kept: "Test>orders GET orders/{n}/notes  200", shown: "Test>orders GET orders/{n}/notes%20 200")
+History.HistoryShapesTests.A_line_shows_the_end_of_its_address(kept: "Test>orders Publish urn:orders:7  Ack", shown: "Test>orders Publish urn:orders:7%20 Ack")
+Ingestion.TornLineToleranceTests.A_null_where_a_call_needs_a_value_is_a_malformed_line(member: "callerName")
+Ingestion.TornLineToleranceTests.A_null_where_a_call_needs_a_value_is_a_malformed_line(member: "serviceName")
+Ingestion.TornLineToleranceTests.A_null_where_a_call_needs_a_value_is_a_malformed_line(member: "testId")
+Ingestion.TornLineToleranceTests.A_null_where_a_call_needs_a_value_is_a_malformed_line(member: "uri")
+Tracking.RecordedAddressTests.Every_verb_shows_the_end_of_the_addresses_it_prints
+
+# The review's cases, on the first build, before their fixes (the small tree, Windows)
+Ingestion.TornLineToleranceTests.A_null_where_a_call_needs_a_text_is_an_empty_one(member: "callerName")
+Ingestion.TornLineToleranceTests.A_null_where_a_call_needs_a_text_is_an_empty_one(member: "serviceName")
+Ingestion.TornLineToleranceTests.A_null_where_a_call_needs_a_text_is_an_empty_one(member: "testId")
+Ingestion.TornLineToleranceTests.A_null_where_a_call_needs_a_text_is_an_empty_one(member: "uri")
+Ingestion.TornLineToleranceTests.A_step_line_with_nulls_for_a_calls_members_draws_its_bar
+Ingestion.TornLineToleranceTests.One_null_in_a_feed_does_not_end_its_ingest(member: "callerName")
+Ingestion.TornLineToleranceTests.One_null_in_a_feed_does_not_end_its_ingest(member: "headers")
+Ingestion.TornLineToleranceTests.One_null_in_a_feed_does_not_end_its_ingest(member: "serviceName")
+Ingestion.TornLineToleranceTests.One_null_in_a_feed_does_not_end_its_ingest(member: "testId")
+Ingestion.TornLineToleranceTests.One_null_in_a_feed_does_not_end_its_ingest(member: "uri")
+Otlp.RecordedAddressTests.A_span_names_one_address_and_one_service_whoever_reads_it(url: "//shop/orders?page=1", address: "http://shop/orders?page=1", service: "shop")
+Tracking.RecordedAddressTests.An_address_is_found_as_any_view_prints_it(text: "100%", calls: 0)
+Tracking.RecordedAddressTests.An_address_is_found_as_any_view_prints_it(text: "100%2", calls: 0)
+Tracking.RecordedAddressTests.An_ingested_address_reads_alike_on_every_system(written: "//svc/orders ", expected: "http://svc/orders%20")
+Tracking.RecordedAddressTests.An_ingested_address_reads_alike_on_every_system(written: "//svc/orders?page=1", expected: "http://svc/orders?page=1")
+Tracking.RecordedAddressTests.An_ingested_address_reads_alike_on_every_system(written: "http://[::1] ", expected: "http://[::1]/")
+Tracking.RecordedAddressTests.The_fallback_script_finds_an_address_as_the_tool_does(text: "%20", calls: 8)
+Tracking.RecordedAddressTests.The_fallback_script_finds_an_address_as_the_tool_does(text: "100%", calls: 0)
+Tracking.RecordedAddressTests.The_fallback_script_finds_an_address_as_the_tool_does(text: "100%2", calls: 0)
+Tracking.RecordedAddressTests.The_fallback_script_finds_an_address_as_the_tool_does(text: "orders/a%20b", calls: 0)

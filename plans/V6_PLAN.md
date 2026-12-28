@@ -264,3 +264,9 @@ flip, a CLI flag and an end-to-end proof. The text as it stood is `git show a8ab
     none of them ever changed what was captured. Each has an overload with no names, which stays.
     `ReportConfigurationOptions.InternalFlowActivitySources` is not one of them: under `Manual` it filters what a
     report draws. Remove the three here (breaking).
+12. **Whether the data file holds a call's address escaped** (from `RECORDED_ADDRESS_PLAN.md` Q3, #233). The data files, the ingest feed and
+    history's keys hold `Uri.ToString()`'s unescaped text. It reads well and is no URI: a program that parses it loses a space at its end, which
+    Kronikol's own readers escape first since 5.35.4. Storing `AbsoluteUri` would let any parser read it. It would change the text of every address
+    with a space or a non-ASCII character, and with it history's keys (a rule and a bridge), `--group-by route`, the service card's operations and
+    every `HistoryShapeTemplates` rule written against the documented unescaped path, and files already written would need the reader there is all
+    the same. Recommendation: only together with another change that moves history's keys.

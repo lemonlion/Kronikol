@@ -430,7 +430,7 @@ public static class FailuresDigestGenerator
         var method = ReportGenerator.MethodText(log.Method);
         var target = RecordedUri.TryAbsolute(log.Uri.ToString(), out var uri)
             ? uri.PathAndQuery is "/" or "" ? uri.Host : uri.PathAndQuery
-            : log.Uri.ToString();
+            : RecordedUri.Visible(log.Uri.ToString());
 
         // A database call's statement is the only place its identity lives; its URI is a synthetic
         // scheme://service/table. One line of it beats a path that says nothing.

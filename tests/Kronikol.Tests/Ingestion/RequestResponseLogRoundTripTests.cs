@@ -165,7 +165,8 @@ public class RequestResponseLogRoundTripTests
     /// <summary>Every member a capturer or the store can set, non-default, on one response log.</summary>
     private static RequestResponseLog FullyPopulatedInteraction() =>
         new("Overview renders", TestId, HttpMethod.Post, """{"data":{}}""",
-            new Uri("http://localhost:8081/sidekick?x=1"), [("Content-Type", "application/json"), ("X-Empty", null)],
+            // The end space is the one thing Uri.ToString()'s text does not give back by itself (#233).
+            new Uri("http://localhost:8081/sidekick/7%20"), [("Content-Type", "application/json"), ("X-Empty", null)],
             "graphql", "web", RequestResponseType.Response,
             Guid.Parse("0af76519-16cd-43dd-8448-eb211c80319c"), Guid.Parse("6f1c0d8e-9b7a-4c2e-8e1a-2d3f4b5c6d7e"),
             true, HttpStatusCode.Created, RequestResponseMetaType.Event, DependencyCategories.AI, DependencyCategories.User)

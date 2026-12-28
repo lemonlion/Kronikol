@@ -1,0 +1,6 @@
+! mergeable-format report
+s0/i0     Svc              GET /search/foo                                                NotFound     1 ms  → 24 B b:09fa27d0
+s0/i2     Svc              GET /foo                                                       OK         1 ms  → 25 B b:9ad57951
+s0/i4     Svc              GET /foo%20/bar                                                OK         1 ms  → 21 B b:a4fb0d5d
+s0/i6     Svc              GET /q?a=foo                                                   OK         1 ms  → 21 B b:0f84f6d6
+4 calls

@@ -5132,7 +5132,7 @@ public static class ReportGenerator
         {
             if (!first)
                 text.Append(", ");
-            text.Append(call.Shape).Append(' ').Append(Time(call.DurationMs))
+            text.Append(RecordedUri.Visible(call.Shape)).Append(' ').Append(Time(call.DurationMs))
                 .Append(call.Kind == WarmUpMark.WaitedKind ? ", waiting for the run's first" : "")
                 .Append(" (").Append(first ? "later calls " : "").Append(Baseline(call.BaselineMs)).Append(')');
             first = false;
@@ -5271,7 +5271,7 @@ public static class ReportGenerator
             html.Append($"<td>{System.Net.WebUtility.HtmlEncode(row.Key.Scenario)}</td>");
             html.Append($"<td>{System.Net.WebUtility.HtmlEncode(row.Key.ServiceName)}</td>");
             html.Append($"<td>{System.Net.WebUtility.HtmlEncode(row.Key.Method)}</td>");
-            html.Append($"<td>{System.Net.WebUtility.HtmlEncode(row.Key.Path)}</td>");
+            html.Append($"<td>{System.Net.WebUtility.HtmlEncode(RecordedUri.Visible(row.Key.Path))}</td>");
             html.Append($"<td>{row.Calls.ToString(CultureInfo.InvariantCulture)}</td>");
             html.Append($"<td>{(row.LastAt is { } at ? FormatInstant(at) : "")}</td>");
             html.Append("</tr>");
@@ -8253,7 +8253,7 @@ public static class ReportGenerator
                     {
                         ["type"] = new Dictionary<string, object?> { ["type"] = "string", ["enum"] = new[] { "Request", "Response" }, ["description"] = "Which half of a call this is; the two halves share requestResponseId" },
                         ["method"] = new Dictionary<string, object?> { ["type"] = new[] { "string", "null" }, ["description"] = "HTTP verb, or the operation label a non-HTTP tracker recorded (SELECT, Get for a cache, Publish for a message); null for a bare event" },
-                        ["uri"] = new Dictionary<string, object?> { ["type"] = "string", ["format"] = "uri", ["description"] = "The request URI; for non-HTTP dependencies a synthetic scheme://service/path the tracker built" },
+                        ["uri"] = new Dictionary<string, object?> { ["type"] = "string", ["description"] = "The request's address, unescaped wherever that is unambiguous: %C3%A9 is written as é and %20 as a space, one at the end too, which a URI parser trims, so escape the spaces at the end before parsing it. For non-HTTP dependencies a synthetic scheme://service/path the tracker built; relative when the run logged a relative one" },
                         ["serviceName"] = new Dictionary<string, object?> { ["type"] = "string", ["description"] = "The dependency (callee), as named in the diagram" },
                         ["callerName"] = new Dictionary<string, object?> { ["type"] = "string", ["description"] = "The caller: the system under test, or the test itself" },
                         ["content"] = new Dictionary<string, object?>

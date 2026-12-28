@@ -1,3 +1,4 @@
+using Kronikol.Tracking;
 
 namespace Kronikol.Query;
 
@@ -102,8 +103,8 @@ public static partial class QueryCommand
             }
 
             if (targets.Contains("uris"))
-                foreach (var interaction in scenario.Interactions.Where(i => i.Uri.Contains(needle, StringComparison.OrdinalIgnoreCase)))
-                    hits.Add($"{interaction.Address(scenario),-9} uri        {QueryWriter.OneLine(interaction.Uri, 110)}");
+                foreach (var interaction in scenario.Interactions.Where(i => RecordedUri.Holds(i.Uri, needle)))
+                    hits.Add($"{interaction.Address(scenario),-9} uri        {QueryWriter.OneLine(RecordedUri.Visible(interaction.Uri), 110)}");
 
             if (targets.Contains("headers"))
                 foreach (var interaction in scenario.Interactions.Where(i => i.HeaderCount > 0))

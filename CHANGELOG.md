@@ -4,6 +4,74 @@ All notable changes to this project will be documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/), and this project adheres to [Semantic Versioning](https://semver.org/).
 
+## [5.35.4] - 2026-12-28
+
+A patch (5.35.3 to 5.35.4): bug fixes, with nothing new to call. Fixes #233 (`plans/RECORDED_ADDRESS_PLAN.md` R1). Two of them change what an ingested run, or a run beside the live OTLP tap, records for some addresses; they are named under Changed.
+
+### Fixed
+
+- **An address that ends in `%20` is read as the run recorded it** (#233). A report's data file holds a call's address
+  unescaped, as .NET's `Uri.ToString()` writes it, so `/search/foo%20` is stored with the space itself, and parsing that
+  text trims it. `kronikol query` and `Failures.md` printed `/search/foo`. `diff --body` paired `/orders/foo` with
+  `/orders/foo%20` and listed differences between two runs that had done the same thing. `compare` called a failing
+  scenario's calls identical to its neighbour's when that space was the difference, and `--group-by path` counted the two
+  paths in one row. `kronikol merge` has read such an address right since 5.28.2, with a repair of its own. That repair is
+  now in the one place a stored address is parsed, and a test looks for any other. Reports already written are read right
+  too. (#245, by ImmortalWhiteIsBack, had proposed the same repair for `query`, `Failures.md`, `diff --body` and the
+  merge.)
+- **`kronikol ingest` and the live OTLP tap keep that space.** They dropped it for good, so the diagram, the data file and
+  the history of an ingested run named another path.
+- **An ingest and the tap read a relative address the same way on every system: as the path of `http://unknown/`.** On
+  Linux `/orders?page=1` was taken for a file and drawn as `/orders%3Fpage=1`, and a span with such a URL left its call's
+  service without a name. On any system an address without its scheme, `//svc/orders?page=1`, was a file too, and is read
+  as `http://svc/orders?page=1`. The live tap logged `http://unknown/` alone for a span whose URL is a path, and keeps the
+  path now, as an ingest of the same span does. `kronikol query` and `Failures.md` had one such case left on Linux, a path
+  whose own query holds a URL (`/redirect?to=http://svc/orders`).
+- **A line shows a space nobody could see.** `http`, `grep`, `--group-by route`, a `behaviour-changed` verdict's evidence,
+  `history --calls`, the warm-up sentence and tooltip, the background calls table and the diagnostics page print an
+  address as it is stored, and a space at its end, a no-break space and their like were trimmed or could not be seen, so
+  `/foo`, `/foo%20` and `/foo%C2%A0` looked the same. Such a character is printed as its escape. A single space inside an
+  address stays a space, and `uri` under `--json` is the stored text.
+- **`--grep`, and `grep` over addresses, find one in any form a view prints it.** A listing prints `/foo%20/bar`, and the
+  filter read only the stored `/foo /bar`, so a path copied from a row matched nothing. A search text that holds an
+  escape is now looked for in the escaped address as well. `%2F` still finds no slash, and `100%` still finds only a
+  percent sign.
+- **The report's JSON schema no longer calls an address a `uri`.** `"format": "uri"` asks for the escaped form, so a
+  validator that asserts formats refused every report whose addresses hold a space or an accented letter, or are
+  relative. The schema now says what the text is, and what to do before parsing it.
+- **A null in a feed's line does not end the ingest.** A null `uri`, `serviceName` or `callerName`, a null among the
+  `headers`, or a null `testId` that nothing attributed stopped `kronikol ingest` with an unhandled exception. A null
+  text reads as an empty one, and a null header is left out.
+- The debugging skill's fallback script (`query.py`) prints and finds addresses the same way.
+
+### Changed
+
+- **History can read `behaviour-changed` once**, on the first run ingested with this version, for a call whose address
+  ends in a space or leaves its scheme out, and on Linux for a relative address: the ledger holds the address as the
+  older version read it. The next run is quiet. The same holds for a run that hosts the live OTLP tap, for a span whose
+  URL is one of these or, on any system, a path. No other run recorded in process is affected: its files, its ledger
+  lines and its fingerprints are the same.
+- **A space at the end of a feed's `uri` counts.** A capturer that writes `"http://svc/orders "` by accident gets
+  `/orders%20`, since that is how Kronikol's own writer writes a real `%20`.
+
+### Compatibility
+
+The text stored for an address is unchanged in the JSON, XML and YAML files, and so are history's keys and
+`HistoryShapeTemplates`. Kronikol4J's ledger records the schema's text, the background calls table and the warm-up tooltip.
+
+### Tests
+
+- `RecordedAddressTests`, in the core suite and in the OTLP tap's. 2,439 addresses (every escaped byte and fifteen longer
+  sequences, in nine places) read back as recorded through the reader and through the ingest feed, and those that end in
+  `%20` through a merge. Every verb of `kronikol query` runs over addresses that end in a space, and a verb the list leaves
+  out fails the test. Odd texts of a feed read alike on every system. A guard reads the sources for any other parse.
+- 58 of the release's cases fail on 5.35.2's code on Windows and three more on Linux. Thirty more were added while it was
+  built and reviewed, each red before its fix (`plans/RECORDED_ADDRESS_PLAN.harness/results/r1-red.txt`).
+- 65 mutations, each caught by a test, one of them only on Linux (`results/mutations-r1.txt` in the same folder).
+- Checks: CI's lanes on this release through pull request #247 (the core suite on Linux and as root, every other test
+  project, the end-to-end suite and the Release build of `release.slnf`), the core suite on Windows, and the address tests
+  on Linux under .NET 10.0.12 and 11.0.1.
+
 ## [5.35.3] - 2026-12-27
 
 A patch (5.35.2 to 5.35.3): bug fixes, with nothing new to call. Fixes #218 (`plans/AGENTS_IGNORE_PLAN.md` R1). **If a

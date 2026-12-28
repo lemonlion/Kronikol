@@ -1,6 +1,7 @@
 using System.Globalization;
 using System.Text.Json;
 using System.Text.RegularExpressions;
+using Kronikol.Tracking;
 
 namespace Kronikol.Query;
 
@@ -83,7 +84,7 @@ public static partial class QueryCommand
             if (targets.Contains("uris"))
                 foreach (var interaction in scenario.Interactions)
                     if (TokenIn(interaction.Uri) is { } token)
-                        hits.Add($"{interaction.Address(scenario),-9} uri        {QueryWriter.OneLine(interaction.Uri, 100)}{Approx(token)}");
+                        hits.Add($"{interaction.Address(scenario),-9} uri        {QueryWriter.OneLine(RecordedUri.Visible(interaction.Uri), 100)}{Approx(token)}");
 
             if (targets.Contains("headers"))
                 foreach (var interaction in scenario.Interactions.Where(i => i.HeaderCount > 0))

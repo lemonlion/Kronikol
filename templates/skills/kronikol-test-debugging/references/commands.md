@@ -302,7 +302,7 @@ after its duration, and its `--json` item gains `warmUp` (`kind` `first` or `wai
 | `--status 5xx` | a class, or an exact status |
 | `--method GET` | |
 | `--step 2` | only calls inside that step |
-| `--grep T` | substring match on the URI |
+| `--grep T` | substring match on the URI, unescaped as the file holds it or escaped as a listing prints it |
 | `--group` | fold runs of identical calls into one row with `×N` |
 | `--where '$.success = false'` | body-content predicate — see below |
 
