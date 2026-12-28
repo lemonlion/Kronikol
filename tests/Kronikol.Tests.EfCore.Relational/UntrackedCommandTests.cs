@@ -96,6 +96,8 @@ public class UntrackedCommandTests
         Assert.Matches($@"^Warning: EF Core's MisplacedDb ran \d+ command\(s\) without Kronikol's interceptor, in \d scenario\(s\) \(.*{scenario}.*\): " +
             $@"it is built with DbContextOptions<MisplacedBase>, and {Regex.Escape(Interceptor)} was added to DbContextOptions<MisplacedDb>, which none of its constructors takes\.$", warning);
         Assert.Contains(DiagnosticPage.LinesAbout(Interceptor), l => l is { Heading: Misplaced, Warns: true } && l.Text.StartsWith("MisplacedDb (built with DbContextOptions<MisplacedBase>): ", StringComparison.Ordinal));
+        var entry = Assert.Single(TrackerReview.Of(Mine, [], []).Losses(), l => l.Said.Contains("MisplacedDb", StringComparison.Ordinal));
+        Assert.Equal((warning, "Call WithSqlTestTracking where the options it is built with are made."), ("Warning: " + entry.Said, entry.Remedy));
         Assert.DoesNotContain(DiagnosticPage.LinesAbout("MisplacedDb"), l => l.Heading == Untracked);
         Assert.DoesNotContain(DiagnosticPage.LinesAbout(Interceptor), l => l.Heading == "Trackers That Saw No Call");    // it is said above what is wrong with it
     }
@@ -518,10 +520,11 @@ public class UntrackedCommandTests
         });
     }
 
+    private ITrackingComponent[] Mine => TrackingComponentRegistry.GetRegisteredComponents().Where(c => c.ComponentName.Contains(_service, StringComparison.Ordinal)).ToArray();
+
     /// <summary>The console's lines about this fact's own trackers, but for the first, which every run has.</summary>
     private string[] Lines(Feature[]? features = null) =>
-        ReportDiagnostics.Analyse([], features ?? [new Feature { DisplayName = "Invites" }], includeSourceDiscovery: false, internalFlowTracking: false, suppliedSpans: null,
-            TrackingComponentRegistry.GetRegisteredComponents().Where(c => c.ComponentName.Contains(_service, StringComparison.Ordinal)).ToArray())
+        ReportDiagnostics.Analyse([], features ?? [new Feature { DisplayName = "Invites" }], includeSourceDiscovery: false, internalFlowTracking: false, suppliedSpans: null, Mine)
             .Where(l => l.Contains(_service, StringComparison.Ordinal)).ToArray();
 
     /// <summary>A suite's own interceptor, which hands each command on to Kronikol's.</summary>

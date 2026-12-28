@@ -169,9 +169,9 @@ public class ProcessGlobalStoreTests
             .ToList();
         Assert.True(drawers.Count >= 10, $"the scan found {drawers.Count} classes that draw diagrams, too few for it to be looking at the right thing");
 
-        // A class in WholeRunComparisonCollection runs alone, so no ingest resets the cache while it draws.
+        // A class in WholeRunComparisonCollection or LostCallCollection runs alone, so no ingest resets the cache while it draws.
         var elsewhere = drawers
-            .Where(s => !Regex.IsMatch(s.Code, @"\[Collection\((?:""DiagramsFetcher""|(?:Reports\.)?WholeRunComparisonCollection\.Name)\)\]"))
+            .Where(s => !Regex.IsMatch(s.Code, @"\[Collection\((?:""DiagramsFetcher""|(?:Reports\.)?WholeRunComparisonCollection\.Name|LostCallCollection\.Name)\)\]"))
             .Select(s => Path.GetRelativePath(TestsRoot, s.Path).Replace('\\', '/'))
             .OrderBy(p => p, StringComparer.Ordinal)
             .ToList();
@@ -181,6 +181,7 @@ public class ProcessGlobalStoreTests
             + "or, when it compares whole runs, in [Collection(WholeRunComparisonCollection.Name)].");
 
         Assert.True(RunsAlone(typeof(Reports.WholeRunComparisonCollection)), "WholeRunComparisonCollection runs after every parallel collection");
+        Assert.True(RunsAlone(typeof(LostCallCollection)), "LostCallCollection runs after every parallel collection");
     }
 
     private static string WithoutComments(string source) =>

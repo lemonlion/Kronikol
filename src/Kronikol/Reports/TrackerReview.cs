@@ -182,26 +182,51 @@ internal sealed partial class TrackerReview
     public static string In(IReadOnlyList<(string Id, string Name)> scenarios) =>
         $"{scenarios.Count} scenario(s) ({Names(scenarios.Select(s => s.Name))})";
 
+    /// <summary>What scenarios lost, in a sentence, and the scenario when it is one's alone.</summary>
+    /// <param name="Remedy">What to do about it, for a reader who has only the report.</param>
+    internal sealed record Loss(string Said, string Remedy, string? ScenarioId);
+
+    /// <summary>
+    /// What scenarios lost: the console's warnings, and the report's own entries, for a runner that hides the console as
+    /// <c>dotnet test</c> does.
+    /// </summary>
+    public IEnumerable<Loss> Losses()
+    {
+        // One line however many there are: a stub in front of one client is often in front of them all.
+        var bypassed = BypassedClients.ToArray();
+        if (bypassed.Length > 0)
+            yield return new($"{bypassed.Length} HTTP client(s) sent requests and none reached Kronikol's handler, so no diagram shows them: " +
+                $"{Names(bypassed.Select(c => $"{c.Label} ({c.AtLeast(c.Missing)}) in {c.Tracker}"))}. In front of it: {InFrontOf(bypassed)}. " +
+                "A stub belongs behind it; a cache or a check of the application's own may stand there.",
+                "Make a stub the client's primary handler, or register the filter that adds it before TrackDependenciesForDiagrams.",
+                TheOnlyOneOf(bypassed.SelectMany(c => c.Scenarios)));
+
+        foreach (var m in MisplacedInterceptors)
+            yield return new($"EF Core's {NameOf(m.Commands.Context)} ran {m.Commands.InScenarios} command(s) without Kronikol's interceptor, in {In(m.Commands.Scenarios)}: " +
+                $"it is built with DbContextOptions<{NameOf(m.Commands.Options)}>, and {Names(m.Interceptors)} was added to DbContextOptions<{NameOf(m.Commands.Context)}>, which none of its constructors takes.",
+                "Call WithSqlTestTracking where the options it is built with are made.",
+                TheOnlyOneOf(m.Commands.Scenarios));
+
+        foreach (var loss in Unread)
+            yield return new($"{loss.Tracker} left calls out of {In(loss.Scenarios)}: the request being served names the scenario, " +
+                (loss.HeldAnAccessor ? "and the tracker's IHttpContextAccessor sees no request there." : "and the tracker holds no IHttpContextAccessor to read it with."),
+                loss.Tracker.StartsWith("MessageTracker ", StringComparison.Ordinal) ? "Give it an accessor, new MessageTracker(options, new HttpContextAccessor()), with UseHttpContextCorrelation = true on its options."
+                    : loss.Tracker.StartsWith("RequestResponseLogger.LogPair ", StringComparison.Ordinal) ? "Pass it testInfoFetcher: TestInfoResolver.CreateHttpFallbackFetcher(new HttpContextAccessor(), CurrentTestInfo.Fetcher)."
+                    : "Set HttpContextAccessor = new HttpContextAccessor() on its options, or call AddTestTrackingContextPropagation() in the host.",
+                TheOnlyOneOf(loss.Scenarios));
+    }
+
+    private static string? TheOnlyOneOf(IEnumerable<(string Id, string Name)> scenarios) =>
+        scenarios.Select(s => s.Id).Distinct(StringComparer.Ordinal).ToArray() is [var only] ? only : null;
+
     /// <summary>
     /// The console's lines: what a scenario lost as a warning, a tracker nothing went through as a fact, and an unused client not
     /// at all, as that it is unused is known.
     /// </summary>
     public IEnumerable<string> ConsoleLines()
     {
-        // One line however many there are: a stub in front of one client is often in front of them all.
-        var bypassed = BypassedClients.ToArray();
-        if (bypassed.Length > 0)
-            yield return $"Warning: {bypassed.Length} HTTP client(s) sent requests and none reached Kronikol's handler, so no diagram shows them: " +
-                $"{Names(bypassed.Select(c => $"{c.Label} ({c.AtLeast(c.Missing)}) in {c.Tracker}"))}. In front of it: {InFrontOf(bypassed)}. " +
-                "A stub belongs behind it; a cache or a check of the application's own may stand there.";
-
-        foreach (var m in MisplacedInterceptors)
-            yield return $"Warning: EF Core's {NameOf(m.Commands.Context)} ran {m.Commands.InScenarios} command(s) without Kronikol's interceptor, in {In(m.Commands.Scenarios)}: " +
-                $"it is built with DbContextOptions<{NameOf(m.Commands.Options)}>, and {Names(m.Interceptors)} was added to DbContextOptions<{NameOf(m.Commands.Context)}>, which none of its constructors takes.";
-
-        foreach (var loss in Unread)
-            yield return $"Warning: {loss.Tracker} left calls out of {In(loss.Scenarios)}: the request being served names the scenario, " +
-                (loss.HeldAnAccessor ? "and the tracker's IHttpContextAccessor sees no request there." : "and the tracker holds no IHttpContextAccessor to read it with.");
+        foreach (var loss in Losses())
+            yield return "Warning: " + loss.Said;
 
         // One that passed synchronous sends on saw something: the page says what.
         var quiet = QuietTrackers.Where(q => q.Synchronous == 0).Select(q => q.Tracker).ToArray();
