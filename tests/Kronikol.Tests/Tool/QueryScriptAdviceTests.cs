@@ -118,6 +118,34 @@ public class QueryScriptAdviceTests
         Assert.True(script < tool, $"{surface} shows `{after}` before `{first}`");
     }
 
+    /// <summary>
+    /// The first query compiles the script, and two that compile it together collide: on Windows one of the two failed in 7 of 8
+    /// pairs (plans/QUERY_SCRIPT_ISOLATION_PLAN.md 2.5). Agents start commands side by side, so what teaches them the command
+    /// says to let the first one finish.
+    /// </summary>
+    [Theory]
+    [InlineData("the instructions beside every report")]
+    [InlineData("the skill")]
+    public void It_says_to_let_the_first_query_finish_before_starting_others(string surface)
+    {
+        Assert.Contains("Let that first run finish before you start others beside it", OnOneLine(surface), StringComparison.Ordinal);
+    }
+
+    /// <summary>
+    /// A <c>Directory.Build.props</c> in a folder of reports looks like the repository's own, and <c>query.cs</c> copied away
+    /// without it meets the repository's settings again. And in a repository's root, where a merge can leave these
+    /// instructions, it is the repository's own: told that it belongs to <c>query.cs</c>, a reader would take it away.
+    /// </summary>
+    [Theory]
+    [InlineData("the instructions beside every report")]
+    [InlineData("the skill")]
+    public void It_says_what_the_build_file_beside_query_cs_is_for(string surface)
+    {
+        Assert.Matches(@"A `Directory\.Build\.props` (here|beside it) that begins ""Written by Kronikol"" belongs to `query\.cs` and keeps the repository's build settings out of it( \([\d.]+\))?: copy the two together\. Any other is the repository's own\.", OnOneLine(surface));
+    }
+
+    private static string OnOneLine(string surface) => Regex.Replace(Text(surface), @"\s+", " ");
+
     [Fact]
     public void The_digest_names_query_cs_only_when_the_run_wrote_one()
     {

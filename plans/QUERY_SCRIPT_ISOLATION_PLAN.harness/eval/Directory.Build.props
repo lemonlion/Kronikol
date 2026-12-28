@@ -1,0 +1,6 @@
+<Project>
+  <ItemGroup>
+    <Reference Include="C:/Program Files/dotnet/sdk/10.0.405/Microsoft.Build.dll" Private="false" />
+    <Reference Include="C:/Program Files/dotnet/sdk/10.0.405/Microsoft.Build.Framework.dll" Private="false" />
+  </ItemGroup>
+</Project>

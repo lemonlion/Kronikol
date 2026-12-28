@@ -159,11 +159,12 @@ public static class ReportFolders
         holdsNoJson ? WrittenBesideAReport.Contains(fileName, StringComparer.Ordinal) : Names(WrittenBesideAReport, fileName);
 
     /// <summary>
-    /// Whether <paramref name="fileName"/> ends as the pages and texts a run writes beside its report do. A pattern finds those too,
-    /// and none of them was ever a shard, where a name that ends in another way, or in none, may be the one a shard was given.
+    /// Whether <paramref name="fileName"/> ends as the pages and texts a run writes beside its report do, the <c>.props</c> of
+    /// <see cref="QueryScriptGenerator.SettingsFileName"/> among them. A pattern finds those too, and none of them was ever a shard, where a
+    /// name that ends in another way, or in none, may be the one a shard was given.
     /// </summary>
     internal static bool IsAPageOrAText(string fileName) =>
-        new[] { ".html", ".md", ".jsonl", ".cs", ".yml", ".xml" }.Contains(Path.GetExtension(fileName), StringComparer.OrdinalIgnoreCase);
+        new[] { ".html", ".md", ".jsonl", ".cs", ".props", ".yml", ".xml" }.Contains(Path.GetExtension(fileName), StringComparer.OrdinalIgnoreCase);
 
     /// <summary>Whether <paramref name="fileName"/> ends as a schema does that is written beside a data file.</summary>
     internal static bool IsASchema(string fileName) => fileName.EndsWith(".schema.json", StringComparison.OrdinalIgnoreCase);

@@ -1,0 +1,10 @@
+same.cs, 2026-12-28, Windows: 65 arrangements of projects, scripts and build files, each evaluated with beside.props and without it. Everything but query.cs has to
+end up with the same properties, items and imports, in the same order, and query.cs with none of the repository's three files.
+
+MSBuild of SDK 8.0.303: 62 of 65 arrangements right, 3 at the known limit, 0 wrong
+MSBuild of SDK 8.0.421: 62 of 65 arrangements right, 3 at the known limit, 0 wrong
+MSBuild of SDK 9.0.314: 62 of 65 arrangements right, 3 at the known limit, 0 wrong
+MSBuild of SDK 10.0.300: 62 of 65 arrangements right, 3 at the known limit, 0 wrong
+MSBuild of SDK 10.0.405: 62 of 65 arrangements right, 3 at the known limit, 0 wrong
+
+The known limit is a folder named a%2520b, an escape that is escaped again: MSBuild hands a file its own path unescaped, so both the script and what lies below miss.

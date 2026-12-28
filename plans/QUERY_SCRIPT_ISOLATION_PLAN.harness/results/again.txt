@@ -1,0 +1,12 @@
+10.0.100  first run                                      exit 0 polluted  NU1507 x2 47 s  warning NU1507 x2
+10.0.100  second run                                     exit 0 clean     NU1507 x0 7 s  
+10.0.100  after a test run wrote the same query.cs again exit 0 clean     NU1507 x0 8 s  
+10.0.100  after a Directory.Build.props appeared above it exit 0 polluted  NU1507 x2 27 s  warning NU1507 x2
+10.0.100  two at once on a script not compiled yet, 1    exit 1 failed    NU1507 x2 25 s  warning NU1507 x2, error CS2012 x1
+10.0.100  two at once on a script not compiled yet, 2    exit 0 polluted  NU1507 x2 27 s  warning NU1507 x2
+10.0.405  first run                                      exit 0 polluted  NU1507 x2 42 s  warning NU1507 x2
+10.0.405  second run                                     exit 0 clean     NU1507 x0 6 s  
+10.0.405  after a test run wrote the same query.cs again exit 0 clean     NU1507 x0 13 s  
+10.0.405  after a Directory.Build.props appeared above it exit 0 polluted  NU1507 x2 29 s  warning NU1507 x2
+10.0.405  two at once on a script not compiled yet, 1    exit 0 polluted  NU1507 x2 24 s  warning NU1507 x2
+10.0.405  two at once on a script not compiled yet, 2    exit 0 polluted  NU1507 x2 26 s  warning NU1507 x2, warning MSB3026 x1

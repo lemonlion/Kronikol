@@ -4,6 +4,68 @@ All notable changes to this project will be documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/), and this project adheres to [Semantic Versioning](https://semver.org/).
 
+## [5.38.2] - 2026-12-28
+
+A patch (5.38.1 to 5.38.2): bug fixes, with nothing new to call. Closes #114 (`plans/QUERY_SCRIPT_ISOLATION_PLAN.md`). A run, an ingest and
+a merge write one more file, named under Changed.
+
+### Fixed
+
+- **`query.cs` no longer takes the build settings of the repository around it** (#114). The SDK builds the script beside a report as one more
+  project of the repository the report lies in. With central package versions and two feeds, NuGet's `NU1507` came out twice ahead of the
+  first answer, so `--json` did not parse. That was the mildest case. A package, a `<Using>`, a shared source file or a check that the
+  repository gives every project stopped the script, or printed into its answer. Others had it write lock files and build output into
+  the repository, or look for the network. No line of the script can take such things out, as a `#:property` is read after the
+  repository's own files. So a run now writes a `Directory.Build.props` beside `query.cs`: MSBuild reads the nearest one and no other, and
+  this one keeps the repository's build files away from the script. Tried under the build files of the 226 of 460 public
+  repositories that hand a script any: 5.35.2's script answers in 196, stops in 15 for certain and in 11 more that a full checkout may
+  mend, and prints into its answer in 4, and in 37 its build writes files into the repository. With the new file it answers in all 226, on
+  .NET 10 and on .NET 11, and writes into none.
+- **The feeds of a `NuGet.config` above it neither print into the answer nor stop the script.** It asks for no package, but NuGet looks the feeds
+  over all the same: two of them under central versions gave the `NU1507` above, and one over `http://` stopped the script
+  (`NU1302`). Two more lines in the script see to both, also in a repository's own root, where the new file is not written. The line the
+  issue asks for, `ManagePackageVersionsCentrally=false`, is not one of them: it stops the script in 23 of the 102 sampled repositories with
+  central versions where it answers today, 22 of them because they give every project a package and keep its version in
+  `Directory.Packages.props`.
+- **No network where the .NET SDK was installed without ASP.NET Core's reference assemblies,** which Arch Linux packages apart. The SDK
+  downloads what it lacks of every framework it knows, used or not, so the script's first run there fetched them, and offline it stopped
+  with `NU1301`. It no longer asks for them.
+- **Queries started together after a test run.** Every run wrote `query.cs` again, so the next query compiled it again, and of two started
+  together one could stop with "The process cannot access the file" and no answer (3 pairs of 14 on Windows). A run now leaves a
+  `query.cs` alone when its text would not change.
+
+### Changed
+
+- **`Directory.Build.props` beside `query.cs`.** It is for that script alone. Whatever else is built in the folder or below it, a project or a
+  script of your own, gets the repository's settings and output folders as if the file were not there. It is never written over one that is
+  there, and not into a folder that holds a solution, a project, `global.json`, `nuget.config`, another `Directory.*` build file or a
+  `.git`, so not into a repository's root when `kronikol merge` is run there. `WriteQueryScript = false` writes neither file.
+- **Where a CI job handles the reports folder.** An Azure DevOps upload takes the new file with `query.cs`; an upload step of your own that names
+  its files has to name it. Unpack a downloaded artifact into a folder of its own: over the root of a checkout, which is where
+  `actions/download-artifact` puts one artifact when it is given no `path`, the file would replace the repository's own
+  `Directory.Build.props`. And a step that hashes every `Directory.Build.props` after the tests, such as a separate `actions/cache/save`,
+  counts this one too.
+- **The instructions beside a report and the skill say to let the first query finish before starting others beside it.** The first one compiles
+  the script, and the SDK does not guard that: of two first queries started together one failed in 7 of 8 pairs on Windows.
+
+### Compatibility
+
+Kronikol4J writes no `query.cs`, so there is nothing to mirror.
+
+### Tests
+
+- `QueryScriptEndToEndTests` runs the script with the SDK in a repository that gives its projects nearly all of the above at once, and
+  compares every file there before and after; in the issue's repository, with the script in its root; and beside a project and two scripts that
+  must still get what the repository gives them. `QueryScriptTests`, `MergeWritesTheRunOutputsTests` and `CiArtifactPublisherTests` hold
+  where the file is written, where it is not, and that no run touches one that is there. 21 of the cases fail on 5.37.0's code.
+- 33 deliberate breaks, each caught. Two reviews came before the release, and what they found is in the plan's section 10: the first text of the
+  file also cut off somebody else's script below it, moved a repository's output folder, and imported itself in a filesystem's root.
+- The script was run under the build files of 226 public repositories, and those that did not come out clean again on a real clone. Everything
+  MSBuild ends up with, for 62 arrangements of projects, scripts and build files, was compared with the file and without it
+  (`plans/QUERY_SCRIPT_ISOLATION_PLAN.harness/`).
+- The facts that pack a project stop a `dotnet pack` they give up on. It went on, and the fact failed over the folder it still held in place
+  of saying that the time was up.
+
 ## [5.38.1] - 2026-12-28
 
 A patch (5.38.0 to 5.38.1): bug fixes, with nothing new to call. It is the first half of #177 (`plans/CI_DELIVERY_PLAN.md` R1): what

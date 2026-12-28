@@ -1,0 +1,8 @@
+odd.py, 2026-12-28, Windows, SDK 10.0.405: query.cs and a project below it, in folders with unusual names, under a repository whose three files would each show
+
+right: plain; job@2; with space; O'Brien; Program Files (x86); 100% sure; Ünïcødé 日本; UPPER.and.dots; tilde~1; plus+equals=
+
+a%20b, semi;colon, dollar$(x), at@(y): the project is right. The SDK cannot build a script in a folder of such a name, with no file of Kronikol's anywhere either:
+a one-line script stops in each with "File included via #:include directive (or Compile item) not found", in at@(y) with an error on the expression.
+
+a%2520b: the project is right here only because a%20b lies beside it; the script gets the repository's files. The known limit of same.txt.

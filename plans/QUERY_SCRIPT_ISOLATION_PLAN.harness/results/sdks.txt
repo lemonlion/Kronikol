@@ -1,0 +1,15 @@
+sdks.py, 2026-12-28, Windows: the released script in the repository with every setting at once, a feed over http among them.
+now: the script alone, as in a repository's root, where it is no better isolated than before (section 7). beside: with the file.
+
+10.0.100  now     exit 1  failed    6 files written into the repository  error NU1301 x6
+10.0.100  beside  exit 0  clean     0 files written into the repository
+10.0.116  now     exit 1  failed    6 files written into the repository  error NU1301 x6
+10.0.116  beside  exit 0  clean     0 files written into the repository
+10.0.204  now     exit 1  failed    6 files written into the repository  error NU1301 x6
+10.0.204  beside  exit 0  clean     0 files written into the repository
+10.0.300  now     exit 1  failed    8 files written into the repository  error NETSDK1005 x1
+10.0.300  beside  exit 0  clean     0 files written into the repository
+10.0.405  now     exit 1  failed    6 files written into the repository  error NU1301 x3
+10.0.405  beside  exit 0  clean     0 files written into the repository
+11.0.101  now     exit 1  failed    8 files written into the repository  error NETSDK1005 x1
+11.0.101  beside  exit 0  clean     0 files written into the repository

@@ -32,14 +32,15 @@ public static class CiArtifactPublisher
 
     /// <summary>
     /// The files at the top of a reports directory that a run or a merge hands the upload: the report outputs
-    /// by extension, and <c>query.cs</c> by name. An Azure DevOps upload is of copies of these, so a file this
-    /// leaves out is missing from the artifact there, while GitHub Actions uploads the whole directory. Any
-    /// other <c>.cs</c> file in the folder is somebody else's.
+    /// by extension, and <c>query.cs</c> by name, with the file Kronikol writes beside it. An Azure DevOps upload is of
+    /// copies of these, so a file this leaves out is missing from the artifact there, while GitHub Actions uploads the
+    /// whole directory. Any other <c>.cs</c> file in the folder is somebody else's.
     /// </summary>
     internal static string[] ReportFiles(string reportsDirectory) =>
         Directory.GetFiles(reportsDirectory)
             .Where(f => PublishedExtensions.Any(e => f.EndsWith(e, StringComparison.OrdinalIgnoreCase))
-                || Path.GetFileName(f) == QueryScriptGenerator.FileName)
+                || Path.GetFileName(f) == QueryScriptGenerator.FileName
+                || QueryScriptGenerator.IsSettings(f))
             .OrderBy(f => f, StringComparer.Ordinal)
             .ToArray();
 

@@ -1,0 +1,11 @@
+SDK 10.0.401
+two feeds                                                  exit 0  NU1507 on stdout x2  bytes on stderr 0  the answer alone: no
+two feeds, second run                                      exit 0  NU1507 on stdout x0  bytes on stderr 0  the answer alone: yes
+the second feed a local folder                             exit 0  NU1507 on stdout x0  bytes on stderr 0  the answer alone: yes
+ManagePackageVersionsCentrally=false                       exit 0  NU1507 on stdout x0  bytes on stderr 0  the answer alone: yes
+NoWarn=NU1507                                              exit 0  NU1507 on stdout x0  bytes on stderr 0  the answer alone: yes
+ImportDirectoryPackagesProps=false                         exit 0  NU1507 on stdout x2  bytes on stderr 0  the answer alone: no
+dotnet run -v q                                            exit 0  NU1507 on stdout x2  bytes on stderr 0  the answer alone: no
+the issue's workaround: build, then run --no-build         exit 0  NU1507 on stdout x0  bytes on stderr 0  the answer alone: yes
+the switches on the command line instead                   exit 0  NU1507 on stdout x0  bytes on stderr 0  the answer alone: yes
+the file beside it                                         exit 0  NU1507 on stdout x0  bytes on stderr 0  the answer alone: yes

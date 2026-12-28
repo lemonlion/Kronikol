@@ -1,0 +1,34 @@
+<!-- Written by Kronikol beside query.cs, for query.cs. The SDK builds that script as a project of the repository this folder
+     is in, and what a repository gives its projects (packages, usings, warnings, targets) can stop the script or print into
+     its answer. MSBuild reads the nearest Directory.Build.props only, so this one keeps the repository's away from query.cs,
+     and turns off the Directory.Packages.props and Directory.Build.targets above it. Anything else that is built in this
+     folder or below it is given the repository's own, as if this file were not here. -->
+<Project>
+  <!-- The script's project is query.csproj or query.cs.csproj beside the script, by the SDK's version. -->
+  <PropertyGroup>
+    <_KronikolProject>$([MSBuild]::EnsureTrailingSlash('$(MSBuildProjectDirectory)'))$(MSBuildProjectName.Split('.')[0])</_KronikolProject>
+    <_KronikolProject>$([MSBuild]::Unescape('$(_KronikolProject)'))</_KronikolProject>
+    <_KronikolScript Condition="'$(FileBasedProgram)' == 'true' And '$(_KronikolProject)' == '$(MSBuildThisFileDirectory)query'">true</_KronikolScript>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(_KronikolScript)' == 'true'">
+    <ImportDirectoryPackagesProps>false</ImportDirectoryPackagesProps>
+    <ImportDirectoryBuildTargets>false</ImportDirectoryBuildTargets>
+  </PropertyGroup>
+  <!-- For anything else, the Directory.Build.props this one stands in front of. A file is told its own path unescaped, which
+       misses in a folder named like My%20Shop, so where MSBuild found this file itself, the path it found is used. -->
+  <PropertyGroup Condition="'$(_KronikolScript)' != 'true'">
+    <_KronikolFound>$([MSBuild]::Unescape('$(DirectoryBuildPropsPath)'))</_KronikolFound>
+    <_KronikolFile>$(MSBuildThisFileFullPath)</_KronikolFile>
+    <_KronikolFile Condition="'$(_KronikolFound)' == '$(MSBuildThisFileFullPath)'">$(DirectoryBuildPropsPath)</_KronikolFile>
+    <_KronikolFolder>$([System.IO.Path]::GetDirectoryName('$(_KronikolFile)'))</_KronikolFolder>
+    <_KronikolFolder>$([System.IO.Path]::GetDirectoryName('$(_KronikolFolder)'))</_KronikolFolder>
+    <_KronikolAbove Condition="'$(_KronikolFolder)' != ''">$([MSBuild]::GetDirectoryNameOfFileAbove('$(_KronikolFolder)', 'Directory.Build.props'))</_KronikolAbove>
+    <_KronikolRepositoryProps Condition="'$(_KronikolAbove)' != ''">$([System.IO.Path]::Combine('$(_KronikolAbove)', 'Directory.Build.props'))</_KronikolRepositoryProps>
+  </PropertyGroup>
+  <!-- The SDK puts a repository's artifacts folder beside the file MSBuild found: beside the repository's, not here. -->
+  <PropertyGroup Condition="'$(_KronikolScript)' != 'true' And '$(_KronikolFound)' == '$(MSBuildThisFileFullPath)'">
+    <DirectoryBuildPropsPath>$(_KronikolRepositoryProps)</DirectoryBuildPropsPath>
+    <_DirectoryBuildPropsBasePath>$(_KronikolAbove)</_DirectoryBuildPropsBasePath>
+  </PropertyGroup>
+  <Import Project="$(_KronikolRepositoryProps)" Condition="'$(_KronikolRepositoryProps)' != ''" />
+</Project>

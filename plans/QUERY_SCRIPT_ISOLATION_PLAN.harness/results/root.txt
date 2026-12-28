@@ -1,0 +1,12 @@
+root.sh, 2026-12-28, in mcr.microsoft.com/dotnet/sdk:10.0 (10.0.401): without the file, with its first text and with the released one
+
+none: a project below /: exit 0, 0 warning lines
+none: the script in /: answer|
+none: a script below /: theirs|
+first text: a project below /: exit 0, 6 warning lines, 6 MSB4011
+  /Directory.Build.props(14,3): warning MSB4011: "/Directory.Build.props" cannot be imported again. It was already imported at "/usr/share/dotnet/sdk/10.0.401/Current/Microsoft.Common.props (34,3)".
+first text: the script in /: answer|
+first text: a script below /: theirs|
+beside: a project below /: exit 0, 0 warning lines
+beside: the script in /: answer|
+beside: a script below /: theirs|

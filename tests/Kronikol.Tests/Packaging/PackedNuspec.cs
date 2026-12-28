@@ -98,7 +98,12 @@ internal static class PackedNuspec
             var stdout = process.StandardOutput.ReadToEndAsync();
             var stderr = process.StandardError.ReadToEndAsync();
             if (!process.WaitForExit(TimeSpan.FromMinutes(3)))
+            {
+                // Left running, it held the folder that is deleted below, and the fact failed with that in place of the reason.
+                process.Kill(entireProcessTree: true);
+                process.WaitForExit();
                 throw new TimeoutException($"dotnet pack {project} did not finish in three minutes");
+            }
             if (process.ExitCode != 0)
                 throw new InvalidOperationException($"dotnet pack {project} failed:\n{stdout.Result}\n{stderr.Result}");
 

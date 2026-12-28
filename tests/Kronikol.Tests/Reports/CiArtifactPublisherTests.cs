@@ -63,6 +63,31 @@ public class CiArtifactPublisherTests : IDisposable
     }
 
     /// <summary>
+    /// The file beside <c>query.cs</c> goes with it, since an artifact is often unpacked inside the repository's checkout.
+    /// A <c>Directory.Build.props</c> that is not Kronikol's is the repository's own, and no report output.
+    /// </summary>
+    [Theory]
+    [InlineData("<!-- Written by Kronikol beside query.cs, for query.cs alone. -->\n<Project />", true)]
+    [InlineData("<Project />", false)]
+    public void ReportFiles_takes_the_file_beside_query_cs_only_when_Kronikol_wrote_it(string text, bool taken)
+    {
+        var dir = Directory.CreateTempSubdirectory("kronikol-artifact-files-").FullName;
+        try
+        {
+            File.WriteAllText(Path.Combine(dir, "query.cs"), "x");
+            File.WriteAllText(Path.Combine(dir, "Directory.Build.props"), text);
+
+            var files = CiArtifactPublisher.ReportFiles(dir).Select(Path.GetFileName).ToArray();
+
+            Assert.Equal(taken ? ["Directory.Build.props", "query.cs"] : ["query.cs"], files);
+        }
+        finally
+        {
+            Directory.Delete(dir, true);
+        }
+    }
+
+    /// <summary>
     /// One command for the lot, naming a folder in the agent's own temp folder. It was one a file, each naming the file
     /// where it was written; <see cref="AzureDevOpsHandoffTests"/> has why that failed steps.
     /// </summary>

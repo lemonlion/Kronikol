@@ -101,6 +101,24 @@ public class MergeWritesTheRunOutputsTests : IDisposable
 
         Assert.True(exit == 0, error);
         Assert.StartsWith("// Written by Kronikol ", ReportHtml.Read(Out("query.cs")), StringComparison.Ordinal);
+        Assert.StartsWith("<!-- Written by Kronikol beside query.cs", ReportHtml.Read(Out("Directory.Build.props")), StringComparison.Ordinal);
+    }
+
+    /// <summary>
+    /// A merge writes where it is run when it is not told where to, which can be a repository's root. A build file there would
+    /// reach every project of the repository, so it is not Kronikol's to add.
+    /// </summary>
+    [Fact]
+    public void Merged_into_a_repositorys_root_query_cs_gets_no_build_file()
+    {
+        WriteShard("runner1.json", "0-1002", "Cart is priced", "Passed");
+        File.WriteAllText(Out("Shop.slnx"), "<Solution />");
+
+        var (exit, _, error) = Merge();
+
+        Assert.True(exit == 0, error);
+        Assert.StartsWith("// Written by Kronikol ", ReportHtml.Read(Out("query.cs")), StringComparison.Ordinal);
+        Assert.False(File.Exists(Out("Directory.Build.props")));
     }
 
     /// <summary>
@@ -123,6 +141,7 @@ public class MergeWritesTheRunOutputsTests : IDisposable
         Assert.True(File.Exists(Out("Combined.json")));
         Assert.DoesNotContain("query.cs", ReportHtml.Read(Out("Failures.md")), StringComparison.Ordinal);
         Assert.Equal("// Written by Kronikol 0.0.1 beside the report in this directory\n", ReportHtml.Read(Out("query.cs")));
+        Assert.False(File.Exists(Out("Directory.Build.props")), "the build file is for Kronikol's own query.cs");
     }
 
     [Fact]
@@ -313,7 +332,7 @@ public class MergeWritesTheRunOutputsTests : IDisposable
 
         Assert.True(exit == 0, error);
         var upload = Assert.Single(AgentCommand.In(output), c => c.IsUpload);
-        foreach (var name in new[] { "Combined.html", "Combined.json", "Failures.md", "CLAUDE.md", "query.cs" })
+        foreach (var name in new[] { "Combined.html", "Combined.json", "Failures.md", "CLAUDE.md", "query.cs", "Directory.Build.props" })
             Assert.Equal(File.ReadAllBytes(Out(name)), File.ReadAllBytes(Path.Combine(upload.Data, name)));
     }
 

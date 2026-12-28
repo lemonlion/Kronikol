@@ -741,6 +741,8 @@ public static class ReportGenerator
         {
             Add(QueryScriptGenerator.FileName, () => QueryScriptGenerator.Write(reportsDir, QueryScriptGenerator.Build(reportsDir),
                 text => WriteFile(text, QueryScriptGenerator.FileName, partOfTheRun: false)));
+            if (queryScriptPlanned && QueryScriptGenerator.TakesSettings(reportsDir))
+                Add(QueryScriptGenerator.SettingsFileName, () => QueryScriptGenerator.WriteSettings(reportsDir));
         }
 
         var written = RunOutputs(actions);

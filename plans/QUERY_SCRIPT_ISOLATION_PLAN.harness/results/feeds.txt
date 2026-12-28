@@ -1,0 +1,30 @@
+feeds.py, 2026-12-28, Windows, network cut: the script under five kinds of NuGet.config, all under central package versions. SDKs 10.0.100 and 11.0.101 were
+unpacked without the reference assemblies of Windows Desktop. beside: with the Directory.Build.props of the plan's section 4; alone: without it, as in a repository's root.
+
+10.0.100  one of them http            NoWarn=NU1507 alone    beside  failed    error NU1302
+10.0.100  one of them http            RestoreSources=clear   beside  failed    error NU1100: Unable to resolve 'Microsoft.WindowsDesktop.App.Ref (= 10.0.0)'
+10.0.100  one of them http            as released            beside  clean
+11.0.101  one of them http            NoWarn=NU1507 alone    beside  failed    error NU1302
+11.0.101  one of them http            RestoreSources=clear   beside  failed    error NU1100: Unable to resolve 'Microsoft.WindowsDesktop.App.Ref (= 11.0.1)'
+11.0.101  one of them http            as released            beside  clean
+10.0.405  two feeds                   NoWarn=NU1507 alone    beside  clean
+10.0.405  two feeds                   NoWarn=NU1507 alone    alone   clean
+10.0.405  two feeds                   RestoreSources=clear   beside  clean
+10.0.405  two feeds                   RestoreSources=clear   alone   clean
+10.0.405  two feeds                   as released            beside  clean
+10.0.405  two feeds                   as released            alone   clean
+10.0.405  one of them http            NoWarn=NU1507 alone    beside  failed    error NU1302
+10.0.405  one of them http            NoWarn=NU1507 alone    alone   failed    error NU1302
+10.0.405  one of them http            RestoreSources=clear   beside  clean
+10.0.405  one of them http            RestoreSources=clear   alone   clean
+10.0.405  one of them http            as released            beside  clean
+10.0.405  one of them http            as released            alone   clean
+10.0.405  the same, mapped            NoWarn=NU1507 alone    beside  failed    error NU1302
+10.0.405  the same, mapped            RestoreSources=clear   beside  clean
+10.0.405  the same, mapped            as released            beside  clean
+10.0.405  a folder that is not there  NoWarn=NU1507 alone    beside  clean
+10.0.405  a folder that is not there  RestoreSources=clear   beside  clean
+10.0.405  a folder that is not there  as released            beside  clean
+10.0.405  no feed                     NoWarn=NU1507 alone    beside  clean
+10.0.405  no feed                     RestoreSources=clear   beside  clean
+10.0.405  no feed                     as released            beside  clean

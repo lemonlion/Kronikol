@@ -1,0 +1,4 @@
+framework.py, 2026-12-28: a project below the folder, in a repository with UseArtifactsOutput and all three build files, with the file and without it
+
+Visual Studio 2022, MSBuild 17.10.4.21802: right in plain, O'Brien (x86), My%20Shop, job@2
+Visual Studio 18, MSBuild 18.6.3.22110:    right in plain, O'Brien (x86), My%20Shop, job@2

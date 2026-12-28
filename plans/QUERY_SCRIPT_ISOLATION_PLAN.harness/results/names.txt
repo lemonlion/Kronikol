@@ -1,0 +1,6 @@
+10.0.100  exit 0  FileBasedProgram=true MSBuildProjectName=query AssemblyName= sameFolder=True
+10.0.116  exit -9  FileBasedProgram=true MSBuildProjectName=query AssemblyName= sameFolder=True
+10.0.204  exit -9  FileBasedProgram=true MSBuildProjectName=query AssemblyName= sameFolder=True
+10.0.300  exit 0  FileBasedProgram=true MSBuildProjectName=query.cs AssemblyName=query sameFolder=True
+10.0.405  exit 0  FileBasedProgram=true MSBuildProjectName=query.cs AssemblyName=query sameFolder=True
+11.0.101  exit 0  FileBasedProgram=true MSBuildProjectName=query.cs AssemblyName=query sameFolder=True

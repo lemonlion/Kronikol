@@ -501,7 +501,8 @@ ran every test project, since `ci.yml` runs only on `main` and on pull requests 
 - **Items a consumer's `Directory.Build.props` adds** (a `Compile` or `Using` item, a package reference) still reach
   the file, since a property cannot remove an item, and its first build prints any NuGet warning they cause. None was
   seen; each would show in the first run's output, not later. (Its `Directory.Build.targets` no longer reaches it,
-  §11.7.)
+  §11.7.) Settled in 5.38.2: #114 was the first one seen, a sample of real repositories held many more, and a
+  `Directory.Build.props` beside the script keeps them out (`QUERY_SCRIPT_ISOLATION_PLAN.md`).
 - **No .NET 10 SDK:** neither the tool nor `query.cs` runs; `query.py` does, for 6 verbs (M4, held).
 - **The Kronikol4J ledger entry**, below, for the owner to add: this session could not reach that repository. Added
   on 2026-09-28 as Kronikol4J `733ac18`, when a local session published 3.32.0 at the owner's word: the tag `v3.32.0`

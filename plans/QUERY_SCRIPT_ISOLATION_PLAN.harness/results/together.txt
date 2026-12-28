@@ -1,0 +1,9 @@
+together.py: pairs of queries started together (Windows, SDK 10.0.405, the file of section 4 beside the script)
+SDK 10.0.405  never compiled                                 6 of 6 pairs had a failed query  {'error CS2012 x1': 6}
+SDK 10.0.405  written again by a test run, the same bytes    2 of 4 pairs had a failed query  {'': 2}
+SDK 10.0.405  compiled, and nothing written since            0 of 6 pairs had a failed query
+
+The second row once more, with what the failed query printed: 1 of 10 pairs. Exit 1, nothing on stdout, and on stderr
+Unhandled exception: The process cannot access the file '...\dotnet\runfile\query-4d61e79c...\csc.rsp' because it is being used by another process.
+
+The third row once more, three queries together: 0 of 17 rounds had a failed query

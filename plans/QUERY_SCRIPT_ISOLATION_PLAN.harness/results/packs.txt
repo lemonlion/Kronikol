@@ -1,0 +1,9 @@
+packs.sh, 2026-12-28, Windows, SDK 10.0.204 without the reference assemblies of ASP.NET Core and Windows Desktop: the script with and without
+#:property DisableTransitiveFrameworkReferenceDownloads=true
+
+without the line, online:  exit 0, the answer, fetched: microsoft.aspnetcore.app.ref microsoft.windowsdesktop.app.ref
+without the line, offline: exit 1, error NU1301 (the feed cannot be reached), fetched: nothing
+with the line, offline:    exit 0, the answer, fetched: nothing
+
+Arch Linux's dotnet-sdk (11.0.1.sdk101, 2026-12-15) depends on dotnet-targeting-pack and names aspnet-targeting-pack as optional
+(https://archlinux.org/packages/extra/x86_64/dotnet-sdk/).
