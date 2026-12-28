@@ -659,6 +659,8 @@ public class ProxyTapTraceContextTests
             using var response = await app.GetAsync(new Uri(tapA.ListenUri, "/orders"));
             Assert.Equal(HttpStatusCode.OK, response.StatusCode);
         }
+        // A tap answers first and records second, and stopping it waits for the record (the sink was empty once, CI 2026-10-24).
+        await tapB.DisposeAsync();
 
         Assert.NotEmpty(sinkB.Logs);
         Assert.All(sinkB.Logs, l => Assert.Equal(TestId, l.TestId));

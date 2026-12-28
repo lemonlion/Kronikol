@@ -30,6 +30,7 @@
     <Compile Include="..\Kronikol.Tests.MongoDB\ChangeStreamCorrelationTests.cs" Link="ChangeStreamCorrelationTests.cs" />
     <Compile Include="..\Kronikol.Tests.MongoDB\HeaderAccessor.cs" Link="HeaderAccessor.cs" />
     <Compile Include="..\Kronikol.Tests.MongoDB\MongoServerFixture.cs" Link="MongoServerFixture.cs" />
+    <Compile Include="..\Kronikol.Tests\FreshStart.cs" Link="FreshStart.cs" />
     <Compile Include="..\Kronikol.Tests.MongoDB\MongoDbHostAttributionTests.cs" Link="MongoDbHostAttributionTests.cs" />
     <Compile Include="..\Kronikol.Tests.MongoDB\MongoJsonTests.cs" Link="MongoJsonTests.cs" />
     <Compile Include="..\Kronikol.Tests.MongoDB\MongoDbProcessWideTests.cs" Link="MongoDbProcessWideTests.cs" />

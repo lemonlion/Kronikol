@@ -43,6 +43,26 @@ public class EngineMirrorTests(PlaywrightFixture fixture) : PlaywrightTestBase(f
         Assert.Null(EngineOutage);
     }
 
+    [Theory]
+    [InlineData("firefox")]
+    [InlineData("webkit")]
+    public async Task Firefox_and_WebKit_get_the_engine_from_the_mirror_too(string engine)
+    {
+        var url = GenerateReport($"EngineMirror_{engine}.html");
+        await InEngineAsync(engine, async page =>
+        {
+            var before = EngineMirror.Shared.ServedTo(engine);
+            await page.GotoReportAsync(url);
+            await FoldAllAsync(page, "features", expand: true);
+            await FoldAllAsync(page, "scenarios", expand: true);
+            await page.EvaluateAsync("() => window._renderDiagramsInContainer(document.body)");
+            await page.Locator("[data-diagram-type='plantuml'] svg:visible").First.WaitForAsync(new() { Timeout = 60000 });
+
+            Assert.True(EngineMirror.Shared.ServedTo(engine) > before, $"{engine} drew with an engine the mirror did not serve");
+            Assert.Equal("verified", await page.EvaluateAsync<string>("() => window.__kronikolRender.engineIntegrity"));
+        });
+    }
+
     [Fact]
     public async Task The_mirror_has_only_the_engines_files()
     {

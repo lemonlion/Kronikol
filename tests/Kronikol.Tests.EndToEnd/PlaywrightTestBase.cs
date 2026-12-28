@@ -186,12 +186,21 @@ public abstract class PlaywrightTestBase : IAsyncLifetime
     /// <inheritdoc cref="OpenPageAsync(IBrowserContext, int)"/>
     internal static Task<IPage> OpenPageAsync(IBrowser browser, BrowserNewPageOptions? options = null,
         int timeoutMs = PageOpenTimeout) =>
-        WithinAsync(browser.NewPageAsync(options), timeoutMs, $"The browser opened no page within {timeoutMs} ms.");
+        WithinAsync(browser.NewPageAsync(TrustingTheMirror(browser, options ?? new(), o => o.IgnoreHTTPSErrors = true)), timeoutMs, $"The browser opened no page within {timeoutMs} ms.");
 
     /// <summary>A new context, failing as <see cref="OpenPageAsync(IBrowserContext, int)"/> does.</summary>
     internal static Task<IBrowserContext> OpenContextAsync(IBrowser browser, BrowserNewContextOptions? options = null,
         int timeoutMs = PageOpenTimeout) =>
-        WithinAsync(browser.NewContextAsync(options), timeoutMs, $"The browser opened no context within {timeoutMs} ms.");
+        WithinAsync(browser.NewContextAsync(TrustingTheMirror(browser, options ?? new(), o => o.IgnoreHTTPSErrors = true)), timeoutMs, $"The browser opened no context within {timeoutMs} ms.");
+
+    // The engine mirror's certificate is one Chromium is told to let through when it starts; Firefox and WebKit take that per
+    // context. The page still checks the engine against its known hash.
+    private static T TrustingTheMirror<T>(IBrowser browser, T options, Action<T> trust)
+    {
+        if (browser.BrowserType.Name != "chromium")
+            trust(options);
+        return options;
+    }
 
     /// <summary>
     /// <paramref name="task"/>'s result, or a <see cref="TimeoutException"/> with <paramref name="failure"/> when it has
@@ -367,8 +376,8 @@ public abstract class PlaywrightTestBase : IAsyncLifetime
         {
             return engine switch
             {
-                "firefox" => await playwright.Firefox.LaunchAsync(new BrowserTypeLaunchOptions { Headless = true }),
-                "webkit" => await playwright.Webkit.LaunchAsync(new BrowserTypeLaunchOptions { Headless = true }),
+                "firefox" => await playwright.Firefox.LaunchAsync(new BrowserTypeLaunchOptions { Headless = true, Proxy = EngineMirror.Shared.Proxy }),
+                "webkit" => await playwright.Webkit.LaunchAsync(new BrowserTypeLaunchOptions { Headless = true, Proxy = EngineMirror.Shared.Proxy }),
                 _ => throw new ArgumentOutOfRangeException(nameof(engine), engine, null)
             };
         }
