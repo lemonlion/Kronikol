@@ -2,7 +2,7 @@
 
 **Written:** 2026-12-27, at 5.35.2 (`895980fe`). **Executed 2026-12-28, on `main` at 5.37.0 (`870e20dd`),** on the owner's word of that
 day: "Go with your recommendations and implement the plan in full". So both questions of section 8 are as recommended. The record is
-section 13. "Today", in sections 0 to 5, is the action as it was before that.
+section 13. `v5.39.1` carries it, and #185 is closed. "Today", in sections 0 to 5, is the action as it was before that.
 
 Evidence labels: **RUN** (run here by a script of the [harness](HISTORY_ACTION_MACHINE_PLAN.harness/README.md), its output kept
 under `results/`), **READ** (in the source at `870e20dd`, as `file:line`, or in another project's source), **DOCS** (a page read on
@@ -427,7 +427,7 @@ On the code as it went in. "Right" is the phase done with the job's token on eve
 | What | Before | With the change |
 |---|---|---|
 | The 38 new cases (`facts.txt`) | 31 fail on Linux, 30 on Windows, where one does not apply | none fails |
-| Every fact under `tests/Kronikol.Tests/Templates` | | 241, none failing; 26 skipped on Linux for want of Node or Python, 1 on Windows |
+| Every fact under `tests/Kronikol.Tests/Templates` | | 241, none failing; 26 skipped on Linux for want of Node or Python, 1 on Windows, and none on macOS, where `main`'s [own run](https://github.com/lemonlion/Kronikol/actions/runs/52389214373) got a machine |
 | 13 gits, 8 cells each (`versions-*.txt`) | 40 of 104 right | 104, and 104 with the new route given to every git |
 | Debian 11's and Ubuntu 20.04's images (`images.txt`) | none of 16 right | 16 |
 | Debian 11 from the first record to a clean `history verify`, with the published tool (`debian11.txt`) | 24 requests as the machine's user; its helper asked 14 times and told to store 14 times | 24 requests with the job's token; the helper not asked |
@@ -442,11 +442,9 @@ that is not real ends as `Authentication failed`.
 
 ### 13.3 On GitHub
 
-Two runs of the lane. The [first](https://github.com/lemonlion/Kronikol/actions/runs/52317270427), green in all its 14 jobs, was on the
-change before the review. The [second](https://github.com/lemonlion/Kronikol/actions/runs/52363484495) was on the scripts as they went in
-(`lane.txt`). It is the same lane without its macOS leg, for which GitHub had found no machine in 50 minutes. 12 of its 13 jobs were green
-when this was written. The last, which checks what the others left on the two branches, was waiting for a machine too, so its check was
-made here, on the same two branches:
+Two runs of the lane, each green in all its jobs. The [first](https://github.com/lemonlion/Kronikol/actions/runs/52317270427), of 14 jobs,
+was on the change before the review. The [second](https://github.com/lemonlion/Kronikol/actions/runs/52363484495) was on the scripts as they went
+in (`lane.txt`). It is the same lane without its macOS leg, for which GitHub had found no machine in 50 minutes:
 
 - **The Azure Linux container** (`dotnet/sdk:10.0-azurelinux3.0`, no `awk`) gated, saved, recorded and read its ledger back. It is the
   first job container the action has run in on a real runner.
@@ -465,7 +463,6 @@ before 29 December, needs git 2.31.
 
 ### 13.5 What is left
 
-- **S5:** the next release folds `[Unreleased]`. Its tag is then named on #185, which is closed.
 - **Git Credential Manager on an old git** has still not been tried (section 11).
 - **`bearer`** gets its first use with Azure DevOps (`AZURE_DEVOPS_PARITY_PLAN.md` 4.5 and 3.13), where the action's own helper has to be
   tried after a refusal.
