@@ -513,7 +513,27 @@ On `main` at `870e20dd` (5.37.0), a patch.
 - **Checked:** 30 cases in one new class. Of the first 28, 24 were red on 5.37.0 for the reason they state and four are controls. 27 deliberate breaks,
   each caught. `probes/server.ps1` over the build before the release: shards from it and from the published 5.37.0, each written in a process of its
   own, merged by both tools. 5.37.0 names two pictures on plantuml.com for two runs of a private server; the new tool names them on that server, in a
-  merge of a merge too, and none where the runs differ or a shard is from 5.37.0, with the sources and the reason in the summary and in the log.
+  merge of a merge too, and none where the runs differ or a shard is from 5.37.0, with the sources and the reason in the summary and in the log. The
+  published 5.37.1 does the same (`results/server-5.37.1.txt`).
+
+### 16.2 R1, 5.38.1: one place turns options into a page
+
+On `main` after 5.38.0, a patch.
+
+- **`ReportGenerator.WritePage(PageContent, options, specifications, …)`** is section 5's item 1. Every member of `PageContent` is `required`, and a
+  fact reads the call and fails when a parameter of the page writer is not in it.
+- **A change from item 4.** The diagram decides, and not the file's `kronikolVersion`: one that draws a call is proof of a call. Shards written
+  before 3.29.0 with internal-flow tracking off have diagrams and no calls too, and their version is above 3.1.0.
+- **The rows of a table** go by the same rule, so a row with calls and no diagram does not say it made none.
+- **Options are left as they were by a merge as well**, which wrote its colours into the caller's component options.
+- **A run's own pages did not change**: both pages under 92 settings have the bytes they had (`probes/parity`, `hash`). The two builds must write to
+  one folder, as the Diagnostics tab prints its path.
+- **Checked:** 64 cases in one new class, and a browser fact. 50 deliberate breaks: 45 caught, and five that change nothing, as a Specifications page
+  keeps the run's data off itself, a merged component diagram has no link to a flow, and the note format reaches a page with the start states. The
+  breaks showed facts that proved nothing: a rule for the background calls that says what the built-in rules say, a filter that named no caller, and
+  every "this option changes the page", as two runs told the same differed by their random ids.
+- **Left, for an issue:** a table of rows says of a row without calls that it made none only where another row has a diagram, and never where the
+  row's own diagram has step bars alone. A plain scenario says it in both cases. It is so on a run's page, and this release changes none.
 
 ## Appendix A. Where each option goes
 

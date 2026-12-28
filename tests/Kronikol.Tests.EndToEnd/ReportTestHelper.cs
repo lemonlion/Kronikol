@@ -866,7 +866,7 @@ public static class ReportTestHelper
     /// TestRunReport.json (disjoint features, diagrams and component relationships), then the two are
     /// merged and rendered into a single HTML report. Exercises the full merge pipeline end-to-end.
     /// </summary>
-    public static string GenerateMergedReport(string tempDir, string outputDir, string fileName)
+    public static string GenerateMergedReport(string tempDir, string outputDir, string fileName, ReportConfigurationOptions? options = null)
     {
         var start = new DateTime(2026, 1, 1, 10, 0, 0, DateTimeKind.Utc);
 
@@ -938,7 +938,7 @@ public static class ReportTestHelper
         File.WriteAllText(file2, json2);
 
         var outputPath = Path.Combine(tempDir, fileName);
-        MergeableReportRenderer.MergeFilesToHtml([file1, file2], outputPath, "Combined Test Run Report");
+        MergeableReportRenderer.MergeFilesToHtml([file1, file2], outputPath, "Combined Test Run Report", options);
 
         File.Copy(outputPath, Path.Combine(outputDir, fileName), true);
         return new Uri(outputPath).AbsoluteUri;

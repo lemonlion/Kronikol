@@ -1,5 +1,7 @@
+using System.Text.RegularExpressions;
 using Kronikol.ComponentDiagram;
 using Kronikol.InternalFlow;
+using Kronikol.Naming;
 
 namespace Kronikol.Reports.Merge;
 
@@ -10,20 +12,24 @@ namespace Kronikol.Reports.Merge;
 /// popups and flame charts, and the CI metadata banner. Like a run, it writes the labs page beside the report
 /// when there is history or a diagnostic for it, and draws those views in the report only where the options ask.
 /// </summary>
-public static class MergeableReportRenderer
+public static partial class MergeableReportRenderer
 {
     /// <summary>
     /// Renders <paramref name="report"/> to <paramref name="outputPath"/> and returns the written path.
     /// </summary>
     /// <param name="report">The report to render (usually the output of <see cref="MergeableReportMerger.Merge"/>).</param>
     /// <param name="outputPath">Absolute or relative path of the HTML file to write.</param>
-    /// <param name="title">Report title. Defaults to "Test Run Report".</param>
-    /// <param name="options">Optional configuration influencing component-diagram styling and internal-flow popup behaviour,
-    /// and what the report and the labs page carry, as a run's options do: the History and Diagnostics tabs where
-    /// <see cref="ReportConfigurationOptions.ShowHistorySection"/> and
-    /// <see cref="ReportConfigurationOptions.ShowReportDiagnosticsSection"/> ask (both on by default since 5.0.0), the
-    /// scenarios' own history where <see cref="ReportConfigurationOptions.ShowScenarioHistory"/> asks, and on the labs page,
-    /// <c>{name}.labs.html</c> beside the report, unless <see cref="ReportConfigurationOptions.GenerateLabsReport"/> is off.</param>
+    /// <param name="title">Report title. Left out, the options name the report as they name a run's
+    /// (<see cref="ReportConfigurationOptions.TestRunReportTitle"/>, else the component diagram's title or
+    /// <see cref="ReportConfigurationOptions.FixedNameForReceivingService"/>, else "Test Run Report").</param>
+    /// <param name="options">Optional configuration, which draws the report as a run's draws its own: every option that
+    /// says what the run report looks like is obeyed, and so are <see cref="ReportConfigurationOptions.GenerateComponentDiagram"/>
+    /// and the <see cref="ComponentDiagramOptions.ParticipantFilter"/>. What was decided when the shards were written stays as
+    /// they have it: how the diagrams were drawn (their notes, colours, headers and splits), what internal flow was collected and
+    /// shown, step and title text, and the suite. The page is always drawn in the browser
+    /// (<see cref="PlantUmlRendering.BrowserJs"/>), whatever <see cref="ReportConfigurationOptions.PlantUmlRendering"/> says, as a
+    /// shard holds its diagrams' sources and not their pictures. The labs page, <c>{name}.labs.html</c> beside the report, is
+    /// written unless <see cref="ReportConfigurationOptions.GenerateLabsReport"/> is off.</param>
     /// <param name="history">The merged run read against a cross-run ledger, when <c>merge --history</c> named one: drawn on the
     /// labs page, and in the report where its options ask (<see cref="ReportConfigurationOptions.EmbedHistoryInReport"/> keeps
     /// it out of both).</param>
@@ -53,26 +59,25 @@ public static class MergeableReportRenderer
     internal static string RenderCarried(MergeableReport report, string outputPath, string? title = null, ReportConfigurationOptions? options = null, History.HistoryVerdicts? history = null)
     {
         options ??= new ReportConfigurationOptions();
-        title ??= "Test Run Report";
-
-        var hasInternalFlow = report.InternalFlowSegments.Count > 0 || report.WholeTestFlow.Count > 0;
+        title ??= ReportGenerator.GetTestRunReportTitle(options);
 
         EmbeddedComponentDiagram? componentDiagram = null;
-        if (report.ComponentRelationships.Length > 0)
+        var relationships = DrawnRelationships(report, options);
+        if (options.GenerateComponentDiagram && relationships.Length > 0)
         {
-            var componentOptions = options.ComponentDiagramOptions ?? new ComponentDiagramOptions();
+            var componentOptions = options.ComponentDiagramOptions is { } given ? given with { } : new ComponentDiagramOptions();
             // The report's colours when the component options name none, as the run report and ComponentDiagram.html
             // take them: a merged report drew the default palette for the same options.
             componentOptions.DependencyColors ??= options.DependencyColors;
             // Browser-rendered reports use the non-C4 PlantUML dialect, drawn as a run's Components tab draws it (5.0.0,
             // plans/OPTION_C_PLAN.md S11, D28): its Show control only where the shards carried the calls that say which
             // scenarios made each connection's.
-            componentDiagram = ComponentDiagramGenerator.GenerateEmbedded(report.ComponentRelationships, componentOptions, useC4: false,
+            componentDiagram = ComponentDiagramGenerator.GenerateEmbedded(relationships, componentOptions, useC4: false,
                 logs: report.Interactions.Length > 0 ? report.Interactions : null);
         }
-        var componentDiagramPlantUml = componentDiagram?.PlantUml;
 
-        var internalFlowDataScript = BuildInternalFlowDataScript(report, options, componentDiagramPlantUml);
+        var internalFlowDataScript = BuildInternalFlowDataScript(report, options,
+            ReportGenerator.ShouldEmbedComponentDiagram(options) ? componentDiagram?.PlantUml : null);
 
         var fileName = Path.GetFileName(outputPath);
         if (string.IsNullOrEmpty(fileName))
@@ -90,55 +95,7 @@ public static class MergeableReportRenderer
             ? null
             : ReportGenerator.ScopeReportsDirectory(destinationDirectory);
 
-        var written = ReportGenerator.GenerateHtmlReportCore(
-            report.Diagrams,
-            report.Features,
-            report.StartTime,
-            report.EndTime,
-            stylesheet: null,
-            fileName: fileName,
-            title: title,
-            includeTestRunData: true,
-            internalFlowTracking: hasInternalFlow,
-            internalFlowDataScript: internalFlowDataScript,
-            wholeTestSegments: null,
-            // Without these every merged scenario carrying a sequence diagram was labelled "no
-            // interactions": the check fell through to the ambient log of the *merging* process,
-            // which is always empty.
-            trackedLogs: report.Interactions.Length > 0 ? report.Interactions : null,
-            wholeTestVisualization: report.WholeTestVisualization,
-            ciMetadata: report.CiMetadata,
-            componentDiagramPlantUml: componentDiagramPlantUml,
-            componentDiagram: componentDiagram,
-            precomputedWholeTestContent: report.WholeTestFlow.Count > 0 ? report.WholeTestFlow : null,
-            browserRenderWorkers: options.BrowserRenderWorkers,
-            browserRenderCacheMegabytes: options.BrowserRenderCacheMegabytes,
-            browserFragmentMaxHeight: options.BrowserFragmentMaxHeight,
-            notePayloadFormat: options.NotePayloadFormat,
-            fullSearchIndex: options.FullSearchIndex,
-            toggleDefaults: ReportToggleDefaultsResolver.Resolve(options, specifications: false),
-            // The shards' suite, so the HTML's data-stable-id attributes agree with the merged data file.
-            //
-            // `?? ""` rather than `?? null`, and the distinction is the whole point: GenerateHtmlReport
-            // reads a null suite as "the caller did not say" and resolves one from the running assembly,
-            // while the merged JSON beside it takes the same null and writes unscoped ids. A merge
-            // produces a null suite deliberately — MergeableReportMerger keeps the suite only when every
-            // shard agrees — so on that path the HTML would scope its ids to whatever process happened to
-            // run the merge and every `#sid-` link out of the data file would miss. The empty string says
-            // "deliberately no suite", which both writers agree means the pre-3.1.0 id.
-            suite: report.Suite ?? "",
-            // The shards' own diagnostics: until 4.6.0 the merged report's section listed none of them (F3).
-            diagnostics: report.Diagnostics,
-            // The calls of no scenario the shards wrote: the merged data file carried them, and until 4.7.3 its HTML drew
-            // no Background calls section.
-            background: BackgroundAttribution.Summarise(report.Interactions, report.Features),
-            history: options.EmbedHistoryInReport && (options.ShowScenarioHistory || options.ShowHistorySection) ? history : null,
-            showHistorySection: options.ShowHistorySection,
-            showReportDiagnostics: options.ShowReportDiagnosticsSection,
-            renderCollapsedSubStepsOnExpand: options.RenderCollapsedSubStepsOnExpand,
-            showScenarioHistory: options.ShowScenarioHistory,
-            // The shards' own marks, carried as the data file carries them.
-            warmUp: report.WarmUp);
+        var written = ReportGenerator.WritePage(Page(report, options, internalFlowDataScript, componentDiagram, history), options, specifications: false, fileName, title);
 
         // Normally a no-op now that the write is scoped to the destination. Kept for the one case the
         // scope cannot cover — an outputPath with no directory part at all — where the write lands under
@@ -164,6 +121,98 @@ public static class MergeableReportRenderer
         return destination;
     }
 
+    /// <summary>What a page of the merged report holds, for the writer a run's pages go through (<see cref="ReportGenerator.WritePage"/>).</summary>
+    private static ReportGenerator.PageContent Page(MergeableReport report, ReportConfigurationOptions options, string internalFlowDataScript,
+        EmbeddedComponentDiagram? componentDiagram, History.HistoryVerdicts? history)
+    {
+        // The calls of no scenario the shards wrote: the merged data file carried them, and until 4.7.3 its HTML drew no Background calls
+        // section. Named by the rules the shards recorded, as their own pages name them.
+        var background = BackgroundAttribution.Summarise(report.Interactions, report.Features);
+        return new ReportGenerator.PageContent(report.Diagrams, report.Features, report.StartTime, report.EndTime,
+            // The shards' suite, so the HTML's data-stable-id attributes agree with the merged data file.
+            //
+            // `?? ""` rather than `?? null`, and the distinction is the whole point: GenerateHtmlReport
+            // reads a null suite as "the caller did not say" and resolves one from the running assembly,
+            // while the merged JSON beside it takes the same null and writes unscoped ids. A merge
+            // produces a null suite deliberately — MergeableReportMerger keeps the suite only when every
+            // shard agrees — so on that path the HTML would scope its ids to whatever process happened to
+            // run the merge and every `#sid-` link out of the data file would miss. The empty string says
+            // "deliberately no suite", which both writers agree means the pre-3.1.0 id.
+            report.Suite ?? "")
+        {
+            DrawnInThePage = true,
+            InternalFlow = report.InternalFlowSegments.Count > 0 || report.WholeTestFlow.Count > 0,
+            InternalFlowDataScript = internalFlowDataScript,
+            WholeTestSegments = null,
+            PrecomputedWholeTestContent = report.WholeTestFlow.Count > 0 ? report.WholeTestFlow : null,
+            WholeTestVisualization = report.WholeTestVisualization,
+            // Never null, even with none: a page given none reads the log of the process that writes it, and a merge's is somebody else's.
+            TrackedLogs = report.Interactions,
+            TestsWithCalls = TestsWithCalls(report),
+            CiMetadata = report.CiMetadata,
+            ComponentDiagram = componentDiagram,
+            ComponentDiagramDrawn = null,
+            // The shards' own diagnostics: until 4.6.0 the merged report's section listed none of them (F3).
+            Diagnostics = report.Diagnostics,
+            Background = background,
+            BackgroundPaths = ReportGenerator.BackgroundCallPaths(background, History.HistoryShapeRules.Create(report.ShapeTemplates)),
+            History = history,
+            // The shards' own marks, carried as the data file carries them.
+            WarmUp = report.WarmUp,
+            TitleWords = new TitleWords(options.TitleWords),
+            SearchIndexCache = null
+        };
+    }
+
+    /// <summary>
+    /// The merged relationships the options' participant filter keeps. A relationship is a caller, a service and a protocol, and the filter
+    /// reads the first two of a call, so filtering relationships gives what filtering the calls they were counted from gave (#153).
+    /// </summary>
+    private static ComponentRelationship[] DrawnRelationships(MergeableReport report, ReportConfigurationOptions options) =>
+        options.ComponentDiagramOptions?.ParticipantFilter is { } keep
+            ? report.ComponentRelationships.Where(r => keep(r.Caller) && keep(r.Service)).ToArray()
+            : report.ComponentRelationships;
+
+    /// <summary>
+    /// The scenarios that made a call, for the line a scenario without one has. The file's calls say it, and where it holds none for a
+    /// scenario, a diagram that draws one does: a shard written before 3.1.0, or before 3.29.0 with internal-flow tracking off, has the
+    /// diagram and not the calls, and its merged report must not say that nothing was called.
+    /// </summary>
+    private static HashSet<string> TestsWithCalls(MergeableReport report)
+    {
+        var tests = report.Interactions.Where(i => i is { TrackingIgnore: false, IsDiagramMarker: false }).Select(i => i.TestId).ToHashSet(StringComparer.Ordinal);
+        foreach (var diagram in report.Diagrams)
+            if (!tests.Contains(diagram.TestRuntimeId) && DrawsACall(diagram.CodeBehind))
+                tests.Add(diagram.TestRuntimeId);
+        return tests;
+    }
+
+    /// <summary>Whether a sequence diagram has an arrow, outside its notes, whose text is whatever was captured.</summary>
+    internal static bool DrawsACall(string plantUml)
+    {
+        var inNote = false;
+        foreach (var raw in plantUml.AsSpan().EnumerateLines())
+        {
+            var line = raw.Trim();
+            if (inNote)
+                inNote = !NoteEnd().IsMatch(line);
+            else if (NoteStart().IsMatch(line))
+                inNote = !line.Contains(':');
+            else if (Arrow().IsMatch(line))
+                return true;
+        }
+        return false;
+    }
+
+    [GeneratedRegex(@"^[hr]?note\b", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
+    private static partial Regex NoteStart();
+
+    [GeneratedRegex(@"^end\s*[hr]?note$", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
+    private static partial Regex NoteEnd();
+
+    [GeneratedRegex(@"^\S+\s+<?-+(\[[^\]]*\])?-*>\s*\S")]
+    private static partial Regex Arrow();
+
     /// <summary>Whether <see cref="Render"/> writes the labs page for these inputs: the switch is on and there is history it may
     /// show or a diagnostic to list.</summary>
     internal static bool LabsPageWritten(MergeableReport report, ReportConfigurationOptions options, History.HistoryVerdicts? history) =>
@@ -180,7 +229,8 @@ public static class MergeableReportRenderer
     /// </summary>
     internal static string BuildInternalFlowDataScript(MergeableReport report, ReportConfigurationOptions options, string? componentDiagramPlantUml)
     {
-        if (report.InternalFlowSegments.Count == 0)
+        // As a run that tracked flows and drew no link to one: its page has the settings and no segments.
+        if (report.InternalFlowSegments.Count == 0 && report.WholeTestFlow.Count == 0)
             return "";
 
         // Box the JsonElement values; the serializer emits them as raw JSON, reconstituting the map.
