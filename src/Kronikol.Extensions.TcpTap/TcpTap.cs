@@ -988,7 +988,7 @@ public class TcpTap : IAsyncDisposable
                 activity.SetTag("kronikol.service", _options.ServiceName);
                 activity.SetTag("kronikol.test.id", identity.Id);
                 activity.SetTag("db.system", _options.DependencyCategory);
-                activity.SetTag("url.full", interaction.Uri.ToString());
+                activity.SetTag("url.full", RecordedUri.Escaped(interaction.Uri));
                 activity.SetEndTime(interaction.ResponseTimestamp.UtcDateTime);
                 activityTraceId = activity.TraceId.ToString();
                 activitySpanId = activity.SpanId.ToString();

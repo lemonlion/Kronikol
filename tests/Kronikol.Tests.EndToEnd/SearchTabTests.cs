@@ -26,9 +26,12 @@ public partial class SearchResultsTests
         await ResultsShownAsync();
     }
 
+    // Until the deep search is done too: the page writes a count that may still grow with an … after it once that has read for 200 ms, which a
+    // slow runner's does, and "0…" was read for "0".
     private async Task ResultsShownAsync()
     {
-        await Page.WaitForFunctionAsync("() => !document.getElementById('panel-search').hidden && document.getElementById('search-count').textContent !== ''",
+        await Page.WaitForFunctionAsync(@"() => !document.getElementById('panel-search').hidden && document.getElementById('search-count').textContent !== ''
+                && !Array.from(document.querySelectorAll('#panel-search .search-side-count, #panel-search .search-side-pill')).some(c => c.textContent.endsWith('…'))",
             null, new() { PollingInterval = 200 });
         await TwoAnimationFramesAsync(Page);
     }

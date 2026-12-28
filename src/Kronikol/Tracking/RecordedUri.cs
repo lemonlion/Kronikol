@@ -47,6 +47,9 @@ internal static partial class RecordedUri
         return uri is not null;
     }
 
+    /// <summary>An address as a URI is written (RFC 3986), escaped, for what asks for one: OpenTelemetry's <c>url.full</c>. A relative one as it was logged.</summary>
+    internal static string Escaped(Uri uri) => uri.IsAbsoluteUri ? uri.AbsoluteUri : uri.OriginalString;
+
     /// <summary>
     /// A stored text, of an address or of a key made from one (<c>CallOperation</c>), as a line can show it: a space at the end or beside
     /// another, and every other space, control or formatting character, as its escape. A terminal and a page show none of them, and

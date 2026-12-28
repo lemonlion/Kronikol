@@ -1,10 +1,13 @@
+using System.Net;
 using Kronikol.Extensions.Otlp;
+using Kronikol.Tracking;
 
 namespace Kronikol.Tests.Otlp;
 
 /// <summary>
 /// The address a span names is read as every recorded address is, by the live tap and by an ingest of the same span, on every operating
-/// system (#233, plans/RECORDED_ADDRESS_PLAN.md).
+/// system (#233, plans/RECORDED_ADDRESS_PLAN.md). One Kronikol exports leaves as OpenTelemetry defines <c>url.full</c>, an absolute URL
+/// according to RFC 3986, and comes back as the address the run recorded.
 /// </summary>
 public class RecordedAddressTests
 {
@@ -36,5 +39,28 @@ public class RecordedAddressTests
         Assert.Equal(address, span.ToLogs().Request.Uri.AbsoluteUri);
         Assert.Equal(address, span.ToLogs().Response.Uri.AbsoluteUri);
         Assert.Equal(address, span.ToRecords().Request.ToLog().Uri.AbsoluteUri);
+    }
+
+    /// <summary>The attribute held the unescaped text, which is no URL, and a reader of it trimmed the space it ended in.</summary>
+    [Theory]
+    [InlineData("http://shop/products/7")]
+    [InlineData("http://shop/products/a%20b")]
+    [InlineData("http://shop/products/caf%C3%A9")]
+    [InlineData("http://shop/products/7%20")]
+    [InlineData("http://shop/search?q=foo%20")]
+    [InlineData("http://shop/a%2Fb?q=%26")]
+    [InlineData("redis://db0/user:7%20")]
+    [InlineData("orders/a b")]
+    public void An_exported_address_is_the_escaped_one_and_reads_back_as_recorded(string address)
+    {
+        var (pair, uri) = (Guid.NewGuid(), new Uri(address, UriKind.RelativeOrAbsolute));
+        var ask = new RequestResponseLog("t", "t1", HttpMethod.Get, null, uri, [], "shop", "web", RequestResponseType.Request, pair, pair, false) { Timestamp = DateTimeOffset.UnixEpoch };
+        var answer = ask with { Type = RequestResponseType.Response, StatusCode = HttpStatusCode.OK, Timestamp = DateTimeOffset.UnixEpoch.AddMilliseconds(5) };
+
+        var full = OtlpSpanMapper.Map(ask, answer, new OtlpExportOptions(), DateTimeOffset.UnixEpoch).Attribute("url.full")!;
+
+        Assert.Equal(address, full);
+        if (uri.IsAbsoluteUri)
+            Assert.Equal(address, Map(full).ToLogs().Request.Uri.AbsoluteUri);
     }
 }

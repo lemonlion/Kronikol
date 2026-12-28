@@ -4,6 +4,39 @@ All notable changes to this project will be documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/), and this project adheres to [Semantic Versioning](https://semver.org/).
 
+## [5.36.2] - 2026-12-28
+
+A patch (5.36.1 to 5.36.2): three bug fixes, with nothing new to call (`plans/RECORDED_ADDRESS_PLAN.md` R2, found while fixing #233). Each changes what leaves Kronikol for some addresses, and says which.
+
+### Fixed
+
+- **`--merge-duplicates` folds the two views of a call whose address holds a space or an accented letter.** A wire tap
+  writes such an address unescaped, as .NET's `Uri.ToString()` does, and a span carries it escaped. The fold compared
+  the two texts, so `http://shop/products/a b` and `http://shop/products/a%20b`, or `http://shop/products/café` and
+  `http://shop/products/caf%C3%A9`, were two calls and the diagram drew both. It compares the address ingest records for
+  each, which is one form, whether a capturer wrote a whole address or a path alone. A run ingested with
+  `--merge-duplicates` that drew such a call twice draws it once. Its set of calls is the same and their number is not,
+  so history reads `behaviour-changed` once, on the second run with this version, and is quiet after it.
+- **Two paths that hold a double slash are two calls to the fold.** Logged without a host, `/a//b` and `/c//d` both read
+  as having no last segment, so a wire view of one and a span view of the other, at the same moment, became one call.
+- **`url.full` is a URL.** OpenTelemetry defines the attribute as an absolute URL according to RFC 3986, and the export
+  sent the unescaped text: `http://shop/products/a b`. It sends `http://shop/products/a%20b`, as TcpTap's activities do
+  too. A backend that groups by `url.full` sees each such address change once. A relative address goes as it was logged.
+
+### Compatibility
+
+Not mirrored in Kronikol4J, which has neither the fold nor an OpenTelemetry export.
+
+### Tests
+
+- Five addresses folded, five more pairs where a view names the path alone, five pairs that must stay two calls, eight
+  addresses exported and read back as recorded, and TcpTap's activity over a real connection. Fourteen of the cases, and
+  TcpTap's, fail on the code before (`plans/RECORDED_ADDRESS_PLAN.harness/results/r2-red.txt`).
+- The history sentence above is measured: ten runs into one ledger, six by 5.35.4 and four by this version.
+- `SearchTabTests` waits until no count can still grow. On a slow CI runner it read `0…` for `0`.
+- Checks: CI's lanes on this release through pull request #248: the core suite on Linux and as root, every other test
+  project, the end-to-end suite and the Release build of `release.slnf`; and the core and OTLP suites on Windows.
+
 ## [5.36.1] - 2026-12-28
 
 A patch (5.36.0 to 5.36.1): bug fixes, with nothing new to call (`plans/HYBRIDCACHE_IDENTITY_PLAN.md` R1, #214).

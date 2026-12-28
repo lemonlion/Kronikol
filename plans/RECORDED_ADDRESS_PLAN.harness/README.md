@@ -26,7 +26,7 @@ a Linux shell. The Linux runs used Microsoft's `dotnet/sdk:10.0` and `11.0` imag
 | `probes/text-stable.cs`, `results/text-stable-windows.txt` | Whether a text read and written again is the same text, by kind of address. |
 | `probes/net11-end.cs`, `results/net11-end-10.txt`, `-11.txt` | The .NET 11 fault (F12), on both runtimes, with what `HttpClient` asks for. |
 | `probes/stored-text.cs`, `results/stored-text-net10-vs-net11.txt` | The same 9,174 addresses as .NET 10 and .NET 11 read them, and what differs. |
-| `UPSTREAM_DOTNET_DRAFT.md` | A report of F12 for dotnet/runtime. Not filed (Q5). |
+| `UPSTREAM_DOTNET_DRAFT.md` | The report of F12, filed as [dotnet/runtime#139934](https://github.com/dotnet/runtime/issues/139934) on 2026-12-28. |
 
 ## The other findings
 
@@ -48,7 +48,15 @@ a Linux shell. The Linux runs used Microsoft's `dotnet/sdk:10.0` and `11.0` imag
 | `results/r1-red.txt` | Which of its facts fail on 5.35.2's code, on Windows and on Linux, and which failed later: while it was built, and after its review. |
 | `probes/shapes.cs`, `results/shapes-windows.txt`, `shapes-linux.txt` | 38 odd texts a feed can hold, as 5.35.2 reads them and as the shared reader's first form does. |
 | `probes/every-file.cs`, `results/every-file.txt` | Every file a full run writes, in each data format, searched for an address without the space it ends in. It is a test class: put it into `tests/Kronikol.Tests/`, and name the output file in `EVERY_FILE_OUT`. The two finds in `History.run.json` are what rules 6 and 7 read, which saw the escaped path. |
+| `results/after-5.35.4.txt` | `probes/before-after.sh` with the published 5.35.4. It equals `after-prototype.txt` but for the runs' own ids and one `--group-by path` row: the relative addresses logged as `orders%20` and `orders ` are both printed `orders%20` and count as one path. The prototype printed the second as `orders`. |
 | `probes/mutants-release.py`, `probes/run-mutants-release.sh`, `results/mutations-r1.txt` | Its mutants, on a copy of the tree, behind an environment variable, and what catches each. |
+
+## The second release (5.36.2)
+
+| Path | What it is |
+|---|---|
+| `results/r2-red.txt` | Its facts without its fix: eight as CI ran them, and six more, added while its CI was queued, as they ran here. |
+| `probes/fold-history.sh`, `probes/fold.ndjson`, `results/fold-history.txt` | What history says when `--merge-duplicates` starts folding a call it drew twice: ten runs into one ledger, six by the older tool. Run again with the fold's last form, by the published 5.35.4 and this release's build, on this feed and on one whose span view names the path alone: the same output. |
 
 ## The prototype
 

@@ -189,7 +189,9 @@ public static class InteractionMerger
             request.CallerName.ToLowerInvariant(),
             request.ServiceName.ToLowerInvariant(),
             Verb(request.Method),
-            LastSegment(request.Uri));
+            // Of the address ingest records, which is one form: a wire capturer's text is unescaped, as Uri.ToString() writes it, a span's is
+            // as it was sent, and either may be the path alone.
+            LastSegment(InteractionRecord.AddressOf(request.Uri, out _).ToString()));
 
     /// <summary>The first word of a method label, lowercased: <c>Get (Hit)</c> → <c>get</c>, <c>Find ← Trial</c> → <c>find</c>.</summary>
     internal static string Verb(string? method)

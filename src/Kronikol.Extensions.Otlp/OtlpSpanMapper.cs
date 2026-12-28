@@ -214,7 +214,7 @@ public static class OtlpSpanMapper
             : (primary.CallerName, primary.ServiceName);
         var attributes = new List<OtlpExportAttribute>(17)
         {
-            OtlpExportAttribute.Str("url.full", primary.Uri.ToString()),
+            OtlpExportAttribute.Str("url.full", RecordedUri.Escaped(primary.Uri)),
         };
 
         // Only on the web: through NDJSON a label that reads as a verb is an HttpMethod on any scheme (a Cosmos DB Delete, a SQL DELETE).

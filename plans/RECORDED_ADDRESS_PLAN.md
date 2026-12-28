@@ -1,6 +1,6 @@
 # Recorded address plan: #233
 
-**Written:** 2026-12-27, at 5.35.2 (`v5.35.2`, `ba664232`; main at `16559d9f`, whose `src/` is 5.35.2's). **Status: R1 released as 5.35.4; R2 follows.** The owner
+**Written:** 2026-12-27, at 5.35.2 (`v5.35.2`, `ba664232`; main at `16559d9f`, whose `src/` is 5.35.2's). **Status: complete. R1 released as 5.35.4, R2 as 5.36.2 (2026-12-28).** The owner
 green-lit it the same day, with every recommendation of §10 ("implement the plan in full (go with all your recommendations)"). What building
 it corrected is in §3 (F15 to F17) and in the log (§12); where that changed the design, §5 says what was built.
 
@@ -297,8 +297,9 @@ that history's rules 6 and 7 read keeps the older reading, end space trimmed, si
 
 ### 5.5 What is folded and what leaves (R2)
 
-- `InteractionMerger.KeyOf` compares both views in the stored form, `Read(text).ToString()`, so an address folds whichever way each
-  capturer wrote it.
+- `InteractionMerger.KeyOf` compares the address ingest records for each view, `AddressOf(text).ToString()`, so an address folds whichever
+  way each capturer wrote it, escaped or not, whole or as a path alone. Built first on `Read`, it left `/products/a%20b` apart from
+  `http://shop/products/a b`, since a relative address is kept as it was written.
 - `url.full` is `AbsoluteUri`, in the export and on TcpTap's activity. A relative address goes as it was logged.
 
 ### 5.6 The schema and the guard (R1)
@@ -326,7 +327,9 @@ twice by 5.35.2 and twice by the prototype into one ledger (`results/ingest-hist
 Two more move the same way, seen in the review's runs of the readers and not measured through a ledger: an address without its scheme that has a
 query, on every system (F18), and a run that hosts the live OTLP tap, for a span whose URL is a path (F10).
 
-R2 moves history once in the same way, for a call that `--merge-duplicates` drew twice and now draws once (INFERRED).
+R2 moves history for a call that `--merge-duplicates` drew twice and now draws once. The plan inferred the same single notice on the first run. It
+comes on the second: the two views were one line of the set, so only the number of calls moves, and a new number has to hold for two runs (RUN,
+`probes/fold-history.sh`, `results/fold-history.txt`: ten runs, six by R1's tool and four by R2's).
 
 The recommendation is to accept that and name it in the changelog, as 3.15.1 and 5.28.0 did for theirs. A rule 13 would need a frozen copy of
 the faulty parse and a mark on every such record, to spare one notice about a call that really was recorded wrongly (Q2).
@@ -362,6 +365,10 @@ Written red first. §6.1 and §6.2 begin with what R1 holds; what follows is the
 fixes (`results/r1-red.txt`). Beside the groups below: every verb of `kronikol query` over addresses that end in a space, a verb added later
 included; the sixteen shapes of odd text a feed can hold, alike on every system; a null in each member; a history line of every form.
 `probes/every-file.cs` reads every file a full run writes, in JSON, XML and YAML, and finds no address without its end (`results/every-file.txt`).
+
+**As released (R2).** Five addresses folded, five pairs in which a view names the path alone, and five pairs that must not be folded, in
+`RecordedAddressTests`; eight exported and read back, in the OTLP suite's; TcpTap's activity. Fourteen are red without the fix
+(`results/r2-red.txt`), and TcpTap's on 5.35.2's code. The fold that unescapes the text instead of reading it fails three.
 
 **The prototype.** 78 rows: 66 in `Tracking/RecordedAddressTests`, two in `History/HistoryShapesTests`, nine in `Otlp/RecordedAddressExportTests`, one in
 `TcpTapTests`. On 5.35.2's code 54 are red on Windows, and three more on Linux (`results/red-*.txt`). The other 21 are controls: an address that
@@ -406,7 +413,8 @@ pull request (#247 for R1, #248 for R2): the core suite on Linux and as root in 
 the Release build of `release.slnf`. The core and OTLP suites ran on Windows there too, on a throwaway branch, and the address facts on Linux
 under .NET 10.0.12 and 11.0.1 in containers here. The first Windows run gave 12,851 passed and 26 failed: 25 facts of the report's `query.cs`,
 which finds its engine by a relative path and had the repository on one drive and the temp folder on another, and one of R1's own, whose
-expectation was wrong and was corrected.
+expectation was wrong and was corrected. After publishing, `probes/before-after.sh` with the published 5.35.4 gave the prototype's output but for
+one row, where two spellings of a relative address now count as one path (`results/after-5.35.4.txt`).
 
 **As planned.** The whole core suite, the end-to-end suite and `release.slnf` in Release, as for every release; `Kronikol.Tests.Otlp` and `Kronikol.Tests.TcpTap`
 for R2; the address facts on Linux under .NET 10 and .NET 11 (`probes/linux-facts.sh`); and after publishing, `probes/before-after.sh` with the
@@ -453,14 +461,14 @@ Lines at `16559d9f`. The rows marked *added* were found while building it (F15 t
 | `src/Kronikol/Reports/Merge/MergeableReportReader.cs:441-454`, `:503` | `Read` in place of its own parse and repair | R1 |
 | `src/Kronikol/Ingestion/InteractionRecord.cs:326-329`, `:360`, `:366`, `:378` | `AddressOf`, on `Read` | R1 |
 | `src/Kronikol.Extensions.Otlp/MappedSpan.cs:96` | `AddressOf` | R1 |
-| `src/Kronikol/Ingestion/InteractionMerger.cs:192` | The key in the stored form | R2 |
+| `src/Kronikol/Ingestion/InteractionMerger.cs:192` | The key from the address ingest records, `AddressOf` | R2 |
 | `src/Kronikol.Extensions.Otlp/OtlpSpanMapper.cs:217`, `src/Kronikol.Extensions.TcpTap/TcpTap.cs:991` | `url.full` | R2 |
 | `query.py:454-455`, `:542`, in `.claude/skills/` and `templates/skills/` | `visible`, `holds` | R1 |
 | `src/Kronikol/Query/VerbTable.cs:72` | The `--grep` help | R1 |
 | `src/Kronikol/Query/QueryCommand.History.cs:373` *added* | `history --calls` through `Shown` | R1 |
 | `src/Kronikol/Query/CallPairing.cs:182`, `QueryCommand.Diff.cs:221`, `:279`, `QueryCommand.GroupBy.cs:173` *added* | A relative address in the pairing notes, a refusal's rows and the `path` cell | R1 |
 | `src/Kronikol.Extensions.Otlp/SpanToInteractionMapper.cs:318` *added* | The service's name through `Read` | R1 |
-| `src/Kronikol/Ingestion/InteractionRecord.cs:241` *added* | A null in a required member is a malformed line | R1 |
+| `src/Kronikol/Ingestion/InteractionRecord.cs:241` *added* | A null text reads as an empty one, and a null header is left out (F15) | R1 |
 | `src/Kronikol/Ingestion/IngestPipeline.cs:1294` *added* | The message of a predicate that threw | R1 |
 
 ## 9. Risks
@@ -490,7 +498,7 @@ Lines at `16559d9f`. The rows marked *added* were found while building it (F15 t
 4. **File the trackers' own losses (F13) as an issue?** Recommended: yes. "A Redis key or a Cloud Storage object whose name holds a space at its
    end, `#`, `?` or `%` is recorded as another name." It is a fault at capture, so its fix moves history and needs a rule of its own.
 5. **Report the .NET 11 fault to dotnet/runtime?** Recommended: yes, from the owner's account. A draft with a four-line repro is in the harness
-   (`UPSTREAM_DOTNET_DRAFT.md`). Nothing has been sent.
+   (`UPSTREAM_DOTNET_DRAFT.md`). Filed on 2026-12-28 as dotnet/runtime#139934.
 
 ## 11. What it leaves
 
@@ -499,7 +507,7 @@ Lines at `16559d9f`. The rows marked *added* were found while building it (F15 t
   fragment (READ, `HttpRequestExtensions.cs:27`). Nothing of Kronikol's is wrong for it.
 - Whether v6 stores the escaped form (Q3).
 
-These go to ROADMAP's Appendix C when the plan ends, unless the owner files them.
+F13 is filed as #255. The others are in ROADMAP's Appendix C.
 
 ## 12. Log
 
@@ -513,6 +521,12 @@ These go to ROADMAP's Appendix C when the plan ends, unless the owner files them
   and the goal, and none of these notes, found ten faults in the first build, F18 to F21 and the null `testId` among them; each is a fact that
   was red first. The machine had 26 sessions on it, so the suites ran on GitHub, through the draft pull requests #247 and #248. #245 came to light
   while listing the open pull requests to see how one is worded here; the search for existing work when this was planned had looked at issues only.
+
+- **2026-12-28, R2.** What history says when the fold starts was measured, and is not what this plan had inferred (§5.7). F13 is filed as #255, and
+  F12 as [dotnet/runtime#139934](https://github.com/dotnet/runtime/issues/139934), its repro run again on 10.0.12 and 11.0.1 that day. A browser
+  test failed once on R1's commit (`SearchTabTests`, "0…" read for "0"): it read a count that may still grow, on a slow runner, and waits now.
+  Reading this plan against the code while CI was queued found two more things: the fold did not see a path alone (§5.5), and §8 still said a
+  null makes a line malformed, which the review had changed.
 
 ## Appendix A. The comment that closed #233
 

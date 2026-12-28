@@ -334,6 +334,55 @@ public class RecordedAddressTests : IDisposable
         Assert.Equal("http://unknown/aws_sqs://broker/orders",
             new InteractionRecord { Type = "Request", Uri = "aws_sqs://broker/orders ", ServiceName = "S", CallerName = "C", TestId = "t" }.ToLog().RecordedBefore8!.Uri.AbsoluteUri);
 
+    /// <summary>The wire's text is unescaped and a span's is as it was sent: one call, whichever characters its last segment holds.</summary>
+    [Theory]
+    [InlineData("http://shop/products/7")]
+    [InlineData("http://shop/products/a%20b")]
+    [InlineData("http://shop/products/caf%C3%A9")]
+    [InlineData("http://shop/products/7%20")]
+    [InlineData("/products/a%20b")]
+    public void A_wire_view_and_a_span_view_of_one_call_are_folded(string address)
+    {
+        var wire = Calls("t0", [(address, "{}")], T0).Select(l => InteractionRecord.FromLog(l) with { CapturedBy = "wire" });
+
+        Assert.Equal(2, InteractionMerger.Merge([.. wire, .. Span(address)]).Count);
+    }
+
+    /// <summary>A capturer may name a call by its path alone, in either form: ingest records one as the path of <c>http://unknown/</c>, and that is what is compared.</summary>
+    [Theory]
+    [InlineData("http://shop/products/a b", "/products/a%20b")]
+    [InlineData("/products/a b", "http://shop/products/a%20b")]
+    [InlineData("/products/café", "/products/caf%C3%A9")]
+    [InlineData("products/7 ", "products/7%20")]
+    [InlineData("http://shop/a//b", "/a//b")]
+    public void A_view_that_names_the_path_alone_is_folded(string wire, string span)
+    {
+        var records = Calls("t0", [(wire, "{}")], T0).Select(l => InteractionRecord.FromLog(l) with { CapturedBy = "wire" }).ToArray();
+
+        Assert.Equal(2, InteractionMerger.Merge([.. records, .. Span(span)]).Count);
+    }
+
+    /// <summary>Two calls whose last segments differ stay two, in whichever form each is written.</summary>
+    [Theory]
+    [InlineData("http://shop/products/7", "http://shop/products/7%20")]
+    [InlineData("http://shop/products/a b", "http://shop/products/a%2520b")]
+    [InlineData("http://shop/products/a%2Fb", "http://shop/products/a/b")]
+    [InlineData("/products/7", "/products/7%20")]
+    [InlineData("/a//b", "/c//d")]
+    public void A_wire_view_and_a_span_view_of_two_calls_are_not_folded(string wire, string span)
+    {
+        var records = Calls("t0", [(wire, "{}")], T0).Select(l => InteractionRecord.FromLog(l) with { CapturedBy = "wire" }).ToArray();
+
+        Assert.Equal(4, InteractionMerger.Merge([.. records, .. Span(span)]).Count);
+    }
+
+    private static InteractionRecord[] Span(string address)
+    {
+        var (ask, answer) = InteractionRecord.Pair("t0", null, "GET", address, "Svc", "Caller", statusCode: "200", requestTimestamp: T0.AddMilliseconds(11),
+            responseTimestamp: T0.AddMilliseconds(14), requestResponseId: "b7ad6b7169203331", activitySpanId: "b7ad6b7169203331");
+        return [ask with { CapturedBy = "span" }, answer with { CapturedBy = "span" }];
+    }
+
     // ─── kronikol merge ────────────────────────────────────────
 
     [Fact]

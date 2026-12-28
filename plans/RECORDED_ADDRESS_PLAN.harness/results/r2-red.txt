@@ -1,0 +1,18 @@
+# The second release's tests without its fix, on CI (pull request #248, ad8cf1f5, run 52183835611, Linux, .NET 10), 2026-12-27
+# Core Tests (and the same three as root)
+Kronikol.Tests.Tracking.RecordedAddressTests.A_wire_view_and_a_span_view_of_one_call_are_folded(address: "http://shop/products/7%20")
+Kronikol.Tests.Tracking.RecordedAddressTests.A_wire_view_and_a_span_view_of_one_call_are_folded(address: "http://shop/products/a%20b")
+Kronikol.Tests.Tracking.RecordedAddressTests.A_wire_view_and_a_span_view_of_one_call_are_folded(address: "http://shop/products/caf%C3%A9")
+# Remaining Unit Tests. The lane stops at its first failing project, so TcpTap's fact did not run here; it is red on 5.35.2's code in red-tcptap-5.35.2.txt
+Kronikol.Tests.Otlp.RecordedAddressTests.An_exported_address_is_the_escaped_one_and_reads_back_as_recorded(address: "http://shop/products/7%20")
+Kronikol.Tests.Otlp.RecordedAddressTests.An_exported_address_is_the_escaped_one_and_reads_back_as_recorded(address: "http://shop/products/a%20b")
+Kronikol.Tests.Otlp.RecordedAddressTests.An_exported_address_is_the_escaped_one_and_reads_back_as_recorded(address: "http://shop/products/caf%C3%A9")
+Kronikol.Tests.Otlp.RecordedAddressTests.An_exported_address_is_the_escaped_one_and_reads_back_as_recorded(address: "http://shop/search?q=foo%20")
+Kronikol.Tests.Otlp.RecordedAddressTests.An_exported_address_is_the_escaped_one_and_reads_back_as_recorded(address: "redis://db0/user:7%20")
+# Core Tests, added on 2026-12-28 while the release's CI was queued, on the fold of 5.36.1 (Windows, .NET 10)
+Kronikol.Tests.Tracking.RecordedAddressTests.A_view_that_names_the_path_alone_is_folded(wire: "/products/a b", span: "http://shop/products/a%20b")
+Kronikol.Tests.Tracking.RecordedAddressTests.A_view_that_names_the_path_alone_is_folded(wire: "/products/café", span: "/products/caf%C3%A9")
+Kronikol.Tests.Tracking.RecordedAddressTests.A_view_that_names_the_path_alone_is_folded(wire: "http://shop/a//b", span: "/a//b")
+Kronikol.Tests.Tracking.RecordedAddressTests.A_view_that_names_the_path_alone_is_folded(wire: "http://shop/products/a b", span: "/products/a%20b")
+Kronikol.Tests.Tracking.RecordedAddressTests.A_view_that_names_the_path_alone_is_folded(wire: "products/7 ", span: "products/7%20")
+Kronikol.Tests.Tracking.RecordedAddressTests.A_wire_view_and_a_span_view_of_two_calls_are_not_folded(wire: "/a//b", span: "/c//d")

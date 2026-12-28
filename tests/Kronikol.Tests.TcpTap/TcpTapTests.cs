@@ -493,6 +493,36 @@ public class TcpTapTests
 
     // ---- attribution, spans and sinks -------------------------------------------------------------
 
+    /// <summary>OpenTelemetry's <c>url.full</c> is an RFC 3986 URL, and the tag held the unescaped text (#233, plans/RECORDED_ADDRESS_PLAN.md).</summary>
+    [Fact]
+    public async Task AnActivityCarriesItsAddressEscaped()
+    {
+        var addresses = new List<object?>();
+        using var listener = new ActivityListener
+        {
+            ShouldListenTo = source => source.Name == TcpTapCore.ActivitySourceName,
+            Sample = (ref ActivityCreationOptions<ActivityContext> _) => ActivitySamplingResult.AllDataAndRecorded,
+            ActivityStopped = activity => { lock (addresses) addresses.Add(activity.GetTagItem("url.full")); },
+        };
+        ActivitySource.AddActivityListener(listener);
+
+        await using var server = new StubServer(_ => Encoding.UTF8.GetBytes(Resp.Bulk("v")));
+        var sink = new RecordingSink();
+        await using var tap = new RedisTap(RedisOptions(server, sink, o => o.EmitActivities = true));
+        await tap.StartAsync();
+
+        var (client, stream) = await ConnectAsync(tap);
+        using (client)
+        {
+            await stream.WriteAsync(Encoding.UTF8.GetBytes(Resp.Command("GET", "a b")));
+            await ReadAtLeastAsync(stream, Resp.Bulk("v").Length);
+        }
+
+        Assert.True(await Wait.UntilAsync(() => sink.Responses.Count == 1));
+        lock (addresses)
+            Assert.Equal("redis://db0/a%20b", Assert.Single(addresses));
+    }
+
     [Fact]
     public async Task ActivitiesAreEmittedWhenSomethingIsListening()
     {

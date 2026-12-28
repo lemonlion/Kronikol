@@ -1,6 +1,7 @@
-# Draft for dotnet/runtime. Not filed: the plan's Q5 asks the owner
+# The report of F12 for dotnet/runtime
 
-Searched on 2026-12-27 for an existing report and found none. The nearest are dotnet/runtime#94572 (a drive path written twice, fixed
+Filed as [dotnet/runtime#139934](https://github.com/dotnet/runtime/issues/139934) on 2026-12-28, on the owner's answer to the plan's Q5, after its
+repro was run again on 10.0.12 and 11.0.1. Searched on 2026-12-27 for an existing report and found none. The nearest are dotnet/runtime#94572 (a drive path written twice, fixed
 in 11.0) and dotnet/runtime#134839 (a fuzzing report whose four `Uri` findings are others).
 
 **Title:** Uri drops an escaped space at the end of a path or query that also holds a non-ASCII character (regression in .NET 11)

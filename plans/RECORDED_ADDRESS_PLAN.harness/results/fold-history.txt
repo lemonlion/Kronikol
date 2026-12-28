@@ -1,0 +1,20 @@
+== run 5, by the old tool: 3 calls drawn
+verdict: stable
+evidence: passed in every one of the last 6 runs with a verdict
+calls: 3
+== run 6, by the new tool: 2 calls drawn
+verdict: stable
+evidence: calls 3 in local:… to 2 now; a count verdict needs the new count held for 2 runs; passed in every one of the last 7 runs with a verdict
+calls: 2 (was 3)
+== run 7, by the new tool: 2 calls drawn
+verdict: behaviour-changed
+evidence: the same calls made a different number of times: calls 3 to 2 in local:… and now, constant over the 6 runs before
+calls: 2
+== run 8, by the new tool: 2 calls drawn
+verdict: stable
+evidence: passed in every one of the last 9 runs with a verdict
+calls: 2
+== run 9, by the new tool: 2 calls drawn
+verdict: stable
+evidence: passed in every one of the last 10 runs with a verdict
+calls: 2
