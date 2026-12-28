@@ -1,0 +1,9 @@
+s1  C-overlap c-l1 › Two level-1 siblings overlap  [Passed]  59s
+stableId baaf5a98df5334f5
+open: TestRunReport.html#sid-baaf5a98df5334f5
+
+  0     Given the parent  8s  [i0-i4] 3 calls
+    0.0   Sibling one  4s
+    0.1   Sibling two  4s
+  1     When the next  1s  [i6]
+4 calls · interactions s1 · flow s1

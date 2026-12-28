@@ -1,0 +1,2 @@
+cd <scratch>/work && KRONIKOL_HISTORY=off kronikol ingest C:\Code\Kronikol-240\plans\INGEST_STEP_TREE_PLAN.harness\probes\M-playwright\run1\interactions.ndjson --tests C:\Code\Kronikol-240\plans\INGEST_STEP_TREE_PLAN.harness\probes\M-playwright\run1\tests.ndjson -o <scratch>\out\5.31.2\run1\default
+# kronikol = Kronikol.Tool 5.31.2 from nuget.org, installed with dotnet tool install --tool-path

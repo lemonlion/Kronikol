@@ -1,0 +1,7 @@
+{
+ "default": [],
+ "pfs": [
+  "--phase-from-steps",
+  "--separate-setup"
+ ]
+}

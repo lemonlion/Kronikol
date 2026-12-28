@@ -1,0 +1,170 @@
+# R1f on probe M (a real Playwright run through the reference reporter): each call against the true step (Playwright's own tree), assertions placed as Q4 says (mode b). Then each test's tree as R1f lists it.
+
+# run1: exact 37, short 5, none 4, WRONG 0
+== run1 8b4bc09af7b8c956ec03d4fc8947ccda: 0 'the parent' L0 [0,96] | 0.0 'The first child' L1 [22,62] | 0.0.0 'The grandchild' L2 [33,48] | 0.1 'The second child' L1 [63,79] | 1 'the next' L0 [96,110]
+  a-parent-before              true 0       R1f 0       exact  0 is the latest-started window that holds it
+  a-child1                     true 0.0     R1f 0.0     exact  0.0 is the latest-started window that holds it
+  a-grandchild                 true 0.0.0   R1f 0.0.0   exact  0.0.0 is the latest-started window that holds it
+  a-child1-after-grandchild    true 0.0     R1f 0.0     exact  0.0 is the latest-started window that holds it
+  a-child2                     true 0.1     R1f 0.1     exact  0.1 is the latest-started window that holds it
+  a-parent-after               true 0       R1f 0       exact  0 is the latest-started window that holds it
+  a-next                       true 1       R1f 1       exact  1 is the latest-started window that holds it
+== run1 d7e1210da5ef30f8c5e809507264a4ad: 0 'Run both branches' L0 [0,144] | 0.0 'Branch A' L1 [22,115] | 0.0.0! 'Branch A child' L2 [82,98] | 0.1 'Branch B' L1 [23,129] | 0.1.0! 'Branch B child' L2 [38,49]
+  b-parent-before              true 0       R1f 0       exact  0 is the latest-started window that holds it
+  b-a-first                    true 0.0     R1f 0       short  two steps under 0 that hold it ran at once
+  b-b-first                    true 0.1     R1f 0       short  two steps under 0 that hold it ran at once
+  b-b-child                    true 0.1.0   R1f 0       short  two steps under 0 that hold it ran at once
+  b-parent-during              true 0       R1f 0       exact  two steps under 0 that hold it ran at once
+  b-a-child                    true 0.0.0   R1f 0       short  two steps under 0 that hold it ran at once
+  b-a-last                     true 0.0     R1f 0       short  two steps under 0 that hold it ran at once
+  b-b-last                     true 0.1     R1f 0.1     exact  0.1 is the latest-started window that holds it
+  b-parent-after               true 0       R1f 0       exact  0 is the latest-started window that holds it
+== run1 baf40caa73cc2b8250b6e49449c73826: 0 'Top A' L0 [0,60] | 0.0! 'Top A child' L1 [45,60] | 1 'Top B' L0 [1,108] | 1.0! 'Top B child' L1 [15,31] | 2 'Top C' L0 [108,123]
+  b2-before-any-step           true -       R1f -       exact  no window holds it and no top-level row started before it
+  b2-a-first                   true 0       R1f -       none   two top-level rows that hold it ran at once
+  b2-b-first                   true 1       R1f -       none   two top-level rows that hold it ran at once
+  b2-b-child                   true 1.0     R1f -       none   two top-level rows that hold it ran at once
+  b2-a-child                   true 0.0     R1f -       none   two top-level rows that hold it ran at once
+  b2-b-last                    true 1       R1f 1       exact  1 is the latest-started window that holds it
+  b2-c                         true 2       R1f 2       exact  2 is the latest-started window that holds it
+== run1 c5c2bb653ede3fb6905bbc854b9a6f1c: 0 'Outer step' L0 [0,57] | 0.0 'Inner step with expects' L1 [10,41] | 0.0.0 '✓ Expect to be' @29 | 0.0.1 '✓ Expect to be ok' @30 | 1 'Second step' L0 [57,72]
+  c-outer-before               true 0       R1f 0       exact  0 is the latest-started window that holds it
+  c-inner-before               true 0.0     R1f 0.0     exact  0.0 is the latest-started window that holds it
+  c-inner-after                true 0.0     R1f 0.0     exact  0.0 is the latest-started window that holds it
+  c-outer-after                true 0       R1f 0       exact  0 is the latest-started window that holds it
+  c-second                     true 1       R1f 1       exact  1 is the latest-started window that holds it
+== run1 bc2ea5c3041e4aa31ee46920cfe03a89: 0 'Body step' L0 [0,15]
+  d-hook-own                   true -       R1f -       exact  no window holds it and no top-level row started before it
+  d-hook-step                  true -       R1f -       exact  no window holds it and no top-level row started before it
+  d-body-before-any-step       true -       R1f -       exact  no window holds it and no top-level row started before it
+  d-body-step                  true 0       R1f 0       exact  0 is the latest-started window that holds it
+== run1 bb16fbdb0a6d64d000ee4471ddaca7e4: 0 'Boxed step' L0 [0,51] | 0.0 'Inside the box' L1 [20,35] | 1 'After the box' L0 [51,66]
+  e-box-own                    true 0       R1f 0       exact  0 is the latest-started window that holds it
+  e-box-inner                  true 0.0     R1f 0.0     exact  0.0 is the latest-started window that holds it
+  e-box-after-inner            true 0       R1f 0       exact  0 is the latest-started window that holds it
+  e-after-box                  true 1       R1f 1       exact  1 is the latest-started window that holds it
+== run1 2cbf493d63ab921b62e706ab14e6a972: 0 'Top step' L0 [0,47] | 0.0 'Child step' L1 [10,47] | 0.0.0 'Failing grandchild' L2 [25,47] | 0.0.0.0 '✗ The grandchild fails …' @44
+  f-top                        true 0       R1f 0       exact  0 is the latest-started window that holds it
+  f-child                      true 0.0     R1f 0.0     exact  0.0 is the latest-started window that holds it
+  f-grandchild                 true 0.0.0   R1f 0.0.0   exact  0.0.0 is the latest-started window that holds it
+== run1 ad489960900c5ae1bf4243c9f0c8e63b: 0 'Step one' L0 [0,31] | 1 'Step two' L0 [31,43] | 2 'Step three' L0 [44,59] | 3 'Step four' L0 [60,89] | 3.0 'Step four child one' L1 [60,74] | 3.1 'Step four child two' L1 [74,89] | 4 'Step five' L0 [89,105] | 5 'Step six' L0 [105,120]
+  g-s1                         true 0       R1f 0       exact  0 is the latest-started window that holds it
+  g-s2                         true 1       R1f 1       exact  1 is the latest-started window that holds it
+  g-s3                         true 2       R1f 2       exact  2 is the latest-started window that holds it
+  g-s4-child1                  true 3.0     R1f 3.0     exact  3.0 is the latest-started window that holds it
+  g-s4-child2                  true 3.1     R1f 3.1     exact  3.1 is the latest-started window that holds it
+  g-s5                         true 4       R1f 4       exact  4 is the latest-started window that holds it
+  g-s6                         true 5       R1f 5       exact  5 is the latest-started window that holds it
+
+# run2: exact 37, short 5, none 4, WRONG 0
+== run2 222e06cdf542e3724b70be3d781e48eb: 0 'the parent' L0 [0,109] | 0.0 'The first child' L1 [35,79] | 0.0.0 'The grandchild' L2 [49,65] | 0.1 'The second child' L1 [79,94] | 1 'the next' L0 [110,124]
+  a-parent-before              true 0       R1f 0       exact  0 is the latest-started window that holds it
+  a-child1                     true 0.0     R1f 0.0     exact  0.0 is the latest-started window that holds it
+  a-grandchild                 true 0.0.0   R1f 0.0.0   exact  0.0.0 is the latest-started window that holds it
+  a-child1-after-grandchild    true 0.0     R1f 0.0     exact  0.0 is the latest-started window that holds it
+  a-child2                     true 0.1     R1f 0.1     exact  0.1 is the latest-started window that holds it
+  a-parent-after               true 0       R1f 0       exact  0 is the latest-started window that holds it
+  a-next                       true 1       R1f 1       exact  1 is the latest-started window that holds it
+== run2 a7d57b1f09edca4ac6cb24e0c8f9852f: 0 'Run both branches' L0 [0,144] | 0.0 'Branch A' L1 [25,115] | 0.0.0! 'Branch A child' L2 [83,99] | 0.1 'Branch B' L1 [27,129] | 0.1.0! 'Branch B child' L2 [39,49]
+  b-parent-before              true 0       R1f 0       exact  0 is the latest-started window that holds it
+  b-a-first                    true 0.0     R1f 0       short  two steps under 0 that hold it ran at once
+  b-b-first                    true 0.1     R1f 0       short  two steps under 0 that hold it ran at once
+  b-b-child                    true 0.1.0   R1f 0       short  two steps under 0 that hold it ran at once
+  b-parent-during              true 0       R1f 0       exact  two steps under 0 that hold it ran at once
+  b-a-child                    true 0.0.0   R1f 0       short  two steps under 0 that hold it ran at once
+  b-a-last                     true 0.0     R1f 0       short  two steps under 0 that hold it ran at once
+  b-b-last                     true 0.1     R1f 0.1     exact  0.1 is the latest-started window that holds it
+  b-parent-after               true 0       R1f 0       exact  0 is the latest-started window that holds it
+== run2 116bd4a4b5b59013cea427057880bc1c: 0 'Top A' L0 [0,76] | 0.0! 'Top A child' L1 [60,76] | 1 'Top B' L0 [2,91] | 1.0! 'Top B child' L1 [16,29] | 2 'Top C' L0 [91,108]
+  b2-before-any-step           true -       R1f -       exact  no window holds it and no top-level row started before it
+  b2-a-first                   true 0       R1f -       none   two top-level rows that hold it ran at once
+  b2-b-first                   true 1       R1f -       none   two top-level rows that hold it ran at once
+  b2-b-child                   true 1.0     R1f -       none   two top-level rows that hold it ran at once
+  b2-a-child                   true 0.0     R1f -       none   two top-level rows that hold it ran at once
+  b2-b-last                    true 1       R1f 1       exact  1 is the latest-started window that holds it
+  b2-c                         true 2       R1f 2       exact  2 is the latest-started window that holds it
+== run2 fe8822956e849c14db0a3df9c224f8fa: 0 'Outer step' L0 [0,57] | 0.0 'Inner step with expects' L1 [19,43] | 0.0.0 '✓ Expect to be' @31 | 0.0.1 '✓ Expect to be ok' @32 | 1 'Second step' L0 [58,72]
+  c-outer-before               true 0       R1f 0       exact  0 is the latest-started window that holds it
+  c-inner-before               true 0.0     R1f 0.0     exact  0.0 is the latest-started window that holds it
+  c-inner-after                true 0.0     R1f 0.0     exact  0.0 is the latest-started window that holds it
+  c-outer-after                true 0       R1f 0       exact  0 is the latest-started window that holds it
+  c-second                     true 1       R1f 1       exact  1 is the latest-started window that holds it
+== run2 770c11aa5b3f802c44c656d37e368b09: 0 'Body step' L0 [0,17]
+  d-hook-own                   true -       R1f -       exact  no window holds it and no top-level row started before it
+  d-hook-step                  true -       R1f -       exact  no window holds it and no top-level row started before it
+  d-body-before-any-step       true -       R1f -       exact  no window holds it and no top-level row started before it
+  d-body-step                  true 0       R1f 0       exact  0 is the latest-started window that holds it
+== run2 f2f212e2df7dc9f8e5097df77675d2c7: 0 'Boxed step' L0 [0,43] | 0.0 'Inside the box' L1 [14,29] | 1 'After the box' L0 [43,58]
+  e-box-own                    true 0       R1f 0       exact  0 is the latest-started window that holds it
+  e-box-inner                  true 0.0     R1f 0.0     exact  0.0 is the latest-started window that holds it
+  e-box-after-inner            true 0       R1f 0       exact  0 is the latest-started window that holds it
+  e-after-box                  true 1       R1f 1       exact  1 is the latest-started window that holds it
+== run2 29396758c5ce2ba89e4ed7f5235b80ef: 0 'Top step' L0 [0,49] | 0.0 'Child step' L1 [16,49] | 0.0.0 'Failing grandchild' L2 [32,49] | 0.0.0.0 '✗ The grandchild fails …' @48
+  f-top                        true 0       R1f 0       exact  0 is the latest-started window that holds it
+  f-child                      true 0.0     R1f 0.0     exact  0.0 is the latest-started window that holds it
+  f-grandchild                 true 0.0.0   R1f 0.0.0   exact  0.0.0 is the latest-started window that holds it
+== run2 a7e6c6b24e296d90562f1833a6bb1780: 0 'Step one' L0 [0,28] | 1 'Step two' L0 [28,42] | 2 'Step three' L0 [42,57] | 3 'Step four' L0 [57,88] | 3.0 'Step four child one' L1 [58,72] | 3.1 'Step four child two' L1 [72,88] | 4 'Step five' L0 [88,104] | 5 'Step six' L0 [104,118]
+  g-s1                         true 0       R1f 0       exact  0 is the latest-started window that holds it
+  g-s2                         true 1       R1f 1       exact  1 is the latest-started window that holds it
+  g-s3                         true 2       R1f 2       exact  2 is the latest-started window that holds it
+  g-s4-child1                  true 3.0     R1f 3.0     exact  3.0 is the latest-started window that holds it
+  g-s4-child2                  true 3.1     R1f 3.1     exact  3.1 is the latest-started window that holds it
+  g-s5                         true 4       R1f 4       exact  4 is the latest-started window that holds it
+  g-s6                         true 5       R1f 5       exact  5 is the latest-started window that holds it
+
+# run3-fast: exact 37, short 5, none 4, WRONG 0
+== run3-fast cb0a92c310994e9d643e4ba2ede8f44a: 0 'the parent' L0 [0,80] | 0.0 'The first child' L1 [21,61] | 0.0.0 'The grandchild' L2 [32,46] | 0.1 'The second child' L1 [61,77] | 1 'the next' L0 [81,92]
+  a-parent-before              true 0       R1f 0       exact  0 is the latest-started window that holds it
+  a-child1                     true 0.0     R1f 0.0     exact  0.0 is the latest-started window that holds it
+  a-grandchild                 true 0.0.0   R1f 0.0.0   exact  0.0.0 is the latest-started window that holds it
+  a-child1-after-grandchild    true 0.0     R1f 0.0     exact  0.0 is the latest-started window that holds it
+  a-child2                     true 0.1     R1f 0.1     exact  0.1 is the latest-started window that holds it
+  a-parent-after               true 0       R1f 0       exact  no window holds it; the bar above is 0
+  a-next                       true 1       R1f 1       exact  1 is the latest-started window that holds it
+== run3-fast f4cff2ec29aae5a908f07f9aa1334cd0: 0 'Run both branches' L0 [0,140] | 0.0 'Branch A' L1 [17,82] | 0.0.0! 'Branch A child' L2 [62,78] | 0.1 'Branch B' L1 [18,125] | 0.1.0! 'Branch B child' L2 [34,40]
+  b-parent-before              true 0       R1f 0       exact  0 is the latest-started window that holds it
+  b-a-first                    true 0.0     R1f 0       short  two steps under 0 that hold it ran at once
+  b-b-first                    true 0.1     R1f 0       short  two steps under 0 that hold it ran at once
+  b-b-child                    true 0.1.0   R1f 0       short  two steps under 0 that hold it ran at once
+  b-parent-during              true 0       R1f 0       exact  two steps under 0 that hold it ran at once
+  b-a-child                    true 0.0.0   R1f 0       short  two steps under 0 that hold it ran at once
+  b-a-last                     true 0.0     R1f 0       short  two steps under 0 that hold it ran at once
+  b-b-last                     true 0.1     R1f 0.1     exact  0.1 is the latest-started window that holds it
+  b-parent-after               true 0       R1f 0       exact  0 is the latest-started window that holds it
+== run3-fast ee81012e3c6a5e2aecedb29bb5f134e0: 0 'Top A' L0 [0,60] | 0.0! 'Top A child' L1 [44,60] | 1 'Top B' L0 [2,107] | 1.0! 'Top B child' L1 [15,30] | 2 'Top C' L0 [107,122]
+  b2-before-any-step           true -       R1f -       exact  no window holds it and no top-level row started before it
+  b2-a-first                   true 0       R1f -       none   two top-level rows that hold it ran at once
+  b2-b-first                   true 1       R1f -       none   two top-level rows that hold it ran at once
+  b2-b-child                   true 1.0     R1f -       none   two top-level rows that hold it ran at once
+  b2-a-child                   true 0.0     R1f -       none   two top-level rows that hold it ran at once
+  b2-b-last                    true 1       R1f 1       exact  1 is the latest-started window that holds it
+  b2-c                         true 2       R1f 2       exact  2 is the latest-started window that holds it
+== run3-fast 5ebab1bad74870e58d6a790f6baf711a: 0 'Outer step' L0 [0,64] | 0.0 'Inner step with expects' L1 [18,49] | 0.0.0 '✓ Expect to be' @39 | 0.0.1 '✓ Expect to be ok' @41 | 1 'Second step' L0 [65,80]
+  c-outer-before               true 0       R1f 0       exact  0 is the latest-started window that holds it
+  c-inner-before               true 0.0     R1f 0.0     exact  0.0 is the latest-started window that holds it
+  c-inner-after                true 0.0     R1f 0.0     exact  0.0 is the latest-started window that holds it
+  c-outer-after                true 0       R1f 0       exact  0 is the latest-started window that holds it
+  c-second                     true 1       R1f 1       exact  1 is the latest-started window that holds it
+== run3-fast 379055a1e5f892d9a9b978a28e11b92e: 0 'Body step' L0 [0,18]
+  d-hook-own                   true -       R1f -       exact  no window holds it and no top-level row started before it
+  d-hook-step                  true -       R1f -       exact  no window holds it and no top-level row started before it
+  d-body-before-any-step       true -       R1f -       exact  no window holds it and no top-level row started before it
+  d-body-step                  true 0       R1f 0       exact  0 is the latest-started window that holds it
+== run3-fast 05c721650b409d85d270abf861977207: 0 'Boxed step' L0 [0,46] | 0.0 'Inside the box' L1 [15,30] | 1 'After the box' L0 [46,61]
+  e-box-own                    true 0       R1f 0       exact  0 is the latest-started window that holds it
+  e-box-inner                  true 0.0     R1f 0.0     exact  0.0 is the latest-started window that holds it
+  e-box-after-inner            true 0       R1f 0       exact  0 is the latest-started window that holds it
+  e-after-box                  true 1       R1f 1       exact  1 is the latest-started window that holds it
+== run3-fast 80a0fa85ca5000c33f3e48a98c557e9a: 0 'Top step' L0 [0,50] | 0.0 'Child step' L1 [15,50] | 0.0.0 'Failing grandchild' L2 [32,49] | 0.0.0.0 '✗ The grandchild fails …' @47
+  f-top                        true 0       R1f 0       exact  0 is the latest-started window that holds it
+  f-child                      true 0.0     R1f 0.0     exact  0.0 is the latest-started window that holds it
+  f-grandchild                 true 0.0.0   R1f 0.0.0   exact  0.0.0 is the latest-started window that holds it
+== run3-fast 9d0938f758c4de274c436119fc4584e8: 0 'Step one' L0 [0,25] | 1 'Step two' L0 [26,39] | 2 'Step three' L0 [39,54] | 3 'Step four' L0 [54,84] | 3.0 'Step four child one' L1 [54,69] | 3.1 'Step four child two' L1 [69,84] | 4 'Step five' L0 [84,100] | 5 'Step six' L0 [100,115]
+  g-s1                         true 0       R1f 0       exact  0 is the latest-started window that holds it
+  g-s2                         true 1       R1f 1       exact  1 is the latest-started window that holds it
+  g-s3                         true 2       R1f 2       exact  2 is the latest-started window that holds it
+  g-s4-child1                  true 3.0     R1f 3.0     exact  3.0 is the latest-started window that holds it
+  g-s4-child2                  true 3.1     R1f 3.1     exact  3.1 is the latest-started window that holds it
+  g-s5                         true 4       R1f 4       exact  4 is the latest-started window that holds it
+  g-s6                         true 5       R1f 5       exact  5 is the latest-started window that holds it
+

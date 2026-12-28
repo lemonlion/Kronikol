@@ -1,7 +1,7 @@
 namespace Kronikol.Tests.Tool;
 
 /// <summary>
-/// Every list cap in <c>kronikol query</c> and the failures digest, and what answers for it (#161,
+/// Every list cap in <c>kronikol query</c>, the failures digest and the tool's other commands, and what answers for it (#161,
 /// plans/LIST_CAPS_PLAN.md R2). A cap is checked by a row of <see cref="CapCensusTests"/>, which reads its cut line and
 /// runs the view it names; or it is held by a fact of its own, named here, that reads its announcement; or it is not a
 /// cut a reader could take for the whole list (a ranking, a pick of one), and the reason is written here.
@@ -11,7 +11,7 @@ namespace Kronikol.Tests.Tool;
 internal static class ListCapRegistry
 {
     /// <summary>A cap.</summary>
-    /// <param name="File">The file, under <c>src/Kronikol</c>.</param>
+    /// <param name="File">The file, under <c>src/Kronikol</c>, or beside it for one of the tool's (<see cref="Tool"/>).</param>
     /// <param name="Code">Code on the cap's line, found on exactly <paramref name="Lines"/> lines of the file.</param>
     /// <param name="Lines">How many lines carry <paramref name="Code"/>.</param>
     internal sealed record Cap(string File, string Code, int Lines = 1)
@@ -35,6 +35,9 @@ internal static class ListCapRegistry
     private const string Payloads = "Query/QueryCommand.Payloads.cs";
     private const string Diff = "Query/QueryCommand.Diff.cs";
     private const string Digest = "Reports/FailuresDigestGenerator.cs";
+
+    /// <summary>The tool's folder, from <c>src/Kronikol</c>.</summary>
+    internal const string Tool = "../Kronikol.Tool/";
 
     internal static readonly Cap[] Caps =
     [
@@ -139,6 +142,26 @@ internal static class ListCapRegistry
         {
             HeldBy = "DigestSuppressionCapTests.Every_cap_says_how_many_it_left_out",
             Reason = "Failures.md: the further failures' table, \"N more not listed\""
+        },
+
+        // ─── The tool's other commands ────────────────────────────
+        new(Tool + "IngestCommand.cs", "names.Take(MaxScenariosNamed)")
+        {
+            HeldBy = "IngestCommandTests.Ingest_names_ten_scenarios_whose_steps_ran_at_once_and_counts_the_rest",
+            Reason = "ingest: the scenarios whose steps ran at once, \"… and N more\" on a line that opens with how many there are"
+        },
+        new(Tool + "IngestCommand.cs", "malformed.Take(5)")
+        {
+            HeldBy = "IngestCommandTests.Ingest_names_five_malformed_lines_and_counts_the_rest",
+            Reason = "ingest: a capture's torn lines, \"… and N more\" under a line that counts them all"
+        },
+        new(Tool + "ExportCommand.cs", "malformed.Take(5)")
+        {
+            Reason = "export: a capture's torn lines, \"… and N more\" under a line that counts them all"
+        },
+        new(Tool + "HistoryCommand.Maintenance.cs", "list.Take(50)")
+        {
+            Reason = "history gate: a section's scenarios, \"… and N more\" under a heading that counts them all"
         },
 
         // ─── Not a cut a reader could take for the whole list ─────

@@ -1,0 +1,9 @@
+s2  F-levels f-orphan › A level-1 step before any level-0 step  [Passed]  59s
+stableId 35de9ed649778eea
+open: TestRunReport.html#sid-35de9ed649778eea
+
+  0     The orphan  1s
+  1     Given the parent  2s  [i2]
+  2     When the next  1s  [i4]
+   1 calls belong to no step (before the first step, in a step the report does not list, while several steps ran that share none, or attribution was not trusted)
+3 calls · interactions s2 · flow s2

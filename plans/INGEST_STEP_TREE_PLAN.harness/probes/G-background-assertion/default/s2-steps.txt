@@ -1,0 +1,10 @@
+s2  G-background-assertion g-bg › Background steps, one nested  [Passed]  59s
+stableId ce746ad371a8297b
+open: TestRunReport.html#sid-ce746ad371a8297b
+
+  b0    Given a background step  0.3s
+    b0.0  A background child  0.1s
+  0     Given the parent  4s  [i4]
+  1     When the next  1s  [i6]
+   2 calls belong to no step (before the first step, in a step the report does not list, while several steps ran that share none, or attribution was not trusted)
+4 calls · interactions s2 · flow s2

@@ -1,0 +1,8 @@
+exit 0
+Ingesting 1 capture file(s):
+  C:\Code\Kronikol-240\plans\INGEST_STEP_TREE_PLAN.harness\probes\E-untimed\interactions.ndjson
+Tests file: C:\Code\Kronikol-240\plans\INGEST_STEP_TREE_PLAN.harness\probes\E-untimed\tests.ndjson
+Report diagnostics: 42 log entries across 4 test(s).
+Replayed 42 interaction record(s) into 4 scenario(s).
+--phase-from-steps: 16 interaction record(s) took the phase of the step their call started in.
+Kronikol: reports written to <scratch>\out\5.31.2\E-untimed\pfs  (TestRunReport.html · TestRunReport.krkl · Failures.md)

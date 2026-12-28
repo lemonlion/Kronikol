@@ -1,0 +1,393 @@
+# round-4/sim: every graded run, 2026-12-27. exact: the step that made the call; above: an ancestor of it; WRONG: any other step.
+# R1: the build as it stands. R1+trim: with round-3's trim.py. corrected: with round4.py on top of that; corrected (a-c): its first three letters.
+# rejected: R1+trim with answered-rejected.py, the rule for a shared millisecond by the call's answer (F37), which also held F34's.
+# Seeds: a and d 7, b 11, c 23, f 101, h 777, k 4242, m1 101 and m2 777. m1 and m2 are the last form (round4.py whole); f to k were run before its letters f to h were in. f was run before letter f of round4.py was written, h after.
+
+== run a
+set                        build      calls   exact  above   none  WRONG   against 5.35.2: better / worse
+playwright+js-tap          5.35.2      1063   18.5%  61.0%   6.0%  14.5%   
+playwright+js-tap          R1          1063   99.5%   0.0%   0.0%   0.5%   861 / 2
+playwright+js-tap          R1+trim     1063   99.5%   0.0%   0.0%   0.5%   861 / 2
+playwright+net-tap         5.35.2       974   35.2%  64.8%   0.0%   0.0%   
+playwright+net-tap         R1           974   99.6%   0.1%   0.0%   0.3%   628 / 3
+playwright+net-tap         R1+trim      974   99.6%   0.1%   0.0%   0.3%   628 / 3
+playwright-slow+net-tap    5.35.2      1158   26.9%  73.1%   0.0%   0.0%   
+playwright-slow+net-tap    R1          1158  100.0%   0.0%   0.0%   0.0%   846 / 0
+playwright-slow+net-tap    R1+trim     1158  100.0%   0.0%   0.0%   0.0%   846 / 0
+playwright+promise.all     5.35.2      3140    9.8%  70.7%   0.0%  19.5%   
+playwright+promise.all     R1          3140   19.7%  54.6%  25.7%   0.0%   947 / 401
+playwright+promise.all     R1+trim     3140   19.7%  54.6%  25.7%   0.0%   947 / 401
+flat-fast+js-tap           5.35.2       645   64.8%   0.0%  11.8%  23.4%   
+flat-fast+js-tap           R1           645   98.1%   0.0%   0.0%   1.9%   224 / 9
+flat-fast+js-tap           R1+trim      645   98.1%   0.0%   0.0%   1.9%   224 / 9
+flat-fast+net-tap          5.35.2       644   99.7%   0.0%   0.0%   0.3%   
+flat-fast+net-tap          R1           644   99.1%   0.0%   0.0%   0.9%   0 / 4
+flat-fast+net-tap          R1+trim      644   99.1%   0.0%   0.0%   0.9%   0 / 4
+as-they-end+js-tap         5.35.2       999   19.0%  62.3%   4.7%  14.0%   
+as-they-end+js-tap         R1           999   99.3%   0.6%   0.0%   0.1%   803 / 1
+as-they-end+js-tap         R1+trim      999   99.3%   0.6%   0.0%   0.1%   803 / 1
+stopwatch+net-tap          5.35.2      1072   30.5%  69.5%   0.0%   0.0%   
+stopwatch+net-tap          R1          1072   97.7%   2.2%   0.0%   0.1%   720 / 1
+stopwatch+net-tap          R1+trim     1072   99.5%   0.4%   0.0%   0.1%   740 / 1
+net-steps+net-tap          5.35.2      1154   30.4%  69.6%   0.0%   0.0%   
+net-steps+net-tap          R1          1154  100.0%   0.0%   0.0%   0.0%   803 / 0
+net-steps+net-tap          R1+trim     1154  100.0%   0.0%   0.0%   0.0%   803 / 0
+no-duration+net-tap        5.35.2      1265   27.7%  72.3%   0.0%   0.0%   
+no-duration+net-tap        R1          1265   84.5%   0.0%   0.0%  15.5%   793 / 196
+no-duration+net-tap        R1+trim     1265   84.5%   0.0%   0.0%  15.5%   793 / 196
+  playwright+js-tap R1: WRONG, first ms of its step: 3; WRONG (worse), first ms of its step: 2
+  playwright+js-tap R1+trim: WRONG, first ms of its step: 3; WRONG (worse), first ms of its step: 2
+  playwright+net-tap R1: WRONG (worse), inside its step: 2; WRONG (worse), last ms of its step, whole call in it: 1
+  playwright+net-tap R1+trim: WRONG (worse), inside its step: 2; WRONG (worse), last ms of its step, whole call in it: 1
+  playwright+promise.all R1: none (worse), inside its step: 306; none (worse), first ms of its step: 95
+  playwright+promise.all R1+trim: none (worse), inside its step: 306; none (worse), first ms of its step: 95
+  flat-fast+js-tap R1: WRONG (worse), last ms of its step, whole call in it: 9; WRONG, last ms of its step, whole call in it: 3
+  flat-fast+js-tap R1+trim: WRONG (worse), last ms of its step, whole call in it: 9; WRONG, last ms of its step, whole call in it: 3
+  flat-fast+net-tap R1: WRONG (worse), last ms of its step, whole call in it: 4; WRONG, last ms of its step, whole call in it: 2
+  flat-fast+net-tap R1+trim: WRONG (worse), last ms of its step, whole call in it: 4; WRONG, last ms of its step, whole call in it: 2
+  as-they-end+js-tap R1: WRONG (worse), last ms of its step, whole call in it: 1
+  as-they-end+js-tap R1+trim: WRONG (worse), last ms of its step, whole call in it: 1
+  stopwatch+net-tap R1: WRONG (worse), inside its step: 1
+  stopwatch+net-tap R1+trim: WRONG (worse), inside its step: 1
+  no-duration+net-tap R1: WRONG (worse), inside its step: 196
+  no-duration+net-tap R1+trim: WRONG (worse), inside its step: 196
+
+== run b
+set                        build      calls   exact  above   none  WRONG   against 5.35.2: better / worse
+flat-fast+js-tap           5.35.2       428   65.0%   0.0%  10.3%  24.8%      rows under a wrong parent: 0 of 123
+flat-fast+js-tap           R1+trim      428   98.1%   0.0%   0.0%   1.9%     149 /    8   rows under a wrong parent: 0 of 123
+flat-fast+js-tap           rejected    428   97.2%   0.0%   0.0%   2.8%     138 /    0   rows under a wrong parent: 0 of 123
+flat-fast+net-tap          5.35.2       406   98.3%   0.0%   0.0%   1.7%      rows under a wrong parent: 0 of 118
+flat-fast+net-tap          R1+trim      406   97.8%   0.0%   0.0%   2.2%       0 /    2   rows under a wrong parent: 0 of 118
+flat-fast+net-tap          rejected    406   98.5%   0.0%   0.0%   1.5%       7 /    6   rows under a wrong parent: 0 of 118
+playwright+js-tap          5.35.2       690   20.7%  60.9%   6.5%  11.9%      rows under a wrong parent: 122 of 327
+playwright+js-tap          R1+trim      690   99.9%   0.1%   0.0%   0.0%     546 /    0   rows under a wrong parent: 0 of 327
+playwright+js-tap          rejected    690  100.0%   0.0%   0.0%   0.0%     547 /    0   rows under a wrong parent: 0 of 327
+playwright+net-tap         5.35.2       698   28.2%  71.8%   0.0%   0.0%      rows under a wrong parent: 119 of 350
+playwright+net-tap         R1+trim      698   99.7%   0.3%   0.0%   0.0%     499 /    0   rows under a wrong parent: 1 of 350
+playwright+net-tap         rejected    698   99.9%   0.0%   0.0%   0.1%     501 /    1   rows under a wrong parent: 1 of 350
+no-duration+net-tap        5.35.2       723   27.5%  72.5%   0.0%   0.0%      rows under a wrong parent: 148 of 376
+no-duration+net-tap        R1+trim      723   84.1%   0.0%   0.0%  15.9%     448 /  115   rows under a wrong parent: 0 of 376
+no-duration+net-tap        rejected    723   27.4%  72.5%   0.0%   0.1%       0 /    1   rows under a wrong parent: 0 of 376
+stopwatch+net-tap          5.35.2       703   31.9%  68.1%   0.0%   0.0%      rows under a wrong parent: 131 of 335
+stopwatch+net-tap          R1+trim      703   99.7%   0.1%   0.0%   0.1%     478 /    1   rows under a wrong parent: 0 of 335
+stopwatch+net-tap          rejected    703   99.7%   0.3%   0.0%   0.0%     477 /    0   rows under a wrong parent: 0 of 335
+net-steps+js-tap           5.35.2       580   21.7%  58.4%   6.6%  13.3%      rows under a wrong parent: 96 of 284
+net-steps+js-tap           R1+trim      580   71.2%   8.3%   4.5%  16.0%     296 /   38   rows under a wrong parent: 0 of 284
+net-steps+js-tap           rejected    580   71.2%   8.3%   4.5%  16.0%     296 /   38   rows under a wrong parent: 0 of 284
+  flat-fast+js-tap R1+trim: WRONG (worse), last ms of its step, whole call in it: 8
+  flat-fast+js-tap rejected: WRONG, first ms of its step: 12
+  flat-fast+net-tap R1+trim: WRONG, last ms of its step, whole call in it: 7; WRONG (worse), last ms of its step, whole call in it: 2
+  flat-fast+net-tap rejected: WRONG (worse), first ms of its step: 6
+  playwright+net-tap rejected: WRONG (worse), first ms of its step: 1
+  no-duration+net-tap R1+trim: WRONG (worse), inside its step: 115
+  no-duration+net-tap rejected: WRONG (worse), first ms of its step: 1
+  stopwatch+net-tap R1+trim: WRONG (worse), inside its step: 1
+  net-steps+js-tap R1+trim: WRONG, first ms of its step: 55; WRONG (worse), inside its step: 23; WRONG (worse), first ms of its step: 15
+  net-steps+js-tap rejected: WRONG, first ms of its step: 55; WRONG (worse), inside its step: 23; WRONG (worse), first ms of its step: 15
+
+== run c1
+set                        build      calls   exact  above   none  WRONG   against 5.35.2: better / worse
+playwright+js-tap          5.35.2       654   22.3%  59.5%   6.0%  12.2%      rows under a wrong parent: 117 of 332
+playwright+js-tap          R1           654   99.7%   0.2%   0.0%   0.2%     507 /    1   rows under a wrong parent: 0 of 332
+playwright+js-tap          R1+trim      654   99.7%   0.2%   0.0%   0.2%     507 /    1   rows under a wrong parent: 0 of 332
+playwright+js-tap          corrected (a-c)          654   99.7%   0.2%   0.0%   0.2%     507 /    1   rows under a wrong parent: 0 of 332
+playwright+net-tap         5.35.2       775   27.0%  72.9%   0.0%   0.1%      rows under a wrong parent: 143 of 367
+playwright+net-tap         R1           775   99.6%   0.1%   0.0%   0.3%     564 /    1   rows under a wrong parent: 0 of 367
+playwright+net-tap         R1+trim      775   99.6%   0.1%   0.0%   0.3%     564 /    1   rows under a wrong parent: 0 of 367
+playwright+net-tap         corrected (a-c)          775   99.6%   0.1%   0.0%   0.3%     564 /    1   rows under a wrong parent: 0 of 367
+playwright-slow+net-tap    5.35.2       747   29.6%  70.4%   0.0%   0.0%      rows under a wrong parent: 135 of 363
+playwright-slow+net-tap    R1           747  100.0%   0.0%   0.0%   0.0%     526 /    0   rows under a wrong parent: 0 of 363
+playwright-slow+net-tap    R1+trim      747  100.0%   0.0%   0.0%   0.0%     526 /    0   rows under a wrong parent: 0 of 363
+playwright-slow+net-tap    corrected (a-c)          747  100.0%   0.0%   0.0%   0.0%     526 /    0   rows under a wrong parent: 0 of 363
+playwright+promise.all     5.35.2      1641   12.2%  70.3%   0.0%  17.5%      rows under a wrong parent: 446 of 756
+playwright+promise.all     R1          1641   26.2%  55.1%  18.6%   0.1%     535 /  121   rows under a wrong parent: 2 of 756
+playwright+promise.all     R1+trim     1641   26.2%  55.1%  18.6%   0.1%     535 /  121   rows under a wrong parent: 2 of 756
+playwright+promise.all     corrected (a-c)         1641   26.2%  55.1%  18.6%   0.1%     535 /  121   rows under a wrong parent: 2 of 756
+  playwright+js-tap R1: WRONG (worse), last ms of its step, whole call in it: 1
+  playwright+js-tap R1+trim: WRONG (worse), last ms of its step, whole call in it: 1
+  playwright+js-tap corrected (a-c): WRONG (worse), last ms of its step, whole call in it: 1
+  playwright+net-tap R1: WRONG, last ms of its step, whole call in it: 1; WRONG (worse), inside its step: 1
+  playwright+net-tap R1+trim: WRONG, last ms of its step, whole call in it: 1; WRONG (worse), inside its step: 1
+  playwright+net-tap corrected (a-c): WRONG, last ms of its step, whole call in it: 1; WRONG (worse), inside its step: 1
+  playwright+promise.all R1: none (worse), inside its step: 95; none (worse), first ms of its step: 25; WRONG (worse), last ms of its step, whole call in it: 1
+  playwright+promise.all R1+trim: none (worse), inside its step: 95; none (worse), first ms of its step: 25; WRONG (worse), last ms of its step, whole call in it: 1
+  playwright+promise.all corrected (a-c): none (worse), inside its step: 95; none (worse), first ms of its step: 25; WRONG (worse), last ms of its step, whole call in it: 1
+
+== run c2
+set                        build      calls   exact  above   none  WRONG   against 5.35.2: better / worse
+flat-fast+js-tap           5.35.2       462   66.5%   0.0%  11.3%  22.3%      rows under a wrong parent: 0 of 115
+flat-fast+js-tap           R1           462   99.4%   0.0%   0.0%   0.6%     154 /    2   rows under a wrong parent: 0 of 115
+flat-fast+js-tap           R1+trim      462   99.4%   0.0%   0.0%   0.6%     154 /    2   rows under a wrong parent: 0 of 115
+flat-fast+js-tap           corrected (a-c)          462   99.4%   0.0%   0.0%   0.6%     154 /    2   rows under a wrong parent: 0 of 115
+flat-fast+net-tap          5.35.2       420   98.6%   0.0%   0.0%   1.4%      rows under a wrong parent: 0 of 114
+flat-fast+net-tap          R1           420   97.9%   0.0%   0.0%   2.1%       0 /    3   rows under a wrong parent: 0 of 114
+flat-fast+net-tap          R1+trim      420   97.9%   0.0%   0.0%   2.1%       0 /    3   rows under a wrong parent: 0 of 114
+flat-fast+net-tap          corrected (a-c)          420   97.9%   0.0%   0.0%   2.1%       0 /    3   rows under a wrong parent: 0 of 114
+as-they-end+js-tap         5.35.2       754   19.0%  63.4%   6.0%  11.7%      rows under a wrong parent: 166 of 329
+as-they-end+js-tap         R1           754  100.0%   0.0%   0.0%   0.0%     611 /    0   rows under a wrong parent: 1 of 329
+as-they-end+js-tap         R1+trim      754  100.0%   0.0%   0.0%   0.0%     611 /    0   rows under a wrong parent: 1 of 329
+as-they-end+js-tap         corrected (a-c)          754  100.0%   0.0%   0.0%   0.0%     611 /    0   rows under a wrong parent: 1 of 329
+stopwatch+net-tap          5.35.2       738   30.2%  69.8%   0.0%   0.0%      rows under a wrong parent: 132 of 345
+stopwatch+net-tap          R1           738   96.3%   3.5%   0.0%   0.1%     488 /    1   rows under a wrong parent: 1 of 345
+stopwatch+net-tap          R1+trim      738   99.6%   0.3%   0.0%   0.1%     512 /    1   rows under a wrong parent: 1 of 345
+stopwatch+net-tap          corrected (a-c)          738   99.6%   0.3%   0.0%   0.1%     512 /    1   rows under a wrong parent: 1 of 345
+  flat-fast+js-tap R1: WRONG (worse), last ms of its step, whole call in it: 2; WRONG, last ms of its step, whole call in it: 1
+  flat-fast+js-tap R1+trim: WRONG (worse), last ms of its step, whole call in it: 2; WRONG, last ms of its step, whole call in it: 1
+  flat-fast+js-tap corrected (a-c): WRONG (worse), last ms of its step, whole call in it: 2; WRONG, last ms of its step, whole call in it: 1
+  flat-fast+net-tap R1: WRONG, last ms of its step, whole call in it: 6; WRONG (worse), last ms of its step, whole call in it: 3
+  flat-fast+net-tap R1+trim: WRONG, last ms of its step, whole call in it: 6; WRONG (worse), last ms of its step, whole call in it: 3
+  flat-fast+net-tap corrected (a-c): WRONG, last ms of its step, whole call in it: 6; WRONG (worse), last ms of its step, whole call in it: 3
+  stopwatch+net-tap R1: WRONG (worse), inside its step: 1
+  stopwatch+net-tap R1+trim: WRONG (worse), inside its step: 1
+  stopwatch+net-tap corrected (a-c): WRONG (worse), inside its step: 1
+
+== run c3
+set                        build      calls   exact  above   none  WRONG   against 5.35.2: better / worse
+net-steps+net-tap          5.35.2       719   28.1%  71.9%   0.0%   0.0%      rows under a wrong parent: 131 of 338
+net-steps+net-tap          R1           719  100.0%   0.0%   0.0%   0.0%     517 /    0   rows under a wrong parent: 0 of 338
+net-steps+net-tap          R1+trim      719  100.0%   0.0%   0.0%   0.0%     517 /    0   rows under a wrong parent: 0 of 338
+net-steps+net-tap          corrected (a-c)          719  100.0%   0.0%   0.0%   0.0%     517 /    0   rows under a wrong parent: 0 of 338
+net-steps+js-tap           5.35.2       739   18.3%  66.8%   5.8%   9.1%      rows under a wrong parent: 149 of 364
+net-steps+js-tap           R1           739   72.0%   8.3%   4.5%  15.3%     414 /   69   rows under a wrong parent: 0 of 364
+net-steps+js-tap           R1+trim      739   72.0%   8.3%   4.5%  15.3%     414 /   69   rows under a wrong parent: 0 of 364
+net-steps+js-tap           corrected (a-c)          739  100.0%   0.0%   0.0%   0.0%     604 /    0   rows under a wrong parent: 0 of 364
+no-duration+net-tap        5.35.2       704   30.0%  70.0%   0.0%   0.0%      rows under a wrong parent: 139 of 351
+no-duration+net-tap        R1           704   85.8%   0.0%   0.0%  14.2%     433 /  100   rows under a wrong parent: 2 of 351
+no-duration+net-tap        R1+trim      704   85.8%   0.0%   0.0%  14.2%     433 /  100   rows under a wrong parent: 2 of 351
+no-duration+net-tap        corrected (a-c)          704   30.0%  70.0%   0.0%   0.0%       0 /    0   rows under a wrong parent: 2 of 351
+  net-steps+js-tap R1: WRONG, first ms of its step: 44; WRONG (worse), first ms of its step: 35; WRONG (worse), inside its step: 34
+  net-steps+js-tap R1+trim: WRONG, first ms of its step: 44; WRONG (worse), first ms of its step: 35; WRONG (worse), inside its step: 34
+  no-duration+net-tap R1: WRONG (worse), inside its step: 100
+  no-duration+net-tap R1+trim: WRONG (worse), inside its step: 100
+
+== run d
+set                        build      calls   exact  above   none  WRONG   against 5.35.2: better / worse
+playwright+js-tap          5.35.2      1063   18.5%  61.0%   6.0%  14.5%      rows under a wrong parent: 184 of 504
+playwright+js-tap          R1+trim     1063   99.5%   0.0%   0.0%   0.5%     861 /    2   rows under a wrong parent: 0 of 504
+playwright+js-tap          corrected         1063  100.0%   0.0%   0.0%   0.0%     866 /    0   rows under a wrong parent: 0 of 504
+playwright+net-tap         5.35.2       974   35.2%  64.8%   0.0%   0.0%      rows under a wrong parent: 169 of 487
+playwright+net-tap         R1+trim      974   99.6%   0.1%   0.0%   0.3%     628 /    3   rows under a wrong parent: 1 of 487
+playwright+net-tap         corrected          974   99.6%   0.1%   0.0%   0.3%     628 /    3   rows under a wrong parent: 1 of 487
+playwright+promise.all     5.35.2      3140    9.8%  70.7%   0.0%  19.5%      rows under a wrong parent: 850 of 1359
+playwright+promise.all     R1+trim     3140   19.7%  54.6%  25.7%   0.0%     947 /  401   rows under a wrong parent: 0 of 1359
+playwright+promise.all     corrected         3140   19.7%  54.6%  25.7%   0.0%     947 /  401   rows under a wrong parent: 0 of 1359
+  playwright+js-tap R1+trim: WRONG, first ms of its step: 3; WRONG (worse), first ms of its step: 2
+  playwright+net-tap R1+trim: WRONG (worse), inside its step: 2; WRONG (worse), last ms of its step, whole call in it: 1
+  playwright+net-tap corrected: WRONG (worse), inside its step: 2; WRONG (worse), last ms of its step, whole call in it: 1
+  playwright+promise.all R1+trim: none (worse), inside its step: 306; none (worse), first ms of its step: 95
+  playwright+promise.all corrected: none (worse), inside its step: 306; none (worse), first ms of its step: 95
+
+== run f1
+set                        build      calls   exact  above   none  WRONG   against 5.35.2: better / worse
+playwright+js-tap          5.35.2       884   20.0%  62.4%   5.7%  11.9%      rows under a wrong parent: 153 of 412
+playwright+js-tap          R1           884   99.9%   0.0%   0.0%   0.1%     706 /    0   rows under a wrong parent: 1 of 412
+playwright+js-tap          corrected          884  100.0%   0.0%   0.0%   0.0%     707 /    0   rows under a wrong parent: 1 of 412
+playwright+net-tap         5.35.2       789   30.5%  69.5%   0.0%   0.0%      rows under a wrong parent: 151 of 404
+playwright+net-tap         R1           789  100.0%   0.0%   0.0%   0.0%     548 /    0   rows under a wrong parent: 0 of 404
+playwright+net-tap         corrected          789  100.0%   0.0%   0.0%   0.0%     548 /    0   rows under a wrong parent: 0 of 404
+playwright-slow+net-tap    5.35.2       920   29.3%  70.7%   0.0%   0.0%      rows under a wrong parent: 192 of 466
+playwright-slow+net-tap    R1           920  100.0%   0.0%   0.0%   0.0%     650 /    0   rows under a wrong parent: 0 of 466
+playwright-slow+net-tap    corrected          920  100.0%   0.0%   0.0%   0.0%     650 /    0   rows under a wrong parent: 0 of 466
+playwright+promise.all     5.35.2      2541   10.1%  72.7%   0.0%  17.2%      rows under a wrong parent: 687 of 1107
+playwright+promise.all     R1          2541   23.6%  58.1%  18.2%   0.1%     799 /  222   rows under a wrong parent: 0 of 1107
+playwright+promise.all     corrected         2541   23.6%  58.1%  18.2%   0.1%     799 /  222   rows under a wrong parent: 0 of 1107
+  playwright+js-tap R1: WRONG, first ms of its step: 1
+  playwright+promise.all R1: none (worse), inside its step: 153; none (worse), first ms of its step: 67; WRONG (worse), last ms of its step, whole call in it: 1; WRONG (worse), inside its step: 1
+  playwright+promise.all corrected: none (worse), inside its step: 153; none (worse), first ms of its step: 67; WRONG (worse), last ms of its step, whole call in it: 1; WRONG (worse), inside its step: 1
+
+== run f2
+set                        build      calls   exact  above   none  WRONG   against 5.35.2: better / worse
+flat-fast+js-tap           5.35.2       519   62.8%   0.0%  10.0%  27.2%      rows under a wrong parent: 0 of 155
+flat-fast+js-tap           R1           519   99.6%   0.0%   0.0%   0.4%     193 /    2   rows under a wrong parent: 0 of 155
+flat-fast+js-tap           corrected          519   99.6%   0.0%   0.0%   0.4%     193 /    2   rows under a wrong parent: 0 of 155
+flat-fast+net-tap          5.35.2       528   98.5%   0.0%   0.0%   1.5%      rows under a wrong parent: 0 of 152
+flat-fast+net-tap          R1           528   98.3%   0.0%   0.0%   1.7%       0 /    1   rows under a wrong parent: 0 of 152
+flat-fast+net-tap          corrected          528   98.3%   0.0%   0.0%   1.7%       0 /    1   rows under a wrong parent: 0 of 152
+as-they-end+js-tap         5.35.2       777   19.7%  59.8%   7.2%  13.3%      rows under a wrong parent: 209 of 408
+as-they-end+js-tap         R1           777   97.7%   2.1%   0.0%   0.3%     608 /    2   rows under a wrong parent: 9 of 408
+as-they-end+js-tap         corrected          777   97.9%   2.1%   0.0%   0.0%     609 /    0   rows under a wrong parent: 9 of 408
+stopwatch+net-tap          5.35.2       891   32.3%  67.7%   0.0%   0.0%      rows under a wrong parent: 162 of 432
+stopwatch+net-tap          R1           891   96.2%   3.8%   0.0%   0.0%     569 /    0   rows under a wrong parent: 0 of 432
+stopwatch+net-tap          corrected          891   99.9%   0.1%   0.0%   0.0%     602 /    0   rows under a wrong parent: 0 of 432
+  flat-fast+js-tap R1: WRONG (worse), last ms of its step, whole call in it: 2
+  flat-fast+js-tap corrected: WRONG (worse), last ms of its step, whole call in it: 2
+  flat-fast+net-tap R1: WRONG, last ms of its step, whole call in it: 8; WRONG (worse), last ms of its step, whole call in it: 1
+  flat-fast+net-tap corrected: WRONG, last ms of its step, whole call in it: 8; WRONG (worse), last ms of its step, whole call in it: 1
+  as-they-end+js-tap R1: WRONG (worse), first ms of its step: 1; WRONG (worse), inside its step: 1
+
+== run f3
+set                        build      calls   exact  above   none  WRONG   against 5.35.2: better / worse
+net-steps+net-tap          5.35.2       967   25.7%  74.3%   0.0%   0.0%      rows under a wrong parent: 187 of 457
+net-steps+net-tap          R1           967  100.0%   0.0%   0.0%   0.0%     718 /    0   rows under a wrong parent: 0 of 457
+net-steps+net-tap          corrected          967  100.0%   0.0%   0.0%   0.0%     718 /    0   rows under a wrong parent: 0 of 457
+net-steps+js-tap           5.35.2       830   17.3%  62.0%   8.4%  12.2%      rows under a wrong parent: 163 of 414
+net-steps+js-tap           R1           830   72.0%   6.3%   5.8%  15.9%     480 /   71   rows under a wrong parent: 0 of 414
+net-steps+js-tap           corrected          830  100.0%   0.0%   0.0%   0.0%     686 /    0   rows under a wrong parent: 0 of 414
+no-duration+net-tap        5.35.2       912   29.7%  70.3%   0.0%   0.0%      rows under a wrong parent: 176 of 446
+no-duration+net-tap        R1           912   81.5%   0.0%   0.0%  18.5%     542 /  169   rows under a wrong parent: 0 of 446
+no-duration+net-tap        corrected          912   29.7%  70.3%   0.0%   0.0%       0 /    0   rows under a wrong parent: 0 of 446
+  net-steps+js-tap R1: WRONG, first ms of its step: 61; WRONG (worse), inside its step: 53; WRONG (worse), first ms of its step: 18
+  no-duration+net-tap R1: WRONG (worse), inside its step: 167; WRONG (worse), first ms of its step: 2
+
+== run h1
+set                        build      calls   exact  above   none  WRONG   against 5.35.2: better / worse
+playwright+net-tap         5.35.2       777   28.6%  71.3%   0.0%   0.1%      rows under a wrong parent: 160 of 370
+playwright+net-tap         corrected          777   99.9%   0.0%   0.0%   0.1%     554 /    0   rows under a wrong parent: 2 of 370
+playwright+promise.all     5.35.2      2013   11.3%  69.1%   0.0%  19.7%      rows under a wrong parent: 521 of 851
+playwright+promise.all     corrected         2013   21.4%  48.3%  30.3%   0.0%     626 /  266   rows under a wrong parent: 1 of 851
+stopwatch+net-tap          5.35.2       676   28.1%  71.9%   0.0%   0.0%      rows under a wrong parent: 139 of 359
+stopwatch+net-tap          corrected          676   99.1%   0.6%   0.0%   0.3%     480 /    2   rows under a wrong parent: 0 of 359
+  playwright+net-tap corrected: WRONG, last ms of its step, whole call in it: 1
+  playwright+promise.all corrected: none (worse), inside its step: 195; none (worse), first ms of its step: 71
+  stopwatch+net-tap corrected: WRONG (worse), inside its step: 2
+
+== run h2
+set                        build      calls   exact  above   none  WRONG   against 5.35.2: better / worse
+flat-fast+js-tap           5.35.2       416   62.0%   0.0%  10.6%  27.4%      rows under a wrong parent: 0 of 121
+flat-fast+js-tap           corrected          416   99.0%   0.0%   0.0%   1.0%     158 /    4   rows under a wrong parent: 0 of 121
+as-they-end+js-tap         5.35.2       686   19.8%  58.2%   8.3%  13.7%      rows under a wrong parent: 172 of 333
+as-they-end+js-tap         corrected          686   99.6%   0.3%   0.0%   0.1%     547 /    1   rows under a wrong parent: 0 of 333
+net-steps+js-tap           5.35.2       799   17.1%  68.5%   5.5%   8.9%      rows under a wrong parent: 160 of 391
+net-steps+js-tap           corrected          799   99.6%   0.4%   0.0%   0.0%     660 /    0   rows under a wrong parent: 0 of 391
+  flat-fast+js-tap corrected: WRONG (worse), last ms of its step, whole call in it: 4
+  as-they-end+js-tap corrected: WRONG (worse), inside its step: 1
+
+== run h3
+set                        build      calls   exact  above   none  WRONG   against 5.35.2: better / worse
+playwright+js-tap          5.35.2       765   20.0%  65.0%   5.0%  10.1%      rows under a wrong parent: 168 of 385
+playwright+js-tap          R1           765   99.9%   0.1%   0.0%   0.0%     612 /    0   rows under a wrong parent: 1 of 385
+playwright+js-tap          corrected          765   99.9%   0.1%   0.0%   0.0%     612 /    0   rows under a wrong parent: 1 of 385
+playwright-slow+net-tap    5.35.2       783   30.1%  69.9%   0.0%   0.0%      rows under a wrong parent: 158 of 371
+playwright-slow+net-tap    R1           783  100.0%   0.0%   0.0%   0.0%     547 /    0   rows under a wrong parent: 0 of 371
+playwright-slow+net-tap    corrected          783  100.0%   0.0%   0.0%   0.0%     547 /    0   rows under a wrong parent: 0 of 371
+flat-fast+net-tap          5.35.2       406   99.5%   0.0%   0.0%   0.5%      rows under a wrong parent: 0 of 130
+flat-fast+net-tap          R1           406   99.0%   0.0%   0.0%   1.0%       0 /    2   rows under a wrong parent: 0 of 130
+flat-fast+net-tap          corrected          406   99.0%   0.0%   0.0%   1.0%       0 /    2   rows under a wrong parent: 0 of 130
+net-steps+net-tap          5.35.2       695   30.2%  69.8%   0.0%   0.0%      rows under a wrong parent: 111 of 314
+net-steps+net-tap          R1           695  100.0%   0.0%   0.0%   0.0%     485 /    0   rows under a wrong parent: 0 of 314
+net-steps+net-tap          corrected          695  100.0%   0.0%   0.0%   0.0%     485 /    0   rows under a wrong parent: 0 of 314
+no-duration+net-tap        5.35.2       791   26.2%  73.8%   0.0%   0.0%      rows under a wrong parent: 168 of 406
+no-duration+net-tap        R1           791   82.0%   0.0%   0.0%  18.0%     498 /  142   rows under a wrong parent: 4 of 406
+no-duration+net-tap        corrected          791   26.2%  73.8%   0.0%   0.0%       0 /    0   rows under a wrong parent: 4 of 406
+  flat-fast+net-tap R1: WRONG (worse), last ms of its step, whole call in it: 2; WRONG, last ms of its step, whole call in it: 2
+  flat-fast+net-tap corrected: WRONG (worse), last ms of its step, whole call in it: 2; WRONG, last ms of its step, whole call in it: 2
+  no-duration+net-tap R1: WRONG (worse), inside its step: 138; WRONG (worse), first ms of its step: 4
+
+== run h4
+set                        build      calls   exact  above   none  WRONG   against 5.35.2: better / worse
+playwright+net-tap         5.35.2       777   28.6%  71.3%   0.0%   0.1%      rows under a wrong parent: 160 of 370
+playwright+net-tap         R1           777   99.9%   0.0%   0.0%   0.1%     554 /    0   rows under a wrong parent: 2 of 370
+playwright+promise.all     5.35.2      2013   11.3%  69.1%   0.0%  19.7%      rows under a wrong parent: 521 of 851
+playwright+promise.all     R1          2013   21.4%  48.3%  30.3%   0.0%     626 /  266   rows under a wrong parent: 1 of 851
+stopwatch+net-tap          5.35.2       676   28.1%  71.9%   0.0%   0.0%      rows under a wrong parent: 139 of 359
+stopwatch+net-tap          R1           676   93.3%   6.2%   0.1%   0.3%     441 /    3   rows under a wrong parent: 0 of 359
+flat-fast+js-tap           5.35.2       416   62.0%   0.0%  10.6%  27.4%      rows under a wrong parent: 0 of 121
+flat-fast+js-tap           R1           416   99.0%   0.0%   0.0%   1.0%     158 /    4   rows under a wrong parent: 0 of 121
+as-they-end+js-tap         5.35.2       686   19.8%  58.2%   8.3%  13.7%      rows under a wrong parent: 172 of 333
+as-they-end+js-tap         R1           686   99.6%   0.3%   0.0%   0.1%     547 /    1   rows under a wrong parent: 0 of 333
+net-steps+js-tap           5.35.2       799   17.1%  68.5%   5.5%   8.9%      rows under a wrong parent: 160 of 391
+net-steps+js-tap           R1           799   72.6%   8.9%   3.8%  14.8%     459 /   65   rows under a wrong parent: 0 of 391
+  playwright+net-tap R1: WRONG, last ms of its step, whole call in it: 1
+  playwright+promise.all R1: none (worse), inside its step: 195; none (worse), first ms of its step: 71
+  stopwatch+net-tap R1: WRONG (worse), inside its step: 2; none (worse), first ms of its step: 1
+  flat-fast+js-tap R1: WRONG (worse), last ms of its step, whole call in it: 4
+  as-they-end+js-tap R1: WRONG (worse), inside its step: 1
+  net-steps+js-tap R1: WRONG, first ms of its step: 53; WRONG (worse), inside its step: 44; WRONG (worse), first ms of its step: 21
+
+== run k1
+set                        build      calls   exact  above   none  WRONG   against 5.35.2: better / worse
+playwright+js-tap          5.35.2       653   16.4%  65.1%   5.7%  12.9%      rows under a wrong parent: 111 of 331
+playwright+js-tap          corrected    653  100.0%   0.0%   0.0%   0.0%     546 /    0   rows under a wrong parent: 0 of 331
+playwright+net-tap         5.35.2       702   31.5%  68.5%   0.0%   0.0%      rows under a wrong parent: 128 of 345
+playwright+net-tap         corrected    702   99.9%   0.1%   0.0%   0.0%     480 /    0   rows under a wrong parent: 0 of 345
+flat-fast+js-tap           5.35.2       410   68.8%   0.0%  10.0%  21.2%      rows under a wrong parent: 0 of 118
+flat-fast+js-tap           corrected    410   98.5%   0.0%   0.0%   1.5%     128 /    6   rows under a wrong parent: 0 of 118
+  flat-fast+js-tap corrected: WRONG (worse), last ms of its step, whole call in it: 6
+
+== run k2
+set                        build      calls   exact  above   none  WRONG   against 5.35.2: better / worse
+playwright-slow+net-tap    5.35.2       595   33.4%  66.6%   0.0%   0.0%      rows under a wrong parent: 99 of 299
+playwright-slow+net-tap    corrected    595  100.0%   0.0%   0.0%   0.0%     396 /    0   rows under a wrong parent: 1 of 299
+flat-fast+net-tap          5.35.2       387   99.2%   0.0%   0.0%   0.8%      rows under a wrong parent: 0 of 108
+flat-fast+net-tap          corrected    387   97.9%   0.0%   0.0%   2.1%       0 /    5   rows under a wrong parent: 0 of 108
+as-they-end+js-tap         5.35.2       846   21.0%  62.8%   4.6%  11.6%      rows under a wrong parent: 218 of 399
+as-they-end+js-tap         corrected    846   99.6%   0.2%   0.0%   0.1%     665 /    1   rows under a wrong parent: 2 of 399
+stopwatch+net-tap          5.35.2       774   27.6%  72.4%   0.0%   0.0%      rows under a wrong parent: 169 of 383
+stopwatch+net-tap          corrected    774   99.4%   0.5%   0.0%   0.1%     555 /    1   rows under a wrong parent: 0 of 383
+  flat-fast+net-tap corrected: WRONG (worse), last ms of its step, whole call in it: 5; WRONG, last ms of its step, whole call in it: 3
+  as-they-end+js-tap corrected: WRONG (worse), last ms of its step, whole call in it: 1
+  stopwatch+net-tap corrected: WRONG (worse), last ms of its step, whole call in it: 1
+
+== run k3
+set                        build      calls   exact  above   none  WRONG   against 5.35.2: better / worse
+net-steps+net-tap          5.35.2       697   28.0%  72.0%   0.0%   0.0%      rows under a wrong parent: 146 of 345
+net-steps+net-tap          corrected    697  100.0%   0.0%   0.0%   0.0%     502 /    0   rows under a wrong parent: 0 of 345
+net-steps+js-tap           5.35.2       795   22.1%  58.1%   6.0%  13.7%      rows under a wrong parent: 144 of 375
+net-steps+js-tap           corrected    795   99.7%   0.1%   0.0%   0.1%     617 /    1   rows under a wrong parent: 0 of 375
+no-duration+net-tap        5.35.2       748   31.4%  68.4%   0.0%   0.1%      rows under a wrong parent: 121 of 337
+no-duration+net-tap        corrected    748   31.4%  68.4%   0.0%   0.1%       0 /    0   rows under a wrong parent: 1 of 337
+playwright+promise.all     5.35.2      1689   12.6%  77.2%   0.0%  10.2%      rows under a wrong parent: 456 of 770
+playwright+promise.all     corrected   1689   29.1%  51.7%  19.1%   0.0%     467 /  172   rows under a wrong parent: 0 of 770
+  net-steps+js-tap corrected: WRONG (worse), last ms of its step, whole call in it: 1
+  no-duration+net-tap corrected: WRONG, last ms of its step, whole call in it: 1
+  playwright+promise.all corrected: none (worse), inside its step: 129; none (worse), first ms of its step: 43
+
+== run m1
+set                        build      calls   exact  above   none  WRONG   against 5.35.2: better / worse
+playwright+js-tap          5.35.2       713   19.6%  63.0%   5.6%  11.8%      rows under a wrong parent: 123 of 331
+playwright+js-tap          corrected    713  100.0%   0.0%   0.0%   0.0%     573 /    0   rows under a wrong parent: 0 of 331
+playwright+net-tap         5.35.2       659   28.8%  71.2%   0.0%   0.0%      rows under a wrong parent: 133 of 336
+playwright+net-tap         corrected    659  100.0%   0.0%   0.0%   0.0%     469 /    0   rows under a wrong parent: 0 of 336
+playwright-slow+net-tap    5.35.2       735   29.4%  70.6%   0.0%   0.0%      rows under a wrong parent: 157 of 377
+playwright-slow+net-tap    corrected    735  100.0%   0.0%   0.0%   0.0%     519 /    0   rows under a wrong parent: 0 of 377
+playwright+promise.all     5.35.2      2038   10.1%  75.0%   0.0%  14.9%      rows under a wrong parent: 571 of 902
+playwright+promise.all     corrected   2038   21.3%  57.5%  21.1%   0.1%     556 /  213   rows under a wrong parent: 0 of 902
+flat-fast+js-tap           5.35.2       421   64.6%   0.0%   9.5%  25.9%      rows under a wrong parent: 0 of 124
+flat-fast+js-tap           corrected    421   99.5%   0.0%   0.0%   0.5%     149 /    2   rows under a wrong parent: 0 of 124
+flat-fast+net-tap          5.35.2       431   98.1%   0.0%   0.0%   1.9%      rows under a wrong parent: 0 of 122
+flat-fast+net-tap          corrected    431   97.9%   0.0%   0.0%   2.1%       0 /    1   rows under a wrong parent: 0 of 122
+as-they-end+js-tap         5.35.2       629   19.1%  60.7%   7.3%  12.9%      rows under a wrong parent: 176 of 333
+as-they-end+js-tap         corrected    629   97.9%   2.1%   0.0%   0.0%     498 /    0   rows under a wrong parent: 8 of 333
+stopwatch+net-tap          5.35.2       740   31.2%  68.8%   0.0%   0.0%      rows under a wrong parent: 144 of 360
+stopwatch+net-tap          corrected    740   99.9%   0.1%   0.0%   0.0%     508 /    0   rows under a wrong parent: 0 of 360
+net-steps+js-tap           5.35.2       681   16.7%  62.1%   8.4%  12.8%      rows under a wrong parent: 131 of 334
+net-steps+js-tap           corrected    681  100.0%   0.0%   0.0%   0.0%     567 /    0   rows under a wrong parent: 0 of 334
+net-steps+net-tap          5.35.2       766   24.8%  75.2%   0.0%   0.0%      rows under a wrong parent: 151 of 372
+net-steps+net-tap          corrected    766  100.0%   0.0%   0.0%   0.0%     576 /    0   rows under a wrong parent: 0 of 372
+no-duration+net-tap        5.35.2       680   30.1%  69.9%   0.0%   0.0%      rows under a wrong parent: 128 of 334
+no-duration+net-tap        corrected    680   30.1%  69.9%   0.0%   0.0%       0 /    0   rows under a wrong parent: 0 of 334
+  playwright+promise.all corrected: none (worse), inside its step: 147; none (worse), first ms of its step: 64; WRONG (worse), last ms of its step, whole call in it: 1; WRONG (worse), inside its step: 1
+  flat-fast+js-tap corrected: WRONG (worse), last ms of its step, whole call in it: 2
+  flat-fast+net-tap corrected: WRONG, last ms of its step, whole call in it: 8; WRONG (worse), last ms of its step, whole call in it: 1
+
+== run m2
+set                        build      calls   exact  above   none  WRONG   against 5.35.2: better / worse
+playwright+js-tap          5.35.2       765   20.0%  65.0%   5.0%  10.1%      rows under a wrong parent: 168 of 385
+playwright+js-tap          corrected    765   99.9%   0.1%   0.0%   0.0%     612 /    0   rows under a wrong parent: 0 of 385
+playwright+net-tap         5.35.2       777   28.6%  71.3%   0.0%   0.1%      rows under a wrong parent: 160 of 370
+playwright+net-tap         corrected    777   99.9%   0.0%   0.0%   0.1%     554 /    0   rows under a wrong parent: 0 of 370
+playwright-slow+net-tap    5.35.2       783   30.1%  69.9%   0.0%   0.0%      rows under a wrong parent: 158 of 371
+playwright-slow+net-tap    corrected    783  100.0%   0.0%   0.0%   0.0%     547 /    0   rows under a wrong parent: 0 of 371
+playwright+promise.all     5.35.2      2013   11.3%  69.1%   0.0%  19.7%      rows under a wrong parent: 521 of 851
+playwright+promise.all     corrected   2013   21.4%  48.3%  30.3%   0.0%     626 /  266   rows under a wrong parent: 0 of 851
+flat-fast+js-tap           5.35.2       416   62.0%   0.0%  10.6%  27.4%      rows under a wrong parent: 0 of 121
+flat-fast+js-tap           corrected    416   99.0%   0.0%   0.0%   1.0%     158 /    4   rows under a wrong parent: 0 of 121
+flat-fast+net-tap          5.35.2       406   99.5%   0.0%   0.0%   0.5%      rows under a wrong parent: 0 of 130
+flat-fast+net-tap          corrected    406   99.0%   0.0%   0.0%   1.0%       0 /    2   rows under a wrong parent: 0 of 130
+as-they-end+js-tap         5.35.2       686   19.8%  58.2%   8.3%  13.7%      rows under a wrong parent: 172 of 333
+as-they-end+js-tap         corrected    686   98.1%   1.7%   0.0%   0.1%     540 /    1   rows under a wrong parent: 6 of 333
+stopwatch+net-tap          5.35.2       676   28.1%  71.9%   0.0%   0.0%      rows under a wrong parent: 139 of 359
+stopwatch+net-tap          corrected    676   99.1%   0.6%   0.0%   0.3%     480 /    2   rows under a wrong parent: 0 of 359
+net-steps+js-tap           5.35.2       799   17.1%  68.5%   5.5%   8.9%      rows under a wrong parent: 160 of 391
+net-steps+js-tap           corrected    799   99.6%   0.4%   0.0%   0.0%     660 /    0   rows under a wrong parent: 0 of 391
+net-steps+net-tap          5.35.2       695   30.2%  69.8%   0.0%   0.0%      rows under a wrong parent: 111 of 314
+net-steps+net-tap          corrected    695  100.0%   0.0%   0.0%   0.0%     485 /    0   rows under a wrong parent: 0 of 314
+no-duration+net-tap        5.35.2       791   26.2%  73.8%   0.0%   0.0%      rows under a wrong parent: 168 of 406
+no-duration+net-tap        corrected    791   26.2%  73.8%   0.0%   0.0%       0 /    0   rows under a wrong parent: 0 of 406
+  playwright+net-tap corrected: WRONG, last ms of its step, whole call in it: 1
+  playwright+promise.all corrected: none (worse), inside its step: 195; none (worse), first ms of its step: 71
+  flat-fast+js-tap corrected: WRONG (worse), last ms of its step, whole call in it: 4
+  flat-fast+net-tap corrected: WRONG (worse), last ms of its step, whole call in it: 2; WRONG, last ms of its step, whole call in it: 2
+  as-they-end+js-tap corrected: WRONG (worse), inside its step: 1
+  stopwatch+net-tap corrected: WRONG (worse), inside its step: 2

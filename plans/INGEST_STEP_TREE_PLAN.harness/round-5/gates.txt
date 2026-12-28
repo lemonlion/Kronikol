@@ -1,0 +1,429 @@
+##### cost.txt
+300 steps, 1,000 calls                   5.35.2: best 1.29 s, median 1.31 s   final: best 1.34 s, median 1.35 s   median +3.0%
+1,000 overlapping steps, 1,000 calls     5.35.2: best 1.34 s, median 1.37 s   final: best 1.44 s, median 1.47 s   median +6.9%
+##### edges.txt
+== q1
+5.35.2     an expect ends each step                   expect  {'right': 36}
+5.35.2     a checking sub-step ends each step         step    {'right': 72}
+5.35.2     a checking sub-step ends each step         expect  {'NOT LISTED': 36}
+final      an expect ends each step                   expect  {'right': 36}
+final      a checking sub-step ends each step         step    {'right': 72}
+final      a checking sub-step ends each step         expect  {'NOT LISTED': 36}
+== q2
+5.35.2     an expect ends each step                   expect  {'right': 60}
+5.35.2     a quick sub-step ends each step            step    {'right': 120}
+5.35.2     nested steps that end with an expect       step    {'right': 60}
+5.35.2     nested steps that end with an expect       expect  {'at an ancestor': 60, 'right': 20}
+final      an expect ends each step                   expect  {'right': 60}
+final      a quick sub-step ends each step            step    {'right': 120}
+final      nested steps that end with an expect       step    {'right': 60}
+final      nested steps that end with an expect       expect  {'right': 32, 'at an ancestor': 48}
+== q3
+5.35.2     a soft expect fails at the end of a step   expect  {'right': 24}
+final      a soft expect fails at the end of a step   expect  {'right': 24}
+== q4
+5.35.2     a watcher started at the end of a step     step    {'right': 16}
+final      a watcher started at the end of a step     step    {'right': 16}
+== q5
+5.35.2     a Then of expects only                     expect  {'right': 27, 'UNDER ANOTHER STEP': 13}
+final      a Then of expects only                     expect  {'right': 37, 'UNDER ANOTHER STEP': 3}
+== q6
+5.35.2     a quick branch beside a call               step    {'right': 80, 'at an ancestor': 40}
+final      a quick branch beside a call               step    {'right': 120}
+   SAID Steps ran at once in 34 scenario(s), so a call made while two of them ran reads the step they ran under, or none at the top level: "Ordinary.spec.ts ›
+== q7
+5.35.2     a quick branch fails beside a call         step    {'right': 60, 'at an ancestor': 30}
+final      a quick branch fails beside a call         step    {'right': 90}
+   SAID Steps ran at once in 30 scenario(s), so a call made while two of them ran reads the step they ran under, or none at the top level: "Ordinary.spec.ts ›
+== short.py
+F44 a step under 1 ms        5.35.2     call at 1   rows: 0 Given basket | 0.0 One | 0.1 Two | 1 When pay
+F44 a step under 1 ms        final      call at 1   rows: 0 Given basket | 0.0 One | 0.1 Two | 1 When pay
+F45 the phase                5.35.2     call at 0, in Setup: yes   rows: 0 Given basket | 1 When pay
+F45 the phase                final      call at 1, in Setup: no   rows: 0 Given basket | 1 When pay
+F45 a duration with no end   5.35.2     call at 1   rows: 0 Given basket | 1 When pay
+F45 a duration with no end   final      call at 1   rows: 0 Given basket | 1 When pay
+##### inputs.txt
+round-top                    5.35.2   a=0 b-first-ms=0 b-half-ms=1 b-later=1
+round-top                    final    a=0 b-first-ms=1 b-half-ms=1 b-later=1
+round-child                  5.35.2   a=0 b-half-ms=0 b-later=0
+round-child                  final    a=0.0 b-half-ms=0.1 b-later=0.1
+round-frac                   5.35.2   a=0 b-0.3ms=1 b-later=1
+round-frac                   final    a=0 b-0.3ms=1 b-later=1
+child-outlives               5.35.2   c=0 gap=0 n=1
+child-outlives               final    c=0.0 gap=0 n=1
+up-two                       5.35.2   g=0 c-after=0 p-gap=0 d=0 p-end=0
+up-two                       final    g=0.0.0 c-after=0.0 p-gap=0 d=0.1 p-end=0
+reused-id                    5.35.2   first=0 second=1
+reused-id                    final    first=0 second=1
+negative-duration            5.35.2   a=0 b=1
+negative-duration            final    a=0 b=1
+neg-level-tie                5.35.2   a=0 n=0 b=2
+neg-level-tie                final    a=0 n=- b=2   SAID: Steps ran at once
+promise-all-real             5.35.2   a-alone=0 both=0 b-alone=0 p=0
+promise-all-real             final    a-alone=0.0 both=0 b-alone=0.1 p=0   SAID: Steps ran at once
+round-three                  5.35.2   a=0 b0=0 c0=1 c=2
+round-three                  final    a=0 b0=1 c0=2 c=2
+after-last                   5.35.2   b=1 teardown=1
+after-last                   final    b=1 teardown=1
+no-keyword-child-only        5.35.2   a=0 b=0 b-late=0 n=1
+no-keyword-child-only        final    a=0 b=0 b-late=0 n=1
+retry-nested                 5.35.2   second-try=0 second-own=0
+retry-nested                 final    second-try=0.0 second-own=0
+untagged                     5.35.2   tagged=0 no-id=0
+untagged                     final    tagged=0.0 no-id=0.0
+round-written-at-end         5.35.2   a=0 c=1 b=1
+round-written-at-end         final    a=0 c=1 b=1
+round-past-a-third           5.35.2   both=0 a=0 d=0
+round-past-a-third           final    both=0 a=0.0 d=0.2   SAID: Steps ran at once
+stuck-nested                 5.35.2   a=0 p=1 q=1 s1=1 s2=1
+stuck-nested                 final    a=0 p=1 q=1.0 s1=1.1 s2=1.1
+stuck-then-sibling           5.35.2   f=0 f-or-b=0 b=0 p=0
+stuck-then-sibling           final    f=0.0 f-or-b=0.1 b=0.1 p=0
+float-over-two               5.35.2   f1=1 b=1 c=2 f2=2 d=3
+float-over-two               final    f1=- b=- c=- f2=0 d=3   SAID: Steps ran at once
+whole-at-end                 5.35.2   a=0 a-last=0 b-first=0 b=1
+whole-at-end                 final    a=0 a-last=1 b-first=1 b=1
+whole-at-end-nested          5.35.2   a=0 a-last=0 b-first=0 b-last=0 p=0 p-last=0 n-first=0
+whole-at-end-nested          final    a=0.0 a-last=0.1 b-first=0.1 b-last=0 p=0 p-last=1 n-first=1
+whole-net-tap                5.35.2   a=0 a-last=1 b-first=1 b=1
+whole-net-tap                final    a=0 a-last=1 b-first=1 b=1
+level-jump-back              5.35.2   c2=0 d1=0 e2=0 d1b=0 p=0
+level-jump-back              final    c2=0.0 d1=0.1 e2=0.1.0 d1b=0.1 p=0
+zero-steps-one-ms            5.35.2   c=2 d=3
+zero-steps-one-ms            final    c=2 d=3
+deep-6                       5.35.2   l5=0 l3=0 n=1
+deep-6                       final    l5=0.0.0.0.0.0 l3=0.0.0 n=1
+bg-and-own                   5.35.2   bg-child=- bg=- gap=- own-child=0 own=0
+bg-and-own                   final    bg-child=b0.0 bg=b0 gap=b0 own-child=0.0 own=0
+only-nested-timed            5.35.2   a=- b=1
+only-nested-timed            final    a=0.0 b=1
+response-before-end-of-next  5.35.2   straddles=0 b=1
+response-before-end-of-next  final    straddles=0 b=1
+service-call-straddles       5.35.2   outer=0 inner=0
+service-call-straddles       final    outer=0 inner=1
+##### limits-deep.txt
+deep-25      5.35.2  ingest exit 0, read 0/0, first call at ['0'], 0.6 s []
+deep-400     5.35.2  ingest exit 0, read 0/0, first call at ['0'], 0.6 s []
+deep-2000    5.35.2  ingest exit 0, read 0/0, first call at ['0'], 0.7 s []
+deep-25      final   ingest exit 0, read 0/0, first call at ['0.0.0.0.0.0.0.0.0.0.0.0.0.0.0.0.0.0.0.0.0.0.0.0.0'], 0.6 s []
+deep-400     final   ingest exit 0, read 0/0, first call at ['0.0.0.0.0.0.0.0.0.0.0.0.0.0.0.0.0.0.0.0.0.0.0.0.0'], 0.6 s []
+deep-2000    final   ingest exit 0, read 0/0, first call at ['0.0.0.0.0.0.0.0.0.0.0.0.0.0.0.0.0.0.0.0.0.0.0.0.0'], 0.8 s []
+##### limits-ordinary.txt
+ordinary     5.35.2  ingest exit 0, read 0/0, first call at ['0'], 0.8 s []
+ordinary     final   ingest exit 0, read 0/0, first call at ['0'], 0.8 s []
+##### limits-overlap.txt
+overlap-300  5.35.2  ingest exit 0, read 0/0, first call at ['299'], 0.8 s []
+overlap-1000 5.35.2  ingest exit 0, read 0/0, first call at ['999'], 0.9 s []
+overlap-300  final   ingest exit 0, read 0/0, first call at [None], 0.9 s []
+overlap-1000 final   ingest exit 0, read 0/0, first call at [None], 1.0 s []
+##### model.txt
+as-they-end_js-tap           626 calls, 0 differ; 40 trees, 0 differ
+flat-fast_js-tap             400 calls, 0 differ; 40 trees, 0 differ
+flat-fast_net-tap            440 calls, 0 differ; 40 trees, 0 differ
+net-steps_js-tap             705 calls, 0 differ; 40 trees, 0 differ
+net-steps_net-tap            855 calls, 0 differ; 40 trees, 0 differ
+no-duration_net-tap          861 calls, 0 differ; 40 trees, 0 differ
+playwright-slow_net-tap      730 calls, 0 differ; 40 trees, 0 differ
+playwright_js-tap            656 calls, 0 differ; 40 trees, 0 differ
+playwright_net-tap           665 calls, 0 differ; 40 trees, 0 differ
+playwright_promise.all      2092 calls, 0 differ; 40 trees, 0 differ
+stopwatch_net-tap            601 calls, 0 differ; 40 trees, 0 differ
+as-they-end_js-tap           749 calls, 0 differ; 40 trees, 0 differ
+flat-fast_js-tap             428 calls, 0 differ; 40 trees, 0 differ
+flat-fast_net-tap            406 calls, 0 differ; 40 trees, 0 differ
+net-steps_js-tap             580 calls, 0 differ; 40 trees, 0 differ
+net-steps_net-tap            602 calls, 0 differ; 40 trees, 0 differ
+no-duration_net-tap          723 calls, 0 differ; 40 trees, 0 differ
+playwright-slow_net-tap      600 calls, 0 differ; 40 trees, 0 differ
+playwright_js-tap            690 calls, 0 differ; 40 trees, 0 differ
+playwright_net-tap           698 calls, 0 differ; 40 trees, 0 differ
+playwright_promise.all      2055 calls, 0 differ; 40 trees, 0 differ
+stopwatch_net-tap            703 calls, 0 differ; 40 trees, 0 differ
+as-they-end_js-tap           754 calls, 0 differ; 40 trees, 0 differ
+flat-fast_js-tap             462 calls, 0 differ; 40 trees, 0 differ
+flat-fast_net-tap            420 calls, 0 differ; 40 trees, 0 differ
+net-steps_js-tap             739 calls, 0 differ; 40 trees, 0 differ
+net-steps_net-tap            719 calls, 0 differ; 40 trees, 0 differ
+no-duration_net-tap          704 calls, 0 differ; 40 trees, 0 differ
+playwright-slow_net-tap      747 calls, 0 differ; 40 trees, 0 differ
+playwright_js-tap            654 calls, 0 differ; 40 trees, 0 differ
+playwright_net-tap           775 calls, 0 differ; 40 trees, 0 differ
+playwright_promise.all      1641 calls, 0 differ; 40 trees, 0 differ
+stopwatch_net-tap            738 calls, 0 differ; 40 trees, 0 differ
+as-they-end_js-tap           629 calls, 0 differ; 40 trees, 0 differ
+flat-fast_js-tap             421 calls, 0 differ; 40 trees, 0 differ
+flat-fast_net-tap            431 calls, 0 differ; 40 trees, 0 differ
+net-steps_js-tap             681 calls, 0 differ; 40 trees, 0 differ
+net-steps_net-tap            766 calls, 0 differ; 40 trees, 0 differ
+no-duration_net-tap          680 calls, 0 differ; 40 trees, 0 differ
+playwright-slow_net-tap      735 calls, 0 differ; 40 trees, 0 differ
+playwright_js-tap            713 calls, 0 differ; 40 trees, 0 differ
+playwright_net-tap           659 calls, 0 differ; 40 trees, 0 differ
+playwright_promise.all      2038 calls, 0 differ; 40 trees, 0 differ
+stopwatch_net-tap            740 calls, 0 differ; 40 trees, 0 differ
+as-they-end_js-tap           686 calls, 0 differ; 40 trees, 0 differ
+flat-fast_js-tap             416 calls, 0 differ; 40 trees, 0 differ
+flat-fast_net-tap            406 calls, 0 differ; 40 trees, 0 differ
+net-steps_js-tap             799 calls, 0 differ; 40 trees, 0 differ
+net-steps_net-tap            695 calls, 0 differ; 40 trees, 0 differ
+no-duration_net-tap          791 calls, 0 differ; 40 trees, 0 differ
+playwright-slow_net-tap      783 calls, 0 differ; 40 trees, 0 differ
+playwright_js-tap            765 calls, 0 differ; 40 trees, 0 differ
+playwright_net-tap           777 calls, 0 differ; 40 trees, 0 differ
+playwright_promise.all      2013 calls, 0 differ; 40 trees, 0 differ
+stopwatch_net-tap            676 calls, 0 differ; 40 trees, 0 differ
+##### sim-101.txt
+set                        build      calls   exact  above   none  WRONG   against 5.35.2: better / worse
+playwright+js-tap          5.35.2       713   19.6%  63.0%   5.6%  11.8%      rows under a wrong parent: 123 of 331
+playwright+js-tap          final        713  100.0%   0.0%   0.0%   0.0%     573 /    0   rows under a wrong parent: 0 of 331
+playwright+net-tap         5.35.2       659   28.8%  71.2%   0.0%   0.0%      rows under a wrong parent: 133 of 336
+playwright+net-tap         final        659  100.0%   0.0%   0.0%   0.0%     469 /    0   rows under a wrong parent: 0 of 336
+playwright-slow+net-tap    5.35.2       735   29.4%  70.6%   0.0%   0.0%      rows under a wrong parent: 157 of 377
+playwright-slow+net-tap    final        735  100.0%   0.0%   0.0%   0.0%     519 /    0   rows under a wrong parent: 0 of 377
+playwright+promise.all     5.35.2      2038   10.1%  75.0%   0.0%  14.9%      rows under a wrong parent: 571 of 902
+playwright+promise.all     final       2038   21.3%  57.5%  21.1%   0.1%     556 /  213   rows under a wrong parent: 0 of 902
+flat-fast+js-tap           5.35.2       421   64.6%   0.0%   9.5%  25.9%      rows under a wrong parent: 0 of 124
+flat-fast+js-tap           final        421   99.5%   0.0%   0.0%   0.5%     149 /    2   rows under a wrong parent: 0 of 124
+flat-fast+net-tap          5.35.2       431   98.1%   0.0%   0.0%   1.9%      rows under a wrong parent: 0 of 122
+flat-fast+net-tap          final        431   97.9%   0.0%   0.0%   2.1%       0 /    1   rows under a wrong parent: 0 of 122
+as-they-end+js-tap         5.35.2       629   19.1%  60.7%   7.3%  12.9%      rows under a wrong parent: 176 of 333
+as-they-end+js-tap         final        629   99.5%   0.5%   0.0%   0.0%     506 /    0   rows under a wrong parent: 0 of 333
+stopwatch+net-tap          5.35.2       740   31.2%  68.8%   0.0%   0.0%      rows under a wrong parent: 144 of 360
+stopwatch+net-tap          final        740   99.9%   0.1%   0.0%   0.0%     508 /    0   rows under a wrong parent: 0 of 360
+net-steps+js-tap           5.35.2       681   16.7%  62.1%   8.4%  12.8%      rows under a wrong parent: 131 of 334
+net-steps+js-tap           final        681  100.0%   0.0%   0.0%   0.0%     567 /    0   rows under a wrong parent: 0 of 334
+net-steps+net-tap          5.35.2       766   24.8%  75.2%   0.0%   0.0%      rows under a wrong parent: 151 of 372
+net-steps+net-tap          final        766  100.0%   0.0%   0.0%   0.0%     576 /    0   rows under a wrong parent: 0 of 372
+no-duration+net-tap        5.35.2       680   30.1%  69.9%   0.0%   0.0%      rows under a wrong parent: 128 of 334
+no-duration+net-tap        final        680   30.1%  69.9%   0.0%   0.0%       0 /    0   rows under a wrong parent: 0 of 334
+  playwright+promise.all final: none (worse), inside its step: 147; none (worse), first ms of its step: 64; WRONG (worse), last ms of its step, whole call in it: 1; WRONG (worse), inside its step: 1
+  flat-fast+js-tap final: WRONG (worse), last ms of its step, whole call in it: 2
+  flat-fast+net-tap final: WRONG, last ms of its step, whole call in it: 8; WRONG (worse), last ms of its step, whole call in it: 1
+##### sim-11.txt
+set                        build      calls   exact  above   none  WRONG   against 5.35.2: better / worse
+playwright+js-tap          5.35.2       690   20.7%  60.9%   6.5%  11.9%      rows under a wrong parent: 122 of 327
+playwright+js-tap          final        690   99.9%   0.1%   0.0%   0.0%     546 /    0   rows under a wrong parent: 0 of 327
+playwright+net-tap         5.35.2       698   28.2%  71.8%   0.0%   0.0%      rows under a wrong parent: 119 of 350
+playwright+net-tap         final        698   99.7%   0.3%   0.0%   0.0%     499 /    0   rows under a wrong parent: 0 of 350
+playwright-slow+net-tap    5.35.2       600   30.0%  70.0%   0.0%   0.0%      rows under a wrong parent: 117 of 321
+playwright-slow+net-tap    final        600  100.0%   0.0%   0.0%   0.0%     420 /    0   rows under a wrong parent: 0 of 321
+playwright+promise.all     5.35.2      2055   10.1%  69.1%   0.0%  20.7%      rows under a wrong parent: 535 of 849
+playwright+promise.all     final       2055   18.1%  53.0%  28.9%   0.0%     634 /  304   rows under a wrong parent: 0 of 849
+flat-fast+js-tap           5.35.2       428   65.0%   0.0%  10.3%  24.8%      rows under a wrong parent: 0 of 123
+flat-fast+js-tap           final        428   98.1%   0.0%   0.0%   1.9%     149 /    8   rows under a wrong parent: 0 of 123
+flat-fast+net-tap          5.35.2       406   98.3%   0.0%   0.0%   1.7%      rows under a wrong parent: 0 of 118
+flat-fast+net-tap          final        406   97.8%   0.0%   0.0%   2.2%       0 /    2   rows under a wrong parent: 0 of 118
+as-they-end+js-tap         5.35.2       749   21.4%  63.6%   4.9%  10.1%      rows under a wrong parent: 186 of 353
+as-they-end+js-tap         final        749  100.0%   0.0%   0.0%   0.0%     589 /    0   rows under a wrong parent: 0 of 353
+stopwatch+net-tap          5.35.2       703   31.9%  68.1%   0.0%   0.0%      rows under a wrong parent: 131 of 335
+stopwatch+net-tap          final        703   99.7%   0.1%   0.0%   0.1%     478 /    1   rows under a wrong parent: 0 of 335
+net-steps+js-tap           5.35.2       580   21.7%  58.4%   6.6%  13.3%      rows under a wrong parent: 96 of 284
+net-steps+js-tap           final        580  100.0%   0.0%   0.0%   0.0%     454 /    0   rows under a wrong parent: 0 of 284
+net-steps+net-tap          5.35.2       602   26.7%  73.3%   0.0%   0.0%      rows under a wrong parent: 130 of 350
+net-steps+net-tap          final        602  100.0%   0.0%   0.0%   0.0%     441 /    0   rows under a wrong parent: 0 of 350
+no-duration+net-tap        5.35.2       723   27.5%  72.5%   0.0%   0.0%      rows under a wrong parent: 148 of 376
+no-duration+net-tap        final        723   27.5%  72.5%   0.0%   0.0%       0 /    0   rows under a wrong parent: 0 of 376
+  playwright+promise.all final: none (worse), inside its step: 236; none (worse), first ms of its step: 68
+  flat-fast+js-tap final: WRONG (worse), last ms of its step, whole call in it: 8
+  flat-fast+net-tap final: WRONG, last ms of its step, whole call in it: 7; WRONG (worse), last ms of its step, whole call in it: 2
+  stopwatch+net-tap final: WRONG (worse), inside its step: 1
+##### sim-23.txt
+set                        build      calls   exact  above   none  WRONG   against 5.35.2: better / worse
+playwright+js-tap          5.35.2       654   22.3%  59.5%   6.0%  12.2%      rows under a wrong parent: 117 of 332
+playwright+js-tap          final        654   99.7%   0.2%   0.0%   0.2%     507 /    1   rows under a wrong parent: 0 of 332
+playwright+net-tap         5.35.2       775   27.0%  72.9%   0.0%   0.1%      rows under a wrong parent: 143 of 367
+playwright+net-tap         final        775   99.6%   0.1%   0.0%   0.3%     564 /    1   rows under a wrong parent: 0 of 367
+playwright-slow+net-tap    5.35.2       747   29.6%  70.4%   0.0%   0.0%      rows under a wrong parent: 135 of 363
+playwright-slow+net-tap    final        747  100.0%   0.0%   0.0%   0.0%     526 /    0   rows under a wrong parent: 0 of 363
+playwright+promise.all     5.35.2      1641   12.2%  70.3%   0.0%  17.5%      rows under a wrong parent: 446 of 756
+playwright+promise.all     final       1641   26.2%  55.1%  18.6%   0.1%     535 /  121   rows under a wrong parent: 0 of 756
+flat-fast+js-tap           5.35.2       462   66.5%   0.0%  11.3%  22.3%      rows under a wrong parent: 0 of 115
+flat-fast+js-tap           final        462   99.4%   0.0%   0.0%   0.6%     154 /    2   rows under a wrong parent: 0 of 115
+flat-fast+net-tap          5.35.2       420   98.6%   0.0%   0.0%   1.4%      rows under a wrong parent: 0 of 114
+flat-fast+net-tap          final        420   97.9%   0.0%   0.0%   2.1%       0 /    3   rows under a wrong parent: 0 of 114
+as-they-end+js-tap         5.35.2       754   19.0%  63.4%   6.0%  11.7%      rows under a wrong parent: 166 of 329
+as-they-end+js-tap         final        754  100.0%   0.0%   0.0%   0.0%     611 /    0   rows under a wrong parent: 0 of 329
+stopwatch+net-tap          5.35.2       738   30.2%  69.8%   0.0%   0.0%      rows under a wrong parent: 132 of 345
+stopwatch+net-tap          final        738   99.6%   0.3%   0.0%   0.1%     512 /    1   rows under a wrong parent: 0 of 345
+net-steps+js-tap           5.35.2       739   18.3%  66.8%   5.8%   9.1%      rows under a wrong parent: 149 of 364
+net-steps+js-tap           final        739  100.0%   0.0%   0.0%   0.0%     604 /    0   rows under a wrong parent: 0 of 364
+net-steps+net-tap          5.35.2       719   28.1%  71.9%   0.0%   0.0%      rows under a wrong parent: 131 of 338
+net-steps+net-tap          final        719  100.0%   0.0%   0.0%   0.0%     517 /    0   rows under a wrong parent: 0 of 338
+no-duration+net-tap        5.35.2       704   30.0%  70.0%   0.0%   0.0%      rows under a wrong parent: 139 of 351
+no-duration+net-tap        final        704   30.0%  70.0%   0.0%   0.0%       0 /    0   rows under a wrong parent: 0 of 351
+  playwright+js-tap final: WRONG (worse), last ms of its step, whole call in it: 1
+  playwright+net-tap final: WRONG, last ms of its step, whole call in it: 1; WRONG (worse), inside its step: 1
+  playwright+promise.all final: none (worse), inside its step: 95; none (worse), first ms of its step: 25; WRONG (worse), last ms of its step, whole call in it: 1
+  flat-fast+js-tap final: WRONG (worse), last ms of its step, whole call in it: 2; WRONG, last ms of its step, whole call in it: 1
+  flat-fast+net-tap final: WRONG, last ms of its step, whole call in it: 6; WRONG (worse), last ms of its step, whole call in it: 3
+  stopwatch+net-tap final: WRONG (worse), inside its step: 1
+##### sim-7.txt
+set                        build      calls   exact  above   none  WRONG   against 5.35.2: better / worse
+playwright+js-tap          5.35.2       656   18.1%  59.3%   6.1%  16.5%      rows under a wrong parent: 112 of 327
+playwright+js-tap          final        656  100.0%   0.0%   0.0%   0.0%     537 /    0   rows under a wrong parent: 0 of 327
+playwright+net-tap         5.35.2       665   30.5%  69.5%   0.0%   0.0%      rows under a wrong parent: 123 of 339
+playwright+net-tap         final        665   99.7%   0.2%   0.0%   0.2%     461 /    1   rows under a wrong parent: 0 of 339
+playwright-slow+net-tap    5.35.2       730   29.7%  70.3%   0.0%   0.0%      rows under a wrong parent: 116 of 337
+playwright-slow+net-tap    final        730  100.0%   0.0%   0.0%   0.0%     513 /    0   rows under a wrong parent: 0 of 337
+playwright+promise.all     5.35.2      2092    9.4%  67.7%   0.0%  22.9%      rows under a wrong parent: 575 of 916
+playwright+promise.all     final       2092   19.4%  51.7%  28.9%   0.0%     700 /  301   rows under a wrong parent: 0 of 916
+flat-fast+js-tap           5.35.2       400   65.5%   0.0%  13.2%  21.2%      rows under a wrong parent: 0 of 121
+flat-fast+js-tap           final        400   97.2%   0.0%   0.0%   2.8%     135 /    8   rows under a wrong parent: 0 of 121
+flat-fast+net-tap          5.35.2       440  100.0%   0.0%   0.0%   0.0%      rows under a wrong parent: 0 of 123
+flat-fast+net-tap          final        440   99.5%   0.0%   0.0%   0.5%       0 /    2   rows under a wrong parent: 0 of 123
+as-they-end+js-tap         5.35.2       626   20.9%  59.1%   4.2%  15.8%      rows under a wrong parent: 157 of 306
+as-they-end+js-tap         final        626   99.7%   0.3%   0.0%   0.0%     493 /    0   rows under a wrong parent: 0 of 306
+stopwatch+net-tap          5.35.2       601   35.8%  64.2%   0.0%   0.0%      rows under a wrong parent: 111 of 330
+stopwatch+net-tap          final        601   99.3%   0.7%   0.0%   0.0%     382 /    0   rows under a wrong parent: 0 of 330
+net-steps+js-tap           5.35.2       705   17.2%  65.8%   6.7%  10.4%      rows under a wrong parent: 148 of 361
+net-steps+js-tap           final        705   99.7%   0.1%   0.0%   0.1%     582 /    1   rows under a wrong parent: 0 of 361
+net-steps+net-tap          5.35.2       855   25.5%  74.5%   0.0%   0.0%      rows under a wrong parent: 179 of 410
+net-steps+net-tap          final        855  100.0%   0.0%   0.0%   0.0%     637 /    0   rows under a wrong parent: 0 of 410
+no-duration+net-tap        5.35.2       861   30.0%  70.0%   0.0%   0.0%      rows under a wrong parent: 170 of 399
+no-duration+net-tap        final        861   30.0%  70.0%   0.0%   0.0%       0 /    0   rows under a wrong parent: 0 of 399
+  playwright+net-tap final: WRONG (worse), last ms of its step, whole call in it: 1
+  playwright+promise.all final: none (worse), inside its step: 220; none (worse), first ms of its step: 81
+  flat-fast+js-tap final: WRONG (worse), last ms of its step, whole call in it: 8; WRONG, last ms of its step, whole call in it: 3
+  flat-fast+net-tap final: WRONG (worse), last ms of its step, whole call in it: 2
+  net-steps+js-tap final: WRONG (worse), inside its step: 1
+##### sim-777.txt
+set                        build      calls   exact  above   none  WRONG   against 5.35.2: better / worse
+playwright+js-tap          5.35.2       765   20.0%  65.0%   5.0%  10.1%      rows under a wrong parent: 168 of 385
+playwright+js-tap          final        765   99.9%   0.1%   0.0%   0.0%     612 /    0   rows under a wrong parent: 0 of 385
+playwright+net-tap         5.35.2       777   28.6%  71.3%   0.0%   0.1%      rows under a wrong parent: 160 of 370
+playwright+net-tap         final        777   99.9%   0.0%   0.0%   0.1%     554 /    0   rows under a wrong parent: 0 of 370
+playwright-slow+net-tap    5.35.2       783   30.1%  69.9%   0.0%   0.0%      rows under a wrong parent: 158 of 371
+playwright-slow+net-tap    final        783  100.0%   0.0%   0.0%   0.0%     547 /    0   rows under a wrong parent: 0 of 371
+playwright+promise.all     5.35.2      2013   11.3%  69.1%   0.0%  19.7%      rows under a wrong parent: 521 of 851
+playwright+promise.all     final       2013   21.4%  48.3%  30.3%   0.0%     626 /  266   rows under a wrong parent: 0 of 851
+flat-fast+js-tap           5.35.2       416   62.0%   0.0%  10.6%  27.4%      rows under a wrong parent: 0 of 121
+flat-fast+js-tap           final        416   99.0%   0.0%   0.0%   1.0%     158 /    4   rows under a wrong parent: 0 of 121
+flat-fast+net-tap          5.35.2       406   99.5%   0.0%   0.0%   0.5%      rows under a wrong parent: 0 of 130
+flat-fast+net-tap          final        406   99.0%   0.0%   0.0%   1.0%       0 /    2   rows under a wrong parent: 0 of 130
+as-they-end+js-tap         5.35.2       686   19.8%  58.2%   8.3%  13.7%      rows under a wrong parent: 172 of 333
+as-they-end+js-tap         final        686   99.6%   0.3%   0.0%   0.1%     547 /    1   rows under a wrong parent: 0 of 333
+stopwatch+net-tap          5.35.2       676   28.1%  71.9%   0.0%   0.0%      rows under a wrong parent: 139 of 359
+stopwatch+net-tap          final        676   99.1%   0.6%   0.0%   0.3%     480 /    2   rows under a wrong parent: 0 of 359
+net-steps+js-tap           5.35.2       799   17.1%  68.5%   5.5%   8.9%      rows under a wrong parent: 160 of 391
+net-steps+js-tap           final        799   99.6%   0.4%   0.0%   0.0%     660 /    0   rows under a wrong parent: 0 of 391
+net-steps+net-tap          5.35.2       695   30.2%  69.8%   0.0%   0.0%      rows under a wrong parent: 111 of 314
+net-steps+net-tap          final        695  100.0%   0.0%   0.0%   0.0%     485 /    0   rows under a wrong parent: 0 of 314
+no-duration+net-tap        5.35.2       791   26.2%  73.8%   0.0%   0.0%      rows under a wrong parent: 168 of 406
+no-duration+net-tap        final        791   26.2%  73.8%   0.0%   0.0%       0 /    0   rows under a wrong parent: 0 of 406
+  playwright+net-tap final: WRONG, last ms of its step, whole call in it: 1
+  playwright+promise.all final: none (worse), inside its step: 195; none (worse), first ms of its step: 71
+  flat-fast+js-tap final: WRONG (worse), last ms of its step, whole call in it: 4
+  flat-fast+net-tap final: WRONG (worse), last ms of its step, whole call in it: 2; WRONG, last ms of its step, whole call in it: 2
+  as-they-end+js-tap final: WRONG (worse), inside its step: 1
+  stopwatch+net-tap final: WRONG (worse), inside its step: 2
+##### stuck.txt
+{'5.35.2': "Report diagnostics: 88 log entries across 7 test(s).\n## Debug this run\n\n**People:** open `TestRunReport.html` in a browser to read the whole run, diagrams included, or `Failures.md` for every failure in context. This job wrote them to `/home/runner/work/_temp/gates/stuck/run-a/out-5.35.2/rep`; they are in this run's [artifacts](https://github.com/lemonlion/Kronikol/actions/runs/52188462696#artifacts) when the job uploads that folder.\n\n**AI agents:** do not open `TestRunReport.krkl` or `TestRunReport.html` — the data file is compressed: use `kronikol query`, and a real report reaches megabytes, a single embedded diagram larger than a context window. Download the run's artifacts and query them instead:\n\n```bash\ntest -d kronikol-52188462696 || gh run download 52188462696 --repo lemonlion/Kronikol --dir kronikol-52188462696\ndotnet tool install -g Kronikol.Tool\nkronikol query summary kronikol-52188462696\nkronikol query failures kronikol-52188462696\n```\n\nRead `Failures.md` in the download first. If the run uploaded several reports (a matrix, or shards beside their merge), the query lists them with their counts: pass the one you mean. With nothing installed, `dotnet run --file query.cs -- failures .` in the folder that holds the report runs the same engine, given the .NET 10 SDK and Kronikol 5.35.2 in the NuGet cache. A later step of this job finds the folder at `/home/runner/work/_temp/gates/stuck/run-a/out-5.35.2/rep`.\n\n\n5.35.2.0 15 jobs in 0.7 s, 0.91 s of processor time", 'final': "Report diagnostics: 88 log entries across 7 test(s).\n## Debug this run\n\n**People:** open `TestRunReport.html` in a browser to read the whole run, diagrams included, or `Failures.md` for every failure in context. This job wrote them to `/home/runner/work/_temp/gates/stuck/run-a/out-final/rep`; they are in this run's [artifacts](https://github.com/lemonlion/Kronikol/actions/runs/52188462696#artifacts) when the job uploads that folder.\n\n**AI agents:** do not open `TestRunReport.krkl` or `TestRunReport.html` — the data file is compressed: use `kronikol query`, and a real report reaches megabytes, a single embedded diagram larger than a context window. Download the run's artifacts and query them instead:\n\n```bash\ntest -d kronikol-52188462696 || gh run download 52188462696 --repo lemonlion/Kronikol --dir kronikol-52188462696\ndotnet tool install -g Kronikol.Tool\nkronikol query summary kronikol-52188462696\nkronikol query failures kronikol-52188462696\n```\n\nRead `Failures.md` in the download first. If the run uploaded several reports (a matrix, or shards beside their merge), the query lists them with their counts: pass the one you mean. With nothing installed, `dotnet run --file query.cs -- failures .` in the folder that holds the report runs the same engine, given the .NET 10 SDK and Kronikol 5.35.2 in the NuGet cache. A later step of this job finds the folder at `/home/runner/work/_temp/gates/stuck/run-a/out-final/rep`.\n\n\n5.35.2.0 15 jobs in 0.7 s, 0.91 s of processor time"}
+[final] Steps ran at once in 1 scenario(s), so a call made while two of them ran reads the step they ran under, or none at the top level: "T5 a step nobody awaits".
+
+== ! 7 test(s) had more than one start without an attempt number; each start after a test's first was read as a retry, and the report shows the
+  [5.35.2] s0  Stuck.spec.ts › Stuck.spec.ts › t1 the test times out on an action in a nested step  [Failed]  2.28s | 0     Given the page  0.27s  [i0-i1] 2 calls | ✗ 1     When the parent runs  2.63s  [i3-i9] 4 calls | 1.0   The quick child  0.01s | ✗ 1.1   The stuck child  2.57s | 6 calls · interactions s0 · flow s0
+      t1-page                made in given-the-page             reads 0       Given the page  0.27s  [i0-i1] 2 calls       EXACT
+      t1-page                made in given-the-page             reads 0       Given the page  0.27s  [i0-i1] 2 calls       EXACT
+      t1-parent              made in when-the-parent-runs       reads 1       When the parent runs  2.63s  [i3-i9] 4 calls EXACT
+      t1-quick               made in the-quick-child            reads 1       When the parent runs  2.63s  [i3-i9] 4 calls 
+      t1-stuck               made in the-stuck-child            reads 1       When the parent runs  2.63s  [i3-i9] 4 calls 
+  [final] s0  Stuck.spec.ts › Stuck.spec.ts › t1 the test times out on an action in a nested step  [Failed]  2.28s | 0     Given the page  0.27s  [i0-i1] 2 calls | ✗ 1     When the parent runs  2.63s  [i3-i9] 4 calls | 1.0   The quick child  0.01s  [i5] | ✗ 1.1   The stuck child  2.57s  [i7-i9] 2 calls | 6 calls · interactions s0 · flow s0
+      t1-page                made in given-the-page             reads 0       Given the page  0.27s  [i0-i1] 2 calls       EXACT
+      t1-page                made in given-the-page             reads 0       Given the page  0.27s  [i0-i1] 2 calls       EXACT
+      t1-parent              made in when-the-parent-runs       reads 1       When the parent runs  2.63s  [i3-i9] 4 calls EXACT
+      t1-quick               made in the-quick-child            reads 1.0     The quick child  0.01s  [i5]                 EXACT
+      t1-stuck               made in the-stuck-child            reads 1.1     The stuck child  2.57s  [i7-i9] 2 calls      EXACT
+
+== ! 7 test(s) had more than one start without an attempt number; each start after a test's first was read as a retry, and the report shows the
+  [5.35.2] s1  Stuck.spec.ts › Stuck.spec.ts › t2 the test times out on a promise in a nested step  [Failed]  0.96s | 0     Given a first step  0.04s  [i0] | 1     When the parent runs  [i2-i8] 4 calls | 1.0   The quick child  0.02s | 1.1   The stuck child | 5 calls · interactions s1 · flow s1
+      t2-first               made in given-a-first-step         reads 0       Given a first step  0.04s  [i0]              EXACT
+      t2-parent              made in when-the-parent-runs       reads 1       When the parent runs  [i2-i8] 4 calls        EXACT
+      t2-quick               made in the-quick-child            reads 1       When the parent runs  [i2-i8] 4 calls        
+      t2-stuck-1             made in the-stuck-child            reads 1       When the parent runs  [i2-i8] 4 calls        
+      t2-stuck-2             made in the-stuck-child            reads 1       When the parent runs  [i2-i8] 4 calls        
+  [final] s1  Stuck.spec.ts › Stuck.spec.ts › t2 the test times out on a promise in a nested step  [Failed]  0.96s | 0     Given a first step  0.04s  [i0] | 1     When the parent runs  [i2-i8] 4 calls | 1.0   The quick child  0.02s  [i4] | 1.1   The stuck child  [i6-i8] 2 calls | 5 calls · interactions s1 · flow s1
+      t2-first               made in given-a-first-step         reads 0       Given a first step  0.04s  [i0]              EXACT
+      t2-parent              made in when-the-parent-runs       reads 1       When the parent runs  [i2-i8] 4 calls        EXACT
+      t2-quick               made in the-quick-child            reads 1.0     The quick child  0.02s  [i4]                 EXACT
+      t2-stuck-1             made in the-stuck-child            reads 1.1     The stuck child  [i6-i8] 2 calls             EXACT
+      t2-stuck-2             made in the-stuck-child            reads 1.1     The stuck child  [i6-i8] 2 calls             EXACT
+
+== ! 7 test(s) had more than one start without an attempt number; each start after a test's first was read as a retry, and the report shows the
+  [5.35.2] s2  Stuck.spec.ts › T3 a step with its own timeout  [Passed]  5.76s | 0     When the parent runs  0.75s  [i0-i4] 3 calls | ✗ 0.0   The step that times out  0.21s | 3 calls · interactions s2 · flow s2
+      t3-in                  made in the-step-that-times-out    reads 0       When the parent runs  0.75s  [i0-i4] 3 calls 
+      t3-parent-after        made in when-the-parent-runs       reads 0       When the parent runs  0.75s  [i0-i4] 3 calls EXACT
+      t3-after-its-timeout   made in the-step-that-times-out    reads 0       When the parent runs  0.75s  [i0-i4] 3 calls 
+  [final] s2  Stuck.spec.ts › T3 a step with its own timeout  [Passed]  5.76s | 0     When the parent runs  0.75s  [i0-i4] 3 calls | ✗ 0.0   The step that times out  0.21s  [i0] | 3 calls · interactions s2 · flow s2
+      t3-in                  made in the-step-that-times-out    reads 0.0     The step that times out  0.21s  [i0]         EXACT
+      t3-parent-after        made in when-the-parent-runs       reads 0       When the parent runs  0.75s  [i0-i4] 3 calls EXACT
+      t3-after-its-timeout   made in the-step-that-times-out    reads 0       When the parent runs  0.75s  [i0-i4] 3 calls 
+
+== ! 7 test(s) had more than one start without an attempt number; each start after a test's first was read as a retry, and the report shows the
+  [5.35.2] s3  Stuck.spec.ts › T4 a toPass loop with a step in it  [Passed]  2.09s | 0     Then it settles  0.31s  [i0-i6] 4 calls | · 0.0   ✓ Expect to pass | 0.1   Attempt 1  0.02s | ✗ 0.2   ✗ Expect to be | 0.3   Attempt 2  0.13s | ✗ 0.4   ✗ Expect to be | 0.5   Attempt 3  0.02s | · 0.6   ✓ Expect to be | 4 calls · interactions s3 · flow s3
+      t4-1                   made in attempt-1                  reads 0       Then it settles  0.31s  [i0-i6] 4 calls      
+      t4-2                   made in attempt-2                  reads 0       Then it settles  0.31s  [i0-i6] 4 calls      
+      t4-3                   made in attempt-3                  reads 0       Then it settles  0.31s  [i0-i6] 4 calls      
+      t4-parent-after        made in then-it-settles            reads 0       Then it settles  0.31s  [i0-i6] 4 calls      EXACT
+  [final] s3  Stuck.spec.ts › T4 a toPass loop with a step in it  [Passed]  2.09s | 0     Then it settles  0.31s  [i0-i6] 4 calls | · 0.0   ✓ Expect to pass | 0.1   Attempt 1  0.02s  [i0] | ✗ 0.2   ✗ Expect to be | 0.3   Attempt 2  0.13s  [i2] | ✗ 0.4   ✗ Expect to be | 0.5   Attempt 3  0.02s  [i4] | · 0.6   ✓ Expect to be | 4 calls · interactions s3 · flow s3
+      t4-1                   made in attempt-1                  reads 0.1     Attempt 1  0.02s  [i0]                       EXACT
+      t4-2                   made in attempt-2                  reads 0.3     Attempt 2  0.13s  [i2]                       EXACT
+      t4-3                   made in attempt-3                  reads 0.5     Attempt 3  0.02s  [i4]                       EXACT
+      t4-parent-after        made in then-it-settles            reads 0       Then it settles  0.31s  [i0-i6] 4 calls      EXACT
+
+== ! 7 test(s) had more than one start without an attempt number; each start after a test's first was read as a retry, and the report shows the
+  [5.35.2] s4  Stuck.spec.ts › T5 a step nobody awaits  [Passed]  1.53s | 0     The floating step  0.39s | 1     The next step  0.13s  [i0-i2] 2 calls | 2     The step after  0.12s  [i4-i6] 2 calls | 3     The last step  0.02s  [i8] | 5 calls · interactions s4 · flow s4
+      t5-floating-1          made in the-floating-step          reads 1       The next step  0.13s  [i0-i2] 2 calls        
+      t5-next                made in the-next-step              reads 1       The next step  0.13s  [i0-i2] 2 calls        EXACT
+      t5-after               made in the-step-after             reads 2       The step after  0.12s  [i4-i6] 2 calls       EXACT
+      t5-floating-2          made in the-floating-step          reads 2       The step after  0.12s  [i4-i6] 2 calls       
+      t5-last                made in the-last-step              reads 3       The last step  0.02s  [i8]                   EXACT
+  [final] s4  Stuck.spec.ts › T5 a step nobody awaits  [Passed]  1.53s | 0     The floating step  0.39s  [i6] | 1     The next step  0.13s | 2     The step after  0.12s | 3     The last step  0.02s  [i8] | 3 calls belong to no step (before the first step, in a step the report does not list, while several steps ran that share | 5 calls · interactions s4 · flow s4
+      t5-floating-1          made in the-floating-step          reads None    (none)                                       -
+      t5-next                made in the-next-step              reads None    (none)                                       -
+      t5-after               made in the-step-after             reads None    (none)                                       -
+      t5-floating-2          made in the-floating-step          reads 0       The floating step  0.39s  [i6]               EXACT
+      t5-last                made in the-last-step              reads 3       calls belong to no step (before the first st 
+
+== ! 7 test(s) had more than one start without an attempt number; each start after a test's first was read as a retry, and the report shows the
+  [5.35.2] s5  Stuck.spec.ts › T6 a skipped step  [Passed]  1.5s | 0     Before the skip  0.02s  [i0] | 1     The skipped step | 2     After the skip  0.01s  [i2] | 2 calls · interactions s5 · flow s5
+      t6-before              made in before-the-skip            reads 0       Before the skip  0.02s  [i0]                 EXACT
+      t6-after               made in after-the-skip             reads 2       calls · interactions s5 · flow s5            
+  [final] s5  Stuck.spec.ts › T6 a skipped step  [Passed]  1.5s | 0     Before the skip  0.02s  [i0] | 1     The skipped step | 2     After the skip  0.01s  [i2] | 2 calls · interactions s5 · flow s5
+      t6-before              made in before-the-skip            reads 0       Before the skip  0.02s  [i0]                 EXACT
+      t6-after               made in after-the-skip             reads 2       calls · interactions s5 · flow s5            
+
+== ! 7 test(s) had more than one start without an attempt number; each start after a test's first was read as a retry, and the report shows the
+  [5.35.2] s6  Stuck.spec.ts › Stuck.spec.ts › retried › t7 a retried test  [Failed]  0.62s | ✗ 0     Do it  0.04s  [i0-i2] 2 calls | ✗ 0.0   The inner step  0.01s | 2 calls · interactions s6 · flow s6
+      t7-own-0               made in do-it                      reads 0       Do it  0.04s  [i0-i2] 2 calls                EXACT
+      t7-inner-0             made in the-inner-step             reads 0       Do it  0.04s  [i0-i2] 2 calls                
+  [final] s6  Stuck.spec.ts › Stuck.spec.ts › retried › t7 a retried test  [Failed]  0.62s | ✗ 0     Do it  0.04s  [i0-i2] 2 calls | ✗ 0.0   The inner step  0.01s  [i2] | 2 calls · interactions s6 · flow s6
+      t7-own-0               made in do-it                      reads 0       Do it  0.04s  [i0-i2] 2 calls                EXACT
+      t7-inner-0             made in the-inner-step             reads 0.0     The inner step  0.01s  [i2]                  EXACT
+{'5.35.2': "Report diagnostics: 24 log entries across 3 test(s).\n## Debug this run\n\n**People:** open `TestRunReport.html` in a browser to read the whole run, diagrams included, or `Failures.md` for every failure in context. This job wrote them to `/home/runner/work/_temp/gates/stuck/run-b/out-5.35.2/rep`; they are in this run's [artifacts](https://github.com/lemonlion/Kronikol/actions/runs/52188462696#artifacts) when the job uploads that folder.\n\n**AI agents:** do not open `TestRunReport.krkl` or `TestRunReport.html` — the data file is compressed: use `kronikol query`, and a real report reaches megabytes, a single embedded diagram larger than a context window. Download the run's artifacts and query them instead:\n\n```bash\ntest -d kronikol-52188462696 || gh run download 52188462696 --repo lemonlion/Kronikol --dir kronikol-52188462696\ndotnet tool install -g Kronikol.Tool\nkronikol query summary kronikol-52188462696\nkronikol query failures kronikol-52188462696\n```\n\nRead `Failures.md` in the download first. If the run uploaded several reports (a matrix, or shards beside their merge), the query lists them with their counts: pass the one you mean. With nothing installed, `dotnet run --file query.cs -- failures .` in the folder that holds the report runs the same engine, given the .NET 10 SDK and Kronikol 5.35.2 in the NuGet cache. A later step of this job finds the folder at `/home/runner/work/_temp/gates/stuck/run-b/out-5.35.2/rep`.\n\n\n5.35.2.0 7 jobs in 0.7 s, 0.88 s of processor time", 'final': "Report diagnostics: 24 log entries across 3 test(s).\n## Debug this run\n\n**People:** open `TestRunReport.html` in a browser to read the whole run, diagrams included, or `Failures.md` for every failure in context. This job wrote them to `/home/runner/work/_temp/gates/stuck/run-b/out-final/rep`; they are in this run's [artifacts](https://github.com/lemonlion/Kronikol/actions/runs/52188462696#artifacts) when the job uploads that folder.\n\n**AI agents:** do not open `TestRunReport.krkl` or `TestRunReport.html` — the data file is compressed: use `kronikol query`, and a real report reaches megabytes, a single embedded diagram larger than a context window. Download the run's artifacts and query them instead:\n\n```bash\ntest -d kronikol-52188462696 || gh run download 52188462696 --repo lemonlion/Kronikol --dir kronikol-52188462696\ndotnet tool install -g Kronikol.Tool\nkronikol query summary kronikol-52188462696\nkronikol query failures kronikol-52188462696\n```\n\nRead `Failures.md` in the download first. If the run uploaded several reports (a matrix, or shards beside their merge), the query lists them with their counts: pass the one you mean. With nothing installed, `dotnet run --file query.cs -- failures .` in the folder that holds the report runs the same engine, given the .NET 10 SDK and Kronikol 5.35.2 in the NuGet cache. A later step of this job finds the folder at `/home/runner/work/_temp/gates/stuck/run-b/out-final/rep`.\n\n\n5.35.2.0 7 jobs in 0.7 s, 0.87 s of processor time"}
+[final] Steps ran at once in 1 scenario(s), so a call made while two of them ran reads the step they ran under, or none at the top level: "Stuck.spec.ts › t9 one branch fails while the other runs".
+
+== ! 3 test(s) had more than one start without an attempt number; each start after a test's first was read as a retry, and the report shows the
+  [5.35.2] s0  Stuck.spec.ts › Stuck.spec.ts › t8 a failing Then waits while the page calls  [Failed]  1.07s | 0     Given the open page  0.33s  [i0-i1] 2 calls | 1     When I type  0.09s  [i3] | ✗ 2     Then I see the results  0.62s  [i4] | ✗ 2.0   ✗ Expect "#results" to be visible | 4 calls · interactions s0 · flow s0
+      t8-page                made in given-the-open-page        reads 0       Given the open page  0.33s  [i0-i1] 2 calls  EXACT
+      t8-page                made in given-the-open-page        reads 0       Given the open page  0.33s  [i0-i1] 2 calls  EXACT
+      t8-search              made in when-i-type                reads 2       Then I see the results  0.62s  [i4]          
+  [final] s0  Stuck.spec.ts › Stuck.spec.ts › t8 a failing Then waits while the page calls  [Failed]  1.07s | 0     Given the open page  0.33s  [i0-i1] 2 calls | 1     When I type  0.09s  [i3] | ✗ 2     Then I see the results  0.62s  [i4] | ✗ 2.0   ✗ Expect "#results" to be visible | 4 calls · interactions s0 · flow s0
+      t8-page                made in given-the-open-page        reads 0       Given the open page  0.33s  [i0-i1] 2 calls  EXACT
+      t8-page                made in given-the-open-page        reads 0       Given the open page  0.33s  [i0-i1] 2 calls  EXACT
+      t8-search              made in when-i-type                reads 2       Then I see the results  0.62s  [i4]          
+
+== ! 3 test(s) had more than one start without an attempt number; each start after a test's first was read as a retry, and the report shows the
+  [5.35.2] s1  Stuck.spec.ts › Stuck.spec.ts › t9 one branch fails while the other runs  [Failed]  0.14s | ✗ 0     Run both  0.11s  [i0-i2] 2 calls | ✗ 0.0   The branch that fails  0.1s | 0.1   The branch that goes on  3.08s | 2 calls · interactions s1 · flow s1
+      t9-fails               made in the-branch-that-fails      reads 0       Run both  0.11s  [i0-i2] 2 calls             
+      t9-goes-on             made in the-branch-that-goes-on    reads 0       Run both  0.11s  [i0-i2] 2 calls             
+  [final] s1  Stuck.spec.ts › Stuck.spec.ts › t9 one branch fails while the other runs  [Failed]  0.14s | ✗ 0     Run both  0.11s  [i0-i2] 2 calls | ✗ 0.0   The branch that fails  0.1s | 0.1   The branch that goes on  3.08s | 2 calls · interactions s1 · flow s1
+      t9-fails               made in the-branch-that-fails      reads 0       Run both  0.11s  [i0-i2] 2 calls             
+      t9-goes-on             made in the-branch-that-goes-on    reads 0       Run both  0.11s  [i0-i2] 2 calls             
+
+== ! 3 test(s) had more than one start without an attempt number; each start after a test's first was read as a retry, and the report shows the
+  [5.35.2] s2  Stuck.spec.ts › T10 the test times out in a child of a child  [Failed]  3.74s | 0     Level zero  [i0] | 0.0   Level one | 0.1   Level two | 1 calls · interactions s2 · flow s2
+      t10-two                made in level-two                  reads 0       Level zero  [i0]                             
+  [final] s2  Stuck.spec.ts › T10 the test times out in a child of a child  [Failed]  3.74s | 0     Level zero  [i0] | 0.0   Level one  [i0] | 0.0.0 Level two  [i0] | 1 calls · interactions s2 · flow s2
+      t10-two                made in level-two                  reads 0.0.0   Level two  [i0]                              EXACT
+##### worse.txt
+final: 43 calls worse than 5.35.2 outside Promise.all; 43 within 1 ms of a written step edge; others: []

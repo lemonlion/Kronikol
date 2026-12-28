@@ -1,0 +1,15 @@
+! 8 test(s) had more than one start without an attempt number; each start after a test's first was read as a retry, and the report shows the test's last attempt, …
+s7  Probe.spec.ts › Probe.spec.ts › g calls at a step start  [Passed]  0.13s
+stableId f403e301bda72b0b
+open: TestRunReport.html#sid-f403e301bda72b0b
+attachments: 2 of its own · attachments s7
+
+  0     Step one  0.03s  [i0]
+  1     Step two  0.01s  [i2]
+  2     Step three  0.02s  [i4]
+  3     Step four  0.03s  [i6-i8] 2 calls
+    3.0   Step four child one  0.02s
+    3.1   Step four child two  0.02s
+  4     Step five  0.02s  [i10]
+  5     Step six  0.02s  [i12]
+7 calls · interactions s7 · flow s7

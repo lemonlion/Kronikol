@@ -1,0 +1,7 @@
+exit 0
+Ingesting 1 capture file(s):
+  C:\Code\Kronikol-240\plans\INGEST_STEP_TREE_PLAN.harness\probes\A-s0-s1\interactions.ndjson
+Tests file: C:\Code\Kronikol-240\plans\INGEST_STEP_TREE_PLAN.harness\probes\A-s0-s1\tests.ndjson
+Report diagnostics: 162 log entries across 20 test(s).
+Replayed 162 interaction record(s) into 20 scenario(s).
+Kronikol: reports written to <scratch>\out\5.31.2\A-s0-s1\default  (TestRunReport.html · TestRunReport.krkl · Failures.md)

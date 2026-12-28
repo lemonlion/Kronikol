@@ -1,0 +1,11 @@
+s0  G-background-assertion g-assert › Assertions among the levels  [Passed]  59s
+stableId d88770eaf1d1e522
+open: TestRunReport.html#sid-d88770eaf1d1e522
+
+  0     Given the parent  8s  [i0-i4] 3 calls
+  · 0.0   ✓ The parent holds
+    0.1   The child  3s
+  · 0.2   ✓ The child holds
+  1     When the next  1s  [i6]
+  · 1.0   ✓ The next holds
+4 calls · interactions s0 · flow s0

@@ -1,0 +1,15 @@
+{"event":"start","testId":"394079d897346f6996f075bfc2bc1fdd","testName":"t2 the test times out on a promise in a nested step","feature":"stuck.spec.ts","timestamp":"2026-12-27T18:40:01.804Z"}
+{"event":"end","testId":"394079d897346f6996f075bfc2bc1fdd","testName":"t2 the test times out on a promise in a nested step","timestamp":"2026-12-27T18:40:02.830Z","durationMs":957,"status":"timedOut","error":"\u001b[31mTest timeout of 1500ms exceeded.\u001b[39m"}
+{"event":"start","testId":"394079d897346f6996f075bfc2bc1fdd","testName":"t2 the test times out on a promise in a nested step","feature":"stuck.spec.ts","timestamp":"2026-12-27T18:39:59.243Z"}
+{"event":"step","testId":"394079d897346f6996f075bfc2bc1fdd","text":"a first step","keyword":"Given","level":0,"timestamp":"2026-12-27T18:40:01.811Z","durationMs":38,"status":"passed"}
+{"event":"step","testId":"394079d897346f6996f075bfc2bc1fdd","text":"the parent runs","keyword":"When","level":0,"timestamp":"2026-12-27T18:40:01.850Z","durationMs":-1,"status":"passed"}
+{"event":"step","testId":"394079d897346f6996f075bfc2bc1fdd","text":"The quick child","level":1,"timestamp":"2026-12-27T18:40:01.869Z","durationMs":15,"status":"passed"}
+{"event":"step","testId":"394079d897346f6996f075bfc2bc1fdd","text":"The stuck child","level":1,"timestamp":"2026-12-27T18:40:01.884Z","durationMs":-1,"status":"passed"}
+{"event":"end","testId":"394079d897346f6996f075bfc2bc1fdd","testName":"t2 the test times out on a promise in a nested step","timestamp":"2026-12-27T18:40:01.941Z","durationMs":2698,"status":"timedOut","error":"Test timeout of 1500ms exceeded."}
+{"event":"start","testId":"efca859964ab7573008c41c210f5617d","testName":"t10 the test times out in a child of a child","feature":"stuck.spec.ts","timestamp":"2026-12-27T18:46:32.536Z"}
+{"event":"end","testId":"efca859964ab7573008c41c210f5617d","testName":"t10 the test times out in a child of a child","timestamp":"2026-12-27T18:46:33.129Z","durationMs":515,"status":"timedOut","error":"\u001b[31mTest timeout of 1200ms exceeded.\u001b[39m"}
+{"event":"start","testId":"efca859964ab7573008c41c210f5617d","testName":"t10 the test times out in a child of a child","feature":"stuck.spec.ts","timestamp":"2026-12-27T18:46:31.195Z"}
+{"event":"step","testId":"efca859964ab7573008c41c210f5617d","text":"Level zero","level":0,"timestamp":"2026-12-27T18:46:32.543Z","durationMs":-1,"status":"passed"}
+{"event":"step","testId":"efca859964ab7573008c41c210f5617d","text":"Level one","level":1,"timestamp":"2026-12-27T18:46:32.544Z","durationMs":-1,"status":"passed"}
+{"event":"step","testId":"efca859964ab7573008c41c210f5617d","text":"Level two","level":2,"timestamp":"2026-12-27T18:46:32.544Z","durationMs":-1,"status":"passed"}
+{"event":"end","testId":"efca859964ab7573008c41c210f5617d","testName":"t10 the test times out in a child of a child","timestamp":"2026-12-27T18:46:34.934Z","durationMs":3739,"status":"timedOut","error":"Test timeout of 1200ms exceeded."}

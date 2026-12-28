@@ -1,0 +1,12 @@
+# J-failing-nested / default: kronikol 5.31.2 ingest (no flags)
+# StepAttributionMismatch lines in the ingest output: 0
+
+== s0  A level-2 step fails  (testId j-fail)
+  parent-own               s0/i0   stepPath=0        phase=-        expected=0                                              ok
+  child-own                s0/i2   stepPath=0        phase=-        expected=0.0                                            DIFFERS
+  in-grandchild            s0/i4   stepPath=0        phase=-        expected=0.0.0                                          DIFFERS
+  child-after              s0/i6   stepPath=0        phase=-        expected=0.0                                            DIFFERS
+  tree listed:   0 Given the parent | 0.0 The child | 0.1 The grandchild | 1 When the next
+  tree expected: 0 Given the parent | 0.0 The child | 0.0.0 The grandchild | 1 When the next
+  tree paths DIFFER
+  calls per step (query steps): 0:8s [i0-i6] 4 calls

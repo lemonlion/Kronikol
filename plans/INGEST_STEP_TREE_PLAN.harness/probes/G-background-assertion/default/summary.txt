@@ -1,0 +1,13 @@
+TestRunReport.krkl  2.2 KB on disk, 14 KB as JSON  Kronikol 5.31.2+5599924189521cab8a2d229af944928405d25e1c
+2026-11-03T10:00:00Z → 2026-11-03T10:00:59Z
+3 scenarios · 0 failed · 22 interactions · 0 distinct bodies
+
+G-background-assertion g-assert  1 passed
+G-background-assertion g-assert-first  1 passed
+G-background-assertion g-bg  1 passed
+
+Slowest:
+  s0  59s  Assertions among the levels
+  s1  59s  An assertion before any step
+  s2  59s  Background steps, one nested
+next: scenarios · services

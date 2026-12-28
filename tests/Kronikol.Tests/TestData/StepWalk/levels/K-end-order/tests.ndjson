@@ -1,0 +1,14 @@
+{"event": "start", "testId": "k-tie", "testName": "End order, a child starting with its parent", "feature": "K-end-order k-tie", "timestamp": "2026-11-03T10:00:00.000Z"}
+{"event": "step", "testId": "k-tie", "status": "passed", "text": "the first child", "timestamp": "2026-11-03T10:00:01.000Z", "durationMs": 1000, "level": 1}
+{"event": "step", "testId": "k-tie", "status": "passed", "text": "the second child", "timestamp": "2026-11-03T10:00:03.000Z", "durationMs": 1000, "level": 1}
+{"event": "step", "testId": "k-tie", "status": "passed", "text": "the parent", "keyword": "Given", "timestamp": "2026-11-03T10:00:01.000Z", "durationMs": 4000}
+{"event": "step", "testId": "k-tie", "status": "passed", "text": "the next's child", "timestamp": "2026-11-03T10:00:06.000Z", "durationMs": 500, "level": 1}
+{"event": "step", "testId": "k-tie", "status": "passed", "text": "the next", "keyword": "When", "timestamp": "2026-11-03T10:00:06.000Z", "durationMs": 1000}
+{"event": "end", "testId": "k-tie", "status": "passed", "timestamp": "2026-11-03T10:00:59.000Z"}
+{"event": "start", "testId": "k-distinct", "testName": "End order, every step starting at its own time", "feature": "K-end-order k-distinct", "timestamp": "2026-11-03T10:00:00.000Z"}
+{"event": "step", "testId": "k-distinct", "status": "passed", "text": "the first child", "timestamp": "2026-11-03T10:00:01.200Z", "durationMs": 800, "level": 1}
+{"event": "step", "testId": "k-distinct", "status": "passed", "text": "the second child", "timestamp": "2026-11-03T10:00:03.000Z", "durationMs": 1000, "level": 1}
+{"event": "step", "testId": "k-distinct", "status": "passed", "text": "the parent", "keyword": "Given", "timestamp": "2026-11-03T10:00:01.000Z", "durationMs": 4000}
+{"event": "step", "testId": "k-distinct", "status": "passed", "text": "the next's child", "timestamp": "2026-11-03T10:00:06.200Z", "durationMs": 300, "level": 1}
+{"event": "step", "testId": "k-distinct", "status": "passed", "text": "the next", "keyword": "When", "timestamp": "2026-11-03T10:00:06.000Z", "durationMs": 1000}
+{"event": "end", "testId": "k-distinct", "status": "passed", "timestamp": "2026-11-03T10:00:59.000Z"}

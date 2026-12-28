@@ -1,0 +1,6 @@
+{"event": "start", "testId": "j-fail", "testName": "A level-2 step fails", "feature": "J-failing-nested j-fail", "timestamp": "2026-11-03T10:00:00.000Z"}
+{"event": "step", "testId": "j-fail", "text": "the parent", "keyword": "Given", "timestamp": "2026-11-03T10:00:01.000Z", "durationMs": 8000, "status": "failed"}
+{"event": "step", "testId": "j-fail", "text": "the child", "timestamp": "2026-11-03T10:00:02.000Z", "durationMs": 6000, "level": 1, "status": "failed"}
+{"event": "step", "testId": "j-fail", "text": "the grandchild", "timestamp": "2026-11-03T10:00:03.000Z", "durationMs": 2000, "level": 2, "status": "failed", "error": "boom in the grandchild"}
+{"event": "step", "testId": "j-fail", "text": "the next", "keyword": "When", "timestamp": "2026-11-03T10:00:10.000Z", "durationMs": 1000, "status": "skipped"}
+{"event": "end", "testId": "j-fail", "status": "failed", "timestamp": "2026-11-03T10:00:59.000Z", "error": "boom in the grandchild"}

@@ -1,0 +1,13 @@
+t2 the test times out on a promise in a nested step | a first step | -
+t2 the test times out on a promise in a nested step | the parent runs | -
+t2 the test times out on a promise in a nested step | the quick child | the parent runs
+t2 the test times out on a promise in a nested step | the stuck child | the parent runs
+t2 the test times out on a promise in a nested step | /t2-first | a first step
+t2 the test times out on a promise in a nested step | /t2-parent | the parent runs
+t2 the test times out on a promise in a nested step | /t2-quick | the quick child < the parent runs
+t2 the test times out on a promise in a nested step | /t2-stuck-1 | the stuck child < the parent runs
+t2 the test times out on a promise in a nested step | /t2-stuck-2 | the stuck child < the parent runs
+t10 the test times out in a child of a child | level zero | -
+t10 the test times out in a child of a child | level one | level zero
+t10 the test times out in a child of a child | level two | level one < level zero
+t10 the test times out in a child of a child | /t10-two | level two < level one < level zero

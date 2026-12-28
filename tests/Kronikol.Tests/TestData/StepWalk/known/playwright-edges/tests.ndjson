@@ -1,0 +1,353 @@
+{"event":"start","testId":"209a8995ed9ee67acc358c9557e80e0d","testName":"q1 o0 an expect ends each step","feature":"ordinary.spec.ts","timestamp":"2026-12-27T19:58:24.966Z"}
+{"event":"end","testId":"209a8995ed9ee67acc358c9557e80e0d","testName":"q1 o0 an expect ends each step","timestamp":"2026-12-27T19:58:25.158Z","durationMs":130,"status":"passed"}
+{"event":"assertion","testId":"209a8995ed9ee67acc358c9557e80e0d","text":"The given answered","timestamp":"2026-12-27T19:58:25.049Z","status":"passed"}
+{"event":"assertion","testId":"209a8995ed9ee67acc358c9557e80e0d","text":"The when answered","timestamp":"2026-12-27T19:58:25.067Z","status":"passed"}
+{"event":"assertion","testId":"209a8995ed9ee67acc358c9557e80e0d","text":"The then answered","timestamp":"2026-12-27T19:58:25.082Z","status":"passed"}
+{"event":"start","testId":"209a8995ed9ee67acc358c9557e80e0d","testName":"q1 o0 an expect ends each step","feature":"ordinary.spec.ts","timestamp":"2026-12-27T19:58:24.854Z"}
+{"event":"step","testId":"209a8995ed9ee67acc358c9557e80e0d","text":"an empty basket","keyword":"Given","level":0,"timestamp":"2026-12-27T19:58:24.992Z","durationMs":57,"status":"passed"}
+{"event":"step","testId":"209a8995ed9ee67acc358c9557e80e0d","text":"an item is added","keyword":"When","level":0,"timestamp":"2026-12-27T19:58:25.050Z","durationMs":17,"status":"passed"}
+{"event":"step","testId":"209a8995ed9ee67acc358c9557e80e0d","text":"the basket holds it","keyword":"Then","level":0,"timestamp":"2026-12-27T19:58:25.068Z","durationMs":14,"status":"passed"}
+{"event":"attachment","testId":"209a8995ed9ee67acc358c9557e80e0d","timestamp":"2026-12-27T19:58:25.050Z"}
+{"event":"attachment","testId":"209a8995ed9ee67acc358c9557e80e0d","timestamp":"2026-12-27T19:58:25.050Z"}
+{"event":"end","testId":"209a8995ed9ee67acc358c9557e80e0d","testName":"q1 o0 an expect ends each step","timestamp":"2026-12-27T19:58:25.050Z","durationMs":196,"status":"passed"}
+{"event":"start","testId":"276bfd1bed09afbe799f21e9949e0723","testName":"q1 o1 an expect ends each step","feature":"ordinary.spec.ts","timestamp":"2026-12-27T19:58:25.214Z"}
+{"event":"end","testId":"276bfd1bed09afbe799f21e9949e0723","testName":"q1 o1 an expect ends each step","timestamp":"2026-12-27T19:58:25.276Z","durationMs":84,"status":"passed"}
+{"event":"assertion","testId":"276bfd1bed09afbe799f21e9949e0723","text":"The given answered","timestamp":"2026-12-27T19:58:25.236Z","status":"passed"}
+{"event":"assertion","testId":"276bfd1bed09afbe799f21e9949e0723","text":"The when answered","timestamp":"2026-12-27T19:58:25.251Z","status":"passed"}
+{"event":"assertion","testId":"276bfd1bed09afbe799f21e9949e0723","text":"The then answered","timestamp":"2026-12-27T19:58:25.266Z","status":"passed"}
+{"event":"start","testId":"276bfd1bed09afbe799f21e9949e0723","testName":"q1 o1 an expect ends each step","feature":"ordinary.spec.ts","timestamp":"2026-12-27T19:58:25.168Z"}
+{"event":"step","testId":"276bfd1bed09afbe799f21e9949e0723","text":"an empty basket","keyword":"Given","level":0,"timestamp":"2026-12-27T19:58:25.219Z","durationMs":17,"status":"passed"}
+{"event":"step","testId":"276bfd1bed09afbe799f21e9949e0723","text":"an item is added","keyword":"When","level":0,"timestamp":"2026-12-27T19:58:25.236Z","durationMs":15,"status":"passed"}
+{"event":"step","testId":"276bfd1bed09afbe799f21e9949e0723","text":"the basket holds it","keyword":"Then","level":0,"timestamp":"2026-12-27T19:58:25.252Z","durationMs":15,"status":"passed"}
+{"event":"attachment","testId":"276bfd1bed09afbe799f21e9949e0723","timestamp":"2026-12-27T19:58:25.255Z"}
+{"event":"attachment","testId":"276bfd1bed09afbe799f21e9949e0723","timestamp":"2026-12-27T19:58:25.255Z"}
+{"event":"end","testId":"276bfd1bed09afbe799f21e9949e0723","testName":"q1 o1 an expect ends each step","timestamp":"2026-12-27T19:58:25.255Z","durationMs":87,"status":"passed"}
+{"event":"start","testId":"9289e585efbe3afd9fa51623f0408c2d","testName":"q1 o3 an expect ends each step","feature":"ordinary.spec.ts","timestamp":"2026-12-27T19:58:25.380Z"}
+{"event":"end","testId":"9289e585efbe3afd9fa51623f0408c2d","testName":"q1 o3 an expect ends each step","timestamp":"2026-12-27T19:58:25.444Z","durationMs":62,"status":"passed"}
+{"event":"assertion","testId":"9289e585efbe3afd9fa51623f0408c2d","text":"The given answered","timestamp":"2026-12-27T19:58:25.405Z","status":"passed"}
+{"event":"assertion","testId":"9289e585efbe3afd9fa51623f0408c2d","text":"The when answered","timestamp":"2026-12-27T19:58:25.420Z","status":"passed"}
+{"event":"assertion","testId":"9289e585efbe3afd9fa51623f0408c2d","text":"The then answered","timestamp":"2026-12-27T19:58:25.436Z","status":"passed"}
+{"event":"start","testId":"9289e585efbe3afd9fa51623f0408c2d","testName":"q1 o3 an expect ends each step","feature":"ordinary.spec.ts","timestamp":"2026-12-27T19:58:25.372Z"}
+{"event":"step","testId":"9289e585efbe3afd9fa51623f0408c2d","text":"an empty basket","keyword":"Given","level":0,"timestamp":"2026-12-27T19:58:25.385Z","durationMs":20,"status":"passed"}
+{"event":"step","testId":"9289e585efbe3afd9fa51623f0408c2d","text":"an item is added","keyword":"When","level":0,"timestamp":"2026-12-27T19:58:25.405Z","durationMs":15,"status":"passed"}
+{"event":"step","testId":"9289e585efbe3afd9fa51623f0408c2d","text":"the basket holds it","keyword":"Then","level":0,"timestamp":"2026-12-27T19:58:25.421Z","durationMs":15,"status":"passed"}
+{"event":"attachment","testId":"9289e585efbe3afd9fa51623f0408c2d","timestamp":"2026-12-27T19:58:25.437Z"}
+{"event":"attachment","testId":"9289e585efbe3afd9fa51623f0408c2d","timestamp":"2026-12-27T19:58:25.437Z"}
+{"event":"end","testId":"9289e585efbe3afd9fa51623f0408c2d","testName":"q1 o3 an expect ends each step","timestamp":"2026-12-27T19:58:25.437Z","durationMs":65,"status":"passed"}
+{"event":"start","testId":"fdce7806531a7f9fb9740dce4cc7bb42","testName":"q1 o4 an expect ends each step","feature":"ordinary.spec.ts","timestamp":"2026-12-27T19:58:25.487Z"}
+{"event":"end","testId":"fdce7806531a7f9fb9740dce4cc7bb42","testName":"q1 o4 an expect ends each step","timestamp":"2026-12-27T19:58:25.567Z","durationMs":80,"status":"passed"}
+{"event":"assertion","testId":"fdce7806531a7f9fb9740dce4cc7bb42","text":"The given answered","timestamp":"2026-12-27T19:58:25.516Z","status":"passed"}
+{"event":"assertion","testId":"fdce7806531a7f9fb9740dce4cc7bb42","text":"The when answered","timestamp":"2026-12-27T19:58:25.548Z","status":"passed"}
+{"event":"assertion","testId":"fdce7806531a7f9fb9740dce4cc7bb42","text":"The then answered","timestamp":"2026-12-27T19:58:25.560Z","status":"passed"}
+{"event":"start","testId":"fdce7806531a7f9fb9740dce4cc7bb42","testName":"q1 o4 an expect ends each step","feature":"ordinary.spec.ts","timestamp":"2026-12-27T19:58:25.453Z"}
+{"event":"step","testId":"fdce7806531a7f9fb9740dce4cc7bb42","text":"an empty basket","keyword":"Given","level":0,"timestamp":"2026-12-27T19:58:25.491Z","durationMs":25,"status":"passed"}
+{"event":"step","testId":"fdce7806531a7f9fb9740dce4cc7bb42","text":"an item is added","keyword":"When","level":0,"timestamp":"2026-12-27T19:58:25.517Z","durationMs":31,"status":"passed"}
+{"event":"step","testId":"fdce7806531a7f9fb9740dce4cc7bb42","text":"the basket holds it","keyword":"Then","level":0,"timestamp":"2026-12-27T19:58:25.548Z","durationMs":12,"status":"passed"}
+{"event":"attachment","testId":"fdce7806531a7f9fb9740dce4cc7bb42","timestamp":"2026-12-27T19:58:25.536Z"}
+{"event":"attachment","testId":"fdce7806531a7f9fb9740dce4cc7bb42","timestamp":"2026-12-27T19:58:25.536Z"}
+{"event":"end","testId":"fdce7806531a7f9fb9740dce4cc7bb42","testName":"q1 o4 an expect ends each step","timestamp":"2026-12-27T19:58:25.536Z","durationMs":83,"status":"passed"}
+{"event":"start","testId":"9dbcab379b954f4f6b262c5a4815f19e","testName":"q2 o0 an expect ends each step","feature":"ordinary.spec.ts","timestamp":"2026-12-27T19:59:34.570Z"}
+{"event":"end","testId":"9dbcab379b954f4f6b262c5a4815f19e","testName":"q2 o0 an expect ends each step","timestamp":"2026-12-27T19:59:35.014Z","durationMs":546,"status":"passed"}
+{"event":"assertion","testId":"9dbcab379b954f4f6b262c5a4815f19e","text":"The given answered","timestamp":"2026-12-27T19:59:34.766Z","status":"passed"}
+{"event":"assertion","testId":"9dbcab379b954f4f6b262c5a4815f19e","text":"The when answered","timestamp":"2026-12-27T19:59:34.784Z","status":"passed"}
+{"event":"assertion","testId":"9dbcab379b954f4f6b262c5a4815f19e","text":"The then answered","timestamp":"2026-12-27T19:59:34.800Z","status":"passed"}
+{"event":"start","testId":"9dbcab379b954f4f6b262c5a4815f19e","testName":"q2 o0 an expect ends each step","feature":"ordinary.spec.ts","timestamp":"2026-12-27T19:59:34.239Z"}
+{"event":"step","testId":"9dbcab379b954f4f6b262c5a4815f19e","text":"an empty basket","keyword":"Given","level":0,"timestamp":"2026-12-27T19:59:34.640Z","durationMs":129,"status":"passed"}
+{"event":"step","testId":"9dbcab379b954f4f6b262c5a4815f19e","text":"an item is added","keyword":"When","level":0,"timestamp":"2026-12-27T19:59:34.772Z","durationMs":13,"status":"passed"}
+{"event":"step","testId":"9dbcab379b954f4f6b262c5a4815f19e","text":"the basket holds it","keyword":"Then","level":0,"timestamp":"2026-12-27T19:59:34.785Z","durationMs":16,"status":"passed"}
+{"event":"attachment","testId":"9dbcab379b954f4f6b262c5a4815f19e","timestamp":"2026-12-27T19:59:34.914Z"}
+{"event":"attachment","testId":"9dbcab379b954f4f6b262c5a4815f19e","timestamp":"2026-12-27T19:59:34.914Z"}
+{"event":"end","testId":"9dbcab379b954f4f6b262c5a4815f19e","testName":"q2 o0 an expect ends each step","timestamp":"2026-12-27T19:59:34.914Z","durationMs":675,"status":"passed"}
+{"event":"start","testId":"553bad1ede2f5ac0ffc1e5eadd3d5d37","testName":"q2 o1 an expect ends each step","feature":"ordinary.spec.ts","timestamp":"2026-12-27T19:59:35.098Z"}
+{"event":"end","testId":"553bad1ede2f5ac0ffc1e5eadd3d5d37","testName":"q2 o1 an expect ends each step","timestamp":"2026-12-27T19:59:35.163Z","durationMs":86,"status":"passed"}
+{"event":"assertion","testId":"553bad1ede2f5ac0ffc1e5eadd3d5d37","text":"The given answered","timestamp":"2026-12-27T19:59:35.124Z","status":"passed"}
+{"event":"assertion","testId":"553bad1ede2f5ac0ffc1e5eadd3d5d37","text":"The when answered","timestamp":"2026-12-27T19:59:35.139Z","status":"passed"}
+{"event":"assertion","testId":"553bad1ede2f5ac0ffc1e5eadd3d5d37","text":"The then answered","timestamp":"2026-12-27T19:59:35.154Z","status":"passed"}
+{"event":"start","testId":"553bad1ede2f5ac0ffc1e5eadd3d5d37","testName":"q2 o1 an expect ends each step","feature":"ordinary.spec.ts","timestamp":"2026-12-27T19:59:35.038Z"}
+{"event":"step","testId":"553bad1ede2f5ac0ffc1e5eadd3d5d37","text":"an empty basket","keyword":"Given","level":0,"timestamp":"2026-12-27T19:59:35.104Z","durationMs":21,"status":"passed"}
+{"event":"step","testId":"553bad1ede2f5ac0ffc1e5eadd3d5d37","text":"an item is added","keyword":"When","level":0,"timestamp":"2026-12-27T19:59:35.125Z","durationMs":14,"status":"passed"}
+{"event":"step","testId":"553bad1ede2f5ac0ffc1e5eadd3d5d37","text":"the basket holds it","keyword":"Then","level":0,"timestamp":"2026-12-27T19:59:35.139Z","durationMs":15,"status":"passed"}
+{"event":"attachment","testId":"553bad1ede2f5ac0ffc1e5eadd3d5d37","timestamp":"2026-12-27T19:59:35.127Z"}
+{"event":"attachment","testId":"553bad1ede2f5ac0ffc1e5eadd3d5d37","timestamp":"2026-12-27T19:59:35.127Z"}
+{"event":"end","testId":"553bad1ede2f5ac0ffc1e5eadd3d5d37","testName":"q2 o1 an expect ends each step","timestamp":"2026-12-27T19:59:35.127Z","durationMs":89,"status":"passed"}
+{"event":"start","testId":"96c505a7e239ab3af0548aa5768a1f7c","testName":"q2 o3 an expect ends each step","feature":"ordinary.spec.ts","timestamp":"2026-12-27T19:59:35.690Z"}
+{"event":"end","testId":"96c505a7e239ab3af0548aa5768a1f7c","testName":"q2 o3 an expect ends each step","timestamp":"2026-12-27T19:59:35.913Z","durationMs":221,"status":"passed"}
+{"event":"assertion","testId":"96c505a7e239ab3af0548aa5768a1f7c","text":"The given answered","timestamp":"2026-12-27T19:59:35.731Z","status":"passed"}
+{"event":"assertion","testId":"96c505a7e239ab3af0548aa5768a1f7c","text":"The when answered","timestamp":"2026-12-27T19:59:35.768Z","status":"passed"}
+{"event":"assertion","testId":"96c505a7e239ab3af0548aa5768a1f7c","text":"The then answered","timestamp":"2026-12-27T19:59:35.812Z","status":"passed"}
+{"event":"start","testId":"96c505a7e239ab3af0548aa5768a1f7c","testName":"q2 o3 an expect ends each step","feature":"ordinary.spec.ts","timestamp":"2026-12-27T19:59:35.680Z"}
+{"event":"step","testId":"96c505a7e239ab3af0548aa5768a1f7c","text":"an empty basket","keyword":"Given","level":0,"timestamp":"2026-12-27T19:59:35.695Z","durationMs":37,"status":"passed"}
+{"event":"step","testId":"96c505a7e239ab3af0548aa5768a1f7c","text":"an item is added","keyword":"When","level":0,"timestamp":"2026-12-27T19:59:35.733Z","durationMs":35,"status":"passed"}
+{"event":"step","testId":"96c505a7e239ab3af0548aa5768a1f7c","text":"the basket holds it","keyword":"Then","level":0,"timestamp":"2026-12-27T19:59:35.768Z","durationMs":44,"status":"passed"}
+{"event":"attachment","testId":"96c505a7e239ab3af0548aa5768a1f7c","timestamp":"2026-12-27T19:59:35.904Z"}
+{"event":"attachment","testId":"96c505a7e239ab3af0548aa5768a1f7c","timestamp":"2026-12-27T19:59:35.904Z"}
+{"event":"end","testId":"96c505a7e239ab3af0548aa5768a1f7c","testName":"q2 o3 an expect ends each step","timestamp":"2026-12-27T19:59:35.904Z","durationMs":224,"status":"passed"}
+{"event":"start","testId":"15df50878870832fd7c1258a5c0ea2dc","testName":"q2 o4 an expect ends each step","feature":"ordinary.spec.ts","timestamp":"2026-12-27T19:59:35.953Z"}
+{"event":"end","testId":"15df50878870832fd7c1258a5c0ea2dc","testName":"q2 o4 an expect ends each step","timestamp":"2026-12-27T19:59:36.405Z","durationMs":434,"status":"passed"}
+{"event":"assertion","testId":"15df50878870832fd7c1258a5c0ea2dc","text":"The given answered","timestamp":"2026-12-27T19:59:35.998Z","status":"passed"}
+{"event":"assertion","testId":"15df50878870832fd7c1258a5c0ea2dc","text":"The when answered","timestamp":"2026-12-27T19:59:36.023Z","status":"passed"}
+{"event":"assertion","testId":"15df50878870832fd7c1258a5c0ea2dc","text":"The then answered","timestamp":"2026-12-27T19:59:36.059Z","status":"passed"}
+{"event":"start","testId":"15df50878870832fd7c1258a5c0ea2dc","testName":"q2 o4 an expect ends each step","feature":"ordinary.spec.ts","timestamp":"2026-12-27T19:59:35.922Z"}
+{"event":"step","testId":"15df50878870832fd7c1258a5c0ea2dc","text":"an empty basket","keyword":"Given","level":0,"timestamp":"2026-12-27T19:59:35.972Z","durationMs":26,"status":"passed"}
+{"event":"step","testId":"15df50878870832fd7c1258a5c0ea2dc","text":"an item is added","keyword":"When","level":0,"timestamp":"2026-12-27T19:59:35.999Z","durationMs":24,"status":"passed"}
+{"event":"step","testId":"15df50878870832fd7c1258a5c0ea2dc","text":"the basket holds it","keyword":"Then","level":0,"timestamp":"2026-12-27T19:59:36.023Z","durationMs":36,"status":"passed"}
+{"event":"attachment","testId":"15df50878870832fd7c1258a5c0ea2dc","timestamp":"2026-12-27T19:59:36.391Z"}
+{"event":"attachment","testId":"15df50878870832fd7c1258a5c0ea2dc","timestamp":"2026-12-27T19:59:36.391Z"}
+{"event":"end","testId":"15df50878870832fd7c1258a5c0ea2dc","testName":"q2 o4 an expect ends each step","timestamp":"2026-12-27T19:59:36.391Z","durationMs":469,"status":"passed"}
+{"event":"start","testId":"72a381c4b60215c97dca40752b2ae07c","testName":"q2 m0 a quick sub-step ends each step","feature":"ordinary.spec.ts","timestamp":"2026-12-27T19:59:39.415Z"}
+{"event":"end","testId":"72a381c4b60215c97dca40752b2ae07c","testName":"q2 m0 a quick sub-step ends each step","timestamp":"2026-12-27T19:59:39.476Z","durationMs":59,"status":"passed"}
+{"event":"start","testId":"72a381c4b60215c97dca40752b2ae07c","testName":"q2 m0 a quick sub-step ends each step","feature":"ordinary.spec.ts","timestamp":"2026-12-27T19:59:39.406Z"}
+{"event":"step","testId":"72a381c4b60215c97dca40752b2ae07c","text":"a basket","keyword":"Given","level":0,"timestamp":"2026-12-27T19:59:39.419Z","durationMs":18,"status":"passed"}
+{"event":"step","testId":"72a381c4b60215c97dca40752b2ae07c","text":"a basket: call","keyword":"Given","level":1,"timestamp":"2026-12-27T19:59:39.419Z","durationMs":18,"status":"passed"}
+{"event":"step","testId":"72a381c4b60215c97dca40752b2ae07c","text":"a basket: check","keyword":"Given","level":1,"timestamp":"2026-12-27T19:59:39.437Z","durationMs":0,"status":"passed"}
+{"event":"step","testId":"72a381c4b60215c97dca40752b2ae07c","text":"it is paid","keyword":"When","level":0,"timestamp":"2026-12-27T19:59:39.437Z","durationMs":16,"status":"passed"}
+{"event":"step","testId":"72a381c4b60215c97dca40752b2ae07c","text":"it is paid: call","keyword":"When","level":1,"timestamp":"2026-12-27T19:59:39.438Z","durationMs":15,"status":"passed"}
+{"event":"step","testId":"72a381c4b60215c97dca40752b2ae07c","text":"it is paid: check","keyword":"When","level":1,"timestamp":"2026-12-27T19:59:39.453Z","durationMs":0,"status":"passed"}
+{"event":"step","testId":"72a381c4b60215c97dca40752b2ae07c","text":"it is empty","keyword":"Then","level":0,"timestamp":"2026-12-27T19:59:39.453Z","durationMs":16,"status":"passed"}
+{"event":"step","testId":"72a381c4b60215c97dca40752b2ae07c","text":"it is empty: call","keyword":"Then","level":1,"timestamp":"2026-12-27T19:59:39.454Z","durationMs":14,"status":"passed"}
+{"event":"step","testId":"72a381c4b60215c97dca40752b2ae07c","text":"it is empty: check","keyword":"Then","level":1,"timestamp":"2026-12-27T19:59:39.469Z","durationMs":0,"status":"passed"}
+{"event":"attachment","testId":"72a381c4b60215c97dca40752b2ae07c","timestamp":"2026-12-27T19:59:39.467Z"}
+{"event":"attachment","testId":"72a381c4b60215c97dca40752b2ae07c","timestamp":"2026-12-27T19:59:39.467Z"}
+{"event":"end","testId":"72a381c4b60215c97dca40752b2ae07c","testName":"q2 m0 a quick sub-step ends each step","timestamp":"2026-12-27T19:59:39.467Z","durationMs":61,"status":"passed"}
+{"event":"start","testId":"74f0395b9e3f24d18a970d6415074f03","testName":"q2 m1 a quick sub-step ends each step","feature":"ordinary.spec.ts","timestamp":"2026-12-27T19:59:39.490Z"}
+{"event":"end","testId":"74f0395b9e3f24d18a970d6415074f03","testName":"q2 m1 a quick sub-step ends each step","timestamp":"2026-12-27T19:59:39.552Z","durationMs":61,"status":"passed"}
+{"event":"start","testId":"74f0395b9e3f24d18a970d6415074f03","testName":"q2 m1 a quick sub-step ends each step","feature":"ordinary.spec.ts","timestamp":"2026-12-27T19:59:39.482Z"}
+{"event":"step","testId":"74f0395b9e3f24d18a970d6415074f03","text":"a basket","keyword":"Given","level":0,"timestamp":"2026-12-27T19:59:39.494Z","durationMs":20,"status":"passed"}
+{"event":"step","testId":"74f0395b9e3f24d18a970d6415074f03","text":"a basket: call","keyword":"Given","level":1,"timestamp":"2026-12-27T19:59:39.494Z","durationMs":20,"status":"passed"}
+{"event":"step","testId":"74f0395b9e3f24d18a970d6415074f03","text":"a basket: check","keyword":"Given","level":1,"timestamp":"2026-12-27T19:59:39.514Z","durationMs":0,"status":"passed"}
+{"event":"step","testId":"74f0395b9e3f24d18a970d6415074f03","text":"it is paid","keyword":"When","level":0,"timestamp":"2026-12-27T19:59:39.514Z","durationMs":16,"status":"passed"}
+{"event":"step","testId":"74f0395b9e3f24d18a970d6415074f03","text":"it is paid: call","keyword":"When","level":1,"timestamp":"2026-12-27T19:59:39.515Z","durationMs":14,"status":"passed"}
+{"event":"step","testId":"74f0395b9e3f24d18a970d6415074f03","text":"it is paid: check","keyword":"When","level":1,"timestamp":"2026-12-27T19:59:39.530Z","durationMs":0,"status":"passed"}
+{"event":"step","testId":"74f0395b9e3f24d18a970d6415074f03","text":"it is empty","keyword":"Then","level":0,"timestamp":"2026-12-27T19:59:39.530Z","durationMs":15,"status":"passed"}
+{"event":"step","testId":"74f0395b9e3f24d18a970d6415074f03","text":"it is empty: call","keyword":"Then","level":1,"timestamp":"2026-12-27T19:59:39.530Z","durationMs":15,"status":"passed"}
+{"event":"step","testId":"74f0395b9e3f24d18a970d6415074f03","text":"it is empty: check","keyword":"Then","level":1,"timestamp":"2026-12-27T19:59:39.545Z","durationMs":0,"status":"passed"}
+{"event":"attachment","testId":"74f0395b9e3f24d18a970d6415074f03","timestamp":"2026-12-27T19:59:39.545Z"}
+{"event":"attachment","testId":"74f0395b9e3f24d18a970d6415074f03","timestamp":"2026-12-27T19:59:39.545Z"}
+{"event":"end","testId":"74f0395b9e3f24d18a970d6415074f03","testName":"q2 m1 a quick sub-step ends each step","timestamp":"2026-12-27T19:59:39.545Z","durationMs":63,"status":"passed"}
+{"event":"start","testId":"d3c840e3df221b42f32182f2be2a1aa2","testName":"q2 m2 a quick sub-step ends each step","feature":"ordinary.spec.ts","timestamp":"2026-12-27T19:59:39.566Z"}
+{"event":"end","testId":"d3c840e3df221b42f32182f2be2a1aa2","testName":"q2 m2 a quick sub-step ends each step","timestamp":"2026-12-27T19:59:39.628Z","durationMs":61,"status":"passed"}
+{"event":"start","testId":"d3c840e3df221b42f32182f2be2a1aa2","testName":"q2 m2 a quick sub-step ends each step","feature":"ordinary.spec.ts","timestamp":"2026-12-27T19:59:39.558Z"}
+{"event":"step","testId":"d3c840e3df221b42f32182f2be2a1aa2","text":"a basket","keyword":"Given","level":0,"timestamp":"2026-12-27T19:59:39.570Z","durationMs":21,"status":"passed"}
+{"event":"step","testId":"d3c840e3df221b42f32182f2be2a1aa2","text":"a basket: call","keyword":"Given","level":1,"timestamp":"2026-12-27T19:59:39.570Z","durationMs":20,"status":"passed"}
+{"event":"step","testId":"d3c840e3df221b42f32182f2be2a1aa2","text":"a basket: check","keyword":"Given","level":1,"timestamp":"2026-12-27T19:59:39.590Z","durationMs":1,"status":"passed"}
+{"event":"step","testId":"d3c840e3df221b42f32182f2be2a1aa2","text":"it is paid","keyword":"When","level":0,"timestamp":"2026-12-27T19:59:39.591Z","durationMs":15,"status":"passed"}
+{"event":"step","testId":"d3c840e3df221b42f32182f2be2a1aa2","text":"it is paid: call","keyword":"When","level":1,"timestamp":"2026-12-27T19:59:39.591Z","durationMs":14,"status":"passed"}
+{"event":"step","testId":"d3c840e3df221b42f32182f2be2a1aa2","text":"it is paid: check","keyword":"When","level":1,"timestamp":"2026-12-27T19:59:39.606Z","durationMs":0,"status":"passed"}
+{"event":"step","testId":"d3c840e3df221b42f32182f2be2a1aa2","text":"it is empty","keyword":"Then","level":0,"timestamp":"2026-12-27T19:59:39.606Z","durationMs":16,"status":"passed"}
+{"event":"step","testId":"d3c840e3df221b42f32182f2be2a1aa2","text":"it is empty: call","keyword":"Then","level":1,"timestamp":"2026-12-27T19:59:39.606Z","durationMs":15,"status":"passed"}
+{"event":"step","testId":"d3c840e3df221b42f32182f2be2a1aa2","text":"it is empty: check","keyword":"Then","level":1,"timestamp":"2026-12-27T19:59:39.622Z","durationMs":0,"status":"passed"}
+{"event":"attachment","testId":"d3c840e3df221b42f32182f2be2a1aa2","timestamp":"2026-12-27T19:59:39.621Z"}
+{"event":"attachment","testId":"d3c840e3df221b42f32182f2be2a1aa2","timestamp":"2026-12-27T19:59:39.621Z"}
+{"event":"end","testId":"d3c840e3df221b42f32182f2be2a1aa2","testName":"q2 m2 a quick sub-step ends each step","timestamp":"2026-12-27T19:59:39.621Z","durationMs":63,"status":"passed"}
+{"event":"start","testId":"e9b071e219a15ea810364513c85f7e97","testName":"q2 m11 a quick sub-step ends each step","feature":"ordinary.spec.ts","timestamp":"2026-12-27T19:59:41.507Z"}
+{"event":"end","testId":"e9b071e219a15ea810364513c85f7e97","testName":"q2 m11 a quick sub-step ends each step","timestamp":"2026-12-27T19:59:42.354Z","durationMs":846,"status":"passed"}
+{"event":"start","testId":"e9b071e219a15ea810364513c85f7e97","testName":"q2 m11 a quick sub-step ends each step","feature":"ordinary.spec.ts","timestamp":"2026-12-27T19:59:41.500Z"}
+{"event":"step","testId":"e9b071e219a15ea810364513c85f7e97","text":"a basket","keyword":"Given","level":0,"timestamp":"2026-12-27T19:59:41.511Z","durationMs":60,"status":"passed"}
+{"event":"step","testId":"e9b071e219a15ea810364513c85f7e97","text":"a basket: call","keyword":"Given","level":1,"timestamp":"2026-12-27T19:59:41.512Z","durationMs":58,"status":"passed"}
+{"event":"step","testId":"e9b071e219a15ea810364513c85f7e97","text":"a basket: check","keyword":"Given","level":1,"timestamp":"2026-12-27T19:59:41.571Z","durationMs":0,"status":"passed"}
+{"event":"step","testId":"e9b071e219a15ea810364513c85f7e97","text":"it is paid","keyword":"When","level":0,"timestamp":"2026-12-27T19:59:41.572Z","durationMs":30,"status":"passed"}
+{"event":"step","testId":"e9b071e219a15ea810364513c85f7e97","text":"it is paid: call","keyword":"When","level":1,"timestamp":"2026-12-27T19:59:41.572Z","durationMs":30,"status":"passed"}
+{"event":"step","testId":"e9b071e219a15ea810364513c85f7e97","text":"it is paid: check","keyword":"When","level":1,"timestamp":"2026-12-27T19:59:41.602Z","durationMs":0,"status":"passed"}
+{"event":"step","testId":"e9b071e219a15ea810364513c85f7e97","text":"it is empty","keyword":"Then","level":0,"timestamp":"2026-12-27T19:59:41.603Z","durationMs":31,"status":"passed"}
+{"event":"step","testId":"e9b071e219a15ea810364513c85f7e97","text":"it is empty: call","keyword":"Then","level":1,"timestamp":"2026-12-27T19:59:41.603Z","durationMs":30,"status":"passed"}
+{"event":"step","testId":"e9b071e219a15ea810364513c85f7e97","text":"it is empty: check","keyword":"Then","level":1,"timestamp":"2026-12-27T19:59:41.634Z","durationMs":0,"status":"passed"}
+{"event":"attachment","testId":"e9b071e219a15ea810364513c85f7e97","timestamp":"2026-12-27T19:59:42.346Z"}
+{"event":"attachment","testId":"e9b071e219a15ea810364513c85f7e97","timestamp":"2026-12-27T19:59:42.346Z"}
+{"event":"end","testId":"e9b071e219a15ea810364513c85f7e97","testName":"q2 m11 a quick sub-step ends each step","timestamp":"2026-12-27T19:59:42.346Z","durationMs":846,"status":"passed"}
+{"event":"start","testId":"c0c91e58db04ec4c6c5379d8d73cd977","testName":"q2 p1 nested steps that end with an expect","feature":"ordinary.spec.ts","timestamp":"2026-12-27T19:59:47.248Z"}
+{"event":"end","testId":"c0c91e58db04ec4c6c5379d8d73cd977","testName":"q2 p1 nested steps that end with an expect","timestamp":"2026-12-27T19:59:48.369Z","durationMs":1117,"status":"passed"}
+{"event":"assertion","testId":"c0c91e58db04ec4c6c5379d8d73cd977","text":"The stock is read well","timestamp":"2026-12-27T19:59:47.340Z","status":"passed"}
+{"event":"assertion","testId":"c0c91e58db04ec4c6c5379d8d73cd977","text":"The price is read well","timestamp":"2026-12-27T19:59:47.400Z","status":"passed"}
+{"event":"assertion","testId":"c0c91e58db04ec4c6c5379d8d73cd977","text":"The order is sent well","timestamp":"2026-12-27T19:59:47.456Z","status":"passed"}
+{"event":"assertion","testId":"c0c91e58db04ec4c6c5379d8d73cd977","text":"The list answered","timestamp":"2026-12-27T19:59:47.480Z","status":"passed"}
+{"event":"start","testId":"c0c91e58db04ec4c6c5379d8d73cd977","testName":"q2 p1 nested steps that end with an expect","feature":"ordinary.spec.ts","timestamp":"2026-12-27T19:59:47.237Z"}
+{"event":"step","testId":"c0c91e58db04ec4c6c5379d8d73cd977","text":"the order is placed","keyword":"When","level":0,"timestamp":"2026-12-27T19:59:47.315Z","durationMs":141,"status":"passed"}
+{"event":"step","testId":"c0c91e58db04ec4c6c5379d8d73cd977","text":"the stock is read","level":1,"timestamp":"2026-12-27T19:59:47.315Z","durationMs":25,"status":"passed"}
+{"event":"step","testId":"c0c91e58db04ec4c6c5379d8d73cd977","text":"the price is read","level":1,"timestamp":"2026-12-27T19:59:47.340Z","durationMs":60,"status":"passed"}
+{"event":"step","testId":"c0c91e58db04ec4c6c5379d8d73cd977","text":"the order is sent","level":1,"timestamp":"2026-12-27T19:59:47.401Z","durationMs":55,"status":"passed"}
+{"event":"step","testId":"c0c91e58db04ec4c6c5379d8d73cd977","text":"it is listed","keyword":"Then","level":0,"timestamp":"2026-12-27T19:59:47.456Z","durationMs":24,"status":"passed"}
+{"event":"attachment","testId":"c0c91e58db04ec4c6c5379d8d73cd977","timestamp":"2026-12-27T19:59:48.339Z"}
+{"event":"attachment","testId":"c0c91e58db04ec4c6c5379d8d73cd977","timestamp":"2026-12-27T19:59:48.339Z"}
+{"event":"end","testId":"c0c91e58db04ec4c6c5379d8d73cd977","testName":"q2 p1 nested steps that end with an expect","timestamp":"2026-12-27T19:59:48.339Z","durationMs":1102,"status":"passed"}
+{"event":"start","testId":"211304cc5b6cc8c7029e9681baecd37e","testName":"q2 p2 nested steps that end with an expect","feature":"ordinary.spec.ts","timestamp":"2026-12-27T19:59:48.479Z"}
+{"event":"end","testId":"211304cc5b6cc8c7029e9681baecd37e","testName":"q2 p2 nested steps that end with an expect","timestamp":"2026-12-27T19:59:48.552Z","durationMs":76,"status":"passed"}
+{"event":"assertion","testId":"211304cc5b6cc8c7029e9681baecd37e","text":"The stock is read well","timestamp":"2026-12-27T19:59:48.499Z","status":"passed"}
+{"event":"assertion","testId":"211304cc5b6cc8c7029e9681baecd37e","text":"The price is read well","timestamp":"2026-12-27T19:59:48.514Z","status":"passed"}
+{"event":"assertion","testId":"211304cc5b6cc8c7029e9681baecd37e","text":"The order is sent well","timestamp":"2026-12-27T19:59:48.530Z","status":"passed"}
+{"event":"assertion","testId":"211304cc5b6cc8c7029e9681baecd37e","text":"The list answered","timestamp":"2026-12-27T19:59:48.545Z","status":"passed"}
+{"event":"start","testId":"211304cc5b6cc8c7029e9681baecd37e","testName":"q2 p2 nested steps that end with an expect","feature":"ordinary.spec.ts","timestamp":"2026-12-27T19:59:48.386Z"}
+{"event":"step","testId":"211304cc5b6cc8c7029e9681baecd37e","text":"the order is placed","keyword":"When","level":0,"timestamp":"2026-12-27T19:59:48.483Z","durationMs":47,"status":"passed"}
+{"event":"step","testId":"211304cc5b6cc8c7029e9681baecd37e","text":"the stock is read","level":1,"timestamp":"2026-12-27T19:59:48.484Z","durationMs":15,"status":"passed"}
+{"event":"step","testId":"211304cc5b6cc8c7029e9681baecd37e","text":"the price is read","level":1,"timestamp":"2026-12-27T19:59:48.500Z","durationMs":14,"status":"passed"}
+{"event":"step","testId":"211304cc5b6cc8c7029e9681baecd37e","text":"the order is sent","level":1,"timestamp":"2026-12-27T19:59:48.515Z","durationMs":15,"status":"passed"}
+{"event":"step","testId":"211304cc5b6cc8c7029e9681baecd37e","text":"it is listed","keyword":"Then","level":0,"timestamp":"2026-12-27T19:59:48.530Z","durationMs":15,"status":"passed"}
+{"event":"attachment","testId":"211304cc5b6cc8c7029e9681baecd37e","timestamp":"2026-12-27T19:59:48.464Z"}
+{"event":"attachment","testId":"211304cc5b6cc8c7029e9681baecd37e","timestamp":"2026-12-27T19:59:48.464Z"}
+{"event":"end","testId":"211304cc5b6cc8c7029e9681baecd37e","testName":"q2 p2 nested steps that end with an expect","timestamp":"2026-12-27T19:59:48.464Z","durationMs":78,"status":"passed"}
+{"event":"start","testId":"fd54893bcb33bbedc1f69a43b89bc503","testName":"q2 p3 nested steps that end with an expect","feature":"ordinary.spec.ts","timestamp":"2026-12-27T19:59:48.568Z"}
+{"event":"end","testId":"fd54893bcb33bbedc1f69a43b89bc503","testName":"q2 p3 nested steps that end with an expect","timestamp":"2026-12-27T19:59:48.645Z","durationMs":77,"status":"passed"}
+{"event":"assertion","testId":"fd54893bcb33bbedc1f69a43b89bc503","text":"The stock is read well","timestamp":"2026-12-27T19:59:48.592Z","status":"passed"}
+{"event":"assertion","testId":"fd54893bcb33bbedc1f69a43b89bc503","text":"The price is read well","timestamp":"2026-12-27T19:59:48.608Z","status":"passed"}
+{"event":"assertion","testId":"fd54893bcb33bbedc1f69a43b89bc503","text":"The order is sent well","timestamp":"2026-12-27T19:59:48.623Z","status":"passed"}
+{"event":"assertion","testId":"fd54893bcb33bbedc1f69a43b89bc503","text":"The list answered","timestamp":"2026-12-27T19:59:48.638Z","status":"passed"}
+{"event":"start","testId":"fd54893bcb33bbedc1f69a43b89bc503","testName":"q2 p3 nested steps that end with an expect","feature":"ordinary.spec.ts","timestamp":"2026-12-27T19:59:48.559Z"}
+{"event":"step","testId":"fd54893bcb33bbedc1f69a43b89bc503","text":"the order is placed","keyword":"When","level":0,"timestamp":"2026-12-27T19:59:48.572Z","durationMs":51,"status":"passed"}
+{"event":"step","testId":"fd54893bcb33bbedc1f69a43b89bc503","text":"the stock is read","level":1,"timestamp":"2026-12-27T19:59:48.572Z","durationMs":20,"status":"passed"}
+{"event":"step","testId":"fd54893bcb33bbedc1f69a43b89bc503","text":"the price is read","level":1,"timestamp":"2026-12-27T19:59:48.593Z","durationMs":15,"status":"passed"}
+{"event":"step","testId":"fd54893bcb33bbedc1f69a43b89bc503","text":"the order is sent","level":1,"timestamp":"2026-12-27T19:59:48.608Z","durationMs":15,"status":"passed"}
+{"event":"step","testId":"fd54893bcb33bbedc1f69a43b89bc503","text":"it is listed","keyword":"Then","level":0,"timestamp":"2026-12-27T19:59:48.623Z","durationMs":15,"status":"passed"}
+{"event":"attachment","testId":"fd54893bcb33bbedc1f69a43b89bc503","timestamp":"2026-12-27T19:59:48.637Z"}
+{"event":"attachment","testId":"fd54893bcb33bbedc1f69a43b89bc503","timestamp":"2026-12-27T19:59:48.637Z"}
+{"event":"end","testId":"fd54893bcb33bbedc1f69a43b89bc503","testName":"q2 p3 nested steps that end with an expect","timestamp":"2026-12-27T19:59:48.637Z","durationMs":78,"status":"passed"}
+{"event":"start","testId":"2cac21e5fdad6cdec6d961e45b1795cf","testName":"q4 w0 a watcher started at the end of a step","feature":"ordinary.spec.ts","timestamp":"2026-12-27T20:14:47.494Z"}
+{"event":"end","testId":"2cac21e5fdad6cdec6d961e45b1795cf","testName":"q4 w0 a watcher started at the end of a step","timestamp":"2026-12-27T20:14:47.792Z","durationMs":269,"status":"passed"}
+{"event":"start","testId":"2cac21e5fdad6cdec6d961e45b1795cf","testName":"q4 w0 a watcher started at the end of a step","feature":"ordinary.spec.ts","timestamp":"2026-12-27T20:14:47.455Z"}
+{"event":"step","testId":"2cac21e5fdad6cdec6d961e45b1795cf","text":"the watcher runs","keyword":"Given","level":0,"timestamp":"2026-12-27T20:14:47.507Z","durationMs":39,"status":"passed"}
+{"event":"step","testId":"2cac21e5fdad6cdec6d961e45b1795cf","text":"the watcher","level":1,"timestamp":"2026-12-27T20:14:47.546Z","durationMs":208,"status":"passed"}
+{"event":"step","testId":"2cac21e5fdad6cdec6d961e45b1795cf","text":"the order is sent","keyword":"When","level":0,"timestamp":"2026-12-27T20:14:47.547Z","durationMs":146,"status":"passed"}
+{"event":"attachment","testId":"2cac21e5fdad6cdec6d961e45b1795cf","timestamp":"2026-12-27T20:14:47.757Z"}
+{"event":"attachment","testId":"2cac21e5fdad6cdec6d961e45b1795cf","timestamp":"2026-12-27T20:14:47.757Z"}
+{"event":"end","testId":"2cac21e5fdad6cdec6d961e45b1795cf","testName":"q4 w0 a watcher started at the end of a step","timestamp":"2026-12-27T20:14:47.757Z","durationMs":302,"status":"passed"}
+{"event":"start","testId":"75926aece5dc4302e220220f9c9cf205","testName":"q4 w1 a watcher started at the end of a step","feature":"ordinary.spec.ts","timestamp":"2026-12-27T20:14:47.810Z"}
+{"event":"end","testId":"75926aece5dc4302e220220f9c9cf205","testName":"q4 w1 a watcher started at the end of a step","timestamp":"2026-12-27T20:14:48.057Z","durationMs":246,"status":"passed"}
+{"event":"start","testId":"75926aece5dc4302e220220f9c9cf205","testName":"q4 w1 a watcher started at the end of a step","feature":"ordinary.spec.ts","timestamp":"2026-12-27T20:14:47.800Z"}
+{"event":"step","testId":"75926aece5dc4302e220220f9c9cf205","text":"the watcher runs","keyword":"Given","level":0,"timestamp":"2026-12-27T20:14:47.815Z","durationMs":20,"status":"passed"}
+{"event":"step","testId":"75926aece5dc4302e220220f9c9cf205","text":"the watcher","level":1,"timestamp":"2026-12-27T20:14:47.835Z","durationMs":213,"status":"passed"}
+{"event":"step","testId":"75926aece5dc4302e220220f9c9cf205","text":"the order is sent","keyword":"When","level":0,"timestamp":"2026-12-27T20:14:47.835Z","durationMs":153,"status":"passed"}
+{"event":"attachment","testId":"75926aece5dc4302e220220f9c9cf205","timestamp":"2026-12-27T20:14:48.047Z"}
+{"event":"attachment","testId":"75926aece5dc4302e220220f9c9cf205","timestamp":"2026-12-27T20:14:48.047Z"}
+{"event":"end","testId":"75926aece5dc4302e220220f9c9cf205","testName":"q4 w1 a watcher started at the end of a step","timestamp":"2026-12-27T20:14:48.047Z","durationMs":247,"status":"passed"}
+{"event":"start","testId":"dc6d4e050b082a3cb060bdb244ea41c4","testName":"q4 w4 a watcher started at the end of a step","feature":"ordinary.spec.ts","timestamp":"2026-12-27T20:14:48.572Z"}
+{"event":"end","testId":"dc6d4e050b082a3cb060bdb244ea41c4","testName":"q4 w4 a watcher started at the end of a step","timestamp":"2026-12-27T20:14:48.805Z","durationMs":233,"status":"passed"}
+{"event":"start","testId":"dc6d4e050b082a3cb060bdb244ea41c4","testName":"q4 w4 a watcher started at the end of a step","feature":"ordinary.spec.ts","timestamp":"2026-12-27T20:14:48.562Z"}
+{"event":"step","testId":"dc6d4e050b082a3cb060bdb244ea41c4","text":"the watcher runs","keyword":"Given","level":0,"timestamp":"2026-12-27T20:14:48.576Z","durationMs":23,"status":"passed"}
+{"event":"step","testId":"dc6d4e050b082a3cb060bdb244ea41c4","text":"the watcher","level":1,"timestamp":"2026-12-27T20:14:48.599Z","durationMs":201,"status":"passed"}
+{"event":"step","testId":"dc6d4e050b082a3cb060bdb244ea41c4","text":"the order is sent","keyword":"When","level":0,"timestamp":"2026-12-27T20:14:48.599Z","durationMs":154,"status":"passed"}
+{"event":"attachment","testId":"dc6d4e050b082a3cb060bdb244ea41c4","timestamp":"2026-12-27T20:14:48.797Z"}
+{"event":"attachment","testId":"dc6d4e050b082a3cb060bdb244ea41c4","timestamp":"2026-12-27T20:14:48.797Z"}
+{"event":"end","testId":"dc6d4e050b082a3cb060bdb244ea41c4","testName":"q4 w4 a watcher started at the end of a step","timestamp":"2026-12-27T20:14:48.797Z","durationMs":235,"status":"passed"}
+{"event":"start","testId":"aa9765c5ba4b4ea4abb906405428d172","testName":"q4 w6 a watcher started at the end of a step","feature":"ordinary.spec.ts","timestamp":"2026-12-27T20:14:49.067Z"}
+{"event":"end","testId":"aa9765c5ba4b4ea4abb906405428d172","testName":"q4 w6 a watcher started at the end of a step","timestamp":"2026-12-27T20:14:49.290Z","durationMs":222,"status":"passed"}
+{"event":"start","testId":"aa9765c5ba4b4ea4abb906405428d172","testName":"q4 w6 a watcher started at the end of a step","feature":"ordinary.spec.ts","timestamp":"2026-12-27T20:14:49.059Z"}
+{"event":"step","testId":"aa9765c5ba4b4ea4abb906405428d172","text":"the watcher runs","keyword":"Given","level":0,"timestamp":"2026-12-27T20:14:49.071Z","durationMs":11,"status":"passed"}
+{"event":"step","testId":"aa9765c5ba4b4ea4abb906405428d172","text":"the watcher","level":1,"timestamp":"2026-12-27T20:14:49.082Z","durationMs":203,"status":"passed"}
+{"event":"step","testId":"aa9765c5ba4b4ea4abb906405428d172","text":"the order is sent","keyword":"When","level":0,"timestamp":"2026-12-27T20:14:49.082Z","durationMs":142,"status":"passed"}
+{"event":"attachment","testId":"aa9765c5ba4b4ea4abb906405428d172","timestamp":"2026-12-27T20:14:49.284Z"}
+{"event":"attachment","testId":"aa9765c5ba4b4ea4abb906405428d172","timestamp":"2026-12-27T20:14:49.284Z"}
+{"event":"end","testId":"aa9765c5ba4b4ea4abb906405428d172","testName":"q4 w6 a watcher started at the end of a step","timestamp":"2026-12-27T20:14:49.284Z","durationMs":225,"status":"passed"}
+{"event":"start","testId":"b592850d8b462eaa46c406ef099873a4","testName":"q5 x0 a Then of expects only","feature":"ordinary.spec.ts","timestamp":"2026-12-27T20:15:19.066Z"}
+{"event":"end","testId":"b592850d8b462eaa46c406ef099873a4","testName":"q5 x0 a Then of expects only","timestamp":"2026-12-27T20:15:19.200Z","durationMs":92,"status":"passed"}
+{"event":"assertion","testId":"b592850d8b462eaa46c406ef099873a4","text":"The given answered","timestamp":"2026-12-27T20:15:19.119Z","status":"passed"}
+{"event":"assertion","testId":"b592850d8b462eaa46c406ef099873a4","text":"The basket answered","timestamp":"2026-12-27T20:15:19.139Z","status":"passed"}
+{"event":"start","testId":"b592850d8b462eaa46c406ef099873a4","testName":"q5 x0 a Then of expects only","feature":"ordinary.spec.ts","timestamp":"2026-12-27T20:15:19.008Z"}
+{"event":"step","testId":"b592850d8b462eaa46c406ef099873a4","text":"an empty basket","keyword":"Given","level":0,"timestamp":"2026-12-27T20:15:19.083Z","durationMs":31,"status":"passed"}
+{"event":"step","testId":"b592850d8b462eaa46c406ef099873a4","text":"it answered","keyword":"Then","level":0,"timestamp":"2026-12-27T20:15:19.114Z","durationMs":6,"status":"passed"}
+{"event":"step","testId":"b592850d8b462eaa46c406ef099873a4","text":"an item is added","keyword":"When","level":0,"timestamp":"2026-12-27T20:15:19.121Z","durationMs":17,"status":"passed"}
+{"event":"step","testId":"b592850d8b462eaa46c406ef099873a4","text":"the basket holds it","keyword":"Then","level":0,"timestamp":"2026-12-27T20:15:19.139Z","durationMs":0,"status":"passed"}
+{"event":"attachment","testId":"b592850d8b462eaa46c406ef099873a4","timestamp":"2026-12-27T20:15:19.155Z"}
+{"event":"attachment","testId":"b592850d8b462eaa46c406ef099873a4","timestamp":"2026-12-27T20:15:19.155Z"}
+{"event":"end","testId":"b592850d8b462eaa46c406ef099873a4","testName":"q5 x0 a Then of expects only","timestamp":"2026-12-27T20:15:19.155Z","durationMs":147,"status":"passed"}
+{"event":"start","testId":"0317c12f87d7b5a54a064a0927232f94","testName":"q5 x1 a Then of expects only","feature":"ordinary.spec.ts","timestamp":"2026-12-27T20:15:19.218Z"}
+{"event":"end","testId":"0317c12f87d7b5a54a064a0927232f94","testName":"q5 x1 a Then of expects only","timestamp":"2026-12-27T20:15:19.255Z","durationMs":36,"status":"passed"}
+{"event":"assertion","testId":"0317c12f87d7b5a54a064a0927232f94","text":"The given answered","timestamp":"2026-12-27T20:15:19.234Z","status":"passed"}
+{"event":"assertion","testId":"0317c12f87d7b5a54a064a0927232f94","text":"The basket answered","timestamp":"2026-12-27T20:15:19.248Z","status":"passed"}
+{"event":"start","testId":"0317c12f87d7b5a54a064a0927232f94","testName":"q5 x1 a Then of expects only","feature":"ordinary.spec.ts","timestamp":"2026-12-27T20:15:19.206Z"}
+{"event":"step","testId":"0317c12f87d7b5a54a064a0927232f94","text":"an empty basket","keyword":"Given","level":0,"timestamp":"2026-12-27T20:15:19.222Z","durationMs":10,"status":"passed"}
+{"event":"step","testId":"0317c12f87d7b5a54a064a0927232f94","text":"it answered","keyword":"Then","level":0,"timestamp":"2026-12-27T20:15:19.233Z","durationMs":1,"status":"passed"}
+{"event":"step","testId":"0317c12f87d7b5a54a064a0927232f94","text":"an item is added","keyword":"When","level":0,"timestamp":"2026-12-27T20:15:19.234Z","durationMs":13,"status":"passed"}
+{"event":"step","testId":"0317c12f87d7b5a54a064a0927232f94","text":"the basket holds it","keyword":"Then","level":0,"timestamp":"2026-12-27T20:15:19.248Z","durationMs":0,"status":"passed"}
+{"event":"attachment","testId":"0317c12f87d7b5a54a064a0927232f94","timestamp":"2026-12-27T20:15:19.244Z"}
+{"event":"attachment","testId":"0317c12f87d7b5a54a064a0927232f94","timestamp":"2026-12-27T20:15:19.244Z"}
+{"event":"end","testId":"0317c12f87d7b5a54a064a0927232f94","testName":"q5 x1 a Then of expects only","timestamp":"2026-12-27T20:15:19.244Z","durationMs":38,"status":"passed"}
+{"event":"start","testId":"01225e103fe48fb833ae3b633bacc20f","testName":"q5 x4 a Then of expects only","feature":"ordinary.spec.ts","timestamp":"2026-12-27T20:15:19.378Z"}
+{"event":"end","testId":"01225e103fe48fb833ae3b633bacc20f","testName":"q5 x4 a Then of expects only","timestamp":"2026-12-27T20:15:19.434Z","durationMs":55,"status":"passed"}
+{"event":"assertion","testId":"01225e103fe48fb833ae3b633bacc20f","text":"The given answered","timestamp":"2026-12-27T20:15:19.406Z","status":"passed"}
+{"event":"assertion","testId":"01225e103fe48fb833ae3b633bacc20f","text":"The basket answered","timestamp":"2026-12-27T20:15:19.422Z","status":"passed"}
+{"event":"start","testId":"01225e103fe48fb833ae3b633bacc20f","testName":"q5 x4 a Then of expects only","feature":"ordinary.spec.ts","timestamp":"2026-12-27T20:15:19.370Z"}
+{"event":"step","testId":"01225e103fe48fb833ae3b633bacc20f","text":"an empty basket","keyword":"Given","level":0,"timestamp":"2026-12-27T20:15:19.382Z","durationMs":23,"status":"passed"}
+{"event":"step","testId":"01225e103fe48fb833ae3b633bacc20f","text":"it answered","keyword":"Then","level":0,"timestamp":"2026-12-27T20:15:19.405Z","durationMs":1,"status":"passed"}
+{"event":"step","testId":"01225e103fe48fb833ae3b633bacc20f","text":"an item is added","keyword":"When","level":0,"timestamp":"2026-12-27T20:15:19.406Z","durationMs":15,"status":"passed"}
+{"event":"step","testId":"01225e103fe48fb833ae3b633bacc20f","text":"the basket holds it","keyword":"Then","level":0,"timestamp":"2026-12-27T20:15:19.421Z","durationMs":1,"status":"passed"}
+{"event":"attachment","testId":"01225e103fe48fb833ae3b633bacc20f","timestamp":"2026-12-27T20:15:19.427Z"}
+{"event":"attachment","testId":"01225e103fe48fb833ae3b633bacc20f","timestamp":"2026-12-27T20:15:19.427Z"}
+{"event":"end","testId":"01225e103fe48fb833ae3b633bacc20f","testName":"q5 x4 a Then of expects only","timestamp":"2026-12-27T20:15:19.427Z","durationMs":57,"status":"passed"}
+{"event":"start","testId":"adc9fc2cdc033c92f102ca230efb4f85","testName":"q5 x5 a Then of expects only","feature":"ordinary.spec.ts","timestamp":"2026-12-27T20:15:19.447Z"}
+{"event":"end","testId":"adc9fc2cdc033c92f102ca230efb4f85","testName":"q5 x5 a Then of expects only","timestamp":"2026-12-27T20:15:19.490Z","durationMs":42,"status":"passed"}
+{"event":"assertion","testId":"adc9fc2cdc033c92f102ca230efb4f85","text":"The given answered","timestamp":"2026-12-27T20:15:19.468Z","status":"passed"}
+{"event":"assertion","testId":"adc9fc2cdc033c92f102ca230efb4f85","text":"The basket answered","timestamp":"2026-12-27T20:15:19.484Z","status":"passed"}
+{"event":"start","testId":"adc9fc2cdc033c92f102ca230efb4f85","testName":"q5 x5 a Then of expects only","feature":"ordinary.spec.ts","timestamp":"2026-12-27T20:15:19.440Z"}
+{"event":"step","testId":"adc9fc2cdc033c92f102ca230efb4f85","text":"an empty basket","keyword":"Given","level":0,"timestamp":"2026-12-27T20:15:19.450Z","durationMs":17,"status":"passed"}
+{"event":"step","testId":"adc9fc2cdc033c92f102ca230efb4f85","text":"it answered","keyword":"Then","level":0,"timestamp":"2026-12-27T20:15:19.467Z","durationMs":1,"status":"passed"}
+{"event":"step","testId":"adc9fc2cdc033c92f102ca230efb4f85","text":"an item is added","keyword":"When","level":0,"timestamp":"2026-12-27T20:15:19.468Z","durationMs":15,"status":"passed"}
+{"event":"step","testId":"adc9fc2cdc033c92f102ca230efb4f85","text":"the basket holds it","keyword":"Then","level":0,"timestamp":"2026-12-27T20:15:19.483Z","durationMs":1,"status":"passed"}
+{"event":"attachment","testId":"adc9fc2cdc033c92f102ca230efb4f85","timestamp":"2026-12-27T20:15:19.484Z"}
+{"event":"attachment","testId":"adc9fc2cdc033c92f102ca230efb4f85","timestamp":"2026-12-27T20:15:19.484Z"}
+{"event":"end","testId":"adc9fc2cdc033c92f102ca230efb4f85","testName":"q5 x5 a Then of expects only","timestamp":"2026-12-27T20:15:19.484Z","durationMs":44,"status":"passed"}
+{"event":"start","testId":"a7b23c8002042bf990ebffb2c3fef70c","testName":"q6 b0 a quick branch beside a call","feature":"ordinary.spec.ts","timestamp":"2026-12-27T20:18:33.262Z"}
+{"event":"end","testId":"a7b23c8002042bf990ebffb2c3fef70c","testName":"q6 b0 a quick branch beside a call","timestamp":"2026-12-27T20:18:33.380Z","durationMs":78,"status":"passed"}
+{"event":"start","testId":"a7b23c8002042bf990ebffb2c3fef70c","testName":"q6 b0 a quick branch beside a call","feature":"ordinary.spec.ts","timestamp":"2026-12-27T20:18:33.215Z"}
+{"event":"step","testId":"a7b23c8002042bf990ebffb2c3fef70c","text":"both run","keyword":"When","level":0,"timestamp":"2026-12-27T20:18:33.279Z","durationMs":49,"status":"passed"}
+{"event":"step","testId":"a7b23c8002042bf990ebffb2c3fef70c","text":"the quick branch","level":1,"timestamp":"2026-12-27T20:18:33.279Z","durationMs":5,"status":"passed"}
+{"event":"step","testId":"a7b23c8002042bf990ebffb2c3fef70c","text":"its own check","level":2,"timestamp":"2026-12-27T20:18:33.284Z","durationMs":0,"status":"passed"}
+{"event":"step","testId":"a7b23c8002042bf990ebffb2c3fef70c","text":"the calling branch","level":1,"timestamp":"2026-12-27T20:18:33.280Z","durationMs":48,"status":"passed"}
+{"event":"step","testId":"a7b23c8002042bf990ebffb2c3fef70c","text":"it answered","keyword":"Then","level":0,"timestamp":"2026-12-27T20:18:33.329Z","durationMs":0,"status":"passed"}
+{"event":"attachment","testId":"a7b23c8002042bf990ebffb2c3fef70c","timestamp":"2026-12-27T20:18:33.338Z"}
+{"event":"attachment","testId":"a7b23c8002042bf990ebffb2c3fef70c","timestamp":"2026-12-27T20:18:33.338Z"}
+{"event":"end","testId":"a7b23c8002042bf990ebffb2c3fef70c","testName":"q6 b0 a quick branch beside a call","timestamp":"2026-12-27T20:18:33.338Z","durationMs":123,"status":"passed"}
+{"event":"start","testId":"69be3697c8c39d648d18d0963a9b114f","testName":"q6 b1 a quick branch beside a call","feature":"ordinary.spec.ts","timestamp":"2026-12-27T20:18:33.403Z"}
+{"event":"end","testId":"69be3697c8c39d648d18d0963a9b114f","testName":"q6 b1 a quick branch beside a call","timestamp":"2026-12-27T20:18:33.441Z","durationMs":36,"status":"passed"}
+{"event":"start","testId":"69be3697c8c39d648d18d0963a9b114f","testName":"q6 b1 a quick branch beside a call","feature":"ordinary.spec.ts","timestamp":"2026-12-27T20:18:33.389Z"}
+{"event":"step","testId":"69be3697c8c39d648d18d0963a9b114f","text":"both run","keyword":"When","level":0,"timestamp":"2026-12-27T20:18:33.409Z","durationMs":22,"status":"passed"}
+{"event":"step","testId":"69be3697c8c39d648d18d0963a9b114f","text":"the quick branch","level":1,"timestamp":"2026-12-27T20:18:33.409Z","durationMs":4,"status":"passed"}
+{"event":"step","testId":"69be3697c8c39d648d18d0963a9b114f","text":"its own check","level":2,"timestamp":"2026-12-27T20:18:33.413Z","durationMs":0,"status":"passed"}
+{"event":"step","testId":"69be3697c8c39d648d18d0963a9b114f","text":"the calling branch","level":1,"timestamp":"2026-12-27T20:18:33.410Z","durationMs":21,"status":"passed"}
+{"event":"step","testId":"69be3697c8c39d648d18d0963a9b114f","text":"it answered","keyword":"Then","level":0,"timestamp":"2026-12-27T20:18:33.432Z","durationMs":0,"status":"passed"}
+{"event":"attachment","testId":"69be3697c8c39d648d18d0963a9b114f","timestamp":"2026-12-27T20:18:33.428Z"}
+{"event":"attachment","testId":"69be3697c8c39d648d18d0963a9b114f","timestamp":"2026-12-27T20:18:33.428Z"}
+{"event":"end","testId":"69be3697c8c39d648d18d0963a9b114f","testName":"q6 b1 a quick branch beside a call","timestamp":"2026-12-27T20:18:33.428Z","durationMs":39,"status":"passed"}
+{"event":"start","testId":"483d14506448c849e7cc26a4582dba56","testName":"q6 b2 a quick branch beside a call","feature":"ordinary.spec.ts","timestamp":"2026-12-27T20:18:33.460Z"}
+{"event":"end","testId":"483d14506448c849e7cc26a4582dba56","testName":"q6 b2 a quick branch beside a call","timestamp":"2026-12-27T20:18:33.502Z","durationMs":39,"status":"passed"}
+{"event":"start","testId":"483d14506448c849e7cc26a4582dba56","testName":"q6 b2 a quick branch beside a call","feature":"ordinary.spec.ts","timestamp":"2026-12-27T20:18:33.450Z"}
+{"event":"step","testId":"483d14506448c849e7cc26a4582dba56","text":"both run","keyword":"When","level":0,"timestamp":"2026-12-27T20:18:33.466Z","durationMs":27,"status":"passed"}
+{"event":"step","testId":"483d14506448c849e7cc26a4582dba56","text":"the quick branch","level":1,"timestamp":"2026-12-27T20:18:33.466Z","durationMs":4,"status":"passed"}
+{"event":"step","testId":"483d14506448c849e7cc26a4582dba56","text":"its own check","level":2,"timestamp":"2026-12-27T20:18:33.470Z","durationMs":0,"status":"passed"}
+{"event":"step","testId":"483d14506448c849e7cc26a4582dba56","text":"the calling branch","level":1,"timestamp":"2026-12-27T20:18:33.467Z","durationMs":26,"status":"passed"}
+{"event":"step","testId":"483d14506448c849e7cc26a4582dba56","text":"it answered","keyword":"Then","level":0,"timestamp":"2026-12-27T20:18:33.493Z","durationMs":0,"status":"passed"}
+{"event":"attachment","testId":"483d14506448c849e7cc26a4582dba56","timestamp":"2026-12-27T20:18:33.493Z"}
+{"event":"attachment","testId":"483d14506448c849e7cc26a4582dba56","timestamp":"2026-12-27T20:18:33.493Z"}
+{"event":"end","testId":"483d14506448c849e7cc26a4582dba56","testName":"q6 b2 a quick branch beside a call","timestamp":"2026-12-27T20:18:33.493Z","durationMs":43,"status":"passed"}
+{"event":"start","testId":"5d11785f8f2845ee70ad5b6112cc3b50","testName":"q6 b8 a quick branch beside a call","feature":"ordinary.spec.ts","timestamp":"2026-12-27T20:18:33.784Z"}
+{"event":"end","testId":"5d11785f8f2845ee70ad5b6112cc3b50","testName":"q6 b8 a quick branch beside a call","timestamp":"2026-12-27T20:18:33.828Z","durationMs":42,"status":"passed"}
+{"event":"start","testId":"5d11785f8f2845ee70ad5b6112cc3b50","testName":"q6 b8 a quick branch beside a call","feature":"ordinary.spec.ts","timestamp":"2026-12-27T20:18:33.775Z"}
+{"event":"step","testId":"5d11785f8f2845ee70ad5b6112cc3b50","text":"both run","keyword":"When","level":0,"timestamp":"2026-12-27T20:18:33.793Z","durationMs":27,"status":"passed"}
+{"event":"step","testId":"5d11785f8f2845ee70ad5b6112cc3b50","text":"the quick branch","level":1,"timestamp":"2026-12-27T20:18:33.794Z","durationMs":3,"status":"passed"}
+{"event":"step","testId":"5d11785f8f2845ee70ad5b6112cc3b50","text":"its own check","level":2,"timestamp":"2026-12-27T20:18:33.796Z","durationMs":1,"status":"passed"}
+{"event":"step","testId":"5d11785f8f2845ee70ad5b6112cc3b50","text":"the calling branch","level":1,"timestamp":"2026-12-27T20:18:33.794Z","durationMs":26,"status":"passed"}
+{"event":"step","testId":"5d11785f8f2845ee70ad5b6112cc3b50","text":"it answered","keyword":"Then","level":0,"timestamp":"2026-12-27T20:18:33.820Z","durationMs":0,"status":"passed"}
+{"event":"attachment","testId":"5d11785f8f2845ee70ad5b6112cc3b50","timestamp":"2026-12-27T20:18:33.820Z"}
+{"event":"attachment","testId":"5d11785f8f2845ee70ad5b6112cc3b50","timestamp":"2026-12-27T20:18:33.820Z"}
+{"event":"end","testId":"5d11785f8f2845ee70ad5b6112cc3b50","testName":"q6 b8 a quick branch beside a call","timestamp":"2026-12-27T20:18:33.820Z","durationMs":45,"status":"passed"}
+{"event":"start","testId":"1d48d804fb79890ded8f732f79ea2478","testName":"q7 g0 a quick branch fails beside a call","feature":"ordinary.spec.ts","timestamp":"2026-12-27T20:21:02.192Z"}
+{"event":"end","testId":"1d48d804fb79890ded8f732f79ea2478","testName":"q7 g0 a quick branch fails beside a call","timestamp":"2026-12-27T20:21:02.732Z","durationMs":319,"status":"failed"}
+{"event":"start","testId":"1d48d804fb79890ded8f732f79ea2478","testName":"q7 g0 a quick branch fails beside a call","feature":"ordinary.spec.ts","timestamp":"2026-12-27T20:21:02.126Z"}
+{"event":"step","testId":"1d48d804fb79890ded8f732f79ea2478","text":"both run","keyword":"When","level":0,"timestamp":"2026-12-27T20:21:02.248Z","durationMs":82,"status":"failed"}
+{"event":"step","testId":"1d48d804fb79890ded8f732f79ea2478","text":"the checking branch","level":1,"timestamp":"2026-12-27T20:21:02.250Z","durationMs":7,"status":"failed"}
+{"event":"step","testId":"1d48d804fb79890ded8f732f79ea2478","text":"the stock is known","level":2,"timestamp":"2026-12-27T20:21:02.256Z","durationMs":0,"status":"failed"}
+{"event":"step","testId":"1d48d804fb79890ded8f732f79ea2478","text":"the calling branch","level":1,"timestamp":"2026-12-27T20:21:02.251Z","durationMs":74,"status":"passed"}
+{"event":"attachment","testId":"1d48d804fb79890ded8f732f79ea2478","timestamp":"2026-12-27T20:21:02.647Z"}
+{"event":"attachment","testId":"1d48d804fb79890ded8f732f79ea2478","timestamp":"2026-12-27T20:21:02.647Z"}
+{"event":"attachment","testId":"1d48d804fb79890ded8f732f79ea2478","timestamp":"2026-12-27T20:21:02.647Z"}
+{"event":"attachment","testId":"1d48d804fb79890ded8f732f79ea2478","timestamp":"2026-12-27T20:21:02.647Z"}
+{"event":"end","testId":"1d48d804fb79890ded8f732f79ea2478","testName":"q7 g0 a quick branch fails beside a call","timestamp":"2026-12-27T20:21:02.647Z","durationMs":521,"status":"failed"}
+{"event":"start","testId":"e048ea981a27a9b5a3fe80b4b5d1dd3b","testName":"q7 g20 a quick branch fails beside a call","feature":"ordinary.spec.ts","timestamp":"2026-12-27T20:21:58.410Z"}
+{"event":"end","testId":"e048ea981a27a9b5a3fe80b4b5d1dd3b","testName":"q7 g20 a quick branch fails beside a call","timestamp":"2026-12-27T20:21:58.500Z","durationMs":67,"status":"failed"}
+{"event":"start","testId":"e048ea981a27a9b5a3fe80b4b5d1dd3b","testName":"q7 g20 a quick branch fails beside a call","feature":"ordinary.spec.ts","timestamp":"2026-12-27T20:21:58.382Z"}
+{"event":"step","testId":"e048ea981a27a9b5a3fe80b4b5d1dd3b","text":"both run","keyword":"When","level":0,"timestamp":"2026-12-27T20:21:58.419Z","durationMs":36,"status":"failed"}
+{"event":"step","testId":"e048ea981a27a9b5a3fe80b4b5d1dd3b","text":"the checking branch","level":1,"timestamp":"2026-12-27T20:21:58.419Z","durationMs":4,"status":"failed"}
+{"event":"step","testId":"e048ea981a27a9b5a3fe80b4b5d1dd3b","text":"the stock is known","level":2,"timestamp":"2026-12-27T20:21:58.423Z","durationMs":0,"status":"failed"}
+{"event":"step","testId":"e048ea981a27a9b5a3fe80b4b5d1dd3b","text":"the calling branch","level":1,"timestamp":"2026-12-27T20:21:58.420Z","durationMs":35,"status":"passed"}
+{"event":"attachment","testId":"e048ea981a27a9b5a3fe80b4b5d1dd3b","timestamp":"2026-12-27T20:21:58.473Z"}
+{"event":"attachment","testId":"e048ea981a27a9b5a3fe80b4b5d1dd3b","timestamp":"2026-12-27T20:21:58.473Z"}
+{"event":"attachment","testId":"e048ea981a27a9b5a3fe80b4b5d1dd3b","timestamp":"2026-12-27T20:21:58.473Z"}
+{"event":"attachment","testId":"e048ea981a27a9b5a3fe80b4b5d1dd3b","timestamp":"2026-12-27T20:21:58.473Z"}
+{"event":"end","testId":"e048ea981a27a9b5a3fe80b4b5d1dd3b","testName":"q7 g20 a quick branch fails beside a call","timestamp":"2026-12-27T20:21:58.473Z","durationMs":91,"status":"failed"}

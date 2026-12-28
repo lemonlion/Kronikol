@@ -1,0 +1,21 @@
+s1  A level-0 step starts inside a UI action  [Passed]
+
+── 0  Given the shop page is open
+  s1/i0     User → web  page.goto /a1-goto  10 s
+  s1/i1     web → orders-api  GET /w1  OK  50 ms
+  s1/i3     web → orders-api  GET /w2  OK  50 ms
+  s1/i5     web → orders-api  GET /w3  OK  1.5 s
+    s1/i6     orders-api → db  GET /d3  OK  200 ms
+── 1  When the customer places an order
+  s1/i9     web → orders-api  GET /w4  OK  50 ms
+  s1/i11    web → orders-api  GET /w2b  OK  4 s
+  s1/i13    playwright → orders-api  GET /p1  OK  50 ms
+  s1/i15    web → orders-api  GET /w5  OK  2 s
+  s1/i17    User → web  click Place order /a2-click  9 s
+  s1/i18    web → orders-api  GET /w6  OK  50 ms
+── 2  Then the order is listed
+  s1/i20    web → orders-api  GET /w7  OK  50 ms
+  s1/i22    playwright → orders-api  GET /p2  OK  50 ms
+  s1/i24    User → web  click Orders /a3-click  3 s
+  s1/i25    web → orders-api  GET /w8  OK  50 ms
+15 calls shown · http s1/iN --keys for a payload · indented calls ran inside the call above them

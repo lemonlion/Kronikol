@@ -1,0 +1,10 @@
+! Step marker 2 does not match step 'the next'; interactions up to the next marker that matches carry no stepPath. (×5; summary --json lists all 5)
+s2  H-capture-steps h-plain › S0 with no capture step records (control)  [Passed]  59s
+stableId 9531353a29bae4db
+open: TestRunReport.html#sid-9531353a29bae4db
+
+  0     Given the parent  5s  [i0-i4] 3 calls
+    0.0   The first child  1s
+    0.1   The second child  1s
+  1     When the next  1s  [i6]
+4 calls · interactions s2 · flow s2

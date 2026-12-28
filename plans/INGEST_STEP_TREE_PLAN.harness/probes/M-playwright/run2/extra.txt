@@ -1,0 +1,109 @@
+# probe M run2: extra_m.py
+
+## A. margins at the boundaries (ms)
+- start margin (request - own step start): n 42, min 1, median 2; by ms: {1: 6, 2: 17, 3: 3, 4: 1, '5+': 15}
+- end margin (own step end - response): n 42, min 1, median 2; by ms: {1: 10, 2: 12, 3: 4, 4: 3, '5+': 13}
+- after-end gap (request - latest end of a step neither its own nor an ancestor): n 21, min 0, median 2; by ms: {0: 1, 1: 4, 2: 10, 3: 2, '5+': 4}
+  a 240 shape                    a-parent-before              true 0      start margin 19, end margin 80
+  a 240 shape                    a-child1                     true 0.0    start margin 2, end margin 32
+  a 240 shape                    a-grandchild                 true 0.0.0  start margin 2, end margin 4
+  a 240 shape                    a-child1-after-grandchild    true 0.0    start margin 32, end margin 3; after-end gap 2 (step 0.0.0)
+  a 240 shape                    a-child2                     true 0.1    start margin 2, end margin 3; after-end gap 2 (step 0.0)
+  a 240 shape                    a-parent-after               true 0      start margin 96, end margin 2; after-end gap 2 (step 0.1)
+  a 240 shape                    a-next                       true 1      start margin 2, end margin 2; after-end gap 3 (step 0)
+  b Promise.all under a parent   b-parent-before              true 0      start margin 2, end margin 122
+  b Promise.all under a parent   b-a-first                    true 0.0    start margin 5, end margin 80
+  b Promise.all under a parent   b-a-child                    true 0.0.0  start margin 3, end margin 2; after-end gap 37 (step 0.1.0)
+  b Promise.all under a parent   b-a-last                     true 0.0    start margin 76, end margin 3; after-end gap 2 (step 0.0.0)
+  b Promise.all under a parent   b-b-first                    true 0.1    start margin 5, end margin 93
+  b Promise.all under a parent   b-b-child                    true 0.1.0  start margin 3, end margin 1
+  b Promise.all under a parent   b-b-last                     true 0.1    start margin 88, end margin 2; after-end gap 0 (step 0.0)
+  b Promise.all under a parent   b-parent-during              true 0      start margin 47, end margin 93
+  b Promise.all under a parent   b-parent-after               true 0      start margin 130, end margin 1; after-end gap 1 (step 0.1)
+  b2 Promise.all at the top leve b2-before-any-step           true -      
+  b2 Promise.all at the top leve b2-a-first                   true 0      start margin 4, end margin 63
+  b2 Promise.all at the top leve b2-a-child                   true 0.0    start margin 2, end margin 2; after-end gap 33 (step 1.0)
+  b2 Promise.all at the top leve b2-b-first                   true 1      start margin 3, end margin 77
+  b2 Promise.all at the top leve b2-b-child                   true 1.0    start margin 2, end margin 2
+  b2 Promise.all at the top leve b2-b-last                    true 1      start margin 80, end margin 1; after-end gap 6 (step 0.0)
+  b2 Promise.all at the top leve b2-c                         true 2      start margin 5, end margin 2; after-end gap 5 (step 1)
+  c expect inside a child        c-outer-before               true 0      start margin 2, end margin 41
+  c expect inside a child        c-inner-before               true 0.0    start margin 1, end margin 19
+  c expect inside a child        c-inner-after                true 0.0    start margin 16, end margin 3
+  c expect inside a child        c-outer-after                true 0      start margin 44, end margin 1; after-end gap 1 (step 0.0)
+  c expect inside a child        c-second                     true 1      start margin 1, end margin 2; after-end gap 2 (step 0)
+  d beforeEach makes a call and  d-hook-own                   true -      
+  d beforeEach makes a call and  d-hook-step                  true -      
+  d beforeEach makes a call and  d-body-before-any-step       true -      
+  d beforeEach makes a call and  d-body-step                  true 0      start margin 2, end margin 2
+  e a boxed step                 e-box-own                    true 0      start margin 2, end margin 31
+  e a boxed step                 e-box-inner                  true 0.0    start margin 2, end margin 2
+  e a boxed step                 e-box-after-inner            true 0      start margin 30, end margin 1; after-end gap 1 (step 0.0)
+  e a boxed step                 e-after-box                  true 1      start margin 1, end margin 1; after-end gap 1 (step 0)
+  f a failing grandchild         f-top                        true 0      start margin 1, end margin 35
+  f a failing grandchild         f-child                      true 0.0    start margin 1, end margin 19
+  f a failing grandchild         f-grandchild                 true 0.0.0  start margin 1, end margin 4
+  g calls at a step start        g-s1                         true 0      start margin 10, end margin 4
+  g calls at a step start        g-s2                         true 1      start margin 2, end margin 2; after-end gap 2 (step 0)
+  g calls at a step start        g-s3                         true 2      start margin 2, end margin 1; after-end gap 2 (step 1)
+  g calls at a step start        g-s4-child1                  true 3.0    start margin 2, end margin 1; after-end gap 3 (step 2)
+  g calls at a step start        g-s4-child2                  true 3.1    start margin 2, end margin 1; after-end gap 2 (step 3.0)
+  g calls at a step start        g-s5                         true 4      start margin 2, end margin 2; after-end gap 2 (step 3.1)
+  g calls at a step start        g-s6                         true 5      start margin 2, end margin 1; after-end gap 2 (step 4)
+
+## B. VARIANT (not the plan's rule): R1d with the tree from FILE order, assertions (b)
+- calls right: variant 36 of 46, R1d(b) as written 36 of 46
+== a 240 shape: 0 'the parent' L0 [0,109] | 0.0 'The first child' L1 [35,79] | 0.0.0 'The grandchild' L2 [49,65] | 0.1 'The second child' L1 [79,94] | 1 'the next' L0 [110,124]
+   a-parent-before              true 0      variant 0     = R1d(b) 0     =  0 is the latest-started window that holds it
+   a-child1                     true 0.0    variant 0.0   = R1d(b) 0.0   =  0.0 is the latest-started window that holds it
+   a-grandchild                 true 0.0.0  variant 0.0.0 = R1d(b) 0.0.0 =  0.0.0 is the latest-started window that holds it
+   a-child1-after-grandchild    true 0.0    variant 0.0   = R1d(b) 0.0   =  0.0 is the latest-started window that holds it
+   a-child2                     true 0.1    variant 0.1   = R1d(b) 0.1   =  0.1 is the latest-started window that holds it
+   a-parent-after               true 0      variant 0     = R1d(b) 0     =  0 is the latest-started window that holds it
+   a-next                       true 1      variant 1     = R1d(b) 1     =  1 is the latest-started window that holds it
+== b Promise.all under a parent: 0 'Run both branches' L0 [0,144] | 0.0 'Branch A' L1 [25,115] | 0.0.0! 'Branch A child' L2 [83,99] | 0.1 'Branch B' L1 [27,129] | 0.1.0! 'Branch B child' L2 [39,49]
+   b-parent-before              true 0      variant 0     = R1d(b) 0     =  0 is the latest-started window that holds it
+   b-a-first                    true 0.0    variant 0     x R1d(b) 0     x  two steps under 0 that hold it ran at once
+   b-b-first                    true 0.1    variant 0     x R1d(b) 0     x  two steps under 0 that hold it ran at once
+   b-b-child                    true 0.1.0  variant 0     x R1d(b) 0     x  two steps under 0 that hold it ran at once
+   b-parent-during              true 0      variant 0     = R1d(b) 0     =  two steps under 0 that hold it ran at once
+   b-a-child                    true 0.0.0  variant 0     x R1d(b) 0     x  two steps under 0 that hold it ran at once
+   b-a-last                     true 0.0    variant 0     x R1d(b) 0     x  two steps under 0 that hold it ran at once
+   b-b-last                     true 0.1    variant 0     x R1d(b) 0     x  two steps under 0 that hold it ran at once
+   b-parent-after               true 0      variant 0     = R1d(b) 0     =  0 is the latest-started window that holds it
+== b2 Promise.all at the top level: 0 'Top A' L0 [0,76] | 0.0! 'Top A child' L1 [60,76] | 1 'Top B' L0 [2,91] | 1.0! 'Top B child' L1 [16,29] | 2 'Top C' L0 [91,108]
+   b2-before-any-step           true -      variant -     = R1d(b) -     =  no window holds it and no top-level row started before it
+   b2-a-first                   true 0      variant -     x R1d(b) -     x  two top-level rows that hold it ran at once
+   b2-b-first                   true 1      variant -     x R1d(b) -     x  two top-level rows that hold it ran at once
+   b2-b-child                   true 1.0    variant -     x R1d(b) -     x  two top-level rows that hold it ran at once
+   b2-a-child                   true 0.0    variant -     x R1d(b) -     x  two top-level rows that hold it ran at once
+   b2-b-last                    true 1      variant 1     = R1d(b) 1     =  1 is the latest-started window that holds it
+   b2-c                         true 2      variant 2     = R1d(b) 2     =  2 is the latest-started window that holds it
+== c expect inside a child: 0 'Outer step' L0 [0,57] | 0.0 'Inner step with expects' L1 [19,43] | 0.0.0 '✓ Expect to be' @31 | 0.0.1 '✓ Expect to be ok' @32 | 1 'Second step' L0 [58,72]
+   c-outer-before               true 0      variant 0     = R1d(b) 0     =  0 is the latest-started window that holds it
+   c-inner-before               true 0.0    variant 0.0   = R1d(b) 0.0   =  0.0 is the latest-started window that holds it
+   c-inner-after                true 0.0    variant 0.0   = R1d(b) 0.0   =  0.0 is the latest-started window that holds it
+   c-outer-after                true 0      variant 0     = R1d(b) 0     =  0 is the latest-started window that holds it
+   c-second                     true 1      variant 1     = R1d(b) 1     =  1 is the latest-started window that holds it
+== d beforeEach makes a call and holds a step: 0 'Body step' L0 [0,17]
+   d-hook-own                   true -      variant -     = R1d(b) -     =  no window holds it and no top-level row started before it
+   d-hook-step                  true -      variant -     = R1d(b) -     =  no window holds it and no top-level row started before it
+   d-body-before-any-step       true -      variant -     = R1d(b) -     =  no window holds it and no top-level row started before it
+   d-body-step                  true 0      variant 0     = R1d(b) 0     =  0 is the latest-started window that holds it
+== e a boxed step: 0 'Boxed step' L0 [0,43] | 0.0 'Inside the box' L1 [14,29] | 1 'After the box' L0 [43,58]
+   e-box-own                    true 0      variant 0     = R1d(b) 0     =  0 is the latest-started window that holds it
+   e-box-inner                  true 0.0    variant 0.0   = R1d(b) 0.0   =  0.0 is the latest-started window that holds it
+   e-box-after-inner            true 0      variant 0     = R1d(b) 0     =  0 is the latest-started window that holds it
+   e-after-box                  true 1      variant 1     = R1d(b) 1     =  1 is the latest-started window that holds it
+== f a failing grandchild: 0 'Top step' L0 [0,49] | 0.0 'Child step' L1 [16,49] | 0.0.0 'Failing grandchild' L2 [32,49] | 0.0.0.0 '✗ The grandchild fails …' @48
+   f-top                        true 0      variant 0     = R1d(b) 0     =  0 is the latest-started window that holds it
+   f-child                      true 0.0    variant 0.0   = R1d(b) 0.0   =  0.0 is the latest-started window that holds it
+   f-grandchild                 true 0.0.0  variant 0.0.0 = R1d(b) 0.0.0 =  0.0.0 is the latest-started window that holds it
+== g calls at a step start: 0 'Step one' L0 [0,28] | 1 'Step two' L0 [28,42] | 2 'Step three' L0 [42,57] | 3 'Step four' L0 [57,88] | 3.0 'Step four child one' L1 [58,72] | 3.1 'Step four child two' L1 [72,88] | 4 'Step five' L0 [88,104] | 5 'Step six' L0 [104,118]
+   g-s1                         true 0      variant 0     = R1d(b) 0     =  0 is the latest-started window that holds it
+   g-s2                         true 1      variant 1     = R1d(b) 1     =  1 is the latest-started window that holds it
+   g-s3                         true 2      variant 2     = R1d(b) 2     =  2 is the latest-started window that holds it
+   g-s4-child1                  true 3.0    variant 3.0   = R1d(b) 3.0   =  3.0 is the latest-started window that holds it
+   g-s4-child2                  true 3.1    variant 3.1   = R1d(b) 3.1   =  3.1 is the latest-started window that holds it
+   g-s5                         true 4      variant 4     = R1d(b) 4     =  4 is the latest-started window that holds it
+   g-s6                         true 5      variant 5     = R1d(b) 5     =  5 is the latest-started window that holds it

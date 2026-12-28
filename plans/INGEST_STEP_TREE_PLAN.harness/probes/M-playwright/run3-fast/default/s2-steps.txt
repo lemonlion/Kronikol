@@ -1,0 +1,13 @@
+! 8 test(s) had more than one start without an attempt number; each start after a test's first was read as a retry, and the report shows the test's last attempt, …
+s2  Probe.spec.ts › Probe.spec.ts › b2 Promise.all at the top level  [Passed]  0.15s
+stableId 15165a6194bc3a16
+open: TestRunReport.html#sid-15165a6194bc3a16
+attachments: 2 of its own · attachments s2
+
+  0     Top A  0.06s
+  1     Top B  0.11s  [i2-i10] 5 calls
+    1.0   Top B child  0.02s
+    1.1   Top A child  0.02s
+  2     Top C  0.02s  [i12]
+   1 calls belong to no step (before the first step, in a step the report does not list, while several steps ran that share none, or attribution was not trusted)
+7 calls · interactions s2 · flow s2

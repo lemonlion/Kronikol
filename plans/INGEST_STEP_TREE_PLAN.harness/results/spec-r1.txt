@@ -1,0 +1,256 @@
+SAME 91 / MOVES 59 / SUSPECT 38 / UNTIMED 1 / unpinned 4 (193 lines: 174 case folders, labels/all one line per scenario)
+fresh/N1-two-word-keyword-escaped | pin: s0 /read=0 /pay=1 | R1: s0 /read=0 /pay=1 | SAME
+fresh/N2-line-break-after-label-no-cut | pin: s0 /pay=- | R1: s0 /pay=1 | MOVES: today the walk refuses or misreads the capture's bar by its text; R1 reads no text, and the bar's time opens the row that holds the call: /pay - -> 1 (row 1's window holds it)
+fresh/N3-case-only-plain | pin: unpinned | R1: s0 /pay=1 | unpinned
+fresh/N4-K1-durations-apart | pin: unpinned | R1: s0 /x=1.0 [rows 0 0.0 1 1.0 -> 0 0.0 1 1.0] | SAME: calls unpinned (R1: s0 /x=1.0)
+labels/all s0 | pin: unpinned (5.31.2 read: s0 /parent-own=0 /first-child=0 /second-child=0 /next=1; rows 0 0.0 0.1 1) | R1: s0 /parent-own=0 /first-child=0.0 /second-child=0.1 /next=1 | unpinned: #240 expects s0 /parent-own=0 /first-child=0.0 /second-child=0.1 /next=1: R1 gives it
+labels/all s1 | pin: unpinned (5.31.2 read: s1 /child=0 /grandchild=0; rows 0 0.0 0.1) | R1: s1 /child=0.0 /grandchild=0.0.0 | unpinned: #240 expects s1 /child=0.0 /grandchild=0.0.0: R1 gives it
+labels/all s2 | pin: s2 /long-label=0 /next=1 | R1: s2 /long-label=0 /next=1 | SAME
+labels/all s3 | pin: s3 /backslash=0 /next=1 | R1: s3 /backslash=0 /next=1 | SAME
+labels/all s4 | pin: s4 /param=0 /next=1 | R1: s4 /param=0 /next=1 | SAME
+labels/all s5 | pin: s5 /creole=0 /next=1 | R1: s5 /creole=0 /next=1 | SAME
+labels/all s6 | pin: s6 /table=0 /next=1 | R1: s6 /table=0 /next=1 | SAME
+labels/all s7 | pin: s7 /huge=0 /next=1 | R1: s7 /huge=0 /next=1 | SAME
+labels/all s8 | pin: s8 /lower=0 /next=1 | R1: s8 /lower=0 /next=1 | SAME
+labels/all s9 | pin: s9 /newline=0 /next=1 | R1: s9 /newline=0 /next=1 | SAME
+labels/all s10 | pin: s10 /tilde=0 /next=1 | R1: s10 /tilde=0 /next=1 | SAME
+labels/all s11 | pin: s11 /percent=0 /next=1 | R1: s11 /percent=0 /next=1 | SAME
+labels/all s12 | pin: s12 /separator=0 /next=1 | R1: s12 /separator=0 /next=1 | SAME
+labels/all s13 | pin: s13 /tiny=0 /next=1 | R1: s13 /tiny=0 /next=1 | SAME
+labels/all s14 | pin: s14 /markup2=0 /next=1 | R1: s14 /markup2=0 /next=1 | SAME
+labels/all s15 | pin: s15 /tab=0 /next=1 | R1: s15 /tab=0 /next=1 | SAME
+labels/all s16 | pin: s16 /late=0 /next=1 | R1: s16 /late=0 /next=1 | SAME
+labels/all s17 | pin: s17 /slashes=0 /next=1 | R1: s17 /slashes=0 /next=1 | SAME
+labels/all s18 | pin: s18 /cut-styled=0 /next=1 | R1: s18 /cut-styled=0 /next=1 | SAME
+labels/all s19 | pin: s19 /cut-coloured=0 /next=1 | R1: s19 /cut-coloured=0 /next=1 | SAME
+narrow/A1-first-letter-under-a-keyword | pin: s0 /pay=- | R1: s0 /pay=1 | MOVES: today the walk refuses or misreads the capture's bar by its text; R1 reads no text, and the bar's time opens the row that holds the call: /pay - -> 1 (row 1's window holds it)
+narrow/A2-another-keyword | pin: s0 /pay=0 | R1: s0 /pay=1 | MOVES: today the walk pairs the capture's only bar with row 0 by order; the bar (50 ms) and the call (60 ms) are row 1's by time: /pay 0 -> 1 (row 1's window holds it)
+narrow/A2p-another-keyword-plain | pin: s0 /pay=0 | R1: s0 /pay=1 | MOVES: today the walk pairs the capture's only bar with row 0 by order; the bar (50 ms) and the call (60 ms) are row 1's by time: /pay 0 -> 1 (row 1's window holds it)
+narrow/A3-no-keyword-row-under-a-keyword-bar | pin: s0 /pay=0 | R1: s0 /pay=1 | MOVES: today the walk pairs the capture's only bar with row 0 by order; the bar (50 ms) and the call (60 ms) are row 1's by time: /pay 0 -> 1 (row 1's window holds it)
+narrow/A4-quote-first | pin: s0 /pay=- | R1: s0 /pay=1 | MOVES: today the walk refuses or misreads the capture's bar by its text; R1 reads no text, and the bar's time opens the row that holds the call: /pay - -> 1 (row 1's window holds it)
+narrow/A5-digit-first | pin: s0 /pay=- | R1: s0 /pay=1 | MOVES: today the walk refuses or misreads the capture's bar by its text; R1 reads no text, and the bar's time opens the row that holds the call: /pay - -> 1 (row 1's window holds it)
+narrow/A6-camelCase-first | pin: s0 /pay=- | R1: s0 /pay=1 | MOVES: today the walk refuses or misreads the capture's bar by its text; R1 reads no text, and the bar's time opens the row that holds the call: /pay - -> 1 (row 1's window holds it)
+narrow/A7-no-capitalise | pin: s0 /pay=0 | R1: s0 /pay=1 | MOVES: today the walk pairs the capture's only bar with row 0 by order; the bar (50 ms) and the call (60 ms) are row 1's by time: /pay 0 -> 1 (row 1's window holds it)
+narrow/A8-wrapped-first-line-blank-and-pipe | pin: s0 /pay=0 | R1: s0 /pay=1 | MOVES: today the walk pairs the capture's only bar with row 0 by order; the bar (50 ms) and the call (60 ms) are row 1's by time: /pay 0 -> 1 (row 1's window holds it)
+narrow/A9-first-letter-wrapped-no-escape | pin: s0 /pay=- | R1: s0 /pay=1 | MOVES: today the walk refuses or misreads the capture's bar by its text; R1 reads no text, and the bar's time opens the row that holds the call: /pay - -> 1 (row 1's window holds it)
+narrow/B1-assertion-then-a-hook-bar-raw | pin: s0 /hook=- /pay=1 /ship=2 | R1: s0 /hook=- /pay=1 /ship=2 | SAME
+narrow/B2-assertion-then-a-hook-bar-kind-step | pin: s0 /hook=- /pay=1 /ship=2 | R1: s0 /hook=- /pay=1 /ship=2 | SAME
+narrow/B3-assertion-then-a-hook-bar-between | pin: s0 /pay=- /hook=- /ship=2 | R1: s0 /pay=1 /hook=1 /ship=2 | SUSPECT: /pay - -> 1 is right; /hook - -> 1 is not: the capture's own "hook setup" bar (140 ms) puts it in a hook between the rows, and pay's 100 ms window runs to 190 ms; R1 sees no hook
+narrow/B4-control-no-assertion | pin: s0 /hook=- /pay=- /ship=- | R1: s0 /hook=- /pay=0 /ship=1 | MOVES: a hook's bar before the first row put today's walk one out; the hook's call stays -, every later call reads its own row: /pay - -> 0 (row 0's window holds it); /ship - -> 1 (row 1's window holds it)
+narrow/B5-only-an-assertion-row | pin: s0 /hook=- | R1: s0 /hook=- | SAME
+narrow/C1-cut-after-a-table-name | pin: s0 /pay=0 | R1: s0 /pay=0 | SAME
+narrow/C1b-cut-inside-a-table-name | pin: s0 /pay=0 | R1: s0 /pay=0 | SAME
+narrow/C2-circled-letter | pin: s0 /pay=0 | R1: s0 /pay=0 | SAME
+narrow/C3-micro-sign | pin: s0 /pay=- | R1: s0 /pay=0 | MOVES: today the walk refuses or misreads the capture's bar by its text; R1 reads no text, and the bar's time opens the row that holds the call: /pay - -> 0 (row 0's window holds it)
+narrow/C4-two-word-keyword-other-case | pin: s0 /pay=- | R1: s0 /pay=0 | MOVES: today the walk refuses or misreads the capture's bar by its text; R1 reads no text, and the bar's time opens the row that holds the call: /pay - -> 0 (row 0's window holds it)
+narrow/E1-past-a-cut-no-escape | pin: s0 /pay=0 | R1: s0 /pay=1 | MOVES: today the walk pairs the capture's only bar with row 0 by order; the bar (50 ms) and the call (60 ms) are row 1's by time: /pay 0 -> 1 (row 1's window holds it)
+peer/A-bg-text-in-first-bar | pin: s0 /orders=0 /confirm=1; s1 /orders=0 /confirm=1 | R1: s0 /orders=0 /confirm=1; s1 /orders=0 /confirm=1 | SAME
+peer/AF-unescaped-marker | pin: s0 /x=0 | R1: s0 /x=0 | SAME
+peer/B-assertion-before-first-step | pin: s0 /basket=1 /check=2 | R1: s0 /basket=1 /check=2 | SAME
+peer/C-retry | pin: s0 /basket=0 /check=1 | R1: s0 /basket=0 /check=1 | SAME
+peer/D-step-with-no-text | pin: s0 /a=0 /b=1 | R1: s0 /a=0 /b=1 | SAME
+peer/E-capture-own-bars-hook-bar | pin: s0 /seed=- /basket=- /check=- | R1: s0 /seed=- /basket=0 /check=1 | MOVES: a hook's bar before the first row put today's walk one out; the hook's call stays -, every later call reads its own row: /basket - -> 0 (row 0's window holds it); /check - -> 1 (row 1's window holds it)
+peer/F-untimed-rows-own-bars-one-bar-differs | pin: s0 /basket=0 /order=- /confirm=2 | R1: s0 /basket=- /order=- /confirm=- | SUSPECT: the rows have no timestamp in the tests file; only the capture's own bars (kind: step records or Step markers) time them, and R1 reads no capture bar: /basket and /confirm lose rows 0 and 2
+peer/G-shared-first-line-one-out | pin: s0 /seed=- /cash=- /card=- /confirm=- | R1: s0 /seed=- /cash=0 /card=1 /confirm=2 | MOVES: a hook's bar before the first row put today's walk one out; the hook's call stays -, every later call reads its own row: /cash - -> 0 (row 0's window holds it); /card - -> 1 (row 1's window holds it); /confirm - -> 2 (row 2's window holds it)
+peer/H-shared-400-chars-one-out | pin: s0 /seed=- /cash=- /card=- /confirm=- | R1: s0 /seed=- /cash=0 /card=1 /confirm=2 | MOVES: a hook's bar before the first row put today's walk one out; the hook's call stays -, every later call reads its own row: /cash - -> 0 (row 0's window holds it); /card - -> 1 (row 1's window holds it); /confirm - -> 2 (row 2's window holds it)
+peer/I-raw-bars-unescaped | pin: s0 /read=0 /send=1 /confirm=2 | R1: s0 /read=0 /send=1 /confirm=2 | SAME
+peer/J-fold-false-match-one-out | pin: s0 /seed=- /n=- /m=- /confirm=- | R1: s0 /seed=- /n=0 /m=1 /confirm=2 | MOVES: a hook's bar before the first row put today's walk one out; the hook's call stays -, every later call reads its own row: /n - -> 0 (row 0's window holds it); /m - -> 1 (row 1's window holds it); /confirm - -> 2 (row 2's window holds it)
+peer/K-control | pin: s0 /basket=0 /check=1 | R1: s0 /basket=0 /check=1 | SAME
+peer/L-store-bars-with-background | pin: s0 /shop=b0 /basket=0 /check=1; s1 /shop=b0 /basket=0 /check=1 | R1: s0 /shop=b0 /basket=0 /check=1; s1 /shop=b0 /basket=0 /check=1 | SAME
+peer/M-store-hook-bar-and-background | pin: s0 /seed=- /shop=- /basket=- /check=- | R1: s0 /seed=- /shop=b0 /basket=0 /check=1 | MOVES: a hook's bar before the first row put today's walk one out; the hook's call stays -, every later call reads its own row: /shop - -> b0 (in Background row b0's window); /basket - -> 0 (row 0's window holds it); /check - -> 1 (row 1's window holds it); the Background row b0 has a window
+peer/N-nested-doc-table | pin: s0 /basket=0 /inner=0 /send=1 /check=2 | R1: s0 /basket=0 /inner=0.0 /send=1 /check=2 | MOVES: the #240 fix: /inner 0 -> 0.0 (made in level-1 child 0.0)
+peer/O-heuristic-bg-other-outcome | pin: s0 /shop=b0 /check=0; s1 /shop=b0 /check=0; s2 /shop=b0 /check=0 | R1: s0 /shop=b0 /check=0; s1 /shop=b0 /check=0; s2 /shop=b0 /check=0 | SAME
+peer/P-store-bg-bar-in-other-words | pin: s0 /shop=- /customer=b1 /basket=0 /check=1 | R1: s0 /shop=b0 /customer=b1 /basket=0 /check=1 | MOVES: the bar says the outline value (Acme) where the row says <name>; by time: /shop - -> b0 (in Background row b0's window)
+peer/Q-store-own-step-bar-in-other-words | pin: s0 /shop=- /basket=1 /check=2 | R1: s0 /shop=0 /basket=1 /check=2 | MOVES: the bar says the outline value (Acme) where the row says <name>; by time: /shop - -> 0 (row 0's window holds it)
+peer/R-bg-first-line-is-a-steps | pin: s0 /card=0 /confirm=1 | R1: s0 /card=0 /confirm=1 | SAME
+peer/S-bg-text-in-a-bar-once-folded | pin: s0 /order=0 /confirm=1 | R1: s0 /order=0 /confirm=1 | SAME
+peer/U-assertions-before-the-first-step | pin: s0 /basket=2 /check=3 | R1: s0 /basket=2 /check=3 | SAME
+peer/V-assertions-and-no-steps | pin: s0 /basket=- | R1: s0 /basket=- | SAME
+peer/W-file-per-scenario-on-a-shared-step | pin: unpinned | R1: s0 /shop=b0 /check=0; s1 /shop=b0 /check=0; s2 /shop=b0 /check=0 | unpinned
+position/X1-marked-background | pin: s0 /seed=- /basket=0 /check=1 | R1: s0 /seed=b0 /basket=0 /check=1 | MOVES: a Background row draws no bar today; R1 gives it a window: /seed - -> b0 (in Background row b0's window)
+position/X2-two-rows-two-scenarios | pin: s0 /seed=- /basket=0 /check=1; s1 /seed=- /basket=0 /check=1 | R1: s0 /seed=b1 /basket=0 /check=1; s1 /seed=b1 /basket=0 /check=1 | MOVES: a Background row draws no bar today; R1 gives it a window: s0 /seed - -> b1 (in Background row b1's window); s1 /seed - -> b1 (in Background row b1's window) (b1: the second Background row opened at 5 ms and holds the 10 ms call)
+position/X3-assertion-first | pin: s0 /basket=1 /check=2 | R1: s0 /basket=1 /check=2 | SAME
+position/X4-untimed-row-between | pin: s0 /basket=1 /send=2 /check=3 | R1: s0 /basket=1 /send=2 /check=3 | SAME
+position/X5-marked-background-text-in-the-bar | pin: s0 /orders=0 /confirm=1 | R1: s0 /orders=0 /confirm=1 | SAME
+position/X6-no-text-and-a-background | pin: s0 /a=0 /b=1 | R1: s0 /a=0 /b=1 | SAME
+position/Y1-store-draws-a-marked-background | pin: s0 /seed=b0 /basket=0 /check=1 | R1: s0 /seed=b0 /basket=0 /check=1 | SAME
+position/Y2-store-with-assertion-first | pin: s0 /basket=- /check=- | R1: s0 /basket=1 /check=2 | MOVES: the capture draws no bar for the assertion row, which leaves today's walk with none; by time: /basket - -> 1 (row 1's window holds it); /check - -> 2 (row 2's window holds it)
+position/Y3-store-with-untimed-rows | pin: s0 /basket=0 /send=1 | R1: s0 /basket=- /send=- | SUSPECT: the rows have no timestamp in the tests file; only the capture's own bars (kind: step records or Step markers) time them, and R1 reads no capture bar: both calls lose rows 0 and 1
+position/Y4-plain | pin: s0 /basket=0 /check=1 | R1: s0 /basket=0 /check=1 | SAME
+position/Z1-detector-lifts-untimed-rows | pin: s0 /basket=1 /check=2; s1 /basket=1 /check=2; s2 /basket=1 /check=2 | R1: s0 /basket=1 /check=2; s1 /basket=1 /check=2; s2 /basket=1 /check=2 | SAME
+position/Z2-detector-lifts-timed-rows | pin: s0 /shop=0 /basket=1 /check=2; s1 /shop=0 /basket=1 /check=2; s2 /shop=0 /basket=1 /check=2 | R1: s0 /shop=0 /basket=1 /check=2; s1 /shop=0 /basket=1 /check=2; s2 /shop=0 /basket=1 /check=2 | SAME
+position/Z3-retry-with-a-marked-background | pin: s0 /basket=0 /check=1 | R1: s0 /basket=0 /check=1 | SAME
+position/Z4-nested-row-first | pin: s0 /inner=- /basket=1 /check=2 | R1: s0 /inner=0 /basket=1 /check=2 | MOVES: a parentless level-1 row is a root with a window (today it draws no bar): /inner - -> 0 (in parentless level-1 root 0's window)
+position/Z5-failing-assertion-first | pin: s0 /basket=1 /check=2 | R1: s0 /basket=1 /check=2 | SAME
+position/Z6-long-label-and-a-background | pin: s0 /long=0 /check=1 | R1: s0 /long=0 /check=1 | SAME
+position/Z7-background-text-is-the-next-row | pin: s0 /own=0 /check=1 | R1: s0 /own=0 /check=1 | SAME
+position/Z8-only-marked-rows | pin: s0 /call=- | R1: s0 /call=b0 | SUSPECT: /call - -> b0 by the fallback: the Background row's window closed at 100 ms and the scenario's own (untimed) row ran after it; read only rows that draw a bar, it stays -
+review/F1-kindstep-untimed-rows | pin: s0 /basket=0 /pay=1 /send=2 | R1: s0 /basket=- /pay=- /send=- | SUSPECT: the rows have no timestamp in the tests file; only the capture's own bars (kind: step records or Step markers) time them, and R1 reads no capture bar: all three calls lose rows 0, 1, 2
+review/F1b-kindstep-untimed-row-overlap | pin: s0 /first=0 /second=1 | R1: s0 /first=- /second=1 | SUSPECT: the rows have no timestamp in the tests file; only the capture's own bars (kind: step records or Step markers) time them, and R1 reads no capture bar: /first loses row 0 (timed only by a kind: step at 0 ms)
+review/F1c-kindstep-background-row | pin: s0 /seed=b0 /pay=0 | R1: s0 /seed=b0 /pay=b0 | SUSPECT: the rows have no timestamp in the tests file; only the capture's own bars (kind: step records or Step markers) time them, and R1 reads no capture bar: /pay reads Background b0 by the fallback; row 0 is timed only by the capture's kind: step at 150 ms
+review/F2-heuristic-bg-first-untimed | pin: s0 /a=b1; s1 /seed=b0 /b=b1 | R1: s0 /a=b1; s1 /seed=b0 /b=b1 | SAME
+review/F2b-heuristic-bg-overlap-wrong | pin: s0 /a=b1; s1 /seed=b0 /b=b1 | R1: s0 /a=b1; s1 /seed=b0 /b=b1 | SAME
+review/F2c-heuristic-bg-capture-own-bars | pin: s0 /a=b1; s1 /seed=b0 /b=b1 | R1: s0 /a=b1; s1 /seed=b0 /b=b1 | SAME
+review/F3-no-text-row-capture-bars | pin: s0 /basket=- /pay=- | R1: s0 /basket=1 /pay=2 | MOVES: a row with no text put today's walk out; by time each call reads its own row: /basket - -> 1 (row 1's window holds it); /pay - -> 2 (row 2's window holds it)
+review/F3b-blank-text-row-capture-bars | pin: s0 /basket=0 /pay=- | R1: s0 /basket=1 /pay=2 | MOVES: fixes the read the CALLS_UNDER_THEIR_STEP plan lists as left (a blank text took the first bar): /basket 0 -> 1 (row 1's window holds it); /pay - -> 2 (row 2's window holds it)
+review/F4-reused-id | pin: s0 /retry=0 /retry=1 | R1: s0 /retry=0 /retry=1 | SAME
+review/F5b-bar-in-flight-tree | pin: s0 /slow=0 /pay=1 | R1: s0 /slow=0 /pay=1 | SAME
+review/H1-reused-id-chronological | pin: s0 /retry=0 /retry=1 | R1: s0 /retry=0 /retry=1 [in step i0.. 0 0 1 1 -> 0 0 1 1] | SAME
+review/H2-bar-in-flight-chronological | pin: s0 /slow=0 /pay=1 | R1: s0 /slow=0 /pay=1 [in step i0.. 0 0 1 1 -> 0 0 1 1] | SAME
+review/H3-no-ids-no-times-raw-bars | pin: s0 /same=0 /same=1 | R1: s0 /same=0 /same=1 | UNTIMED: every call untimed: the pin kept
+review/H4-capture-bar-for-assertion-row | pin: s0 /seed=0 /basket=1 /pay=2 | R1: s0 /seed=- /basket=1 /pay=2 | MOVES: an assertion row holds no window and is no top-level step, so a call after it and before the first step reads none; today the capture's bar drawn for the assertion row gives it 0: /seed 0 -> - (no timed row started at or before it)
+review/H5-blank-line-label-false-accept | pin: s0 /pay=- | R1: s0 /pay=1 | MOVES: today the walk refuses or misreads the capture's bar by its text; R1 reads no text, and the bar's time opens the row that holds the call: /pay - -> 1 (row 1's window holds it)
+review/H6-doc-string-cut-prefix | pin: s0 /pay=- | R1: s0 /pay=1 | MOVES: today the walk refuses or misreads the capture's bar by its text; R1 reads no text, and the bar's time opens the row that holds the call: /pay - -> 1 (row 1's window holds it)
+review/J1-skipped-first-scenario-no-times | pin: s0; s1 /seed=b0 /place=b1 /check=0; s2 /seed=b0 /place=b1 /check=0 | R1: s0; s1 /seed=b0 /place=b1 /check=0; s2 /seed=b0 /place=b1 /check=0 | SAME
+review/J10-literal-step-text-no-bar | pin: s0 /a=- | R1: s0 /a=1 | MOVES: today the walk refuses or misreads the capture's bar by its text; R1 reads no text, and the bar's time opens the row that holds the call: /a - -> 1 (row 1's window holds it)
+review/J11-all-no-text-rows-capture-bars | pin: s0 /a=- /b=- | R1: s0 /a=1 /b=1 | SUSPECT: the tests file's two no-text rows (0 and 10 ms) and the capture's two bars (50 and 150 ms) disagree; R1 follows the tests file: /a=1 and /b=1, where the capture's order says /a is the first row's
+review/J12-capture-doc-cut-prefix-escaped | pin: s0 /pay=- | R1: s0 /pay=1 | MOVES: today the walk refuses or misreads the capture's bar by its text; R1 reads no text, and the bar's time opens the row that holds the call: /pay - -> 1 (row 1's window holds it)
+review/J13-capture-doc-cut-prefix-wrapped | pin: s0 /pay=- | R1: s0 /pay=1 | MOVES: today the walk refuses or misreads the capture's bar by its text; R1 reads no text, and the bar's time opens the row that holds the call: /pay - -> 1 (row 1's window holds it)
+review/J14-capture-blank-line-label | pin: s0 /pay=- | R1: s0 /pay=1 | MOVES: today the walk refuses or misreads the capture's bar by its text; R1 reads no text, and the bar's time opens the row that holds the call: /pay - -> 1 (row 1's window holds it)
+review/J15-capture-case-only | pin: s0 /pay=- | R1: s0 /pay=1 | MOVES: today the walk refuses or misreads the capture's bar by its text; R1 reads no text, and the bar's time opens the row that holds the call: /pay - -> 1 (row 1's window holds it)
+review/J16-raw-closing-half-only | pin: s0 /a=- | R1: s0 /a=0 | MOVES: a closing half with no opening bar gives today no step; by time: /a - -> 0 (row 0's window holds it)
+review/J2-skipped-last-scenario-no-times | pin: s0; s1 /seed=b0 /place=b1 /check=0; s2 /seed=b0 /place=b1 /check=0 | R1: s0; s1 /seed=b0 /place=b1 /check=0; s2 /seed=b0 /place=b1 /check=0 | SAME
+review/J3-heuristic-second-untimed | pin: s0 /b=b1; s1 /seed=b0 /a=b1 | R1: s0 /b=b1; s1 /seed=b0 /a=b1 | SAME
+review/J4-kindstep-failing-step | pin: s0 /basket=0 /pay=1 | R1: s0 /basket=- /pay=- | SUSPECT: the rows have no timestamp in the tests file; only the capture's own bars (kind: step records or Step markers) time them, and R1 reads no capture bar: both calls lose rows 0 and 1
+review/J5-retry-untimed-row-last-attempt | pin: s0 /second=1 | R1: s0 /second=1 | SAME
+review/J6-retry-raw-bars-only-in-first-attempt | pin: s0 /second=0 | R1: s0 /second=0 | SAME
+review/J7-retry-raw-untimed-bar-stays | pin: s0 /second=- | R1: s0 /second=0 | MOVES: the capture's untimed bar stops today's walk; by time: /second - -> 0 (row 0's window holds it)
+review/J8-levels | pin: s0 /o=- /b=1 /sb=1 /n=1 /p=3 | R1: s0 /o=0 /b=1 /sb=1.0 /n=2 /p=3 | MOVES: every row with a window now holds its calls (the orphan, the sub-step, the level -1 row): /o - -> 0 (in parentless level-1 root 0's window); /sb 1 -> 1.0 (made in level-1 child 1.0); /n 1 -> 2 (in level -1 root 2's window (read as 0))
+review/J9-literal-step-text | pin: s0 /a=0 /b=1 | R1: s0 /a=0 /b=1 | SAME
+review/K1-identical-rows-substeps | pin: s0 /x=1 | R1: s0 /x=1.0 [rows 0 0.0 1 1.0 -> 0 0.0 1 1.0] | MOVES: the #240 fix: /x 1 -> 1.0 (made in level-1 child 1.0); rows unchanged
+review/K2-no-text-middle-capture-bars | pin: s0 /basket=0 /pay=- /send=- | R1: s0 /basket=0 /pay=2 /send=3 | MOVES: a row with no text put today's walk out; by time each call reads its own row: /pay - -> 2 (row 2's window holds it); /send - -> 3 (row 3's window holds it)
+review/K3-no-text-then-repeat | pin: s0 /first=- /second=1 | R1: s0 /first=1 /second=2 | MOVES: a row with no text put today's walk out; by time each call reads its own row: /first - -> 1 (row 1's window holds it); /second 1 -> 2 (row 2's window holds it)
+review/K4-capture-bars-not-for-background | pin: s0 /basket=- /pay=- | R1: s0 /basket=0 /pay=1 | MOVES: the capture draws no bar for the Background row, which put the walk out; by time: /basket - -> 0 (row 0's window holds it); /pay - -> 1 (row 1's window holds it)
+review/K5-one-instant | pin: s0 /x=2 | R1: s0 /x=2 | SAME
+review/K6-first-word-overlap-capture | pin: s0 /x=- | R1: s0 /x=1 | MOVES: today the walk refuses or misreads the capture's bar by its text; R1 reads no text, and the bar's time opens the row that holds the call: /x - -> 1 (row 1's window holds it)
+review/K7-annotations | pin: s0 /a=0 /b=1 | R1: s0 /a=0 /b=1 | SAME
+review/L1-sibling-failed-early-unrun-steps-untimed | pin: s0 /seed=2; s1 /seed=0 /place=1 /check=2; s2 /seed=0 /place=1 /check=2 | R1: s0 /seed=2; s1 /seed=0 /place=1 /check=2; s2 /seed=0 /place=1 /check=2 | SAME
+review/L2-control-no-extraction | pin: s0 /seed=1; s1 /seed=0 /place=1 | R1: s0 /seed=1; s1 /seed=0 /place=1 | SAME
+second/B1-bddfy-and-under-and-escape | pin: s0 /x=0 /y=1 | R1: s0 /x=1 /y=1 | SUSPECT: the tests file's rows all end by 2 ms (1 ms each); the capture's first step bar is at 99 ms and its first call at 109 ms: R1 reads only the tests file, so every call reads the bar above, the last row. Wrong: /x=1 (its bar "Then x" is row 0's)
+second/B2-bddfy-and-under-and-short-control | pin: s0 /x=0 /y=1 | R1: s0 /x=1 /y=1 | SUSPECT: the tests file's rows all end by 2 ms (1 ms each); the capture's first step bar is at 99 ms and its first call at 109 ms: R1 reads only the tests file, so every call reads the bar above, the last row. Wrong: /x=1 (its bar "Then x" is row 0's)
+second/C1-assertion-first | pin: s0 /pay=- /ship=- | R1: s0 /pay=2 /ship=2 | SUSPECT: the tests file's rows all end by 2 ms (1 ms each); the capture's first step bar is at 98 ms and its first call at 108 ms: R1 reads only the tests file, so every call reads the bar above, the last row. Wrong: /pay=2 (after "When pay": row 1)
+second/C2-several-assertions | pin: s0 /pay=- /ship=- | R1: s0 /pay=4 /ship=4 | SUSPECT: the tests file's rows all end by 3 ms (1 ms each); the capture's first step bar is at 96 ms and its first call at 106 ms: R1 reads only the tests file, so every call reads the bar above, the last row. Wrong: /pay=4 (row 3)
+second/C3-assertion-last-hook | pin: s0 /pay=0 /hook=- | R1: s0 /pay=0 /hook=0 | SUSPECT: the tests file's rows all end by 1 ms (1 ms each); the capture's first step bar is at 99 ms and its first call at 109 ms: R1 reads only the tests file, so every call reads the bar above, the last row. Wrong: /hook=0, made under the capture's "hook teardown" bar after the step
+second/C4-row-and-custom-markers | pin: s0 /before=- /pay=- /ship=- | R1: s0 /before=2 /pay=2 /ship=2 | SUSPECT: the tests file's rows all end by 3 ms (1 ms each); the capture's first step bar is at 128 ms and its first call at 108 ms: R1 reads only the tests file, so every call reads the bar above, the last row. Wrong: /before=2 (before any step bar) and /pay=2 (row 1)
+second/C5-two-plain-hooks-then-rows | pin: s0 /hook1=- /hook2=- /pay=2 /ship=3 | R1: s0 /hook1=3 /hook2=3 /pay=3 /ship=3 | SUSPECT: the tests file's rows all end by 2 ms (1 ms each); the capture's first step bar is at 97 ms and its first call at 107 ms: R1 reads only the tests file, so every call reads the bar above, the last row. Wrong: /hook1=3, /hook2=3 (hooks before any row) and /pay=3 (row 2)
+second/C6-assertion-holds-glyph-bar-late | pin: s0 /pay=- /assertcall=- /ship=2 | R1: s0 /pay=2 /assertcall=2 /ship=2 | SUSPECT: the tests file's rows all end by 3 ms (1 ms each); the capture's first step bar is at 98 ms and its first call at 108 ms: R1 reads only the tests file, so every call reads the bar above, the last row. Wrong: /pay=2 and /assertcall=2 (both after "When pay", before "When ship": row 1)
+second/F1-hook-bar-holds-next-rows-text | pin: s0 /hook=- /pay=1 /ship=2 | R1: s0 /hook=2 /pay=2 /ship=2 | SUSPECT: the tests file's rows all end by 2 ms (1 ms each); the capture's first step bar is at 98 ms and its first call at 108 ms: R1 reads only the tests file, so every call reads the bar above, the last row. Wrong: /hook=2 (a hook before pay) and /pay=2 (row 1)
+second/F2-row-text-in-the-bar-prefix | pin: s0 /hook=- /stepcall=1 /ship=2 | R1: s0 /hook=2 /stepcall=2 /ship=2 | SUSPECT: the tests file's rows all end by 2 ms (1 ms each); the capture's first step bar is at 98 ms and its first call at 108 ms: R1 reads only the tests file, so every call reads the bar above, the last row. Wrong: /hook=2 (a hook) and /stepcall=2 (row 1)
+second/F3-blank-row-after-an-assertion | pin: s0 /hook=- /blank=1 /ship=2 | R1: s0 /hook=2 /blank=2 /ship=2 | SUSPECT: the tests file's rows all end by 2 ms (1 ms each); the capture's first step bar is at 98 ms and its first call at 108 ms: R1 reads only the tests file, so every call reads the bar above, the last row. Wrong: /hook=2 (a hook) and /blank=2 (row 1)
+second/F4-assertion-bar-no-glyph-holds-next-rows-text | pin: s0 /assertcall=- /pay=1 /ship=2 | R1: s0 /assertcall=2 /pay=2 /ship=2 | SUSPECT: the tests file's rows all end by 2 ms (1 ms each); the capture's first step bar is at 98 ms and its first call at 108 ms: R1 reads only the tests file, so every call reads the bar above, the last row. Wrong: /assertcall=2 (under the assertion's bar, before any step) and /pay=2 (row 1)
+second/F5-run-of-assertions-hook-reads-a-later-one | pin: s0 /hook1=- /hook2=- /pay=2 /ship=3 /bill=4 | R1: s0 /hook1=4 /hook2=4 /pay=4 /ship=4 /bill=4 | SUSPECT: the tests file's rows all end by 3 ms (1 ms each); the capture's first step bar is at 97 ms and its first call at 107 ms: R1 reads only the tests file, so every call reads the bar above, the last row. Wrong: /hook1=4, /hook2=4 (hooks), /pay=4 (row 2), /ship=4 (row 3)
+second/F6-assertion-then-mid-list-assertion-hook | pin: s0 /pay=0 /hook=1 /ship=- /bill=- | R1: s0 /pay=2 /hook=2 /ship=2 /bill=2 | SUSPECT: the tests file's rows all end by 4 ms (1 ms each); the capture's first step bar is at 99 ms and its first call at 109 ms: R1 reads only the tests file, so every call reads the bar above, the last row. Wrong: /pay=2 (row 0), /hook=2 (a hook after pay), /ship=2 (row 1)
+second/F7-hook-bar-read-by-drawsstep-alone | pin: s0 /hook=- /pay=1 /ship=2 | R1: s0 /hook=2 /pay=2 /ship=2 | SUSPECT: the tests file's rows all end by 2 ms (1 ms each); the capture's first step bar is at 98 ms and its first call at 108 ms: R1 reads only the tests file, so every call reads the bar above, the last row. Wrong: /hook=2 (a hook before pay) and /pay=2 (row 1)
+second/N1-no-text-row-takes-a-two-word-bar | pin: s0 /hook=- /ship=1 | R1: s0 /hook=1 /ship=1 | SUSPECT: the tests file's rows all end by 2 ms (1 ms each); the capture's first step bar is at 99 ms and its first call at 109 ms: R1 reads only the tests file, so every call reads the bar above, the last row. Wrong: /hook=1, made under the "Cleanup step" hook bar before ship's
+second/N2-no-text-keyword-row-takes-a-two-word-bar | pin: s0 /hook=- /ship=1 | R1: s0 /hook=1 /ship=1 | SUSPECT: the tests file's rows all end by 2 ms (1 ms each); the capture's first step bar is at 99 ms and its first call at 109 ms: R1 reads only the tests file, so every call reads the bar above, the last row. Wrong: /hook=1, made under the "Cleanup step" hook bar before ship's
+second/N3-no-text-row-after-an-assertion | pin: s0 /hook=- /own=1 /ship=2 | R1: s0 /hook=2 /own=2 /ship=2 | SUSPECT: the tests file's rows all end by 2 ms (1 ms each); the capture's first step bar is at 98 ms and its first call at 108 ms: R1 reads only the tests file, so every call reads the bar above, the last row. Wrong: /hook=2 (a hook) and /own=2 (row 1, the no-text row)
+second/O01-no-kw-escape | pin: s0 /own=0 /tail=1 | R1: s0 /own=0 /tail=1 | SAME
+second/O02-no-kw-escape-no-capitalise | pin: s0 /own=0 /tail=1 | R1: s0 /own=0 /tail=1 | SAME
+second/O03-bar-capitalised-row-not | pin: s0 /own=- | R1: s0 /own=1 | MOVES: the only step's 1 ms window is over; the bar above is that step, whose bar today's walk refuses by its text: /own - -> 1 (no window holds it; bar above is 1)
+second/O04-bar-not-row-capitalised | pin: s0 /own=- | R1: s0 /own=1 | MOVES: the only step's 1 ms window is over; the bar above is that step, whose bar today's walk refuses by its text: /own - -> 1 (no window holds it; bar above is 1)
+second/O05-legacy-cut | pin: s0 /own=0 /tail=1 | R1: s0 /own=0 /tail=1 | SAME
+second/O05b-legacy-cut-no-capitalise | pin: s0 /own=0 /tail=1 | R1: s0 /own=0 /tail=1 | SAME
+second/O05c-legacy-cut-escape | pin: s0 /own=0 /tail=1 | R1: s0 /own=0 /tail=1 | SAME
+second/O06-rich-cut-kw-table | pin: s0 /own=0 /tail=1 | R1: s0 /own=0 /tail=1 | SAME
+second/O07-rich-cut-escape-no-kw-doc | pin: s0 /own=0 /tail=1 | R1: s0 /own=0 /tail=1 | SAME
+second/O07b-rich-cut-escape-no-kw-no-capitalise | pin: s0 /own=0 /tail=1 | R1: s0 /own=0 /tail=1 | SAME
+second/O08-multi-line | pin: s0 /own=0 /tail=1 | R1: s0 /own=0 /tail=1 | SAME
+second/O09-keyword-trailing-space | pin: s0 /own=0 /tail=1 | R1: s0 /own=0 /tail=1 | SAME
+second/O10-and-for-a-repeated-keyword | pin: s0 /own=- | R1: s0 /own=1 | MOVES: the only step's 1 ms window is over; the bar above is that step, whose bar today's walk refuses by its text: /own - -> 1 (no window holds it; bar above is 1)
+second/O11-blank-keyword | pin: s0 /own=0 /tail=1 | R1: s0 /own=0 /tail=1 | SAME
+second/O12-spaces-round-text | pin: s0 /own=0 /tail=1 | R1: s0 /own=0 /tail=1 | SAME
+second/O13-crlf | pin: s0 /own=0 /tail=1 | R1: s0 /own=0 /tail=1 | SAME
+second/O14-no-text | pin: s0 /own=0 /tail=1 | R1: s0 /own=0 /tail=1 | SAME
+second/O14b-no-text-keyword | pin: s0 /own=0 /tail=1 | R1: s0 /own=0 /tail=1 | SAME
+second/O15-table-then-doc-no-kw | pin: s0 /own=0 /tail=1 | R1: s0 /own=0 /tail=1 | SAME
+second/O16-camel-and-glyph | pin: s0 /own=0 /own2=1 /own3=2 | R1: s0 /own=0 /own2=1 /own3=2 | SAME
+second/O17-micro-sign-row-on-bar-off | pin: s0 /own=- | R1: s0 /own=1 | MOVES: the only step's 1 ms window is over; the bar above is that step, whose bar today's walk refuses by its text: /own - -> 1 (no window holds it; bar above is 1)
+second/O17b-micro-sign-short-control | pin: s0 /own=- | R1: s0 /own=1 | MOVES: the only step's 1 ms window is over; the bar above is that step, whose bar today's walk refuses by its text: /own - -> 1 (no window holds it; bar above is 1)
+second/R1-retry-assertion-first-capture-bars | pin: s0 /pay2=- /ship=- | R1: s0 /pay2=1 /ship=2 | MOVES: the rows' 1 ms windows are over; each call's bar above is its own row (the tests file and the capture agree on order): /pay2 - -> 1 (no window holds it; bar above is 1); /ship - -> 2 (no window holds it; bar above is 2)
+second/R2-retry-assertion-first-tests-file-bars | pin: s0 /pay2=1 /ship=2 | R1: s0 /pay2=1 /ship=2 | SAME
+second/R3-retry-no-numbers | pin: s0 /pay2=- /ship=- | R1: s0 /pay2=1 /ship=2 | MOVES: the rows' 1 ms windows are over; each call's bar above is its own row (the tests file and the capture agree on order): /pay2 - -> 1 (no window holds it; bar above is 1); /ship - -> 2 (no window holds it; bar above is 2)
+second/S1-b3-longer-rows-after-the-hook | pin: s0 /pay=- /hook=- /ship=2 /bill=3 /file=4 | R1: s0 /pay=4 /hook=4 /ship=4 /bill=4 /file=4 | SUSPECT: the tests file's rows all end by 4 ms (1 ms each); the capture's first step bar is at 98 ms and its first call at 108 ms: R1 reads only the tests file, so every call reads the bar above, the last row. Wrong: /pay=4 (row 1), /hook=4 (a hook), /ship=4 (row 2), /bill=4 (row 3)
+second/S2-capture-kind-step-and-tests-file-both-draw | pin: s0 /pay=2 /ship=2 | R1: s0 /pay=2 /ship=2 | SUSPECT: agrees with the pin, but both are wrong: the tests file's rows all end by 2 ms (1 ms each); the capture's first step bar is at 98 ms and its first call at 108 ms: R1 reads only the tests file, so every call reads the bar above, the last row. Wrong: /pay=2 (its kind: step "When pay" at 99 ms makes it row 1)
+second/S2-kind-step-and-tests-file-both-draw | pin: s0 /pay=1 /ship=- | R1: s0 /pay=1 /ship=2 | MOVES: the rows' 1 ms windows are over; each call's bar above is its own row (the tests file and the capture agree on order): /ship - -> 2 (no window holds it; bar above is 2)
+second/S2b-control-no-assertion | pin: s0 /pay=- /ship=- | R1: s0 /pay=0 /ship=1 | MOVES: the rows' 1 ms windows are over; each call's bar above is its own row (the tests file and the capture agree on order): /pay - -> 0 (no window holds it; bar above is 0); /ship - -> 1 (no window holds it; bar above is 1)
+second/S3-row-bar-drawn-twice | pin: s0 /pay1=- /pay2=1 /ship=2 | R1: s0 /pay1=2 /pay2=2 /ship=2 | SUSPECT: the tests file's rows all end by 2 ms (1 ms each); the capture's first step bar is at 98 ms and its first call at 108 ms: R1 reads only the tests file, so every call reads the bar above, the last row. Wrong: /pay1=2 and /pay2=2 (both under "When pay" bars: row 1)
+second/S4-nested-assertion-bar-b3-kind | pin: s0 /pay=- /assertcall=- /ship=2 | R1: s0 /pay=1 /assertcall=1 /ship=2 | MOVES: the rows' 1 ms windows are over; each call's bar above is its own row (the tests file and the capture agree on order): /pay - -> 1 (no window holds it; bar above is 1); /assertcall - -> 1 (no window holds it; bar above is 1)
+store/S1-store-plain | pin: s0 /shop=0 /basket=1 /check=2 | R1: s0 /shop=0 /basket=1 /check=2 | SAME
+store/S10-store-nested | pin: s0 /seed=0 /shop=0 /check=1 | R1: s0 /seed=0.0 /shop=0.0 /check=1 | SUSPECT: /seed 0 -> 0.0 is right, /shop 0 -> 0.0 is wrong: the generator (plans/STEP_IDENTITY_PLAN.harness/review-probes/fifth/store-src/Program.cs:126-132) completes "seed the stock" and then the parent calls /shop; every store row says durationMs 5, not its real ~0.1 ms, so the child's window runs to the next top-level row and takes the parent's later call
+store/S11-store-row-not-run | pin: s0 /shop=- /check=- | R1: s0 /shop=1 /check=2 | MOVES: the untimed row that did not run (listed first) put the walk out; by time: /shop - -> 1 (row 1's window holds it); /check - -> 2 (row 2's window holds it)
+store/S12-store-same-text | pin: s0 /one=0 /two=1 /check=2 | R1: s0 /one=0 /two=1 /check=2 | SAME
+store/S2-store-background | pin: s0 /shop=b0 /customer=b1 /basket=0 /check=1 | R1: s0 /shop=b0 /customer=b1 /basket=0 /check=1 | SAME
+store/S3-store-untimed | pin: s0 /shop=0 /basket=1 /check=2 | R1: s0 /shop=- /basket=- /check=- | SUSPECT: the rows have no timestamp in the tests file; only the capture's own bars (kind: step records or Step markers) time them, and R1 reads no capture bar: all three calls lose rows 0, 1, 2
+store/S4-store-escapes | pin: s0 /long=0 /read=1 /send=2 /confirm=3 | R1: s0 /long=0 /read=1 /send=2 /confirm=3 | SAME
+store/S5-store-two-lines | pin: s0 /cash=0 /card=1 /confirm=2 | R1: s0 /cash=0 /card=1 /confirm=2 | SAME
+store/S6-store-hook-bar | pin: s0 /seed=- /shop=- /basket=- | R1: s0 /seed=- /shop=0 /basket=1 | MOVES: a hook's bar before the first row put today's walk one out; the hook's call stays -, every later call reads its own row: /shop - -> 0 (row 0's window holds it); /basket - -> 1 (row 1's window holds it)
+store/S7-store-hook-bar-background | pin: s0 /seed=- /shop=- /basket=- /check=- | R1: s0 /seed=- /shop=b0 /basket=0 /check=1 | MOVES: a hook's bar before the first row put today's walk one out; the hook's call stays -, every later call reads its own row: /shop - -> b0 (in Background row b0's window); /basket - -> 0 (row 0's window holds it); /check - -> 1 (row 1's window holds it); the Background row b0 has a window
+store/S8-store-outline-row | pin: s0 /shop=- /basket=0 /check=1 | R1: s0 /shop=b0 /basket=0 /check=1 | MOVES: the bar says the outline value (Acme) where the row says <name>; by time: /shop - -> b0 (in Background row b0's window)
+store/S9-store-outline-untimed | pin: s0 /basket=0 /order=- /confirm=2 | R1: s0 /basket=- /order=- /confirm=- | SUSPECT: the rows have no timestamp in the tests file; only the capture's own bars (kind: step records or Step markers) time them, and R1 reads no capture bar: /basket and /confirm lose rows 0 and 2
+text/K1-keyword-row-bar-with-none-capital | pin: s0 /pay=0 /ship=1 | R1: s0 /pay=1 /ship=1 | SUSPECT: the tests file's rows all end by 2 ms (1 ms each); the capture's first step bar is at 90 ms and its first call at 100 ms: R1 reads only the tests file, so every call reads the bar above, the last row. Wrong: /pay=1 (the capture's bar for row 0 precedes it)
+text/K2-keyword-row-capital-bar-with-none-lower | pin: s0 /pay=0 /ship=1 | R1: s0 /pay=1 /ship=1 | SUSPECT: the tests file's rows all end by 2 ms (1 ms each); the capture's first step bar is at 90 ms and its first call at 100 ms: R1 reads only the tests file, so every call reads the bar above, the last row. Wrong: /pay=1 (the capture's bar for row 0 precedes it)
+text/K3-control-keyword-row-bar-with-none-same-case | pin: s0 /pay=0 /ship=1 | R1: s0 /pay=1 /ship=1 | SUSPECT: the tests file's rows all end by 2 ms (1 ms each); the capture's first step bar is at 90 ms and its first call at 100 ms: R1 reads only the tests file, so every call reads the bar above, the last row. Wrong: /pay=1 (the capture's bar for row 0 precedes it)
+text/K4-control-keyword-row-own-keyword-capital | pin: s0 /pay=- /ship=1 | R1: s0 /pay=1 /ship=1 | SUSPECT: the tests file's rows all end by 2 ms (1 ms each); the capture's first step bar is at 90 ms and its first call at 100 ms: R1 reads only the tests file, so every call reads the bar above, the last row. Wrong: /pay=1 (the capture's bar for row 0 precedes it)
+text/K5-no-text-keyword-row-bar-with-none | pin: s0 /own=0 /ship=1 | R1: s0 /own=1 /ship=1 | SUSPECT: the tests file's rows all end by 2 ms (1 ms each); the capture's first step bar is at 90 ms and its first call at 100 ms: R1 reads only the tests file, so every call reads the bar above, the last row. Wrong: /own=1 (row 0's bar "Step" precedes it)
+
+## Readings the rule leaves open: each line flips one reading against the main answer above
+- window depth = the record's level, not the row's depth in the tree: 0 case(s) change
+- negative level kept as written (tree depth for windows): 0 case(s) change
+- negative level kept as written, window depth = level: 0 case(s) change
+- bar above = only rows that draw a bar today (level 0, timed, not marked background): 2 case(s) change
+    position/Z8-only-marked-rows: s0 /call=b0  =>  s0 /call=-
+    review/F1c-kindstep-background-row: s0 /seed=b0 /pay=b0  =>  s0 /seed=b0 /pay=-
+- Background rows have no window: 0 case(s) change
+- Background rows have no window and are no bar above (Background as today): 11 case(s) change
+    peer/L-store-bars-with-background: s0 /shop=b0 /basket=0 /check=1; s1 /shop=b0 /basket=0 /check=1  =>  s0 /shop=- /basket=0 /check=1; s1 /shop=- /basket=0 /check=1
+    peer/M-store-hook-bar-and-background: s0 /seed=- /shop=b0 /basket=0 /check=1  =>  s0 /seed=- /shop=- /basket=0 /check=1
+    peer/P-store-bg-bar-in-other-words: s0 /shop=b0 /customer=b1 /basket=0 /check=1  =>  s0 /shop=- /customer=- /basket=0 /check=1
+    position/X1-marked-background: s0 /seed=b0 /basket=0 /check=1  =>  s0 /seed=- /basket=0 /check=1
+    position/X2-two-rows-two-scenarios: s0 /seed=b1 /basket=0 /check=1; s1 /seed=b1 /basket=0 /check=1  =>  s0 /seed=- /basket=0 /check=1; s1 /seed=- /basket=0 /check=1
+    position/Y1-store-draws-a-marked-background: s0 /seed=b0 /basket=0 /check=1  =>  s0 /seed=- /basket=0 /check=1
+    position/Z8-only-marked-rows: s0 /call=b0  =>  s0 /call=-
+    review/F1c-kindstep-background-row: s0 /seed=b0 /pay=b0  =>  s0 /seed=- /pay=-
+    store/S2-store-background: s0 /shop=b0 /customer=b1 /basket=0 /check=1  =>  s0 /shop=- /customer=- /basket=0 /check=1
+    store/S7-store-hook-bar-background: s0 /seed=- /shop=b0 /basket=0 /check=1  =>  s0 /seed=- /shop=- /basket=0 /check=1
+    store/S8-store-outline-row: s0 /shop=b0 /basket=0 /check=1  =>  s0 /shop=- /basket=0 /check=1
+- equal starts: the earlier in start order wins: 0 case(s) change
+
+## Assertions: (a) under the last top-level step, as today; (b) under the deepest step whose window holds it
+  38 case(s) hold assertion records; (a) and (b) differ in 0. None of the 8 lines with a level other than 0 (fresh/N4-K1-durations-apart, labels/all s0, labels/all s1, peer/N-nested-doc-table, position/Z4-nested-row-first, review/J8-levels, review/K1-identical-rows-substeps, store/S10-store-nested) holds an assertion, so no fixture puts an assertion inside a sub-step's window.
+  Synthetic check (spec/synthetic/assertion-in-child, not a fixture): parent [100,1100] ms, children at 200 (300 ms) and 600 (200 ms), an assertion at 300 inside the first child, calls at 250, 650, 900, 1250.
+    (a) rows 0 0.0 0.1'✓ it is ready' 0.2 1; calls s0 /first=0.0 /second=0.2 /parent-after=0 /next=1
+    (b) rows 0 0.0 0.0.0'✓ it is ready' 0.1 1; calls s0 /first=0.0 /second=0.1 /parent-after=0 /next=1
+
+## Cases asked about: R1 tree (address #id label level [window ms past the first row]) and today's rows
+- peer/N-nested-doc-table s0: 0 #0 'a basket' L0 [0,100] | 0.0 #1 'an inner step' L1 [30,100] | 1 #2 'it is sent' L0 [100,200] | 2 #3 'it is empty' L0 [200,300]
+    today's rows: 0 0.0 1 2; R1 rows: 0 0.0 1 2
+    calls: /basket=0 (window, row 0's window holds it); /inner=0.0 (window, made in level-1 child 0.0); /send=1 (window, row 1's window holds it); /check=2 (window, row 2's window holds it)
+- fresh/N4-K1-durations-apart s0: 0 #0 'a basket' L0 [0,100] | 0.0 #1 'sub one' L1 [10,100] | 1 #2 'a basket' L0 [100,220] | 1.0 #3 'sub two' L1 [110,210]
+    today's rows: 0 0.0 1 1.0; R1 rows: 0 0.0 1 1.0
+    calls: /x=1.0 (window, made in level-1 child 1.0)
+- position/Z4-nested-row-first s0: 0 #0 'an inner step' L1 [0,50] | 1 #1 'a basket' L0 [50,150] | 2 #2 'it is empty' L0 [150,250]
+    today's rows: 0 1 2; R1 rows: 0 1 2
+    calls: /inner=0 (window, in parentless level-1 root 0's window); /basket=1 (window, row 1's window holds it); /check=2 (window, row 2's window holds it)
+- review/J8-levels s0: 0 #0 'orphan child' L1 [0,50] | 1 #1 'a basket' L0 [50,130] | 1.0 #2 'sub' L1 [100,130] | 2 #3 'neg' L-1 [130,150] | 3 #4 'it is paid' L0 [150,250]
+    today's rows: 0 1 1.0 2 3; R1 rows: 0 1 1.0 2 3
+    calls: /o=0 (window, in parentless level-1 root 0's window); /b=1 (window, row 1's window holds it); /sb=1.0 (window, made in level-1 child 1.0); /n=2 (window, in level -1 root 2's window (read as 0)); /p=3 (window, row 3's window holds it)
+- review/K1-identical-rows-substeps s0: 0 #0 'a basket' L0 [0,100] | 0.0 #1 'sub one' L1 [10,100] | 1 #2 'a basket' L0 [100,200] | 1.0 #3 'sub two' L1 [110,200]
+    today's rows: 0 0.0 1 1.0; R1 rows: 0 0.0 1 1.0
+    calls: /x=1.0 (window, made in level-1 child 1.0)
+- review/K5-one-instant s0: 0 #0 'a basket' L0 [0,0] | 1 #1 'it is paid' L0 [0,0] | 2 #2 'it is sent' L0 [0,100]
+    today's rows: 0 1 2; R1 rows: 0 1 2
+    calls: /x=2 (window, row 2's window holds it)
+- store/S10-store-nested s0: 0 #0 'a shop' L0 [0,0.2739] | 0.0 #1 'seed the stock' L1 [0.1599,0.2739] | 1 #2 'it is empty' L0 [0.2739,5.2739]
+    today's rows: 0 0.0 1; R1 rows: 0 0.0 1
+    calls: /seed=0.0 (window, made in level-1 child 0.0); /shop=0.0 (window, made in level-1 child 0.0); /check=1 (window, row 1's window holds it)
+- position/X4-untimed-row-between s0: 0 #0 'something with no time' L0 untimed | 1 #1 'a basket' L0 [0,100] | 2 #2 'it is sent' L0 [100,200] | 3 #3 'it is empty' L0 [200,300]
+    today's rows: 0 1 2 3; R1 rows: 0 1 2 3
+    calls: /basket=1 (window, row 1's window holds it); /send=2 (window, row 2's window holds it); /check=3 (window, row 3's window holds it)
+- labels/all s0: 0 #0 'the parent' L0 [0,5000] | 0.0 #1 'the first child' L1 [1000,2000] | 0.1 #2 'the second child' L1 [3000,4000] | 1 #3 'the next' L0 [6000,7000]
+    today's rows: 0 0.0 0.1 1; R1 rows: 0 0.0 0.1 1
+    calls: /parent-own=0 (window, row 0's window holds it); /first-child=0.0 (window, made in level-1 child 0.0); /second-child=0.1 (window, made in level-1 child 0.1); /next=1 (window, row 1's window holds it)
+    #240 expects s0 /parent-own=0 /first-child=0.0 /second-child=0.1 /next=1: R1 gives s0 /parent-own=0 /first-child=0.0 /second-child=0.1 /next=1: yes
+- labels/all s1: 0 #0 'the parent' L0 [0,5000] | 0.0 #1 'the child' L1 [1000,4000] | 0.0.0 #2 'the grandchild' L2 [2000,3000]
+    today's rows: 0 0.0 0.1; R1 rows: 0 0.0 0.0.0
+    calls: /child=0.0 (window, made in level-1 child 0.0); /grandchild=0.0.0 (window, made in level-2 child 0.0.0)
+    #240 expects s1 /child=0.0 /grandchild=0.0.0: R1 gives s1 /child=0.0 /grandchild=0.0.0: yes

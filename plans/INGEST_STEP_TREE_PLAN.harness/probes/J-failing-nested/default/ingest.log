@@ -1,0 +1,11 @@
+exit 0
+Ingesting 1 capture file(s):
+  C:\Code\Kronikol-240\plans\INGEST_STEP_TREE_PLAN.harness\probes\J-failing-nested\interactions.ndjson
+Tests file: C:\Code\Kronikol-240\plans\INGEST_STEP_TREE_PLAN.harness\probes\J-failing-nested\tests.ndjson
+Report diagnostics: 12 log entries across 1 test(s).
+Replayed 12 interaction record(s) into 1 scenario(s).
+Specifications.html and Specifications.yml are blank: 1 of 1 scenario(s) failed, and the specification is only published from a green run.
+Kronikol: reports written to <scratch>\out\5.31.2\J-failing-nested\default  (TestRunReport.html · TestRunReport.krkl · Failures.md)
+  1 failed — kronikol query failures <scratch>\out\5.31.2\J-failing-nested\default
+    e7a3b867c5354a8d  J-failing-nested j-fail › A level-2 step fails
+  agents: read <scratch>\out\5.31.2\J-failing-nested\default\CLAUDE.md first; never open TestRunReport.krkl

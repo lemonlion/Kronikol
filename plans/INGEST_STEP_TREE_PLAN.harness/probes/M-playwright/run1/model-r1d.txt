@@ -1,0 +1,131 @@
+# probe M run1: spec/r1d_rule.py run_case on tests.ndjson + interactions.ndjson
+# windows in ms past the test's first timed row; "!" = a row no call is read into
+
+## assertions (a) = the model's default, as today
+== s0 a 240 shape (tests-file bars)
+   0 'the parent' L0 [0,96] | 0.0 'The first child' L1 [22,62] | 0.0.0 'The grandchild' L2 [33,48] | 0.1 'The second child' L1 [63,79] | 1 'the next' L0 [96,110]
+   a-parent-before              at      8 ms  -> 0       0 is the latest-started window that holds it
+   a-child1                     at     24 ms  -> 0.0     0.0 is the latest-started window that holds it
+   a-grandchild                 at     34 ms  -> 0.0.0   0.0.0 is the latest-started window that holds it
+   a-child1-after-grandchild    at     50 ms  -> 0.0     0.0 is the latest-started window that holds it
+   a-child2                     at     65 ms  -> 0.1     0.1 is the latest-started window that holds it
+   a-parent-after               at     80 ms  -> 0       0 is the latest-started window that holds it
+   a-next                       at     98 ms  -> 1       1 is the latest-started window that holds it
+== s1 b Promise.all under a parent (tests-file bars)
+   0 'Run both branches' L0 [0,144] | 0.0 'Branch A' L1 [22,115] | 0.1 'Branch B' L1 [23,129] | 0.1.0! 'Branch B child' L2 [38,49] | 0.1.1! 'Branch A child' L2 [82,98]
+   b-parent-before              at      2 ms  -> 0       0 is the latest-started window that holds it
+   b-a-first                    at     25 ms  -> 0       two steps under 0 that hold it ran at once
+   b-b-first                    at     26 ms  -> 0       two steps under 0 that hold it ran at once
+   b-b-child                    at     40 ms  -> 0       two steps under 0 that hold it ran at once
+   b-parent-during              at     45 ms  -> 0       two steps under 0 that hold it ran at once
+   b-a-child                    at     84 ms  -> 0       two steps under 0 that hold it ran at once
+   b-a-last                     at    100 ms  -> 0       two steps under 0 that hold it ran at once
+   b-b-last                     at    115 ms  -> 0       two steps under 0 that hold it ran at once
+   b-parent-after               at    131 ms  -> 0       0 is the latest-started window that holds it
+== s2 b2 Promise.all at the top level (tests-file bars)
+   0 'Top A' L0 [0,60] | 1 'Top B' L0 [1,108] | 1.0! 'Top B child' L1 [15,31] | 1.1! 'Top A child' L1 [45,60] | 2 'Top C' L0 [108,123]
+   b2-before-any-step           at    -16 ms  -> -       no window holds it and no top-level row started before it
+   b2-a-first                   at      2 ms  -> -       two top-level rows that hold it ran at once
+   b2-b-first                   at      2 ms  -> -       two top-level rows that hold it ran at once
+   b2-b-child                   at     17 ms  -> -       two top-level rows that hold it ran at once
+   b2-a-child                   at     47 ms  -> -       two top-level rows that hold it ran at once
+   b2-b-last                    at     92 ms  -> 1       1 is the latest-started window that holds it
+   b2-c                         at    109 ms  -> 2       2 is the latest-started window that holds it
+== s3 c expect inside a child (tests-file bars)
+   0 'Outer step' L0 [0,57] | 0.0 'Inner step with expects' L1 [10,41] | 0.1 '✓ Expect to be' @29 | 0.2 '✓ Expect to be ok' @30 | 1 'Second step' L0 [57,72]
+   c-outer-before               at      2 ms  -> 0       0 is the latest-started window that holds it
+   c-inner-before               at     12 ms  -> 0.0     0.0 is the latest-started window that holds it
+   c-inner-after                at     32 ms  -> 0.0     0.0 is the latest-started window that holds it
+   c-outer-after                at     42 ms  -> 0       0 is the latest-started window that holds it
+   c-second                     at     58 ms  -> 1       1 is the latest-started window that holds it
+== s4 d beforeEach makes a call and holds a step (tests-file bars)
+   0 'Body step' L0 [0,15]
+   d-hook-own                   at    -46 ms  -> -       no window holds it and no top-level row started before it
+   d-hook-step                  at    -29 ms  -> -       no window holds it and no top-level row started before it
+   d-body-before-any-step       at    -14 ms  -> -       no window holds it and no top-level row started before it
+   d-body-step                  at      1 ms  -> 0       0 is the latest-started window that holds it
+== s5 e a boxed step (tests-file bars)
+   0 'Boxed step' L0 [0,51] | 0.0 'Inside the box' L1 [20,35] | 1 'After the box' L0 [51,66]
+   e-box-own                    at      1 ms  -> 0       0 is the latest-started window that holds it
+   e-box-inner                  at     21 ms  -> 0.0     0.0 is the latest-started window that holds it
+   e-box-after-inner            at     38 ms  -> 0       0 is the latest-started window that holds it
+   e-after-box                  at     54 ms  -> 1       1 is the latest-started window that holds it
+== s6 f a failing grandchild (tests-file bars)
+   0 'Top step' L0 [0,47] | 0.0 'Child step' L1 [10,47] | 0.0.0 'Failing grandchild' L2 [25,47] | 0.1 '✗ The grandchild fails …' @44
+   f-top                        at      2 ms  -> 0       0 is the latest-started window that holds it
+   f-child                      at     11 ms  -> 0.0     0.0 is the latest-started window that holds it
+   f-grandchild                 at     26 ms  -> 0.0.0   0.0.0 is the latest-started window that holds it
+== s7 g calls at a step start (tests-file bars)
+   0 'Step one' L0 [0,31] | 1 'Step two' L0 [31,43] | 2 'Step three' L0 [44,59] | 3 'Step four' L0 [60,89] | 3.0 'Step four child one' L1 [60,74] | 3.1 'Step four child two' L1 [74,89] | 4 'Step five' L0 [89,105] | 5 'Step six' L0 [105,120]
+   g-s1                         at      8 ms  -> 0       0 is the latest-started window that holds it
+   g-s2                         at     34 ms  -> 1       1 is the latest-started window that holds it
+   g-s3                         at     46 ms  -> 2       2 is the latest-started window that holds it
+   g-s4-child1                  at     62 ms  -> 3.0     3.0 is the latest-started window that holds it
+   g-s4-child2                  at     76 ms  -> 3.1     3.1 is the latest-started window that holds it
+   g-s5                         at     91 ms  -> 4       4 is the latest-started window that holds it
+   g-s6                         at    106 ms  -> 5       5 is the latest-started window that holds it
+
+## assertions (b) = Q4, under the step a call at its time reads
+== s0 a 240 shape (tests-file bars)
+   0 'the parent' L0 [0,96] | 0.0 'The first child' L1 [22,62] | 0.0.0 'The grandchild' L2 [33,48] | 0.1 'The second child' L1 [63,79] | 1 'the next' L0 [96,110]
+   a-parent-before              at      8 ms  -> 0       0 is the latest-started window that holds it
+   a-child1                     at     24 ms  -> 0.0     0.0 is the latest-started window that holds it
+   a-grandchild                 at     34 ms  -> 0.0.0   0.0.0 is the latest-started window that holds it
+   a-child1-after-grandchild    at     50 ms  -> 0.0     0.0 is the latest-started window that holds it
+   a-child2                     at     65 ms  -> 0.1     0.1 is the latest-started window that holds it
+   a-parent-after               at     80 ms  -> 0       0 is the latest-started window that holds it
+   a-next                       at     98 ms  -> 1       1 is the latest-started window that holds it
+== s1 b Promise.all under a parent (tests-file bars)
+   0 'Run both branches' L0 [0,144] | 0.0 'Branch A' L1 [22,115] | 0.1 'Branch B' L1 [23,129] | 0.1.0! 'Branch B child' L2 [38,49] | 0.1.1! 'Branch A child' L2 [82,98]
+   b-parent-before              at      2 ms  -> 0       0 is the latest-started window that holds it
+   b-a-first                    at     25 ms  -> 0       two steps under 0 that hold it ran at once
+   b-b-first                    at     26 ms  -> 0       two steps under 0 that hold it ran at once
+   b-b-child                    at     40 ms  -> 0       two steps under 0 that hold it ran at once
+   b-parent-during              at     45 ms  -> 0       two steps under 0 that hold it ran at once
+   b-a-child                    at     84 ms  -> 0       two steps under 0 that hold it ran at once
+   b-a-last                     at    100 ms  -> 0       two steps under 0 that hold it ran at once
+   b-b-last                     at    115 ms  -> 0       two steps under 0 that hold it ran at once
+   b-parent-after               at    131 ms  -> 0       0 is the latest-started window that holds it
+== s2 b2 Promise.all at the top level (tests-file bars)
+   0 'Top A' L0 [0,60] | 1 'Top B' L0 [1,108] | 1.0! 'Top B child' L1 [15,31] | 1.1! 'Top A child' L1 [45,60] | 2 'Top C' L0 [108,123]
+   b2-before-any-step           at    -16 ms  -> -       no window holds it and no top-level row started before it
+   b2-a-first                   at      2 ms  -> -       two top-level rows that hold it ran at once
+   b2-b-first                   at      2 ms  -> -       two top-level rows that hold it ran at once
+   b2-b-child                   at     17 ms  -> -       two top-level rows that hold it ran at once
+   b2-a-child                   at     47 ms  -> -       two top-level rows that hold it ran at once
+   b2-b-last                    at     92 ms  -> 1       1 is the latest-started window that holds it
+   b2-c                         at    109 ms  -> 2       2 is the latest-started window that holds it
+== s3 c expect inside a child (tests-file bars)
+   0 'Outer step' L0 [0,57] | 0.0 'Inner step with expects' L1 [10,41] | 0.0.0 '✓ Expect to be' @29 | 0.0.1 '✓ Expect to be ok' @30 | 1 'Second step' L0 [57,72]
+   c-outer-before               at      2 ms  -> 0       0 is the latest-started window that holds it
+   c-inner-before               at     12 ms  -> 0.0     0.0 is the latest-started window that holds it
+   c-inner-after                at     32 ms  -> 0.0     0.0 is the latest-started window that holds it
+   c-outer-after                at     42 ms  -> 0       0 is the latest-started window that holds it
+   c-second                     at     58 ms  -> 1       1 is the latest-started window that holds it
+== s4 d beforeEach makes a call and holds a step (tests-file bars)
+   0 'Body step' L0 [0,15]
+   d-hook-own                   at    -46 ms  -> -       no window holds it and no top-level row started before it
+   d-hook-step                  at    -29 ms  -> -       no window holds it and no top-level row started before it
+   d-body-before-any-step       at    -14 ms  -> -       no window holds it and no top-level row started before it
+   d-body-step                  at      1 ms  -> 0       0 is the latest-started window that holds it
+== s5 e a boxed step (tests-file bars)
+   0 'Boxed step' L0 [0,51] | 0.0 'Inside the box' L1 [20,35] | 1 'After the box' L0 [51,66]
+   e-box-own                    at      1 ms  -> 0       0 is the latest-started window that holds it
+   e-box-inner                  at     21 ms  -> 0.0     0.0 is the latest-started window that holds it
+   e-box-after-inner            at     38 ms  -> 0       0 is the latest-started window that holds it
+   e-after-box                  at     54 ms  -> 1       1 is the latest-started window that holds it
+== s6 f a failing grandchild (tests-file bars)
+   0 'Top step' L0 [0,47] | 0.0 'Child step' L1 [10,47] | 0.0.0 'Failing grandchild' L2 [25,47] | 0.0.0.0 '✗ The grandchild fails …' @44
+   f-top                        at      2 ms  -> 0       0 is the latest-started window that holds it
+   f-child                      at     11 ms  -> 0.0     0.0 is the latest-started window that holds it
+   f-grandchild                 at     26 ms  -> 0.0.0   0.0.0 is the latest-started window that holds it
+== s7 g calls at a step start (tests-file bars)
+   0 'Step one' L0 [0,31] | 1 'Step two' L0 [31,43] | 2 'Step three' L0 [44,59] | 3 'Step four' L0 [60,89] | 3.0 'Step four child one' L1 [60,74] | 3.1 'Step four child two' L1 [74,89] | 4 'Step five' L0 [89,105] | 5 'Step six' L0 [105,120]
+   g-s1                         at      8 ms  -> 0       0 is the latest-started window that holds it
+   g-s2                         at     34 ms  -> 1       1 is the latest-started window that holds it
+   g-s3                         at     46 ms  -> 2       2 is the latest-started window that holds it
+   g-s4-child1                  at     62 ms  -> 3.0     3.0 is the latest-started window that holds it
+   g-s4-child2                  at     76 ms  -> 3.1     3.1 is the latest-started window that holds it
+   g-s5                         at     91 ms  -> 4       4 is the latest-started window that holds it
+   g-s6                         at    106 ms  -> 5       5 is the latest-started window that holds it
+

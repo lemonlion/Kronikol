@@ -1,0 +1,19 @@
+! 8 test(s) had more than one start without an attempt number; each start after a test's first was read as a retry, and the report shows the test's last attempt, …
+TestRunReport.krkl  5.6 KB on disk, 59 KB as JSON  Kronikol 5.31.2+5599924189521cab8a2d229af944928405d25e1c
+2026-11-07T15:57:46Z → 2026-11-07T15:57:48Z
+8 scenarios · 1 failed · 92 interactions · 0 distinct bodies
+
+Probe.spec.ts  7 passed, 1 FAILED
+
+Failed:
+  s6  Probe.spec.ts › f a failing grandchild  — Error: the grandchild fails on purpose expect(received).toBe(expected) // Object.is equali…
+  → failures
+
+Slowest:
+  s1  0.16s  Probe.spec.ts › b Promise.all under a parent
+  s2  0.15s  Probe.spec.ts › b2 Promise.all at the top level
+  s7  0.13s  Probe.spec.ts › g calls at a step start
+
+Diagnostics (1):
+  Other ×1  8 test(s) had more than one start without an attempt number; each start after a test's fir…
+next: failures

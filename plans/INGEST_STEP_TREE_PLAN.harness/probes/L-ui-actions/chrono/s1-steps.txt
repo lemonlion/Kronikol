@@ -1,0 +1,8 @@
+s1  L-ui-actions l-top › A level-0 step starts inside a UI action  [Passed]  59s
+stableId aae7f7c0ec716481
+open: TestRunReport.html#sid-aae7f7c0ec716481
+
+  0     Given the shop page is open  8.5s  [i0-i7] 6 calls
+  1     When the customer places an order  10.5s  [i9-i20] 6 calls
+  2     Then the order is listed  2s  [i22-i25] 3 calls
+15 calls · interactions s1 · flow s1

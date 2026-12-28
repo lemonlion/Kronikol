@@ -1,0 +1,8 @@
+s3  E-untimed e-step-l1 › A level-1 step with no timestamp  [Passed]  59s
+stableId 87de5fe14d4f18d3
+open: TestRunReport.html#sid-87de5fe14d4f18d3
+
+  0     The untimed child  0.5s
+  1     Given the parent  4s  [i0]
+  2     When the next  1s  [i2]
+2 calls · interactions s3 · flow s3

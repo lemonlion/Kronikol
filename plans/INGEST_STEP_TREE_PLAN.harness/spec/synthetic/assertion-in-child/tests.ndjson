@@ -1,0 +1,7 @@
+{"event": "start", "testId": "syn", "testName": "An assertion inside a sub-step", "feature": "Synthetic", "timestamp": "2026-11-03T10:00:00.000Z"}
+{"event": "step", "testId": "syn", "status": "passed", "keyword": "Given", "text": "the parent", "timestamp": "2026-11-03T10:00:00.100Z", "durationMs": 1000}
+{"event": "step", "testId": "syn", "status": "passed", "text": "the first child", "level": 1, "timestamp": "2026-11-03T10:00:00.200Z", "durationMs": 300}
+{"event": "assertion", "testId": "syn", "status": "passed", "text": "it is ready", "timestamp": "2026-11-03T10:00:00.300Z"}
+{"event": "step", "testId": "syn", "status": "passed", "text": "the second child", "level": 1, "timestamp": "2026-11-03T10:00:00.600Z", "durationMs": 200}
+{"event": "step", "testId": "syn", "status": "passed", "keyword": "When", "text": "the next", "timestamp": "2026-11-03T10:00:01.200Z", "durationMs": 100}
+{"event": "end", "testId": "syn", "status": "passed", "timestamp": "2026-11-03T10:00:01.500Z"}

@@ -1,0 +1,9 @@
+s1  I-phase i-s0k › S0 with When and Then on its level-1 steps  [Passed]  59s
+stableId b3936fcfb8db1e4d
+open: TestRunReport.html#sid-b3936fcfb8db1e4d
+
+  0     Given the parent  5s  [i0-i4] 3 calls
+    0.0   When the first child  1s
+    0.1   Then the second child  1s
+  1     When the next  1s  [i6]
+4 calls · interactions s1 · flow s1

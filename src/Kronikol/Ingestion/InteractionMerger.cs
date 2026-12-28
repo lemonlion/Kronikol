@@ -147,7 +147,7 @@ public static class InteractionMerger
             if (end < start)
                 end = start;
             if (response?.Timestamp is null && request.DurationMs is { } duration and > 0)
-                end = start.AddMilliseconds(duration);
+                end = IngestTime.EndOf(start, duration);
 
             calls.Add(new Call(source, slot.RequestIndex, slot.ResponseIndex, request, response, start, end, KeyOf(request)));
         }

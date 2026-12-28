@@ -1,0 +1,8 @@
+s1  F-levels f-negative › A level of -1  [Passed]  59s
+stableId b9bf1343c1ebb74e
+open: TestRunReport.html#sid-b9bf1343c1ebb74e
+
+  0     Given the parent  4s  [i0-i2] 2 calls
+  1     Minus one  1s
+  2     When the next  1s  [i4]
+3 calls · interactions s1 · flow s1

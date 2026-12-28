@@ -1,0 +1,175 @@
+q1 o1 an expect ends each step | an empty basket | -
+q1 o1 an expect ends each step | the given answered | an empty basket
+q1 o1 an expect ends each step | an item is added | -
+q1 o1 an expect ends each step | the when answered | an item is added
+q1 o1 an expect ends each step | the basket holds it | -
+q1 o1 an expect ends each step | the then answered | the basket holds it
+q1 o3 an expect ends each step | an empty basket | -
+q1 o3 an expect ends each step | the given answered | an empty basket
+q1 o3 an expect ends each step | an item is added | -
+q1 o3 an expect ends each step | the when answered | an item is added
+q1 o3 an expect ends each step | the basket holds it | -
+q1 o3 an expect ends each step | the then answered | the basket holds it
+q1 o4 an expect ends each step | an empty basket | -
+q1 o4 an expect ends each step | the given answered | an empty basket
+q1 o4 an expect ends each step | an item is added | -
+q1 o4 an expect ends each step | the when answered | an item is added
+q1 o4 an expect ends each step | the basket holds it | -
+q1 o4 an expect ends each step | the then answered | the basket holds it
+q1 o0 an expect ends each step | an empty basket | -
+q1 o0 an expect ends each step | the given answered | an empty basket
+q1 o0 an expect ends each step | an item is added | -
+q1 o0 an expect ends each step | the when answered | an item is added
+q1 o0 an expect ends each step | the basket holds it | -
+q1 o0 an expect ends each step | the then answered | the basket holds it
+q2 m0 a quick sub-step ends each step | a basket | -
+q2 m0 a quick sub-step ends each step | a basket call | a basket
+q2 m0 a quick sub-step ends each step | a basket check | a basket
+q2 m0 a quick sub-step ends each step | it is paid | -
+q2 m0 a quick sub-step ends each step | it is paid call | it is paid
+q2 m0 a quick sub-step ends each step | it is paid check | it is paid
+q2 m0 a quick sub-step ends each step | it is empty | -
+q2 m0 a quick sub-step ends each step | it is empty call | it is empty
+q2 m0 a quick sub-step ends each step | it is empty check | it is empty
+q2 m1 a quick sub-step ends each step | a basket | -
+q2 m1 a quick sub-step ends each step | a basket call | a basket
+q2 m1 a quick sub-step ends each step | a basket check | a basket
+q2 m1 a quick sub-step ends each step | it is paid | -
+q2 m1 a quick sub-step ends each step | it is paid call | it is paid
+q2 m1 a quick sub-step ends each step | it is paid check | it is paid
+q2 m1 a quick sub-step ends each step | it is empty | -
+q2 m1 a quick sub-step ends each step | it is empty call | it is empty
+q2 m1 a quick sub-step ends each step | it is empty check | it is empty
+q2 m2 a quick sub-step ends each step | a basket | -
+q2 m2 a quick sub-step ends each step | a basket call | a basket
+q2 m2 a quick sub-step ends each step | a basket check | a basket
+q2 m2 a quick sub-step ends each step | it is paid | -
+q2 m2 a quick sub-step ends each step | it is paid call | it is paid
+q2 m2 a quick sub-step ends each step | it is paid check | it is paid
+q2 m2 a quick sub-step ends each step | it is empty | -
+q2 m2 a quick sub-step ends each step | it is empty call | it is empty
+q2 m2 a quick sub-step ends each step | it is empty check | it is empty
+q2 m11 a quick sub-step ends each step | a basket | -
+q2 m11 a quick sub-step ends each step | a basket call | a basket
+q2 m11 a quick sub-step ends each step | a basket check | a basket
+q2 m11 a quick sub-step ends each step | it is paid | -
+q2 m11 a quick sub-step ends each step | it is paid call | it is paid
+q2 m11 a quick sub-step ends each step | it is paid check | it is paid
+q2 m11 a quick sub-step ends each step | it is empty | -
+q2 m11 a quick sub-step ends each step | it is empty call | it is empty
+q2 m11 a quick sub-step ends each step | it is empty check | it is empty
+q2 o1 an expect ends each step | an empty basket | -
+q2 o1 an expect ends each step | the given answered | an empty basket
+q2 o1 an expect ends each step | an item is added | -
+q2 o1 an expect ends each step | the when answered | an item is added
+q2 o1 an expect ends each step | the basket holds it | -
+q2 o1 an expect ends each step | the then answered | the basket holds it
+q2 o3 an expect ends each step | an empty basket | -
+q2 o3 an expect ends each step | the given answered | an empty basket
+q2 o3 an expect ends each step | an item is added | -
+q2 o3 an expect ends each step | the when answered | an item is added
+q2 o3 an expect ends each step | the basket holds it | -
+q2 o3 an expect ends each step | the then answered | the basket holds it
+q2 o4 an expect ends each step | an empty basket | -
+q2 o4 an expect ends each step | the given answered | an empty basket
+q2 o4 an expect ends each step | an item is added | -
+q2 o4 an expect ends each step | the when answered | an item is added
+q2 o4 an expect ends each step | the basket holds it | -
+q2 o4 an expect ends each step | the then answered | the basket holds it
+q2 o0 an expect ends each step | an empty basket | -
+q2 o0 an expect ends each step | the given answered | an empty basket
+q2 o0 an expect ends each step | an item is added | -
+q2 o0 an expect ends each step | the when answered | an item is added
+q2 o0 an expect ends each step | the basket holds it | -
+q2 o0 an expect ends each step | the then answered | the basket holds it
+q2 p1 nested steps that end with an expect | the order is placed | -
+q2 p1 nested steps that end with an expect | the stock is read | the order is placed
+q2 p1 nested steps that end with an expect | the stock is read well | the stock is read < the order is placed
+q2 p1 nested steps that end with an expect | the price is read | the order is placed
+q2 p1 nested steps that end with an expect | the price is read well | the price is read < the order is placed
+q2 p1 nested steps that end with an expect | the order is sent | the order is placed
+q2 p1 nested steps that end with an expect | the order is sent well | the order is sent < the order is placed
+q2 p1 nested steps that end with an expect | it is listed | -
+q2 p1 nested steps that end with an expect | the list answered | it is listed
+q2 p2 nested steps that end with an expect | the order is placed | -
+q2 p2 nested steps that end with an expect | the stock is read | the order is placed
+q2 p2 nested steps that end with an expect | the stock is read well | the stock is read < the order is placed
+q2 p2 nested steps that end with an expect | the price is read | the order is placed
+q2 p2 nested steps that end with an expect | the price is read well | the price is read < the order is placed
+q2 p2 nested steps that end with an expect | the order is sent | the order is placed
+q2 p2 nested steps that end with an expect | the order is sent well | the order is sent < the order is placed
+q2 p2 nested steps that end with an expect | it is listed | -
+q2 p2 nested steps that end with an expect | the list answered | it is listed
+q2 p3 nested steps that end with an expect | the order is placed | -
+q2 p3 nested steps that end with an expect | the stock is read | the order is placed
+q2 p3 nested steps that end with an expect | the stock is read well | the stock is read < the order is placed
+q2 p3 nested steps that end with an expect | the price is read | the order is placed
+q2 p3 nested steps that end with an expect | the price is read well | the price is read < the order is placed
+q2 p3 nested steps that end with an expect | the order is sent | the order is placed
+q2 p3 nested steps that end with an expect | the order is sent well | the order is sent < the order is placed
+q2 p3 nested steps that end with an expect | it is listed | -
+q2 p3 nested steps that end with an expect | the list answered | it is listed
+q4 w1 a watcher started at the end of a step | the watcher runs | -
+q4 w1 a watcher started at the end of a step | the watcher | the watcher runs
+q4 w1 a watcher started at the end of a step | the order is sent | -
+q4 w4 a watcher started at the end of a step | the watcher runs | -
+q4 w4 a watcher started at the end of a step | the watcher | the watcher runs
+q4 w4 a watcher started at the end of a step | the order is sent | -
+q4 w6 a watcher started at the end of a step | the watcher runs | -
+q4 w6 a watcher started at the end of a step | the watcher | the watcher runs
+q4 w6 a watcher started at the end of a step | the order is sent | -
+q4 w0 a watcher started at the end of a step | the watcher runs | -
+q4 w0 a watcher started at the end of a step | the watcher | the watcher runs
+q4 w0 a watcher started at the end of a step | the order is sent | -
+q5 x1 a Then of expects only | an empty basket | -
+q5 x1 a Then of expects only | it answered | -
+q5 x1 a Then of expects only | the given answered | it answered
+q5 x1 a Then of expects only | an item is added | -
+q5 x1 a Then of expects only | the basket holds it | -
+q5 x1 a Then of expects only | the basket answered | the basket holds it
+q5 x4 a Then of expects only | an empty basket | -
+q5 x4 a Then of expects only | it answered | -
+q5 x4 a Then of expects only | the given answered | it answered
+q5 x4 a Then of expects only | an item is added | -
+q5 x4 a Then of expects only | the basket holds it | -
+q5 x4 a Then of expects only | the basket answered | the basket holds it
+q5 x5 a Then of expects only | an empty basket | -
+q5 x5 a Then of expects only | it answered | -
+q5 x5 a Then of expects only | the given answered | it answered
+q5 x5 a Then of expects only | an item is added | -
+q5 x5 a Then of expects only | the basket holds it | -
+q5 x5 a Then of expects only | the basket answered | the basket holds it
+q5 x0 a Then of expects only | an empty basket | -
+q5 x0 a Then of expects only | it answered | -
+q5 x0 a Then of expects only | the given answered | it answered
+q5 x0 a Then of expects only | an item is added | -
+q5 x0 a Then of expects only | the basket holds it | -
+q5 x0 a Then of expects only | the basket answered | the basket holds it
+q6 b0 a quick branch beside a call | both run | -
+q6 b0 a quick branch beside a call | the quick branch | both run
+q6 b0 a quick branch beside a call | its own check | the quick branch < both run
+q6 b0 a quick branch beside a call | the calling branch | both run
+q6 b0 a quick branch beside a call | it answered | -
+q6 b1 a quick branch beside a call | both run | -
+q6 b1 a quick branch beside a call | the quick branch | both run
+q6 b1 a quick branch beside a call | its own check | the quick branch < both run
+q6 b1 a quick branch beside a call | the calling branch | both run
+q6 b1 a quick branch beside a call | it answered | -
+q6 b2 a quick branch beside a call | both run | -
+q6 b2 a quick branch beside a call | the quick branch | both run
+q6 b2 a quick branch beside a call | its own check | the quick branch < both run
+q6 b2 a quick branch beside a call | the calling branch | both run
+q6 b2 a quick branch beside a call | it answered | -
+q6 b8 a quick branch beside a call | both run | -
+q6 b8 a quick branch beside a call | the quick branch | both run
+q6 b8 a quick branch beside a call | its own check | the quick branch < both run
+q6 b8 a quick branch beside a call | the calling branch | both run
+q6 b8 a quick branch beside a call | it answered | -
+q7 g20 a quick branch fails beside a call | both run | -
+q7 g20 a quick branch fails beside a call | the checking branch | both run
+q7 g20 a quick branch fails beside a call | the stock is known | the checking branch < both run
+q7 g20 a quick branch fails beside a call | the calling branch | both run
+q7 g0 a quick branch fails beside a call | both run | -
+q7 g0 a quick branch fails beside a call | the checking branch | both run
+q7 g0 a quick branch fails beside a call | the stock is known | the checking branch < both run
+q7 g0 a quick branch fails beside a call | the calling branch | both run

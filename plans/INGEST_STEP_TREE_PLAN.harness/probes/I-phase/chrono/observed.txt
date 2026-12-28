@@ -1,0 +1,22 @@
+# I-phase / chrono: kronikol 5.31.2 ingest --chronological
+# StepAttributionMismatch lines in the ingest output: 0
+
+== s0  S0 as gen.py writes it  (testId i-s0)
+  parent-own               s0/i0   stepPath=0        phase=-        expected=0                                              ok
+  first-child              s0/i2   stepPath=0        phase=-        expected=0.0                                            DIFFERS
+  second-child             s0/i4   stepPath=0        phase=-        expected=0.1                                            DIFFERS
+  next                     s0/i6   stepPath=1        phase=-        expected=1                                              ok
+  tree listed:   0 Given the parent | 0.0 The first child | 0.1 The second child | 1 When the next
+  tree expected: 0 Given the parent | 0.0 The first child | 0.1 The second child | 1 When the next
+  tree paths match
+  calls per step (query steps): 0:5s [i0-i4] 3 calls | 1:1s [i6]
+
+== s1  S0 with When and Then on its level-1 steps  (testId i-s0k)
+  parent-own               s1/i0   stepPath=0        phase=-        expected=0                                              ok
+  first-child              s1/i2   stepPath=0        phase=-        expected=0.0                                            DIFFERS
+  second-child             s1/i4   stepPath=0        phase=-        expected=0.1                                            DIFFERS
+  next                     s1/i6   stepPath=1        phase=-        expected=1                                              ok
+  tree listed:   0 Given the parent | 0.0 When the first child | 0.1 Then the second child | 1 When the next
+  tree expected: 0 Given the parent | 0.0 When the first child | 0.1 Then the second child | 1 When the next
+  tree paths match
+  calls per step (query steps): 0:5s [i0-i4] 3 calls | 1:1s [i6]

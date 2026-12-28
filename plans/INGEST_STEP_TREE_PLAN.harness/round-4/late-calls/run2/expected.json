@@ -1,0 +1,100 @@
+{
+ "l1 late calls land in a later sibling": {
+  "testId": "00bdb5e30dad47a5fd274542f3dbf0f3",
+  "calls": {
+   "l1-page": "0 (awaited; reached the tap in 0)",
+   "l1-beacon": "0 (cause; reached the tap in 1)",
+   "l1-search": "1 (cause; reached the tap in 2)",
+   "l1-own": "2 (awaited; reached the tap in 2)"
+  },
+  "tree": [
+   "0 Open the page",
+   "1 Type a search",
+   "2 Wait, then call"
+  ]
+ },
+ "l2 a late beacon lands after the last step": {
+  "testId": "caf7807cfcde30f43ae26da0d6517c71",
+  "calls": {
+   "l2-own": "0 (awaited; reached the tap in 0)",
+   "l2-page": "1 (awaited; reached the tap in 1)",
+   "l2-beacon": "1 (cause; reached the tap in gap)"
+  },
+  "tree": [
+   "0 Call first",
+   "1 Open the page"
+  ]
+ },
+ "l3 a poll set off in a nested step": {
+  "testId": "dcc46b20ea4a9b2abcb0985e875e560a",
+  "calls": {
+   "l3-page": "0 (awaited; reached the tap in 0)",
+   "l3-poll-1": "1.0 (cause; reached the tap in 1.1)",
+   "l3-own-1": "1.1 (awaited; reached the tap in 1.1)",
+   "l3-poll-2": "1.0 (cause; reached the tap in 2)",
+   "l3-poll-3": "1.0 (cause; reached the tap in 2)",
+   "l3-own-2": "2 (awaited; reached the tap in 2)",
+   "l3-poll-4": "1.0 (cause; reached the tap in gap)"
+  },
+  "tree": [
+   "0 Open the page",
+   "1 Start polling",
+   "1.0 Click start",
+   "1.1 Wait, then call",
+   "2 Wait, then call again"
+  ]
+ },
+ "l4 a late search lands in a child of the next step": {
+  "testId": "25007a280ccc849c0b12bbc9c44d3b28",
+  "calls": {
+   "l4-page": "0 (awaited; reached the tap in 0)",
+   "l4-search": "0 (cause; reached the tap in 1.0)",
+   "l4-own-1": "1.0 (awaited; reached the tap in 1.0)",
+   "l4-own-2": "1 (awaited; reached the tap in 1)"
+  },
+  "tree": [
+   "0 Open and type",
+   "1 Check the results",
+   "1.0 Wait for them"
+  ]
+ },
+ "l5 a search its own step outlasts": {
+  "testId": "a05160bc86d6c0a56f36c25ac7656e4a",
+  "calls": {
+   "l5-page": "0 (awaited; reached the tap in 0)",
+   "l5-search": "1.0 (cause; reached the tap in 1.0)",
+   "l5-own": "1 (awaited; reached the tap in 1)"
+  },
+  "tree": [
+   "0 Open the page",
+   "1 Search",
+   "1.0 Type and wait"
+  ]
+ },
+ "l6 a late search lands in the next nested step": {
+  "testId": "11d4c1833db39cc11939820949f7b9aa",
+  "calls": {
+   "l6-page": "0 (awaited; reached the tap in 0)",
+   "l6-search": "1.0 (cause; reached the tap in 1.1)",
+   "l6-own": "1.1 (awaited; reached the tap in 1.1)"
+  },
+  "tree": [
+   "0 Open the page",
+   "1 Search",
+   "1.0 Type",
+   "1.1 Wait, then call"
+  ]
+ },
+ "l7 an awaited call after a page action": {
+  "testId": "5864d349598da71741442f387bde8590",
+  "calls": {
+   "l7-page": "0 (awaited; reached the tap in 0)",
+   "l7-own-0": "0 (awaited; reached the tap in 0)",
+   "l7-own-1": "1 (awaited; reached the tap in 1)"
+  },
+  "tree": [
+   "0 Open the page, then call",
+   "1 Call again"
+  ]
+ }
+}

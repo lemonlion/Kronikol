@@ -1,0 +1,9 @@
+s1  G-background-assertion g-assert-first › An assertion before any step  [Passed]  59s
+stableId a45bd691237aad36
+open: TestRunReport.html#sid-a45bd691237aad36
+
+· 0     ✓ Checked before any step
+  1     Given the parent  4s  [i2]
+  2     When the next  1s  [i4]
+   1 calls belong to no step (before the first step, in a step the report does not list, while several steps ran that share none, or attribution was not trusted)
+3 calls · interactions s1 · flow s1

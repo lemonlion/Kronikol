@@ -1,0 +1,115 @@
+# #240 (plans/INGEST_STEP_TREE_PLAN.md 6.3): every scenario of the step-walk fixtures whose capture draws its own step bars,
+# as 5.35.0's own pipeline read it (397fce0a, StepWalkTests.AsPublished): fixture | scenario id | calls | rows.
+# Where the capture draws the bars the pass changes nothing above level 1, so each line must stay as it is.
+fresh/N2-line-break-after-label-no-cut | s | s0 /pay=- | 0 1
+fresh/N3-case-only-plain | s | s0 /pay=0 | 0 1
+levels/H-capture-steps | h-marker-all | s0 /parent-own=0 /first-child=- /second-child=- /next=- | 0 0.0 0.1 1
+levels/H-capture-steps | h-marker-l1 | s1 /parent-own=- /first-child=- /second-child=- /next=- | 0 0.0 0.1 1
+levels/H-capture-steps | h-step-all | s3 /parent-own=- /first-child=- /second-child=- /next=- | 0 0.0 0.1 1
+levels/H-capture-steps | h-step-l1 | s4 /parent-own=0 /first-child=- /second-child=- /next=- | 0 0.0 0.1 1
+narrow/A1-first-letter-under-a-keyword | s | s0 /pay=- | 0 1
+narrow/A2-another-keyword | s | s0 /pay=0 | 0 1
+narrow/A2p-another-keyword-plain | s | s0 /pay=0 | 0 1
+narrow/A3-no-keyword-row-under-a-keyword-bar | s | s0 /pay=0 | 0 1
+narrow/A4-quote-first | s | s0 /pay=- | 0 1
+narrow/A5-digit-first | s | s0 /pay=- | 0 1
+narrow/A6-camelCase-first | s | s0 /pay=- | 0 1
+narrow/A7-no-capitalise | s | s0 /pay=0 | 0 1
+narrow/A8-wrapped-first-line-blank-and-pipe | s | s0 /pay=0 | 0 1
+narrow/A9-first-letter-wrapped-no-escape | s | s0 /pay=- | 0 1
+narrow/B1-assertion-then-a-hook-bar-raw | s | s0 /hook=- /pay=1 /ship=2 | 0 1 2
+narrow/B2-assertion-then-a-hook-bar-kind-step | s | s0 /hook=- /pay=1 /ship=2 | 0 1 2
+narrow/B3-assertion-then-a-hook-bar-between | s | s0 /pay=- /hook=- /ship=2 | 0 1 2
+narrow/B4-control-no-assertion | s | s0 /hook=- /pay=- /ship=- | 0 1
+narrow/B5-only-an-assertion-row | s | s0 /hook=- | 0
+narrow/C1-cut-after-a-table-name | s | s0 /pay=0 | 0
+narrow/C1b-cut-inside-a-table-name | s | s0 /pay=0 | 0
+narrow/C2-circled-letter | s | s0 /pay=0 | 0
+narrow/C3-micro-sign | s | s0 /pay=- | 0
+narrow/C4-two-word-keyword-other-case | s | s0 /pay=- | 0
+narrow/E1-past-a-cut-no-escape | s | s0 /pay=0 | 0 1
+peer/AF-unescaped-marker | t1 | s0 /x=0 | 0
+peer/E-capture-own-bars-hook-bar | e0 | s0 /seed=- /basket=- /check=- | 0 1
+peer/F-untimed-rows-own-bars-one-bar-differs | f0 | s0 /basket=0 /order=- /confirm=2 | 0 1 2
+peer/G-shared-first-line-one-out | g0 | s0 /seed=- /cash=- /card=- /confirm=- | 0 1 2
+peer/H-shared-400-chars-one-out | h0 | s0 /seed=- /cash=- /card=- /confirm=- | 0 1 2
+peer/I-raw-bars-unescaped | i0 | s0 /read=0 /send=1 /confirm=2 | 0 1 2
+peer/J-fold-false-match-one-out | j0 | s0 /seed=- /n=- /m=- /confirm=- | 0 1 2
+peer/L-store-bars-with-background | l0 | s0 /shop=b0 /basket=0 /check=1 | b0 0 1
+peer/L-store-bars-with-background | l1 | s1 /shop=b0 /basket=0 /check=1 | b0 0 1
+peer/M-store-hook-bar-and-background | m0 | s0 /seed=- /shop=- /basket=- /check=- | b0 0 1
+peer/P-store-bg-bar-in-other-words | p0 | s0 /shop=- /customer=b1 /basket=0 /check=1 | b0 b1 0 1
+peer/Q-store-own-step-bar-in-other-words | q0 | s0 /shop=- /basket=1 /check=2 | 0 1 2
+position/Y1-store-draws-a-marked-background | y | s0 /seed=b0 /basket=0 /check=1 | b0 0 1
+position/Y2-store-with-assertion-first | y | s0 /basket=- /check=- | 0 1 2
+position/Y3-store-with-untimed-rows | y | s0 /basket=0 /send=1 | 0 1
+review/F1-kindstep-untimed-rows | s | s0 /basket=0 /pay=1 /send=2 | 0 1 2
+review/F1b-kindstep-untimed-row-overlap | s | s0 /first=0 /second=1 | 0 1
+review/F1c-kindstep-background-row | s | s0 /seed=b0 /pay=0 | b0 0
+review/F2c-heuristic-bg-capture-own-bars | s2 | s1 /seed=b0 /b=b1 | b0 b1
+review/F3-no-text-row-capture-bars | s | s0 /basket=- /pay=- | 0 1 2
+review/F3b-blank-text-row-capture-bars | s | s0 /basket=0 /pay=- | 0 1 2
+review/H3-no-ids-no-times-raw-bars | s | s0 /same=0 /same=1 | 0 1
+review/H4-capture-bar-for-assertion-row | s | s0 /seed=0 /basket=1 /pay=2 | 0 1 2
+review/H5-blank-line-label-false-accept | s | s0 /pay=- | 0 1
+review/H6-doc-string-cut-prefix | s | s0 /pay=- | 0 1
+review/J10-literal-step-text-no-bar | s | s0 /a=- | 0 1
+review/J11-all-no-text-rows-capture-bars | s | s0 /a=- /b=- | 0 1
+review/J12-capture-doc-cut-prefix-escaped | s | s0 /pay=- | 0 1
+review/J13-capture-doc-cut-prefix-wrapped | s | s0 /pay=- | 0 1
+review/J14-capture-blank-line-label | s | s0 /pay=- | 0 1
+review/J15-capture-case-only | s | s0 /pay=- | 0 1
+review/J16-raw-closing-half-only | s | s0 /a=- | 0
+review/J4-kindstep-failing-step | s | s0 /basket=0 /pay=1 | 0 1
+review/J7-retry-raw-untimed-bar-stays | s | s0 /second=- | b0 0
+review/K2-no-text-middle-capture-bars | s | s0 /basket=0 /pay=- /send=- | 0 1 2 3
+review/K3-no-text-then-repeat | s | s0 /first=- /second=1 | 0 1 2
+review/K4-capture-bars-not-for-background | s | s0 /basket=- /pay=- | b0 0 1
+review/K6-first-word-overlap-capture | s | s0 /x=- | 0 1
+second/B1-bddfy-and-under-and-escape | s | s0 /x=0 /y=1 | 0 1
+second/B2-bddfy-and-under-and-short-control | s | s0 /x=0 /y=1 | 0 1
+second/C1-assertion-first | s | s0 /pay=- /ship=- | 0 1 2
+second/C2-several-assertions | s | s0 /pay=- /ship=- | 0 1 2 3 3.0 4
+second/C3-assertion-last-hook | s | s0 /pay=0 /hook=- | 0 0.0
+second/C4-row-and-custom-markers | s | s0 /before=- /pay=- /ship=- | 0 1 1.0 2
+second/C5-two-plain-hooks-then-rows | s | s0 /hook1=- /hook2=- /pay=2 /ship=3 | 0 1 2 3
+second/C6-assertion-holds-glyph-bar-late | s | s0 /pay=- /assertcall=- /ship=2 | 0 1 1.0 2
+second/F1-hook-bar-holds-next-rows-text | s | s0 /hook=- /pay=1 /ship=2 | 0 1 2
+second/F2-row-text-in-the-bar-prefix | s | s0 /hook=- /stepcall=1 /ship=2 | 0 1 2
+second/F3-blank-row-after-an-assertion | s | s0 /hook=- /blank=1 /ship=2 | 0 1 2
+second/F4-assertion-bar-no-glyph-holds-next-rows-text | s | s0 /assertcall=- /pay=1 /ship=2 | 0 1 2
+second/F5-run-of-assertions-hook-reads-a-later-one | s | s0 /hook1=- /hook2=- /pay=2 /ship=3 /bill=4 | 0 1 2 3 4
+second/F6-assertion-then-mid-list-assertion-hook | s | s0 /pay=0 /hook=1 /ship=- /bill=- | 0 0.0 1 2
+second/F7-hook-bar-read-by-drawsstep-alone | s | s0 /hook=- /pay=1 /ship=2 | 0 1 2
+second/N1-no-text-row-takes-a-two-word-bar | s | s0 /hook=- /ship=1 | 0 1
+second/N2-no-text-keyword-row-takes-a-two-word-bar | s | s0 /hook=- /ship=1 | 0 1
+second/N3-no-text-row-after-an-assertion | s | s0 /hook=- /own=1 /ship=2 | 0 1 2
+second/O03-bar-capitalised-row-not | s | s0 /own=- | 0 1
+second/O04-bar-not-row-capitalised | s | s0 /own=- | 0 1
+second/O10-and-for-a-repeated-keyword | s | s0 /own=- | 0 1
+second/O17-micro-sign-row-on-bar-off | s | s0 /own=- | 0 1
+second/O17b-micro-sign-short-control | s | s0 /own=- | 0 1
+second/R1-retry-assertion-first-capture-bars | s | s0 /pay2=- /ship=- | 0 1 2
+second/R3-retry-no-numbers | s | s0 /pay2=- /ship=- | 0 1 2
+second/S1-b3-longer-rows-after-the-hook | s | s0 /pay=- /hook=- /ship=2 /bill=3 /file=4 | 0 1 2 3 4
+second/S2-kind-step-and-tests-file-both-draw | s | s0 /pay=1 /ship=- | 0 1 2
+second/S2b-control-no-assertion | s | s0 /pay=- /ship=- | 0 1
+second/S3-row-bar-drawn-twice | s | s0 /pay1=- /pay2=1 /ship=2 | 0 1 2
+second/S4-nested-assertion-bar-b3-kind | s | s0 /pay=- /assertcall=- /ship=2 | 0 1 1.0 2
+store/S1-store-plain | s1 | s0 /shop=0 /basket=1 /check=2 | 0 1 2
+store/S10-store-nested | s10 | s0 /seed=0 /shop=0 /check=1 | 0 0.0 1
+store/S11-store-row-not-run | s11 | s0 /shop=- /check=- | 0 1 2
+store/S12-store-same-text | s12 | s0 /one=0 /two=1 /check=2 | 0 1 2
+store/S2-store-background | s2 | s0 /shop=b0 /customer=b1 /basket=0 /check=1 | b0 b1 0 1
+store/S3-store-untimed | s3 | s0 /shop=0 /basket=1 /check=2 | 0 1 2
+store/S4-store-escapes | s4 | s0 /long=0 /read=1 /send=2 /confirm=3 | 0 1 2 3
+store/S5-store-two-lines | s5 | s0 /cash=0 /card=1 /confirm=2 | 0 1 2
+store/S6-store-hook-bar | s6 | s0 /seed=- /shop=- /basket=- | 0 1
+store/S7-store-hook-bar-background | s7 | s0 /seed=- /shop=- /basket=- /check=- | b0 0 1
+store/S8-store-outline-row | s8 | s0 /shop=- /basket=0 /check=1 | b0 0 1
+store/S9-store-outline-untimed | s9 | s0 /basket=0 /order=- /confirm=2 | 0 1 2
+text/K1-keyword-row-bar-with-none-capital | s | s0 /pay=0 /ship=1 | 0 1
+text/K2-keyword-row-capital-bar-with-none-lower | s | s0 /pay=0 /ship=1 | 0 1
+text/K3-control-keyword-row-bar-with-none-same-case | s | s0 /pay=0 /ship=1 | 0 1
+text/K4-control-keyword-row-own-keyword-capital | s | s0 /pay=- /ship=1 | 0 1
+text/K5-no-text-keyword-row-bar-with-none | s | s0 /own=0 /ship=1 | 0 1

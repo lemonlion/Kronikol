@@ -1,0 +1,12 @@
+exit 0
+Ingesting 1 capture file(s):
+  C:\Code\Kronikol-240\plans\INGEST_STEP_TREE_PLAN.harness\probes\H-capture-steps\interactions.ndjson
+Tests file: C:\Code\Kronikol-240\plans\INGEST_STEP_TREE_PLAN.harness\probes\H-capture-steps\tests.ndjson
+Report diagnostics: 76 log entries across 5 test(s).
+Replayed 76 interaction record(s) into 5 scenario(s).
+  StepAttributionMismatch [h-step-all]: Step marker 2 does not match step 'the next'; interactions up to the next marker that matches carry no stepPath.
+  StepAttributionMismatch [h-marker-all]: Step marker 2 does not match step 'the next'; interactions up to the next marker that matches carry no stepPath.
+  StepAttributionMismatch [h-step-l1]: Step marker 2 does not match step 'the next'; interactions up to the next marker that matches carry no stepPath.
+  StepAttributionMismatch [h-marker-l1]: Step marker 1 does not match step 'the parent'; interactions up to the next marker that matches carry no stepPath.
+  StepAttributionMismatch [h-marker-l1]: Step marker 2 does not match step 'the next'; interactions up to the next marker that matches carry no stepPath.
+Kronikol: reports written to <scratch>\out\5.31.2\H-capture-steps\default  (TestRunReport.html · TestRunReport.krkl · Failures.md · TestRunReport.labs.html)

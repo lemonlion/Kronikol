@@ -1,0 +1,7 @@
+exit 0
+Ingesting 1 capture file(s):
+  C:\Code\Kronikol-240\plans\INGEST_STEP_TREE_PLAN.harness\probes\Bs-shared-feature\interactions.ndjson
+Tests file: C:\Code\Kronikol-240\plans\INGEST_STEP_TREE_PLAN.harness\probes\Bs-shared-feature\tests.ndjson
+Report diagnostics: 36 log entries across 2 test(s).
+Replayed 36 interaction record(s) into 2 scenario(s).
+Kronikol: reports written to <scratch>\out\5.31.2\Bs-shared-feature\default  (TestRunReport.html · TestRunReport.krkl · Failures.md)

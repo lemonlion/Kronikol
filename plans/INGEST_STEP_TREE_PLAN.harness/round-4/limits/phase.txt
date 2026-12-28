@@ -1,0 +1,13 @@
+# F41 / Q8: the phase --phase-from-steps gives each call, 2026-12-27.
+capture bars, placeholder times    5.35.2  Setup: -              Action: -
+capture bars, placeholder times    R1      Setup: -              Action: given, when, then
+capture bars, placeholder times    corrected     Setup: -              Action: -
+capture bars, real times           5.35.2  Setup: -              Action: -
+capture bars, real times           R1      Setup: given          Action: when, then
+capture bars, real times           corrected     Setup: -              Action: -
+tests-file bars, real times        5.35.2  Setup: -              Action: -
+tests-file bars, real times        R1      Setup: given          Action: when, then
+tests-file bars, real times        corrected     Setup: given          Action: when, then
+tests-file bars, a duration        5.35.2  Setup: given          Action: when, then
+tests-file bars, a duration        R1      Setup: given          Action: when, then
+tests-file bars, a duration        corrected     Setup: given          Action: when, then

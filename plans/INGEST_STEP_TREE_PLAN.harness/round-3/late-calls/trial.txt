@@ -1,0 +1,163 @@
+# The trial run of the late-calls page probe, 2026-11-08, recovered from the session transcript: each call, the step it was
+# made in or caused by, and where both builds put it (pub = published 5.35.0, new = R1). Three more runs passed; their read-back was lost.
+
+# Each call's URL-declared path (awaited: the step it is made in; late: its cause) against Playwright's own tree
+# (make_case_late.py).
+# 27 calls (10 late); differences: 0
+l1-page        awaited-goto     true=0    reached=11:52:05.997 running=0    +22.0/-44.0  sent->tap  runAtSend 
+l1-beacon      late-beacon      true=0    reached=11:52:06.136 running=2    +50.0/-385.0  sent->tap 3.0 runAtSend 2
+l1-search      late-search      true=1    reached=11:52:06.263 running=2    +177.0/-258.0  sent->tap 23.0 runAtSend 2
+l1-own         awaited-request  true=2    reached=11:52:06.510 running=2    +424.0/-11.0  sent->tap  runAtSend 
+l2-own         awaited-request  true=0    reached=11:52:07.972 running=0    +3.0/-12.0  sent->tap  runAtSend 
+l2-page        awaited-goto     true=1    reached=11:52:07.991 running=1    +6.0/-18.0  sent->tap  runAtSend 
+l2-beacon      late-beacon      true=1    reached=11:52:08.108 running=gap  gap after-last-end 99.0, last top 1  sent->tap 1.0 runAtSend gap
+l3-page        awaited-goto     true=0    reached=11:52:08.555 running=0    +6.0/-17.0  sent->tap  runAtSend 
+l3-poll-1      late-poll        true=1.0  reached=11:52:08.845 running=1.1  +215.0/-109.0  sent->tap 1.0 runAtSend 1.1
+l3-own-1       awaited-request  true=1.1  reached=11:52:08.941 running=1.1  +311.0/-13.0  sent->tap  runAtSend 
+l3-poll-2      late-poll        true=1.0  reached=11:52:09.033 running=2    +78.0/-356.0  sent->tap 1.0 runAtSend 2
+l3-poll-3      late-poll        true=1.0  reached=11:52:09.233 running=2    +278.0/-156.0  sent->tap 0.0 runAtSend 2
+l3-own-2       awaited-request  true=2    reached=11:52:09.376 running=2    +421.0/-13.0  sent->tap  runAtSend 
+l3-poll-4      late-poll        true=1.0  reached=11:52:09.435 running=gap  gap after-last-end 46.0, last top 2  sent->tap 1.0 runAtSend gap
+l4-page        awaited-goto     true=0    reached=11:52:09.951 running=0    +7.0/-54.0  sent->tap  runAtSend 
+l4-search      late-search      true=0    reached=11:52:10.156 running=1.0  +150.0/-173.0  sent->tap 1.0 runAtSend 1.0
+l4-own-1       awaited-request  true=1.0  reached=11:52:10.318 running=1.0  +312.0/-11.0  sent->tap  runAtSend 
+l4-own-2       awaited-request  true=1    reached=11:52:10.332 running=1    +326.0/-13.0  sent->tap  runAtSend 
+l5-page        awaited-goto     true=0    reached=11:52:10.511 running=0    +8.0/-19.0  sent->tap  runAtSend 
+l5-search      late-search      true=1.0  reached=11:52:10.719 running=1.0  +187.0/-262.0  sent->tap 1.0 runAtSend 1.0
+l5-own         awaited-request  true=1    reached=11:52:10.983 running=1    +453.0/-14.0  sent->tap  runAtSend 
+l6-page        awaited-goto     true=0    reached=11:52:11.166 running=0    +8.0/-31.0  sent->tap  runAtSend 
+l6-search      late-search      true=1.0  reached=11:52:11.374 running=1.1  +150.0/-275.0  sent->tap 1.0 runAtSend 1.1
+l6-own         awaited-request  true=1.1  reached=11:52:11.637 running=1.1  +413.0/-12.0  sent->tap  runAtSend 
+l7-page        awaited-goto     true=0    reached=11:52:11.826 running=0    +7.0/-40.0  sent->tap  runAtSend 
+l7-own-0       awaited-request  true=0    reached=11:52:11.851 running=0    +32.0/-15.0  sent->tap  runAtSend 
+l7-own-1       awaited-request  true=1    reached=11:52:11.977 running=1    +111.0/-14.0  sent->tap  runAtSend
+
+=========== pub
+# trial / default: kronikol 5.35.0 ingest (no flags)
+# StepAttributionMismatch lines in the ingest output: 0
+# printed: Other: 7 test(s) had more than one start without an attempt number; each start after a test's first was read as a retry, and the report shows the test's last a
+
+== s0  Late.spec.ts › l1 late calls land in a later sibling  (testId 14e1c27f7fbc37d9a79f029fedeb4b83)
+  l1-page#beacon=0&search=1 s0/i0   stepPath=0        phase=?        expected=-                                              
+  l1-page                  s0/i1   stepPath=0        phase=?        expected=0 (awaited; reached the tap in 0)              ok
+  l1-page#beacon=0&search=1 s0/i3   stepPath=1        phase=?        expected=-                                              
+  l1-beacon                s0/i4   stepPath=2        phase=?        expected=0 (cause; reached the tap in 2)                DIFFERS
+  l1-search                s0/i6   stepPath=2        phase=?        expected=1 (cause; reached the tap in 2)                DIFFERS
+  l1-own                   s0/i8   stepPath=2        phase=?        expected=2 (awaited; reached the tap in 2)              ok
+  calls per step (query steps): 0:0.07s [i0-i1] 2 calls | 1:0.05s [i3] | 2:0.44s [i4-i8] 3 calls
+
+== s1  L2 a late beacon lands after the last step  (testId 6f054e3d2a8e58c09b79a3bc8d15164b)
+  l2-own                   s1/i0   stepPath=0        phase=?        expected=0 (awaited; reached the tap in 0)              ok
+  l2-page#beacon=1         s1/i2   stepPath=1        phase=?        expected=-                                              
+  l2-page                  s1/i3   stepPath=1        phase=?        expected=1 (awaited; reached the tap in 1)              ok
+  l2-beacon                s1/i5   stepPath=1        phase=?        expected=1 (cause; reached the tap in gap)              ok
+  calls per step (query steps): 0:0.02s [i0] | 1:0.02s [i2-i5] 3 calls
+
+== s2  L3 a poll set off in a nested step  (testId eb7401b301174e4f0f720fd9cb9ece44)
+  l3-page#poll=1.0         s2/i0   stepPath=0        phase=?        expected=-                                              
+  l3-page                  s2/i1   stepPath=0        phase=?        expected=0 (awaited; reached the tap in 0)              ok
+  l3-page#poll=1.0         s2/i3   stepPath=1        phase=?        expected=-                                              
+  l3-poll-1                s2/i4   stepPath=1        phase=?        expected=1.0 (cause; reached the tap in 1.1)            DIFFERS
+  l3-poll-2                s2/i6   stepPath=2        phase=?        expected=1.0 (cause; reached the tap in 2)              DIFFERS
+  l3-poll-3                s2/i8   stepPath=2        phase=?        expected=1.0 (cause; reached the tap in 2)              DIFFERS
+  l3-poll-4                s2/i10  stepPath=2        phase=?        expected=1.0 (cause; reached the tap in gap)            DIFFERS
+  l3-own-1                 s2/i12  stepPath=2        phase=?        expected=1.1 (awaited; reached the tap in 1.1)          DIFFERS
+  l3-own-2                 s2/i14  stepPath=2        phase=?        expected=2 (awaited; reached the tap in 2)              ok
+  calls per step (query steps): 0:0.02s [i0-i1] 2 calls | 1:0.38s [i3-i4] 2 calls | 2:0.43s [i6-i14] 5 calls
+
+== s3  L4 a late search lands in a child of the next step  (testId b9b7d3b189e82795e492db94b3442792)
+  l4-page#search=0         s3/i0   stepPath=0        phase=?        expected=-                                              
+  l4-page                  s3/i1   stepPath=0        phase=?        expected=0 (awaited; reached the tap in 0)              ok
+  l4-page#search=0         s3/i3   stepPath=0        phase=?        expected=-                                              
+  l4-search                s3/i4   stepPath=1        phase=?        expected=0 (cause; reached the tap in 1.0)              DIFFERS
+  l4-own-1                 s3/i6   stepPath=1        phase=?        expected=1.0 (awaited; reached the tap in 1.0)          DIFFERS
+  l4-own-2                 s3/i8   stepPath=1        phase=?        expected=1 (awaited; reached the tap in 1)              ok
+  calls per step (query steps): 0:0.06s [i0-i3] 3 calls | 1:0.34s [i4-i8] 3 calls
+
+== s4  L5 a search its own step outlasts  (testId 6ef4632ca44d4fd1407fd41c5ad2f489)
+  l5-page#search=1.0       s4/i0   stepPath=0        phase=?        expected=-                                              
+  l5-page                  s4/i1   stepPath=0        phase=?        expected=0 (awaited; reached the tap in 0)              ok
+  l5-page#search=1.0       s4/i3   stepPath=1        phase=?        expected=-                                              
+  l5-search                s4/i4   stepPath=1        phase=?        expected=1.0 (cause; reached the tap in 1.0)            DIFFERS
+  l5-own                   s4/i6   stepPath=1        phase=?        expected=1 (awaited; reached the tap in 1)              ok
+  calls per step (query steps): 0:0.03s [i0-i1] 2 calls | 1:0.47s [i3-i6] 3 calls
+
+== s5  L6 a late search lands in the next nested step  (testId 67ff15f163a8fe1ce17182d7b025da50)
+  l6-page#search=1.0       s5/i0   stepPath=0        phase=?        expected=-                                              
+  l6-page                  s5/i1   stepPath=0        phase=?        expected=0 (awaited; reached the tap in 0)              ok
+  l6-page#search=1.0       s5/i3   stepPath=1        phase=?        expected=-                                              
+  l6-search                s5/i4   stepPath=1        phase=?        expected=1.0 (cause; reached the tap in 1.1)            DIFFERS
+  l6-own                   s5/i6   stepPath=1        phase=?        expected=1.1 (awaited; reached the tap in 1.1)          DIFFERS
+  calls per step (query steps): 0:0.04s [i0-i1] 2 calls | 1:0.45s [i3-i6] 3 calls
+
+== s6  L7 an awaited call after a page action  (testId 40e2a20b547075d7bec9efddd6ab30c1)
+  l7-page#                 s6/i0   stepPath=null     phase=?        expected=-                                              
+  l7-page                  s6/i1   stepPath=0        phase=?        expected=0 (awaited; reached the tap in 0)              ok
+  l7-own-0                 s6/i3   stepPath=1        phase=?        expected=0 (awaited; reached the tap in 0)              DIFFERS
+  l7-own-1                 s6/i5   stepPath=1        phase=?        expected=1 (awaited; reached the tap in 1)              ok
+  query steps: 1 call(s) belong to no step
+  calls per step (query steps): 0:0.05s [i1] | 1:0.13s [i3-i5] 2 calls
+=========== new
+# trial / default: kronikol 5.35.0 ingest (no flags)
+# StepAttributionMismatch lines in the ingest output: 0
+# printed: Other: 7 test(s) had more than one start without an attempt number; each start after a test's first was read as a retry, and the report shows the test's last a
+
+== s0  Late.spec.ts › l1 late calls land in a later sibling  (testId 14e1c27f7fbc37d9a79f029fedeb4b83)
+  l1-page#beacon=0&search=1 s0/i0   stepPath=0        phase=?        expected=-                                              
+  l1-page                  s0/i1   stepPath=0        phase=?        expected=0 (awaited; reached the tap in 0)              ok
+  l1-page#beacon=0&search=1 s0/i3   stepPath=1        phase=?        expected=-                                              
+  l1-beacon                s0/i4   stepPath=2        phase=?        expected=0 (cause; reached the tap in 2)                DIFFERS
+  l1-search                s0/i6   stepPath=2        phase=?        expected=1 (cause; reached the tap in 2)                DIFFERS
+  l1-own                   s0/i8   stepPath=2        phase=?        expected=2 (awaited; reached the tap in 2)              ok
+  calls per step (query steps): 0:0.07s [i0-i1] 2 calls | 1:0.05s [i3] | 2:0.44s [i4-i8] 3 calls
+
+== s1  L2 a late beacon lands after the last step  (testId 6f054e3d2a8e58c09b79a3bc8d15164b)
+  l2-own                   s1/i0   stepPath=0        phase=?        expected=0 (awaited; reached the tap in 0)              ok
+  l2-page#beacon=1         s1/i2   stepPath=1        phase=?        expected=-                                              
+  l2-page                  s1/i3   stepPath=1        phase=?        expected=1 (awaited; reached the tap in 1)              ok
+  l2-beacon                s1/i5   stepPath=1        phase=?        expected=1 (cause; reached the tap in gap)              ok
+  calls per step (query steps): 0:0.02s [i0] | 1:0.02s [i2-i5] 3 calls
+
+== s2  L3 a poll set off in a nested step  (testId eb7401b301174e4f0f720fd9cb9ece44)
+  l3-page#poll=1.0         s2/i0   stepPath=0        phase=?        expected=-                                              
+  l3-page                  s2/i1   stepPath=0        phase=?        expected=0 (awaited; reached the tap in 0)              ok
+  l3-page#poll=1.0         s2/i3   stepPath=1.0      phase=?        expected=-                                              
+  l3-poll-1                s2/i4   stepPath=1.1      phase=?        expected=1.0 (cause; reached the tap in 1.1)            DIFFERS
+  l3-poll-2                s2/i6   stepPath=2        phase=?        expected=1.0 (cause; reached the tap in 2)              DIFFERS
+  l3-poll-3                s2/i8   stepPath=2        phase=?        expected=1.0 (cause; reached the tap in 2)              DIFFERS
+  l3-poll-4                s2/i10  stepPath=2        phase=?        expected=1.0 (cause; reached the tap in gap)            DIFFERS
+  l3-own-1                 s2/i12  stepPath=1.1      phase=?        expected=1.1 (awaited; reached the tap in 1.1)          ok
+  l3-own-2                 s2/i14  stepPath=2        phase=?        expected=2 (awaited; reached the tap in 2)              ok
+  calls per step (query steps): 0:0.02s [i0-i1] 2 calls | 1:0.38s [i3-i12] 3 calls | 1.0:0.06s [i3] | 1.1:0.32s [i4-i12] 2 calls | 2:0.43s [i6-i14] 4 calls
+
+== s3  L4 a late search lands in a child of the next step  (testId b9b7d3b189e82795e492db94b3442792)
+  l4-page#search=0         s3/i0   stepPath=0        phase=?        expected=-                                              
+  l4-page                  s3/i1   stepPath=0        phase=?        expected=0 (awaited; reached the tap in 0)              ok
+  l4-page#search=0         s3/i3   stepPath=0        phase=?        expected=-                                              
+  l4-search                s3/i4   stepPath=1.0      phase=?        expected=0 (cause; reached the tap in 1.0)              DIFFERS
+  l4-own-1                 s3/i6   stepPath=1.0      phase=?        expected=1.0 (awaited; reached the tap in 1.0)          ok
+  l4-own-2                 s3/i8   stepPath=1        phase=?        expected=1 (awaited; reached the tap in 1)              ok
+  calls per step (query steps): 0:0.06s [i0-i3] 3 calls | 1:0.34s [i4-i8] 3 calls | 1.0:0.32s [i4-i6] 2 calls
+
+== s4  L5 a search its own step outlasts  (testId 6ef4632ca44d4fd1407fd41c5ad2f489)
+  l5-page#search=1.0       s4/i0   stepPath=0        phase=?        expected=-                                              
+  l5-page                  s4/i1   stepPath=0        phase=?        expected=0 (awaited; reached the tap in 0)              ok
+  l5-page#search=1.0       s4/i3   stepPath=1.0      phase=?        expected=-                                              
+  l5-search                s4/i4   stepPath=1.0      phase=?        expected=1.0 (cause; reached the tap in 1.0)            ok
+  l5-own                   s4/i6   stepPath=1        phase=?        expected=1 (awaited; reached the tap in 1)              ok
+  calls per step (query steps): 0:0.03s [i0-i1] 2 calls | 1:0.47s [i3-i6] 3 calls | 1.0:0.45s [i3-i4] 2 calls
+
+== s5  L6 a late search lands in the next nested step  (testId 67ff15f163a8fe1ce17182d7b025da50)
+  l6-page#search=1.0       s5/i0   stepPath=0        phase=?        expected=-                                              
+  l6-page                  s5/i1   stepPath=0        phase=?        expected=0 (awaited; reached the tap in 0)              ok
+  l6-page#search=1.0       s5/i3   stepPath=1.0      phase=?        expected=-                                              
+  l6-search                s5/i4   stepPath=1.1      phase=?        expected=1.0 (cause; reached the tap in 1.1)            DIFFERS
+  l6-own                   s5/i6   stepPath=1.1      phase=?        expected=1.1 (awaited; reached the tap in 1.1)          ok
+  calls per step (query steps): 0:0.04s [i0-i1] 2 calls | 1:0.45s [i3-i6] 3 calls | 1.0:0.03s [i3] | 1.1:0.43s [i4-i6] 2 calls
+
+== s6  L7 an awaited call after a page action  (testId 40e2a20b547075d7bec9efddd6ab30c1)
+  l7-page#                 s6/i0   stepPath=0        phase=?        expected=-                                              
+  l7-page                  s6/i1   stepPath=0        phase=?        expected=0 (awaited; reached the tap in 0)              ok
+  l7-own-0                 s6/i3   stepPath=0        phase=?        expected=0 (awaited; reached the tap in 0)              ok
+  l7-own-1                 s6/i5   stepPath=1        phase=?        expected=1 (awaited; reached the tap in 1)              ok
+  calls per step (query steps): 0:0.05s [i0-i3] 3 calls | 1:0.13s [i5]

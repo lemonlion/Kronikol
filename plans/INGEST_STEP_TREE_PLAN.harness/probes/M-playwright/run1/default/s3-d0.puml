@@ -1,0 +1,55 @@
+@startuml
+!pragma teoz true
+skinparam defaultFontName system-ui
+skinparam shadowing false
+skinparam SequenceMessagePadding 4
+skinparam sequenceMessageAlignment center
+<style>
+sequenceDiagram { participant { RoundCorner 12; Padding 8 14; Margin 0 10; LineThickness 1 } }
+sequenceDiagram { actor, database, queue, collections, boundary, control, entity { Margin 0 10; LineThickness 1 } }
+sequenceDiagram { lifeLine { LineStyle 0; LineThickness 1 } }
+sequenceDiagram { note { LineThickness 1 } }
+sequenceDiagram { group { RoundCorner 16; LineThickness 1; LineColor #CDD5E0; BackgroundColor #F4F7FB; FontStyle plain } }
+sequenceDiagram { groupHeader { LineThickness 1; LineColor #CDD5E0; BackgroundColor #E9EEF6 } }
+sequenceDiagram { partition { RoundCorner 16; LineThickness 1; LineColor #D5DBE4 } }
+</style>
+
+<style>
+ .assertionNote {
+     FontSize 11
+     RoundCorner 5
+ }
+</style>
+skinparam wrapWidth 800
+autonumber 1
+
+actor "playwright" as playwright
+participant "probe-api" as probeApi
+
+
+hnote across <<stepDelimiter>> #black:<color:white>Outer step
+
+playwright -[#438DD5]> probeApi: GET: /t/c/0/c-outer-before
+probeApi -[#438DD5]-> playwright: OK
+playwright -[#438DD5]> probeApi: GET: /t/c/0.0/c-inner-before
+probeApi -[#438DD5]-> playwright: OK
+
+hnote across <<assertionNote>> #d4edda
+✓ Expect to be
+end note
+
+
+hnote across <<assertionNote>> #d4edda
+✓ Expect to be ok
+end note
+
+playwright -[#438DD5]> probeApi: GET: /t/c/0.0/c-inner-after
+probeApi -[#438DD5]-> playwright: OK
+playwright -[#438DD5]> probeApi: GET: /t/c/0/c-outer-after
+probeApi -[#438DD5]-> playwright: OK
+
+hnote across <<stepDelimiter>> #black:<color:white>Second step
+
+playwright -[#438DD5]> probeApi: GET: /t/c/1/c-second
+probeApi -[#438DD5]-> playwright: OK
+@enduml

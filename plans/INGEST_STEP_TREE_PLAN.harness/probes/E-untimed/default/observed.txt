@@ -1,0 +1,38 @@
+# E-untimed / default: kronikol 5.31.2 ingest (no flags)
+# StepAttributionMismatch lines in the ingest output: 0
+
+== s0  Calls with no timestamp  (testId e-call)
+  untimed                  s0/i0   stepPath=null     phase=-        expected=null (no time to place it)                     ok
+  half-timed               s0/i2   stepPath=null     phase=-        expected=0 (its response, 3.05, is in the parent)       DIFFERS
+  own                      s0/i4   stepPath=0        phase=-        expected=0                                              ok
+  next                     s0/i6   stepPath=1        phase=-        expected=1                                              ok
+  tree listed:   0 Given the parent | 1 When the next
+  query steps: 2 call(s) belong to no step
+  tree expected: 0 Given the parent | 1 When the next
+  tree paths match
+  calls per step (query steps): 0:4s [i4] | 1:1s [i6]
+
+== s1  Steps with no durationMs  (testId e-nodur)
+  parent-own               s1/i0   stepPath=0        phase=-        expected=0                                              ok
+  child-own                s1/i2   stepPath=0        phase=-        expected=0.0                                            DIFFERS
+  next                     s1/i4   stepPath=1        phase=-        expected=1                                              ok
+  tree listed:   0 Given the parent | 0.0 The child | 1 When the next
+  tree expected: 0 Given the parent | 0.0 The child | 1 When the next
+  tree paths match
+  calls per step (query steps): 0:[i0-i2] 2 calls | 1:1s [i4]
+
+== s2  A top-level step with no timestamp  (testId e-step-l0)
+  own                      s2/i0   stepPath=1        phase=-        expected=0                                              DIFFERS
+  next                     s2/i2   stepPath=2        phase=-        expected=2                                              ok
+  tree listed:   0 And an untimed step | 1 Given the parent | 2 When the next
+  tree expected: 0 Given the parent | 1 And an untimed step | 2 When the next
+  tree paths match
+  calls per step (query steps): 1:4s [i0] | 2:1s [i2]
+
+== s3  A level-1 step with no timestamp  (testId e-step-l1)
+  own                      s3/i0   stepPath=1        phase=-        expected=0                                              DIFFERS
+  next                     s3/i2   stepPath=2        phase=-        expected=1                                              DIFFERS
+  tree listed:   0 The untimed child | 1 Given the parent | 2 When the next
+  tree expected: 0 Given the parent | 0.0 The untimed child | 1 When the next
+  tree paths DIFFER
+  calls per step (query steps): 1:4s [i0] | 2:1s [i2]

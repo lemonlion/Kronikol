@@ -4,8 +4,8 @@ using System.Text.RegularExpressions;
 namespace Kronikol.Tests.Tool;
 
 /// <summary>
-/// No list in <c>kronikol query</c> or the failures digest is cut where no one decided it may be (#161,
-/// plans/LIST_CAPS_PLAN.md R2). A <c>Take</c> or <c>TakeLast</c> with a constant is a cap, and a cap that says nothing
+/// No list in <c>kronikol query</c>, the failures digest or the tool's other commands is cut where no one decided it may be
+/// (#161, plans/LIST_CAPS_PLAN.md R2; the tool's own folder since #240). A <c>Take</c> or <c>TakeLast</c> with a constant is a cap, and a cap that says nothing
 /// reads as the whole list: until 4.29.0 twelve of them did. Each one is in <see cref="ListCapRegistry"/> with what
 /// answers for it, and this reads the source, so a cap added later without an entry is refused in the file and line it
 /// was written on. A cap written as a counter is outside what this can see; the census rows hold those.
@@ -19,6 +19,7 @@ public class ListCapSourceTests
     [
         .. Directory.EnumerateFiles(Path.Combine(Source(), "Query"), "*.cs").Select(f => "Query/" + Path.GetFileName(f)),
         "Reports/FailuresDigestGenerator.cs",
+        .. Directory.EnumerateFiles(Path.Combine(Source(), ListCapRegistry.Tool), "*.cs").Select(f => ListCapRegistry.Tool + Path.GetFileName(f)),
     ];
 
     [Fact]
@@ -27,6 +28,7 @@ public class ListCapSourceTests
         var findings = Files.SelectMany(file => Findings(file, File.ReadAllLines(Path.Combine(Source(), file)))).ToArray();
 
         Assert.True(Files.Length > 20, $"read {Files.Length} files");
+        Assert.Contains(ListCapRegistry.Tool + "IngestCommand.cs", Files);
         Assert.True(findings.Length == 0,
             "A cap with no entry in ListCapRegistry (give it a census row, the fact that holds it, or the reason it needs none):\n  "
             + string.Join("\n  ", findings));

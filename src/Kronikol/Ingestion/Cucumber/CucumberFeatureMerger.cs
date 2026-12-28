@@ -422,7 +422,7 @@ public static class CucumberFeatureMerger
             Text = $"{(passed ? Track.PassSymbol : Track.FailSymbol)} {record.Text ?? "assertion"}",
             Status = passed ? ExecutionResult.Passed : ExecutionResult.Failed,
             Comments = passed || string.IsNullOrWhiteSpace(record.Error) ? null : [record.Error!],
-            Duration = record.DurationMs is { } ms ? TimeSpan.FromMilliseconds(ms) : null,
+            Duration = IngestTime.Duration(record.DurationMs),
             // As the tests lane builds an assertion: what Failures.md prints, and where it was written.
             FailureMessage = passed || string.IsNullOrWhiteSpace(record.Error) ? null : record.Error,
             SourceFile = SourcePaths.FileName(record.SourceFile),

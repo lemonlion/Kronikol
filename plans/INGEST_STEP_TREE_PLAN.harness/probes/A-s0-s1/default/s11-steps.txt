@@ -1,0 +1,7 @@
+s11  Ingest shapes › A label with a builtin call  [Passed]  59s
+stableId f5d93a2e8a4eb3fa
+open: TestRunReport.html#sid-f5d93a2e8a4eb3fa
+
+  0     Given today is %date() in the report  1s  [i0]
+  1     When the next  1s  [i2]
+2 calls · interactions s11 · flow s11

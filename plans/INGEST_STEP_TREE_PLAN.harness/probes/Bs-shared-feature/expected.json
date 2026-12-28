@@ -1,0 +1,41 @@
+{
+ "Depth three": {
+  "testId": "b-deep3",
+  "calls": {
+   "parent-own": "0",
+   "child-own": "0.0",
+   "grandchild-own": "0.0.0",
+   "great-grandchild": "0.0.0.0",
+   "grandchild-after": "0.0.0",
+   "child-after": "0.0",
+   "parent-after": "0",
+   "next": "1"
+  },
+  "tree": [
+   "0 Given the parent",
+   "0.0 The child",
+   "0.0.0 The grandchild",
+   "0.0.0.0 The great-grandchild",
+   "1 When the next"
+  ]
+ },
+ "Two children, each with a child": {
+  "testId": "b-sibs",
+  "calls": {
+   "a-own": "0.0",
+   "a-child": "0.0.0",
+   "b-own": "0.1",
+   "b-child": "0.1.0",
+   "b-after": "0.1",
+   "next": "1"
+  },
+  "tree": [
+   "0 Given the parent",
+   "0.0 Child a",
+   "0.0.0 Child a's child",
+   "0.1 Child b",
+   "0.1.0 Child b's child",
+   "1 When the next"
+  ]
+ }
+}

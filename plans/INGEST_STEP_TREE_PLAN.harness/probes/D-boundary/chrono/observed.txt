@@ -1,0 +1,23 @@
+# D-boundary / chrono: kronikol 5.31.2 ingest --chronological
+# StepAttributionMismatch lines in the ingest output: 0
+
+== s0  Boundaries  (testId d-bound)
+  first-instant            s0/i0   stepPath=null     phase=-        expected=0                                              DIFFERS
+  at-l1-boundary           s0/i2   stepPath=0        phase=-        expected=0.1                                            DIFFERS
+  parent-after-children    s0/i4   stepPath=0        phase=-        expected=0                                              ok
+  at-l0-boundary           s0/i6   stepPath=0        phase=-        expected=1                                              DIFFERS
+  gap                      s0/i8   stepPath=1        phase=-        expected=null (no step open)                            DIFFERS
+  last                     s0/i10  stepPath=2        phase=-        expected=2                                              ok
+  tree listed:   0 Given the parent | 0.0 Child one | 0.1 Child two | 1 When the next | 2 Then the last
+  query steps: 1 call(s) belong to no step
+  tree expected: 0 Given the parent | 0.0 Child one | 0.1 Child two | 1 When the next | 2 Then the last
+  tree paths match
+  calls per step (query steps): 0:8s [i2-i6] 3 calls | 1:1s [i8] | 2:1s [i10]
+
+== s1  A call in flight across a top-level boundary  (testId d-straddle)
+  straddle                 s1/i0   stepPath=0        phase=-        expected=0                                              ok
+  next-own                 s1/i2   stepPath=1        phase=-        expected=1                                              ok
+  tree listed:   0 Given the parent | 0.0 The child | 1 When the next
+  tree expected: 0 Given the parent | 0.0 The child | 1 When the next
+  tree paths match
+  calls per step (query steps): 0:8s [i0] | 1:1s [i2]

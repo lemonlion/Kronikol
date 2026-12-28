@@ -1,0 +1,8 @@
+s1  D-boundary d-straddle › A call in flight across a top-level boundary  [Passed]  59s
+stableId 2fa040aeae396d2b
+open: TestRunReport.html#sid-2fa040aeae396d2b
+
+  0     Given the parent  8s  [i0]
+    0.0   The child  2s
+  1     When the next  1s  [i2]
+2 calls · interactions s1 · flow s1

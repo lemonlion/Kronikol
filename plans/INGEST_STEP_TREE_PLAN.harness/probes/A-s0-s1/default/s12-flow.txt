@@ -1,0 +1,7 @@
+s12  A label with a line separator  [Passed]
+
+── 0  Given before after the separator
+  s12/i0    Caller → svc  GET /separator  OK  50 ms
+── 1  When the next
+  s12/i2    Caller → svc  GET /next  OK  50 ms
+2 calls shown · http s12/iN --keys for a payload

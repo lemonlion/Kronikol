@@ -1,0 +1,10 @@
+s1  K-end-order k-tie › End order, a child starting with its parent  [Passed]  59s
+stableId 3bf8c1d7f2b9a689
+open: TestRunReport.html#sid-3bf8c1d7f2b9a689
+
+  0     The first child  1s
+  1     Given the parent  4s  [i0-i2] 2 calls
+    1.0   The second child  1s
+    1.1   The next's child  0.5s
+  2     When the next  1s  [i4]
+3 calls · interactions s1 · flow s1

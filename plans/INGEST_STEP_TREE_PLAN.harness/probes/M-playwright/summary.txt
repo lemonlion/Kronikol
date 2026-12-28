@@ -1,0 +1,64 @@
+# Probe M: every call, true address (Playwright's own tree) against published 5.31.2 and the model, per run
+# columns: run1 / run2 / run3-fast; a cell shows one answer when the three runs agree. Class: exact, short (an ancestor of
+# the true step), none, WRONG (a step off the true path). R1d(a) and R1d(b) are the model with assertions (a) and (b);
+# "variant" is NOT the plan's rule: R1d(b) with the tree built from file order (extra_m.py, part B).
+
+== a 240 shape
+  a-parent-before              true 0      | 5.31.2 0 (exact) | R1d(a) 0 (exact) | R1d(b) 0 (exact) | variant 0 (exact)
+  a-child1                     true 0.0    | 5.31.2 0 (short) | R1d(a) 0.0 (exact) | R1d(b) 0.0 (exact) | variant 0.0 (exact)
+  a-grandchild                 true 0.0.0  | 5.31.2 0 (short) | R1d(a) 0.0.0 (exact) | R1d(b) 0.0.0 (exact) | variant 0.0.0 (exact)
+  a-child1-after-grandchild    true 0.0    | 5.31.2 0 (short) | R1d(a) 0.0 (exact) | R1d(b) 0.0 (exact) | variant 0.0 (exact)
+  a-child2                     true 0.1    | 5.31.2 0 (short) | R1d(a) 0.1 (exact) | R1d(b) 0.1 (exact) | variant 0.1 (exact)
+  a-parent-after               true 0      | 5.31.2 0 (exact) | R1d(a) 0 (exact) | R1d(b) 0 (exact) | variant 0 (exact)
+  a-next                       true 1      | 5.31.2 1 (exact) | R1d(a) 1 (exact) | R1d(b) 1 (exact) | variant 1 (exact)
+== b Promise.all under a parent
+  b-parent-before              true 0      | 5.31.2 0 (exact) | R1d(a) 0 (exact) | R1d(b) 0 (exact) | variant 0 (exact)
+  b-a-first                    true 0.0    | 5.31.2 0 (short) | R1d(a) 0 (short) | R1d(b) 0 (short) | variant 0 (short)
+  b-a-child                    true 0.0.0  | 5.31.2 0 (short) | R1d(a) 0 (short) | R1d(b) 0 (short) | variant 0 (short)
+  b-a-last                     true 0.0    | 5.31.2 0 (short) | R1d(a) 0 (short) | R1d(b) 0 (short) | variant 0 (short)
+  b-b-first                    true 0.1    | 5.31.2 0 (short) | R1d(a) 0 (short) | R1d(b) 0 (short) | variant 0 (short)
+  b-b-child                    true 0.1.0  | 5.31.2 0 (short) | R1d(a) 0 (short) | R1d(b) 0 (short) | variant 0 (short)
+  b-b-last                     true 0.1    | 5.31.2 0 (short) | R1d(a) 0 (short) / 0 (short) / 0.1 (exact) | R1d(b) 0 (short) / 0 (short) / 0.1 (exact) | variant 0 (short) / 0 (short) / 0.1 (exact)
+  b-parent-during              true 0      | 5.31.2 0 (exact) | R1d(a) 0 (exact) | R1d(b) 0 (exact) | variant 0 (exact)
+  b-parent-after               true 0      | 5.31.2 0 (exact) | R1d(a) 0 (exact) | R1d(b) 0 (exact) | variant 0 (exact)
+== b2 Promise.all at the top level
+  b2-before-any-step           true -      | 5.31.2 - (exact) | R1d(a) - (exact) | R1d(b) - (exact) | variant - (exact)
+  b2-a-first                   true 0      | 5.31.2 1 (WRONG) | R1d(a) - (none) | R1d(b) - (none) | variant - (none)
+  b2-a-child                   true 0.0    | 5.31.2 1 (WRONG) | R1d(a) - (none) | R1d(b) - (none) | variant - (none)
+  b2-b-first                   true 1      | 5.31.2 1 (exact) | R1d(a) - (none) | R1d(b) - (none) | variant - (none)
+  b2-b-child                   true 1.0    | 5.31.2 1 (short) | R1d(a) - (none) | R1d(b) - (none) | variant - (none)
+  b2-b-last                    true 1      | 5.31.2 1 (exact) | R1d(a) 1 (exact) | R1d(b) 1 (exact) | variant 1 (exact)
+  b2-c                         true 2      | 5.31.2 2 (exact) | R1d(a) 2 (exact) | R1d(b) 2 (exact) | variant 2 (exact)
+== c expect inside a child
+  c-outer-before               true 0      | 5.31.2 0 (exact) | R1d(a) 0 (exact) | R1d(b) 0 (exact) | variant 0 (exact)
+  c-inner-before               true 0.0    | 5.31.2 0 (short) | R1d(a) 0.0 (exact) | R1d(b) 0.0 (exact) | variant 0.0 (exact)
+  c-inner-after                true 0.0    | 5.31.2 0 (short) | R1d(a) 0.0 (exact) | R1d(b) 0.0 (exact) | variant 0.0 (exact)
+  c-outer-after                true 0      | 5.31.2 0 (exact) | R1d(a) 0 (exact) | R1d(b) 0 (exact) | variant 0 (exact)
+  c-second                     true 1      | 5.31.2 1 (exact) | R1d(a) 1 (exact) | R1d(b) 1 (exact) | variant 1 (exact)
+== d beforeEach makes a call and holds a step
+  d-hook-own                   true -      | 5.31.2 - (exact) | R1d(a) - (exact) | R1d(b) - (exact) | variant - (exact)
+  d-hook-step                  true -      | 5.31.2 - (exact) | R1d(a) - (exact) | R1d(b) - (exact) | variant - (exact)
+  d-body-before-any-step       true -      | 5.31.2 - (exact) | R1d(a) - (exact) | R1d(b) - (exact) | variant - (exact)
+  d-body-step                  true 0      | 5.31.2 0 (exact) | R1d(a) 0 (exact) | R1d(b) 0 (exact) | variant 0 (exact)
+== e a boxed step
+  e-box-own                    true 0      | 5.31.2 0 (exact) | R1d(a) 0 (exact) | R1d(b) 0 (exact) | variant 0 (exact)
+  e-box-inner                  true 0.0    | 5.31.2 0 (short) | R1d(a) 0.0 (exact) | R1d(b) 0.0 (exact) | variant 0.0 (exact)
+  e-box-after-inner            true 0      | 5.31.2 0 (exact) | R1d(a) 0 (exact) | R1d(b) 0 (exact) | variant 0 (exact)
+  e-after-box                  true 1      | 5.31.2 1 (exact) | R1d(a) 1 (exact) | R1d(b) 1 (exact) | variant 1 (exact)
+== f a failing grandchild
+  f-top                        true 0      | 5.31.2 0 (exact) | R1d(a) 0 (exact) | R1d(b) 0 (exact) | variant 0 (exact)
+  f-child                      true 0.0    | 5.31.2 0 (short) | R1d(a) 0.0 (exact) | R1d(b) 0.0 (exact) | variant 0.0 (exact)
+  f-grandchild                 true 0.0.0  | 5.31.2 0 (short) | R1d(a) 0.0.0 (exact) | R1d(b) 0.0.0 (exact) | variant 0.0.0 (exact)
+== g calls at a step start
+  g-s1                         true 0      | 5.31.2 0 (exact) | R1d(a) 0 (exact) | R1d(b) 0 (exact) | variant 0 (exact)
+  g-s2                         true 1      | 5.31.2 1 (exact) | R1d(a) 1 (exact) | R1d(b) 1 (exact) | variant 1 (exact)
+  g-s3                         true 2      | 5.31.2 2 (exact) | R1d(a) 2 (exact) | R1d(b) 2 (exact) | variant 2 (exact)
+  g-s4-child1                  true 3.0    | 5.31.2 3 (short) | R1d(a) 3.0 (exact) | R1d(b) 3.0 (exact) | variant 3.0 (exact)
+  g-s4-child2                  true 3.1    | 5.31.2 3 (short) | R1d(a) 3.1 (exact) | R1d(b) 3.1 (exact) | variant 3.1 (exact)
+  g-s5                         true 4      | 5.31.2 4 (exact) | R1d(a) 4 (exact) | R1d(b) 4 (exact) | variant 4 (exact)
+  g-s6                         true 5      | 5.31.2 5 (exact) | R1d(a) 5 (exact) | R1d(b) 5 (exact) | variant 5 (exact)
+
+# counts per run: exact / short / none / WRONG
+- run1: 5.31.2 26/18/0/2; R1d(a) 36/6/4/0; R1d(b) 36/6/4/0; variant 36/6/4/0
+- run2: 5.31.2 26/18/0/2; R1d(a) 36/6/4/0; R1d(b) 36/6/4/0; variant 36/6/4/0
+- run3-fast: 5.31.2 26/18/0/2; R1d(a) 37/5/4/0; R1d(b) 37/5/4/0; variant 37/5/4/0

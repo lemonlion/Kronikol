@@ -1,0 +1,17 @@
+{
+ "A level-2 step fails": {
+  "testId": "j-fail",
+  "calls": {
+   "parent-own": "0",
+   "child-own": "0.0",
+   "in-grandchild": "0.0.0",
+   "child-after": "0.0"
+  },
+  "tree": [
+   "0 Given the parent",
+   "0.0 The child",
+   "0.0.0 The grandchild",
+   "1 When the next"
+  ]
+ }
+}

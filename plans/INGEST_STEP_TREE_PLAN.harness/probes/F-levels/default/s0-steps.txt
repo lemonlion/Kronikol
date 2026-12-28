@@ -1,0 +1,8 @@
+s0  F-levels f-jump › Level 0 then level 2  [Passed]  59s
+stableId 34d2595760ef8ed1
+open: TestRunReport.html#sid-34d2595760ef8ed1
+
+  0     Given the parent  8s  [i0-i2] 2 calls
+    0.0   The jumped step  2s
+  1     When the next  1s  [i4]
+3 calls · interactions s0 · flow s0

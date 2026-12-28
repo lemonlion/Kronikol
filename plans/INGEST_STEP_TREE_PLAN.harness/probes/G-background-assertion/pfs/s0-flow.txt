@@ -1,0 +1,9 @@
+s0  Assertions among the levels  [Passed]
+
+── 0  Given the parent
+  s0/i0     Caller → svc  GET /parent-own  OK  50 ms
+  s0/i2     Caller → svc  GET /after-parent-assert  OK  50 ms
+  s0/i4     Caller → svc  GET /in-child-after-assert  OK  50 ms
+── 1  When the next
+  s0/i6     Caller → svc  GET /next  OK  50 ms
+4 calls shown · http s0/iN --keys for a payload

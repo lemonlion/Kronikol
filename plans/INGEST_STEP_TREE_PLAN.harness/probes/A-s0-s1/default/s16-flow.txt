@@ -1,0 +1,7 @@
+s16  A backslash past the opening  [Passed]
+
+── 0  Given xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx C:\temp
+  s16/i0    Caller → svc  GET /late  OK  50 ms
+── 1  When the next
+  s16/i2    Caller → svc  GET /next  OK  50 ms
+2 calls shown · http s16/iN --keys for a payload

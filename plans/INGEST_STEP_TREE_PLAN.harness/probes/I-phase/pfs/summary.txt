@@ -1,0 +1,11 @@
+TestRunReport.krkl  1.7 KB on disk, 9.6 KB as JSON  Kronikol 5.31.2+5599924189521cab8a2d229af944928405d25e1c
+2026-11-03T10:00:00Z → 2026-11-03T10:00:59Z
+2 scenarios · 0 failed · 16 interactions · 0 distinct bodies
+
+I-phase i-s0  1 passed
+I-phase i-s0k  1 passed
+
+Slowest:
+  s0  59s  S0 as gen.py writes it
+  s1  59s  S0 with When and Then on its level-1 steps
+next: scenarios · services

@@ -1,0 +1,9 @@
+! 8 test(s) had more than one start without an attempt number; each start after a test's first was read as a retry, and the report shows the test's last attempt, …
+s4  Probe.spec.ts › d › d beforeEach makes a call and holds a step  [Passed]
+
+  s4/i0     playwright → probe-api  GET /t/d/hook/d-hook-own  OK  10 ms
+  s4/i2     playwright → probe-api  GET /t/d/hook.0/d-hook-step  OK  12 ms
+  s4/i4     playwright → probe-api  GET /t/d/none/d-body-before-any-step  OK  16 ms
+── 0  Body step
+  s4/i6     playwright → probe-api  GET /t/d/0/d-body-step  OK  13 ms
+4 calls shown · http s4/iN --keys for a payload

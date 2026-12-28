@@ -619,6 +619,7 @@ internal static class IngestCommand
                 @out.WriteLine($"--phase-from-steps: {result.PhasedRecords} interaction record(s) took the phase of the step their call started in.");
             PrintDiagnostics(result.Diagnostics, @out);
             ExplainBlankSpecifications(result.Features, options, @out);
+            ExplainStepsAtOnce(result, @out);
             // What THIS ingest wrote, from the Run.json it ends with: a run names what its outputs wrote,
             // never what exists, since a file an earlier ingest left behind exists and naming it hands the
             // reader that run's bytes under this one's heading.
@@ -707,6 +708,31 @@ internal static class IngestCommand
         };
         var names = blank.Count == 1 ? blank[0] + " is" : string.Join(" and ", blank) + " are";
         @out.WriteLine($"{names} blank: {why}, and the specification is only published from a green run.");
+    }
+
+    /// <summary>How many scenarios a line about several names, before it counts the rest.</summary>
+    private const int MaxScenariosNamed = 10;
+
+    /// <summary>
+    /// Names the scenarios two of whose sibling steps ran at once by their times (#240, plans/INGEST_STEP_TREE_PLAN.md Q12): a
+    /// call made while both ran reads the step they ran under, or none at the top level, as time cannot say which of the two
+    /// made it. Durations that run past the next step's start read the same way, so a tests file with such durations says why
+    /// its calls read no step here. One line, not a diagnostic, for the reason the lines above give; a suite that runs steps
+    /// together does so in most of its tests, so it names the first ten and counts the rest.
+    /// </summary>
+    private static void ExplainStepsAtOnce(IngestResult result, TextWriter @out)
+    {
+        var tests = result.TestsWithStepsAtOnce.ToHashSet(StringComparer.Ordinal);
+        var scenarios = result.Features.SelectMany(f => f.Scenarios).Where(s => tests.Contains(s.Id)).ToArray();
+        if (scenarios.Length == 0)
+            return;
+
+        // One title can be several scenarios, as one test in three browsers is.
+        var names = scenarios.Select(s => $"\"{s.DisplayName}\"").Distinct().ToArray();
+
+        var more = names.Length > MaxScenariosNamed ? $" … and {names.Length - MaxScenariosNamed} more" : "";
+        @out.WriteLine($"Steps ran at once in {scenarios.Length} scenario(s), so a call made while two of them ran reads the step they ran "
+                       + $"under, or none at the top level: {string.Join(", ", names.Take(MaxScenariosNamed))}{more}.");
     }
 
     /// <summary>

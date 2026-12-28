@@ -85,14 +85,141 @@ public class IngestCommandTests : IDisposable
     [Fact]
     public void Ingest_prints_a_phase_count_of_zero()
     {
-        // A step with no durationMs is an instant, so calls made after it fall in no window: zero is the count worth seeing.
-        var captures = PhaseRepro("phase-zero", stepDurationMs: null, firstCallAtMs: 5);
+        // A step of durationMs 0 is an instant, so calls made after it fall in no window: zero is the count worth seeing.
+        var captures = PhaseRepro("phase-zero", stepDurationMs: 0, firstCallAtMs: 5);
         var @out = new StringWriter();
 
         Assert.Equal(0, IngestCommand.Run([captures, "--tests", Path.Combine(captures, "tests.ndjson"), "-o", Path.Combine(_dir, "out-phase-zero"), "--phase-from-steps"], @out, new StringWriter()));
 
         var lines = @out.ToString().Split('\n').Select(l => l.TrimEnd('\r')).ToArray();
         Assert.Contains(PhaseLinePrefix + "0 interaction record(s) took the phase of the step their call started in.", lines);
+    }
+
+    [Fact]
+    public void Ingest_names_each_scenario_whose_steps_ran_at_once()
+    {
+        // #240 (Q12): two steps whose own durations overlap ran at once, so a call made while both ran reads their parent, or
+        // none at the top level. The line says why, for a file whose durations run past the next step's start.
+        var captures = Path.Combine(_dir, "captures-at-once");
+        Directory.CreateDirectory(captures);
+        var (request, response) = InteractionRecord.Pair("at-once", null, "GET", "http://localhost:8081/orders", "api", "web",
+            statusCode: "200", requestTimestamp: T0.AddMilliseconds(150), responseTimestamp: T0.AddMilliseconds(160));
+        var (alone, aloneBack) = InteractionRecord.Pair("one-after-another", null, "GET", "http://localhost:8081/orders", "api", "web",
+            statusCode: "200", requestTimestamp: T0.AddMilliseconds(150), responseTimestamp: T0.AddMilliseconds(160));
+        File.WriteAllLines(Path.Combine(captures, "web.ndjson"), [request.ToJson(), response.ToJson(), alone.ToJson(), aloneBack.ToJson()]);
+        File.WriteAllLines(Path.Combine(captures, "tests.ndjson"),
+        [
+            new TestRunRecord { Event = "start", TestId = "at-once", TestName = "orders › runs two steps at once", Feature = "orders.spec.ts", Timestamp = T0 }.ToJson(),
+            new TestRunRecord { Event = "step", TestId = "at-once", Text = "the first", Timestamp = T0.AddMilliseconds(100), DurationMs = 200 }.ToJson(),
+            new TestRunRecord { Event = "step", TestId = "at-once", Text = "the second", Timestamp = T0.AddMilliseconds(120), DurationMs = 200 }.ToJson(),
+            new TestRunRecord { Event = "end", TestId = "at-once", Status = "passed", DurationMs = 400, Timestamp = T0.AddMilliseconds(400) }.ToJson(),
+            new TestRunRecord { Event = "start", TestId = "one-after-another", TestName = "orders › runs two steps in turn", Feature = "orders.spec.ts", Timestamp = T0 }.ToJson(),
+            new TestRunRecord { Event = "step", TestId = "one-after-another", Text = "the first", Timestamp = T0.AddMilliseconds(100), DurationMs = 20 }.ToJson(),
+            new TestRunRecord { Event = "step", TestId = "one-after-another", Text = "the second", Timestamp = T0.AddMilliseconds(120), DurationMs = 200 }.ToJson(),
+            new TestRunRecord { Event = "end", TestId = "one-after-another", Status = "passed", DurationMs = 400, Timestamp = T0.AddMilliseconds(400) }.ToJson(),
+        ]);
+        var @out = new StringWriter();
+
+        Assert.Equal(0, IngestCommand.Run([captures, "--tests", Path.Combine(captures, "tests.ndjson"), "-o", Path.Combine(_dir, "out-at-once")], @out, new StringWriter()));
+
+        var lines = @out.ToString().Split('\n').Select(l => l.TrimEnd('\r')).ToArray();
+        var line = Assert.Single(lines, l => l.StartsWith("Steps ran at once", StringComparison.Ordinal));
+        Assert.Equal("Steps ran at once in 1 scenario(s), so a call made while two of them ran reads the step they ran under, or none at the "
+                     + "top level: \"Orders › runs two steps at once\".", line);
+    }
+
+    [Fact]
+    public void Ingest_names_ten_scenarios_whose_steps_ran_at_once_and_counts_the_rest()
+    {
+        // A suite that runs steps together does so in most of its tests, so a line naming every one says nothing anybody reads.
+        var captures = Path.Combine(_dir, "captures-many-at-once");
+        Directory.CreateDirectory(captures);
+        var ids = Enumerable.Range(1, 12).Select(i => $"at-once-{i:00}").ToArray();
+        File.WriteAllLines(Path.Combine(captures, "web.ndjson"), ids.Select(id => InteractionRecord.Pair(id, null, "GET", "http://localhost:8081/orders",
+            "api", "web", statusCode: "200", requestTimestamp: T0.AddMilliseconds(150), responseTimestamp: T0.AddMilliseconds(160))).SelectMany(p => new[] { p.Request.ToJson(), p.Response.ToJson() }));
+        File.WriteAllLines(Path.Combine(captures, "tests.ndjson"), ids.SelectMany(id => new[]
+        {
+            new TestRunRecord { Event = "start", TestId = id, TestName = "runs two steps " + id, Feature = "orders.spec.ts", Timestamp = T0 }.ToJson(),
+            new TestRunRecord { Event = "step", TestId = id, Text = "the first", Timestamp = T0.AddMilliseconds(100), DurationMs = 200 }.ToJson(),
+            new TestRunRecord { Event = "step", TestId = id, Text = "the second", Timestamp = T0.AddMilliseconds(120), DurationMs = 200 }.ToJson(),
+            new TestRunRecord { Event = "end", TestId = id, Status = "passed", DurationMs = 400, Timestamp = T0.AddMilliseconds(400) }.ToJson(),
+        }));
+        var @out = new StringWriter();
+
+        Assert.Equal(0, IngestCommand.Run([captures, "--tests", Path.Combine(captures, "tests.ndjson"), "-o", Path.Combine(_dir, "out-many-at-once")], @out, new StringWriter()));
+
+        var line = Assert.Single(@out.ToString().Split('\n').Select(l => l.TrimEnd('\r')), l => l.StartsWith("Steps ran at once", StringComparison.Ordinal));
+        Assert.StartsWith("Steps ran at once in 12 scenario(s), ", line);
+        Assert.Equal(10, line.Split("\"Runs two steps").Length - 1);
+        Assert.EndsWith("\"Runs two steps at-once-10\" … and 2 more.", line);
+    }
+
+    [Fact]
+    public void Ingest_counts_every_scenario_whose_steps_ran_at_once_and_names_a_shared_title_once()
+    {
+        // One test in three browsers is three scenarios of one title.
+        var captures = Path.Combine(_dir, "captures-one-title");
+        Directory.CreateDirectory(captures);
+        string[] ids = ["chromium", "firefox", "webkit"];
+        File.WriteAllLines(Path.Combine(captures, "web.ndjson"), []);
+        File.WriteAllLines(Path.Combine(captures, "tests.ndjson"), ids.SelectMany(id => new[]
+        {
+            new TestRunRecord { Event = "start", TestId = id, TestName = "runs two steps", Feature = "orders.spec.ts", Timestamp = T0 }.ToJson(),
+            new TestRunRecord { Event = "step", TestId = id, Text = "the first", Timestamp = T0.AddMilliseconds(100), DurationMs = 200 }.ToJson(),
+            new TestRunRecord { Event = "step", TestId = id, Text = "the second", Timestamp = T0.AddMilliseconds(120), DurationMs = 200 }.ToJson(),
+            new TestRunRecord { Event = "end", TestId = id, Status = "passed", DurationMs = 400, Timestamp = T0.AddMilliseconds(400) }.ToJson(),
+        }));
+        var @out = new StringWriter();
+
+        Assert.Equal(0, IngestCommand.Run([captures, "--tests", Path.Combine(captures, "tests.ndjson"), "-o", Path.Combine(_dir, "out-one-title")], @out, new StringWriter()));
+
+        var line = Assert.Single(@out.ToString().Split('\n').Select(l => l.TrimEnd('\r')), l => l.StartsWith("Steps ran at once", StringComparison.Ordinal));
+        Assert.StartsWith("Steps ran at once in 3 scenario(s), ", line);
+        Assert.EndsWith(": \"Runs two steps\".", line);
+    }
+
+    [Fact]
+    public void Ingest_names_five_malformed_lines_and_counts_the_rest()
+    {
+        // pin: the lines a capture tore, five of them under the count of them all.
+        var captures = Path.Combine(_dir, "captures-torn");
+        Directory.CreateDirectory(captures);
+        var (request, response) = InteractionRecord.Pair("t", "a test", "GET", "http://localhost:8081/orders", "api", "web",
+            statusCode: "200", requestTimestamp: T0, responseTimestamp: T0.AddMilliseconds(10));
+        File.WriteAllLines(Path.Combine(captures, "web.ndjson"), [request.ToJson(), response.ToJson(), .. Enumerable.Repeat("{\"torn", 7)]);
+        var @out = new StringWriter();
+
+        Assert.Equal(0, IngestCommand.Run([captures, "-o", Path.Combine(_dir, "out-torn")], @out, new StringWriter()));
+
+        var lines = @out.ToString().Split('\n').Select(l => l.TrimEnd('\r')).ToArray();
+        var at = Array.IndexOf(lines, "7 malformed line(s) skipped:");
+        Assert.True(at >= 0, @out.ToString());
+        Assert.Equal("  … and 2 more", lines[at + 6]);
+    }
+
+    [Fact]
+    public void Ingest_prints_no_line_for_steps_that_ran_in_turn()
+    {
+        var captures = PhaseRepro("in-turn", stepDurationMs: 10);
+        var @out = new StringWriter();
+
+        Assert.Equal(0, IngestCommand.Run([captures, "--tests", Path.Combine(captures, "tests.ndjson"), "-o", Path.Combine(_dir, "out-in-turn")], @out, new StringWriter()));
+
+        Assert.DoesNotContain(@out.ToString().Split('\n'), l => l.StartsWith("Steps ran at once", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public void A_step_with_no_duration_gives_its_phase_to_the_calls_made_after_it()
+    {
+        // #240 (Q8): a step with no durationMs runs to the next step, here to none, as the step a call reads does. Until then
+        // its phase window was its one instant, while --separate-setup drew the same calls inside Setup.
+        var captures = PhaseRepro("phase-no-duration", stepDurationMs: null, firstCallAtMs: 5);
+        var @out = new StringWriter();
+
+        Assert.Equal(0, IngestCommand.Run([captures, "--tests", Path.Combine(captures, "tests.ndjson"), "-o", Path.Combine(_dir, "out-phase-no-duration"), "--phase-from-steps"], @out, new StringWriter()));
+
+        var lines = @out.ToString().Split('\n').Select(l => l.TrimEnd('\r')).ToArray();
+        Assert.Contains(PhaseLinePrefix + "4 interaction record(s) took the phase of the step their call started in.", lines);
     }
 
     [Fact]

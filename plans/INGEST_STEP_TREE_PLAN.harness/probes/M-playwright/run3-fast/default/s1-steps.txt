@@ -1,0 +1,12 @@
+! 8 test(s) had more than one start without an attempt number; each start after a test's first was read as a retry, and the report shows the test's last attempt, …
+s1  Probe.spec.ts › Probe.spec.ts › b Promise.all under a parent  [Passed]  0.16s
+stableId c7c3408c2cc34911
+open: TestRunReport.html#sid-c7c3408c2cc34911
+attachments: 2 of its own · attachments s1
+
+  0     Run both branches  0.14s  [i0-i16] 9 calls
+    0.0   Branch A  0.07s
+    0.1   Branch B  0.11s
+    0.2   Branch B child  0.01s
+    0.3   Branch A child  0.02s
+9 calls · interactions s1 · flow s1

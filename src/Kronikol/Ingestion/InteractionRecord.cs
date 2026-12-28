@@ -203,6 +203,29 @@ public sealed record InteractionRecord
     /// <summary><see cref="Phase"/> as the replay reads it: a member by name or number, else <see cref="TestPhase.Unknown"/>.</summary>
     internal TestPhase ResolvedPhase => ParseMember(Phase, TestPhase.Unknown);
 
+    /// <summary>
+    /// The step ingest decided this call was made in, or the row a bar it drew opens (#240): an id of the ingested tree, 0 for
+    /// no step, null where nothing was decided. The replay copies it to the logged call's <see cref="RequestResponseLog.OpenStep"/>.
+    /// Never written.
+    /// </summary>
+    [JsonIgnore] internal int? IngestStep { get; init; }
+
+    /// <summary>
+    /// Which of the test's top-level steps this belongs to, in start order: a bar's own, a note's assertion's, a call's and its reply's,
+    /// or else the last one that had begun, before its instant for a note of the capture's own (#240, F43). For the replay's order of
+    /// what shares an instant alone, and never written.
+    /// </summary>
+    [JsonIgnore] internal int? Place { get; init; }
+
+    /// <summary>
+    /// The time of the bar of the step a call or a note belongs to, where whole milliseconds put it before that bar: drawn below it
+    /// (#240, F35). For the replay's order alone, and never written.
+    /// </summary>
+    [JsonIgnore] internal DateTimeOffset? BelowBar { get; init; }
+
+    /// <summary>The id the replay pairs this record by (<see cref="ToLog"/>): its requestResponseId, else its test, URI and time.</summary>
+    [JsonIgnore] internal Guid PairKey => ToGuid(RequestResponseId is { Length: > 0 } pairId ? pairId : $"{TestId}|{Uri}|{Timestamp:O}");
+
     /// <summary><see cref="Kind"/> is <c>ui</c>.</summary>
     [JsonIgnore] public bool IsUserAction => string.Equals(Kind, Kinds.Ui, StringComparison.OrdinalIgnoreCase);
 
@@ -355,7 +378,8 @@ public sealed record InteractionRecord
             ActivitySpanId = LowerHexOrNull(ActivitySpanId),
             IsUserAction = IsUserAction,
             CapturedBy = CapturedBy,
-            DurationMs = DurationMs,
+            // One that measures nothing is none, and the report takes the time between the call's two records (#240, F45).
+            DurationMs = IngestTime.Duration(DurationMs) is null ? null : DurationMs,
             Error = string.IsNullOrWhiteSpace(Error) ? null : Error,
             TestDouble = string.IsNullOrWhiteSpace(TestDouble) ? null : TestDouble,
             RecordedBefore8 = mended ? new RecordedBefore(ParseMethod(Method), new Uri(AtUnknown(Uri))) : null,

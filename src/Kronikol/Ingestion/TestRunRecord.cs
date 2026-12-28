@@ -15,7 +15,9 @@ namespace Kronikol.Ingestion;
 /// <c>bypassReason</c>, <c>level</c>, <c>background</c>, <c>docString</c>, <c>docStringMediaType</c>,
 /// <c>table</c>).
 /// Top-level steps (<c>level</c> 0 or absent) also draw a step delimiter bar in the sequence diagram at their
-/// <c>timestamp</c>, exactly like Kronikol's step tracking; nested steps (<c>level</c> &gt; 0) appear as sub-steps in the step list.</item>
+/// <c>timestamp</c>, exactly like Kronikol's step tracking; nested steps (<c>level</c> &gt; 0) appear as sub-steps in the step list,
+/// each under the step running at the level above it, and a call made in one carries its whole path. Write <c>durationMs</c> on them:
+/// without it nothing says when a nested step ended, and its calls read the step above it.</item>
 /// <item><c>assertion</c> — an assertion the test made (<c>text</c>, <c>status</c>: passed | failed, optional <c>error</c>).
 /// Draws a green ✓ / red ✗ assertion note in the sequence diagram at its <c>timestamp</c>, exactly like Kronikol's
 /// assertion tracking, and appears as a sub-step of the enclosing step.</item>
@@ -48,7 +50,12 @@ public sealed record TestRunRecord
     /// <summary>Outcome for <c>end</c> (and optionally <c>step</c>) events.</summary>
     [JsonPropertyName("status")] public string? Status { get; init; }
 
-    /// <summary>Duration in milliseconds for <c>end</c> (and optionally <c>step</c>) events.</summary>
+    /// <summary>
+    /// Duration in milliseconds for <c>end</c> (and optionally <c>step</c>) events. It says when a step ended, so which calls it made:
+    /// without it a top-level step runs to the next one, and the calls of a nested step read the step above it. A negative one, which
+    /// Playwright leaves in a step that never ended, and one longer than any time span measure nothing: the step shows no duration, and
+    /// nested or not runs to the next one at its level or above.
+    /// </summary>
     [JsonPropertyName("durationMs")] public double? DurationMs { get; init; }
 
     /// <summary>
@@ -82,7 +89,10 @@ public sealed record TestRunRecord
     /// </summary>
     [JsonPropertyName("keywordType")] public string? KeywordType { get; init; }
 
-    /// <summary>Steps only: nesting depth. 0 / absent = top level (draws a delimiter); &gt; 0 = sub-step of the preceding top-level step.</summary>
+    /// <summary>
+    /// Steps only: nesting depth. 0 / absent = top level (draws a delimiter); L &gt; 0 = a sub-step of the step running at the
+    /// level above it when it began. A negative level reads as 0, and one above 25 as 25.
+    /// </summary>
     [JsonPropertyName("level")] public int? Level { get; init; }
 
     /// <summary>
@@ -234,8 +244,20 @@ public sealed record TestRunRecord
     /// <summary>True when <see cref="Event"/> is <paramref name="name"/> (case-insensitively).</summary>
     public bool Is(string name) => string.Equals(Event, name, StringComparison.OrdinalIgnoreCase);
 
-    /// <summary><c>true</c> for <c>step</c> and <c>assertion</c> events that carry a timestamp — the ones that draw something in the diagram. Background steps never do.</summary>
+    /// <summary>
+    /// <c>true</c> for <c>step</c> and <c>assertion</c> events that carry a timestamp — the ones that draw something in the
+    /// diagram: an assertion, or a top-level step, a negative <c>level</c> reading as the top level. Background steps never do.
+    /// </summary>
     [JsonIgnore] public bool IsDiagramMarker =>
+        Timestamp is not null
+        && (Is(Events.Assertion)
+            || (Is(Events.Step) && (Level ?? 0) <= 0 && Background != true));
+
+    /// <summary>
+    /// <see cref="IsDiagramMarker"/> as it read until #240, a negative level drawing nothing: a capture that draws its own bars
+    /// keeps it, as does the Cucumber lane's builder (plans/INGEST_STEP_TREE_PLAN.md Q3).
+    /// </summary>
+    [JsonIgnore] internal bool IsDiagramMarkerAsPublished =>
         Timestamp is not null
         && (Is(Events.Assertion)
             || (Is(Events.Step) && (Level ?? 0) == 0 && Background != true));

@@ -1,0 +1,120 @@
+parent-the-latest-started: KILLED (22 s)
+    Ingestion.IngestStepTreeTests.What_one_test_shows_of_the_files_order_holds_for_every_test(otherTest: null, rows: "A[C] B", reads: "/c=1")
+no-deepest-level: KILLED (20 s)
+    Ingestion.IngestStepTreeTests.A_level_that_only_goes_up_is_listed_25_deep
+tolerance-in-place-of-the-trim: KILLED (20 s)
+    Ingestion.IngestStepTreeTests.What_a_step_does_in_its_last_millisecond_is_its_own(steps: "A 100+101; ?holds 200; B 200+100", rows: "A[✓ Holds] B")
+every-call-compared-in-whole-milliseconds: KILLED (12 s)
+    Ingestion.IngestStepTreeTests.A_call_written_in_whole_milliseconds_is_compared_in_them(steps: "A 100.1+9.9; B 110.4+50", calls: "a 105.2+2; still 110.2+5", reads: "/a=0 /
+no-fallback: KILLED (11 s)
+    Ingestion.IngestStepTreeTests.A_call_written_in_whole_milliseconds_is_compared_in_them(steps: "A 100.1+9.9; B 110.4+50", calls: "a 105.2+2; still 110.2+5", reads: "/a=0 /
+boundary-ranked-first: KILLED (6 s)
+    Ingestion.IngestSetupBoundaryTests.A_boundary_from_the_calls_phases_keeps_its_place_after_a_setup_call_of_its_instant
+phases-from-placeholder-times: KILLED (10 s)
+    Ingestion.IngestStepTreeTests.A_step_with_no_duration_gives_its_phase_where_the_tests_file_draws_the_bars(steps: "Given:a 1; When:b 2; Then:c 3", barsInCapture: True, set
+parent-window-without-its-end: KILLED (34 s)
+    Ingestion.IngestStepTreeTests.Every_step_and_call_of_a_run_is_where_it_ran(name: "known/playwright-edges", everyCallIsExact: True)
+negative-level-draws-no-bar: KILLED (46 s)
+    Ingestion.StepWalkTests.Only_a_top_level_step_draws_a_bar_and_a_negative_level_is_the_top_level
+sibling-cut-at-the-next-siblings-start: KILLED (21 s)
+    Ingestion.IngestStepTreeTests.Steps_that_overlap_by_more_than_a_millisecond_ran_at_once(steps: "P 100+300; .A 100+80; .B 120+100", calls: "alone 110; both 150; b 210; p 3
+a-duration-past-the-calendar-throws: KILLED (34 s)
+    Ingestion.IngestStepTreeTests.A_duration_past_the_calendars_end_is_no_end(ms: "922337203685477.6")
+fallback-skips-background: KILLED (34 s)
+    Ingestion.IngestStepTreeTests.A_call_between_two_steps_reads_the_last_top_level_step_before_it
+a-call-drawn-where-it-was-written: KILLED (13 s)
+    Ingestion.IngestSetupBoundaryTests.A_call_the_capture_wrote_just_before_the_action_step_is_drawn_outside_setup
+phases-compared-as-written: KILLED (25 s)
+    Ingestion.IngestStepTreeTests.A_calls_phase_is_the_phase_of_the_step_it_reads
+one-pointer: KILLED (16 s)
+    Ingestion.FeatureSynthesizerStepTreeTests.A_step_at_a_level_closes_every_open_step_at_that_level_or_deeper
+written-as-they-end-not-seen: KILLED (12 s)
+    Ingestion.FeatureSynthesizerStepTreeTests.What_one_test_shows_of_the_files_order_holds_for_every_test_of_a_build
+open-end-with-no-duration: KILLED (26 s)
+    Ingestion.IngestStepTreeTests.A_nested_step_with_no_duration_leaves_what_follows_to_the_step_above_it(steps: "P 100; .A 110; .B 150; N 300", calls: "a 120; b 160; late 28
+a-step-within-a-millisecond-holds-nothing: KILLED (20 s)
+    Ingestion.IngestStepTreeTests.A_call_written_in_whole_milliseconds_is_compared_in_them(steps: "P 100.1+60; .A 110.2+0.5; .B 120.3+20", calls: "a 110+0; around 110+5", rea
+only-the-sibling-before-is-seen: KILLED (23 s)
+    Ingestion.IngestStepTreeTests.Steps_that_overlap_by_more_than_a_millisecond_ran_at_once(steps: "F 100+400; Z 200+0; C 300+50", calls: "f 150; both 320; f2 400", reads: "/
+stamps-joined-by-the-trace-join: KILLED (54 s)
+    Ingestion.StepWalkTests.A_probe_case_reads_each_call_where_the_model_says(name: "levels/trace-two-callers-chronological", reads: "s0 /browser-slow=0 /test-in-child=0.0 /n
+an-assertion-in-a-shared-instant-is-the-next-steps: KILLED (15 s)
+    Ingestion.IngestStepTreeTests.The_note_of_an_assertion_made_as_its_step_ended_is_drawn_above_the_next_bar(callTreeOrder: True)
+no-line-for-steps-at-once: KILLED (182 s)
+    Tool.IngestCommandTests.Ingest_names_ten_scenarios_whose_steps_ran_at_once_and_counts_the_rest
+control: SURVIVED 480 facts (322 s)
+parent-window-trimmed: SURVIVED 480 facts (329 s)
+no-cut-at-the-parents-end: KILLED (28 s)
+    Ingestion.IngestStepTreeTests.What_one_test_shows_of_the_files_order_holds_for_every_test(otherTest: null, rows: "A[C] B", reads: "/c=1")
+an-instant-holds-a-call-answered-later: KILLED (27 s)
+    Ingestion.IngestStepTreeTests.A_call_written_in_whole_milliseconds_is_compared_in_them(steps: "P 100.1+60; .A 110.2+0.5; .B 120.3+20", calls: "a 110+0; around 110+5", rea
+steps-at-once-read-the-latest: KILLED (30 s)
+    Ingestion.IngestStepTreeTests.Steps_that_overlap_by_more_than_a_millisecond_ran_at_once(steps: "P 100+300; .A 100+80; .B 120+100", calls: "alone 110; both 150; b 210; p 3
+no-regime-check: KILLED (65 s)
+    Ingestion.StepWalkTests.A_cut_bar_reads_as_its_rows_up_to_the_cut(name: "narrow/C3-micro-sign", reads: "s0 /pay=-")
+assertions-under-the-top-level: KILLED (9 s)
+    Ingestion.FeatureSynthesizerStepTreeTests.An_assertion_goes_under_the_step_whose_window_holds_its_time
+replay-notes-its-calls: KILLED (54 s)
+    Ingestion.IngestHostStepTests.A_hosts_open_step_holds_no_ingested_request_in_flight
+untimed-first: KILLED (11 s)
+    Ingestion.FeatureSynthesizerStepTreeTests.A_record_with_no_time_keeps_its_place_in_the_file
+a-public-build-reads-each-tests-order: KILLED (10 s)
+    Ingestion.FeatureSynthesizerStepTreeTests.What_one_test_shows_of_the_files_order_holds_for_every_test_of_a_build
+no-trim: KILLED (22 s)
+    Ingestion.IngestStepTreeTests.What_one_test_shows_of_the_files_order_holds_for_every_test(otherTest: ".Y 100+20; Z 100+30", rows: "A B[C]", reads: "/c=1.0")
+deepest-window-wins: KILLED (34 s)
+    Ingestion.IngestStepTreeTests.Of_the_steps_running_the_one_that_started_last_is_the_calls
+no-step-ran-at-once-is-said: KILLED (20 s)
+    Ingestion.IngestStepTreeTests.Steps_that_overlap_by_more_than_a_millisecond_ran_at_once(steps: "P 100+300; .A 100+80; .B 120+100", calls: "alone 110; both 150; b 210; p 3
+capture-bars-under-a-plain-stack: KILLED (79 s)
+    Ingestion.StepWalkTests.Where_the_capture_draws_the_bars_only_the_rows_below_the_first_level_nest
+a-sibling-that-ran-on-is-ignored: KILLED (32 s)
+    Ingestion.IngestStepTreeTests.What_a_step_does_in_its_last_millisecond_is_its_own(steps: "P 100+300; .A 100+50; .F 110+200; ?holds 150", rows: "P[A F[✓ Holds]]")
+the-line-does-not-count-the-rest: KILLED (187 s)
+    Tool.IngestCommandTests.Ingest_names_ten_scenarios_whose_steps_ran_at_once_and_counts_the_rest
+no-level-tie: KILLED (14 s)
+    Ingestion.FeatureSynthesizerStepTreeTests.A_child_written_before_its_parent_in_the_parents_millisecond_goes_under_it
+each-test-shows-its-own-order: KILLED (26 s)
+    Ingestion.IngestStepTreeTests.What_one_test_shows_of_the_files_order_holds_for_every_test(otherTest: ".Y 100+20; Z 100+30", rows: "A B[C]", reads: "/c=1.0")
+a-negative-duration-is-an-instant: KILLED (27 s)
+    Ingestion.IngestStepTreeTests.Every_step_and_call_of_a_run_is_where_it_ran(name: "known/playwright-stuck", everyCallIsExact: True)
+a-nested-step-with-no-duration-keeps-its-calls: KILLED (20 s)
+    Ingestion.IngestStepTreeTests.A_nested_step_with_no_duration_leaves_what_follows_to_the_step_above_it(steps: "P 100; .A 110; .B 150; N 300", calls: "a 120; b 160; late 28
+a-step-begun-beside-two-is-readable: KILLED (22 s)
+    Ingestion.IngestStepTreeTests.Steps_that_overlap_by_more_than_a_millisecond_ran_at_once(steps: "P 100+300; .A 100+250; ..X 150+200; ...Y 300+20; ."···, calls: "both 160; 
+capture-bars-in-the-new-order: KILLED (139 s)
+    Ingestion.StepWalkTests.Where_the_capture_draws_the_bars_every_scenario_reads_as_published
+an-assertion-in-a-shared-instant-stays-with-the-nested-step: KILLED (32 s)
+    Ingestion.IngestStepTreeTests.What_a_step_does_in_its_last_millisecond_is_its_own(steps: "P 100+200; .A 100+50; .B 150+50; ?holds 150", rows: "P[A ✓ Holds B]")
+the-line-names-every-scenario: KILLED (191 s)
+    Tool.IngestCommandTests.Ingest_names_ten_scenarios_whose_steps_ran_at_once_and_counts_the_rest
+parent-by-start-order-alone: KILLED (27 s)
+    Ingestion.IngestStepTreeTests.What_one_test_shows_of_the_files_order_holds_for_every_test(otherTest: null, rows: "A[C] B", reads: "/c=1")
+no-background-child-rule: KILLED (47 s)
+    Ingestion.StepWalkTests.A_probe_case_reads_each_call_where_the_model_says(name: "levels/N-bdd-background-child", reads: "s0 /bg-own=b0 /bg-child=b0.0 /bg-after=b0 /when-o
+trim-takes-two-milliseconds: KILLED (21 s)
+    Ingestion.IngestStepTreeTests.Steps_that_overlap_by_more_than_a_millisecond_ran_at_once(steps: "A 100+101.1; B 200+100", calls: "a 150; both 200.5; b 250", reads: "/a=0 /
+whole-milliseconds-compared-as-written: KILLED (13 s)
+    Ingestion.IngestSetupBoundaryTests.A_call_the_capture_wrote_just_before_the_action_step_is_drawn_outside_setup
+judged-at-the-request-alone: KILLED (18 s)
+    Ingestion.IngestStepTreeTests.A_call_written_in_whole_milliseconds_is_compared_in_them(steps: "P 100.1+60; .A 110.2+0.5; .B 120.3+20", calls: "a 110+0; around 110+5", rea
+no-bar-tie: KILLED (8 s)
+    Ingestion.IngestSetupBoundaryTests.A_call_at_the_first_instant_of_the_action_step_is_drawn_under_its_bar_after_the_boundary
+phase-window-ends-as-published: KILLED (15 s)
+    Ingestion.IngestStepTreeTests.A_step_with_no_duration_gives_its_phase_where_the_tests_file_draws_the_bars(steps: "Given:a 100; When:b 200; Then:c 300", barsInCapture: Fal
+a-clock-per-record: KILLED (171 s)
+    Ingestion.IngestPipelineTests.A_call_with_no_time_measures_no_duration
+parent-window-to-its-written-end: KILLED (31 s)
+    Ingestion.IngestStepTreeTests.What_a_step_does_in_its_last_millisecond_is_its_own(steps: "A 100+50; .C 151+0; B 151+50", rows: "A[C] B")
+no-id-on-a-barless-row: KILLED (16 s)
+    Ingestion.IngestStepTreeTests.A_call_written_in_whole_milliseconds_is_compared_in_them(steps: "P 100.1+60; .A 100.3+9.2; .B 109.8+20.1", calls: "a 105+2; b 109+5", reads:
+windows-hold-their-end: KILLED (21 s)
+    Ingestion.IngestStepTreeTests.Every_step_and_call_of_a_run_is_where_it_ran(name: "known/sim-net-steps-js-tap", everyCallIsExact: True)
+a-duration-past-any-time-span-throws: KILLED (26 s)
+    Ingestion.IngestStepTreeTests.A_duration_past_the_calendars_end_is_no_end(ms: "1E+300")
+fallback-ignores-an-untimed-row: KILLED (117 s)
+    Ingestion.StepWalkTests.The_other_kept_cases_read_as_they_were_measured(name: "position/Z8-only-marked-rows", reads: "s0 /call=-")
+a-note-drawn-below-the-next-bar: KILLED (11 s)
+    Ingestion.IngestStepTreeTests.The_note_of_an_assertion_made_as_its_step_ended_is_drawn_above_the_next_bar(callTreeOrder: True)
+replay-asks-the-step-collector: KILLED (27 s)
+    Ingestion.IngestHostStepTests.A_hosts_open_step_reaches_no_ingested_call

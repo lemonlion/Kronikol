@@ -1,0 +1,14 @@
+# F36: a level that only goes up, 2026-12-27. '.Object)' is the end of a stack-overflow trace: the process died and wrote no report (exit 127 from the tool itself).
+deep-25      5.35.2  ingest exit 0, read 0/0, first call at ['0'], 1.2 s []
+deep-400     5.35.2  ingest exit 0, read 0/0, first call at ['0'], 1.5 s []
+deep-2000    5.35.2  ingest exit 0, read 0/0, first call at ['0'], 1.7 s []
+deep-25      R1      ingest exit 0, read 0/0, first call at ['0.0.0.0.0.0.0.0.0.0.0.0.0.0.0.0.0.0.0.0.0.0.0.0.0'], 1.5 s []
+deep-400     R1      ingest exit 0, read 0/0, first call at ['0.0.0.0.0.0.0.0.0.0.0.0.0.0.0.0.0.0.0.0.0.0.0.0.0.0.0.0.0., 1.6 s []
+deep-2000    R1      .Object)
+deep-25      corrected ingest exit 0, read 0/0, first call at ['0.0.0.0.0.0.0.0.0.0.0.0.0.0.0.0.0.0.0.0.0.0.0.0.0'], 1.2 s []
+deep-400     corrected ingest exit 0, read 0/0, first call at ['0.0.0.0.0.0.0.0.0.0.0.0.0.0.0.0.0.0.0.0.0.0.0.0.0'], 1.4 s []
+deep-2000    corrected ingest exit 0, read 0/0, first call at ['0.0.0.0.0.0.0.0.0.0.0.0.0.0.0.0.0.0.0.0.0.0.0.0.0'], 2.8 s []
+
+# F38, processor time, best of five and median
+ordinary (300 steps, 1,000 calls)      5.35.2 2.09 / 2.27   R1 2.20 / 2.28   corrected 2.30 / 2.38 s
+1,000 overlapping steps, 1,000 calls   5.35.2 1.67 / 2.09   R1 4.41 / 7.03   corrected 1.92 / 2.56 s

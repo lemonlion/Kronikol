@@ -1,0 +1,17 @@
+path       step  phase  calls errors   median      max bodies     bytes
+/a1-goto   0     -          1      0     10 s     10 s      0       0 B
+/w1        0     -          1      0    50 ms    50 ms      0       0 B
+/w2        0     -          1      0    50 ms    50 ms      0       0 B
+/w3        0     -          1      0    1.5 s    1.5 s      0       0 B
+/d3        0     -          1      0   200 ms   200 ms      0       0 B
+/w4        1     -          1      0    50 ms    50 ms      0       0 B
+/w2b       1     -          1      0      4 s      4 s      0       0 B
+/p1        1     -          1      0    50 ms    50 ms      0       0 B
+/w5        1     -          1      0      2 s      2 s      0       0 B
+/a2-click  1     -          1      0      9 s      9 s      0       0 B
+/w6        1     -          1      0    50 ms    50 ms      0       0 B
+/w7        2     -          1      0    50 ms    50 ms      0       0 B
+/p2        2     -          1      0    50 ms    50 ms      0       0 B
+/a3-click  2     -          1      0      3 s      3 s      0       0 B
+/w8        2     -          1      0    50 ms    50 ms      0       0 B
+15 buckets

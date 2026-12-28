@@ -1,0 +1,6 @@
+s1  Two levels down  [Passed]
+
+── 0  Given the parent
+  s1/i0     Caller → svc  GET /child  OK  50 ms
+  s1/i2     Caller → svc  GET /grandchild  OK  50 ms
+2 calls shown · http s1/iN --keys for a payload

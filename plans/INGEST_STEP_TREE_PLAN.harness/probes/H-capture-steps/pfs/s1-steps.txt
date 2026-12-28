@@ -1,0 +1,11 @@
+! Step marker 2 does not match step 'the next'; interactions up to the next marker that matches carry no stepPath. (×5; summary --json lists all 5)
+s1  H-capture-steps h-marker-l1 › Kind: marker bars for the level-1 steps  [Passed]  59s
+stableId 8939278f5ca506a7
+open: TestRunReport.html#sid-8939278f5ca506a7
+
+  0     Given the parent  5s
+    0.0   The first child  1s
+    0.1   The second child  1s
+  1     When the next  1s
+   4 calls belong to no step (before the first step, in a step the report does not list, while several steps ran that share none, or attribution was not trusted)
+4 calls · interactions s1 · flow s1

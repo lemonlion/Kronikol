@@ -1,0 +1,10 @@
+! 8 test(s) had more than one start without an attempt number; each start after a test's first was read as a retry, and the report shows the test's last attempt, …
+s5  Probe.spec.ts › e a boxed step  [Passed]
+
+── 0  Boxed step
+  s5/i0     playwright → probe-api  GET /t/e/0/e-box-own  OK  10 ms
+  s5/i2     playwright → probe-api  GET /t/e/0.0/e-box-inner  OK  11 ms
+  s5/i4     playwright → probe-api  GET /t/e/0/e-box-after-inner  OK  12 ms
+── 1  After the box
+  s5/i6     playwright → probe-api  GET /t/e/1/e-after-box  OK  13 ms
+4 calls shown · http s5/iN --keys for a payload

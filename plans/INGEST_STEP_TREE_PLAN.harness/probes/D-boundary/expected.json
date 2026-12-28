@@ -1,0 +1,32 @@
+{
+ "Boundaries": {
+  "testId": "d-bound",
+  "calls": {
+   "first-instant": "0",
+   "at-l1-boundary": "0.1",
+   "parent-after-children": "0",
+   "at-l0-boundary": "1",
+   "gap": "null (no step open)",
+   "last": "2"
+  },
+  "tree": [
+   "0 Given the parent",
+   "0.0 Child one",
+   "0.1 Child two",
+   "1 When the next",
+   "2 Then the last"
+  ]
+ },
+ "A call in flight across a top-level boundary": {
+  "testId": "d-straddle",
+  "calls": {
+   "straddle": "0",
+   "next-own": "1"
+  },
+  "tree": [
+   "0 Given the parent",
+   "0.0 The child",
+   "1 When the next"
+  ]
+ }
+}

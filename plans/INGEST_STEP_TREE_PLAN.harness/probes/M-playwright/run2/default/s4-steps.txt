@@ -1,0 +1,9 @@
+! 8 test(s) had more than one start without an attempt number; each start after a test's first was read as a retry, and the report shows the test's last attempt, …
+s4  Probe.spec.ts › Probe.spec.ts › d › d beforeEach makes a call and holds a step  [Passed]  0.18s
+stableId 48a4bbec8fd3f2cc
+open: TestRunReport.html#sid-48a4bbec8fd3f2cc
+attachments: 2 of its own · attachments s4
+
+  0     Body step  0.02s  [i6]
+   3 calls belong to no step (before the first step, in a step the report does not list, while several steps ran that share none, or attribution was not trusted)
+4 calls · interactions s4 · flow s4

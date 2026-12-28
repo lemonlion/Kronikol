@@ -1,0 +1,27 @@
+{
+  "merchants": [
+    {
+      "archetype": "probe",
+      "customerId": "probe-customer-1",
+      "legalName": "Probe One",
+      "customerReference": "P1",
+      "mcc": 5812,
+      "industry": "probe",
+      "variant": "probe",
+      "locations": [{ "locationId": "probe-location-1", "tradingName": "Probe location", "multiplier": 1, "newlyLaunched": false }]
+    },
+    {
+      "archetype": "probe",
+      "customerId": "probe-customer-2",
+      "legalName": "Probe Two",
+      "customerReference": "P2",
+      "mcc": 5812,
+      "industry": "probe",
+      "variant": "probe",
+      "locations": [{ "locationId": "probe-location-2", "tradingName": "Probe location two", "multiplier": 1, "newlyLaunched": false }]
+    }
+  ],
+  "canonicalCustomerId": "probe-customer-1",
+  "canonicalLocationId": "probe-location-1",
+  "canonicalLocationName": "Probe location"
+}

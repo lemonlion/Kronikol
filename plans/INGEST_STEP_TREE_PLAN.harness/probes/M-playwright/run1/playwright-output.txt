@@ -1,0 +1,51 @@
+
+Running 8 tests using 1 worker
+
+  ok 1 tests\probe.spec.ts:16:5 › a 240 shape (141ms)
+  ok 2 tests\probe.spec.ts:36:5 › b Promise.all under a parent (158ms)
+  ok 3 tests\probe.spec.ts:65:5 › b2 Promise.all at the top level (152ms)
+  ok 4 tests\probe.spec.ts:89:5 › c expect inside a child (78ms)
+  ok 5 tests\probe.spec.ts:113:7 › d › d beforeEach makes a call and holds a step (70ms)
+  ok 6 tests\probe.spec.ts:121:5 › e a boxed step (74ms)
+  x  7 tests\probe.spec.ts:138:5 › f a failing grandchild (78ms)
+  ok 8 tests\probe.spec.ts:151:5 › g calls at a step start (151ms)
+
+
+  1) tests\probe.spec.ts:138:5 › f a failing grandchild › Top step › Child step › Failing grandchild 
+
+    Error: the grandchild fails on purpose
+
+    expect(received).toBe(expected) // Object.is equality
+
+    Expected: 2
+    Received: 1
+
+      143 |       await test.step('Failing grandchild', async () => {
+      144 |         await call(request, 'f', '0.0.0', 'f-grandchild')
+    > 145 |         expect(1, 'the grandchild fails on purpose').toBe(2)
+          |                                                      ^
+      146 |       })
+      147 |     })
+      148 |   })
+        at <pw-probe>\tests\probe.spec.ts:145:54
+        at <pw-probe>\tests\probe.spec.ts:143:7
+        at <pw-probe>\tests\probe.spec.ts:141:5
+        at <pw-probe>\tests\probe.spec.ts:139:3
+
+    attachment #1: kronikol-test-id (text/plain) ───────────────────────────────────────────────────
+    2cbf493d63ab921b62e706ab14e6a972
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: runs\run1\test-results\probe-f-a-failing-grandchild\error-context.md
+
+    attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+    runs\run1\test-results\probe-f-a-failing-grandchild\trace.zip
+    Usage:
+
+        npx playwright show-trace runs\run1\test-results\probe-f-a-failing-grandchild\trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  1 failed
+    tests\probe.spec.ts:138:5 › f a failing grandchild ─────────────────────────────────────────────
+  7 passed (1.8s)

@@ -167,6 +167,28 @@ public class IngestAttachmentTests : IDisposable
     }
 
     [Fact]
+    public void A_step_index_counts_the_rows_in_the_files_order_an_untimed_row_in_its_place()
+    {
+        // #240: a row with no timestamp keeps its place in the file, so the producer's count of its rows is the report's. Untimed
+        // rows were sorted first, so index 1 filed the screenshot under the row before the one the producer counted.
+        var shot = WriteArtefact("basket.png");
+
+        var result = Run("untimed-row",
+        [
+            Start(),
+            new TestRunRecord { Event = "step", TestId = TestId, Text = "the page loads", Timestamp = T0.AddSeconds(1) },
+            new TestRunRecord { Event = "step", TestId = TestId, Text = "the basket is filled" },
+            new TestRunRecord { Event = "step", TestId = TestId, Text = "the order is placed", Timestamp = T0.AddSeconds(3) },
+            new TestRunRecord { Event = "attachment", TestId = TestId, Name = "basket.png", Path = shot, MediaType = "image/png", Step = 1, Timestamp = T0.AddSeconds(4) },
+            End(),
+        ]);
+
+        var steps = result.Features[0].Scenarios[0].Steps!;
+        Assert.Equal("the basket is filled", steps[1].Text, ignoreCase: true);
+        Assert.Equal("basket.png", Assert.Single(steps[1].Attachments!).Name);
+    }
+
+    [Fact]
     public void A_step_index_that_no_longer_resolves_falls_back_to_the_scenario_rather_than_losing_the_artefact()
     {
         var orphan = WriteArtefact("orphan.png");

@@ -1,0 +1,12 @@
+s6  Ingest shapes › A step with a table  [Passed]  59s
+stableId 643074d349a2b199
+open: TestRunReport.html#sid-643074d349a2b199
+
+  0     Given a step with a table  1s  [i0]
+      · table
+      · a
+      · b
+      · 1
+      · 2
+  1     When the next  1s  [i2]
+2 calls · interactions s6 · flow s6

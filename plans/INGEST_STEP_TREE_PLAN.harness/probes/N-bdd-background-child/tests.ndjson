@@ -1,0 +1,5 @@
+{"event": "start", "testId": "bgc", "testName": "Background child as the reference reporter writes it", "feature": "R2 bgc", "timestamp": "2026-11-07T10:00:00.000Z"}
+{"event": "step", "testId": "bgc", "text": "the user is logged in", "timestamp": "2026-11-07T10:00:00.100Z", "durationMs": 400, "status": "passed", "level": 0, "keyword": "Given", "background": true}
+{"event": "step", "testId": "bgc", "text": "the login helper", "timestamp": "2026-11-07T10:00:00.150Z", "durationMs": 200, "status": "passed", "level": 1}
+{"event": "step", "testId": "bgc", "text": "the user opens the page", "timestamp": "2026-11-07T10:00:00.600Z", "durationMs": 300, "status": "passed", "level": 0, "keyword": "When"}
+{"event": "end", "testId": "bgc", "status": "passed", "timestamp": "2026-11-07T10:00:01.000Z"}

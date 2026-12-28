@@ -1,0 +1,11 @@
+s1  Two children, each with a child  [Passed]
+
+── b0  Given the parent
+  s1/i0     Caller → svc  GET /a-own  OK  50 ms
+  s1/i2     Caller → svc  GET /a-child  OK  50 ms
+  s1/i4     Caller → svc  GET /b-own  OK  50 ms
+  s1/i6     Caller → svc  GET /b-child  OK  50 ms
+  s1/i8     Caller → svc  GET /b-after  OK  50 ms
+── b1  When the next
+  s1/i10    Caller → svc  GET /next  OK  50 ms
+6 calls shown · http s1/iN --keys for a payload

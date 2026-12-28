@@ -1,0 +1,7 @@
+s0  C-overlap c-l0 › Two top-level steps overlap  [Passed]  59s
+stableId 429716294b33043d
+open: TestRunReport.html#sid-429716294b33043d
+
+  0     Given the first  5s  [i0]
+  1     When the second  5s  [i2-i4] 2 calls
+3 calls · interactions s0 · flow s0

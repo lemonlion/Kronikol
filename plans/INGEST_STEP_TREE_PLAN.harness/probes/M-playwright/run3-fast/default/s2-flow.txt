@@ -1,0 +1,13 @@
+! 8 test(s) had more than one start without an attempt number; each start after a test's first was read as a retry, and the report shows the test's last attempt, …
+s2  Probe.spec.ts › b2 Promise.all at the top level  [Passed]
+
+  s2/i0     playwright → probe-api  GET /t/b2/none/b2-before-any-step  OK  7 ms
+── 1  Top B
+  s2/i2     playwright → probe-api  GET /t/b2/0/b2-a-first  OK  8 ms
+  s2/i4     playwright → probe-api  GET /t/b2/1/b2-b-first  OK  9 ms
+  s2/i6     playwright → probe-api  GET /t/b2/1.0/b2-b-child  OK  11 ms
+  s2/i8     playwright → probe-api  GET /t/b2/0.0/b2-a-child  OK  12 ms
+  s2/i10    playwright → probe-api  GET /t/b2/1/b2-b-last  OK  12 ms
+── 2  Top C
+  s2/i12    playwright → probe-api  GET /t/b2/2/b2-c  OK  12 ms
+7 calls shown · http s2/iN --keys for a payload

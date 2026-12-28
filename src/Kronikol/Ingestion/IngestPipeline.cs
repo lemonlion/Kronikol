@@ -391,6 +391,13 @@ public sealed record IngestResult(
     internal int WindowAttributedRecords { get; init; }
 
     /// <summary>
+    /// The tests two of whose sibling steps ran at once by their times, their windows sharing more than an instant (#240,
+    /// plans/INGEST_STEP_TREE_PLAN.md Q12): a call made while both ran reads the step they ran under, or none at the top level.
+    /// Printed by <c>kronikol ingest</c>, and not a diagnostic: it is the rule doing what it says, and the line says why.
+    /// </summary>
+    internal IReadOnlyList<string> TestsWithStepsAtOnce { get; init; } = [];
+
+    /// <summary>
     /// How many interaction records outside the run window <see cref="IngestRequest.SetupWindow"/> kept in its scenario; 0
     /// without one. Printed by <c>kronikol ingest</c>, and not a diagnostic: it is the run doing what it was asked.
     /// </summary>
@@ -576,7 +583,11 @@ public static class IngestPipeline
             diagnostics.Add(DiagnosticKind.Other,
                 $"{earlierAttemptRecords} interaction record(s) of earlier attempts of retried tests left out: a retried test's "
                 + "scenario shows its last attempt, its retry badge counting the earlier ones.");
-        var barsInCapture = AddDiagramMarkers(records, current);
+        // #240: each test's tree, with an id on every row, built once, before any bar is drawn or any time moved. A test whose
+        // capture draws its own bars keeps the top-level rows it had, and the Cucumber lane's scenarios are left as published.
+        var barsInCapture = BarsInCapture(records);
+        var trees = IngestStepTree.Build(current, barsInCapture, cucumber is null ? null : cucumber.TestNames.ContainsKey);
+        AddDiagramMarkers(records, current, barsInCapture, trees);
         if (options.SeparateSetup)
         {
             AddSetupBoundaries(records, current);
@@ -588,6 +599,9 @@ public static class IngestPipeline
 
         var reportsDirectory = ReportGenerator.ResolveReportsDirectory(options);
 
+        // #240: each call's step, decided from its test's windows before the replay moves an untimed record's time.
+        IngestStepTree.StampCalls(records, trees);
+
         if (request.ClearExistingLogs)
             RequestResponseLogger.Clear();
 
@@ -596,7 +610,7 @@ public static class IngestPipeline
 
         var setupKept = setupRecords > 0 ? setup : null;
         var synthesised = FeatureSynthesizer.Build(
-            testRecords, logs, request.DefaultFeatureName, request.ResultWhenUnknown, attachmentsBase, attempts, setupKept, barsInCapture);
+            testRecords, logs, request.DefaultFeatureName, request.ResultWhenUnknown, attachmentsBase, attempts, setupKept, barsInCapture, trees);
         // What the copier cannot see of the capture's attachments, for its one entry: read before the messages are merged in,
         // since the merge makes a result of its own.
         var attachmentContext = new AttachmentContext
@@ -667,6 +681,7 @@ public static class IngestPipeline
                 PhasedRecords = phasedRecords,
                 SetupRecords = setupRecords,
                 OtherRunRecords = otherRunRecords,
+                TestsWithStepsAtOnce = IngestStepTree.TestsWithStepsAtOnce(trees),
             };
 
         // Cleaned by the generator's beforeFirstWrite hook below, not here: a run with scenarios first
@@ -709,6 +724,7 @@ public static class IngestPipeline
             PhasedRecords = phasedRecords,
             SetupRecords = setupRecords,
             OtherRunRecords = otherRunRecords,
+            TestsWithStepsAtOnce = IngestStepTree.TestsWithStepsAtOnce(trees),
         };
     }
 
@@ -1134,7 +1150,7 @@ public static class IngestPipeline
         {
             // A retried test's phases come from the attempt the report shows: an earlier attempt's last step would carry
             // its phase into the next attempt's first And.
-            var stepWindows = IngestAttribution.BuildStepWindows(currentAttempts);
+            var stepWindows = IngestAttribution.BuildStepWindows(currentAttempts, BarsInCapture(records).Contains);
             (records, phasedRecords) = IngestAttribution.ApplyPhaseFromSteps(records, stepWindows);
         }
 
@@ -1305,37 +1321,42 @@ public static class IngestPipeline
     /// the step list, or the diagram grows two sets of bars. The same rule the Cucumber path applies to the
     /// reporter's own step events for the scenarios the messages own.
     /// </summary>
-    /// <returns>The tests whose capture holds step bars, so whose rows are not read as the tests file's bars.</returns>
-    private static HashSet<string> AddDiagramMarkers(List<InteractionRecord> records, List<TestRunRecord> testRecords)
+    /// <param name="barsInCapture">The tests whose capture holds step bars (<see cref="BarsInCapture"/>).</param>
+    /// <param name="trees">#240: each test's tree, whose row ids the bars it draws carry.</param>
+    private static void AddDiagramMarkers(List<InteractionRecord> records, List<TestRunRecord> testRecords, IReadOnlySet<string> barsInCapture,
+        IReadOnlyDictionary<string, IngestStepTree.Tree> trees)
     {
-        // The kind as the replay will read it: a comparison of its own would miss a kind the replay draws
-        // as a Step bar (one written by number), and the scenario would get both sets of bars.
-        var drawnByCapture = new HashSet<string>(
-            records
-                .Where(r => r.IsRawMarker && r.ResolvedMarkerKind == DiagramMarkerKind.Step)
-                .Select(r => r.TestId),
-            StringComparer.Ordinal);
-
-        // A capture's kind: step record draws a bar as well, though not in place of the tests file's.
-        var barsInCapture = new HashSet<string>(
-            drawnByCapture.Concat(records.Where(r => string.Equals(r.Kind, InteractionRecord.Kinds.Step, StringComparison.OrdinalIgnoreCase)).Select(r => r.TestId)),
-            StringComparer.Ordinal);
+        var drawnByCapture = DrawnByCapture(records);
 
         foreach (var record in testRecords)
         {
-            if (!record.IsDiagramMarker || string.IsNullOrWhiteSpace(record.TestId) || drawnByCapture.Contains(record.TestId))
+            // A capture that draws bars of its own keeps the reading of a negative level it had: no bar (#240, Q3).
+            var draws = barsInCapture.Contains(record.TestId) ? record.IsDiagramMarkerAsPublished : record.IsDiagramMarker;
+            if (!draws || string.IsNullOrWhiteSpace(record.TestId) || drawnByCapture.Contains(record.TestId))
                 continue;
-            records.Add(record.Is(TestRunRecord.Events.Assertion)
+            records.Add(IngestStepTree.Placed(record.Is(TestRunRecord.Events.Assertion)
                 ? InteractionRecord.AssertionMarker(record.TestId, record.Text ?? "assertion",
                     passed: !string.Equals(record.Status, "failed", StringComparison.OrdinalIgnoreCase)
                             && !string.Equals(record.Status, "fail", StringComparison.OrdinalIgnoreCase),
                     record.Timestamp!.Value, record.Error)
                 : InteractionRecord.StepMarker(record.TestId, record.Text ?? ScenarioStep.NoTextOnABar, record.Timestamp!.Value, record.Keyword,
-                    table: record.Table, docString: record.DocString));
+                    table: record.Table, docString: record.DocString), record, trees));
         }
-
-        return barsInCapture;
     }
+
+    /// <summary>The tests whose capture draws step bars as raw markers, read as the replay will read the kind.</summary>
+    private static HashSet<string> DrawnByCapture(List<InteractionRecord> records) =>
+        // The kind as the replay will read it: a comparison of its own would miss a kind the replay draws
+        // as a Step bar (one written by number), and the scenario would get both sets of bars.
+        new(records.Where(r => r.IsRawMarker && r.ResolvedMarkerKind == DiagramMarkerKind.Step).Select(r => r.TestId), StringComparer.Ordinal);
+
+    /// <summary>
+    /// The tests whose capture holds step bars, so whose rows are not read as the tests file's bars: raw Step markers, or a
+    /// capture's kind: step record, which draws a bar as well, though not in place of the tests file's.
+    /// </summary>
+    private static HashSet<string> BarsInCapture(List<InteractionRecord> records) =>
+        new(DrawnByCapture(records).Concat(records.Where(r => string.Equals(r.Kind, InteractionRecord.Kinds.Step, StringComparison.OrdinalIgnoreCase)).Select(r => r.TestId)),
+            StringComparer.Ordinal);
 
     /// <summary>
     /// Gives each test the Setup/Action boundary an in-process run would have drawn, so
@@ -1445,7 +1466,20 @@ public static class IngestPipeline
     private static List<InteractionRecord> Order(List<InteractionRecord> records, List<TestRunRecord> testRecords, IngestRequest request,
         UnknownTestFold? fold, string? setupScenarioId)
     {
-        var ordered = ByTimestamp(records);
+        // #240: at one instant, what belongs to an earlier step comes before what belongs to a later one (Place), its reply that lands
+        // as the next step begins and the note of an assertion it made as it ended included; and a step's bar before the rest of it, as
+        // in-process the bar is logged before the calls the step makes and before the Setup boundary it closes (StepCollector.OpenStep).
+        // The rest keep their order, so a boundary placed from the calls' phases stays before the first Action call. A call its
+        // capture wrote before its own step's bar takes the bar's time (BelowBar). Here alone, not in ByTimestamp, which the duplicate
+        // merger shares. A capture's own bars carry no stamp, so their scenarios are still read by the walk over the bars.
+        var ordered = records
+            .Select((record, index) => (record, index))
+            .OrderBy(x => x.record.BelowBar ?? x.record.Timestamp ?? DateTimeOffset.MinValue)
+            .ThenBy(x => x.record.Place ?? 0)
+            .ThenBy(x => x.record.IsMarker && x.record.IngestStep is not null ? 0 : 1)
+            .ThenBy(x => x.index)
+            .Select(x => x.record)
+            .ToList();
 
         if (fold is not null)
         {
@@ -1487,14 +1521,19 @@ public static class IngestPipeline
         }
 
         var logs = new List<RequestResponseLog>(ordered.Count);
+        // #240: one instant for every record with no time, so an untimed pair measures nothing (F18).
+        var replayedAt = DateTimeOffset.UtcNow;
         foreach (var record in ordered)
         {
             var name = namesFromTests.TryGetValue(record.TestId, out var fromTests) ? fromTests
                 : namesFromRecords.TryGetValue(record.TestId, out var fromRecords) ? fromRecords
                 : null;
-            foreach (var log in record.ToLogs(name))
+            foreach (var replayed in record.ToLogs(name))
             {
-                RequestResponseLogger.Log(log);
+                // The step ingest decided, its window the whole evidence: marked as the flow's own so the trace join leaves it
+                // alone (#240, 6.3). Never the live StepCollector's (F14).
+                var log = record.IngestStep is { } step ? replayed with { OpenStep = step, OpenStepIsItsFlows = true } : replayed;
+                RequestResponseLogger.LogReplayed(log, replayedAt);
                 logs.Add(log);
             }
         }
@@ -1612,13 +1651,15 @@ public static class IngestPipeline
                     // Markers (step bars, assertion notes) are test-level: they nest under the user
                     // action in flight at their timestamp (never inside a backend call, which would
                     // bury a "Then …" bar in the middle of a query), else they stay top level, placed by
-                    // time among the roots. Markers themselves never parent anything.
+                    // time among the roots. An action that ends as the marker's instant comes, up to the millisecond
+                    // rounding can write it past that (#240, F29), is over: it was the next step's bar, drawn as a part of it,
+                    // that a call made beside the action came after. Markers themselves never parent anything.
                     for (var j = i - 1; j >= 0; j--)
                     {
                         var candidate = group[j];
                         if (!candidate.IsRequest || candidate.IsMarker || candidate.Start is null || candidate.End is null)
                             continue;
-                        if (unit.IsMarker && !candidate.Request.IsUserAction)
+                        if (unit.IsMarker && (!candidate.Request.IsUserAction || candidate.End <= unit.Start.Value.AddTicks(TimeSpan.TicksPerMillisecond)))
                             continue;
                         if (candidate.Start <= unit.Start && candidate.End >= unit.End
                             && (unit.IsMarker || string.Equals(candidate.Request.ServiceName, unit.Request.CallerName, StringComparison.Ordinal)))
@@ -1660,7 +1701,7 @@ public static class IngestPipeline
         // A lone record with a duration (a user action) owns that interval; a paired call ends at its
         // response; anything else is instantaneous.
         public DateTimeOffset? End => Response?.Timestamp
-            ?? (Request.DurationMs is { } ms && Request.Timestamp is { } start ? start.AddMilliseconds(ms) : Request.Timestamp);
+            ?? (Request.DurationMs is { } ms && Request.Timestamp is { } start ? IngestTime.EndOf(start, ms) : Request.Timestamp);
         public CallUnit? Parent { get; set; }
         public List<CallUnit> Children { get; } = [];
     }

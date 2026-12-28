@@ -158,6 +158,86 @@ public class IngestSetupBoundaryTests : IDisposable
         Assert.DoesNotContain("/charges", setup);
     }
 
+    [Fact]
+    public void A_call_at_the_first_instant_of_the_action_step_is_drawn_under_its_bar_after_the_boundary()
+    {
+        // #240 (6.3 item 5): a bar sorts before every other record of its instant, as in-process the bar is logged first and
+        // the boundary after it (StepCollector.OpenStep). Until then the call made in the millisecond its step began was drawn
+        // above the step's bar and read the step before (F7).
+        const string id = "charges-at-once";
+        var calls = Calls(id, ("GET", "/cards/1", "cards", 1500), ("POST", "/charges", "psp", 3000));
+
+        using var store = RequestResponseLogger.IsolateForTests();
+        var diagram = Ingest("first-instant", calls, GivenWhen(id, "charges a card at once"), separateSetup: true)[id];
+
+        var setup = PartitionOf(diagram);
+        Assert.Contains("GET: /cards/1", setup);
+        Assert.DoesNotContain("/charges", setup);
+        var lines = diagram.Split('\n').Select(l => l.TrimEnd('\r')).ToArray();
+        var bar = Array.FindIndex(lines, l => l.Contains("<<stepDelimiter>>") && l.Contains("When the card is charged"));
+        var charge = Array.FindIndex(lines, l => l.Contains("POST: /charges"));
+        Assert.True(bar >= 0 && charge > bar, "the call is drawn above its step's bar:\n" + diagram);
+
+        // In the replayed log: the bar, then the boundary, then the call, all at the step's first instant.
+        var at = RequestResponseLogger.RequestAndResponseLogs.Where(l => l.TestId == id && l.Timestamp == T0.AddMilliseconds(3000)).ToArray();
+        var barAt = Array.FindIndex(at, l => l.IsDiagramMarker && l.MarkerKind == DiagramMarkerKind.Step);
+        var boundaryAt = Array.FindIndex(at, l => l.IsDiagramMarker && l.MarkerKind == DiagramMarkerKind.Phase);
+        var callAt = Array.FindIndex(at, l => !l.IsDiagramMarker);
+        Assert.True(barAt >= 0 && boundaryAt > barAt && callAt > boundaryAt, $"bar {barAt}, boundary {boundaryAt}, call {callAt}");
+    }
+
+    [Fact]
+    public void A_call_the_capture_wrote_just_before_the_action_step_is_drawn_outside_setup()
+    {
+        // #240 (F35): the step began at 3000.4 ms and its call was made at 3000.6, which a capture in whole milliseconds writes as
+        // 3000. The call is the step's, so it is drawn under the step's bar and after the boundary, and with no call before it there is
+        // no Setup.
+        TestRunRecord[] Tests(string id) =>
+        [
+            new() { Event = "start", TestId = id, TestName = "charges a card " + id, Feature = "charge.test.ts", Timestamp = T0 },
+            new() { Event = "step", TestId = id, Keyword = "Given", Text = "a saved card", Status = "passed", DurationMs = 2000, Timestamp = T0.AddMilliseconds(1000) },
+            new() { Event = "step", TestId = id, Keyword = "When", Text = "the card is charged", Status = "passed", DurationMs = 1000, Timestamp = T0.AddMilliseconds(3000.4) },
+            new() { Event = "end", TestId = id, Status = "passed", DurationMs = 5000, Timestamp = T0.AddMilliseconds(5000) },
+        ];
+        const string alone = "one-call";
+        const string both = "two-calls";
+
+        var diagrams = Ingest("whole-ms-boundary", [.. Calls(alone, ("POST", "/charges", "psp", 3000)), .. Calls(both, ("GET", "/cards/1", "cards", 1500), ("POST", "/charges", "psp", 3000))],
+            [.. Tests(alone), .. Tests(both)], separateSetup: true);
+
+        Assert.Equal(0, Count(diagrams[alone], PartitionStatement));
+        var setup = PartitionOf(diagrams[both]);
+        Assert.Contains("GET: /cards/1", setup);
+        Assert.DoesNotContain("/charges", setup);
+        Assert.All(diagrams.Values, diagram => Assert.True(
+            diagram.IndexOf("POST: /charges", StringComparison.Ordinal) > diagram.IndexOf("When the card is charged", StringComparison.Ordinal), diagram));
+    }
+
+    [Fact]
+    public void A_boundary_from_the_calls_phases_keeps_its_place_after_a_setup_call_of_its_instant()
+    {
+        // The boundary goes just before the first Action request, and a Setup call of the same instant before it stays in the
+        // partition: the bar's rank is the bar's alone (#240), where a rank for the boundary moved it ahead of that call.
+        const string id = "phased-at-one-instant";
+        TestRunRecord[] tests =
+        [
+            new() { Event = "start", TestId = id, TestName = "charges a card in one instant", Feature = "charge.test.ts", Timestamp = T0 },
+            new() { Event = "step", TestId = id, Text = "the card is charged", Status = "passed", DurationMs = 4000, Timestamp = T0.AddMilliseconds(500) },
+            new() { Event = "end", TestId = id, Status = "passed", DurationMs = 6000, Timestamp = T0.AddMilliseconds(6000) },
+        ];
+        InteractionRecord[] calls =
+        [
+            .. Call(id, "GET", "/cards/1", "cards", 1000, "Setup"),
+            .. Call(id, "POST", "/charges", "psp", 1000, "Action"),
+        ];
+
+        var diagram = Ingest("phases-one-instant", calls, tests, separateSetup: true)[id];
+
+        var setup = PartitionOf(diagram);
+        Assert.Contains("GET: /cards/1", setup);
+        Assert.DoesNotContain("/charges", setup);
+    }
+
     private static TestRunRecord[] GivenWhen(string id, string name) =>
     [
         new() { Event = "start", TestId = id, TestName = name, Feature = "charge.test.ts", Timestamp = T0 },

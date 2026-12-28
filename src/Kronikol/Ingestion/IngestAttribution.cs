@@ -457,23 +457,36 @@ public static class IngestAttribution
     /// <summary>The interval one top-level step occupied, and the phase it puts the run in.</summary>
     /// <param name="TestId">The scenario the step belongs to.</param>
     /// <param name="Start">The step's timestamp.</param>
-    /// <param name="End">The step's timestamp plus its duration (the timestamp itself when it has none).</param>
+    /// <param name="End">The step's timestamp plus its duration, the timestamp itself for a duration of 0, and with no duration, or one
+    /// that measures nothing, the start of its test's next top-level step, or <see cref="DateTimeOffset.MaxValue"/> where none follows.</param>
     /// <param name="Phase">The phase interactions inside the window get.</param>
     public sealed record StepWindow(string TestId, DateTimeOffset Start, DateTimeOffset End, TestPhase Phase);
 
     /// <summary>
     /// Derives one window per top-level, non-background <c>step</c> record that carries a timestamp,
-    /// resolving <c>And</c>/<c>But</c> against the preceding step of the same test.
+    /// resolving <c>And</c>/<c>But</c> against the preceding step of the same test. A step with no <c>durationMs</c>, or one that measures
+    /// nothing (negative, or longer than any time span), runs to the start of the test's next top-level step (any one, Background or
+    /// not, saying a phase or not), as the step a call reads does; the last one then runs on without end. Leave out the tests whose capture draws its own step bars, as
+    /// <c>kronikol ingest</c> does for steps with no <c>durationMs</c>: their tests file's times can be placeholders.
     /// </summary>
-    public static List<StepWindow> BuildStepWindows(IEnumerable<TestRunRecord>? testRecords)
+    public static List<StepWindow> BuildStepWindows(IEnumerable<TestRunRecord>? testRecords) => BuildStepWindows(testRecords, _ => false);
+
+    /// <summary>
+    /// As the public one, but a step with no <c>durationMs</c> of a test whose capture draws the bars (<paramref name="barsInCapture"/>)
+    /// is its one instant: that tests file's times can be placeholders, and its last step would give its phase to every call (F41).
+    /// </summary>
+    internal static List<StepWindow> BuildStepWindows(IEnumerable<TestRunRecord>? testRecords, Func<string, bool> barsInCapture)
     {
         var windows = new List<StepWindow>();
         var previousPhase = new Dictionary<string, TestPhase>(StringComparer.Ordinal);
+        var steps = (testRecords ?? []).Where(r => r.Is(TestRunRecord.Events.Step)).ToList();
+        var nextTopLevel = NextTopLevelStarts(steps);
 
-        foreach (var record in (testRecords ?? []).Where(r => r.Is(TestRunRecord.Events.Step))
-                     .OrderBy(r => r.Timestamp ?? DateTimeOffset.MinValue))
+        foreach (var record in steps.OrderBy(r => r.Timestamp ?? DateTimeOffset.MinValue))
         {
-            if ((record.Level ?? 0) != 0 || record.Background == true || record.Timestamp is not { } start
+            // A negative level is the top level (#240, Q3), but where the capture draws the bars, which keeps the reading it had.
+            var nested = record.Level is { } level && (barsInCapture(record.TestId) ? level != 0 : level > 0);
+            if (nested || record.Background == true || record.Timestamp is not { } start
                 || string.IsNullOrWhiteSpace(record.TestId))
                 continue;
 
@@ -482,11 +495,36 @@ public static class IngestAttribution
             if (phase == TestPhase.Unknown)
                 continue;
 
-            var end = record.DurationMs is { } ms and > 0 ? start.AddMilliseconds(ms) : start;
+            var end = IngestTime.Duration(record.DurationMs) is not null ? IngestTime.EndOf(start, record.DurationMs!.Value)
+                : barsInCapture(record.TestId) ? start
+                : nextTopLevel.GetValueOrDefault(record, DateTimeOffset.MaxValue);
             windows.Add(new StepWindow(record.TestId, start, end, phase));
         }
 
         return windows;
+    }
+
+    /// <summary>
+    /// For each timed top-level step (a level of 0 or below, Background included), the start of the next one of its test in
+    /// start order (the timestamp, then the place in the file), as IngestStepTree ends the window of a step with no duration
+    /// (#240, plans/INGEST_STEP_TREE_PLAN.md Q8).
+    /// </summary>
+    private static Dictionary<TestRunRecord, DateTimeOffset> NextTopLevelStarts(List<TestRunRecord> steps)
+    {
+        var next = new Dictionary<TestRunRecord, DateTimeOffset>(ReferenceEqualityComparer.Instance);
+        var topLevel = steps
+            .Select((record, index) => (Record: record, Index: index))
+            .Where(x => (x.Record.Level ?? 0) <= 0 && x.Record.Timestamp is not null && !string.IsNullOrWhiteSpace(x.Record.TestId))
+            .OrderBy(x => x.Record.Timestamp!.Value)
+            .ThenBy(x => x.Index);
+        foreach (var test in topLevel.GroupBy(x => x.Record.TestId, StringComparer.Ordinal))
+        {
+            var inOrder = test.ToList();
+            for (var i = 0; i + 1 < inOrder.Count; i++)
+                next[inOrder[i].Record] = inOrder[i + 1].Record.Timestamp!.Value;
+        }
+
+        return next;
     }
 
     /// <summary>
@@ -573,7 +611,8 @@ public static class IngestAttribution
         StepWindow? best = null;
         foreach (var window in windows)
         {
-            if (when < window.Start || when > window.End)
+            // As fine as the call was written, as the step it reads is decided (#240, F35).
+            if (when.UtcTicks < IngestTime.AsFineAs(when.UtcTicks, window.Start.UtcTicks) || when > window.End)
                 continue;
             if (best is null || window.Start > best.Start)
                 best = window;

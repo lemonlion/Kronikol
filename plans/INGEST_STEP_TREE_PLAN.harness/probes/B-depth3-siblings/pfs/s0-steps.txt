@@ -1,0 +1,10 @@
+s0  B-depth3-siblings b-deep3 › Depth three  [Passed]  59s
+stableId 0a1325723621950f
+open: TestRunReport.html#sid-0a1325723621950f
+
+  0     Given the parent  8s  [i0-i12] 7 calls
+    0.0   The child  6s
+    0.1   The grandchild  4s
+    0.2   The great-grandchild  2s
+  1     When the next  1s  [i14]
+8 calls · interactions s0 · flow s0

@@ -1,0 +1,7 @@
+{"event": "start", "testId": "pall", "testName": "Promise.all over two steps", "feature": "Synthetic", "timestamp": "2026-11-03T10:00:00.000Z"}
+{"event": "step", "testId": "pall", "status": "passed", "text": "grand", "timestamp": "2026-11-03T10:00:00.000Z", "durationMs": 100000}
+{"event": "step", "testId": "pall", "status": "passed", "text": "parent1", "level": 1, "timestamp": "2026-11-03T10:00:01.000Z", "durationMs": 60000}
+{"event": "step", "testId": "pall", "status": "passed", "text": "parent2", "level": 1, "timestamp": "2026-11-03T10:00:02.000Z", "durationMs": 50000}
+{"event": "step", "testId": "pall", "status": "passed", "text": "child1 (parent1's)", "level": 2, "timestamp": "2026-11-03T10:00:10.000Z", "durationMs": 40000}
+{"event": "step", "testId": "pall", "status": "passed", "text": "child2 (parent2's)", "level": 2, "timestamp": "2026-11-03T10:00:20.000Z", "durationMs": 20000}
+{"event": "end", "testId": "pall", "status": "passed", "timestamp": "2026-11-03T10:01:40.000Z"}

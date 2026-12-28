@@ -1,0 +1,12 @@
+exit 0
+Ingesting 1 capture file(s):
+  C:\Code\Kronikol-240\plans\INGEST_STEP_TREE_PLAN.harness\probes\M-playwright\run2\interactions.ndjson
+Tests file: C:\Code\Kronikol-240\plans\INGEST_STEP_TREE_PLAN.harness\probes\M-playwright\run2\tests.ndjson
+Report diagnostics: 134 log entries across 8 test(s).
+Replayed 134 interaction record(s) into 8 scenario(s).
+  Other: 8 test(s) had more than one start without an attempt number; each start after a test's first was read as a retry, and the report shows the test's last attempt, its retry badge counting the earlier ones. Write attempt on start records to say which run each is.
+Specifications.html and Specifications.yml are blank: 1 of 8 scenario(s) failed, and the specification is only published from a green run.
+Kronikol: reports written to <scratch>\out\5.31.2\run2\default  (TestRunReport.html · TestRunReport.krkl · Failures.md · TestRunReport.labs.html)
+  1 failed — kronikol query failures <scratch>\out\5.31.2\run2\default
+    fbfa8ec551d038c9  Probe.spec.ts › Probe.spec.ts › f a failing grandchild
+  agents: read <scratch>\out\5.31.2\run2\default\CLAUDE.md first; never open TestRunReport.krkl

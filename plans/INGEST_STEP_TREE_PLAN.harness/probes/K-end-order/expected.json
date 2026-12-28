@@ -1,0 +1,32 @@
+{
+ "End order, a child starting with its parent": {
+  "testId": "k-tie",
+  "calls": {
+   "in-first-child": "0.0",
+   "in-second-child": "0.1",
+   "next-own": "1.0"
+  },
+  "tree": [
+   "0 Given the parent",
+   "0.0 The first child",
+   "0.1 The second child",
+   "1 When the next",
+   "1.0 The next's child"
+  ]
+ },
+ "End order, every step starting at its own time": {
+  "testId": "k-distinct",
+  "calls": {
+   "in-first-child": "0.0",
+   "in-second-child": "0.1",
+   "next-own": "1.0"
+  },
+  "tree": [
+   "0 Given the parent",
+   "0.0 The first child",
+   "0.1 The second child",
+   "1 When the next",
+   "1.0 The next's child"
+  ]
+ }
+}

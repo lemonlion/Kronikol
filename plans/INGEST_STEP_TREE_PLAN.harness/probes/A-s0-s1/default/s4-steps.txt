@@ -1,0 +1,7 @@
+s4  Ingest shapes › A label with LightBDD's table parameter  [Passed]  59s
+stableId 2e780d3bb8e6bc9a
+open: TestRunReport.html#sid-2e780d3bb8e6bc9a
+
+  0     Given the table <$rows> is read  1s  [i0]
+  1     When the next  1s  [i2]
+2 calls · interactions s4 · flow s4
