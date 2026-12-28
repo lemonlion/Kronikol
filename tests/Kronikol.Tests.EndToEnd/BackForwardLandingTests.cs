@@ -332,17 +332,6 @@ public class BackForwardLandingTests : BackForwardTestBase
         var sid = (await page.Locator("details.scenario").Nth(7).GetAttributeAsync("data-stable-id"))!;
         await page.AddInitScriptAsync(WhereTheLinkPutsIt);
         await page.AddInitScriptAsync(DrawnOnceTold);
-        await page.AddInitScriptAsync("""
-            (() => {
-                // at a press, before the page hears of it: what grows then has pushed the scenario down, and the page is still to
-                // make up for it (put before the page's own listener, as the report's page drops those there were before it)
-                const listen = window.addEventListener;
-                window.addEventListener = function (kind) {
-                    if (kind === 'pointerdown') { window.addEventListener = listen; listen.call(window, kind, () => { if (window.__grow) window.__grow(); }, true); }
-                    return listen.apply(this, arguments);
-                };
-            })();
-            """);
         await OpenAsync(page, url, "#sid-" + sid);
         var title = page.Locator($"details.scenario[data-stable-id='{sid}'] > summary");
         var top = (await page.EvaluateAsync<double[]>("() => window.__put"))[0];
@@ -357,10 +346,19 @@ public class BackForwardLandingTests : BackForwardTestBase
         }
         else
         {
-            if (by != "Back") await title.EvaluateAsync("s => { const above = s.parentElement.previousElementSibling; window.__grow = () => { above.style.paddingBottom = '300px'; window.__grown = s.getBoundingClientRect().top; }; }");
-            await ActAsync(page, () => page.Locator("#tab-timeline").ClickAsync());
+            if (by == "Back") await ActAsync(page, () => page.Locator("#tab-timeline").ClickAsync());
+            // in one go: what grows right at the press has pushed the scenario down, and the page is still to make up for it
+            else await ActAsync(page, () => title.EvaluateAsync("""
+                s => {
+                    const top = s.getBoundingClientRect().top, tab = document.getElementById('tab-timeline');
+                    s.parentElement.previousElementSibling.style.paddingBottom = '300px';
+                    window.__grown = s.getBoundingClientRect().top - top;
+                    tab.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true }));
+                    tab.click();
+                }
+                """));
             Assert.False(await title.EvaluateAsync<bool>("s => !!s.parentElement.previousElementSibling.querySelector('.plantuml-browser svg')"), "premise: left before the diagram above was drawn");
-            if (by != "Back") Assert.InRange(await page.EvaluateAsync<double>("() => window.__grown || 0") - top, 200, 400);
+            if (by != "Back") Assert.InRange(await page.EvaluateAsync<double>("() => window.__grown"), 200, 400);
             await BackAsync(page);
             await page.EvaluateAsync("() => window.__draw()");
         }
@@ -782,4 +780,65 @@ public class BackForwardLandingTests : BackForwardTestBase
         await ScrollSettledAsync(page);
         Assert.InRange((await named.EvaluateAsync<double[]>(stands))[0] - was[0], -2, 2);
     });
+
+    [Theory]
+    [InlineData("the header grows")]
+    [InlineData("a phone turned on its side")]
+    public async Task R45_A_reader_at_the_top_of_the_page_is_returned_to_the_top(string later)
+    {
+        // The place is kept by the first thing under the bar that has an address, there the first feature, half a window down.
+        // Held to that, the page scrolled down by whatever came to stand above it.
+        await Page.SetViewportSizeAsync(390, 844);
+        await OpenAsync(GenerateLongReport($"BackNav_R45_{later.Length}.html"));
+        await WheelAsync(900);
+        await WheelAsync(-1200);
+        Assert.Equal(0, await Page.EvaluateAsync<double>("() => scrollY"));
+
+        await Page.ReloadAsync();
+        await Page.Locator("details.feature").First.WaitForAsync();
+        await SettledAsync(Page, 0);
+        await ScrollSettledAsync(Page);
+        if (later == "the header grows") await Page.EvaluateAsync("() => { document.querySelector('.report-tabs').style.paddingTop = '200px'; }");
+        else await Page.SetViewportSizeAsync(844, 390);
+        await Page.WaitForTimeoutAsync(300);
+        await ScrollSettledAsync(Page);
+        Assert.Equal(0, await Page.EvaluateAsync<double>("() => scrollY"));
+    }
+
+    [Fact]
+    public async Task R46_A_report_shorter_than_the_window_until_its_diagram_is_drawn_is_not_at_its_top()
+    {
+        // Loaded again, the page cannot scroll until the diagram is there. A second reload then finds it at its very top, which
+        // is not the place.
+        await Page.SetViewportSizeAsync(1280, 1000);
+        var url = TallDiagrams("BackNav_R46.html", scenarios: 3);
+        await OpenAsync(url);
+        await OpenAsync(url, "#sid-" + await Page.Locator("details.scenario").Nth(1).GetAttributeAsync("data-stable-id"));
+        var title = Page.Locator("details.scenario").Nth(1).Locator(":scope > summary");
+        var svg = Page.Locator("details.scenario").Nth(1).Locator(".plantuml-browser svg").First;
+        await svg.WaitForAsync(new() { State = WaitForSelectorState.Attached, Timeout = 60000 });
+        await DrawnAndStillAsync(Page);
+        await Page.Mouse.ClickAsync(4, 400);
+        // (twice: the bar is pinned to the window only once the page has scrolled past it)
+        for (var aim = 0; aim < 2; aim++)
+        {
+            await title.EvaluateAsync("s => scrollBy(0, s.getBoundingClientRect().top - document.querySelector('.toolbar-row.report-nav').getBoundingClientRect().bottom - 10)");
+            await DrawnAndStillAsync(Page);
+        }
+        var top = await title.EvaluateAsync<double>("s => s.getBoundingClientRect().top");
+        Assert.InRange(top, 0, 200);
+
+        await Page.AddInitScriptAsync(DrawnOnceTold);
+        for (var reload = 0; reload < 2; reload++)
+        {
+            await Page.ReloadAsync();
+            await Page.Locator("details.feature").First.WaitForAsync();
+            await SettledAsync(Page, 0);
+            Assert.True(await Page.EvaluateAsync<double>("() => scrollY") == 0, "premise: the page cannot scroll yet");
+        }
+        await Page.EvaluateAsync("() => window.__draw()");
+        await svg.WaitForAsync(new() { State = WaitForSelectorState.Attached, Timeout = 60000 });
+        await DrawnAndStillAsync(Page);
+        Assert.InRange(await title.EvaluateAsync<double>("s => s.getBoundingClientRect().top") - top, -2, 2);
+    }
 }

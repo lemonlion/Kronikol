@@ -53,8 +53,7 @@ public class BDDfyPageLinkTests : PlaywrightTestBase, IClassFixture<BDDfyExample
         Assert.StartsWith("Reports/TestRunReport.html#sid-", href, StringComparison.Ordinal);
 
         await links.First.ClickAsync();
-        await Page.WaitForURLAsync(url => url.Contains("/Reports/TestRunReport.html#sid-", StringComparison.Ordinal));
-        await Page.WaitForReportAsync();
+        await Page.WaitForURLReportAsync(url => url.Contains("/Reports/TestRunReport.html#sid-", StringComparison.Ordinal));
         await Page.WaitForFunctionAsync("""
             ([id]) => {
                 const scenario = document.querySelector(`details.scenario[data-stable-id="${id}"]`);

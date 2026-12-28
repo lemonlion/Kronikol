@@ -193,9 +193,10 @@
     // once the reader was back, pushed the link's away. And a page loaded again may be too short for the place as yet.
     function capture() {
         var top = line(), y = Math.round(scrollTop()), seen = new Map(), list = null;
-        // (to a hundredth: a whole pixel, put back in WebKit, was a pixel further up the page at each reload)
+        // (to a hundredth: a whole pixel, put back in WebKit, was a pixel further up the page at each reload; h, the window's
+        // height, for one that is held, which can stand in the middle of the window)
         function place(el, a, off) {
-            return { at: a, dy: Math.round((el.getBoundingClientRect().top - off - top) * 100) / 100, y: y, h: window.innerHeight, tall: drawnAbove(el, top + off) };
+            return { at: a, dy: Math.round((el.getBoundingClientRect().top - off - top) * 100) / 100, y: y + Math.round(off), h: held ? window.innerHeight : undefined, tall: drawnAbove(el, top + off) };
         }
         var held = window._landing, by = held ? [held.el, held.el.closest('details.scenario')] : [];
         for (var n = 0; n < by.length; n++) {
@@ -301,6 +302,12 @@
     // Scrolls to a saved position: the element at its offset below the bar, or the saved pixel position when it is gone.
     function restore(saved, done) {
         if (!saved) return false;
+        // the top of the page is the top: held to the first feature there, the page scrolled down by what came to stand above it
+        if (saved.y <= 0) {
+            scroll_page_to(0);
+            settle(done);
+            return true;
+        }
         var el = saved.at ? find(saved.at) : null;
         if (!el || !shows(el)) {
             if (typeof saved.y !== 'number') return false;

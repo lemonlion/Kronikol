@@ -61,21 +61,28 @@ public static class ReportPageExtensions
         return response;
     }
 
+    /// <summary>
+    /// Once the address is the report's, not once its page has loaded: the loader's <c>document.open</c> can take the load event
+    /// away, and the wait for it then ran out (seen once on CI). What is waited for is the report, right after this.
+    /// </summary>
+    private static PageWaitForURLOptions OnceThere(PageWaitForURLOptions? options) =>
+        new(options ?? new()) { WaitUntil = options?.WaitUntil ?? WaitUntilState.Commit };
+
     public static async Task WaitForURLReportAsync(this IPage page, string url, PageWaitForURLOptions? options = null)
     {
-        await page.WaitForURLAsync(url, options);
+        await page.WaitForURLAsync(url, OnceThere(options));
         await page.WaitForReportAsync(options?.Timeout);
     }
 
     public static async Task WaitForURLReportAsync(this IPage page, System.Text.RegularExpressions.Regex url, PageWaitForURLOptions? options = null)
     {
-        await page.WaitForURLAsync(url, options);
+        await page.WaitForURLAsync(url, OnceThere(options));
         await page.WaitForReportAsync(options?.Timeout);
     }
 
     public static async Task WaitForURLReportAsync(this IPage page, Func<string, bool> url, PageWaitForURLOptions? options = null)
     {
-        await page.WaitForURLAsync(url, options);
+        await page.WaitForURLAsync(url, OnceThere(options));
         await page.WaitForReportAsync(options?.Timeout);
     }
 
