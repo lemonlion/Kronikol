@@ -1,0 +1,12 @@
+{"event": "start", "testId": "i-s0", "testName": "s0 as gen.py writes it", "feature": "I-phase i-s0", "timestamp": "2026-11-03T10:00:00.000Z"}
+{"event": "step", "testId": "i-s0", "status": "passed", "text": "the parent", "keyword": "Given", "timestamp": "2026-11-03T10:00:01.000Z", "durationMs": 5000}
+{"event": "step", "testId": "i-s0", "status": "passed", "text": "the first child", "timestamp": "2026-11-03T10:00:02.000Z", "durationMs": 1000, "level": 1}
+{"event": "step", "testId": "i-s0", "status": "passed", "text": "the second child", "timestamp": "2026-11-03T10:00:04.000Z", "durationMs": 1000, "level": 1}
+{"event": "step", "testId": "i-s0", "status": "passed", "text": "the next", "keyword": "When", "timestamp": "2026-11-03T10:00:07.000Z", "durationMs": 1000}
+{"event": "end", "testId": "i-s0", "status": "passed", "timestamp": "2026-11-03T10:00:59.000Z"}
+{"event": "start", "testId": "i-s0k", "testName": "s0 with When and Then on its level-1 steps", "feature": "I-phase i-s0k", "timestamp": "2026-11-03T10:00:00.000Z"}
+{"event": "step", "testId": "i-s0k", "status": "passed", "text": "the parent", "keyword": "Given", "timestamp": "2026-11-03T10:00:01.000Z", "durationMs": 5000}
+{"event": "step", "testId": "i-s0k", "status": "passed", "text": "the first child", "keyword": "When", "timestamp": "2026-11-03T10:00:02.000Z", "durationMs": 1000, "level": 1}
+{"event": "step", "testId": "i-s0k", "status": "passed", "text": "the second child", "keyword": "Then", "timestamp": "2026-11-03T10:00:04.000Z", "durationMs": 1000, "level": 1}
+{"event": "step", "testId": "i-s0k", "status": "passed", "text": "the next", "keyword": "When", "timestamp": "2026-11-03T10:00:07.000Z", "durationMs": 1000}
+{"event": "end", "testId": "i-s0k", "status": "passed", "timestamp": "2026-11-03T10:00:59.000Z"}

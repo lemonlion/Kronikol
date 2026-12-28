@@ -1,0 +1,12 @@
+{"event": "start", "testId": "d-bound", "testName": "Boundaries", "feature": "D-boundary d-bound", "timestamp": "2026-11-03T10:00:00.000Z"}
+{"event": "step", "testId": "d-bound", "status": "passed", "text": "the parent", "keyword": "Given", "timestamp": "2026-11-03T10:00:01.000Z", "durationMs": 8000}
+{"event": "step", "testId": "d-bound", "status": "passed", "text": "child one", "timestamp": "2026-11-03T10:00:02.000Z", "durationMs": 2000, "level": 1}
+{"event": "step", "testId": "d-bound", "status": "passed", "text": "child two", "timestamp": "2026-11-03T10:00:04.000Z", "durationMs": 2000, "level": 1}
+{"event": "step", "testId": "d-bound", "status": "passed", "text": "the next", "keyword": "When", "timestamp": "2026-11-03T10:00:09.000Z", "durationMs": 1000}
+{"event": "step", "testId": "d-bound", "status": "passed", "text": "the last", "keyword": "Then", "timestamp": "2026-11-03T10:00:11.000Z", "durationMs": 1000}
+{"event": "end", "testId": "d-bound", "status": "passed", "timestamp": "2026-11-03T10:00:59.000Z"}
+{"event": "start", "testId": "d-straddle", "testName": "A call in flight across a top-level boundary", "feature": "D-boundary d-straddle", "timestamp": "2026-11-03T10:00:00.000Z"}
+{"event": "step", "testId": "d-straddle", "status": "passed", "text": "the parent", "keyword": "Given", "timestamp": "2026-11-03T10:00:01.000Z", "durationMs": 8000}
+{"event": "step", "testId": "d-straddle", "status": "passed", "text": "the child", "timestamp": "2026-11-03T10:00:02.000Z", "durationMs": 2000, "level": 1}
+{"event": "step", "testId": "d-straddle", "status": "passed", "text": "the next", "keyword": "When", "timestamp": "2026-11-03T10:00:09.000Z", "durationMs": 1000}
+{"event": "end", "testId": "d-straddle", "status": "passed", "timestamp": "2026-11-03T10:00:59.000Z"}

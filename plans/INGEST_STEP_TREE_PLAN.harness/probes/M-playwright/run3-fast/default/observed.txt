@@ -1,0 +1,107 @@
+# run3-fast / default: kronikol 5.31.2 ingest (no flags)
+# StepAttributionMismatch lines in the ingest output: 0
+# printed: Other: 8 test(s) had more than one start without an attempt number; each start after a test's first was read as a retry, and the report shows the test's last attempt, its retry badge counting the earlier ones. Write attempt on start records to say which run each is.
+
+== s0  Probe.spec.ts › a 240 shape  (testId cb0a92c310994e9d643e4ba2ede8f44a)
+  a-parent-before          s0/i0   stepPath=0        phase=?        expected=0                                              ok
+  a-child1                 s0/i2   stepPath=0        phase=?        expected=0.0                                            DIFFERS
+  a-grandchild             s0/i4   stepPath=0        phase=?        expected=0.0.0                                          DIFFERS
+  a-child1-after-grandchild s0/i6   stepPath=0        phase=?        expected=0.0                                            DIFFERS
+  a-child2                 s0/i8   stepPath=0        phase=?        expected=0.1                                            DIFFERS
+  a-parent-after           s0/i10  stepPath=0        phase=?        expected=0                                              ok
+  a-next                   s0/i12  stepPath=1        phase=?        expected=1                                              ok
+  tree listed:   8 test(s) had more than one start without an attempt number; each start after a test's first was read as a retry, and the report shows the test's last attempt, … | 0 Given the parent | 0.0 The first child | 0.1 The grandchild | 0.2 The second child | 1 When the next
+  query steps banner: ! 8 test(s) had more than one start without an attempt number; each start after a test's first was read as a retry, and the report shows the test's last attempt, …
+  tree expected: 0 Given the parent | 0.0 The first child | 0.0.0 The grandchild | 0.1 The second child | 1 When the next
+  tree paths DIFFER
+  calls per step (query steps): 0:0.08s [i0-i10] 6 calls | 1:0.01s [i12]
+
+== s1  Probe.spec.ts › b Promise.all under a parent  (testId f4cff2ec29aae5a908f07f9aa1334cd0)
+  b-parent-before          s1/i0   stepPath=0        phase=?        expected=0                                              ok
+  b-a-first                s1/i2   stepPath=0        phase=?        expected=0.0                                            DIFFERS
+  b-b-first                s1/i4   stepPath=0        phase=?        expected=0.1                                            DIFFERS
+  b-b-child                s1/i6   stepPath=0        phase=?        expected=0.1.0                                          DIFFERS
+  b-parent-during          s1/i8   stepPath=0        phase=?        expected=0                                              ok
+  b-a-child                s1/i10  stepPath=0        phase=?        expected=0.0.0                                          DIFFERS
+  b-a-last                 s1/i12  stepPath=0        phase=?        expected=0.0                                            DIFFERS
+  b-b-last                 s1/i14  stepPath=0        phase=?        expected=0.1                                            DIFFERS
+  b-parent-after           s1/i16  stepPath=0        phase=?        expected=0                                              ok
+  tree listed:   8 test(s) had more than one start without an attempt number; each start after a test's first was read as a retry, and the report shows the test's last attempt, … | 0 Run both branches | 0.0 Branch A | 0.1 Branch B | 0.2 Branch B child | 0.3 Branch A child
+  query steps banner: ! 8 test(s) had more than one start without an attempt number; each start after a test's first was read as a retry, and the report shows the test's last attempt, …
+  tree expected: 0 Run both branches | 0.0 Branch A | 0.0.0 Branch A child | 0.1 Branch B | 0.1.0 Branch B child
+  tree paths DIFFER
+  calls per step (query steps): 0:0.14s [i0-i16] 9 calls
+
+== s2  Probe.spec.ts › b2 Promise.all at the top level  (testId ee81012e3c6a5e2aecedb29bb5f134e0)
+  b2-before-any-step       s2/i0   stepPath=null     phase=?        expected=-                                              DIFFERS
+  b2-a-first               s2/i2   stepPath=1        phase=?        expected=0                                              DIFFERS
+  b2-b-first               s2/i4   stepPath=1        phase=?        expected=1                                              ok
+  b2-b-child               s2/i6   stepPath=1        phase=?        expected=1.0                                            DIFFERS
+  b2-a-child               s2/i8   stepPath=1        phase=?        expected=0.0                                            DIFFERS
+  b2-b-last                s2/i10  stepPath=1        phase=?        expected=1                                              ok
+  b2-c                     s2/i12  stepPath=2        phase=?        expected=2                                              ok
+  tree listed:   8 test(s) had more than one start without an attempt number; each start after a test's first was read as a retry, and the report shows the test's last attempt, … | 0 Top A | 1 Top B | 1.0 Top B child | 1.1 Top A child | 2 Top C
+  query steps: 1 call(s) belong to no step
+  query steps banner: ! 8 test(s) had more than one start without an attempt number; each start after a test's first was read as a retry, and the report shows the test's last attempt, …
+  tree expected: 0 Top A | 0.0 Top A child | 1 Top B | 1.0 Top B child | 2 Top C
+  tree paths DIFFER
+  calls per step (query steps): 1:0.11s [i2-i10] 5 calls | 2:0.02s [i12]
+
+== s3  Probe.spec.ts › c expect inside a child  (testId 5ebab1bad74870e58d6a790f6baf711a)
+  c-outer-before           s3/i0   stepPath=0        phase=?        expected=0                                              ok
+  c-inner-before           s3/i2   stepPath=0        phase=?        expected=0.0                                            DIFFERS
+  c-inner-after            s3/i4   stepPath=0        phase=?        expected=0.0                                            DIFFERS
+  c-outer-after            s3/i6   stepPath=0        phase=?        expected=0                                              ok
+  c-second                 s3/i8   stepPath=1        phase=?        expected=1                                              ok
+  tree listed:   8 test(s) had more than one start without an attempt number; each start after a test's first was read as a retry, and the report shows the test's last attempt, … | 0 Outer step | 0.0 Inner step with expects | 0.1 ✓ Expect to be | 0.2 ✓ Expect to be ok | 1 Second step
+  query steps banner: ! 8 test(s) had more than one start without an attempt number; each start after a test's first was read as a retry, and the report shows the test's last attempt, …
+  tree expected: 0 Outer step | 0.0 Inner step with expects | 0.0.0 [ok] Expect "toBe" | 0.0.1 [ok] Expect "toBeOK" | 1 Second step
+  tree paths DIFFER
+  calls per step (query steps): 0:0.06s [i0-i6] 4 calls | 1:0.02s [i8]
+
+== s4  Probe.spec.ts › d › d beforeEach makes a call and holds a step  (testId 379055a1e5f892d9a9b978a28e11b92e)
+  d-hook-own               s4/i0   stepPath=null     phase=?        expected=-                                              DIFFERS
+  d-hook-step              s4/i2   stepPath=null     phase=?        expected=-                                              DIFFERS
+  d-body-before-any-step   s4/i4   stepPath=null     phase=?        expected=-                                              DIFFERS
+  d-body-step              s4/i6   stepPath=0        phase=?        expected=0                                              ok
+  tree listed:   8 test(s) had more than one start without an attempt number; each start after a test's first was read as a retry, and the report shows the test's last attempt, … | 0 Body step
+  query steps: 3 call(s) belong to no step
+  query steps banner: ! 8 test(s) had more than one start without an attempt number; each start after a test's first was read as a retry, and the report shows the test's last attempt, …
+  tree expected: 0 Body step
+  tree paths DIFFER
+  calls per step (query steps): 0:0.02s [i6]
+
+== s5  Probe.spec.ts › e a boxed step  (testId 05c721650b409d85d270abf861977207)
+  e-box-own                s5/i0   stepPath=0        phase=?        expected=0                                              ok
+  e-box-inner              s5/i2   stepPath=0        phase=?        expected=0.0                                            DIFFERS
+  e-box-after-inner        s5/i4   stepPath=0        phase=?        expected=0                                              ok
+  e-after-box              s5/i6   stepPath=1        phase=?        expected=1                                              ok
+  tree listed:   8 test(s) had more than one start without an attempt number; each start after a test's first was read as a retry, and the report shows the test's last attempt, … | 0 Boxed step | 0.0 Inside the box | 1 After the box
+  query steps banner: ! 8 test(s) had more than one start without an attempt number; each start after a test's first was read as a retry, and the report shows the test's last attempt, …
+  tree expected: 0 Boxed step | 0.0 Inside the box | 1 After the box
+  tree paths DIFFER
+  calls per step (query steps): 0:0.05s [i0-i4] 3 calls | 1:0.02s [i6]
+
+== s6  Probe.spec.ts › f a failing grandchild  (testId 80a0fa85ca5000c33f3e48a98c557e9a)
+  f-top                    s6/i0   stepPath=0        phase=?        expected=0                                              ok
+  f-child                  s6/i2   stepPath=0        phase=?        expected=0.0                                            DIFFERS
+  f-grandchild             s6/i4   stepPath=0        phase=?        expected=0.0.0                                          DIFFERS
+  tree listed:   8 test(s) had more than one start without an attempt number; each start after a test's first was read as a retry, and the report shows the test's last attempt, … | 0 Top step | 0.0 Child step | 0.1 Failing grandchild | 0.2 ✗ The grandchild fails on purpose
+  query steps banner: ! 8 test(s) had more than one start without an attempt number; each start after a test's first was read as a retry, and the report shows the test's last attempt, …
+  tree expected: 0 Top step | 0.0 Child step | 0.0.0 Failing grandchild | 0.0.0.0 [x] the grandchild fails on purpose
+  tree paths DIFFER
+  calls per step (query steps): 0:0.05s [i0-i4] 3 calls
+
+== s7  Probe.spec.ts › g calls at a step start  (testId 9d0938f758c4de274c436119fc4584e8)
+  g-s1                     s7/i0   stepPath=0        phase=?        expected=0                                              ok
+  g-s2                     s7/i2   stepPath=1        phase=?        expected=1                                              ok
+  g-s3                     s7/i4   stepPath=2        phase=?        expected=2                                              ok
+  g-s4-child1              s7/i6   stepPath=3        phase=?        expected=3.0                                            DIFFERS
+  g-s4-child2              s7/i8   stepPath=3        phase=?        expected=3.1                                            DIFFERS
+  g-s5                     s7/i10  stepPath=4        phase=?        expected=4                                              ok
+  g-s6                     s7/i12  stepPath=5        phase=?        expected=5                                              ok
+  tree listed:   8 test(s) had more than one start without an attempt number; each start after a test's first was read as a retry, and the report shows the test's last attempt, … | 0 Step one | 1 Step two | 2 Step three | 3 Step four | 3.0 Step four child one | 3.1 Step four child two | 4 Step five | 5 Step six
+  query steps banner: ! 8 test(s) had more than one start without an attempt number; each start after a test's first was read as a retry, and the report shows the test's last attempt, …
+  tree expected: 0 Step one | 1 Step two | 2 Step three | 3 Step four | 3.0 Step four child one | 3.1 Step four child two | 4 Step five | 5 Step six
+  tree paths DIFFER
+  calls per step (query steps): 0:0.03s [i0] | 1:0.01s [i2] | 2:0.02s [i4] | 3:0.03s [i6-i8] 2 calls | 4:0.02s [i10] | 5:0.02s [i12]

@@ -1,0 +1,19 @@
+! Step marker 2 does not match step 'the next'; interactions up to the next marker that matches carry no stepPath. (×5; summary --json lists all 5)
+TestRunReport.krkl  2.6 KB on disk, 24.9 KB as JSON  Kronikol 5.31.2+5599924189521cab8a2d229af944928405d25e1c
+2026-11-03T10:00:00Z → 2026-11-03T10:00:59Z
+5 scenarios · 0 failed · 40 interactions · 0 distinct bodies
+
+H-capture-steps h-marker-all  1 passed
+H-capture-steps h-marker-l1  1 passed
+H-capture-steps h-plain  1 passed
+H-capture-steps h-step-all  1 passed
+H-capture-steps h-step-l1  1 passed
+
+Slowest:
+  s0  59s  Kind: marker bars for every step
+  s1  59s  Kind: marker bars for the level-1 steps
+  s2  59s  S0 with no capture step records (control)
+
+Diagnostics (5):
+  StepAttributionMismatch ×5  Step marker 2 does not match step 'the next'; interactions up to the next marker that matc…  (summary --json lists all 5)
+next: scenarios · services

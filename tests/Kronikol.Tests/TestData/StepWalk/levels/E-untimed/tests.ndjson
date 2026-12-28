@@ -1,0 +1,19 @@
+{"event": "start", "testId": "e-nodur", "testName": "Steps with no durationMs", "feature": "E-untimed e-nodur", "timestamp": "2026-11-03T10:00:00.000Z"}
+{"event": "step", "testId": "e-nodur", "status": "passed", "text": "the parent", "keyword": "Given", "timestamp": "2026-11-03T10:00:01.000Z"}
+{"event": "step", "testId": "e-nodur", "status": "passed", "text": "the child", "timestamp": "2026-11-03T10:00:02.000Z", "level": 1}
+{"event": "step", "testId": "e-nodur", "status": "passed", "text": "the next", "keyword": "When", "timestamp": "2026-11-03T10:00:05.000Z", "durationMs": 1000}
+{"event": "end", "testId": "e-nodur", "status": "passed", "timestamp": "2026-11-03T10:00:59.000Z"}
+{"event": "start", "testId": "e-call", "testName": "Calls with no timestamp", "feature": "E-untimed e-call", "timestamp": "2026-11-03T10:00:00.000Z"}
+{"event": "step", "testId": "e-call", "status": "passed", "text": "the parent", "keyword": "Given", "timestamp": "2026-11-03T10:00:01.000Z", "durationMs": 4000}
+{"event": "step", "testId": "e-call", "status": "passed", "text": "the next", "keyword": "When", "timestamp": "2026-11-03T10:00:06.000Z", "durationMs": 1000}
+{"event": "end", "testId": "e-call", "status": "passed", "timestamp": "2026-11-03T10:00:59.000Z"}
+{"event": "start", "testId": "e-step-l1", "testName": "A level-1 step with no timestamp", "feature": "E-untimed e-step-l1", "timestamp": "2026-11-03T10:00:00.000Z"}
+{"event": "step", "testId": "e-step-l1", "status": "passed", "text": "the parent", "keyword": "Given", "timestamp": "2026-11-03T10:00:01.000Z", "durationMs": 4000}
+{"event": "step", "testId": "e-step-l1", "status": "passed", "text": "the untimed child", "durationMs": 500, "level": 1}
+{"event": "step", "testId": "e-step-l1", "status": "passed", "text": "the next", "keyword": "When", "timestamp": "2026-11-03T10:00:06.000Z", "durationMs": 1000}
+{"event": "end", "testId": "e-step-l1", "status": "passed", "timestamp": "2026-11-03T10:00:59.000Z"}
+{"event": "start", "testId": "e-step-l0", "testName": "A top-level step with no timestamp", "feature": "E-untimed e-step-l0", "timestamp": "2026-11-03T10:00:00.000Z"}
+{"event": "step", "testId": "e-step-l0", "status": "passed", "text": "the parent", "keyword": "Given", "timestamp": "2026-11-03T10:00:01.000Z", "durationMs": 4000}
+{"event": "step", "testId": "e-step-l0", "status": "passed", "text": "an untimed step", "keyword": "And", "durationMs": 500}
+{"event": "step", "testId": "e-step-l0", "status": "passed", "text": "the next", "keyword": "When", "timestamp": "2026-11-03T10:00:06.000Z", "durationMs": 1000}
+{"event": "end", "testId": "e-step-l0", "status": "passed", "timestamp": "2026-11-03T10:00:59.000Z"}

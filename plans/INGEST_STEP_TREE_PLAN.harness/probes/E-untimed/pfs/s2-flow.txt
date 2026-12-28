@@ -1,0 +1,7 @@
+s2  A top-level step with no timestamp  [Passed]
+
+── 1  Given the parent
+  s2/i0     Caller → svc  GET /own  OK  50 ms
+── 2  When the next
+  s2/i2     Caller → svc  GET /next  OK  50 ms
+2 calls shown · http s2/iN --keys for a payload

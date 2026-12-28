@@ -1,0 +1,10 @@
+{"event": "start", "testId": "l-top", "testName": "A level-0 step starts inside a UI action", "feature": "L-ui-actions l-top", "timestamp": "2026-11-03T10:00:00.000Z"}
+{"event": "step", "testId": "l-top", "status": "passed", "text": "the shop page is open", "keyword": "Given", "timestamp": "2026-11-03T10:00:01.000Z", "durationMs": 8500}
+{"event": "step", "testId": "l-top", "status": "passed", "text": "the customer places an order", "keyword": "When", "timestamp": "2026-11-03T10:00:09.500Z", "durationMs": 10500}
+{"event": "step", "testId": "l-top", "status": "passed", "text": "the order is listed", "keyword": "Then", "timestamp": "2026-11-03T10:00:20.000Z", "durationMs": 2000}
+{"event": "end", "testId": "l-top", "status": "passed", "timestamp": "2026-11-03T10:00:59.000Z"}
+{"event": "start", "testId": "l-sub", "testName": "A level-1 step starts inside a UI action", "feature": "L-ui-actions l-sub", "timestamp": "2026-11-03T10:00:00.000Z"}
+{"event": "step", "testId": "l-sub", "status": "passed", "text": "the shop page is open", "keyword": "Given", "timestamp": "2026-11-03T10:00:01.000Z", "durationMs": 19000}
+{"event": "step", "testId": "l-sub", "status": "passed", "text": "the customer places an order", "timestamp": "2026-11-03T10:00:09.500Z", "durationMs": 10500, "level": 1}
+{"event": "step", "testId": "l-sub", "status": "passed", "text": "the order is listed", "keyword": "Then", "timestamp": "2026-11-03T10:00:20.000Z", "durationMs": 2000}
+{"event": "end", "testId": "l-sub", "status": "passed", "timestamp": "2026-11-03T10:00:59.000Z"}

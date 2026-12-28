@@ -1,0 +1,15 @@
+{"event": "start", "testId": "f-jump", "testName": "Level 0 then level 2", "feature": "F-levels f-jump", "timestamp": "2026-11-03T10:00:00.000Z"}
+{"event": "step", "testId": "f-jump", "status": "passed", "text": "the parent", "keyword": "Given", "timestamp": "2026-11-03T10:00:01.000Z", "durationMs": 8000}
+{"event": "step", "testId": "f-jump", "status": "passed", "text": "the jumped step", "timestamp": "2026-11-03T10:00:02.000Z", "durationMs": 2000, "level": 2}
+{"event": "step", "testId": "f-jump", "status": "passed", "text": "the next", "keyword": "When", "timestamp": "2026-11-03T10:00:10.000Z", "durationMs": 1000}
+{"event": "end", "testId": "f-jump", "status": "passed", "timestamp": "2026-11-03T10:00:59.000Z"}
+{"event": "start", "testId": "f-orphan", "testName": "A level-1 step before any level-0 step", "feature": "F-levels f-orphan", "timestamp": "2026-11-03T10:00:00.000Z"}
+{"event": "step", "testId": "f-orphan", "status": "passed", "text": "the orphan", "timestamp": "2026-11-03T10:00:01.000Z", "durationMs": 1000, "level": 1}
+{"event": "step", "testId": "f-orphan", "status": "passed", "text": "the parent", "keyword": "Given", "timestamp": "2026-11-03T10:00:03.000Z", "durationMs": 2000}
+{"event": "step", "testId": "f-orphan", "status": "passed", "text": "the next", "keyword": "When", "timestamp": "2026-11-03T10:00:06.000Z", "durationMs": 1000}
+{"event": "end", "testId": "f-orphan", "status": "passed", "timestamp": "2026-11-03T10:00:59.000Z"}
+{"event": "start", "testId": "f-negative", "testName": "A level of -1", "feature": "F-levels f-negative", "timestamp": "2026-11-03T10:00:00.000Z"}
+{"event": "step", "testId": "f-negative", "status": "passed", "text": "the parent", "keyword": "Given", "timestamp": "2026-11-03T10:00:01.000Z", "durationMs": 4000}
+{"event": "step", "testId": "f-negative", "status": "passed", "text": "minus one", "timestamp": "2026-11-03T10:00:02.000Z", "durationMs": 1000, "level": -1}
+{"event": "step", "testId": "f-negative", "status": "passed", "text": "the next", "keyword": "When", "timestamp": "2026-11-03T10:00:06.000Z", "durationMs": 1000}
+{"event": "end", "testId": "f-negative", "status": "passed", "timestamp": "2026-11-03T10:00:59.000Z"}

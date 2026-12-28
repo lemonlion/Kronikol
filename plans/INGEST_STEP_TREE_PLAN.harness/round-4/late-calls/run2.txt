@@ -1,0 +1,37 @@
+# The late-calls page probe, second run, 2026-12-27, on three builds.
+l1-page      awaited, made in  0    running 0    5.35.2: 0     R1: 0     corrected: 0   
+l1-beacon    late, caused by   0    running 1    5.35.2: 1     R1: 1     corrected: 1   
+l1-search    late, caused by   1    running 2    5.35.2: 2     R1: 2     corrected: 2   
+l1-own       awaited, made in  2    running 2    5.35.2: 2     R1: 2     corrected: 2   
+l2-own       awaited, made in  0    running 0    5.35.2: 0     R1: 0     corrected: 0   
+l2-page      awaited, made in  1    running 1    5.35.2: 1     R1: 1     corrected: 1   
+l2-beacon    late, caused by   1    running gap  5.35.2: 1     R1: 1     corrected: 1   
+l3-page      awaited, made in  0    running 0    5.35.2: 0     R1: 0     corrected: 0   
+l3-poll-1    late, caused by   1.0  running 1.1  5.35.2: 1     R1: 1.1   corrected: 1.1 
+l3-own-1     awaited, made in  1.1  running 1.1  5.35.2: 2     R1: 1.1   corrected: 1.1 
+l3-poll-2    late, caused by   1.0  running 2    5.35.2: 2     R1: 2     corrected: 2   
+l3-poll-3    late, caused by   1.0  running 2    5.35.2: 2     R1: 2     corrected: 2   
+l3-own-2     awaited, made in  2    running 2    5.35.2: 2     R1: 2     corrected: 2   
+l3-poll-4    late, caused by   1.0  running gap  5.35.2: 2     R1: 2     corrected: 2   
+l4-page      awaited, made in  0    running 0    5.35.2: 0     R1: 0     corrected: 0   
+l4-search    late, caused by   0    running 1.0  5.35.2: 1     R1: 1.0   corrected: 1.0 
+l4-own-1     awaited, made in  1.0  running 1.0  5.35.2: 1     R1: 1.0   corrected: 1.0 
+l4-own-2     awaited, made in  1    running 1    5.35.2: 1     R1: 1     corrected: 1   
+l5-page      awaited, made in  0    running 0    5.35.2: 0     R1: 0     corrected: 0   
+l5-search    late, caused by   1.0  running 1.0  5.35.2: 1     R1: 1.0   corrected: 1.0 
+l5-own       awaited, made in  1    running 1    5.35.2: 1     R1: 1     corrected: 1   
+l6-page      awaited, made in  0    running 0    5.35.2: 0     R1: 0     corrected: 0   
+l6-search    late, caused by   1.0  running 1.1  5.35.2: 1     R1: 1.1   corrected: 1.1 
+l6-own       awaited, made in  1.1  running 1.1  5.35.2: 1     R1: 1.1   corrected: 1.1 
+l7-page      awaited, made in  0    running 0    5.35.2: 0     R1: 0     corrected: 0   
+l7-own-0     awaited, made in  0    running 0    5.35.2: 1     R1: 0     corrected: 0   
+l7-own-1     awaited, made in  1    running 1    5.35.2: 1     R1: 1     corrected: 1   
+awaited corrected {'exact': 17}
+awaited 5.35.2 {'exact': 13, 'other': 2, 'above': 2}
+awaited R1 {'exact': 17}
+late    corrected {'other': 8, 'exact': 2}
+late    5.35.2 {'other': 6, 'exact': 1, 'above': 3}
+late    R1 {'other': 8, 'exact': 2}
+5.35.2 late calls that read the step running when they reached the tap: 4 of 10 | gap: 2
+R1 late calls that read the step running when they reached the tap: 8 of 10 | gap: 2
+corrected late calls that read the step running when they reached the tap: 8 of 10 | gap: 2

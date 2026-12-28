@@ -1,0 +1,44 @@
+# L-ui-actions / default: kronikol 5.31.2 ingest (no flags)
+# StepAttributionMismatch lines in the ingest output: 0
+
+== s0  A level-1 step starts inside a UI action  (testId l-sub)
+  a1-goto                  s0/i0   stepPath=0        phase=-        expected=0                                              ok
+  w1                       s0/i1   stepPath=0        phase=-        expected=0                                              ok
+  w2                       s0/i3   stepPath=0        phase=-        expected=0                                              ok
+  w3                       s0/i5   stepPath=0        phase=-        expected=0 (begins before the step, ends at 10.5)       ok
+  d3                       s0/i6   stepPath=0        phase=-        expected=0.0 (made inside w3, after the step began)     DIFFERS
+  w4                       s0/i9   stepPath=0        phase=-        expected=0.0                                            DIFFERS
+  w2b                      s0/i11  stepPath=0        phase=-        expected=0 (outlives its action: 8.5 to 12.5)           ok
+  p1                       s0/i13  stepPath=0        phase=-        expected=0 (the test's own call, before the step)       ok
+  w5                       s0/i15  stepPath=0        phase=-        expected=0.0 (outlives its action: 11 to 13)            DIFFERS
+  a2-click                 s0/i17  stepPath=0        phase=-        expected=0.0                                            DIFFERS
+  w6                       s0/i18  stepPath=0        phase=-        expected=0.0                                            DIFFERS
+  w7                       s0/i20  stepPath=1        phase=-        expected=1 (after Then began, in the click's interval)  ok
+  p2                       s0/i22  stepPath=1        phase=-        expected=0.0 (the test's own call, before Then)         DIFFERS
+  a3-click                 s0/i24  stepPath=1        phase=-        expected=1                                              ok
+  w8                       s0/i25  stepPath=1        phase=-        expected=1                                              ok
+  tree listed:   0 Given the shop page is open | 0.0 The customer places an order | 1 Then the order is listed
+  tree expected: 0 Given the shop page is open | 0.0 The customer places an order | 1 Then the order is listed
+  tree paths match
+  calls per step (query steps): 0:19s [i0-i18] 11 calls | 1:2s [i20-i25] 4 calls
+
+== s1  A level-0 step starts inside a UI action  (testId l-top)
+  a1-goto                  s1/i0   stepPath=0        phase=-        expected=0                                              ok
+  w1                       s1/i1   stepPath=0        phase=-        expected=0                                              ok
+  w2                       s1/i3   stepPath=0        phase=-        expected=0                                              ok
+  w3                       s1/i5   stepPath=0        phase=-        expected=0 (begins before the step, ends at 10.5)       ok
+  d3                       s1/i6   stepPath=0        phase=-        expected=1 (made inside w3, after the step began)       DIFFERS
+  w4                       s1/i9   stepPath=1        phase=-        expected=1                                              ok
+  w2b                      s1/i11  stepPath=1        phase=-        expected=0 (outlives its action: 8.5 to 12.5)           DIFFERS
+  p1                       s1/i13  stepPath=1        phase=-        expected=0 (the test's own call, before the step)       DIFFERS
+  w5                       s1/i15  stepPath=1        phase=-        expected=1 (outlives its action: 11 to 13)              ok
+  a2-click                 s1/i17  stepPath=1        phase=-        expected=1                                              ok
+  w6                       s1/i18  stepPath=1        phase=-        expected=1                                              ok
+  w7                       s1/i20  stepPath=2        phase=-        expected=2 (after Then began, in the click's interval)  ok
+  p2                       s1/i22  stepPath=2        phase=-        expected=1 (the test's own call, before Then)           DIFFERS
+  a3-click                 s1/i24  stepPath=2        phase=-        expected=2                                              ok
+  w8                       s1/i25  stepPath=2        phase=-        expected=2                                              ok
+  tree listed:   0 Given the shop page is open | 1 When the customer places an order | 2 Then the order is listed
+  tree expected: 0 Given the shop page is open | 1 When the customer places an order | 2 Then the order is listed
+  tree paths match
+  calls per step (query steps): 0:8.5s [i0-i6] 5 calls | 1:10.5s [i9-i18] 6 calls | 2:2s [i20-i25] 4 calls

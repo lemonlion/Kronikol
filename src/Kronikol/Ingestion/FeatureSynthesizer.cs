@@ -48,8 +48,10 @@ public static class FeatureSynthesizer
     /// <paramref name="attachmentsBase"/> resolves relative <c>attachment</c> paths (default: the current directory).
     /// </summary>
     /// <remarks>
-    /// A test with several <c>start</c> records is one test retried (<see cref="TestRunRecord.Attempt"/>): its scenario is
-    /// its last attempt, with <see cref="Scenario.Attempt"/> set, which the report draws its retry badge from.
+    /// Pass <paramref name="testRecords"/> in the order their file has them: what shares an instant is told apart by it, and a step with
+    /// no timestamp keeps its place in it (<see cref="BuildStepTree"/>). A test with several <c>start</c> records is one test retried
+    /// (<see cref="TestRunRecord.Attempt"/>): its scenario is its last attempt, with <see cref="Scenario.Attempt"/> set, which the
+    /// report draws its retry badge from.
     /// </remarks>
     public static Result Build(
         IEnumerable<TestRunRecord>? testRecords,
@@ -75,13 +77,32 @@ public static class FeatureSynthesizer
         string? attachmentsBase,
         TestAttempts attempts,
         SetupWindow? setup = null,
-        IReadOnlySet<string>? barsInCapture = null)
+        IReadOnlySet<string>? barsInCapture = null,
+        IReadOnlyDictionary<string, IngestStepTree.Tree>? trees = null)
     {
         var logList = (logs ?? []).ToList();
 
         var byTest = new Dictionary<string, TestAccumulator>(StringComparer.Ordinal);
         var attachmentPaths = new AttachmentPathNotes();
         var order = new List<string>();
+
+        // #240: a caller that built no trees (the public overload) gets them here, from each test's records in the file's
+        // order, which the sort below loses.
+        var inFile = new Dictionary<string, List<TestRunRecord>>(StringComparer.Ordinal);
+        if (trees is null)
+        {
+            foreach (var record in records)
+            {
+                if (string.IsNullOrWhiteSpace(record.TestId) || !TestRunRecord.IsKnownEvent(record.Event) || attempts.IsEarlier(record))
+                    continue;
+                if (!inFile.TryGetValue(record.TestId, out var list))
+                    inFile[record.TestId] = list = [];
+                list.Add(record);
+            }
+        }
+
+        IngestStepTree.OldestFirst(inFile.Values);
+        var fileOrder = IngestStepTree.OrderOf(inFile.Values);
 
         TestAccumulator Get(string testId)
         {
@@ -189,8 +210,25 @@ public static class FeatureSynthesizer
 
             // An earlier attempt makes no tag (plans/TAGS_PLAN.md §4.6): the attempt number carries it.
             var tags = ScenarioTags.Classify(acc.Tags);
-            var steps = BuildStepTree(acc.Steps, out var barlessSteps);
-            var backgroundSteps = BuildStepTree(acc.BackgroundSteps);
+            ScenarioStep[]? steps, backgroundSteps;
+            List<int> barlessSteps;
+            // #240: the tree the pipeline built and stamped the calls against; the Cucumber lane's scenarios, which it skips,
+            // as published.
+            var tree = trees is null
+                ? IngestStepTree.BuildOne(testId, inFile.GetValueOrDefault(testId) ?? [], testsFileRegime: true, splitBackground: true, mintIds: false, fileOrder)
+                : trees.GetValueOrDefault(testId);
+            if (tree is not null)
+            {
+                steps = tree.Steps;
+                backgroundSteps = tree.BackgroundSteps;
+                barlessSteps = tree.Barless;
+            }
+            else
+            {
+                steps = BuildStepTreeAsPublished(acc.Steps, out barlessSteps);
+                backgroundSteps = BuildStepTreeAsPublished(acc.BackgroundSteps, out _);
+            }
+
             var backgroundCount = backgroundSteps?.Length ?? 0;
 
             var scenario = new Scenario
@@ -202,10 +240,10 @@ public static class FeatureSynthesizer
                 ResultDefaulted = !acc.HasEnd,
                 ErrorMessage = acc.Error,
                 ErrorStackTrace = acc.StackTrace,
-                Duration = acc.DurationMs is { } ms ? TimeSpan.FromMilliseconds(ms)
-                    : acc.Start is { } s && acc.End is { } e && e >= s ? e - s
-                    : acc.FirstLog is { } f && acc.LastLog is { } l && l >= f ? l - f
-                    : null,
+                Duration = IngestTime.Duration(acc.DurationMs)
+                    ?? (acc.Start is { } s && acc.End is { } e && e >= s ? e - s
+                        : acc.FirstLog is { } f && acc.LastLog is { } l && l >= f ? l - f
+                        : null),
                 Steps = steps,
                 BackgroundSteps = backgroundSteps,
                 // A null set is a caller that drew no bars, and one holding this test is a capture whose bars are its rows'.
@@ -407,18 +445,28 @@ public static class FeatureSynthesizer
     }
 
     /// <summary>
-    /// Builds the step list from <c>step</c> and <c>assertion</c> records (in timestamp order): top-level
-    /// steps (<c>level</c> 0/absent) are the rows; nested steps (<c>level</c> &gt; 0) and assertions become
-    /// sub-steps of the most recent top-level step — an assertion before any step is a top-level row.
-    /// Assertions honour <see cref="StepTrackingOptions.IncludeTrackedAssertionsInStepList"/>, like
-    /// Kronikol's own assertion tracking.
+    /// Builds the step list from <c>step</c> and <c>assertion</c> records, given in the file's order. The rows are in start order:
+    /// the timestamp, then the level, then the place in the file, and a step with no timestamp right after the step before it. A
+    /// step at <c>level</c> L goes under the step above that level that was running when it began: of several the nearest before it in
+    /// the file, or after it in a file that writes steps as they end. With none running it goes under the one its place in the file
+    /// says, and with none there it is a row. A negative level is 0, and one above 25 is 25. An assertion goes under the step it was
+    /// made in, by its time, or under the last top-level step where none or several were running; one before any step is a row. Assertions honour
+    /// <see cref="StepTrackingOptions.IncludeTrackedAssertionsInStepList"/>, like Kronikol's own assertion tracking.
     /// </summary>
-    public static ScenarioStep[]? BuildStepTree(IEnumerable<TestRunRecord> records) => BuildStepTree(records, out _);
+    public static ScenarioStep[]? BuildStepTree(IEnumerable<TestRunRecord> records)
+    {
+        List<TestRunRecord> inFile = [.. records];
+        IngestStepTree.OldestFirst([inFile]);
+        return IngestStepTree.BuildOne("", inFile, testsFileRegime: true, splitBackground: false, mintIds: false, IngestStepTree.OrderOf([inFile])).Steps;
+    }
 
-    /// <inheritdoc cref="BuildStepTree(IEnumerable{TestRunRecord})"/>
+    /// <summary>
+    /// The step list as 5.31.2 built it (timestamp order, untimed first, every level above 0 and every assertion under the last
+    /// top-level step), kept for the scenarios the Cucumber lane owns, which #240's pass leaves as published.
+    /// </summary>
     /// <param name="records">The records.</param>
     /// <param name="barless">The rows that draw no bar where the tests file draws them: an assertion's, one with no time, and a nested step that had no parent to go under.</param>
-    private static ScenarioStep[]? BuildStepTree(IEnumerable<TestRunRecord> records, out List<int> barless)
+    private static ScenarioStep[]? BuildStepTreeAsPublished(IEnumerable<TestRunRecord> records, out List<int> barless)
     {
         barless = [];
         var includeAssertions = StepCollector.Options.IncludeTrackedAssertionsInStepList;
@@ -444,7 +492,7 @@ public static class FeatureSynthesizer
             }
             else
             {
-                if (isAssertion || !record.IsDiagramMarker)
+                if (isAssertion || !record.IsDiagramMarkerAsPublished)
                     barless.Add(roots.Count);
                 roots.Add(step);
                 if (!isAssertion)
@@ -460,7 +508,7 @@ public static class FeatureSynthesizer
         return roots.ToArray();
     }
 
-    private static ScenarioStep BuildAssertionStep(TestRunRecord record)
+    internal static ScenarioStep BuildAssertionStep(TestRunRecord record)
     {
         var passed = !string.Equals(record.Status, "failed", StringComparison.OrdinalIgnoreCase)
                      && !string.Equals(record.Status, "fail", StringComparison.OrdinalIgnoreCase);
@@ -470,7 +518,7 @@ public static class FeatureSynthesizer
             Text = $"{(passed ? Track.PassSymbol : Track.FailSymbol)} {record.Text ?? "assertion"}",
             Status = passed ? ExecutionResult.Passed : ExecutionResult.Failed,
             Comments = BuildComments(passed ? null : record.Error, record.StackTrace),
-            Duration = record.DurationMs is { } ad ? TimeSpan.FromMilliseconds(ad) : null,
+            Duration = IngestTime.Duration(record.DurationMs),
             // What Failures.md prints under a failing step; the comments are what the HTML renders.
             FailureMessage = passed ? null : NullIfBlank(record.Error),
             SourceFile = SourcePaths.FileName(record.SourceFile),
@@ -478,7 +526,7 @@ public static class FeatureSynthesizer
         };
     }
 
-    private static ScenarioStep BuildStep(TestRunRecord record)
+    internal static ScenarioStep BuildStep(TestRunRecord record)
     {
         var text = record.Text ?? ScenarioStep.NoText;
         var parameters = BuildTableParameter(record.Table);
@@ -487,7 +535,7 @@ public static class FeatureSynthesizer
             Text = text,
             Keyword = record.Keyword,
             Status = record.Status is null ? null : MapStatus(record.Status),
-            Duration = record.DurationMs is { } d ? TimeSpan.FromMilliseconds(d) : null,
+            Duration = IngestTime.Duration(record.DurationMs),
             Comments = BuildComments(record.Error, record.StackTrace),
             // What Failures.md prints under a failing step; the comments are what the HTML renders.
             FailureMessage = NullIfBlank(record.Error),

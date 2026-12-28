@@ -1,0 +1,242 @@
+# probe M run1: the reference reporter's records against Playwright's own tree (analyze_m.py)
+# file order is a pre-order of the true tree in 8 of 8 tests; the stack rule over file order gives the true tree in 8, over start order in 6; overlapping sibling pairs: 2; request - step start: min 1, median 2, max 131 ms over 42 calls in a step; request - pw:api start: min 0, median 1, max 7 ms; a request in the millisecond another step (not its own or an ancestor) ends: 1 [('b Promise.all under a parent', 'b-b-last', 'Branch A')]
+
+== a 240 shape  (testId 8b4bc09af7b8c956ec03d4fc8947ccda, Playwright passed, result.startTime 15:57:41.821)
+  1. records in file order (line: event ...; +ms past result.startTime)
+      1: start     (fixture) at 15:57:41.846 (+25)
+      2: end       (fixture) at 15:57:41.986 (+165) durationMs 122 passed
+      3: start     (reporter) at 15:57:41.821 (+0)
+      4: step      'Given the parent' level 0 at 15:57:41.853 (+32) durationMs 96 passed
+      5: step      'The first child' level 1 at 15:57:41.875 (+54) durationMs 40 passed
+      7: step      'The grandchild' level 2 at 15:57:41.886 (+65) durationMs 15 passed
+      8: step      'The second child' level 1 at 15:57:41.916 (+95) durationMs 16 passed
+      9: step      'When the next' level 0 at 15:57:41.949 (+128) durationMs 14 passed
+     10: attachment 'Playwright report' step None at 15:57:41.962 (+141)
+     11: attachment 'Grafana trace' step None at 15:57:41.962 (+141)
+     12: end       (reporter) at 15:57:41.962 (+141) durationMs 141 passed
+  2. step records in file order are a pre-order of the true tree: YES
+     tree by the stack rule over file order = true tree; over start order = true tree
+       'Given the parent'                 true 0      file-order 0      start-order 0
+       'The first child'                  true 0.0    file-order 0.0    start-order 0.0
+       'The grandchild'                   true 0.0.0  file-order 0.0.0  start-order 0.0.0
+       'The second child'                 true 0.1    file-order 0.1    start-order 0.1
+       'When the next'                    true 1      file-order 1      start-order 1
+  3. sibling steps (true tree) whose windows overlap
+     touch: 'Given the parent' [+32, +128] and 'When the next' [+128, +142]: 0 ms shared
+  4. calls: request/response (+ms), request - its step's start, request - Playwright's pw:api start, boundaries in the request's ms
+     a-parent-before              true 0      req +40 resp +48  req-stepStart 8    req-pwApiStart 7
+     a-child1                     true 0.0    req +56 resp +63  req-stepStart 2    req-pwApiStart 1
+     a-grandchild                 true 0.0.0  req +66 resp +78  req-stepStart 1    req-pwApiStart 1
+     a-child1-after-grandchild    true 0.0    req +82 resp +93  req-stepStart 28   req-pwApiStart 1
+     a-child2                     true 0.1    req +97 resp +110  req-stepStart 2    req-pwApiStart 1
+     a-parent-after               true 0      req +112 resp +126  req-stepStart 80   req-pwApiStart 1
+     a-next                       true 1      req +130 resp +141  req-stepStart 2    req-pwApiStart 1
+
+== b Promise.all under a parent  (testId d7e1210da5ef30f8c5e809507264a4ad, Playwright passed, result.startTime 15:57:41.989)
+  1. records in file order (line: event ...; +ms past result.startTime)
+      6: start     (fixture) at 15:57:42.002 (+13)
+     13: end       (fixture) at 15:57:42.152 (+163) durationMs 157 passed
+     14: start     (reporter) at 15:57:41.989 (+0)
+     15: step      'Run both branches' level 0 at 15:57:42.004 (+15) durationMs 144 passed
+     16: step      'Branch A' level 1 at 15:57:42.026 (+37) durationMs 93 passed
+     17: step      'Branch A child' level 2 at 15:57:42.086 (+97) durationMs 16 passed
+     18: step      'Branch B' level 1 at 15:57:42.027 (+38) durationMs 106 passed
+     19: step      'Branch B child' level 2 at 15:57:42.042 (+53) durationMs 11 passed
+     20: attachment 'Playwright report' step None at 15:57:42.147 (+158)
+     21: attachment 'Grafana trace' step None at 15:57:42.147 (+158)
+     22: end       (reporter) at 15:57:42.147 (+158) durationMs 158 passed
+  2. step records in file order are a pre-order of the true tree: YES
+     tree by the stack rule over file order = true tree; over start order DIFFERS from the true tree
+       'Run both branches'                true 0      file-order 0      start-order 0
+       'Branch A'                         true 0.0    file-order 0.0    start-order 0.0
+       'Branch A child'                   true 0.0.0  file-order 0.0.0  start-order 0.1.1   <-- 
+       'Branch B'                         true 0.1    file-order 0.1    start-order 0.1
+       'Branch B child'                   true 0.1.0  file-order 0.1.0  start-order 0.1.0
+  3. sibling steps (true tree) whose windows overlap
+     OVERLAP: 'Branch A' [+37, +130] and 'Branch B' [+38, +144]: 92 ms shared
+  4. calls: request/response (+ms), request - its step's start, request - Playwright's pw:api start, boundaries in the request's ms
+     b-parent-before              true 0      req +17 resp +35  req-stepStart 2    req-pwApiStart 1
+     b-a-first                    true 0.0    req +40 resp +51  req-stepStart 3    req-pwApiStart 2
+     b-a-child                    true 0.0.0  req +99 resp +112  req-stepStart 2    req-pwApiStart 1
+     b-a-last                     true 0.0    req +115 resp +128  req-stepStart 78   req-pwApiStart 1
+     b-b-first                    true 0.1    req +41 resp +51  req-stepStart 3    req-pwApiStart 2
+     b-b-child                    true 0.1.0  req +55 resp +61  req-stepStart 2    req-pwApiStart 1
+     b-b-last                     true 0.1    req +130 resp +143  req-stepStart 92   req-pwApiStart 1  same ms as: end of 'Branch A'
+     b-parent-during              true 0      req +60 resp +66  req-stepStart 45   req-pwApiStart 2
+     b-parent-after               true 0      req +146 resp +158  req-stepStart 131  req-pwApiStart 1
+
+== b2 Promise.all at the top level  (testId baf40caa73cc2b8250b6e49449c73826, Playwright passed, result.startTime 15:57:42.156)
+  1. records in file order (line: event ...; +ms past result.startTime)
+     23: start     (fixture) at 15:57:42.160 (+4)
+     24: end       (fixture) at 15:57:42.311 (+155) durationMs 150 passed
+     25: start     (reporter) at 15:57:42.156 (+0)
+     26: step      'Top A' level 0 at 15:57:42.179 (+23) durationMs 60 passed
+     27: step      'Top A child' level 1 at 15:57:42.224 (+68) durationMs 15 passed
+     28: step      'Top B' level 0 at 15:57:42.180 (+24) durationMs 107 passed
+     29: step      'Top B child' level 1 at 15:57:42.194 (+38) durationMs 16 passed
+     30: step      'Top C' level 0 at 15:57:42.287 (+131) durationMs 15 passed
+     31: attachment 'Playwright report' step None at 15:57:42.308 (+152)
+     32: attachment 'Grafana trace' step None at 15:57:42.308 (+152)
+     33: end       (reporter) at 15:57:42.308 (+152) durationMs 152 passed
+  2. step records in file order are a pre-order of the true tree: YES
+     tree by the stack rule over file order = true tree; over start order DIFFERS from the true tree
+       'Top A'                            true 0      file-order 0      start-order 0
+       'Top A child'                      true 0.0    file-order 0.0    start-order 1.1   <-- 
+       'Top B'                            true 1      file-order 1      start-order 1
+       'Top B child'                      true 1.0    file-order 1.0    start-order 1.0
+       'Top C'                            true 2      file-order 2      start-order 2
+  3. sibling steps (true tree) whose windows overlap
+     OVERLAP: 'Top A' [+23, +83] and 'Top B' [+24, +131]: 59 ms shared
+     touch: 'Top B' [+24, +131] and 'Top C' [+131, +146]: 0 ms shared
+  4. calls: request/response (+ms), request - its step's start, request - Playwright's pw:api start, boundaries in the request's ms
+     b2-before-any-step           true -      req +7 resp +22  req-stepStart -    req-pwApiStart 1
+     b2-a-first                   true 0      req +25 resp +36  req-stepStart 2    req-pwApiStart 2
+     b2-a-child                   true 0.0    req +70 resp +82  req-stepStart 2    req-pwApiStart 1
+     b2-b-first                   true 1      req +25 resp +37  req-stepStart 1    req-pwApiStart 1
+     b2-b-child                   true 1.0    req +40 resp +52  req-stepStart 2    req-pwApiStart 1
+     b2-b-last                    true 1      req +115 resp +130  req-stepStart 91   req-pwApiStart 1
+     b2-c                         true 2      req +132 resp +145  req-stepStart 1    req-pwApiStart 0
+
+== c expect inside a child  (testId c5c2bb653ede3fb6905bbc854b9a6f1c, Playwright passed, result.startTime 15:57:42.315)
+  1. records in file order (line: event ...; +ms past result.startTime)
+     34: start     (fixture) at 15:57:42.321 (+6)
+     35: end       (fixture) at 15:57:42.398 (+83) durationMs 77 passed
+     36: assertion 'Expect to be' passed at 15:57:42.352 (+37)
+     37: assertion 'Expect to be ok' passed at 15:57:42.353 (+38)
+     38: start     (reporter) at 15:57:42.315 (+0)
+     39: step      'Outer step' level 0 at 15:57:42.323 (+8) durationMs 57 passed
+     40: step      'Inner step with expects' level 1 at 15:57:42.333 (+18) durationMs 31 passed
+     41: step      'Second step' level 0 at 15:57:42.380 (+65) durationMs 15 passed
+     42: attachment 'Playwright report' step None at 15:57:42.393 (+78)
+     43: attachment 'Grafana trace' step None at 15:57:42.393 (+78)
+     44: end       (reporter) at 15:57:42.393 (+78) durationMs 78 passed
+  2. step records in file order are a pre-order of the true tree: YES
+     tree by the stack rule over file order = true tree; over start order = true tree
+       'Outer step'                       true 0      file-order 0      start-order 0
+       'Inner step with expects'          true 0.0    file-order 0.0    start-order 0.0
+       'Second step'                      true 1      file-order 1      start-order 1
+  3. sibling steps (true tree) whose windows overlap
+     touch: 'Outer step' [+8, +65] and 'Second step' [+65, +80]: 0 ms shared
+  4. calls: request/response (+ms), request - its step's start, request - Playwright's pw:api start, boundaries in the request's ms
+     c-outer-before               true 0      req +10 resp +16  req-stepStart 2    req-pwApiStart 1
+     c-inner-before               true 0.0    req +20 resp +32  req-stepStart 2    req-pwApiStart 1
+     c-inner-after                true 0.0    req +40 resp +48  req-stepStart 22   req-pwApiStart 1
+     c-outer-after                true 0      req +50 resp +64  req-stepStart 42   req-pwApiStart 1
+     c-second                     true 1      req +66 resp +79  req-stepStart 1    req-pwApiStart 0
+
+== d beforeEach makes a call and holds a step  (testId bc2ea5c3041e4aa31ee46920cfe03a89, Playwright passed, result.startTime 15:57:42.401)
+  1. records in file order (line: event ...; +ms past result.startTime)
+     45: start     (fixture) at 15:57:42.405 (+4)
+     46: end       (fixture) at 15:57:42.475 (+74) durationMs 69 passed
+     47: start     (reporter) at 15:57:42.401 (+0)
+     48: step      'Body step' level 0 at 15:57:42.456 (+55) durationMs 15 passed
+     49: attachment 'Playwright report' step None at 15:57:42.471 (+70)
+     50: attachment 'Grafana trace' step None at 15:57:42.471 (+70)
+     51: end       (reporter) at 15:57:42.471 (+70) durationMs 70 passed
+  2. step records in file order are a pre-order of the true tree: YES
+     tree by the stack rule over file order = true tree; over start order = true tree
+       'Body step'                        true 0      file-order 0      start-order 0
+  3. sibling steps (true tree) whose windows overlap
+     none
+  4. calls: request/response (+ms), request - its step's start, request - Playwright's pw:api start, boundaries in the request's ms
+     d-hook-own                   true -      req +9 resp +23  req-stepStart -    req-pwApiStart 0
+     d-hook-step                  true -      req +26 resp +38  req-stepStart -    req-pwApiStart 1
+     d-body-before-any-step       true -      req +41 resp +54  req-stepStart -    req-pwApiStart 1
+     d-body-step                  true 0      req +56 resp +69  req-stepStart 1    req-pwApiStart 1
+
+== e a boxed step  (testId bb16fbdb0a6d64d000ee4471ddaca7e4, Playwright passed, result.startTime 15:57:42.477)
+  1. records in file order (line: event ...; +ms past result.startTime)
+     52: start     (fixture) at 15:57:42.480 (+3)
+     53: end       (fixture) at 15:57:42.554 (+77) durationMs 72 passed
+     54: start     (reporter) at 15:57:42.477 (+0)
+     55: step      'Boxed step' level 0 at 15:57:42.482 (+5) durationMs 51 passed
+     56: step      'Inside the box' level 1 at 15:57:42.502 (+25) durationMs 15 passed
+     57: step      'After the box' level 0 at 15:57:42.533 (+56) durationMs 15 passed
+     58: attachment 'Playwright report' step None at 15:57:42.551 (+74)
+     59: attachment 'Grafana trace' step None at 15:57:42.551 (+74)
+     60: end       (reporter) at 15:57:42.551 (+74) durationMs 74 passed
+  2. step records in file order are a pre-order of the true tree: YES
+     tree by the stack rule over file order = true tree; over start order = true tree
+       'Boxed step'                       true 0      file-order 0      start-order 0
+       'Inside the box'                   true 0.0    file-order 0.0    start-order 0.0
+       'After the box'                    true 1      file-order 1      start-order 1
+  3. sibling steps (true tree) whose windows overlap
+     touch: 'Boxed step' [+5, +56] and 'After the box' [+56, +71]: 0 ms shared
+  4. calls: request/response (+ms), request - its step's start, request - Playwright's pw:api start, boundaries in the request's ms
+     e-box-own                    true 0      req +6 resp +23  req-stepStart 1    req-pwApiStart 0
+     e-box-inner                  true 0.0    req +26 resp +38  req-stepStart 1    req-pwApiStart 1
+     e-box-after-inner            true 0      req +43 resp +54  req-stepStart 38   req-pwApiStart 1
+     e-after-box                  true 1      req +59 resp +70  req-stepStart 3    req-pwApiStart 2
+
+== f a failing grandchild  (testId 2cbf493d63ab921b62e706ab14e6a972, Playwright failed, result.startTime 15:57:42.559)
+  1. records in file order (line: event ...; +ms past result.startTime)
+     61: start     (fixture) at 15:57:42.566 (+7)
+     62: end       (fixture) at 15:57:42.643 (+84) durationMs 76 failed
+     63: assertion 'The grandchild fails on purpose' failed at 15:57:42.613 (+54)
+     64: start     (reporter) at 15:57:42.559 (+0)
+     65: step      'Top step' level 0 at 15:57:42.569 (+10) durationMs 47 failed error 'Error: the grandchild fails on purpose'
+     66: step      'Child step' level 1 at 15:57:42.579 (+20) durationMs 37 failed error 'Error: the grandchild fails on purpose'
+     67: step      'Failing grandchild' level 2 at 15:57:42.594 (+35) durationMs 22 failed error 'Error: the grandchild fails on purpose'
+     68: attachment 'error-context' step None at 15:57:42.637 (+78)
+     69: attachment 'trace' step None at 15:57:42.637 (+78)
+     70: attachment 'Playwright report' step None at 15:57:42.637 (+78)
+     71: attachment 'Grafana trace' step None at 15:57:42.637 (+78)
+     72: end       (reporter) at 15:57:42.637 (+78) durationMs 78 failed
+  2. step records in file order are a pre-order of the true tree: YES
+     tree by the stack rule over file order = true tree; over start order = true tree
+       'Top step'                         true 0      file-order 0      start-order 0
+       'Child step'                       true 0.0    file-order 0.0    start-order 0.0
+       'Failing grandchild'               true 0.0.0  file-order 0.0.0  start-order 0.0.0
+  3. sibling steps (true tree) whose windows overlap
+     none
+  4. calls: request/response (+ms), request - its step's start, request - Playwright's pw:api start, boundaries in the request's ms
+     f-top                        true 0      req +12 resp +18  req-stepStart 2    req-pwApiStart 1
+     f-child                      true 0.0    req +21 resp +33  req-stepStart 1    req-pwApiStart 0
+     f-grandchild                 true 0.0.0  req +36 resp +51  req-stepStart 1    req-pwApiStart 1
+
+== g calls at a step start  (testId ad489960900c5ae1bf4243c9f0c8e63b, Playwright passed, result.startTime 15:57:43.029)
+  1. records in file order (line: event ...; +ms past result.startTime)
+     73: start     (fixture) at 15:57:43.053 (+24)
+     74: end       (fixture) at 15:57:43.202 (+173) durationMs 132 passed
+     75: start     (reporter) at 15:57:43.029 (+0)
+     76: step      'Step one' level 0 at 15:57:43.060 (+31) durationMs 31 passed
+     77: step      'Step two' level 0 at 15:57:43.091 (+62) durationMs 12 passed
+     78: step      'Step three' level 0 at 15:57:43.104 (+75) durationMs 15 passed
+     79: step      'Step four' level 0 at 15:57:43.120 (+91) durationMs 29 passed
+     80: step      'Step four child one' level 1 at 15:57:43.120 (+91) durationMs 14 passed
+     81: step      'Step four child two' level 1 at 15:57:43.134 (+105) durationMs 15 passed
+     82: step      'Step five' level 0 at 15:57:43.149 (+120) durationMs 16 passed
+     83: step      'Step six' level 0 at 15:57:43.165 (+136) durationMs 15 passed
+     84: attachment 'Playwright report' step None at 15:57:43.180 (+151)
+     85: attachment 'Grafana trace' step None at 15:57:43.180 (+151)
+     86: end       (reporter) at 15:57:43.180 (+151) durationMs 151 passed
+  2. step records in file order are a pre-order of the true tree: YES
+     tree by the stack rule over file order = true tree; over start order = true tree
+       'Step one'                         true 0      file-order 0      start-order 0
+       'Step two'                         true 1      file-order 1      start-order 1
+       'Step three'                       true 2      file-order 2      start-order 2
+       'Step four'                        true 3      file-order 3      start-order 3
+       'Step four child one'              true 3.0    file-order 3.0    start-order 3.0
+       'Step four child two'              true 3.1    file-order 3.1    start-order 3.1
+       'Step five'                        true 4      file-order 4      start-order 4
+       'Step six'                         true 5      file-order 5      start-order 5
+  3. sibling steps (true tree) whose windows overlap
+     touch: 'Step one' [+31, +62] and 'Step two' [+62, +74]: 0 ms shared
+     touch: 'Step four' [+91, +120] and 'Step five' [+120, +136]: 0 ms shared
+     touch: 'Step five' [+120, +136] and 'Step six' [+136, +151]: 0 ms shared
+     touch: 'Step four child one' [+91, +105] and 'Step four child two' [+105, +120]: 0 ms shared
+  4. calls: request/response (+ms), request - its step's start, request - Playwright's pw:api start, boundaries in the request's ms
+     g-s1                         true 0      req +39 resp +57  req-stepStart 8    req-pwApiStart 6
+     g-s2                         true 1      req +65 resp +73  req-stepStart 3    req-pwApiStart 2
+     g-s3                         true 2      req +77 resp +88  req-stepStart 2    req-pwApiStart 1
+     g-s4-child1                  true 3.0    req +93 resp +104  req-stepStart 2    req-pwApiStart 1
+     g-s4-child2                  true 3.1    req +107 resp +119  req-stepStart 2    req-pwApiStart 1
+     g-s5                         true 4      req +122 resp +134  req-stepStart 2    req-pwApiStart 1
+     g-s6                         true 5      req +137 resp +149  req-stepStart 1    req-pwApiStart 0
+
+== across the run
+  test.step/expect titles inside hooks or fixtures: ['Step inside beforeEach']; written to the tests file: []
+  pw:api titles (distinct shapes): ['Create request context', 'GET "/t/...']
+  ui.ndjson lines: 0; level-0 step records (delimiters): 18; testrun records: 1
+  step-object keys beyond the public ones, by category: {'hook': ['titlePath'], 'fixture': ['titlePath'], 'test.attach': ['titlePath'], 'pw:api': ['titlePath'], 'test.step': ['titlePath'], 'expect': ['titlePath']}
+

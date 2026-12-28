@@ -1,0 +1,212 @@
+SAME 179 / MOVES 9 / SUSPECT 1 / UNTIMED 0 / unpinned 4 (193 lines); scenarios: tests-file bars 106, capture bars 109
+fresh/N1-two-word-keyword-escaped | tests-file bars | pin: s0 /read=0 /pay=1 | R1b: s0 /read=0 /pay=1 | SAME
+fresh/N2-line-break-after-label-no-cut | capture bars | pin: s0 /pay=- | R1b: s0 /pay=- | SAME
+fresh/N3-case-only-plain | capture bars | pin: unpinned | R1b: s0 (capture bars, no pin: today's walk, not modelled) | unpinned: capture bars: R1b keeps today's walk, which this model does not compute
+fresh/N4-K1-durations-apart | tests-file bars | pin: unpinned | R1b: s0 /x=1.0 [rows 0 0.0 1 1.0 -> 0 0.0 1 1.0] | SAME: calls unpinned (R1b: s0 /x=1.0)
+labels/all s0 | tests-file bars | pin: unpinned (5.31.2 read: s0 /parent-own=0 /first-child=0 /second-child=0 /next=1; rows 0 0.0 0.1 1) | R1b: s0 /parent-own=0 /first-child=0.0 /second-child=0.1 /next=1 | unpinned: #240 expects s0 /parent-own=0 /first-child=0.0 /second-child=0.1 /next=1: R1b gives it
+labels/all s1 | tests-file bars | pin: unpinned (5.31.2 read: s1 /child=0 /grandchild=0; rows 0 0.0 0.1) | R1b: s1 /child=0.0 /grandchild=0.0.0 | unpinned: #240 expects s1 /child=0.0 /grandchild=0.0.0: R1b gives it
+labels/all s2 | tests-file bars | pin: s2 /long-label=0 /next=1 | R1b: s2 /long-label=0 /next=1 | SAME
+labels/all s3 | tests-file bars | pin: s3 /backslash=0 /next=1 | R1b: s3 /backslash=0 /next=1 | SAME
+labels/all s4 | tests-file bars | pin: s4 /param=0 /next=1 | R1b: s4 /param=0 /next=1 | SAME
+labels/all s5 | tests-file bars | pin: s5 /creole=0 /next=1 | R1b: s5 /creole=0 /next=1 | SAME
+labels/all s6 | tests-file bars | pin: s6 /table=0 /next=1 | R1b: s6 /table=0 /next=1 | SAME
+labels/all s7 | tests-file bars | pin: s7 /huge=0 /next=1 | R1b: s7 /huge=0 /next=1 | SAME
+labels/all s8 | tests-file bars | pin: s8 /lower=0 /next=1 | R1b: s8 /lower=0 /next=1 | SAME
+labels/all s9 | tests-file bars | pin: s9 /newline=0 /next=1 | R1b: s9 /newline=0 /next=1 | SAME
+labels/all s10 | tests-file bars | pin: s10 /tilde=0 /next=1 | R1b: s10 /tilde=0 /next=1 | SAME
+labels/all s11 | tests-file bars | pin: s11 /percent=0 /next=1 | R1b: s11 /percent=0 /next=1 | SAME
+labels/all s12 | tests-file bars | pin: s12 /separator=0 /next=1 | R1b: s12 /separator=0 /next=1 | SAME
+labels/all s13 | tests-file bars | pin: s13 /tiny=0 /next=1 | R1b: s13 /tiny=0 /next=1 | SAME
+labels/all s14 | tests-file bars | pin: s14 /markup2=0 /next=1 | R1b: s14 /markup2=0 /next=1 | SAME
+labels/all s15 | tests-file bars | pin: s15 /tab=0 /next=1 | R1b: s15 /tab=0 /next=1 | SAME
+labels/all s16 | tests-file bars | pin: s16 /late=0 /next=1 | R1b: s16 /late=0 /next=1 | SAME
+labels/all s17 | tests-file bars | pin: s17 /slashes=0 /next=1 | R1b: s17 /slashes=0 /next=1 | SAME
+labels/all s18 | tests-file bars | pin: s18 /cut-styled=0 /next=1 | R1b: s18 /cut-styled=0 /next=1 | SAME
+labels/all s19 | tests-file bars | pin: s19 /cut-coloured=0 /next=1 | R1b: s19 /cut-coloured=0 /next=1 | SAME
+narrow/A1-first-letter-under-a-keyword | capture bars | pin: s0 /pay=- | R1b: s0 /pay=- | SAME
+narrow/A2-another-keyword | capture bars | pin: s0 /pay=0 | R1b: s0 /pay=0 | SAME
+narrow/A2p-another-keyword-plain | capture bars | pin: s0 /pay=0 | R1b: s0 /pay=0 | SAME
+narrow/A3-no-keyword-row-under-a-keyword-bar | capture bars | pin: s0 /pay=0 | R1b: s0 /pay=0 | SAME
+narrow/A4-quote-first | capture bars | pin: s0 /pay=- | R1b: s0 /pay=- | SAME
+narrow/A5-digit-first | capture bars | pin: s0 /pay=- | R1b: s0 /pay=- | SAME
+narrow/A6-camelCase-first | capture bars | pin: s0 /pay=- | R1b: s0 /pay=- | SAME
+narrow/A7-no-capitalise | capture bars | pin: s0 /pay=0 | R1b: s0 /pay=0 | SAME
+narrow/A8-wrapped-first-line-blank-and-pipe | capture bars | pin: s0 /pay=0 | R1b: s0 /pay=0 | SAME
+narrow/A9-first-letter-wrapped-no-escape | capture bars | pin: s0 /pay=- | R1b: s0 /pay=- | SAME
+narrow/B1-assertion-then-a-hook-bar-raw | capture bars | pin: s0 /hook=- /pay=1 /ship=2 | R1b: s0 /hook=- /pay=1 /ship=2 | SAME
+narrow/B2-assertion-then-a-hook-bar-kind-step | capture bars | pin: s0 /hook=- /pay=1 /ship=2 | R1b: s0 /hook=- /pay=1 /ship=2 | SAME
+narrow/B3-assertion-then-a-hook-bar-between | capture bars | pin: s0 /pay=- /hook=- /ship=2 | R1b: s0 /pay=- /hook=- /ship=2 | SAME
+narrow/B4-control-no-assertion | capture bars | pin: s0 /hook=- /pay=- /ship=- | R1b: s0 /hook=- /pay=- /ship=- | SAME
+narrow/B5-only-an-assertion-row | capture bars | pin: s0 /hook=- | R1b: s0 /hook=- | SAME
+narrow/C1-cut-after-a-table-name | capture bars | pin: s0 /pay=0 | R1b: s0 /pay=0 | SAME
+narrow/C1b-cut-inside-a-table-name | capture bars | pin: s0 /pay=0 | R1b: s0 /pay=0 | SAME
+narrow/C2-circled-letter | capture bars | pin: s0 /pay=0 | R1b: s0 /pay=0 | SAME
+narrow/C3-micro-sign | capture bars | pin: s0 /pay=- | R1b: s0 /pay=- | SAME
+narrow/C4-two-word-keyword-other-case | capture bars | pin: s0 /pay=- | R1b: s0 /pay=- | SAME
+narrow/E1-past-a-cut-no-escape | capture bars | pin: s0 /pay=0 | R1b: s0 /pay=0 | SAME
+peer/A-bg-text-in-first-bar | tests-file bars | pin: s0 /orders=0 /confirm=1; s1 /orders=0 /confirm=1 | R1b: s0 /orders=0 /confirm=1; s1 /orders=0 /confirm=1 | SAME
+peer/AF-unescaped-marker | capture bars | pin: s0 /x=0 | R1b: s0 /x=0 | SAME
+peer/B-assertion-before-first-step | tests-file bars | pin: s0 /basket=1 /check=2 | R1b: s0 /basket=1 /check=2 | SAME
+peer/C-retry | tests-file bars | pin: s0 /basket=0 /check=1 | R1b: s0 /basket=0 /check=1 | SAME
+peer/D-step-with-no-text | tests-file bars | pin: s0 /a=0 /b=1 | R1b: s0 /a=0 /b=1 | SAME
+peer/E-capture-own-bars-hook-bar | capture bars | pin: s0 /seed=- /basket=- /check=- | R1b: s0 /seed=- /basket=- /check=- | SAME
+peer/F-untimed-rows-own-bars-one-bar-differs | capture bars | pin: s0 /basket=0 /order=- /confirm=2 | R1b: s0 /basket=0 /order=- /confirm=2 | SAME
+peer/G-shared-first-line-one-out | capture bars | pin: s0 /seed=- /cash=- /card=- /confirm=- | R1b: s0 /seed=- /cash=- /card=- /confirm=- | SAME
+peer/H-shared-400-chars-one-out | capture bars | pin: s0 /seed=- /cash=- /card=- /confirm=- | R1b: s0 /seed=- /cash=- /card=- /confirm=- | SAME
+peer/I-raw-bars-unescaped | capture bars | pin: s0 /read=0 /send=1 /confirm=2 | R1b: s0 /read=0 /send=1 /confirm=2 | SAME
+peer/J-fold-false-match-one-out | capture bars | pin: s0 /seed=- /n=- /m=- /confirm=- | R1b: s0 /seed=- /n=- /m=- /confirm=- | SAME
+peer/K-control | tests-file bars | pin: s0 /basket=0 /check=1 | R1b: s0 /basket=0 /check=1 | SAME
+peer/L-store-bars-with-background | capture bars | pin: s0 /shop=b0 /basket=0 /check=1; s1 /shop=b0 /basket=0 /check=1 | R1b: s0 /shop=b0 /basket=0 /check=1; s1 /shop=b0 /basket=0 /check=1 | SAME
+peer/M-store-hook-bar-and-background | capture bars | pin: s0 /seed=- /shop=- /basket=- /check=- | R1b: s0 /seed=- /shop=- /basket=- /check=- | SAME
+peer/N-nested-doc-table | tests-file bars | pin: s0 /basket=0 /inner=0 /send=1 /check=2 | R1b: s0 /basket=0 /inner=0.0 /send=1 /check=2 | MOVES: the #240 fix: /inner 0 -> 0.0 (made in level-1 child 0.0)
+peer/O-heuristic-bg-other-outcome | tests-file bars | pin: s0 /shop=b0 /check=0; s1 /shop=b0 /check=0; s2 /shop=b0 /check=0 | R1b: s0 /shop=b0 /check=0; s1 /shop=b0 /check=0; s2 /shop=b0 /check=0 | SAME
+peer/P-store-bg-bar-in-other-words | capture bars | pin: s0 /shop=- /customer=b1 /basket=0 /check=1 | R1b: s0 /shop=- /customer=b1 /basket=0 /check=1 | SAME
+peer/Q-store-own-step-bar-in-other-words | capture bars | pin: s0 /shop=- /basket=1 /check=2 | R1b: s0 /shop=- /basket=1 /check=2 | SAME
+peer/R-bg-first-line-is-a-steps | tests-file bars | pin: s0 /card=0 /confirm=1 | R1b: s0 /card=0 /confirm=1 | SAME
+peer/S-bg-text-in-a-bar-once-folded | tests-file bars | pin: s0 /order=0 /confirm=1 | R1b: s0 /order=0 /confirm=1 | SAME
+peer/U-assertions-before-the-first-step | tests-file bars | pin: s0 /basket=2 /check=3 | R1b: s0 /basket=2 /check=3 | SAME
+peer/V-assertions-and-no-steps | tests-file bars | pin: s0 /basket=- | R1b: s0 /basket=- | SAME
+peer/W-file-per-scenario-on-a-shared-step | tests-file bars | pin: unpinned | R1b: s0 /shop=b0 /check=0; s1 /shop=b0 /check=0; s2 /shop=b0 /check=0 | unpinned
+position/X1-marked-background | tests-file bars | pin: s0 /seed=- /basket=0 /check=1 | R1b: s0 /seed=b0 /basket=0 /check=1 | MOVES: a Background row has a window (today it draws no bar): /seed - -> b0 (in Background row b0's window)
+position/X2-two-rows-two-scenarios | tests-file bars | pin: s0 /seed=- /basket=0 /check=1; s1 /seed=- /basket=0 /check=1 | R1b: s0 /seed=b1 /basket=0 /check=1; s1 /seed=b1 /basket=0 /check=1 | MOVES: a Background row has a window; the second one opened at 5 ms and holds the 10 ms call: s0 /seed - -> b1 (in Background row b1's window); s1 /seed - -> b1 (in Background row b1's window)
+position/X3-assertion-first | tests-file bars | pin: s0 /basket=1 /check=2 | R1b: s0 /basket=1 /check=2 | SAME
+position/X4-untimed-row-between | tests-file bars | pin: s0 /basket=1 /send=2 /check=3 | R1b: s0 /basket=0 /send=2 /check=3 | MOVES: the untimed row keeps its file place, after "a basket", which is row 0 now: /basket 1 -> 0 (row 0's window holds it)
+position/X5-marked-background-text-in-the-bar | tests-file bars | pin: s0 /orders=0 /confirm=1 | R1b: s0 /orders=0 /confirm=1 | SAME
+position/X6-no-text-and-a-background | tests-file bars | pin: s0 /a=0 /b=1 | R1b: s0 /a=0 /b=1 | SAME
+position/Y1-store-draws-a-marked-background | capture bars | pin: s0 /seed=b0 /basket=0 /check=1 | R1b: s0 /seed=b0 /basket=0 /check=1 | SAME
+position/Y2-store-with-assertion-first | capture bars | pin: s0 /basket=- /check=- | R1b: s0 /basket=- /check=- | SAME
+position/Y3-store-with-untimed-rows | capture bars | pin: s0 /basket=0 /send=1 | R1b: s0 /basket=0 /send=1 | SAME
+position/Y4-plain | tests-file bars | pin: s0 /basket=0 /check=1 | R1b: s0 /basket=0 /check=1 | SAME
+position/Z1-detector-lifts-untimed-rows | tests-file bars | pin: s0 /basket=1 /check=2; s1 /basket=1 /check=2; s2 /basket=1 /check=2 | R1b: s0 /basket=1 /check=2; s1 /basket=1 /check=2; s2 /basket=1 /check=2 | SAME
+position/Z2-detector-lifts-timed-rows | tests-file bars | pin: s0 /shop=0 /basket=1 /check=2; s1 /shop=0 /basket=1 /check=2; s2 /shop=0 /basket=1 /check=2 | R1b: s0 /shop=0 /basket=1 /check=2; s1 /shop=0 /basket=1 /check=2; s2 /shop=0 /basket=1 /check=2 | SAME
+position/Z3-retry-with-a-marked-background | tests-file bars | pin: s0 /basket=0 /check=1 | R1b: s0 /basket=0 /check=1 | SAME
+position/Z4-nested-row-first | tests-file bars | pin: s0 /inner=- /basket=1 /check=2 | R1b: s0 /inner=0 /basket=1 /check=2 | MOVES: a parentless level-1 row is a root with a window (today it draws no bar): /inner - -> 0 (in parentless level-1 root 0's window)
+position/Z5-failing-assertion-first | tests-file bars | pin: s0 /basket=1 /check=2 | R1b: s0 /basket=1 /check=2 | SAME
+position/Z6-long-label-and-a-background | tests-file bars | pin: s0 /long=0 /check=1 | R1b: s0 /long=0 /check=1 | SAME
+position/Z7-background-text-is-the-next-row | tests-file bars | pin: s0 /own=0 /check=1 | R1b: s0 /own=0 /check=1 | SAME
+position/Z8-only-marked-rows | tests-file bars | pin: s0 /call=- | R1b: s0 /call=b0 | SUSPECT: /call - -> b0 by the fallback: the Background row's window closed at 110 ms, and the scenario's own row, untimed and listed after it, most likely made the 120 ms call; no time says so
+review/F1-kindstep-untimed-rows | capture bars | pin: s0 /basket=0 /pay=1 /send=2 | R1b: s0 /basket=0 /pay=1 /send=2 | SAME
+review/F1b-kindstep-untimed-row-overlap | capture bars | pin: s0 /first=0 /second=1 | R1b: s0 /first=0 /second=1 | SAME
+review/F1c-kindstep-background-row | capture bars | pin: s0 /seed=b0 /pay=0 | R1b: s0 /seed=b0 /pay=0 | SAME
+review/F2-heuristic-bg-first-untimed | tests-file bars | pin: s0 /a=b1; s1 /seed=b0 /b=b1 | R1b: s0 /a=b1; s1 /seed=b0 /b=b1 | SAME
+review/F2b-heuristic-bg-overlap-wrong | tests-file bars | pin: s0 /a=b1; s1 /seed=b0 /b=b1 | R1b: s0 /a=b1; s1 /seed=b0 /b=b1 | SAME
+review/F2c-heuristic-bg-capture-own-bars | mixed TC | pin: s0 /a=b1; s1 /seed=b0 /b=b1 | R1b: s0 /a=b1; s1 /seed=b0 /b=b1 | SAME
+review/F3-no-text-row-capture-bars | capture bars | pin: s0 /basket=- /pay=- | R1b: s0 /basket=- /pay=- | SAME
+review/F3b-blank-text-row-capture-bars | capture bars | pin: s0 /basket=0 /pay=- | R1b: s0 /basket=0 /pay=- | SAME
+review/F4-reused-id | tests-file bars | pin: s0 /retry=0 /retry=1 | R1b: s0 /retry=0 /retry=1 | SAME
+review/F5b-bar-in-flight-tree | tests-file bars | pin: s0 /slow=0 /pay=1 | R1b: s0 /slow=0 /pay=1 | SAME
+review/H1-reused-id-chronological | tests-file bars | pin: s0 /retry=0 /retry=1 | R1b: s0 /retry=0 /retry=1 [in step i0.. 0 0 1 1 -> 0 0 1 1] | SAME
+review/H2-bar-in-flight-chronological | tests-file bars | pin: s0 /slow=0 /pay=1 | R1b: s0 /slow=0 /pay=1 [in step i0.. 0 0 1 1 -> 0 0 1 1] | SAME
+review/H3-no-ids-no-times-raw-bars | capture bars | pin: s0 /same=0 /same=1 | R1b: s0 /same=0 /same=1 | SAME
+review/H4-capture-bar-for-assertion-row | capture bars | pin: s0 /seed=0 /basket=1 /pay=2 | R1b: s0 /seed=0 /basket=1 /pay=2 | SAME
+review/H5-blank-line-label-false-accept | capture bars | pin: s0 /pay=- | R1b: s0 /pay=- | SAME
+review/H6-doc-string-cut-prefix | capture bars | pin: s0 /pay=- | R1b: s0 /pay=- | SAME
+review/J1-skipped-first-scenario-no-times | tests-file bars | pin: s0; s1 /seed=b0 /place=b1 /check=0; s2 /seed=b0 /place=b1 /check=0 | R1b: s0; s1 /seed=b0 /place=b1 /check=0; s2 /seed=b0 /place=b1 /check=0 | SAME
+review/J10-literal-step-text-no-bar | capture bars | pin: s0 /a=- | R1b: s0 /a=- | SAME
+review/J11-all-no-text-rows-capture-bars | capture bars | pin: s0 /a=- /b=- | R1b: s0 /a=- /b=- | SAME
+review/J12-capture-doc-cut-prefix-escaped | capture bars | pin: s0 /pay=- | R1b: s0 /pay=- | SAME
+review/J13-capture-doc-cut-prefix-wrapped | capture bars | pin: s0 /pay=- | R1b: s0 /pay=- | SAME
+review/J14-capture-blank-line-label | capture bars | pin: s0 /pay=- | R1b: s0 /pay=- | SAME
+review/J15-capture-case-only | capture bars | pin: s0 /pay=- | R1b: s0 /pay=- | SAME
+review/J16-raw-closing-half-only | capture bars | pin: s0 /a=- | R1b: s0 /a=- | SAME
+review/J2-skipped-last-scenario-no-times | tests-file bars | pin: s0; s1 /seed=b0 /place=b1 /check=0; s2 /seed=b0 /place=b1 /check=0 | R1b: s0; s1 /seed=b0 /place=b1 /check=0; s2 /seed=b0 /place=b1 /check=0 | SAME
+review/J3-heuristic-second-untimed | tests-file bars | pin: s0 /b=b1; s1 /seed=b0 /a=b1 | R1b: s0 /b=b1; s1 /seed=b0 /a=b1 | SAME
+review/J4-kindstep-failing-step | capture bars | pin: s0 /basket=0 /pay=1 | R1b: s0 /basket=0 /pay=1 | SAME
+review/J5-retry-untimed-row-last-attempt | tests-file bars | pin: s0 /second=1 | R1b: s0 /second=1 | SAME
+review/J6-retry-raw-bars-only-in-first-attempt | tests-file bars | pin: s0 /second=0 | R1b: s0 /second=0 | SAME
+review/J7-retry-raw-untimed-bar-stays | capture bars | pin: s0 /second=- | R1b: s0 /second=- | SAME
+review/J8-levels | tests-file bars | pin: s0 /o=- /b=1 /sb=1 /n=1 /p=3 | R1b: s0 /o=0 /b=1 /sb=1.0 /n=2 /p=3 | MOVES: each row with a window holds its calls (the parentless level-1 row, the sub-step, the level -1 row read as 0): /o - -> 0 (in parentless level-1 root 0's window); /sb 1 -> 1.0 (made in level-1 child 1.0); /n 1 -> 2 (in level -1 root 2's window (read as 0))
+review/J9-literal-step-text | tests-file bars | pin: s0 /a=0 /b=1 | R1b: s0 /a=0 /b=1 | SAME
+review/K1-identical-rows-substeps | tests-file bars | pin: s0 /x=1 | R1b: s0 /x=1.0 [rows 0 0.0 1 1.0 -> 0 0.0 1 1.0] | MOVES: the #240 fix: /x 1 -> 1.0 (made in level-1 child 1.0); rows unchanged
+review/K2-no-text-middle-capture-bars | capture bars | pin: s0 /basket=0 /pay=- /send=- | R1b: s0 /basket=0 /pay=- /send=- | SAME
+review/K3-no-text-then-repeat | capture bars | pin: s0 /first=- /second=1 | R1b: s0 /first=- /second=1 | SAME
+review/K4-capture-bars-not-for-background | capture bars | pin: s0 /basket=- /pay=- | R1b: s0 /basket=- /pay=- | SAME
+review/K5-one-instant | tests-file bars | pin: s0 /x=2 | R1b: s0 /x=2 | SAME
+review/K6-first-word-overlap-capture | capture bars | pin: s0 /x=- | R1b: s0 /x=- | SAME
+review/K7-annotations | tests-file bars | pin: s0 /a=0 /b=1 | R1b: s0 /a=0 /b=1 | SAME
+review/L1-sibling-failed-early-unrun-steps-untimed | tests-file bars | pin: s0 /seed=2; s1 /seed=0 /place=1 /check=2; s2 /seed=0 /place=1 /check=2 | R1b: s0 /seed=b0; s1 /seed=b0 /place=b1 /check=0; s2 /seed=b0 /place=b1 /check=0 | MOVES: the unrun rows keep their file place, so all three scenarios share "Given a customer, When an order is placed" and the report's Background guess lifts it (its generator says "Shared prefix: Given, When"); each call keeps its row under a new address: s0 /seed 2 -> b0 (in b0's window (a row the Background guess lifted)); s1 /seed 0 -> b0 (in b0's window (a row the Background guess lifted)); s1 /place 1 -> b1 (in b1's window (a row the Background guess lifted)); s1 /check 2 -> 0 (row 0's window holds it); s2 /seed 0 -> b0 (in b0's window (a row the Background guess lifted)); s2 /place 1 -> b1 (in b1's window (a row the Background guess lifted)); s2 /check 2 -> 0 (row 0's window holds it)
+review/L2-control-no-extraction | tests-file bars | pin: s0 /seed=1; s1 /seed=0 /place=1 | R1b: s0 /seed=0; s1 /seed=0 /place=1 | MOVES: the unrun (untimed) row keeps its file place after "a customer", which is row 0 now; the same row as before: s0 /seed 1 -> 0 (row 0's window holds it)
+second/B1-bddfy-and-under-and-escape | capture bars | pin: s0 /x=0 /y=1 | R1b: s0 /x=0 /y=1 | SAME
+second/B2-bddfy-and-under-and-short-control | capture bars | pin: s0 /x=0 /y=1 | R1b: s0 /x=0 /y=1 | SAME
+second/C1-assertion-first | capture bars | pin: s0 /pay=- /ship=- | R1b: s0 /pay=- /ship=- | SAME
+second/C2-several-assertions | capture bars | pin: s0 /pay=- /ship=- | R1b: s0 /pay=- /ship=- | SAME
+second/C3-assertion-last-hook | capture bars | pin: s0 /pay=0 /hook=- | R1b: s0 /pay=0 /hook=- | SAME
+second/C4-row-and-custom-markers | capture bars | pin: s0 /before=- /pay=- /ship=- | R1b: s0 /before=- /pay=- /ship=- | SAME
+second/C5-two-plain-hooks-then-rows | capture bars | pin: s0 /hook1=- /hook2=- /pay=2 /ship=3 | R1b: s0 /hook1=- /hook2=- /pay=2 /ship=3 | SAME
+second/C6-assertion-holds-glyph-bar-late | capture bars | pin: s0 /pay=- /assertcall=- /ship=2 | R1b: s0 /pay=- /assertcall=- /ship=2 | SAME
+second/F1-hook-bar-holds-next-rows-text | capture bars | pin: s0 /hook=- /pay=1 /ship=2 | R1b: s0 /hook=- /pay=1 /ship=2 | SAME
+second/F2-row-text-in-the-bar-prefix | capture bars | pin: s0 /hook=- /stepcall=1 /ship=2 | R1b: s0 /hook=- /stepcall=1 /ship=2 | SAME
+second/F3-blank-row-after-an-assertion | capture bars | pin: s0 /hook=- /blank=1 /ship=2 | R1b: s0 /hook=- /blank=1 /ship=2 | SAME
+second/F4-assertion-bar-no-glyph-holds-next-rows-text | capture bars | pin: s0 /assertcall=- /pay=1 /ship=2 | R1b: s0 /assertcall=- /pay=1 /ship=2 | SAME
+second/F5-run-of-assertions-hook-reads-a-later-one | capture bars | pin: s0 /hook1=- /hook2=- /pay=2 /ship=3 /bill=4 | R1b: s0 /hook1=- /hook2=- /pay=2 /ship=3 /bill=4 | SAME
+second/F6-assertion-then-mid-list-assertion-hook | capture bars | pin: s0 /pay=0 /hook=1 /ship=- /bill=- | R1b: s0 /pay=0 /hook=1 /ship=- /bill=- | SAME
+second/F7-hook-bar-read-by-drawsstep-alone | capture bars | pin: s0 /hook=- /pay=1 /ship=2 | R1b: s0 /hook=- /pay=1 /ship=2 | SAME
+second/N1-no-text-row-takes-a-two-word-bar | capture bars | pin: s0 /hook=- /ship=1 | R1b: s0 /hook=- /ship=1 | SAME
+second/N2-no-text-keyword-row-takes-a-two-word-bar | capture bars | pin: s0 /hook=- /ship=1 | R1b: s0 /hook=- /ship=1 | SAME
+second/N3-no-text-row-after-an-assertion | capture bars | pin: s0 /hook=- /own=1 /ship=2 | R1b: s0 /hook=- /own=1 /ship=2 | SAME
+second/O01-no-kw-escape | tests-file bars | pin: s0 /own=0 /tail=1 | R1b: s0 /own=0 /tail=1 | SAME
+second/O02-no-kw-escape-no-capitalise | tests-file bars | pin: s0 /own=0 /tail=1 | R1b: s0 /own=0 /tail=1 | SAME
+second/O03-bar-capitalised-row-not | capture bars | pin: s0 /own=- | R1b: s0 /own=- | SAME
+second/O04-bar-not-row-capitalised | capture bars | pin: s0 /own=- | R1b: s0 /own=- | SAME
+second/O05-legacy-cut | tests-file bars | pin: s0 /own=0 /tail=1 | R1b: s0 /own=0 /tail=1 | SAME
+second/O05b-legacy-cut-no-capitalise | tests-file bars | pin: s0 /own=0 /tail=1 | R1b: s0 /own=0 /tail=1 | SAME
+second/O05c-legacy-cut-escape | tests-file bars | pin: s0 /own=0 /tail=1 | R1b: s0 /own=0 /tail=1 | SAME
+second/O06-rich-cut-kw-table | tests-file bars | pin: s0 /own=0 /tail=1 | R1b: s0 /own=0 /tail=1 | SAME
+second/O07-rich-cut-escape-no-kw-doc | tests-file bars | pin: s0 /own=0 /tail=1 | R1b: s0 /own=0 /tail=1 | SAME
+second/O07b-rich-cut-escape-no-kw-no-capitalise | tests-file bars | pin: s0 /own=0 /tail=1 | R1b: s0 /own=0 /tail=1 | SAME
+second/O08-multi-line | tests-file bars | pin: s0 /own=0 /tail=1 | R1b: s0 /own=0 /tail=1 | SAME
+second/O09-keyword-trailing-space | tests-file bars | pin: s0 /own=0 /tail=1 | R1b: s0 /own=0 /tail=1 | SAME
+second/O10-and-for-a-repeated-keyword | capture bars | pin: s0 /own=- | R1b: s0 /own=- | SAME
+second/O11-blank-keyword | tests-file bars | pin: s0 /own=0 /tail=1 | R1b: s0 /own=0 /tail=1 | SAME
+second/O12-spaces-round-text | tests-file bars | pin: s0 /own=0 /tail=1 | R1b: s0 /own=0 /tail=1 | SAME
+second/O13-crlf | tests-file bars | pin: s0 /own=0 /tail=1 | R1b: s0 /own=0 /tail=1 | SAME
+second/O14-no-text | tests-file bars | pin: s0 /own=0 /tail=1 | R1b: s0 /own=0 /tail=1 | SAME
+second/O14b-no-text-keyword | tests-file bars | pin: s0 /own=0 /tail=1 | R1b: s0 /own=0 /tail=1 | SAME
+second/O15-table-then-doc-no-kw | tests-file bars | pin: s0 /own=0 /tail=1 | R1b: s0 /own=0 /tail=1 | SAME
+second/O16-camel-and-glyph | tests-file bars | pin: s0 /own=0 /own2=1 /own3=2 | R1b: s0 /own=0 /own2=1 /own3=2 | SAME
+second/O17-micro-sign-row-on-bar-off | capture bars | pin: s0 /own=- | R1b: s0 /own=- | SAME
+second/O17b-micro-sign-short-control | capture bars | pin: s0 /own=- | R1b: s0 /own=- | SAME
+second/R1-retry-assertion-first-capture-bars | capture bars | pin: s0 /pay2=- /ship=- | R1b: s0 /pay2=- /ship=- | SAME
+second/R2-retry-assertion-first-tests-file-bars | tests-file bars | pin: s0 /pay2=1 /ship=2 | R1b: s0 /pay2=1 /ship=2 | SAME
+second/R3-retry-no-numbers | capture bars | pin: s0 /pay2=- /ship=- | R1b: s0 /pay2=- /ship=- | SAME
+second/S1-b3-longer-rows-after-the-hook | capture bars | pin: s0 /pay=- /hook=- /ship=2 /bill=3 /file=4 | R1b: s0 /pay=- /hook=- /ship=2 /bill=3 /file=4 | SAME
+second/S2-capture-kind-step-and-tests-file-both-draw | capture bars | pin: s0 /pay=2 /ship=2 | R1b: s0 /pay=2 /ship=2 | SAME
+second/S2-kind-step-and-tests-file-both-draw | capture bars | pin: s0 /pay=1 /ship=- | R1b: s0 /pay=1 /ship=- | SAME
+second/S2b-control-no-assertion | capture bars | pin: s0 /pay=- /ship=- | R1b: s0 /pay=- /ship=- | SAME
+second/S3-row-bar-drawn-twice | capture bars | pin: s0 /pay1=- /pay2=1 /ship=2 | R1b: s0 /pay1=- /pay2=1 /ship=2 | SAME
+second/S4-nested-assertion-bar-b3-kind | capture bars | pin: s0 /pay=- /assertcall=- /ship=2 | R1b: s0 /pay=- /assertcall=- /ship=2 | SAME
+store/S1-store-plain | capture bars | pin: s0 /shop=0 /basket=1 /check=2 | R1b: s0 /shop=0 /basket=1 /check=2 | SAME
+store/S10-store-nested | capture bars | pin: s0 /seed=0 /shop=0 /check=1 | R1b: s0 /seed=0 /shop=0 /check=1 | SAME
+store/S11-store-row-not-run | capture bars | pin: s0 /shop=- /check=- | R1b: s0 /shop=- /check=- | SAME
+store/S12-store-same-text | capture bars | pin: s0 /one=0 /two=1 /check=2 | R1b: s0 /one=0 /two=1 /check=2 | SAME
+store/S2-store-background | capture bars | pin: s0 /shop=b0 /customer=b1 /basket=0 /check=1 | R1b: s0 /shop=b0 /customer=b1 /basket=0 /check=1 | SAME
+store/S3-store-untimed | capture bars | pin: s0 /shop=0 /basket=1 /check=2 | R1b: s0 /shop=0 /basket=1 /check=2 | SAME
+store/S4-store-escapes | capture bars | pin: s0 /long=0 /read=1 /send=2 /confirm=3 | R1b: s0 /long=0 /read=1 /send=2 /confirm=3 | SAME
+store/S5-store-two-lines | capture bars | pin: s0 /cash=0 /card=1 /confirm=2 | R1b: s0 /cash=0 /card=1 /confirm=2 | SAME
+store/S6-store-hook-bar | capture bars | pin: s0 /seed=- /shop=- /basket=- | R1b: s0 /seed=- /shop=- /basket=- | SAME
+store/S7-store-hook-bar-background | capture bars | pin: s0 /seed=- /shop=- /basket=- /check=- | R1b: s0 /seed=- /shop=- /basket=- /check=- | SAME
+store/S8-store-outline-row | capture bars | pin: s0 /shop=- /basket=0 /check=1 | R1b: s0 /shop=- /basket=0 /check=1 | SAME
+store/S9-store-outline-untimed | capture bars | pin: s0 /basket=0 /order=- /confirm=2 | R1b: s0 /basket=0 /order=- /confirm=2 | SAME
+text/K1-keyword-row-bar-with-none-capital | capture bars | pin: s0 /pay=0 /ship=1 | R1b: s0 /pay=0 /ship=1 | SAME
+text/K2-keyword-row-capital-bar-with-none-lower | capture bars | pin: s0 /pay=0 /ship=1 | R1b: s0 /pay=0 /ship=1 | SAME
+text/K3-control-keyword-row-bar-with-none-same-case | capture bars | pin: s0 /pay=0 /ship=1 | R1b: s0 /pay=0 /ship=1 | SAME
+text/K4-control-keyword-row-own-keyword-capital | capture bars | pin: s0 /pay=- /ship=1 | R1b: s0 /pay=- /ship=1 | SAME
+text/K5-no-text-keyword-row-bar-with-none | capture bars | pin: s0 /own=0 /ship=1 | R1b: s0 /own=0 /ship=1 | SAME
+
+## Capture-bars scenarios
+- Every one answers with its pin by rule 1; lines that still differ from their pin: 0.
+- Of them, R1 (spec-r1.txt) moved 89, which R1b now leaves at the pin.
+
+## Assertions: (a) under the last top-level step, as today; (b) under the deepest step whose window holds it
+- tests-file-bars scenarios where (a) and (b) differ: 0
+
+## Pairing (rule 3)
+- ReportGenerator.ThroughTheirCalls (ReportGenerator.cs:5499-5524): a response takes the step of the latest request before it in listing order with the same RequestResponseId; InteractionRecord.ToLog (InteractionRecord.cs:304-306) gives a record with no id the hash of testId|uri|timestamp. A pair is judged at its earliest timestamp.
+- review/H1-reused-id-chronological: req retry@0ms -> pair 0 step 0; res retry@5ms -> pair 0 step 0; req retry@100ms -> pair 2 step 1; res retry@105ms -> pair 2 step 1
+- review/F4-reused-id: req retry@0ms -> pair 0 step 0; res retry@5ms -> pair 0 step 0; req retry@100ms -> pair 2 step 1; res retry@105ms -> pair 2 step 1
+
+## Cases asked about
+- labels/all s0: 0 #0 'the parent' L0 [0,5000] | 0.0 #1 'the first child' L1 [1000,2000] | 0.1 #2 'the second child' L1 [3000,4000] | 1 #3 'the next' L0 [6000,7000]
+    calls s0 /parent-own=0 /first-child=0.0 /second-child=0.1 /next=1; #240 expects s0 /parent-own=0 /first-child=0.0 /second-child=0.1 /next=1: yes
+- labels/all s1: 0 #0 'the parent' L0 [0,5000] | 0.0 #1 'the child' L1 [1000,4000] | 0.0.0 #2 'the grandchild' L2 [2000,3000]
+    calls s1 /child=0.0 /grandchild=0.0.0; #240 expects s1 /child=0.0 /grandchild=0.0.0: yes

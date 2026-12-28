@@ -1,0 +1,10 @@
+! 8 test(s) had more than one start without an attempt number; each start after a test's first was read as a retry, and the report shows the test's last attempt, …
+s5  Probe.spec.ts › Probe.spec.ts › e a boxed step  [Passed]  0.07s
+stableId 4ec17ed2f519156a
+open: TestRunReport.html#sid-4ec17ed2f519156a
+attachments: 2 of its own · attachments s5
+
+  0     Boxed step  0.04s  [i0-i4] 3 calls
+    0.0   Inside the box  0.02s
+  1     After the box  0.02s  [i6]
+4 calls · interactions s5 · flow s5

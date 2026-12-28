@@ -1,0 +1,17 @@
+! 8 test(s) had more than one start without an attempt number; each start after a test's first was read as a retry, and the report shows the test's last attempt, …
+s7  Probe.spec.ts › g calls at a step start  [Passed]
+
+── 0  Step one
+  s7/i0     playwright → probe-api  GET /t/g/0/g-s1  OK  14 ms
+── 1  Step two
+  s7/i2     playwright → probe-api  GET /t/g/1/g-s2  OK  10 ms
+── 2  Step three
+  s7/i4     playwright → probe-api  GET /t/g/2/g-s3  OK  12 ms
+── 3  Step four
+  s7/i6     playwright → probe-api  GET /t/g/3.0/g-s4-child1  OK  11 ms
+  s7/i8     playwright → probe-api  GET /t/g/3.1/g-s4-child2  OK  13 ms
+── 4  Step five
+  s7/i10    playwright → probe-api  GET /t/g/4/g-s5  OK  12 ms
+── 5  Step six
+  s7/i12    playwright → probe-api  GET /t/g/5/g-s6  OK  11 ms
+7 calls shown · http s7/iN --keys for a payload

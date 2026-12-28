@@ -1,0 +1,11 @@
+s1  B-depth3-siblings b-sibs › Two children, each with a child  [Passed]  59s
+stableId 96c9e5065f24e0d1
+open: TestRunReport.html#sid-96c9e5065f24e0d1
+
+  0     Given the parent  8s  [i0-i8] 5 calls
+    0.0   Child a  3s
+    0.1   Child a's child  1s
+    0.2   Child b  3s
+    0.3   Child b's child  1s
+  1     When the next  1s  [i10]
+6 calls · interactions s1 · flow s1

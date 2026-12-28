@@ -1,0 +1,28 @@
+# Seven runs of probe B into one ledger, six on 5.35.2 and the last on R1, 2026-12-27.
+5.35.2.0 6 jobs in 4.6 s
+5.35.0.0 5 jobs in 2.0 s
+ledger lines: 10
+--- steps-old.txt
+step  calls errors   median      max bodies     bytes
+0         7      0    50 ms    50 ms      0       0 B
+1         1      0    50 ms    50 ms      0       0 B
+2 buckets
+--- steps-new.txt
+step     calls errors   median      max bodies     bytes
+0            2      0    50 ms    50 ms      0       0 B
+0.0          2      0    50 ms    50 ms      0       0 B
+0.0.0        2      0    50 ms    50 ms      0       0 B
+0.0.0.0      1      0    50 ms    50 ms      0       0 B
+1            1      0    50 ms    50 ms      0       0 B
+5 buckets
+--- history.txt
+history: nothing changed (against 6 earlier runs on local)
+ledger: <out>\history.jsonl · stream local · run local:20261103T160059Z:8d182f79
+
+no scenario in this run has a verdict other than stable · 2 scenarios read against 6 earlier run(s)
+--- diff.txt
+- run6\rep\TestRunReport.krkl  2026-11-03T16:00:00Z  2 scenarios, 0 failed
++ run5\rep\TestRunReport.krkl  2026-11-03T15:00:00Z  2 scenarios, 0 failed
+
+no change in results, timings or tracked calls
+matched on stableId · compare s3 s7 for two scenarios in one run

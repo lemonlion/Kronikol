@@ -1,0 +1,14 @@
+TestRunReport.krkl  2 KB on disk, 14.5 KB as JSON  Kronikol 5.31.2+5599924189521cab8a2d229af944928405d25e1c
+2026-11-03T10:00:00Z → 2026-11-03T10:00:59Z
+4 scenarios · 0 failed · 22 interactions · 0 distinct bodies
+
+E-untimed e-call  1 passed
+E-untimed e-nodur  1 passed
+E-untimed e-step-l0  1 passed
+E-untimed e-step-l1  1 passed
+
+Slowest:
+  s0  59s  Calls with no timestamp
+  s1  59s  Steps with no durationMs
+  s2  59s  A top-level step with no timestamp
+next: scenarios · services

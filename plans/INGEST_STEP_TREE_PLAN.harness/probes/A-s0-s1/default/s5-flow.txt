@@ -1,0 +1,7 @@
+s5  A label of creole pairs  [Passed]
+
+── 0  Given a **bold** and __under__ and --strike-- step
+  s5/i0     Caller → svc  GET /creole  OK  50 ms
+── 1  When the next
+  s5/i2     Caller → svc  GET /next  OK  50 ms
+2 calls shown · http s5/iN --keys for a payload

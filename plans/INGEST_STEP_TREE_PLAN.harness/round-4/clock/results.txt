@@ -1,0 +1,20 @@
+# Clocks and shared milliseconds on one Windows machine, 2026-12-27, with other suites running on it.
+
+drift.mjs 200: 124 samples in 200 s; each clock minus the asking process's timeOrigin + now(), in ms
+  node0   -1.3 to 0.2, median -0.6
+  node1   -1.3 to 0.3, median -0.5
+  node2   -1.2 to 0.5, median -0.6
+  node3   -1.2 to 0.6, median -0.4
+  dotnet  -0.2 to 1.0, median 0.2
+  me      -1.1 to 0.5, median -0.2
+  furthest apart at one moment: median 1.2, 90th centile 1.5, most 1.8 ms
+
+ties.mjs: steps written by Node, calls stamped by .NET. 1,500 steps, 3,000 calls, median step 3 ms
+  in a millisecond one step ended and the next began in: 340 calls were the ended step's, 286 of them sent and answered in it; 202 the
+  begun step's, none of them sent and answered in it.
+ties2.mjs: the same with a Node tap in a process of its own, 2,400 calls each
+  0 ms of work: the ended step's 0; the begun step's 194, 183 of them sent and answered in it
+  0.5 ms:       0; 786, 574
+  3 ms:         0; 89, 0
+  In that run 1,109 to 2,202 of the calls fell outside their own step altogether: the two processes' clocks were a millisecond or more apart.
+So which step owns such a call depends on the clocks more than on any rule: asking when it was answered is right in the first and wrong in the second.

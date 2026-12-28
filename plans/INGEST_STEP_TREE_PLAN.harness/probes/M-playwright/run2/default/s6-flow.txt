@@ -1,0 +1,8 @@
+! 8 test(s) had more than one start without an attempt number; each start after a test's first was read as a retry, and the report shows the test's last attempt, …
+s6  Probe.spec.ts › f a failing grandchild  [Failed]
+
+── 0  Top step
+  s6/i0     playwright → probe-api  GET /t/f/0/f-top  OK  13 ms
+  s6/i2     playwright → probe-api  GET /t/f/0.0/f-child  OK  13 ms
+  s6/i4     playwright → probe-api  GET /t/f/0.0.0/f-grandchild  OK  12 ms
+3 calls shown · http s6/iN --keys for a payload

@@ -1,0 +1,8 @@
+{"type": "Request", "testId": "syn", "method": "GET", "uri": "http://svc/first", "serviceName": "svc", "callerName": "Tests", "requestResponseId": "syn-first", "timestamp": "2026-11-03T10:00:00.250Z"}
+{"type": "Response", "testId": "syn", "method": "GET", "uri": "http://svc/first", "serviceName": "svc", "callerName": "Tests", "requestResponseId": "syn-first", "timestamp": "2026-11-03T10:00:00.255Z", "statusCode": "200"}
+{"type": "Request", "testId": "syn", "method": "GET", "uri": "http://svc/second", "serviceName": "svc", "callerName": "Tests", "requestResponseId": "syn-second", "timestamp": "2026-11-03T10:00:00.650Z"}
+{"type": "Response", "testId": "syn", "method": "GET", "uri": "http://svc/second", "serviceName": "svc", "callerName": "Tests", "requestResponseId": "syn-second", "timestamp": "2026-11-03T10:00:00.655Z", "statusCode": "200"}
+{"type": "Request", "testId": "syn", "method": "GET", "uri": "http://svc/parent-after", "serviceName": "svc", "callerName": "Tests", "requestResponseId": "syn-parent-after", "timestamp": "2026-11-03T10:00:00.900Z"}
+{"type": "Response", "testId": "syn", "method": "GET", "uri": "http://svc/parent-after", "serviceName": "svc", "callerName": "Tests", "requestResponseId": "syn-parent-after", "timestamp": "2026-11-03T10:00:00.905Z", "statusCode": "200"}
+{"type": "Request", "testId": "syn", "method": "GET", "uri": "http://svc/next", "serviceName": "svc", "callerName": "Tests", "requestResponseId": "syn-next", "timestamp": "2026-11-03T10:00:01.250Z"}
+{"type": "Response", "testId": "syn", "method": "GET", "uri": "http://svc/next", "serviceName": "svc", "callerName": "Tests", "requestResponseId": "syn-next", "timestamp": "2026-11-03T10:00:01.255Z", "statusCode": "200"}

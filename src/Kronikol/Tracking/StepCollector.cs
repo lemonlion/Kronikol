@@ -102,6 +102,12 @@ public static class StepCollector
         LeaveInThisFlow(frame);
     }
 
+    /// <summary>A step id from the counter every step takes its own from: never 0, and never a step this process opened.</summary>
+    internal static int NextStepId() => Interlocked.Increment(ref _lastOrdinal);
+
+    /// <summary>How many requests a test's steps hold in flight (<see cref="NoteCall"/>): a fact's view that an ingest's replay notes none.</summary>
+    internal static int CallsInFlightForTests(string testId) => States.TryGetValue(testId, out var state) ? state.CallsInFlight.Count : 0;
+
     /// <summary>The step a call logged now happened under.</summary>
     internal static int? OpenStepOf(string? testId) => OpenStepOf(testId, out _);
 

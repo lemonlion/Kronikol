@@ -1,0 +1,11 @@
+! 8 test(s) had more than one start without an attempt number; each start after a test's first was read as a retry, and the report shows the test's last attempt, …
+s3  Probe.spec.ts › c expect inside a child  [Passed]
+
+── 0  Outer step
+  s3/i0     playwright → probe-api  GET /t/c/0/c-outer-before  OK  14 ms
+  s3/i2     playwright → probe-api  GET /t/c/0.0/c-inner-before  OK  4 ms
+  s3/i4     playwright → probe-api  GET /t/c/0.0/c-inner-after  OK  5 ms
+  s3/i6     playwright → probe-api  GET /t/c/0/c-outer-after  OK  12 ms
+── 1  Second step
+  s3/i8     playwright → probe-api  GET /t/c/1/c-second  OK  11 ms
+5 calls shown · http s3/iN --keys for a payload

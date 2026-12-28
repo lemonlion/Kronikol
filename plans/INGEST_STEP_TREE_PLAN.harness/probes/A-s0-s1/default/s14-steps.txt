@@ -1,0 +1,7 @@
+s14  Ingest shapes › A second line the bar escapes  [Passed]  59s
+stableId f79d671f112dd16d
+open: TestRunReport.html#sid-f79d671f112dd16d
+
+  0     Given first line <b>second</b> ~line  1s  [i0]
+  1     When the next  1s  [i2]
+2 calls · interactions s14 · flow s14

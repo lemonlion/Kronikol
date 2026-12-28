@@ -35,14 +35,16 @@ public record RequestResponseLog(
 
     /// <summary>
     /// The step this was logged under (<see cref="StepCollector.OpenStepOf"/>): its flow's, or what was open then, or with
-    /// nothing open the last top-level step. Null before the first step, 0 when several ran that shared none. Never written to a
-    /// report; a call's stepPath is worked out from it.
+    /// nothing open the last top-level step. Null before the first step, 0 when several ran that shared none. An ingest's
+    /// replay sets the step ingest decided from the tests file's step times (#240). Never written to a report; a call's
+    /// stepPath is worked out from it.
     /// </summary>
     internal int? OpenStep { get; init; }
 
     /// <summary>
     /// The flow that logged this was inside <see cref="OpenStep"/>. False: the record came from elsewhere, a service's own thread for one, and
-    /// its step was read from what was open then.
+    /// its step was read from what was open then. True on an ingested call, whose step is the whole evidence, so the trace join
+    /// leaves it alone.
     /// </summary>
     internal bool OpenStepIsItsFlows { get; init; }
 

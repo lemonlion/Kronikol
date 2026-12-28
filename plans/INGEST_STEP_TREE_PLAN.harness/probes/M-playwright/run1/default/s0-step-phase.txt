@@ -1,0 +1,10 @@
+! 8 test(s) had more than one start without an attempt number; each start after a test's first was read as a retry, and the report shows the test's last attempt, …
+path                                step  phase  calls errors   median      max bodies     bytes
+/t/a/0/a-parent-before              0     -          1      0     8 ms     8 ms      0       0 B
+/t/a/0.0/a-child1                   0     -          1      0     7 ms     7 ms      0       0 B
+/t/a/0.0.0/a-grandchild             0     -          1      0    12 ms    12 ms      0       0 B
+/t/a/0.0/a-child1-after-grandchild  0     -          1      0    11 ms    11 ms      0       0 B
+/t/a/0.1/a-child2                   0     -          1      0    13 ms    13 ms      0       0 B
+/t/a/0/a-parent-after               0     -          1      0    14 ms    14 ms      0       0 B
+/t/a/1/a-next                       1     -          1      0    11 ms    11 ms      0       0 B
+7 buckets

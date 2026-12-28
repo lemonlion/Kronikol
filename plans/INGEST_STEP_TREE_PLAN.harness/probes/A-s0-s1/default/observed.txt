@@ -1,0 +1,128 @@
+# A-s0-s1 / default: kronikol 5.31.2 ingest (no flags)
+# StepAttributionMismatch lines in the ingest output: 0
+
+== s0  A nested step's calls  (testId nested)
+  parent-own               s0/i0   stepPath=0        phase=-        expected=0                                              ok
+  first-child              s0/i2   stepPath=0        phase=-        expected=0.0                                            DIFFERS
+  second-child             s0/i4   stepPath=0        phase=-        expected=0.1                                            DIFFERS
+  next                     s0/i6   stepPath=1        phase=-        expected=1                                              ok
+  tree listed:   0 Given the parent | 0.0 The first child | 0.1 The second child | 1 When the next
+  tree expected: 0 Given the parent | 0.0 The first child | 0.1 The second child | 1 When the next
+  tree paths match
+  calls per step (query steps): 0:5s [i0-i4] 3 calls | 1:1s [i6]
+
+== s1  Two levels down  (testId deep)
+  child                    s1/i0   stepPath=0        phase=-        expected=0.0                                            DIFFERS
+  grandchild               s1/i2   stepPath=0        phase=-        expected=0.0.0                                          DIFFERS
+  tree listed:   0 Given the parent | 0.0 The child | 0.1 The grandchild
+  tree expected: 0 Given the parent | 0.0 The child | 0.0.0 The grandchild
+  tree paths DIFFER
+  calls per step (query steps): 0:5s [i0-i2] 2 calls
+
+== s2  A label over 110 characters
+  long-label               s2/i0   stepPath=0        phase=-        expected=-                                              
+  next                     s2/i2   stepPath=1        phase=-        expected=-                                              
+  tree listed:   0 Given the customer places a very long order for many breakfasts with every topping there i… | 1 When the next
+  calls per step (query steps): 0:1s [i0] | 1:1s [i2]
+
+== s3  A label holding a backslash
+  backslash                s3/i0   stepPath=0        phase=-        expected=-                                              
+  next                     s3/i2   stepPath=1        phase=-        expected=-                                              
+  tree listed:   0 Given the file C:\temp\orders.json is read | 1 When the next
+  calls per step (query steps): 0:1s [i0] | 1:1s [i2]
+
+== s4  A label with LightBDD's table parameter
+  param                    s4/i0   stepPath=0        phase=-        expected=-                                              
+  next                     s4/i2   stepPath=1        phase=-        expected=-                                              
+  tree listed:   0 Given the table <$rows> is read | 1 When the next
+  calls per step (query steps): 0:1s [i0] | 1:1s [i2]
+
+== s5  A label of creole pairs
+  creole                   s5/i0   stepPath=0        phase=-        expected=-                                              
+  next                     s5/i2   stepPath=1        phase=-        expected=-                                              
+  tree listed:   0 Given a **bold** and __under__ and --strike-- step | 1 When the next
+  calls per step (query steps): 0:1s [i0] | 1:1s [i2]
+
+== s6  A step with a table
+  table                    s6/i0   stepPath=0        phase=-        expected=-                                              
+  next                     s6/i2   stepPath=1        phase=-        expected=-                                              
+  tree listed:   0 Given a step with a table | 1 When the next
+  calls per step (query steps): 0:1s [i0] | 1:1s [i2]
+
+== s7  A label past the bar's cap
+  huge                     s7/i0   stepPath=0        phase=-        expected=-                                              
+  next                     s7/i2   stepPath=1        phase=-        expected=-                                              
+  tree listed:   0 Given word word word word word word word word word word word word word word word word word… | 1 When the next
+  calls per step (query steps): 0:1s [i0] | 1:1s [i2]
+
+== s8  No keyword, and a lower case first letter
+  lower                    s8/i0   stepPath=0        phase=-        expected=-                                              
+  next                     s8/i2   stepPath=1        phase=-        expected=-                                              
+  tree listed:   0 Lower case and no keyword at all | 1 When the next
+  calls per step (query steps): 0:1s [i0] | 1:1s [i2]
+
+== s9  A label with a line break
+  newline                  s9/i0   stepPath=0        phase=-        expected=-                                              
+  next                     s9/i2   stepPath=1        phase=-        expected=-                                              
+  tree listed:   0 Given first line second line | 1 When the next
+  calls per step (query steps): 0:1s [i0] | 1:1s [i2]
+
+== s10  A label holding a tilde
+  tilde                    s10/i0  stepPath=0        phase=-        expected=-                                              
+  next                     s10/i2  stepPath=1        phase=-        expected=-                                              
+  tree listed:   0 Given the ~ tilde and ~~wave~~ step | 1 When the next
+  calls per step (query steps): 0:1s [i0] | 1:1s [i2]
+
+== s11  A label with a builtin call
+  percent                  s11/i0  stepPath=0        phase=-        expected=-                                              
+  next                     s11/i2  stepPath=1        phase=-        expected=-                                              
+  tree listed:   0 Given today is %date() in the report | 1 When the next
+  calls per step (query steps): 0:1s [i0] | 1:1s [i2]
+
+== s12  A label with a line separator
+  separator                s12/i0  stepPath=0        phase=-        expected=-                                              
+  next                     s12/i2  stepPath=1        phase=-        expected=-                                              
+  tree listed:   0 Given before after the separator | 1 When the next
+  calls per step (query steps): 0:1s [i0] | 1:1s [i2]
+
+== s13  One-letter words past the bar's cap
+  tiny                     s13/i0  stepPath=0        phase=-        expected=-                                              
+  next                     s13/i2  stepPath=1        phase=-        expected=-                                              
+  tree listed:   0 Given a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a … | 1 When the next
+  calls per step (query steps): 0:1s [i0] | 1:1s [i2]
+
+== s14  A second line the bar escapes
+  markup2                  s14/i0  stepPath=0        phase=-        expected=-                                              
+  next                     s14/i2  stepPath=1        phase=-        expected=-                                              
+  tree listed:   0 Given first line <b>second</b> ~line | 1 When the next
+  calls per step (query steps): 0:1s [i0] | 1:1s [i2]
+
+== s15  Tabs, long enough to wrap
+  tab                      s15/i0  stepPath=0        phase=-        expected=-                                              
+  next                     s15/i2  stepPath=1        phase=-        expected=-                                              
+  tree listed:   0 Given word	word	word	word	word	word	word	word	word	word	word	word	word	word	word	word	word… | 1 When the next
+  calls per step (query steps): 0:1s [i0] | 1:1s [i2]
+
+== s16  A backslash past the opening
+  late                     s16/i0  stepPath=0        phase=-        expected=-                                              
+  next                     s16/i2  stepPath=1        phase=-        expected=-                                              
+  tree listed:   0 Given xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx C:\temp | 1 When the next
+  calls per step (query steps): 0:1s [i0] | 1:1s [i2]
+
+== s17  Backslashes the bar cuts, as it does not wrap them
+  slashes                  s17/i0  stepPath=0        phase=-        expected=-                                              
+  next                     s17/i2  stepPath=1        phase=-        expected=-                                              
+  tree listed:   0 Given x\x\x\x\x\x\x\x\x\x\x\x\x\x\x\x\x\x\x\x\x\x\x\x\x\x\x\x\x\x\x\x\x\x\x\x\x\x\x\x\x\x\… | 1 When the next
+  calls per step (query steps): 0:1s [i0] | 1:1s [i2]
+
+== s18  A label past the styled bar's budget
+  cut-styled               s18/i0  stepPath=0        phase=-        expected=-                                              
+  next                     s18/i2  stepPath=1        phase=-        expected=-                                              
+  tree listed:   0 Given word word word word word word word word word word word word word word word word word… | 1 When the next
+  calls per step (query steps): 0:1s [i0] | 1:1s [i2]
+
+== s19  One word the wrapper will not cut, past the coloured bar's cap
+  cut-coloured             s19/i0  stepPath=0        phase=-        expected=-                                              
+  next                     s19/i2  stepPath=1        phase=-        expected=-                                              
+  tree listed:   0 <xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx… | 1 When the next
+  calls per step (query steps): 0:1s [i0] | 1:1s [i2]

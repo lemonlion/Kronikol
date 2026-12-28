@@ -1,0 +1,5 @@
+{"event": "start", "testId": "shared", "testName": "One trace, two callers", "timestamp": "2026-11-07T10:00:00.000Z"}
+{"event": "step", "testId": "shared", "text": "the parent", "keyword": "Given", "timestamp": "2026-11-07T10:00:01.000Z", "durationMs": 9000, "status": "passed"}
+{"event": "step", "testId": "shared", "text": "the child", "level": 1, "timestamp": "2026-11-07T10:00:02.000Z", "durationMs": 4000, "status": "passed"}
+{"event": "step", "testId": "shared", "text": "the next", "keyword": "When", "timestamp": "2026-11-07T10:00:11.000Z", "durationMs": 1000, "status": "passed"}
+{"event": "end", "testId": "shared", "status": "passed", "timestamp": "2026-11-07T10:00:13.000Z"}

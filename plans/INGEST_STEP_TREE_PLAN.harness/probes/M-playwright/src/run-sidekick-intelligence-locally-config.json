@@ -1,0 +1,17 @@
+{
+  "profile": "offline",
+  "observability": {
+    "enabled": true,
+    "otlpHttpPort": 47240,
+    "uiActions": {
+      "enabled": true,
+      "labelStyle": "trimmed",
+      "assertions": true,
+      "stepDelimiters": true
+    },
+    "screenshots": { "mode": "off" }
+  },
+  "ports": { "web": 47240 },
+  "testMerchant": { "customerId": "probe-customer-1", "locationId": "probe-location-1", "locationName": "Probe location" },
+  "identity": { "userId": "probe-user", "email": "probe@example.invalid" }
+}

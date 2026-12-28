@@ -1,0 +1,10 @@
+path               step  phase  calls errors   median      max bodies     bytes
+/parent-own        b0    -          1      0    50 ms    50 ms      0       0 B
+/child-own         b0    -          1      0    50 ms    50 ms      0       0 B
+/grandchild-own    b0    -          1      0    50 ms    50 ms      0       0 B
+/great-grandchild  b0    -          1      0    50 ms    50 ms      0       0 B
+/grandchild-after  b0    -          1      0    50 ms    50 ms      0       0 B
+/child-after       b0    -          1      0    50 ms    50 ms      0       0 B
+/parent-after      b0    -          1      0    50 ms    50 ms      0       0 B
+/next              b1    -          1      0    50 ms    50 ms      0       0 B
+8 buckets

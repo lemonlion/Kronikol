@@ -4,6 +4,7 @@ using Kronikol.Ingestion;
 using Kronikol.Query;
 using Kronikol.Reports;
 using Kronikol.Tracking;
+using static Kronikol.Tests.Ingestion.IngestedReport;
 
 namespace Kronikol.Tests.Ingestion;
 
@@ -58,6 +59,266 @@ public class StepWalkTests : IDisposable
         var (_, reports) = Ingest("labels/all");
 
         Assert.Equal($"{scenario} {reads}", Reads(reports).Single(line => line.StartsWith(scenario + " ", StringComparison.Ordinal)));
+    }
+
+    // ─── #240: a call in a sub-step reads the sub-step, at any depth ───────────
+
+    [Theory]
+    [InlineData("s0", "/parent-own=0 /first-child=0.0 /second-child=0.1 /next=1")]
+    [InlineData("s1", "/child=0.0 /grandchild=0.0.0")]
+    public void A_call_made_in_a_sub_step_reads_that_sub_step(string scenario, string reads)
+    {
+        var (_, reports) = Ingest("labels/all");
+
+        Assert.Equal($"{scenario} {reads}", Reads(reports).Single(line => line.StartsWith(scenario + " ", StringComparison.Ordinal)));
+    }
+
+    [Fact]
+    public void A_grandchild_is_listed_under_its_child()
+    {
+        var (_, reports) = Ingest("labels/all");
+
+        Assert.Equal(["0", "0.0", "0.0.0"], Rows(reports, "s1"));
+    }
+
+    // ─── #240: the plan's probe cases (plans/INGEST_STEP_TREE_PLAN.harness/probes) ───────────
+
+    [Theory]
+    // Every call of the cases the plan measured, each value the model's (spec/r1f_rule.py; results/spec-r1f-probes.txt and
+    // spec-r1f-playwright.txt): depth 3 and siblings with children (B, and Bs, whose shared rows the Background guess takes,
+    // F20), overlapping windows (C: a call made while two level-1 siblings run reads their parent, while two top-level steps
+    // run, none), boundaries, the gap after a step (Q9) and a straddling pair (D), untimed and half-timed records and a nested
+    // step with no durationMs, whose call stops at the step above it (E, Q16), a jump
+    // (Q2), a negative level (Q3) and an orphan (F), a Background with a child and assertions (G, Q4), a capture that draws
+    // its own bars (H, as published), phases (I), a failing grandchild (J), steps written as they end (K), calls around UI
+    // actions in both orders (L, F25), a real Playwright run through the reference reporter (M, three runs: 37 of 46 calls
+    // exact, 5 at an ancestor, 4 at none and none wrong) and a playwright-bdd Background step's child written without its
+    // flag (N, F27).
+    [InlineData("levels/B-depth3-siblings",
+        "s0 /parent-own=0 /child-own=0.0 /grandchild-own=0.0.0 /great-grandchild=0.0.0.0 /grandchild-after=0.0.0 /child-after=0.0 /parent-after=0 /next=1; "
+        + "s1 /a-own=0.0 /a-child=0.0.0 /b-own=0.1 /b-child=0.1.0 /b-after=0.1 /next=1")]
+    [InlineData("levels/Bs-shared-feature",
+        "s0 /parent-own=b0 /child-own=b0.0 /grandchild-own=b0.0.0 /great-grandchild=b0.0.0.0 /grandchild-after=b0.0.0 /child-after=b0.0 /parent-after=b0 /next=b1; "
+        + "s1 /a-own=b0.0 /a-child=b0.0.0 /b-own=b0.1 /b-child=b0.1.0 /b-after=b0.1 /next=b1")]
+    [InlineData("levels/C-overlap", "s0 /first-only=0 /overlap=- /second-only=1; s1 /one-only=0.0 /overlap=0 /two-only=0.1 /next=1")]
+    [InlineData("levels/D-boundary",
+        "s0 /first-instant=0 /at-l1-boundary=0.1 /parent-after-children=0 /at-l0-boundary=1 /gap=1 /last=2; "
+        + "s1 /straddle=0 /next-own=1")]
+    [InlineData("levels/D-boundary-chronological",
+        "s0 /first-instant=0 /at-l1-boundary=0.1 /parent-after-children=0 /at-l0-boundary=1 /gap=1 /last=2; "
+        + "s1 /straddle=0 /next-own=1")]
+    [InlineData("levels/E-untimed",
+        "s0 /untimed=- /half-timed=0 /own=0 /next=1; "
+        + "s1 /parent-own=0 /child-own=0 /next=1; "
+        + "s2 /own=0 /next=2; "
+        + "s3 /own=0 /next=1")]
+    [InlineData("levels/F-levels",
+        "s0 /in-jump=0.0 /parent-after=0 /next=1; "
+        + "s1 /parent-own=0 /in-minus=- /next=2; "
+        + "s2 /in-orphan=0 /parent-own=1 /next=2")]
+    [InlineData("levels/G-background-assertion",
+        "s0 /parent-own=0 /after-parent-assert=0 /in-child-after-assert=0.1 /next=1; "
+        + "s1 /before=- /own=1 /next=2; "
+        + "s2 /in-bg=b0 /in-bg-child=b0.0 /own=0 /next=1")]
+    [InlineData("levels/H-capture-steps",
+        "s0 /parent-own=0 /first-child=- /second-child=- /next=-; "
+        + "s1 /parent-own=- /first-child=- /second-child=- /next=-; "
+        + "s2 /parent-own=0 /first-child=0.0 /second-child=0.1 /next=1; "
+        + "s3 /parent-own=- /first-child=- /second-child=- /next=-; "
+        + "s4 /parent-own=0 /first-child=- /second-child=- /next=-")]
+    [InlineData("levels/I-phase",
+        "s0 /parent-own=0 /first-child=0.0 /second-child=0.1 /next=1; "
+        + "s1 /parent-own=0 /first-child=0.0 /second-child=0.1 /next=1")]
+    [InlineData("levels/J-failing-nested", "s0 /parent-own=0 /child-own=0.0 /in-grandchild=0.0.0 /child-after=0.0")]
+    [InlineData("levels/K-end-order",
+        "s0 /in-first-child=0.0 /in-second-child=0.1 /next-own=1.0; "
+        + "s1 /in-first-child=0.0 /in-second-child=0.1 /next-own=1.0")]
+    [InlineData("levels/L-ui-actions",
+        "s0 /a1-goto=0 /w1=0 /w2=0 /w3=0 /d3=0.0 /w4=0.0 /w2b=0 /p1=0 /w5=0.0 /a2-click=0.0 /w6=0.0 /w7=1 /p2=0.0 /a3-click=1 /w8=1; "
+        + "s1 /a1-goto=0 /w1=0 /w2=0 /w3=0 /d3=1 /w4=1 /w2b=0 /p1=0 /w5=1 /a2-click=1 /w6=1 /w7=2 /p2=1 /a3-click=2 /w8=2")]
+    [InlineData("levels/L-ui-actions-chronological",
+        "s0 /a1-goto=0 /w1=0 /w2=0 /w2b=0 /w3=0 /p1=0 /d3=0.0 /w4=0.0 /w5=0.0 /a2-click=0.0 /w6=0.0 /p2=0.0 /w7=1 /a3-click=1 /w8=1; "
+        + "s1 /a1-goto=0 /w1=0 /w2=0 /w2b=0 /w3=0 /p1=0 /d3=1 /w4=1 /w5=1 /a2-click=1 /w6=1 /p2=1 /w7=2 /a3-click=2 /w8=2")]
+    [InlineData("levels/M-playwright-run1",
+        "s0 /a-parent-before=0 /a-child1=0.0 /a-grandchild=0.0.0 /a-child1-after-grandchild=0.0 /a-child2=0.1 /a-parent-after=0 /a-next=1; "
+        + "s1 /b-parent-before=0 /b-a-first=0 /b-b-first=0 /b-b-child=0 /b-parent-during=0 /b-a-child=0 /b-a-last=0 /b-b-last=0.1 /b-parent-after=0; "
+        + "s2 /b2-before-any-step=- /b2-a-first=- /b2-b-first=- /b2-b-child=- /b2-a-child=- /b2-b-last=1 /b2-c=2; "
+        + "s3 /c-outer-before=0 /c-inner-before=0.0 /c-inner-after=0.0 /c-outer-after=0 /c-second=1; "
+        + "s4 /d-hook-own=- /d-hook-step=- /d-body-before-any-step=- /d-body-step=0; "
+        + "s5 /e-box-own=0 /e-box-inner=0.0 /e-box-after-inner=0 /e-after-box=1; "
+        + "s6 /f-top=0 /f-child=0.0 /f-grandchild=0.0.0; "
+        + "s7 /g-s1=0 /g-s2=1 /g-s3=2 /g-s4-child1=3.0 /g-s4-child2=3.1 /g-s5=4 /g-s6=5")]
+    [InlineData("levels/M-playwright-run2",
+        "s0 /a-parent-before=0 /a-child1=0.0 /a-grandchild=0.0.0 /a-child1-after-grandchild=0.0 /a-child2=0.1 /a-parent-after=0 /a-next=1; "
+        + "s1 /b-parent-before=0 /b-a-first=0 /b-b-first=0 /b-b-child=0 /b-parent-during=0 /b-a-child=0 /b-a-last=0 /b-b-last=0.1 /b-parent-after=0; "
+        + "s2 /b2-before-any-step=- /b2-a-first=- /b2-b-first=- /b2-b-child=- /b2-a-child=- /b2-b-last=1 /b2-c=2; "
+        + "s3 /c-outer-before=0 /c-inner-before=0.0 /c-inner-after=0.0 /c-outer-after=0 /c-second=1; "
+        + "s4 /d-hook-own=- /d-hook-step=- /d-body-before-any-step=- /d-body-step=0; "
+        + "s5 /e-box-own=0 /e-box-inner=0.0 /e-box-after-inner=0 /e-after-box=1; "
+        + "s6 /f-top=0 /f-child=0.0 /f-grandchild=0.0.0; "
+        + "s7 /g-s1=0 /g-s2=1 /g-s3=2 /g-s4-child1=3.0 /g-s4-child2=3.1 /g-s5=4 /g-s6=5")]
+    [InlineData("levels/M-playwright-run3-fast",
+        "s0 /a-parent-before=0 /a-child1=0.0 /a-grandchild=0.0.0 /a-child1-after-grandchild=0.0 /a-child2=0.1 /a-parent-after=0 /a-next=1; "
+        + "s1 /b-parent-before=0 /b-a-first=0 /b-b-first=0 /b-b-child=0 /b-parent-during=0 /b-a-child=0 /b-a-last=0 /b-b-last=0.1 /b-parent-after=0; "
+        + "s2 /b2-before-any-step=- /b2-a-first=- /b2-b-first=- /b2-b-child=- /b2-a-child=- /b2-b-last=1 /b2-c=2; "
+        + "s3 /c-outer-before=0 /c-inner-before=0.0 /c-inner-after=0.0 /c-outer-after=0 /c-second=1; "
+        + "s4 /d-hook-own=- /d-hook-step=- /d-body-before-any-step=- /d-body-step=0; "
+        + "s5 /e-box-own=0 /e-box-inner=0.0 /e-box-after-inner=0 /e-after-box=1; "
+        + "s6 /f-top=0 /f-child=0.0 /f-grandchild=0.0.0; "
+        + "s7 /g-s1=0 /g-s2=1 /g-s3=2 /g-s4-child1=3.0 /g-s4-child2=3.1 /g-s5=4 /g-s6=5")]
+    [InlineData("levels/N-bdd-background-child", "s0 /bg-own=b0 /bg-child=b0.0 /bg-after=b0 /when-own=0")]
+    // The trace join leaves an ingest stamp alone (6.3): the test's own call on the trace of a browser call still waiting
+    // reads its window's step in both orders, where the join would move it to the browser call's (the prototype's case).
+    [InlineData("levels/trace-two-callers", "s0 /browser-slow=0 /test-in-child=0.0 /next=1")]
+    [InlineData("levels/trace-two-callers-chronological", "s0 /browser-slow=0 /test-in-child=0.0 /next=1")]
+    public void A_probe_case_reads_each_call_where_the_model_says(string name, string reads) => AssertReads(name, reads);
+
+    [Theory]
+    // The trees: a step at level L closes every open step at level L or deeper; a jump goes one level down (Q2), a negative
+    // level is a row (Q3), an untimed step keeps its place in the file (F5), a step written as it ends goes under its parent
+    // (F6), an assertion goes under the step whose window holds it (Q4), a Background step's child is a Background row (F27),
+    // and Playwright's own tree in each of probe M's eight tests, two of them with Promise.all (F23).
+    [InlineData("levels/B-depth3-siblings", "s0", "0 0.0 0.0.0 0.0.0.0 1")]
+    [InlineData("levels/B-depth3-siblings", "s1", "0 0.0 0.0.0 0.1 0.1.0 1")]
+    [InlineData("levels/E-untimed", "s1", "0 0.0 1")]
+    [InlineData("levels/E-untimed", "s2", "0 1 2")]
+    [InlineData("levels/E-untimed", "s3", "0 0.0 1")]
+    [InlineData("levels/F-levels", "s0", "0 0.0 1")]
+    [InlineData("levels/F-levels", "s1", "0 1 2")]
+    [InlineData("levels/F-levels", "s2", "0 1 2")]
+    [InlineData("levels/G-background-assertion", "s0", "0 0.0 0.1 0.1.0 1 1.0")]
+    [InlineData("levels/G-background-assertion", "s2", "b0 b0.0 0 1")]
+    [InlineData("levels/K-end-order", "s0", "0 0.0 0.1 1 1.0")]
+    [InlineData("levels/K-end-order", "s1", "0 0.0 0.1 1 1.0")]
+    [InlineData("levels/N-bdd-background-child", "s0", "b0 b0.0 0")]
+    [InlineData("levels/M-playwright-run1", "s0", "0 0.0 0.0.0 0.1 1")]
+    [InlineData("levels/M-playwright-run1", "s1", "0 0.0 0.0.0 0.1 0.1.0")]
+    [InlineData("levels/M-playwright-run1", "s2", "0 0.0 1 1.0 2")]
+    [InlineData("levels/M-playwright-run1", "s3", "0 0.0 0.0.0 0.0.1 1")]
+    [InlineData("levels/M-playwright-run1", "s4", "0")]
+    [InlineData("levels/M-playwright-run1", "s5", "0 0.0 1")]
+    [InlineData("levels/M-playwright-run1", "s6", "0 0.0 0.0.0 0.0.0.0")]
+    [InlineData("levels/M-playwright-run1", "s7", "0 1 2 3 3.0 3.1 4 5")]
+    public void A_probe_case_lists_the_tree_the_model_lists(string name, string scenario, string rows)
+    {
+        var (_, reports) = Ingest(name);
+
+        Assert.Equal(rows, string.Join(" ", Rows(reports, scenario)));
+    }
+
+    // ─── #240: where the capture draws the bars (6.3) ───────────
+
+    [Fact]
+    public void Where_the_capture_draws_the_bars_every_scenario_reads_as_published()
+    {
+        // A scenario whose capture draws its own step bars keeps 5.35.0's rows and calls: those bars are records on the capture's
+        // clock and the better evidence for the top level, so the pass stamps none of its calls and gives its rows no id, and
+        // the walk pairs the same bars with the same rows. Every such scenario of every fixture, against what 5.35.0's own
+        // pipeline gave it (capture-bars-as-published.txt, written by AsPublished on 5.35.0).
+        var published = File.ReadAllLines(Path.Combine(AppContext.BaseDirectory, "TestData", "StepWalk", "capture-bars-as-published.txt"))
+            .Where(line => line.Length > 0 && !line.StartsWith('#'))
+            .ToArray();
+        var fixtures = published.Select(line => line[..line.IndexOf(" | ", StringComparison.Ordinal)]).Distinct().ToArray();
+        Assert.True(fixtures.Length > 50, $"{fixtures.Length} fixtures with capture-drawn bars");
+
+        Assert.Equal(published, fixtures.SelectMany(AsPublished).ToArray());
+    }
+
+    [Fact]
+    public void Where_the_capture_draws_the_bars_only_the_rows_below_the_first_level_nest()
+    {
+        // Today's top level: a level-1 step with nothing open is a row, and the next level-1 step goes under it, where a plain
+        // stack would make it a row and move every bar's row after it. Below that a level-2 step goes under its level-1 step,
+        // where it was listed beside it. The calls read the capture's bars, as published.
+        var (_, reports) = Ingest("levels/capture-bars-nested");
+
+        Assert.Equal("0 0.0 1 1.0 1.0.0 2", string.Join(" ", Rows(reports)));
+        Assert.Equal("s0 /in-orphan=0 /parent-own=1 /in-grandchild=1 /next-own=2", string.Join("; ", Reads(reports)));
+    }
+
+    // ─── #240: the bars (6.3 item 5, Q3) ───────────
+
+    [Fact]
+    public void A_call_made_in_its_steps_first_instant_is_drawn_under_the_steps_bar()
+    {
+        // Probe D: /first-instant is made in the millisecond "the parent" begins and /at-l0-boundary in the one "the next" begins.
+        // A bar sorts before every other record of its instant, as in-process the bar is logged first; until then such a call
+        // was drawn above the bar and read the step before (F7).
+        var (_, reports) = Ingest("levels/D-boundary");
+
+        var lines = Diagram(reports, "s0");
+        var parentBar = Array.FindIndex(lines, l => l.Contains("<<stepDelimiter>>") && l.EndsWith("Given the parent", StringComparison.Ordinal));
+        var nextBar = Array.FindIndex(lines, l => l.Contains("<<stepDelimiter>>") && l.EndsWith("When the next", StringComparison.Ordinal));
+        var firstInstant = Array.FindIndex(lines, l => l.EndsWith("GET: /first-instant", StringComparison.Ordinal));
+        var beforeNext = Array.FindIndex(lines, l => l.EndsWith("GET: /parent-after-children", StringComparison.Ordinal));
+        var atNext = Array.FindIndex(lines, l => l.EndsWith("GET: /at-l0-boundary", StringComparison.Ordinal));
+        Assert.True(parentBar >= 0 && firstInstant > parentBar && beforeNext > firstInstant && nextBar > beforeNext && atNext > nextBar,
+            string.Join("\n", lines));
+    }
+
+    [Fact]
+    public void Only_a_top_level_step_draws_a_bar_and_a_negative_level_is_the_top_level()
+    {
+        // A sub-step draws no bar, as #225's Q2 left them, at any depth. A negative level reads as 0 where the tests file draws
+        // the bars (Q3): a row, a window and a bar, where it was a row with neither.
+        var (_, depth) = Ingest("levels/B-depth3-siblings");
+        Assert.Equal(["Given the parent", "When the next"], Bars(Diagram(depth, "s0")));
+
+        var (_, levels) = Ingest("levels/F-levels");
+        Assert.Equal(["Given the parent", "Minus one", "When the next"], Bars(Diagram(levels, "s1")));
+    }
+
+    // ─── #240: a failing grandchild, at its own depth (probe J, F12) ───────────
+
+    [Fact]
+    public void The_digest_names_each_failing_step_at_its_own_depth()
+    {
+        // The producer marks a failing step's ancestors failed too, as Playwright does. The grandchild was named at 0.1.
+        var (_, reports) = Ingest("levels/J-failing-nested");
+
+        var digest = File.ReadAllText(Path.Combine(reports, "Failures.md"));
+        Assert.Contains("**Failing step** — `s0/0` Given the parent", digest);
+        Assert.Contains("**Failing step** — `s0/0.0` The child", digest);
+        Assert.Contains("**Failing step** — `s0/0.0.0` The grandchild", digest);
+        Assert.DoesNotContain("`s0/0.1`", digest);
+        // Q13, its own issue: the table lists the calls of every failing step, so all four, where the grandchild made one.
+        Assert.Equal(4, Regex.Matches(digest, @"^\| `s0/i\d+` \|", RegexOptions.Multiline).Count);
+    }
+
+    [Fact]
+    public void The_digest_names_a_real_playwright_failure_at_each_depth()
+    {
+        // Probe M's test f, as Playwright 1.62.1 and the reference reporter wrote it: Playwright marks each ancestor of the
+        // failing step failed with the same error and adds the failed expect as an assertion under it. 5.31.2 named the
+        // grandchild 0.1 and the assertion 0.2.
+        var (_, reports) = Ingest("levels/M-playwright-run1");
+
+        var digest = File.ReadAllText(Path.Combine(reports, "Failures.md"));
+        Assert.Contains("**Failing step** — `s6/0` Top step", digest);
+        Assert.Contains("**Failing step** — `s6/0.0` Child step", digest);
+        Assert.Contains("**Failing step** — `s6/0.0.0` Failing grandchild", digest);
+        Assert.Contains("**Failing step** — `s6/0.0.0.0` ✗ The grandchild fails on purpose", digest);
+    }
+
+    [Fact]
+    public void Each_query_verb_finds_a_failing_grandchilds_one_call_under_it()
+    {
+        var (_, reports) = Ingest("levels/J-failing-nested");
+
+        Assert.Equal("0 0.0 0.0.0 1", string.Join(" ", Rows(reports)));
+        var inGrandchild = Assert.Single(Items(["interactions", reports, "s0", "--step", "0.0.0"]));
+        Assert.EndsWith("/in-grandchild", inGrandchild.GetProperty("uri").GetString());
+        Assert.Matches(new Regex(@"^0\.0\.0\s+1\s", RegexOptions.Multiline), QueryText("interactions", reports, "s0", "--group-by", "step"));
+
+        // Each failing step lists its own calls, the grandchild's one under it.
+        var failures = QueryText("failures", reports).Split('\n').Select(line => line.TrimEnd('\r').Trim()).ToArray();
+        var parent = Array.IndexOf(failures, "✗ s0/0  Given the parent");
+        var child = Array.IndexOf(failures, "✗ s0/0.0  The child");
+        var grandchild = Array.IndexOf(failures, "✗ s0/0.0.0  The grandchild");
+        Assert.True(parent >= 0 && child > parent && grandchild > child, string.Join("\n", failures));
+        Assert.Equal(["s0/i0  svc  GET /parent-own"], failures[parent..child].Where(line => line.StartsWith("s0/i", StringComparison.Ordinal)));
+        Assert.Equal(["s0/i2  svc  GET /child-own", "s0/i6  svc  GET /child-after"], failures[child..grandchild].Where(line => line.StartsWith("s0/i", StringComparison.Ordinal)));
+        Assert.Equal(["s0/i4  svc  GET /in-grandchild"], failures[grandchild..].Where(line => line.StartsWith("s0/i", StringComparison.Ordinal)));
     }
 
     [Fact]
@@ -169,15 +430,16 @@ public class StepWalkTests : IDisposable
     // ─── Rows that draw no bar (F15) ───────────
 
     [Theory]
-    // The wiki's own shape, a background: true row, and two of them over two scenarios.
-    [InlineData("position/X1-marked-background", "s0 /seed=- /basket=0 /check=1")]
+    // The wiki's own shape, a background: true row, and two of them over two scenarios. #240: a Background row has a window,
+    // so the call made during it reads it (F8); X2's two rows overlap, so its call reads none (Q12), as before.
+    [InlineData("position/X1-marked-background", "s0 /seed=b0 /basket=0 /check=1")]
     [InlineData("position/X2-two-rows-two-scenarios", "s0 /seed=- /basket=0 /check=1; s1 /seed=- /basket=0 /check=1")]
     // An assertion ahead of the first step.
     [InlineData("position/X3-assertion-first", "s0 /basket=1 /check=2")]
     [InlineData("peer/B-assertion-before-first-step", "s0 /basket=1 /check=2")]
     [InlineData("peer/U-assertions-before-the-first-step", "s0 /basket=2 /check=3")]
-    // A step with no time.
-    [InlineData("position/X4-untimed-row-between", "s0 /basket=1 /send=2 /check=3")]
+    // A step with no time. #240: it keeps its place in the file, after "a basket", which is row 0 now (F5).
+    [InlineData("position/X4-untimed-row-between", "s0 /basket=0 /send=2 /check=3")]
     // A marked Background whose text a later step holds, whose first line it shares, or that it holds only once spaces are folded.
     [InlineData("position/X5-marked-background-text-in-the-bar", "s0 /orders=0 /confirm=1")]
     [InlineData("peer/A-bg-text-in-first-bar", "s0 /orders=0 /confirm=1; s1 /orders=0 /confirm=1")]
@@ -195,12 +457,18 @@ public class StepWalkTests : IDisposable
     // A retried test.
     [InlineData("position/Z3-retry-with-a-marked-background", "s0 /basket=0 /check=1")]
     [InlineData("review/J5-retry-untimed-row-last-attempt", "s0 /second=1")]
-    [InlineData("review/J6-retry-raw-bars-only-in-first-attempt", "s0 /second=0")]
-    // A nested row with no parent to go under, assertions on either side, and a row with the next one's text.
-    [InlineData("position/Z4-nested-row-first", "s0 /inner=- /basket=1 /check=2")]
+    // #240 (Q12): the Background row says 100 ms and "a basket" starts 50 ms after it, so the two ran at once and a call
+    // made while both run reads none.
+    [InlineData("review/J6-retry-raw-bars-only-in-first-attempt", "s0 /second=-")]
+    // A nested row with no parent to go under, assertions on either side, and a row with the next one's text. #240: the
+    // parentless nested row is a row with a window, and (Q12) it says 100 ms while "a basket" starts 50 ms after it, so a
+    // call made while both run reads none.
+    [InlineData("position/Z4-nested-row-first", "s0 /inner=0 /basket=- /check=2")]
     [InlineData("position/Z5-failing-assertion-first", "s0 /basket=1 /check=2")]
     [InlineData("position/Z7-background-text-is-the-next-row", "s0 /own=0 /check=1")]
-    [InlineData("review/J8-levels", "s0 /o=- /b=1 /sb=1 /n=1 /p=3")]
+    // #240: the sub-step's call reads it, and the level -1 row reads as 0 (Q3). Every row says 100 ms with rows 20 to 50 ms
+    // apart, so top-level rows ran at once and the calls made while two run read none (Q12).
+    [InlineData("review/J8-levels", "s0 /o=0 /b=- /sb=1.0 /n=- /p=-")]
     public void A_row_the_tests_file_lists_and_draws_no_bar_for_is_left_out_of_the_walk(string name, string reads) => AssertReads(name, reads);
 
     [Theory]
@@ -354,8 +622,11 @@ public class StepWalkTests : IDisposable
     [InlineData("peer/K-control", "s0 /basket=0 /check=1")]
     [InlineData("peer/L-store-bars-with-background", "s0 /shop=b0 /basket=0 /check=1; s1 /shop=b0 /basket=0 /check=1")]
     [InlineData("peer/M-store-hook-bar-and-background", "s0 /seed=- /shop=- /basket=- /check=-")]
-    [InlineData("peer/N-nested-doc-table", "s0 /basket=0 /inner=0 /send=1 /check=2")]
-    [InlineData("peer/O-heuristic-bg-other-outcome", "s0 /shop=b0 /check=0; s1 /shop=b0 /check=0; s2 /shop=b0 /check=0")]
+    // #240: the call made in the nested row reads it.
+    [InlineData("peer/N-nested-doc-table", "s0 /basket=0 /inner=0.0 /send=1 /check=2")]
+    // #240 (Q12): in s1 and s2 "a shop" says 150 and 200 ms while "it works" starts at 90 ms, so the two ran at once and the
+    // call made while both run reads none.
+    [InlineData("peer/O-heuristic-bg-other-outcome", "s0 /shop=b0 /check=0; s1 /shop=b0 /check=-; s2 /shop=b0 /check=-")]
     [InlineData("peer/P-store-bg-bar-in-other-words", "s0 /shop=- /customer=b1 /basket=0 /check=1")]
     [InlineData("peer/Q-store-own-step-bar-in-other-words", "s0 /shop=- /basket=1 /check=2")]
     [InlineData("peer/V-assertions-and-no-steps", "s0 /basket=-")]
@@ -369,14 +640,19 @@ public class StepWalkTests : IDisposable
     [InlineData("review/J16-raw-closing-half-only", "s0 /a=-")]
     [InlineData("review/J7-retry-raw-untimed-bar-stays", "s0 /second=-")]
     [InlineData("review/J9-literal-step-text", "s0 /a=0 /b=1")]
-    [InlineData("review/K1-identical-rows-substeps", "s0 /x=1")]
+    // #240: the call made in the second row's sub-step reads it.
+    [InlineData("review/K1-identical-rows-substeps", "s0 /x=1.0")]
     [InlineData("review/K3-no-text-then-repeat", "s0 /first=- /second=1")]
     [InlineData("review/K4-capture-bars-not-for-background", "s0 /basket=- /pay=-")]
-    [InlineData("review/K5-one-instant", "s0 /x=2")]
+    // #240: three top-level rows stamped at one instant, each 100 ms long, ran at once by their times, so the call reads none.
+    [InlineData("review/K5-one-instant", "s0 /x=-")]
     [InlineData("review/K6-first-word-overlap-capture", "s0 /x=-")]
     [InlineData("review/K7-annotations", "s0 /a=0 /b=1")]
-    [InlineData("review/L1-sibling-failed-early-unrun-steps-untimed", "s0 /seed=2; s1 /seed=0 /place=1 /check=2; s2 /seed=0 /place=1 /check=2")]
-    [InlineData("review/L2-control-no-extraction", "s0 /seed=1; s1 /seed=0 /place=1")]
+    // #240 (Q11): the unrun rows keep their place in the file, so the three scenarios share their first two rows and the
+    // report's Background guess takes them; each call keeps its row, under a new address.
+    [InlineData("review/L1-sibling-failed-early-unrun-steps-untimed", "s0 /seed=b0; s1 /seed=b0 /place=b1 /check=0; s2 /seed=b0 /place=b1 /check=0")]
+    // #240: the unrun row keeps its place after "a customer", which is row 0 now: the same row as before (F5).
+    [InlineData("review/L2-control-no-extraction", "s0 /seed=0; s1 /seed=0 /place=1")]
     [InlineData("second/C1-assertion-first", "s0 /pay=- /ship=-")]
     [InlineData("second/C2-several-assertions", "s0 /pay=- /ship=-")]
     [InlineData("second/C3-assertion-last-hook", "s0 /pay=0 /hook=-")]
@@ -508,64 +784,31 @@ public class StepWalkTests : IDisposable
         Assert.Equal(reads, string.Join("; ", Reads(reports)));
     }
 
-    private ReportConfigurationOptions Options(string name)
-    {
-        var options = IngestPipeline.DefaultOptions();
-        options.ReportsFolderPath = Path.Combine(_dir, name.Replace('/', '-'));
-        options.GenerateComponentDiagram = false;
-        options.WriteRunSummaryToConsole = false;
-        return options;
-    }
+    private ReportConfigurationOptions Options(string name) => IngestedReport.Options(_dir, name);
 
     private (IngestResult Result, string Reports) Ingest(string name, Action<ReportConfigurationOptions>? configure = null)
     {
-        var source = Path.Combine(AppContext.BaseDirectory, "TestData", "StepWalk", name.Replace('/', Path.DirectorySeparatorChar));
-        var flagsFile = Path.Combine(source, "flags.txt");
-        var flags = File.Exists(flagsFile) ? File.ReadAllText(flagsFile).Split(default(char[]), StringSplitOptions.RemoveEmptyEntries) : [];
-
-        var options = Options(name);
-        if (flags.Contains("--no-capitalise"))
-        {
-            options.CapitaliseStepText = false;
-            options.CapitaliseTitles = false;
-        }
-
-        configure?.Invoke(options);
-        var result = IngestPipeline.Run(new IngestRequest
-        {
-            InteractionFiles = [.. Directory.GetFiles(Path.Combine(source, "captures"))],
-            TestsFile = Path.Combine(source, "tests.ndjson"),
-            Options = options,
-            CallTreeOrdering = !flags.Contains("--chronological"),
-        });
-
+        var request = RequestFor(name, _dir, configure);
+        var result = IngestPipeline.Run(request);
         Assert.True(result.Generated);
-        return (result, options.ReportsFolderPath!);
+        return (result, request.Options!.ReportsFolderPath!);
     }
 
-    /// <summary>One line per scenario, each call once for each step it reads.</summary>
-    private static string[] Reads(string reports)
+    /// <summary>
+    /// One line per scenario of a fixture whose capture draws its own step bars (no barless rows, as no bar is the tests
+    /// file's): the fixture, the scenario's id, its calls as <see cref="Reads"/> reads them, and its rows.
+    /// </summary>
+    private IEnumerable<string> AsPublished(string name)
     {
-        var lines = new List<string>();
-        foreach (var scenario in Items(["scenarios", reports]))
+        var (result, reports) = Ingest(name);
+        var drawn = result.Features.SelectMany(f => f.Scenarios).Where(s => s.BarlessRows is null).Select(s => s.Id).ToHashSet(StringComparer.Ordinal);
+        var reads = Reads(reports);
+        foreach (var scenario in Items(["scenarios", reports]).Where(s => drawn.Contains(s.GetProperty("id").GetString()!)))
         {
-            var address = scenario.TryGetProperty("address", out var named) ? named.GetString()! : scenario.GetProperty("id").GetString()!;
-            var calls = Items(["interactions", reports, address])
-                .Select(call => (Uri: call.GetProperty("uri").GetString()!, Step: call.TryGetProperty("stepPath", out var step) ? step.GetString() : null))
-                .Distinct()
-                .Select(call => $"/{call.Uri[(call.Uri.LastIndexOf('/') + 1)..]}={call.Step ?? "-"}");
-            lines.Add($"{address} {string.Join(" ", calls)}".TrimEnd());
+            var address = AddressOf(scenario);
+            var line = reads.Single(r => r == address || r.StartsWith(address + " ", StringComparison.Ordinal));
+            yield return $"{name} | {scenario.GetProperty("id").GetString()} | {line} | {string.Join(" ", Rows(reports, address))}";
         }
-
-        return [.. lines];
-    }
-
-    private static JsonElement[] Items(string[] args)
-    {
-        var output = new StringWriter();
-        Assert.Equal(0, QueryCommand.Run([.. args, "--json", "--max-bytes", "0"], output, new StringWriter()));
-        using var json = JsonDocument.Parse(output.ToString());
-        return [.. json.RootElement.GetProperty("items").EnumerateArray().Select(item => item.Clone())];
     }
 
     /// <summary>What <c>http</c> says the record at this address is in.</summary>
@@ -575,13 +818,5 @@ public class StepWalkTests : IDisposable
         Assert.Equal(0, QueryCommand.Run(["http", reports, address], output, new StringWriter()));
         const string prefix = "in step ";
         return output.ToString().Split('\n').Select(line => line.TrimEnd('\r')).FirstOrDefault(line => line.StartsWith(prefix, StringComparison.Ordinal))?[prefix.Length..].Trim();
-    }
-
-    /// <summary>The address of each row the first scenario lists.</summary>
-    private static string[] Rows(string reports)
-    {
-        var output = new StringWriter();
-        Assert.Equal(0, QueryCommand.Run(["steps", reports, "s0"], output, new StringWriter()));
-        return [.. Regex.Matches(output.ToString(), @"^\s*[✗~·]?\s*(b?\d+(?:\.\d+)*)\s+(?!calls\b)", RegexOptions.Multiline).Select(row => row.Groups[1].Value)];
     }
 }

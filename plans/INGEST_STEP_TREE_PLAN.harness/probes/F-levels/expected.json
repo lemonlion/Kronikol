@@ -1,0 +1,41 @@
+{
+ "Level 0 then level 2": {
+  "testId": "f-jump",
+  "calls": {
+   "in-jump": "0.0",
+   "parent-after": "0",
+   "next": "1"
+  },
+  "tree": [
+   "0 Given the parent",
+   "0.0 The jumped step",
+   "1 When the next"
+  ]
+ },
+ "A level-1 step before any level-0 step": {
+  "testId": "f-orphan",
+  "calls": {
+   "in-orphan": "0 (orphan kept as a row; or null with a diagnostic)",
+   "parent-own": "1",
+   "next": "2"
+  },
+  "tree": [
+   "0 The orphan",
+   "1 Given the parent",
+   "2 When the next"
+  ]
+ },
+ "A level of -1": {
+  "testId": "f-negative",
+  "calls": {
+   "parent-own": "0",
+   "in-minus": "1 (read as top level) or refused",
+   "next": "2"
+  },
+  "tree": [
+   "0 Given the parent",
+   "1 Minus one",
+   "2 When the next"
+  ]
+ }
+}

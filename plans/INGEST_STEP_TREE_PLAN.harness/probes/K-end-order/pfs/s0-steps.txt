@@ -1,0 +1,10 @@
+s0  K-end-order k-distinct › End order, every step starting at its own time  [Passed]  59s
+stableId 4a162ee973a43d60
+open: TestRunReport.html#sid-4a162ee973a43d60
+
+  0     Given the parent  4s  [i0-i2] 2 calls
+    0.0   The first child  0.8s
+    0.1   The second child  1s
+  1     When the next  1s  [i4]
+    1.0   The next's child  0.3s
+3 calls · interactions s0 · flow s0

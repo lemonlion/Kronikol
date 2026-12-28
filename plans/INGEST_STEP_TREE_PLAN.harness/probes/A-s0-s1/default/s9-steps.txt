@@ -1,0 +1,7 @@
+s9  Ingest shapes › A label with a line break  [Passed]  59s
+stableId 217c22915349e215
+open: TestRunReport.html#sid-217c22915349e215
+
+  0     Given first line second line  1s  [i0]
+  1     When the next  1s  [i2]
+2 calls · interactions s9 · flow s9

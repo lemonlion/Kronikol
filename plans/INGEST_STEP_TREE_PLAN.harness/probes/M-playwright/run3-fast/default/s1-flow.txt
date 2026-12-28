@@ -1,0 +1,14 @@
+! 8 test(s) had more than one start without an attempt number; each start after a test's first was read as a retry, and the report shows the test's last attempt, …
+s1  Probe.spec.ts › b Promise.all under a parent  [Passed]
+
+── 0  Run both branches
+  s1/i0     playwright → probe-api  GET /t/b/0/b-parent-before  OK  14 ms
+  s1/i2     playwright → probe-api  GET /t/b/0.0/b-a-first  OK  2 ms
+  s1/i4     playwright → probe-api  GET /t/b/0.1/b-b-first  OK  11 ms
+  s1/i6     playwright → probe-api  GET /t/b/0.1.0/b-b-child  OK  2 ms
+  s1/i8     playwright → probe-api  GET /t/b/0/b-parent-during  OK  8 ms
+  s1/i10    playwright → probe-api  GET /t/b/0.0.0/b-a-child  OK  13 ms
+  s1/i12    playwright → probe-api  GET /t/b/0.0/b-a-last  OK
+  s1/i14    playwright → probe-api  GET /t/b/0.1/b-b-last  OK  12 ms
+  s1/i16    playwright → probe-api  GET /t/b/0/b-parent-after  OK  13 ms
+9 calls shown · http s1/iN --keys for a payload

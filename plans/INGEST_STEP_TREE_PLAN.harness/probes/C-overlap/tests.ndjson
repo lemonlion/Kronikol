@@ -1,0 +1,10 @@
+{"event": "start", "testId": "c-l1", "testName": "Two level-1 siblings overlap", "feature": "C-overlap c-l1", "timestamp": "2026-11-03T10:00:00.000Z"}
+{"event": "step", "testId": "c-l1", "status": "passed", "text": "the parent", "keyword": "Given", "timestamp": "2026-11-03T10:00:01.000Z", "durationMs": 8000}
+{"event": "step", "testId": "c-l1", "status": "passed", "text": "sibling one", "timestamp": "2026-11-03T10:00:02.000Z", "durationMs": 4000, "level": 1}
+{"event": "step", "testId": "c-l1", "status": "passed", "text": "sibling two", "timestamp": "2026-11-03T10:00:04.000Z", "durationMs": 4000, "level": 1}
+{"event": "step", "testId": "c-l1", "status": "passed", "text": "the next", "keyword": "When", "timestamp": "2026-11-03T10:00:10.000Z", "durationMs": 1000}
+{"event": "end", "testId": "c-l1", "status": "passed", "timestamp": "2026-11-03T10:00:59.000Z"}
+{"event": "start", "testId": "c-l0", "testName": "Two top-level steps overlap", "feature": "C-overlap c-l0", "timestamp": "2026-11-03T10:00:00.000Z"}
+{"event": "step", "testId": "c-l0", "status": "passed", "text": "the first", "keyword": "Given", "timestamp": "2026-11-03T10:00:01.000Z", "durationMs": 5000}
+{"event": "step", "testId": "c-l0", "status": "passed", "text": "the second", "keyword": "When", "timestamp": "2026-11-03T10:00:04.000Z", "durationMs": 5000}
+{"event": "end", "testId": "c-l0", "status": "passed", "timestamp": "2026-11-03T10:00:59.000Z"}

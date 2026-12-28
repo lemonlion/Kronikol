@@ -1,0 +1,566 @@
+# How the published `kronikol ingest` attributes calls to nested steps: Kronikol.Tool 5.31.2 from nuget.org, 2026-11-07.
+#
+# Tool: `dotnet tool install Kronikol.Tool --version 5.31.2 --tool-path <scratch>/tool-5.31.2` (5.31.2 was listed at 13:50;
+# the first runs used 5.31.1). Every case was then run on both: the 570 read-back files are byte-identical but for the
+# version string and one made-up duration (E, e-call's untimed call: 16 ms on one run, 23 ms on the other). No ingest or
+# report code changed between them (db26e5cb..55999241 touches neither src/Kronikol/Ingestion nor src/Kronikol/Reports).
+#
+# Inputs: probes/gen_cases.py writes cases B to L (one folder each: tests.ndjson, interactions.ndjson, expected.json,
+# variants.json; `python -I gen_cases.py L` writes L alone, and L ran on 5.31.2 only); case A is CALLS_UNDER_THEIR_STEP_PLAN.harness/probes-ingest/gen.py, copied unchanged, with paths.py.
+# Runner: probes/run_cases.py, one ingest per case and flag set, read back with `kronikol query` only (scenarios --json,
+# steps, flow, interactions --json for stepPath, interactions --group-by path,step,phase for phase, diagram --out for the
+# small diagrams, summary). No TestRunReport.* was opened. Per case and flag set, probes/<case>/<variant>/ holds cmd.txt
+# (the exact command), ingest.log (all the tool printed), observed.txt, Failures.md and each scenario's query answers.
+# The ingest runs from a scratch folder with KRONIKOL_HISTORY=off (see the last note).
+#
+# A correct tree, as expected.json reads it: the tree follows `level` (a level-n step is the child of the nearest earlier
+# step of a lower level); a step's window is [timestamp, timestamp + durationMs), so a step starting at t owns t, and a step
+# with no durationMs lasts until the next step at its level or above; a call belongs to the deepest step whose window holds
+# its request's timestamp, b0.. for background steps, null outside every step. Overlapping siblings: their parent (either
+# sibling is defensible); overlapping top-level steps share no parent, so null.
+# Times below are seconds after the scenario's start. Calls are listed in the order given; "tree" is `query steps`.
+# Each scenario has a feature of its own (but Bs): two scenarios in one feature that share their top-level steps are read
+# as having a Background, which Bs shows.
+
+case  scenario          expected by a correct tree                         observed on 5.31.2 (default flags)
+----  ----------------  -------------------------------------------------  ----------------------------------------------------
+A     s0 (gen.py)       calls parent-own 0, first-child 0.0,               calls 0, 0, 0, 1 (as 5.28.2)
+      nested            second-child 0.1, next 1                           tree 0, 0.0, 0.1, 1: right
+                        tree 0, 0.0, 0.1, 1
+A     s1 (gen.py)       calls child 0.0, grandchild 0.0.0                  calls 0, 0 (as 5.28.2)
+      deep              tree 0, 0.0 child, 0.0.0 grandchild                tree 0, 0.0 child, 0.1 grandchild: WRONG (level 2 is
+                                                                           listed as its parent's sibling)
+A     s2-s19 (labels)   label rows read their step                         all 0/1; 5.28.2 had None for s2, s3, s4, s7, s9
+B     b-deep3           calls 1.5 0, 2.5 0.0, 3.5 0.0.0, 4.5 0.0.0.0,      calls 0 x7, then 1
+      (depth 3)         6.5 0.0.0, 7.5 0.0, 8.5 0, 10.5 1                  tree 0, 0.0 child, 0.1 grandchild, 0.2 great-grandchild,
+                        tree 0, 0.0, 0.0.0, 0.0.0.0, 1                     1: WRONG (every depth flattened to one, by start time)
+B     b-sibs            calls a-own 0.0, a-child 0.0.0, b-own 0.1,         calls 0 x5, then 1
+      (two children,    b-child 0.1.0, b-after 0.1, next 1                 tree 0, 0.0 A, 0.1 A's child, 0.2 B, 0.3 B's child, 1:
+      each a child)     tree 0, 0.0 A, 0.0.0, 0.1 B, 0.1.0, 1              WRONG
+Bs    B's two in one    as B                                               every step and call b0 / b1: the whole scenario read as
+      feature                                                              a Background (b0 parent with b0.0-b0.3, b1 next), since
+                                                                           both share their top-level steps; the nested steps,
+                                                                           which differ, are not compared
+C     c-l1 (level-1     calls one-only(3) 0.0, overlap(5) 0,               calls 0, 0, 0, 1; tree right
+      [2,6] and [4,8])  two-only(7) 0.1, next 1
+C     c-l0 (top level   calls first-only(2) 0, overlap(5) null,            calls 0, 1, 1: the overlap goes to the later step,
+      [1,6] and [4,9])  second-only(8) 1                                   with no diagnostic
+D     d-bound           first-instant(1.0 = parent start) 0               null (drawn above the Given bar)
+                        at-l1-boundary(4.0, child one ends, two starts)    0
+                        0.1
+                        parent-after-children(7.0) 0                       0
+                        at-l0-boundary(9.0 = parent end = next start) 1    0 (drawn above the When bar)
+                        gap(10.5: next ended 10, last starts 11) null      1 (a step whose window [9,10] does not hold it)
+                        last 2                                             2;  tree right
+D     d-straddle        request 8.98 in the parent, response 9.03 after    0, then next-own 1: right; --chronological the same
+                        next starts: 0
+E     e-nodur (parent,  calls 0, 0.0, 1                                    calls 0, 0, 1; tree right. --phase-from-steps gives
+      child: no                                                            parent-own and child-own no phase (zero-length window)
+      durationMs)                                                          while --separate-setup draws them inside Setup
+E     e-call            own 0, untimed(no timestamps) null,                own 0, untimed null, half-timed null (phase Setup with
+                        half-timed(response 3.05 only) 0, next 1           --phase-from-steps), next 1; both untimed calls are
+                                                                           listed first (i0, i2) and drawn above the first bar;
+                                                                           the untimed one gets a duration of 16 ms / 23 ms
+E     e-step-l1         tree 0, 0.0 untimed child, 1; calls 0, 1           tree 0 untimed child (now a top-level row), 1 parent,
+      (level-1 step,                                                       2 next: WRONG; calls 1, 2
+      no timestamp)
+E     e-step-l0         tree 0 parent, 1 untimed, 2 next; calls 0, 2       tree 0 untimed (moved first), 1 parent, 2 next: WRONG
+      (top-level step,                                                     order; calls 1, 2
+      no timestamp)
+F     f-jump (0 then 2) tree 0, 0.0 jumped, 1; in-jump 0.0                 tree right; in-jump 0
+F     f-orphan (level 1 tree 0 orphan, 1, 2; in-orphan 0 (or null with a   tree 0 orphan (a row with no bar), 1, 2; in-orphan null,
+      before level 0)   diagnostic), parent-own 1, next 2                  silently; parent-own 1, next 2
+F     f-negative        "minus one" read as top level (1) or refused;      tree 0, 1 minus one, 2: read as top level but draws no
+      (level -1)        in-minus 1                                         bar, so in-minus reads 0; no diagnostic
+G     g-bg (background  tree b0, b0.0, 0, 1; in-bg b0, in-bg-child b0.0    tree right; in-bg null, in-bg-child null ("2 calls belong
+      level 0 and 1)                                                       to no step"); own 0, next 1
+G     g-assert          tree 0, 0.0 [ok] parent holds, 0.1 child,          tree 0, 0.0 [ok], 0.1 child, 0.2 [ok] child holds, 1,
+      (assertions at 2, 0.1.0 [ok] child holds, 1, 1.0 [ok];               1.0 [ok]: WRONG (the child's assertion is its sibling);
+      4 in the child,   in-child-after-assert(4.5) 0.1                     the call 0
+      10.2)
+G     g-assert-first    tree 0 [ok], 1 parent, 2 next; before null or 0;   as expected: before null, own 1, next 2
+                        own 1, next 2
+H     h-plain (s0,      calls 0, 0.0, 0.1, 1                               0, 0, 0, 1
+      control)
+H     h-step-l1         calls 0, 0.0, 0.1, 1; the capture's records        0, null, null, null; StepAttributionMismatch printed;
+      (kind: step for   add nothing                                        the children drawn as top-level bars; tree right
+      both children)
+H     h-step-all (kind: as h-step-l1                                       null x4 (parent-own too); Given and When bars drawn
+      step, every step)                                                    twice; 1 mismatch
+H     h-marker-l1       as h-step-l1                                       null x4; the tests file's bars are dropped (the capture
+      (kind: marker,                                                       owns the bars), so the diagram has no Given or When
+      both children)                                                       bar; 2 mismatches
+H     h-marker-all      as h-step-l1                                       0, null, null, null; 1 mismatch
+I     i-s0, i-s0k (s0;  stepPath 0, 0.0, 0.1, 1;                           stepPath 0, 0, 0, 1 under all six flag sets (none,
+      s0k has When and  phase Setup, Setup, Setup, Action                  --chronological, --separate-setup, --phase-from-steps,
+      Then on its       (the top-level Given owns the phase)               both, all three); phase Setup, Setup, Setup, Action for
+      level-1 steps)                                                       both: a level-1 When or Then changes nothing, and the
+                                                                           Setup partition ends at the When-the-next bar in both
+J     j-fail (level-2   failing step 0.0.0 holding in-grandchild;          tree 0, 0.0, 0.1 grandchild; calls all 0. Failures.md:
+      step fails)       calls 0, 0.0, 0.0.0, 0.0                           three "Failing step" lines, s0/0, s0/0.0 and s0/0.1 (the
+                                                                           flattened address), and "Calls in the failing step"
+                                                                           lists all four calls of step 0
+K     k-distinct (step  tree 0, 0.0, 0.1, 1, 1.0;                          tree right (sorted by start); calls 0, 0, 1
+      records in end    calls 0.0, 0.1, 1.0
+      order)
+K     k-tie (end order; tree 0, 0.0, 0.1, 1, 1.0;                          tree 0 first child (a root row with no bar), 1 parent,
+      a child starts    calls 0.0, 0.1, 1.0                                1.0 second child, 1.1 the next's child (under the wrong
+      in its parent's                                                      parent), 2 next: WRONG; calls 1, 1, 2; no diagnostic
+      millisecond)
+L     l-top (UI         Given [1,9.5), When [9.5,20), Then [20,22);        call-tree order (default): a1 0, w1 0, w2 0, w3 0,
+      actions; a        UI actions User->web: page.goto [2,12),            d3 0 (WRONG: its 10.0 is in When's window), w4 1,
+      level-0 step      click [12,21), click [21,24); web->orders-api      w2b 1 (WRONG: 8.5 is in Given's), p1 1 (WRONG: 9.1 is
+      starts inside     calls w1 3, w2 8, w3 9-10.5 with its onward call   in Given's), w5 1, a2 1, w6 1, w7 2, p2 2 (WRONG:
+      page.goto and     d3 (orders-api->db) 10-10.2, w4 10.3, w6 13,       19.0 is in When's), a3 2, w8 2.
+      Then inside the   w7 20.5, w8 22; w2b 8.5-12.5 and w5 11-13          --chronological: all fifteen read the step whose
+      click)            outlive their action; p1 9.1 and p2 19 are the     window holds them.
+                        test's own calls (caller playwright).              Bars: the When bar is drawn under page.goto, after
+                        Expected: a1 0, w1 0, w2 0, w3 0, d3 1, w4 1,      w3 and d3 and before w4, so before w2b and p1, which
+                        w2b 0, p1 0, w5 1, a2 1, w6 1, p2 1, w7 2,         began earlier; the Then bar under the click, after w6,
+                        a3 2, w8 2                                         before w7 and p2. --chronological draws both at their
+                                                                           time (When after p1, Then after p2)
+L     l-sub (the same,  Given [1,20), When level 1 (no bar), Then [20,22); call-tree order: everything before the Then bar 0;
+      When at level 1)  expected a1, w1, w2, w3, w2b, p1 0; d3, w4, w5,    p2 1 (WRONG: 19.0 is before Then's start at 20);
+                        a2, w6, p2 0.0; w7, a3, w8 1                       0.0 never. --chronological: p2 0, still no 0.0
+
+What the tool prints
+- StepAttributionMismatch, only in H: five lines on the ingest console ("Step marker 2 does not match step 'the next';
+  interactions up to the next marker that matches carry no stepPath", one or two per scenario with capture step records),
+  "Diagnostics (5)" in `query summary`, and the first one as a run-wide "!" banner (x5) heading every `query steps` and
+  `query summary`, the control scenario h-plain's included. Nothing else in any case warns: not the flattened levels, an
+  untimed step or call, an orphan or negative level, a tie in end-order records, a call on a boundary, background calls
+  dropped, or the shared-feature Background.
+- Failures.md is "# No failures" in every passing run, H's too: the digest says nothing about step attribution. In J it
+  names the failing steps at their flattened addresses and lists the top-level step's calls as the failing step's.
+- `query steps` counts unattributed calls ("N calls belong to no step") in D, E, F, G and H; that line is the only sign.
+
+Phase (--phase-from-steps) and stepPath read time differently: phase from top-level windows (inclusive, latest start
+wins, no phase outside any window or in a step with no durationMs), stepPath from the bars' order. They disagree in D
+(first-instant: stepPath null, phase Setup; at-l0-boundary: 0 and Action; gap: 1 and none), E (half-timed: null and Setup;
+e-nodur: 0 and none) and C (c-l0 overlap: 1 and Action, agreeing with each other but not with the windows).
+
+Call-tree ordering against time order (L, added at the coordinator's request; 5.31.2, from the scratch folder with
+KRONIKOL_HISTORY=off). In the default call-tree order a step bar that falls inside a UI action's interval nests under that
+action (IngestPipeline.OrderAsCallTree), so it is emitted among the calls the action caused, in their start order, but
+ahead of every record that started earlier and is not the action's child: a call that outlives the action (w2b) and the
+test's own calls (p1, p2), which then read the later step. A backend call's onward call (d3) nests under it, so it comes
+out before the bar although it began after the step did, and reads the earlier step. --chronological reads every call by
+its own time, at the cost of the nesting (`query flow` marks d3 "inside s1/i6" and draws it after the bar). In both
+orders a level-1 step draws no bar and gets no call. No diagnostic is printed for any of it.
+
+Note on the history ledger: an ingest run from a checkout appends its run to the .kronikol/history.jsonl above the working
+directory. The first run of case A, from C:/Code/Kronikol, appended three lines (roster, shapes, run
+local:20261103T100059Z:f9839937) to C:/Code/Kronikol/.kronikol/history.jsonl; they were cut off at once, leaving the file's
+first 18,391 bytes (29 lines) as they were, and every later run used KRONIKOL_HISTORY=off from the scratch folder. Lines
+20 to 29 of that ledger are earlier probe ingests (generators 5.28.2+<commit>, runs dated 2026-11-02 and 2026-11-03, the
+probe data's own dates), left as found. That first run's HistoryPartialRun warning came from reading that ledger; with
+KRONIKOL_HISTORY=off no run printed one.
+
+Detail: every call, each flag set (make_table.py over probes/*/*/observed.txt; "correct tree" is the first word of the
+expected value, so c-l1's overlap and g-assert-first's "before" carry their alternatives only in expected.json; phase "-"
+is none)
+
+case/variant                       scenario (testId) call                   correct tree observed  phase   verdict
+A-s0-s1/default                    nested           parent-own             0            0         -       ok
+A-s0-s1/default                    nested           first-child            0.0          0         -       DIFFERS
+A-s0-s1/default                    nested           second-child           0.1          0         -       DIFFERS
+A-s0-s1/default                    nested           next                   1            1         -       ok
+                                   nested           tree listed  : 0 Given the parent | 0.0 The first child | 0.1 The second child | 1 When the next
+                                   nested           tree expected: 0 Given the parent | 0.0 The first child | 0.1 The second child | 1 When the next
+A-s0-s1/default                    deep             child                  0.0          0         -       DIFFERS
+A-s0-s1/default                    deep             grandchild             0.0.0        0         -       DIFFERS
+                                   deep             tree listed  : 0 Given the parent | 0.0 The child | 0.1 The grandchild
+                                   deep             tree expected: 0 Given the parent | 0.0 The child | 0.0.0 The grandchild
+B-depth3-siblings/default          b-deep3          parent-own             0            0         -       ok
+B-depth3-siblings/default          b-deep3          child-own              0.0          0         -       DIFFERS
+B-depth3-siblings/default          b-deep3          grandchild-own         0.0.0        0         -       DIFFERS
+B-depth3-siblings/default          b-deep3          great-grandchild       0.0.0.0      0         -       DIFFERS
+B-depth3-siblings/default          b-deep3          grandchild-after       0.0.0        0         -       DIFFERS
+B-depth3-siblings/default          b-deep3          child-after            0.0          0         -       DIFFERS
+B-depth3-siblings/default          b-deep3          parent-after           0            0         -       ok
+B-depth3-siblings/default          b-deep3          next                   1            1         -       ok
+                                   b-deep3          tree listed  : 0 Given the parent | 0.0 The child | 0.1 The grandchild | 0.2 The great-grandchild | 1 When the next
+                                   b-deep3          tree expected: 0 Given the parent | 0.0 The child | 0.0.0 The grandchild | 0.0.0.0 The great-grandchild | 1 When the next
+B-depth3-siblings/default          b-sibs           a-own                  0.0          0         -       DIFFERS
+B-depth3-siblings/default          b-sibs           a-child                0.0.0        0         -       DIFFERS
+B-depth3-siblings/default          b-sibs           b-own                  0.1          0         -       DIFFERS
+B-depth3-siblings/default          b-sibs           b-child                0.1.0        0         -       DIFFERS
+B-depth3-siblings/default          b-sibs           b-after                0.1          0         -       DIFFERS
+B-depth3-siblings/default          b-sibs           next                   1            1         -       ok
+                                   b-sibs           tree listed  : 0 Given the parent | 0.0 Child a | 0.1 Child a's child | 0.2 Child b | 0.3 Child b's child | 1 When the next
+                                   b-sibs           tree expected: 0 Given the parent | 0.0 Child a | 0.0.0 Child a's child | 0.1 Child b | 0.1.0 Child b's child | 1 When the next
+B-depth3-siblings/pfs              b-deep3          parent-own             0            0         Setup   ok
+B-depth3-siblings/pfs              b-deep3          child-own              0.0          0         Setup   DIFFERS
+B-depth3-siblings/pfs              b-deep3          grandchild-own         0.0.0        0         Setup   DIFFERS
+B-depth3-siblings/pfs              b-deep3          great-grandchild       0.0.0.0      0         Setup   DIFFERS
+B-depth3-siblings/pfs              b-deep3          grandchild-after       0.0.0        0         Setup   DIFFERS
+B-depth3-siblings/pfs              b-deep3          child-after            0.0          0         Setup   DIFFERS
+B-depth3-siblings/pfs              b-deep3          parent-after           0            0         Setup   ok
+B-depth3-siblings/pfs              b-deep3          next                   1            1         Action  ok
+B-depth3-siblings/pfs              b-sibs           a-own                  0.0          0         Setup   DIFFERS
+B-depth3-siblings/pfs              b-sibs           a-child                0.0.0        0         Setup   DIFFERS
+B-depth3-siblings/pfs              b-sibs           b-own                  0.1          0         Setup   DIFFERS
+B-depth3-siblings/pfs              b-sibs           b-child                0.1.0        0         Setup   DIFFERS
+B-depth3-siblings/pfs              b-sibs           b-after                0.1          0         Setup   DIFFERS
+B-depth3-siblings/pfs              b-sibs           next                   1            1         Action  ok
+Bs-shared-feature/default          b-deep3          parent-own             0            b0        -       DIFFERS
+Bs-shared-feature/default          b-deep3          child-own              0.0          b0        -       DIFFERS
+Bs-shared-feature/default          b-deep3          grandchild-own         0.0.0        b0        -       DIFFERS
+Bs-shared-feature/default          b-deep3          great-grandchild       0.0.0.0      b0        -       DIFFERS
+Bs-shared-feature/default          b-deep3          grandchild-after       0.0.0        b0        -       DIFFERS
+Bs-shared-feature/default          b-deep3          child-after            0.0          b0        -       DIFFERS
+Bs-shared-feature/default          b-deep3          parent-after           0            b0        -       DIFFERS
+Bs-shared-feature/default          b-deep3          next                   1            b1        -       DIFFERS
+                                   b-deep3          tree listed  : b0 Given the parent | b0.0 The child | b0.1 The grandchild | b0.2 The great-grandchild | b1 When the next
+                                   b-deep3          tree expected: 0 Given the parent | 0.0 The child | 0.0.0 The grandchild | 0.0.0.0 The great-grandchild | 1 When the next
+Bs-shared-feature/default          b-sibs           a-own                  0.0          b0        -       DIFFERS
+Bs-shared-feature/default          b-sibs           a-child                0.0.0        b0        -       DIFFERS
+Bs-shared-feature/default          b-sibs           b-own                  0.1          b0        -       DIFFERS
+Bs-shared-feature/default          b-sibs           b-child                0.1.0        b0        -       DIFFERS
+Bs-shared-feature/default          b-sibs           b-after                0.1          b0        -       DIFFERS
+Bs-shared-feature/default          b-sibs           next                   1            b1        -       DIFFERS
+                                   b-sibs           tree listed  : b0 Given the parent | b0.0 Child a | b0.1 Child a's child | b0.2 Child b | b0.3 Child b's child | b1 When the next
+                                   b-sibs           tree expected: 0 Given the parent | 0.0 Child a | 0.0.0 Child a's child | 0.1 Child b | 0.1.0 Child b's child | 1 When the next
+Bs-shared-feature/pfs              b-deep3          parent-own             0            b0        Setup   DIFFERS
+Bs-shared-feature/pfs              b-deep3          child-own              0.0          b0        Setup   DIFFERS
+Bs-shared-feature/pfs              b-deep3          grandchild-own         0.0.0        b0        Setup   DIFFERS
+Bs-shared-feature/pfs              b-deep3          great-grandchild       0.0.0.0      b0        Setup   DIFFERS
+Bs-shared-feature/pfs              b-deep3          grandchild-after       0.0.0        b0        Setup   DIFFERS
+Bs-shared-feature/pfs              b-deep3          child-after            0.0          b0        Setup   DIFFERS
+Bs-shared-feature/pfs              b-deep3          parent-after           0            b0        Setup   DIFFERS
+Bs-shared-feature/pfs              b-deep3          next                   1            b1        Action  DIFFERS
+Bs-shared-feature/pfs              b-sibs           a-own                  0.0          b0        Setup   DIFFERS
+Bs-shared-feature/pfs              b-sibs           a-child                0.0.0        b0        Setup   DIFFERS
+Bs-shared-feature/pfs              b-sibs           b-own                  0.1          b0        Setup   DIFFERS
+Bs-shared-feature/pfs              b-sibs           b-child                0.1.0        b0        Setup   DIFFERS
+Bs-shared-feature/pfs              b-sibs           b-after                0.1          b0        Setup   DIFFERS
+Bs-shared-feature/pfs              b-sibs           next                   1            b1        Action  DIFFERS
+C-overlap/default                  c-l0             first-only             0            0         -       ok
+C-overlap/default                  c-l0             overlap                null         1         -       DIFFERS
+C-overlap/default                  c-l0             second-only            1            1         -       ok
+                                   c-l0             tree listed  : 0 Given the first | 1 When the second
+                                   c-l0             tree expected: 0 Given the first | 1 When the second
+C-overlap/default                  c-l1             one-only               0.0          0         -       DIFFERS
+C-overlap/default                  c-l1             overlap                0            0         -       ok
+C-overlap/default                  c-l1             two-only               0.1          0         -       DIFFERS
+C-overlap/default                  c-l1             next                   1            1         -       ok
+                                   c-l1             tree listed  : 0 Given the parent | 0.0 Sibling one | 0.1 Sibling two | 1 When the next
+                                   c-l1             tree expected: 0 Given the parent | 0.0 Sibling one | 0.1 Sibling two | 1 When the next
+C-overlap/pfs                      c-l0             first-only             0            0         Setup   ok
+C-overlap/pfs                      c-l0             overlap                null         1         Action  DIFFERS
+C-overlap/pfs                      c-l0             second-only            1            1         Action  ok
+C-overlap/pfs                      c-l1             one-only               0.0          0         Setup   DIFFERS
+C-overlap/pfs                      c-l1             overlap                0            0         Setup   ok
+C-overlap/pfs                      c-l1             two-only               0.1          0         Setup   DIFFERS
+C-overlap/pfs                      c-l1             next                   1            1         Action  ok
+D-boundary/default                 d-bound          first-instant          0            null      -       DIFFERS
+D-boundary/default                 d-bound          at-l1-boundary         0.1          0         -       DIFFERS
+D-boundary/default                 d-bound          parent-after-children  0            0         -       ok
+D-boundary/default                 d-bound          at-l0-boundary         1            0         -       DIFFERS
+D-boundary/default                 d-bound          gap                    null         1         -       DIFFERS
+D-boundary/default                 d-bound          last                   2            2         -       ok
+                                   d-bound          tree listed  : 0 Given the parent | 0.0 Child one | 0.1 Child two | 1 When the next | 2 Then the last
+                                   d-bound          query steps: 1 call(s) belong to no step
+                                   d-bound          tree expected: 0 Given the parent | 0.0 Child one | 0.1 Child two | 1 When the next | 2 Then the last
+D-boundary/default                 d-straddle       straddle               0            0         -       ok
+D-boundary/default                 d-straddle       next-own               1            1         -       ok
+                                   d-straddle       tree listed  : 0 Given the parent | 0.0 The child | 1 When the next
+                                   d-straddle       tree expected: 0 Given the parent | 0.0 The child | 1 When the next
+D-boundary/chrono                  d-bound          first-instant          0            null      -       DIFFERS
+D-boundary/chrono                  d-bound          at-l1-boundary         0.1          0         -       DIFFERS
+D-boundary/chrono                  d-bound          parent-after-children  0            0         -       ok
+D-boundary/chrono                  d-bound          at-l0-boundary         1            0         -       DIFFERS
+D-boundary/chrono                  d-bound          gap                    null         1         -       DIFFERS
+D-boundary/chrono                  d-bound          last                   2            2         -       ok
+D-boundary/chrono                  d-straddle       straddle               0            0         -       ok
+D-boundary/chrono                  d-straddle       next-own               1            1         -       ok
+D-boundary/pfs                     d-bound          first-instant          0            null      Setup   DIFFERS
+D-boundary/pfs                     d-bound          at-l1-boundary         0.1          0         Setup   DIFFERS
+D-boundary/pfs                     d-bound          parent-after-children  0            0         Setup   ok
+D-boundary/pfs                     d-bound          at-l0-boundary         1            0         Action  DIFFERS
+D-boundary/pfs                     d-bound          gap                    null         1         -       DIFFERS
+D-boundary/pfs                     d-bound          last                   2            2         Action  ok
+D-boundary/pfs                     d-straddle       straddle               0            0         Setup   ok
+D-boundary/pfs                     d-straddle       next-own               1            1         Action  ok
+E-untimed/default                  e-call           untimed                null         null      -       ok
+E-untimed/default                  e-call           half-timed             0            null      -       DIFFERS
+E-untimed/default                  e-call           own                    0            0         -       ok
+E-untimed/default                  e-call           next                   1            1         -       ok
+                                   e-call           tree listed  : 0 Given the parent | 1 When the next
+                                   e-call           query steps: 2 call(s) belong to no step
+                                   e-call           tree expected: 0 Given the parent | 1 When the next
+E-untimed/default                  e-nodur          parent-own             0            0         -       ok
+E-untimed/default                  e-nodur          child-own              0.0          0         -       DIFFERS
+E-untimed/default                  e-nodur          next                   1            1         -       ok
+                                   e-nodur          tree listed  : 0 Given the parent | 0.0 The child | 1 When the next
+                                   e-nodur          tree expected: 0 Given the parent | 0.0 The child | 1 When the next
+E-untimed/default                  e-step-l0        own                    0            1         -       DIFFERS
+E-untimed/default                  e-step-l0        next                   2            2         -       ok
+                                   e-step-l0        tree listed  : 0 And an untimed step | 1 Given the parent | 2 When the next
+                                   e-step-l0        tree expected: 0 Given the parent | 1 And an untimed step | 2 When the next
+E-untimed/default                  e-step-l1        own                    0            1         -       DIFFERS
+E-untimed/default                  e-step-l1        next                   1            2         -       DIFFERS
+                                   e-step-l1        tree listed  : 0 The untimed child | 1 Given the parent | 2 When the next
+                                   e-step-l1        tree expected: 0 Given the parent | 0.0 The untimed child | 1 When the next
+E-untimed/pfs                      e-call           untimed                null         null      -       ok
+E-untimed/pfs                      e-call           half-timed             0            null      Setup   DIFFERS
+E-untimed/pfs                      e-call           own                    0            0         Setup   ok
+E-untimed/pfs                      e-call           next                   1            1         Action  ok
+E-untimed/pfs                      e-nodur          parent-own             0            0         -       ok
+E-untimed/pfs                      e-nodur          child-own              0.0          0         -       DIFFERS
+E-untimed/pfs                      e-nodur          next                   1            1         Action  ok
+E-untimed/pfs                      e-step-l0        own                    0            1         Setup   DIFFERS
+E-untimed/pfs                      e-step-l0        next                   2            2         Action  ok
+E-untimed/pfs                      e-step-l1        own                    0            1         Setup   DIFFERS
+E-untimed/pfs                      e-step-l1        next                   1            2         Action  DIFFERS
+F-levels/default                   f-jump           in-jump                0.0          0         -       DIFFERS
+F-levels/default                   f-jump           parent-after           0            0         -       ok
+F-levels/default                   f-jump           next                   1            1         -       ok
+                                   f-jump           tree listed  : 0 Given the parent | 0.0 The jumped step | 1 When the next
+                                   f-jump           tree expected: 0 Given the parent | 0.0 The jumped step | 1 When the next
+F-levels/default                   f-negative       parent-own             0            0         -       ok
+F-levels/default                   f-negative       in-minus               1            0         -       DIFFERS
+F-levels/default                   f-negative       next                   2            2         -       ok
+                                   f-negative       tree listed  : 0 Given the parent | 1 Minus one | 2 When the next
+                                   f-negative       tree expected: 0 Given the parent | 1 Minus one | 2 When the next
+F-levels/default                   f-orphan         in-orphan              0            null      -       DIFFERS
+F-levels/default                   f-orphan         parent-own             1            1         -       ok
+F-levels/default                   f-orphan         next                   2            2         -       ok
+                                   f-orphan         tree listed  : 0 The orphan | 1 Given the parent | 2 When the next
+                                   f-orphan         query steps: 1 call(s) belong to no step
+                                   f-orphan         tree expected: 0 The orphan | 1 Given the parent | 2 When the next
+F-levels/pfs                       f-jump           in-jump                0.0          0         Setup   DIFFERS
+F-levels/pfs                       f-jump           parent-after           0            0         Setup   ok
+F-levels/pfs                       f-jump           next                   1            1         Action  ok
+F-levels/pfs                       f-negative       parent-own             0            0         Setup   ok
+F-levels/pfs                       f-negative       in-minus               1            0         Setup   DIFFERS
+F-levels/pfs                       f-negative       next                   2            2         Action  ok
+F-levels/pfs                       f-orphan         in-orphan              0            null      -       DIFFERS
+F-levels/pfs                       f-orphan         parent-own             1            1         Setup   ok
+F-levels/pfs                       f-orphan         next                   2            2         Action  ok
+G-background-assertion/default     g-assert         parent-own             0            0         -       ok
+G-background-assertion/default     g-assert         after-parent-assert    0            0         -       ok
+G-background-assertion/default     g-assert         in-child-after-assert  0.1          0         -       DIFFERS
+G-background-assertion/default     g-assert         next                   1            1         -       ok
+                                   g-assert         tree listed  : 0 Given the parent | 0.0 ✓ The parent holds | 0.1 The child | 0.2 ✓ The child holds | 1 When the next | 1.0 ✓ The next holds
+                                   g-assert         tree expected: 0 Given the parent | 0.0 [ok] The parent holds | 0.1 The child | 0.1.0 [ok] The child holds | 1 When the next | 1.0 [ok] The next holds
+G-background-assertion/default     g-assert-first   before                 0            null      -       DIFFERS
+G-background-assertion/default     g-assert-first   own                    1            1         -       ok
+G-background-assertion/default     g-assert-first   next                   2            2         -       ok
+                                   g-assert-first   tree listed  : 0 ✓ Checked before any step | 1 Given the parent | 2 When the next
+                                   g-assert-first   query steps: 1 call(s) belong to no step
+                                   g-assert-first   tree expected: 0 [ok] Checked before any step | 1 Given the parent | 2 When the next
+G-background-assertion/default     g-bg             in-bg                  b0           null      -       DIFFERS
+G-background-assertion/default     g-bg             in-bg-child            b0.0         null      -       DIFFERS
+G-background-assertion/default     g-bg             own                    0            0         -       ok
+G-background-assertion/default     g-bg             next                   1            1         -       ok
+                                   g-bg             tree listed  : b0 Given a background step | b0.0 A background child | 0 Given the parent | 1 When the next
+                                   g-bg             query steps: 2 call(s) belong to no step
+                                   g-bg             tree expected: b0 Given a background step | b0.0 A background child | 0 Given the parent | 1 When the next
+G-background-assertion/pfs         g-assert         parent-own             0            0         Setup   ok
+G-background-assertion/pfs         g-assert         after-parent-assert    0            0         Setup   ok
+G-background-assertion/pfs         g-assert         in-child-after-assert  0.1          0         Setup   DIFFERS
+G-background-assertion/pfs         g-assert         next                   1            1         Action  ok
+G-background-assertion/pfs         g-assert-first   before                 0            null      -       DIFFERS
+G-background-assertion/pfs         g-assert-first   own                    1            1         Setup   ok
+G-background-assertion/pfs         g-assert-first   next                   2            2         Action  ok
+G-background-assertion/pfs         g-bg             in-bg                  b0           null      -       DIFFERS
+G-background-assertion/pfs         g-bg             in-bg-child            b0.0         null      -       DIFFERS
+G-background-assertion/pfs         g-bg             own                    0            0         Setup   ok
+G-background-assertion/pfs         g-bg             next                   1            1         Action  ok
+H-capture-steps/default            h-marker-all     parent-own             0            0         -       ok
+H-capture-steps/default            h-marker-all     first-child            0.0          null      -       DIFFERS
+H-capture-steps/default            h-marker-all     second-child           0.1          null      -       DIFFERS
+H-capture-steps/default            h-marker-all     next                   1            null      -       DIFFERS
+                                   h-marker-all     tree listed  : 0 Given the parent | 0.0 The first child | 0.1 The second child | 1 When the next
+                                   h-marker-all     query steps: 3 call(s) belong to no step
+                                   h-marker-all     tree expected: 0 Given the parent | 0.0 The first child | 0.1 The second child | 1 When the next
+H-capture-steps/default            h-marker-l1      parent-own             0            null      -       DIFFERS
+H-capture-steps/default            h-marker-l1      first-child            0.0          null      -       DIFFERS
+H-capture-steps/default            h-marker-l1      second-child           0.1          null      -       DIFFERS
+H-capture-steps/default            h-marker-l1      next                   1            null      -       DIFFERS
+                                   h-marker-l1      tree listed  : 0 Given the parent | 0.0 The first child | 0.1 The second child | 1 When the next
+                                   h-marker-l1      query steps: 4 call(s) belong to no step
+                                   h-marker-l1      tree expected: 0 Given the parent | 0.0 The first child | 0.1 The second child | 1 When the next
+H-capture-steps/default            h-plain          parent-own             0            0         -       ok
+H-capture-steps/default            h-plain          first-child            0.0          0         -       DIFFERS
+H-capture-steps/default            h-plain          second-child           0.1          0         -       DIFFERS
+H-capture-steps/default            h-plain          next                   1            1         -       ok
+                                   h-plain          tree listed  : 0 Given the parent | 0.0 The first child | 0.1 The second child | 1 When the next
+                                   h-plain          tree expected: 0 Given the parent | 0.0 The first child | 0.1 The second child | 1 When the next
+H-capture-steps/default            h-step-all       parent-own             0            null      -       DIFFERS
+H-capture-steps/default            h-step-all       first-child            0.0          null      -       DIFFERS
+H-capture-steps/default            h-step-all       second-child           0.1          null      -       DIFFERS
+H-capture-steps/default            h-step-all       next                   1            null      -       DIFFERS
+                                   h-step-all       tree listed  : 0 Given the parent | 0.0 The first child | 0.1 The second child | 1 When the next
+                                   h-step-all       query steps: 4 call(s) belong to no step
+                                   h-step-all       tree expected: 0 Given the parent | 0.0 The first child | 0.1 The second child | 1 When the next
+H-capture-steps/default            h-step-l1        parent-own             0            0         -       ok
+H-capture-steps/default            h-step-l1        first-child            0.0          null      -       DIFFERS
+H-capture-steps/default            h-step-l1        second-child           0.1          null      -       DIFFERS
+H-capture-steps/default            h-step-l1        next                   1            null      -       DIFFERS
+                                   h-step-l1        tree listed  : 0 Given the parent | 0.0 The first child | 0.1 The second child | 1 When the next
+                                   h-step-l1        query steps: 3 call(s) belong to no step
+                                   h-step-l1        tree expected: 0 Given the parent | 0.0 The first child | 0.1 The second child | 1 When the next
+H-capture-steps/pfs                h-marker-all     parent-own             0            0         Setup   ok
+H-capture-steps/pfs                h-marker-all     first-child            0.0          null      Setup   DIFFERS
+H-capture-steps/pfs                h-marker-all     second-child           0.1          null      Setup   DIFFERS
+H-capture-steps/pfs                h-marker-all     next                   1            null      Action  DIFFERS
+H-capture-steps/pfs                h-marker-l1      parent-own             0            null      Setup   DIFFERS
+H-capture-steps/pfs                h-marker-l1      first-child            0.0          null      Setup   DIFFERS
+H-capture-steps/pfs                h-marker-l1      second-child           0.1          null      Setup   DIFFERS
+H-capture-steps/pfs                h-marker-l1      next                   1            null      Action  DIFFERS
+H-capture-steps/pfs                h-plain          parent-own             0            0         Setup   ok
+H-capture-steps/pfs                h-plain          first-child            0.0          0         Setup   DIFFERS
+H-capture-steps/pfs                h-plain          second-child           0.1          0         Setup   DIFFERS
+H-capture-steps/pfs                h-plain          next                   1            1         Action  ok
+H-capture-steps/pfs                h-step-all       parent-own             0            null      Setup   DIFFERS
+H-capture-steps/pfs                h-step-all       first-child            0.0          null      Setup   DIFFERS
+H-capture-steps/pfs                h-step-all       second-child           0.1          null      Setup   DIFFERS
+H-capture-steps/pfs                h-step-all       next                   1            null      Action  DIFFERS
+H-capture-steps/pfs                h-step-l1        parent-own             0            0         Setup   ok
+H-capture-steps/pfs                h-step-l1        first-child            0.0          null      Setup   DIFFERS
+H-capture-steps/pfs                h-step-l1        second-child           0.1          null      Setup   DIFFERS
+H-capture-steps/pfs                h-step-l1        next                   1            null      Action  DIFFERS
+I-phase/default                    i-s0             parent-own             0            0         -       ok
+I-phase/default                    i-s0             first-child            0.0          0         -       DIFFERS
+I-phase/default                    i-s0             second-child           0.1          0         -       DIFFERS
+I-phase/default                    i-s0             next                   1            1         -       ok
+                                   i-s0             tree listed  : 0 Given the parent | 0.0 The first child | 0.1 The second child | 1 When the next
+                                   i-s0             tree expected: 0 Given the parent | 0.0 The first child | 0.1 The second child | 1 When the next
+I-phase/default                    i-s0k            parent-own             0            0         -       ok
+I-phase/default                    i-s0k            first-child            0.0          0         -       DIFFERS
+I-phase/default                    i-s0k            second-child           0.1          0         -       DIFFERS
+I-phase/default                    i-s0k            next                   1            1         -       ok
+                                   i-s0k            tree listed  : 0 Given the parent | 0.0 When the first child | 0.1 Then the second child | 1 When the next
+                                   i-s0k            tree expected: 0 Given the parent | 0.0 When the first child | 0.1 Then the second child | 1 When the next
+I-phase/chrono                     i-s0             parent-own             0            0         -       ok
+I-phase/chrono                     i-s0             first-child            0.0          0         -       DIFFERS
+I-phase/chrono                     i-s0             second-child           0.1          0         -       DIFFERS
+I-phase/chrono                     i-s0             next                   1            1         -       ok
+I-phase/chrono                     i-s0k            parent-own             0            0         -       ok
+I-phase/chrono                     i-s0k            first-child            0.0          0         -       DIFFERS
+I-phase/chrono                     i-s0k            second-child           0.1          0         -       DIFFERS
+I-phase/chrono                     i-s0k            next                   1            1         -       ok
+I-phase/setup                      i-s0             parent-own             0            0         -       ok
+I-phase/setup                      i-s0             first-child            0.0          0         -       DIFFERS
+I-phase/setup                      i-s0             second-child           0.1          0         -       DIFFERS
+I-phase/setup                      i-s0             next                   1            1         -       ok
+I-phase/setup                      i-s0k            parent-own             0            0         -       ok
+I-phase/setup                      i-s0k            first-child            0.0          0         -       DIFFERS
+I-phase/setup                      i-s0k            second-child           0.1          0         -       DIFFERS
+I-phase/setup                      i-s0k            next                   1            1         -       ok
+I-phase/pfs                        i-s0             parent-own             0            0         Setup   ok
+I-phase/pfs                        i-s0             first-child            0.0          0         Setup   DIFFERS
+I-phase/pfs                        i-s0             second-child           0.1          0         Setup   DIFFERS
+I-phase/pfs                        i-s0             next                   1            1         Action  ok
+I-phase/pfs                        i-s0k            parent-own             0            0         Setup   ok
+I-phase/pfs                        i-s0k            first-child            0.0          0         Setup   DIFFERS
+I-phase/pfs                        i-s0k            second-child           0.1          0         Setup   DIFFERS
+I-phase/pfs                        i-s0k            next                   1            1         Action  ok
+I-phase/pfs-setup                  i-s0             parent-own             0            0         Setup   ok
+I-phase/pfs-setup                  i-s0             first-child            0.0          0         Setup   DIFFERS
+I-phase/pfs-setup                  i-s0             second-child           0.1          0         Setup   DIFFERS
+I-phase/pfs-setup                  i-s0             next                   1            1         Action  ok
+I-phase/pfs-setup                  i-s0k            parent-own             0            0         Setup   ok
+I-phase/pfs-setup                  i-s0k            first-child            0.0          0         Setup   DIFFERS
+I-phase/pfs-setup                  i-s0k            second-child           0.1          0         Setup   DIFFERS
+I-phase/pfs-setup                  i-s0k            next                   1            1         Action  ok
+I-phase/chrono-pfs-setup           i-s0             parent-own             0            0         Setup   ok
+I-phase/chrono-pfs-setup           i-s0             first-child            0.0          0         Setup   DIFFERS
+I-phase/chrono-pfs-setup           i-s0             second-child           0.1          0         Setup   DIFFERS
+I-phase/chrono-pfs-setup           i-s0             next                   1            1         Action  ok
+I-phase/chrono-pfs-setup           i-s0k            parent-own             0            0         Setup   ok
+I-phase/chrono-pfs-setup           i-s0k            first-child            0.0          0         Setup   DIFFERS
+I-phase/chrono-pfs-setup           i-s0k            second-child           0.1          0         Setup   DIFFERS
+I-phase/chrono-pfs-setup           i-s0k            next                   1            1         Action  ok
+J-failing-nested/default           j-fail           parent-own             0            0         -       ok
+J-failing-nested/default           j-fail           child-own              0.0          0         -       DIFFERS
+J-failing-nested/default           j-fail           in-grandchild          0.0.0        0         -       DIFFERS
+J-failing-nested/default           j-fail           child-after            0.0          0         -       DIFFERS
+                                   j-fail           tree listed  : 0 Given the parent | 0.0 The child | 0.1 The grandchild | 1 When the next
+                                   j-fail           tree expected: 0 Given the parent | 0.0 The child | 0.0.0 The grandchild | 1 When the next
+J-failing-nested/pfs               j-fail           parent-own             0            0         Setup   ok
+J-failing-nested/pfs               j-fail           child-own              0.0          0         Setup   DIFFERS
+J-failing-nested/pfs               j-fail           in-grandchild          0.0.0        0         Setup   DIFFERS
+J-failing-nested/pfs               j-fail           child-after            0.0          0         Setup   DIFFERS
+K-end-order/default                k-distinct       in-first-child         0.0          0         -       DIFFERS
+K-end-order/default                k-distinct       in-second-child        0.1          0         -       DIFFERS
+K-end-order/default                k-distinct       next-own               1.0          1         -       DIFFERS
+                                   k-distinct       tree listed  : 0 Given the parent | 0.0 The first child | 0.1 The second child | 1 When the next | 1.0 The next's child
+                                   k-distinct       tree expected: 0 Given the parent | 0.0 The first child | 0.1 The second child | 1 When the next | 1.0 The next's child
+K-end-order/default                k-tie            in-first-child         0.0          1         -       DIFFERS
+K-end-order/default                k-tie            in-second-child        0.1          1         -       DIFFERS
+K-end-order/default                k-tie            next-own               1.0          2         -       DIFFERS
+                                   k-tie            tree listed  : 0 The first child | 1 Given the parent | 1.0 The second child | 1.1 The next's child | 2 When the next
+                                   k-tie            tree expected: 0 Given the parent | 0.0 The first child | 0.1 The second child | 1 When the next | 1.0 The next's child
+K-end-order/pfs                    k-distinct       in-first-child         0.0          0         Setup   DIFFERS
+K-end-order/pfs                    k-distinct       in-second-child        0.1          0         Setup   DIFFERS
+K-end-order/pfs                    k-distinct       next-own               1.0          1         Action  DIFFERS
+K-end-order/pfs                    k-tie            in-first-child         0.0          1         Setup   DIFFERS
+K-end-order/pfs                    k-tie            in-second-child        0.1          1         Setup   DIFFERS
+K-end-order/pfs                    k-tie            next-own               1.0          2         Action  DIFFERS
+L-ui-actions/default               l-sub            a1-goto                0            0         -       ok
+L-ui-actions/default               l-sub            w1                     0            0         -       ok
+L-ui-actions/default               l-sub            w2                     0            0         -       ok
+L-ui-actions/default               l-sub            w3                     0            0         -       ok
+L-ui-actions/default               l-sub            d3                     0.0          0         -       DIFFERS
+L-ui-actions/default               l-sub            w4                     0.0          0         -       DIFFERS
+L-ui-actions/default               l-sub            w2b                    0            0         -       ok
+L-ui-actions/default               l-sub            p1                     0            0         -       ok
+L-ui-actions/default               l-sub            w5                     0.0          0         -       DIFFERS
+L-ui-actions/default               l-sub            a2-click               0.0          0         -       DIFFERS
+L-ui-actions/default               l-sub            w6                     0.0          0         -       DIFFERS
+L-ui-actions/default               l-sub            w7                     1            1         -       ok
+L-ui-actions/default               l-sub            p2                     0.0          1         -       DIFFERS
+L-ui-actions/default               l-sub            a3-click               1            1         -       ok
+L-ui-actions/default               l-sub            w8                     1            1         -       ok
+                                   l-sub            tree listed  : 0 Given the shop page is open | 0.0 The customer places an order | 1 Then the order is listed
+                                   l-sub            tree expected: 0 Given the shop page is open | 0.0 The customer places an order | 1 Then the order is listed
+L-ui-actions/default               l-top            a1-goto                0            0         -       ok
+L-ui-actions/default               l-top            w1                     0            0         -       ok
+L-ui-actions/default               l-top            w2                     0            0         -       ok
+L-ui-actions/default               l-top            w3                     0            0         -       ok
+L-ui-actions/default               l-top            d3                     1            0         -       DIFFERS
+L-ui-actions/default               l-top            w4                     1            1         -       ok
+L-ui-actions/default               l-top            w2b                    0            1         -       DIFFERS
+L-ui-actions/default               l-top            p1                     0            1         -       DIFFERS
+L-ui-actions/default               l-top            w5                     1            1         -       ok
+L-ui-actions/default               l-top            a2-click               1            1         -       ok
+L-ui-actions/default               l-top            w6                     1            1         -       ok
+L-ui-actions/default               l-top            w7                     2            2         -       ok
+L-ui-actions/default               l-top            p2                     1            2         -       DIFFERS
+L-ui-actions/default               l-top            a3-click               2            2         -       ok
+L-ui-actions/default               l-top            w8                     2            2         -       ok
+                                   l-top            tree listed  : 0 Given the shop page is open | 1 When the customer places an order | 2 Then the order is listed
+                                   l-top            tree expected: 0 Given the shop page is open | 1 When the customer places an order | 2 Then the order is listed
+L-ui-actions/chrono                l-sub            a1-goto                0            0         -       ok
+L-ui-actions/chrono                l-sub            w1                     0            0         -       ok
+L-ui-actions/chrono                l-sub            w2                     0            0         -       ok
+L-ui-actions/chrono                l-sub            w2b                    0            0         -       ok
+L-ui-actions/chrono                l-sub            w3                     0            0         -       ok
+L-ui-actions/chrono                l-sub            p1                     0            0         -       ok
+L-ui-actions/chrono                l-sub            d3                     0.0          0         -       DIFFERS
+L-ui-actions/chrono                l-sub            w4                     0.0          0         -       DIFFERS
+L-ui-actions/chrono                l-sub            w5                     0.0          0         -       DIFFERS
+L-ui-actions/chrono                l-sub            a2-click               0.0          0         -       DIFFERS
+L-ui-actions/chrono                l-sub            w6                     0.0          0         -       DIFFERS
+L-ui-actions/chrono                l-sub            p2                     0.0          0         -       DIFFERS
+L-ui-actions/chrono                l-sub            w7                     1            1         -       ok
+L-ui-actions/chrono                l-sub            a3-click               1            1         -       ok
+L-ui-actions/chrono                l-sub            w8                     1            1         -       ok
+L-ui-actions/chrono                l-top            a1-goto                0            0         -       ok
+L-ui-actions/chrono                l-top            w1                     0            0         -       ok
+L-ui-actions/chrono                l-top            w2                     0            0         -       ok
+L-ui-actions/chrono                l-top            w2b                    0            0         -       ok
+L-ui-actions/chrono                l-top            w3                     0            0         -       ok
+L-ui-actions/chrono                l-top            p1                     0            0         -       ok
+L-ui-actions/chrono                l-top            d3                     1            1         -       ok
+L-ui-actions/chrono                l-top            w4                     1            1         -       ok
+L-ui-actions/chrono                l-top            w5                     1            1         -       ok
+L-ui-actions/chrono                l-top            a2-click               1            1         -       ok
+L-ui-actions/chrono                l-top            w6                     1            1         -       ok
+L-ui-actions/chrono                l-top            p2                     1            1         -       ok
+L-ui-actions/chrono                l-top            w7                     2            2         -       ok
+L-ui-actions/chrono                l-top            a3-click               2            2         -       ok
+L-ui-actions/chrono                l-top            w8                     2            2         -       ok

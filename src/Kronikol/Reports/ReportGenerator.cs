@@ -5396,7 +5396,8 @@ public static class ReportGenerator
     /// bars hidden, moves no call. A stamp naming no listed step reads no step: the step before it did not make that call. A record
     /// with no stamp was logged before the first step, and reads what the bars before it give.</para>
     ///
-    /// <para>Everything else (every ingest, a scenario built by hand, a row rebuilt among collected rows) is positional: the
+    /// <para>Everything else (an ingest whose capture draws its own step bars, a scenario built by hand, a row rebuilt among
+    /// collected rows) is positional: the
     /// <em>n</em>th step marker opens the <em>n</em>th step in document order (background steps first, and leaving out what
     /// <see cref="Scenario.BarlessRows"/> names). That holds because <c>RequestResponseLogger</c> is a FIFO queue, so one test's
     /// records keep their relative order however many tests run in parallel. The marker's text is checked against the step's,

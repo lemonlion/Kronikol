@@ -1,0 +1,257 @@
+# R1e on every probe case: the model, 5.31.2 as observed (default flags; --chronological where the case ran it), and the expected answer of the probe table (expected.json; "=" agrees, "x" differs, an "X or Y" text admits either). "cap" marks a capture-bars scenario, which keeps 5.31.2's answer by (e); "untimed" a call with no timestamp, which keeps it too.
+# Rows: address, label, level, window in seconds past the test's start record; "!" is a row no call is read into.
+# Against the expected answers: 118 agree, 30 differ (calls with no expected answer not counted).
+
+== A-s0-s1 nested: 0 'the parent' L0 [1,6] | 0.0 'the first child' L1 [2,3] | 0.1 'the second child' L1 [4,5] | 1 'the next' L0 [7,8]
+  parent-own               R1e 0      | 5.31.2 0      | expected 0 = | 0 is the latest-started window that holds it
+  first-child              R1e 0.0    | 5.31.2 0      | expected 0.0 = | 0.0 is the latest-started window that holds it
+  second-child             R1e 0.1    | 5.31.2 0      | expected 0.1 = | 0.1 is the latest-started window that holds it
+  next                     R1e 1      | 5.31.2 1      | expected 1 = | 1 is the latest-started window that holds it
+== A-s0-s1 deep: 0 'the parent' L0 [1,6] | 0.0 'the child' L1 [2,5] | 0.0.0 'the grandchild' L2 [3,4]
+  child                    R1e 0.0    | 5.31.2 0      | expected 0.0 = | 0.0 is the latest-started window that holds it
+  grandchild               R1e 0.0.0  | 5.31.2 0      | expected 0.0.0 = | 0.0.0 is the latest-started window that holds it
+== A-s0-s1 long: 0 'the customer places a v…' L0 [1,2] | 1 'the next' L0 [3,4]
+  long-label               R1e 0      | 5.31.2 ?      | expected (none)  | 0 is the latest-started window that holds it
+  next                     R1e 1      | 5.31.2 ?      | expected (none)  | 1 is the latest-started window that holds it
+== A-s0-s1 backslash: 0 'the file C:\\temp\\orders…' L0 [1,2] | 1 'the next' L0 [3,4]
+  backslash                R1e 0      | 5.31.2 ?      | expected (none)  | 0 is the latest-started window that holds it
+  next                     R1e 1      | 5.31.2 ?      | expected (none)  | 1 is the latest-started window that holds it
+== A-s0-s1 param: 0 'the table <$rows> is re…' L0 [1,2] | 1 'the next' L0 [3,4]
+  param                    R1e 0      | 5.31.2 ?      | expected (none)  | 0 is the latest-started window that holds it
+  next                     R1e 1      | 5.31.2 ?      | expected (none)  | 1 is the latest-started window that holds it
+== A-s0-s1 creole: 0 'a **bold** and __under_…' L0 [1,2] | 1 'the next' L0 [3,4]
+  creole                   R1e 0      | 5.31.2 ?      | expected (none)  | 0 is the latest-started window that holds it
+  next                     R1e 1      | 5.31.2 ?      | expected (none)  | 1 is the latest-started window that holds it
+== A-s0-s1 table: 0 'a step with a table' L0 [1,2] | 1 'the next' L0 [3,4]
+  table                    R1e 0      | 5.31.2 ?      | expected (none)  | 0 is the latest-started window that holds it
+  next                     R1e 1      | 5.31.2 ?      | expected (none)  | 1 is the latest-started window that holds it
+== A-s0-s1 huge: 0 'word word word word wor…' L0 [1,2] | 1 'the next' L0 [3,4]
+  huge                     R1e 0      | 5.31.2 ?      | expected (none)  | 0 is the latest-started window that holds it
+  next                     R1e 1      | 5.31.2 ?      | expected (none)  | 1 is the latest-started window that holds it
+== A-s0-s1 lower: 0 'lower case and no keywo…' L0 [1,2] | 1 'the next' L0 [3,4]
+  lower                    R1e 0      | 5.31.2 ?      | expected (none)  | 0 is the latest-started window that holds it
+  next                     R1e 1      | 5.31.2 ?      | expected (none)  | 1 is the latest-started window that holds it
+== A-s0-s1 newline: 0 'first line second line' L0 [1,2] | 1 'the next' L0 [3,4]
+  newline                  R1e 0      | 5.31.2 ?      | expected (none)  | 0 is the latest-started window that holds it
+  next                     R1e 1      | 5.31.2 ?      | expected (none)  | 1 is the latest-started window that holds it
+== A-s0-s1 tilde: 0 'the ~ tilde and ~~wave~…' L0 [1,2] | 1 'the next' L0 [3,4]
+  tilde                    R1e 0      | 5.31.2 ?      | expected (none)  | 0 is the latest-started window that holds it
+  next                     R1e 1      | 5.31.2 ?      | expected (none)  | 1 is the latest-started window that holds it
+== A-s0-s1 percent: 0 'today is %date() in the…' L0 [1,2] | 1 'the next' L0 [3,4]
+  percent                  R1e 0      | 5.31.2 ?      | expected (none)  | 0 is the latest-started window that holds it
+  next                     R1e 1      | 5.31.2 ?      | expected (none)  | 1 is the latest-started window that holds it
+== A-s0-s1 separator: 0 'before\u2028after the separa…' L0 [1,2] | 1 'the next' L0 [3,4]
+  separator                R1e 0      | 5.31.2 ?      | expected (none)  | 0 is the latest-started window that holds it
+  next                     R1e 1      | 5.31.2 ?      | expected (none)  | 1 is the latest-started window that holds it
+== A-s0-s1 tiny: 0 'a a a a a a a a a a a a…' L0 [1,2] | 1 'the next' L0 [3,4]
+  tiny                     R1e 0      | 5.31.2 ?      | expected (none)  | 0 is the latest-started window that holds it
+  next                     R1e 1      | 5.31.2 ?      | expected (none)  | 1 is the latest-started window that holds it
+== A-s0-s1 markup2: 0 'first line <b>second</b…' L0 [1,2] | 1 'the next' L0 [3,4]
+  markup2                  R1e 0      | 5.31.2 ?      | expected (none)  | 0 is the latest-started window that holds it
+  next                     R1e 1      | 5.31.2 ?      | expected (none)  | 1 is the latest-started window that holds it
+== A-s0-s1 tab: 0 'word\tword\tword\tword\twor…' L0 [1,2] | 1 'the next' L0 [3,4]
+  tab                      R1e 0      | 5.31.2 ?      | expected (none)  | 0 is the latest-started window that holds it
+  next                     R1e 1      | 5.31.2 ?      | expected (none)  | 1 is the latest-started window that holds it
+== A-s0-s1 late: 0 'xxxxxxxxxxxxxxxxxxxxxxx…' L0 [1,2] | 1 'the next' L0 [3,4]
+  late                     R1e 0      | 5.31.2 ?      | expected (none)  | 0 is the latest-started window that holds it
+  next                     R1e 1      | 5.31.2 ?      | expected (none)  | 1 is the latest-started window that holds it
+== A-s0-s1 slashes: 0 'x\\x\\x\\x\\x\\x\\x\\x\\x\\x\\x\\x…' L0 [1,2] | 1 'the next' L0 [3,4]
+  slashes                  R1e 0      | 5.31.2 ?      | expected (none)  | 0 is the latest-started window that holds it
+  next                     R1e 1      | 5.31.2 ?      | expected (none)  | 1 is the latest-started window that holds it
+== A-s0-s1 cut-styled: 0 'word word word word wor…' L0 [1,2] | 1 'the next' L0 [3,4]
+  cut-styled               R1e 0      | 5.31.2 ?      | expected (none)  | 0 is the latest-started window that holds it
+  next                     R1e 1      | 5.31.2 ?      | expected (none)  | 1 is the latest-started window that holds it
+== A-s0-s1 cut-coloured: 0 '<xxxxxxxxxxxxxxxxxxxxxx…' L0 [1,2] | 1 'the next' L0 [3,4]
+  cut-coloured             R1e 0      | 5.31.2 ?      | expected (none)  | 0 is the latest-started window that holds it
+  next                     R1e 1      | 5.31.2 ?      | expected (none)  | 1 is the latest-started window that holds it
+
+== B-depth3-siblings b-deep3: 0 'the parent' L0 [1,9] | 0.0 'the child' L1 [2,8] | 0.0.0 'the grandchild' L2 [3,7] | 0.0.0.0 'the great-grandchild' L3 [4,6] | 1 'the next' L0 [10,11]
+  parent-own               R1e 0      | 5.31.2 0      | expected 0 = | 0 is the latest-started window that holds it
+  child-own                R1e 0.0    | 5.31.2 0      | expected 0.0 = | 0.0 is the latest-started window that holds it
+  grandchild-own           R1e 0.0.0  | 5.31.2 0      | expected 0.0.0 = | 0.0.0 is the latest-started window that holds it
+  great-grandchild         R1e 0.0.0.0 | 5.31.2 0      | expected 0.0.0.0 = | 0.0.0.0 is the latest-started window that holds it
+  grandchild-after         R1e 0.0.0  | 5.31.2 0      | expected 0.0.0 = | 0.0.0 is the latest-started window that holds it
+  child-after              R1e 0.0    | 5.31.2 0      | expected 0.0 = | 0.0 is the latest-started window that holds it
+  parent-after             R1e 0      | 5.31.2 0      | expected 0 = | 0 is the latest-started window that holds it
+  next                     R1e 1      | 5.31.2 1      | expected 1 = | 1 is the latest-started window that holds it
+== B-depth3-siblings b-sibs: 0 'the parent' L0 [1,9] | 0.0 'child a' L1 [2,5] | 0.0.0 "child a's child" L2 [3,4] | 0.1 'child b' L1 [5.5,8.5] | 0.1.0 "child b's child" L2 [6,7] | 1 'the next' L0 [10,11]
+  a-own                    R1e 0.0    | 5.31.2 0      | expected 0.0 = | 0.0 is the latest-started window that holds it
+  a-child                  R1e 0.0.0  | 5.31.2 0      | expected 0.0.0 = | 0.0.0 is the latest-started window that holds it
+  b-own                    R1e 0.1    | 5.31.2 0      | expected 0.1 = | 0.1 is the latest-started window that holds it
+  b-child                  R1e 0.1.0  | 5.31.2 0      | expected 0.1.0 = | 0.1.0 is the latest-started window that holds it
+  b-after                  R1e 0.1    | 5.31.2 0      | expected 0.1 = | 0.1 is the latest-started window that holds it
+  next                     R1e 1      | 5.31.2 1      | expected 1 = | 1 is the latest-started window that holds it
+
+== Bs-shared-feature b-deep3: b0 'the parent' L0 [1,9] | b0.0 'the child' L1 [2,8] | b0.0.0 'the grandchild' L2 [3,7] | b0.0.0.0 'the great-grandchild' L3 [4,6] | b1 'the next' L0 [10,11]
+  parent-own               R1e b0     | 5.31.2 b0     | expected 0 x | b0 is the latest-started window that holds it
+  child-own                R1e b0.0   | 5.31.2 b0     | expected 0.0 x | b0.0 is the latest-started window that holds it
+  grandchild-own           R1e b0.0.0 | 5.31.2 b0     | expected 0.0.0 x | b0.0.0 is the latest-started window that holds it
+  great-grandchild         R1e b0.0.0.0 | 5.31.2 b0     | expected 0.0.0.0 x | b0.0.0.0 is the latest-started window that holds it
+  grandchild-after         R1e b0.0.0 | 5.31.2 b0     | expected 0.0.0 x | b0.0.0 is the latest-started window that holds it
+  child-after              R1e b0.0   | 5.31.2 b0     | expected 0.0 x | b0.0 is the latest-started window that holds it
+  parent-after             R1e b0     | 5.31.2 b0     | expected 0 x | b0 is the latest-started window that holds it
+  next                     R1e b1     | 5.31.2 b1     | expected 1 x | b1 is the latest-started window that holds it
+== Bs-shared-feature b-sibs: b0 'the parent' L0 [1,9] | b0.0 'child a' L1 [2,5] | b0.0.0 "child a's child" L2 [3,4] | b0.1 'child b' L1 [5.5,8.5] | b0.1.0 "child b's child" L2 [6,7] | b1 'the next' L0 [10,11]
+  a-own                    R1e b0.0   | 5.31.2 b0     | expected 0.0 x | b0.0 is the latest-started window that holds it
+  a-child                  R1e b0.0.0 | 5.31.2 b0     | expected 0.0.0 x | b0.0.0 is the latest-started window that holds it
+  b-own                    R1e b0.1   | 5.31.2 b0     | expected 0.1 x | b0.1 is the latest-started window that holds it
+  b-child                  R1e b0.1.0 | 5.31.2 b0     | expected 0.1.0 x | b0.1.0 is the latest-started window that holds it
+  b-after                  R1e b0.1   | 5.31.2 b0     | expected 0.1 x | b0.1 is the latest-started window that holds it
+  next                     R1e b1     | 5.31.2 b1     | expected 1 x | b1 is the latest-started window that holds it
+
+== C-overlap c-l1: 0 'the parent' L0 [1,9] | 0.0 'sibling one' L1 [2,6] | 0.1 'sibling two' L1 [4,8] | 1 'the next' L0 [10,11]
+  one-only                 R1e 0.0    | 5.31.2 0      | expected 0.0 = | 0.0 is the latest-started window that holds it
+  overlap                  R1e 0      | 5.31.2 0      | expected 0 (common parent; 0.0 or 0.1 defensible) = | two steps under 0 that hold it ran at once
+  two-only                 R1e 0.1    | 5.31.2 0      | expected 0.1 = | 0.1 is the latest-started window that holds it
+  next                     R1e 1      | 5.31.2 1      | expected 1 = | 1 is the latest-started window that holds it
+== C-overlap c-l0: 0 'the first' L0 [1,6] | 1 'the second' L0 [4,9]
+  first-only               R1e 0      | 5.31.2 0      | expected 0 = | 0 is the latest-started window that holds it
+  overlap                  R1e -      | 5.31.2 1      | expected null (two top-level steps share no parent) = | two top-level rows that hold it ran at once
+  second-only              R1e 1      | 5.31.2 1      | expected 1 = | 1 is the latest-started window that holds it
+
+== D-boundary d-bound: 0 'the parent' L0 [1,9] | 0.0 'child one' L1 [2,4] | 0.1 'child two' L1 [4,6] | 1 'the next' L0 [9,10] | 2 'the last' L0 [11,12]
+  first-instant            R1e 0      | 5.31.2 -      | chrono - | expected 0 = | 0 is the latest-started window that holds it
+  at-l1-boundary           R1e 0.1    | 5.31.2 0      | chrono 0 | expected 0.1 = | 0.1 is the latest-started window that holds it
+  parent-after-children    R1e 0      | 5.31.2 0      | chrono 0 | expected 0 = | 0 is the latest-started window that holds it
+  at-l0-boundary           R1e 1      | 5.31.2 0      | chrono 0 | expected 1 = | 1 is the latest-started window that holds it
+  gap                      R1e 1      | 5.31.2 1      | chrono 1 | expected null (no step open) x | no window holds it; the bar above is 1
+  last                     R1e 2      | 5.31.2 2      | chrono 2 | expected 2 = | 2 is the latest-started window that holds it
+== D-boundary d-straddle: 0 'the parent' L0 [1,9] | 0.0 'the child' L1 [2,4] | 1 'the next' L0 [9,10]
+  straddle                 R1e 0      | 5.31.2 0      | chrono 0 | expected 0 = | 0 is the latest-started window that holds it
+  next-own                 R1e 1      | 5.31.2 1      | chrono 1 | expected 1 = | 1 is the latest-started window that holds it
+
+== E-untimed e-step-l1: 0 'the parent' L0 [1,5] | 0.0 'the untimed child' L1 untimed | 1 'the next' L0 [6,7]
+  own                      R1e 0      | 5.31.2 1      | expected 0 = | 0 is the latest-started window that holds it
+  next                     R1e 1      | 5.31.2 2      | expected 1 = | 1 is the latest-started window that holds it
+== E-untimed e-step-l0: 0 'the parent' L0 [1,5] | 1 'an untimed step' L0 untimed | 2 'the next' L0 [6,7]
+  own                      R1e 0      | 5.31.2 1      | expected 0 = | 0 is the latest-started window that holds it
+  next                     R1e 2      | 5.31.2 2      | expected 2 = | 2 is the latest-started window that holds it
+== E-untimed e-nodur: 0 'the parent' L0 [1,5] | 0.0 'the child' L1 [2,5] | 1 'the next' L0 [5,6]
+  parent-own               R1e 0      | 5.31.2 0      | expected 0 = | 0 is the latest-started window that holds it
+  child-own                R1e 0.0    | 5.31.2 0      | expected 0.0 = | 0.0 is the latest-started window that holds it
+  next                     R1e 1      | 5.31.2 1      | expected 1 = | 1 is the latest-started window that holds it
+== E-untimed e-call: 0 'the parent' L0 [1,5] | 1 'the next' L0 [6,7]
+  untimed                  R1e -      | 5.31.2 -      | expected null (no time to place it) = | untimed
+  half-timed               R1e 0      | 5.31.2 -      | expected 0 (its response, 3.05, is in the parent) = | 0 is the latest-started window that holds it
+  own                      R1e 0      | 5.31.2 0      | expected 0 = | 0 is the latest-started window that holds it
+  next                     R1e 1      | 5.31.2 1      | expected 1 = | 1 is the latest-started window that holds it
+
+== F-levels f-jump: 0 'the parent' L0 [1,9] | 0.0 'the jumped step' L2 [2,4] | 1 'the next' L0 [10,11]
+  in-jump                  R1e 0.0    | 5.31.2 0      | expected 0.0 = | 0.0 is the latest-started window that holds it
+  parent-after             R1e 0      | 5.31.2 0      | expected 0 = | 0 is the latest-started window that holds it
+  next                     R1e 1      | 5.31.2 1      | expected 1 = | 1 is the latest-started window that holds it
+== F-levels f-orphan: 0 'the orphan' L1 [1,2] | 1 'the parent' L0 [3,5] | 2 'the next' L0 [6,7]
+  in-orphan                R1e 0      | 5.31.2 -      | expected 0 (orphan kept as a row; or null with a diagnostic) = | 0 is the latest-started window that holds it
+  parent-own               R1e 1      | 5.31.2 1      | expected 1 = | 1 is the latest-started window that holds it
+  next                     R1e 2      | 5.31.2 2      | expected 2 = | 2 is the latest-started window that holds it
+== F-levels f-negative: 0 'the parent' L0 [1,5] | 1 'minus one' L-1 [2,3] | 2 'the next' L0 [6,7]
+  parent-own               R1e 0      | 5.31.2 0      | expected 0 = | 0 is the latest-started window that holds it
+  in-minus                 R1e -      | 5.31.2 0      | expected 1 (read as top level) or refused x | two top-level rows that hold it ran at once
+  next                     R1e 2      | 5.31.2 2      | expected 2 = | 2 is the latest-started window that holds it
+
+== G-background-assertion g-bg: b0 'a background step' L0 [0.5,0.8] | b0.0 'a background child' L1 [0.6,0.7] | 0 'the parent' L0 [1,5] | 1 'the next' L0 [6,7]
+  in-bg                    R1e b0     | 5.31.2 -      | expected b0 = | b0 is the latest-started window that holds it
+  in-bg-child              R1e b0.0   | 5.31.2 -      | expected b0.0 = | b0.0 is the latest-started window that holds it
+  own                      R1e 0      | 5.31.2 0      | expected 0 = | 0 is the latest-started window that holds it
+  next                     R1e 1      | 5.31.2 1      | expected 1 = | 1 is the latest-started window that holds it
+== G-background-assertion g-assert: 0 'the parent' L0 [1,9] | 0.0 '✓ the parent holds' @2 | 0.1 'the child' L1 [3,6] | 0.1.0 '✓ the child holds' @4 | 1 'the next' L0 [10,11] | 1.0 '✓ the next holds' @10.2
+  parent-own               R1e 0      | 5.31.2 0      | expected 0 = | 0 is the latest-started window that holds it
+  after-parent-assert      R1e 0      | 5.31.2 0      | expected 0 = | 0 is the latest-started window that holds it
+  in-child-after-assert    R1e 0.1    | 5.31.2 0      | expected 0.1 = | 0.1 is the latest-started window that holds it
+  next                     R1e 1      | 5.31.2 1      | expected 1 = | 1 is the latest-started window that holds it
+== G-background-assertion g-assert-first: 0 '✓ checked before any st…' @0.5 | 1 'the parent' L0 [1,5] | 2 'the next' L0 [6,7]
+  before                   R1e -      | 5.31.2 -      | expected 0 (the assertion's row) or null = | no window holds it and no top-level row started before it
+  own                      R1e 1      | 5.31.2 1      | expected 1 = | 1 is the latest-started window that holds it
+  next                     R1e 2      | 5.31.2 2      | expected 2 = | 2 is the latest-started window that holds it
+
+== H-capture-steps h-step-l1 (capture bars): 0 'the parent' L0 [1,6] | 0.0 'the first child' L1 [2,3] | 0.1 'the second child' L1 [4,5] | 1 'the next' L0 [7,8]
+  parent-own               R1e 0      | 5.31.2 0      | expected 0 = | cap
+  first-child              R1e -      | 5.31.2 -      | expected 0.0 x | cap
+  second-child             R1e -      | 5.31.2 -      | expected 0.1 x | cap
+  next                     R1e -      | 5.31.2 -      | expected 1 x | cap
+== H-capture-steps h-step-all (capture bars): 0 'the parent' L0 [1,6] | 0.0 'the first child' L1 [2,3] | 0.1 'the second child' L1 [4,5] | 1 'the next' L0 [7,8]
+  parent-own               R1e -      | 5.31.2 -      | expected 0 x | cap
+  first-child              R1e -      | 5.31.2 -      | expected 0.0 x | cap
+  second-child             R1e -      | 5.31.2 -      | expected 0.1 x | cap
+  next                     R1e -      | 5.31.2 -      | expected 1 x | cap
+== H-capture-steps h-marker-l1 (capture bars): 0 'the parent' L0 [1,6] | 0.0 'the first child' L1 [2,3] | 0.1 'the second child' L1 [4,5] | 1 'the next' L0 [7,8]
+  parent-own               R1e -      | 5.31.2 -      | expected 0 x | cap
+  first-child              R1e -      | 5.31.2 -      | expected 0.0 x | cap
+  second-child             R1e -      | 5.31.2 -      | expected 0.1 x | cap
+  next                     R1e -      | 5.31.2 -      | expected 1 x | cap
+== H-capture-steps h-marker-all (capture bars): 0 'the parent' L0 [1,6] | 0.0 'the first child' L1 [2,3] | 0.1 'the second child' L1 [4,5] | 1 'the next' L0 [7,8]
+  parent-own               R1e 0      | 5.31.2 0      | expected 0 = | cap
+  first-child              R1e -      | 5.31.2 -      | expected 0.0 x | cap
+  second-child             R1e -      | 5.31.2 -      | expected 0.1 x | cap
+  next                     R1e -      | 5.31.2 -      | expected 1 x | cap
+== H-capture-steps h-plain: 0 'the parent' L0 [1,6] | 0.0 'the first child' L1 [2,3] | 0.1 'the second child' L1 [4,5] | 1 'the next' L0 [7,8]
+  parent-own               R1e 0      | 5.31.2 0      | expected 0 = | 0 is the latest-started window that holds it
+  first-child              R1e 0.0    | 5.31.2 0      | expected 0.0 = | 0.0 is the latest-started window that holds it
+  second-child             R1e 0.1    | 5.31.2 0      | expected 0.1 = | 0.1 is the latest-started window that holds it
+  next                     R1e 1      | 5.31.2 1      | expected 1 = | 1 is the latest-started window that holds it
+
+== I-phase i-s0: 0 'the parent' L0 [1,6] | 0.0 'the first child' L1 [2,3] | 0.1 'the second child' L1 [4,5] | 1 'the next' L0 [7,8]
+  parent-own               R1e 0      | 5.31.2 0      | chrono 0 | expected 0 = | 0 is the latest-started window that holds it
+  first-child              R1e 0.0    | 5.31.2 0      | chrono 0 | expected 0.0 = | 0.0 is the latest-started window that holds it
+  second-child             R1e 0.1    | 5.31.2 0      | chrono 0 | expected 0.1 = | 0.1 is the latest-started window that holds it
+  next                     R1e 1      | 5.31.2 1      | chrono 1 | expected 1 = | 1 is the latest-started window that holds it
+== I-phase i-s0k: 0 'the parent' L0 [1,6] | 0.0 'the first child' L1 [2,3] | 0.1 'the second child' L1 [4,5] | 1 'the next' L0 [7,8]
+  parent-own               R1e 0      | 5.31.2 0      | chrono 0 | expected 0 = | 0 is the latest-started window that holds it
+  first-child              R1e 0.0    | 5.31.2 0      | chrono 0 | expected 0.0 = | 0.0 is the latest-started window that holds it
+  second-child             R1e 0.1    | 5.31.2 0      | chrono 0 | expected 0.1 = | 0.1 is the latest-started window that holds it
+  next                     R1e 1      | 5.31.2 1      | chrono 1 | expected 1 = | 1 is the latest-started window that holds it
+
+== J-failing-nested j-fail: 0 'the parent' L0 [1,9] | 0.0 'the child' L1 [2,8] | 0.0.0 'the grandchild' L2 [3,5] | 1 'the next' L0 [10,11]
+  parent-own               R1e 0      | 5.31.2 0      | expected 0 = | 0 is the latest-started window that holds it
+  child-own                R1e 0.0    | 5.31.2 0      | expected 0.0 = | 0.0 is the latest-started window that holds it
+  in-grandchild            R1e 0.0.0  | 5.31.2 0      | expected 0.0.0 = | 0.0.0 is the latest-started window that holds it
+  child-after              R1e 0.0    | 5.31.2 0      | expected 0.0 = | 0.0 is the latest-started window that holds it
+
+== K-end-order k-tie: 0 'the parent' L0 [1,5] | 0.0 'the first child' L1 [1,2] | 0.1 'the second child' L1 [3,4] | 1 'the next' L0 [6,7] | 1.0 "the next's child" L1 [6,6.5]
+  in-first-child           R1e 0.0    | 5.31.2 1      | expected 0.0 = | 0.0 is the latest-started window that holds it
+  in-second-child          R1e 0.1    | 5.31.2 1      | expected 0.1 = | 0.1 is the latest-started window that holds it
+  next-own                 R1e 1.0    | 5.31.2 2      | expected 1.0 = | 1.0 is the latest-started window that holds it
+== K-end-order k-distinct: 0 'the parent' L0 [1,5] | 0.0 'the first child' L1 [1.2,2] | 0.1 'the second child' L1 [3,4] | 1 'the next' L0 [6,7] | 1.0 "the next's child" L1 [6.2,6.5]
+  in-first-child           R1e 0.0    | 5.31.2 0      | expected 0.0 = | 0.0 is the latest-started window that holds it
+  in-second-child          R1e 0.1    | 5.31.2 0      | expected 0.1 = | 0.1 is the latest-started window that holds it
+  next-own                 R1e 1.0    | 5.31.2 1      | expected 1.0 = | 1.0 is the latest-started window that holds it
+
+== L-ui-actions l-top: 0 'the shop page is open' L0 [1,9.5] | 1 'the customer places an …' L0 [9.5,20] | 2 'the order is listed' L0 [20,22]
+  a1-goto                  R1e 0      | 5.31.2 0      | chrono 0 | expected 0 = | 0 is the latest-started window that holds it
+  w1                       R1e 0      | 5.31.2 0      | chrono 0 | expected 0 = | 0 is the latest-started window that holds it
+  w2                       R1e 0      | 5.31.2 0      | chrono 0 | expected 0 = | 0 is the latest-started window that holds it
+  w2b                      R1e 0      | 5.31.2 1      | chrono 0 | expected 0 (outlives its action: 8.5 to 12.5) = | 0 is the latest-started window that holds it
+  w3                       R1e 0      | 5.31.2 0      | chrono 0 | expected 0 (begins before the step, ends at 10.5) = | 0 is the latest-started window that holds it
+  p1                       R1e 0      | 5.31.2 1      | chrono 0 | expected 0 (the test's own call, before the step) = | 0 is the latest-started window that holds it
+  d3                       R1e 1      | 5.31.2 0      | chrono 1 | expected 1 (made inside w3, after the step began) = | 1 is the latest-started window that holds it
+  w4                       R1e 1      | 5.31.2 1      | chrono 1 | expected 1 = | 1 is the latest-started window that holds it
+  w5                       R1e 1      | 5.31.2 1      | chrono 1 | expected 1 (outlives its action: 11 to 13) = | 1 is the latest-started window that holds it
+  a2-click                 R1e 1      | 5.31.2 1      | chrono 1 | expected 1 = | 1 is the latest-started window that holds it
+  w6                       R1e 1      | 5.31.2 1      | chrono 1 | expected 1 = | 1 is the latest-started window that holds it
+  p2                       R1e 1      | 5.31.2 2      | chrono 1 | expected 1 (the test's own call, before Then) = | 1 is the latest-started window that holds it
+  w7                       R1e 2      | 5.31.2 2      | chrono 2 | expected 2 (after Then began, in the click's interval) = | 2 is the latest-started window that holds it
+  a3-click                 R1e 2      | 5.31.2 2      | chrono 2 | expected 2 = | 2 is the latest-started window that holds it
+  w8                       R1e 2      | 5.31.2 2      | chrono 2 | expected 2 = | no window holds it; the bar above is 2
+== L-ui-actions l-sub: 0 'the shop page is open' L0 [1,20] | 0.0 'the customer places an …' L1 [9.5,20] | 1 'the order is listed' L0 [20,22]
+  a1-goto                  R1e 0      | 5.31.2 0      | chrono 0 | expected 0 = | 0 is the latest-started window that holds it
+  w1                       R1e 0      | 5.31.2 0      | chrono 0 | expected 0 = | 0 is the latest-started window that holds it
+  w2                       R1e 0      | 5.31.2 0      | chrono 0 | expected 0 = | 0 is the latest-started window that holds it
+  w2b                      R1e 0      | 5.31.2 0      | chrono 0 | expected 0 (outlives its action: 8.5 to 12.5) = | 0 is the latest-started window that holds it
+  w3                       R1e 0      | 5.31.2 0      | chrono 0 | expected 0 (begins before the step, ends at 10.5) = | 0 is the latest-started window that holds it
+  p1                       R1e 0      | 5.31.2 0      | chrono 0 | expected 0 (the test's own call, before the step) = | 0 is the latest-started window that holds it
+  d3                       R1e 0.0    | 5.31.2 0      | chrono 0 | expected 0.0 (made inside w3, after the step began) = | 0.0 is the latest-started window that holds it
+  w4                       R1e 0.0    | 5.31.2 0      | chrono 0 | expected 0.0 = | 0.0 is the latest-started window that holds it
+  w5                       R1e 0.0    | 5.31.2 0      | chrono 0 | expected 0.0 (outlives its action: 11 to 13) = | 0.0 is the latest-started window that holds it
+  a2-click                 R1e 0.0    | 5.31.2 0      | chrono 0 | expected 0.0 = | 0.0 is the latest-started window that holds it
+  w6                       R1e 0.0    | 5.31.2 0      | chrono 0 | expected 0.0 = | 0.0 is the latest-started window that holds it
+  p2                       R1e 0.0    | 5.31.2 1      | chrono 0 | expected 0.0 (the test's own call, before Then) = | 0.0 is the latest-started window that holds it
+  w7                       R1e 1      | 5.31.2 1      | chrono 1 | expected 1 (after Then began, in the click's interval) = | 1 is the latest-started window that holds it
+  a3-click                 R1e 1      | 5.31.2 1      | chrono 1 | expected 1 = | 1 is the latest-started window that holds it
+  w8                       R1e 1      | 5.31.2 1      | chrono 1 | expected 1 = | no window holds it; the bar above is 1
+
+== N-bdd-background-child bgc: b0 'the user is logged in' L0 [0.1,0.5] | b0.0 'the login helper' L1 [0.15,0.35] | 0 'the user opens the page' L0 [0.6,0.9]
+  bg-own                   R1e b0     | 5.31.2 ?      | expected (none)  | b0 is the latest-started window that holds it
+  bg-child                 R1e b0.0   | 5.31.2 ?      | expected (none)  | b0.0 is the latest-started window that holds it
+  bg-after                 R1e b0     | 5.31.2 ?      | expected (none)  | b0 is the latest-started window that holds it
+  when-own                 R1e 0      | 5.31.2 ?      | expected (none)  | 0 is the latest-started window that holds it
+

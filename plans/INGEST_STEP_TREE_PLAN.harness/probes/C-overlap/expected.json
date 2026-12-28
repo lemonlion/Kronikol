@@ -1,0 +1,29 @@
+{
+ "Two level-1 siblings overlap": {
+  "testId": "c-l1",
+  "calls": {
+   "one-only": "0.0",
+   "overlap": "0 (common parent; 0.0 or 0.1 defensible)",
+   "two-only": "0.1",
+   "next": "1"
+  },
+  "tree": [
+   "0 Given the parent",
+   "0.0 Sibling one",
+   "0.1 Sibling two",
+   "1 When the next"
+  ]
+ },
+ "Two top-level steps overlap": {
+  "testId": "c-l0",
+  "calls": {
+   "first-only": "0",
+   "overlap": "null (two top-level steps share no parent)",
+   "second-only": "1"
+  },
+  "tree": [
+   "0 Given the first",
+   "1 When the second"
+  ]
+ }
+}

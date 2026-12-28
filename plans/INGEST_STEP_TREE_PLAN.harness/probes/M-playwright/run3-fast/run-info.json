@@ -1,0 +1,6 @@
+{
+ "run": "run3-fast",
+ "delayMs": 0,
+ "playwrightExit": 1,
+ "node": "v25.9.0"
+}

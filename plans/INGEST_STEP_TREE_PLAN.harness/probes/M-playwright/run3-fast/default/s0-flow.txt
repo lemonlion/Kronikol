@@ -1,0 +1,13 @@
+! 8 test(s) had more than one start without an attempt number; each start after a test's first was read as a retry, and the report shows the test's last attempt, …
+s0  Probe.spec.ts › a 240 shape  [Passed]
+
+── 0  Given the parent
+  s0/i0     playwright → probe-api  GET /t/a/0/a-parent-before  OK  7 ms
+  s0/i2     playwright → probe-api  GET /t/a/0.0/a-child1  OK  6 ms
+  s0/i4     playwright → probe-api  GET /t/a/0.0.0/a-grandchild  OK  10 ms
+  s0/i6     playwright → probe-api  GET /t/a/0.0/a-child1-after-grandchild  OK  12 ms
+  s0/i8     playwright → probe-api  GET /t/a/0.1/a-child2  OK  13 ms
+  s0/i10    playwright → probe-api  GET /t/a/0/a-parent-after  OK
+── 1  When the next
+  s0/i12    playwright → probe-api  GET /t/a/1/a-next  OK  8 ms
+7 calls shown · http s0/iN --keys for a payload

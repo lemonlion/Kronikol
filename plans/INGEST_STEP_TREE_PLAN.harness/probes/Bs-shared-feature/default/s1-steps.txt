@@ -1,0 +1,11 @@
+s1  Bs-shared-feature › Two children, each with a child  [Passed]  59s
+stableId db2adfb6276ed549
+open: TestRunReport.html#sid-db2adfb6276ed549
+
+  b0    Given the parent  8s  [i0-i8] 5 calls
+    b0.0  Child a  3s
+    b0.1  Child a's child  1s
+    b0.2  Child b  3s
+    b0.3  Child b's child  1s
+  b1    When the next  1s  [i10]
+6 calls · interactions s1 · flow s1

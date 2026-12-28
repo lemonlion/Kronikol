@@ -1,0 +1,7 @@
+s12  Ingest shapes › A label with a line separator  [Passed]  59s
+stableId d6b288f32640bc41
+open: TestRunReport.html#sid-d6b288f32640bc41
+
+  0     Given before after the separator  1s  [i0]
+  1     When the next  1s  [i2]
+2 calls · interactions s12 · flow s12

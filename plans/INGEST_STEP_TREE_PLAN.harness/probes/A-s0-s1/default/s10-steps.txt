@@ -1,0 +1,7 @@
+s10  Ingest shapes › A label holding a tilde  [Passed]  59s
+stableId 7cae1f89a9a070fb
+open: TestRunReport.html#sid-7cae1f89a9a070fb
+
+  0     Given the ~ tilde and ~~wave~~ step  1s  [i0]
+  1     When the next  1s  [i2]
+2 calls · interactions s10 · flow s10

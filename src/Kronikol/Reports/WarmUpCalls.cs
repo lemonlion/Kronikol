@@ -121,7 +121,7 @@ internal static class WarmUpCalls
     {
         public DateTimeOffset Start => StartAt!.Value;
         public double Duration => DurationMs!.Value;
-        public DateTimeOffset? End => StartAt is { } start && DurationMs is { } ms ? start.AddTicks((long)Math.Round(ms * TimeSpan.TicksPerMillisecond)) : null;
+        public DateTimeOffset? End => StartAt is { } start && DurationMs is { } ms ? Ingestion.IngestTime.EndOf(start, ms) : null;
         public bool Failed => Status / 100 == 5;
     }
 

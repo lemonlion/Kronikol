@@ -1,0 +1,12 @@
+! 8 test(s) had more than one start without an attempt number; each start after a test's first was read as a retry, and the report shows the test's last attempt, …
+s0  Probe.spec.ts › Probe.spec.ts › a 240 shape  [Passed]  0.12s
+stableId 55ebe211c748cde4
+open: TestRunReport.html#sid-55ebe211c748cde4
+attachments: 2 of its own · attachments s0
+
+  0     Given the parent  0.1s  [i0-i10] 6 calls
+    0.0   The first child  0.04s
+    0.1   The grandchild  0.02s
+    0.2   The second child  0.02s
+  1     When the next  0.01s  [i12]
+7 calls · interactions s0 · flow s0

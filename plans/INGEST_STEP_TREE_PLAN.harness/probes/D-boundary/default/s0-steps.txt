@@ -1,0 +1,11 @@
+s0  D-boundary d-bound › Boundaries  [Passed]  59s
+stableId 8bf70b20e3eddd7a
+open: TestRunReport.html#sid-8bf70b20e3eddd7a
+
+  0     Given the parent  8s  [i2-i6] 3 calls
+    0.0   Child one  2s
+    0.1   Child two  2s
+  1     When the next  1s  [i8]
+  2     Then the last  1s  [i10]
+   1 calls belong to no step (before the first step, in a step the report does not list, while several steps ran that share none, or attribution was not trusted)
+6 calls · interactions s0 · flow s0

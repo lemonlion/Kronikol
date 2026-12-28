@@ -1,0 +1,8 @@
+s1  Ingest shapes › Two levels down  [Passed]  59s
+stableId 5a0b37e0a2e24b7d
+open: TestRunReport.html#sid-5a0b37e0a2e24b7d
+
+  0     Given the parent  5s  [i0-i2] 2 calls
+    0.0   The child  3s
+    0.1   The grandchild  1s
+2 calls · interactions s1 · flow s1

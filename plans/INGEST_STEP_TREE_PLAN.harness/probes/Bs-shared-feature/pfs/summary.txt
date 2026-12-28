@@ -1,0 +1,10 @@
+TestRunReport.krkl  2.2 KB on disk, 14.5 KB as JSON  Kronikol 5.31.2+5599924189521cab8a2d229af944928405d25e1c
+2026-11-03T10:00:00Z → 2026-11-03T10:00:59Z
+2 scenarios · 0 failed · 28 interactions · 0 distinct bodies
+
+Bs-shared-feature  2 passed
+
+Slowest:
+  s0  59s  Depth three
+  s1  59s  Two children, each with a child
+next: scenarios · services

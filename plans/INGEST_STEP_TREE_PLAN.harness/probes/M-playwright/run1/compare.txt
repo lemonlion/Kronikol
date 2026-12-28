@@ -1,0 +1,73 @@
+# probe M run1: per call, true address (Playwright's tree) | published 5.31.2 | model R1d (a) | model R1d (b); "=" right, "x" wrong
+# totals right/wrong: 5.31.2 26/20, R1d(a) 36/10, R1d(b) 36/10
+
+== a 240 shape (testId 8b4bc09af7b8c956ec03d4fc8947ccda)
+  a-parent-before              true 0       | 5.31.2 0     = | R1d(a) 0     = | R1d(b) 0     = | 0 is the latest-started window that holds it
+  a-child1                     true 0.0     | 5.31.2 0     x | R1d(a) 0.0   = | R1d(b) 0.0   = | 0.0 is the latest-started window that holds it
+  a-grandchild                 true 0.0.0   | 5.31.2 0     x | R1d(a) 0.0.0 = | R1d(b) 0.0.0 = | 0.0.0 is the latest-started window that holds it
+  a-child1-after-grandchild    true 0.0     | 5.31.2 0     x | R1d(a) 0.0   = | R1d(b) 0.0   = | 0.0 is the latest-started window that holds it
+  a-child2                     true 0.1     | 5.31.2 0     x | R1d(a) 0.1   = | R1d(b) 0.1   = | 0.1 is the latest-started window that holds it
+  a-parent-after               true 0       | 5.31.2 0     = | R1d(a) 0     = | R1d(b) 0     = | 0 is the latest-started window that holds it
+  a-next                       true 1       | 5.31.2 1     = | R1d(a) 1     = | R1d(b) 1     = | 1 is the latest-started window that holds it
+  right/wrong: 5.31.2 3/4, R1d(a) 7/0, R1d(b) 7/0
+
+== b Promise.all under a parent (testId d7e1210da5ef30f8c5e809507264a4ad)
+  b-parent-before              true 0       | 5.31.2 0     = | R1d(a) 0     = | R1d(b) 0     = | 0 is the latest-started window that holds it
+  b-a-first                    true 0.0     | 5.31.2 0     x | R1d(a) 0     x | R1d(b) 0     x | two steps under 0 that hold it ran at once
+  b-a-child                    true 0.0.0   | 5.31.2 0     x | R1d(a) 0     x | R1d(b) 0     x | two steps under 0 that hold it ran at once
+  b-a-last                     true 0.0     | 5.31.2 0     x | R1d(a) 0     x | R1d(b) 0     x | two steps under 0 that hold it ran at once
+  b-b-first                    true 0.1     | 5.31.2 0     x | R1d(a) 0     x | R1d(b) 0     x | two steps under 0 that hold it ran at once
+  b-b-child                    true 0.1.0   | 5.31.2 0     x | R1d(a) 0     x | R1d(b) 0     x | two steps under 0 that hold it ran at once
+  b-b-last                     true 0.1     | 5.31.2 0     x | R1d(a) 0     x | R1d(b) 0     x | two steps under 0 that hold it ran at once
+  b-parent-during              true 0       | 5.31.2 0     = | R1d(a) 0     = | R1d(b) 0     = | two steps under 0 that hold it ran at once
+  b-parent-after               true 0       | 5.31.2 0     = | R1d(a) 0     = | R1d(b) 0     = | 0 is the latest-started window that holds it
+  right/wrong: 5.31.2 3/6, R1d(a) 3/6, R1d(b) 3/6
+
+== b2 Promise.all at the top level (testId baf40caa73cc2b8250b6e49449c73826)
+  b2-before-any-step           true -       | 5.31.2 -     = | R1d(a) -     = | R1d(b) -     = | no window holds it and no top-level row started before it
+  b2-a-first                   true 0       | 5.31.2 1     x | R1d(a) -     x | R1d(b) -     x | two top-level rows that hold it ran at once
+  b2-a-child                   true 0.0     | 5.31.2 1     x | R1d(a) -     x | R1d(b) -     x | two top-level rows that hold it ran at once
+  b2-b-first                   true 1       | 5.31.2 1     = | R1d(a) -     x | R1d(b) -     x | two top-level rows that hold it ran at once
+  b2-b-child                   true 1.0     | 5.31.2 1     x | R1d(a) -     x | R1d(b) -     x | two top-level rows that hold it ran at once
+  b2-b-last                    true 1       | 5.31.2 1     = | R1d(a) 1     = | R1d(b) 1     = | 1 is the latest-started window that holds it
+  b2-c                         true 2       | 5.31.2 2     = | R1d(a) 2     = | R1d(b) 2     = | 2 is the latest-started window that holds it
+  right/wrong: 5.31.2 4/3, R1d(a) 3/4, R1d(b) 3/4
+
+== c expect inside a child (testId c5c2bb653ede3fb6905bbc854b9a6f1c)
+  c-outer-before               true 0       | 5.31.2 0     = | R1d(a) 0     = | R1d(b) 0     = | 0 is the latest-started window that holds it
+  c-inner-before               true 0.0     | 5.31.2 0     x | R1d(a) 0.0   = | R1d(b) 0.0   = | 0.0 is the latest-started window that holds it
+  c-inner-after                true 0.0     | 5.31.2 0     x | R1d(a) 0.0   = | R1d(b) 0.0   = | 0.0 is the latest-started window that holds it
+  c-outer-after                true 0       | 5.31.2 0     = | R1d(a) 0     = | R1d(b) 0     = | 0 is the latest-started window that holds it
+  c-second                     true 1       | 5.31.2 1     = | R1d(a) 1     = | R1d(b) 1     = | 1 is the latest-started window that holds it
+  right/wrong: 5.31.2 3/2, R1d(a) 5/0, R1d(b) 5/0
+
+== d beforeEach makes a call and holds a step (testId bc2ea5c3041e4aa31ee46920cfe03a89)
+  d-hook-own                   true -       | 5.31.2 -     = | R1d(a) -     = | R1d(b) -     = | no window holds it and no top-level row started before it
+  d-hook-step                  true -       | 5.31.2 -     = | R1d(a) -     = | R1d(b) -     = | no window holds it and no top-level row started before it
+  d-body-before-any-step       true -       | 5.31.2 -     = | R1d(a) -     = | R1d(b) -     = | no window holds it and no top-level row started before it
+  d-body-step                  true 0       | 5.31.2 0     = | R1d(a) 0     = | R1d(b) 0     = | 0 is the latest-started window that holds it
+  right/wrong: 5.31.2 4/0, R1d(a) 4/0, R1d(b) 4/0
+
+== e a boxed step (testId bb16fbdb0a6d64d000ee4471ddaca7e4)
+  e-box-own                    true 0       | 5.31.2 0     = | R1d(a) 0     = | R1d(b) 0     = | 0 is the latest-started window that holds it
+  e-box-inner                  true 0.0     | 5.31.2 0     x | R1d(a) 0.0   = | R1d(b) 0.0   = | 0.0 is the latest-started window that holds it
+  e-box-after-inner            true 0       | 5.31.2 0     = | R1d(a) 0     = | R1d(b) 0     = | 0 is the latest-started window that holds it
+  e-after-box                  true 1       | 5.31.2 1     = | R1d(a) 1     = | R1d(b) 1     = | 1 is the latest-started window that holds it
+  right/wrong: 5.31.2 3/1, R1d(a) 4/0, R1d(b) 4/0
+
+== f a failing grandchild (testId 2cbf493d63ab921b62e706ab14e6a972)
+  f-top                        true 0       | 5.31.2 0     = | R1d(a) 0     = | R1d(b) 0     = | 0 is the latest-started window that holds it
+  f-child                      true 0.0     | 5.31.2 0     x | R1d(a) 0.0   = | R1d(b) 0.0   = | 0.0 is the latest-started window that holds it
+  f-grandchild                 true 0.0.0   | 5.31.2 0     x | R1d(a) 0.0.0 = | R1d(b) 0.0.0 = | 0.0.0 is the latest-started window that holds it
+  right/wrong: 5.31.2 1/2, R1d(a) 3/0, R1d(b) 3/0
+
+== g calls at a step start (testId ad489960900c5ae1bf4243c9f0c8e63b)
+  g-s1                         true 0       | 5.31.2 0     = | R1d(a) 0     = | R1d(b) 0     = | 0 is the latest-started window that holds it
+  g-s2                         true 1       | 5.31.2 1     = | R1d(a) 1     = | R1d(b) 1     = | 1 is the latest-started window that holds it
+  g-s3                         true 2       | 5.31.2 2     = | R1d(a) 2     = | R1d(b) 2     = | 2 is the latest-started window that holds it
+  g-s4-child1                  true 3.0     | 5.31.2 3     x | R1d(a) 3.0   = | R1d(b) 3.0   = | 3.0 is the latest-started window that holds it
+  g-s4-child2                  true 3.1     | 5.31.2 3     x | R1d(a) 3.1   = | R1d(b) 3.1   = | 3.1 is the latest-started window that holds it
+  g-s5                         true 4       | 5.31.2 4     = | R1d(a) 4     = | R1d(b) 4     = | 4 is the latest-started window that holds it
+  g-s6                         true 5       | 5.31.2 5     = | R1d(a) 5     = | R1d(b) 5     = | 5 is the latest-started window that holds it
+  right/wrong: 5.31.2 5/2, R1d(a) 7/0, R1d(b) 7/0
+

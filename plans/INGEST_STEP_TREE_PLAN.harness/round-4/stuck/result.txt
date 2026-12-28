@@ -1,0 +1,151 @@
+# The stuck probe read back, 2026-12-27: run-a (7 tests) and run-b (3). Each call: the step that made it, and the row listed at its stepPath.
+[R1] Steps ran at once in 1 scenario(s), so a call made while two of them ran reads the step they ran under, or none at the top level: "T5 a step nobody awaits".
+[corrected] Steps ran at once in 1 scenario(s), so a call made while two of them ran reads the step they ran under, or none at the top level: "T5 a step nobody awaits".
+
+== ! 7 test(s) had more than one start without an attempt number; each start after a test's first was read as a retry, and the report shows the
+  [5.35.2] s0  Stuck.spec.ts › Stuck.spec.ts › t1 the test times out on an action in a nested step  [Failed]  2.28s | 0     Given the page  0.27s  [i0-i1] 2 calls | ✗ 1     When the parent runs  2.63s  [i3-i9] 4 calls | 1.0   The quick child  0.01s | ✗ 1.1   The stuck child  2.57s | 6 calls · interactions s0 · flow s0
+      t1-page                made in given-the-page             reads 0       Given the page  0.27s  [i0-i1] 2 calls       EXACT
+      t1-page                made in given-the-page             reads 0       Given the page  0.27s  [i0-i1] 2 calls       EXACT
+      t1-parent              made in when-the-parent-runs       reads 1       When the parent runs  2.63s  [i3-i9] 4 calls EXACT
+      t1-quick               made in the-quick-child            reads 1       When the parent runs  2.63s  [i3-i9] 4 calls 
+      t1-stuck               made in the-stuck-child            reads 1       When the parent runs  2.63s  [i3-i9] 4 calls 
+  [R1] s0  Stuck.spec.ts › Stuck.spec.ts › t1 the test times out on an action in a nested step  [Failed]  2.28s | 0     Given the page  0.27s  [i0-i1] 2 calls | ✗ 1     When the parent runs  2.63s  [i3-i9] 4 calls | 1.0   The quick child  0.01s  [i5] | ✗ 1.1   The stuck child  2.57s  [i7-i9] 2 calls | 6 calls · interact
+      t1-page                made in given-the-page             reads 0       Given the page  0.27s  [i0-i1] 2 calls       EXACT
+      t1-page                made in given-the-page             reads 0       Given the page  0.27s  [i0-i1] 2 calls       EXACT
+      t1-parent              made in when-the-parent-runs       reads 1       When the parent runs  2.63s  [i3-i9] 4 calls EXACT
+      t1-quick               made in the-quick-child            reads 1.0     The quick child  0.01s  [i5]                 EXACT
+      t1-stuck               made in the-stuck-child            reads 1.1     The stuck child  2.57s  [i7-i9] 2 calls      EXACT
+  [corrected] s0  Stuck.spec.ts › Stuck.spec.ts › t1 the test times out on an action in a nested step  [Failed]  2.28s | 0     Given the page  0.27s  [i0-i1] 2 calls | ✗ 1     When the parent runs  2.63s  [i3-i9] 4 calls | 1.0   The quick child  0.01s  [i5] | ✗ 1.1   The stuck child  2.57s  [i7-i9] 2 calls | 6 calls · i
+      t1-page                made in given-the-page             reads 0       Given the page  0.27s  [i0-i1] 2 calls       EXACT
+      t1-page                made in given-the-page             reads 0       Given the page  0.27s  [i0-i1] 2 calls       EXACT
+      t1-parent              made in when-the-parent-runs       reads 1       When the parent runs  2.63s  [i3-i9] 4 calls EXACT
+      t1-quick               made in the-quick-child            reads 1.0     The quick child  0.01s  [i5]                 EXACT
+      t1-stuck               made in the-stuck-child            reads 1.1     The stuck child  2.57s  [i7-i9] 2 calls      EXACT
+
+== ! 7 test(s) had more than one start without an attempt number; each start after a test's first was read as a retry, and the report shows the
+  [5.35.2] s1  Stuck.spec.ts › Stuck.spec.ts › t2 the test times out on a promise in a nested step  [Failed]  0.96s | 0     Given a first step  0.04s  [i0] | 1     When the parent runs  [i2-i8] 4 calls | 1.0   The quick child  0.02s | 1.1   The stuck child | 5 calls · interactions s1 · flow s1
+      t2-first               made in given-a-first-step         reads 0       Given a first step  0.04s  [i0]              EXACT
+      t2-parent              made in when-the-parent-runs       reads 1       When the parent runs  [i2-i8] 4 calls        EXACT
+      t2-quick               made in the-quick-child            reads 1       When the parent runs  [i2-i8] 4 calls        
+      t2-stuck-1             made in the-stuck-child            reads 1       When the parent runs  [i2-i8] 4 calls        
+      t2-stuck-2             made in the-stuck-child            reads 1       When the parent runs  [i2-i8] 4 calls        
+  [R1] s1  Stuck.spec.ts › Stuck.spec.ts › t2 the test times out on a promise in a nested step  [Failed]  0.96s | 0     Given a first step  0.04s  [i0] | 1     When the parent runs  [i2-i8] 4 calls | 1.0   The quick child  0.02s  [i4] | 1.1   The stuck child  [i6-i8] 2 calls | 5 calls · interactions s1 · flow s1
+      t2-first               made in given-a-first-step         reads 0       Given a first step  0.04s  [i0]              EXACT
+      t2-parent              made in when-the-parent-runs       reads 1       When the parent runs  [i2-i8] 4 calls        EXACT
+      t2-quick               made in the-quick-child            reads 1.0     The quick child  0.02s  [i4]                 EXACT
+      t2-stuck-1             made in the-stuck-child            reads 1.1     The stuck child  [i6-i8] 2 calls             EXACT
+      t2-stuck-2             made in the-stuck-child            reads 1.1     The stuck child  [i6-i8] 2 calls             EXACT
+  [corrected] s1  Stuck.spec.ts › Stuck.spec.ts › t2 the test times out on a promise in a nested step  [Failed]  0.96s | 0     Given a first step  0.04s  [i0] | 1     When the parent runs  [i2-i8] 4 calls | 1.0   The quick child  0.02s  [i4] | 1.1   The stuck child  [i6-i8] 2 calls | 5 calls · interactions s1 · flow s1
+      t2-first               made in given-a-first-step         reads 0       Given a first step  0.04s  [i0]              EXACT
+      t2-parent              made in when-the-parent-runs       reads 1       When the parent runs  [i2-i8] 4 calls        EXACT
+      t2-quick               made in the-quick-child            reads 1.0     The quick child  0.02s  [i4]                 EXACT
+      t2-stuck-1             made in the-stuck-child            reads 1.1     The stuck child  [i6-i8] 2 calls             EXACT
+      t2-stuck-2             made in the-stuck-child            reads 1.1     The stuck child  [i6-i8] 2 calls             EXACT
+
+== ! 7 test(s) had more than one start without an attempt number; each start after a test's first was read as a retry, and the report shows the
+  [5.35.2] s2  Stuck.spec.ts › T3 a step with its own timeout  [Passed]  5.76s | 0     When the parent runs  0.75s  [i0-i4] 3 calls | ✗ 0.0   The step that times out  0.21s | 3 calls · interactions s2 · flow s2
+      t3-in                  made in the-step-that-times-out    reads 0       When the parent runs  0.75s  [i0-i4] 3 calls 
+      t3-parent-after        made in when-the-parent-runs       reads 0       When the parent runs  0.75s  [i0-i4] 3 calls EXACT
+      t3-after-its-timeout   made in the-step-that-times-out    reads 0       When the parent runs  0.75s  [i0-i4] 3 calls 
+  [R1] s2  Stuck.spec.ts › T3 a step with its own timeout  [Passed]  5.76s | 0     When the parent runs  0.75s  [i0-i4] 3 calls | ✗ 0.0   The step that times out  0.21s  [i0] | 3 calls · interactions s2 · flow s2
+      t3-in                  made in the-step-that-times-out    reads 0.0     The step that times out  0.21s  [i0]         EXACT
+      t3-parent-after        made in when-the-parent-runs       reads 0       When the parent runs  0.75s  [i0-i4] 3 calls EXACT
+      t3-after-its-timeout   made in the-step-that-times-out    reads 0       When the parent runs  0.75s  [i0-i4] 3 calls 
+  [corrected] s2  Stuck.spec.ts › T3 a step with its own timeout  [Passed]  5.76s | 0     When the parent runs  0.75s  [i0-i4] 3 calls | ✗ 0.0   The step that times out  0.21s  [i0] | 3 calls · interactions s2 · flow s2
+      t3-in                  made in the-step-that-times-out    reads 0.0     The step that times out  0.21s  [i0]         EXACT
+      t3-parent-after        made in when-the-parent-runs       reads 0       When the parent runs  0.75s  [i0-i4] 3 calls EXACT
+      t3-after-its-timeout   made in the-step-that-times-out    reads 0       When the parent runs  0.75s  [i0-i4] 3 calls 
+
+== ! 7 test(s) had more than one start without an attempt number; each start after a test's first was read as a retry, and the report shows the
+  [5.35.2] s3  Stuck.spec.ts › T4 a toPass loop with a step in it  [Passed]  2.09s | 0     Then it settles  0.31s  [i0-i6] 4 calls | · 0.0   ✓ Expect to pass | 0.1   Attempt 1  0.02s | ✗ 0.2   ✗ Expect to be | 0.3   Attempt 2  0.13s | ✗ 0.4   ✗ Expect to be | 0.5   Attempt 3  0.02s | · 0.6   ✓ Expect to be | 4 ca
+      t4-1                   made in attempt-1                  reads 0       Then it settles  0.31s  [i0-i6] 4 calls      
+      t4-2                   made in attempt-2                  reads 0       Then it settles  0.31s  [i0-i6] 4 calls      
+      t4-3                   made in attempt-3                  reads 0       Then it settles  0.31s  [i0-i6] 4 calls      
+      t4-parent-after        made in then-it-settles            reads 0       Then it settles  0.31s  [i0-i6] 4 calls      EXACT
+  [R1] s3  Stuck.spec.ts › T4 a toPass loop with a step in it  [Passed]  2.09s | 0     Then it settles  0.31s  [i0-i6] 4 calls | · 0.0   ✓ Expect to pass | 0.1   Attempt 1  0.02s  [i0] | ✗ 0.2   ✗ Expect to be | 0.3   Attempt 2  0.13s  [i2] | ✗ 0.4   ✗ Expect to be | 0.5   Attempt 3  0.02s  [i4] | · 0.6   ✓ Expec
+      t4-1                   made in attempt-1                  reads 0.1     Attempt 1  0.02s  [i0]                       EXACT
+      t4-2                   made in attempt-2                  reads 0.3     Attempt 2  0.13s  [i2]                       EXACT
+      t4-3                   made in attempt-3                  reads 0.5     Attempt 3  0.02s  [i4]                       EXACT
+      t4-parent-after        made in then-it-settles            reads 0       Then it settles  0.31s  [i0-i6] 4 calls      EXACT
+  [corrected] s3  Stuck.spec.ts › T4 a toPass loop with a step in it  [Passed]  2.09s | 0     Then it settles  0.31s  [i0-i6] 4 calls | · 0.0   ✓ Expect to pass | 0.1   Attempt 1  0.02s  [i0] | ✗ 0.2   ✗ Expect to be | 0.3   Attempt 2  0.13s  [i2] | ✗ 0.4   ✗ Expect to be | 0.5   Attempt 3  0.02s  [i4] | · 0.6   �
+      t4-1                   made in attempt-1                  reads 0.1     Attempt 1  0.02s  [i0]                       EXACT
+      t4-2                   made in attempt-2                  reads 0.3     Attempt 2  0.13s  [i2]                       EXACT
+      t4-3                   made in attempt-3                  reads 0.5     Attempt 3  0.02s  [i4]                       EXACT
+      t4-parent-after        made in then-it-settles            reads 0       Then it settles  0.31s  [i0-i6] 4 calls      EXACT
+
+== ! 7 test(s) had more than one start without an attempt number; each start after a test's first was read as a retry, and the report shows the
+  [5.35.2] s4  Stuck.spec.ts › T5 a step nobody awaits  [Passed]  1.53s | 0     The floating step  0.39s | 1     The next step  0.13s  [i0-i2] 2 calls | 2     The step after  0.12s  [i4-i6] 2 calls | 3     The last step  0.02s  [i8] | 5 calls · interactions s4 · flow s4
+      t5-floating-1          made in the-floating-step          reads 1       The next step  0.13s  [i0-i2] 2 calls        
+      t5-next                made in the-next-step              reads 1       The next step  0.13s  [i0-i2] 2 calls        EXACT
+      t5-after               made in the-step-after             reads 2       The step after  0.12s  [i4-i6] 2 calls       EXACT
+      t5-floating-2          made in the-floating-step          reads 2       The step after  0.12s  [i4-i6] 2 calls       
+      t5-last                made in the-last-step              reads 3       The last step  0.02s  [i8]                   EXACT
+  [R1] s4  Stuck.spec.ts › T5 a step nobody awaits  [Passed]  1.53s | 0     The floating step  0.39s  [i6] | 1     The next step  0.13s | 2     The step after  0.12s | 3     The last step  0.02s  [i8] | 3 calls belong to no step (before the first step, in a step the report does not list, while several steps ran that share | 5 
+      t5-floating-1          made in the-floating-step          reads None    (none)                                       -
+      t5-next                made in the-next-step              reads None    (none)                                       -
+      t5-after               made in the-step-after             reads None    (none)                                       -
+      t5-floating-2          made in the-floating-step          reads 0       The floating step  0.39s  [i6]               EXACT
+      t5-last                made in the-last-step              reads 3       calls belong to no step (before the first st 
+  [corrected] s4  Stuck.spec.ts › T5 a step nobody awaits  [Passed]  1.53s | 0     The floating step  0.39s  [i6] | 1     The next step  0.13s | 2     The step after  0.12s | 3     The last step  0.02s  [i8] | 3 calls belong to no step (before the first step, in a step the report does not list, while several steps ran that sha
+      t5-floating-1          made in the-floating-step          reads None    (none)                                       -
+      t5-next                made in the-next-step              reads None    (none)                                       -
+      t5-after               made in the-step-after             reads None    (none)                                       -
+      t5-floating-2          made in the-floating-step          reads 0       The floating step  0.39s  [i6]               EXACT
+      t5-last                made in the-last-step              reads 3       calls belong to no step (before the first st 
+
+== ! 7 test(s) had more than one start without an attempt number; each start after a test's first was read as a retry, and the report shows the
+  [5.35.2] s5  Stuck.spec.ts › T6 a skipped step  [Passed]  1.5s | 0     Before the skip  0.02s  [i0] | 1     The skipped step | 2     After the skip  0.01s  [i2] | 2 calls · interactions s5 · flow s5
+      t6-before              made in before-the-skip            reads 0       Before the skip  0.02s  [i0]                 EXACT
+      t6-after               made in after-the-skip             reads 2       calls · interactions s5 · flow s5            
+  [R1] s5  Stuck.spec.ts › T6 a skipped step  [Passed]  1.5s | 0     Before the skip  0.02s  [i0] | 1     The skipped step | 2     After the skip  0.01s  [i2] | 2 calls · interactions s5 · flow s5
+      t6-before              made in before-the-skip            reads 0       Before the skip  0.02s  [i0]                 EXACT
+      t6-after               made in after-the-skip             reads 2       calls · interactions s5 · flow s5            
+  [corrected] s5  Stuck.spec.ts › T6 a skipped step  [Passed]  1.5s | 0     Before the skip  0.02s  [i0] | 1     The skipped step | 2     After the skip  0.01s  [i2] | 2 calls · interactions s5 · flow s5
+      t6-before              made in before-the-skip            reads 0       Before the skip  0.02s  [i0]                 EXACT
+      t6-after               made in after-the-skip             reads 2       calls · interactions s5 · flow s5            
+
+== ! 7 test(s) had more than one start without an attempt number; each start after a test's first was read as a retry, and the report shows the
+  [5.35.2] s6  Stuck.spec.ts › Stuck.spec.ts › retried › t7 a retried test  [Failed]  0.62s | ✗ 0     Do it  0.04s  [i0-i2] 2 calls | ✗ 0.0   The inner step  0.01s | 2 calls · interactions s6 · flow s6
+      t7-own-0               made in do-it                      reads 0       Do it  0.04s  [i0-i2] 2 calls                EXACT
+      t7-inner-0             made in the-inner-step             reads 0       Do it  0.04s  [i0-i2] 2 calls                
+  [R1] s6  Stuck.spec.ts › Stuck.spec.ts › retried › t7 a retried test  [Failed]  0.62s | ✗ 0     Do it  0.04s  [i0-i2] 2 calls | ✗ 0.0   The inner step  0.01s  [i2] | 2 calls · interactions s6 · flow s6
+      t7-own-0               made in do-it                      reads 0       Do it  0.04s  [i0-i2] 2 calls                EXACT
+      t7-inner-0             made in the-inner-step             reads 0.0     The inner step  0.01s  [i2]                  EXACT
+  [corrected] s6  Stuck.spec.ts › Stuck.spec.ts › retried › t7 a retried test  [Failed]  0.62s | ✗ 0     Do it  0.04s  [i0-i2] 2 calls | ✗ 0.0   The inner step  0.01s  [i2] | 2 calls · interactions s6 · flow s6
+      t7-own-0               made in do-it                      reads 0       Do it  0.04s  [i0-i2] 2 calls                EXACT
+      t7-inner-0             made in the-inner-step             reads 0.0     The inner step  0.01s  [i2]                  EXACT
+[R1] Steps ran at once in 1 scenario(s), so a call made while two of them ran reads the step they ran under, or none at the top level: "Stuck.spec.ts › t9 one branch fails while the other runs".
+[corrected] Steps ran at once in 1 scenario(s), so a call made while two of them ran reads the step they ran under, or none at the top level: "Stuck.spec.ts › t9 one branch fails while the other runs".
+
+== ! 3 test(s) had more than one start without an attempt number; each start after a test's first was read as a retry, and the report shows the
+  [5.35.2] s0  Stuck.spec.ts › Stuck.spec.ts › t8 a failing Then waits while the page calls  [Failed]  1.07s | 0     Given the open page  0.33s  [i0-i1] 2 calls | 1     When I type  0.09s  [i3] | ✗ 2     Then I see the results  0.62s  [i4] | ✗ 2.0   ✗ Expect "#results" to be visible | 4 calls · interactions s0 · flow
+      t8-page                made in given-the-open-page        reads 0       Given the open page  0.33s  [i0-i1] 2 calls  EXACT
+      t8-page                made in given-the-open-page        reads 0       Given the open page  0.33s  [i0-i1] 2 calls  EXACT
+      t8-search              made in when-i-type                reads 2       Then I see the results  0.62s  [i4]          
+  [R1] s0  Stuck.spec.ts › Stuck.spec.ts › t8 a failing Then waits while the page calls  [Failed]  1.07s | 0     Given the open page  0.33s  [i0-i1] 2 calls | 1     When I type  0.09s  [i3] | ✗ 2     Then I see the results  0.62s  [i4] | ✗ 2.0   ✗ Expect "#results" to be visible | 4 calls · interactions s0 · flow s0
+      t8-page                made in given-the-open-page        reads 0       Given the open page  0.33s  [i0-i1] 2 calls  EXACT
+      t8-page                made in given-the-open-page        reads 0       Given the open page  0.33s  [i0-i1] 2 calls  EXACT
+      t8-search              made in when-i-type                reads 2       Then I see the results  0.62s  [i4]          
+  [corrected] s0  Stuck.spec.ts › Stuck.spec.ts › t8 a failing Then waits while the page calls  [Failed]  1.07s | 0     Given the open page  0.33s  [i0-i1] 2 calls | 1     When I type  0.09s  [i3] | ✗ 2     Then I see the results  0.62s  [i4] | ✗ 2.0   ✗ Expect "#results" to be visible | 4 calls · interactions s0 · f
+      t8-page                made in given-the-open-page        reads 0       Given the open page  0.33s  [i0-i1] 2 calls  EXACT
+      t8-page                made in given-the-open-page        reads 0       Given the open page  0.33s  [i0-i1] 2 calls  EXACT
+      t8-search              made in when-i-type                reads 2       Then I see the results  0.62s  [i4]          
+
+== ! 3 test(s) had more than one start without an attempt number; each start after a test's first was read as a retry, and the report shows the
+  [5.35.2] s1  Stuck.spec.ts › Stuck.spec.ts › t9 one branch fails while the other runs  [Failed]  0.14s | ✗ 0     Run both  0.11s  [i0-i2] 2 calls | ✗ 0.0   The branch that fails  0.1s | 0.1   The branch that goes on  3.08s | 2 calls · interactions s1 · flow s1
+      t9-fails               made in the-branch-that-fails      reads 0       Run both  0.11s  [i0-i2] 2 calls             
+      t9-goes-on             made in the-branch-that-goes-on    reads 0       Run both  0.11s  [i0-i2] 2 calls             
+  [R1] s1  Stuck.spec.ts › Stuck.spec.ts › t9 one branch fails while the other runs  [Failed]  0.14s | ✗ 0     Run both  0.11s  [i0-i2] 2 calls | ✗ 0.0   The branch that fails  0.1s | 0.1   The branch that goes on  3.08s | 2 calls · interactions s1 · flow s1
+      t9-fails               made in the-branch-that-fails      reads 0       Run both  0.11s  [i0-i2] 2 calls             
+      t9-goes-on             made in the-branch-that-goes-on    reads 0       Run both  0.11s  [i0-i2] 2 calls             
+  [corrected] s1  Stuck.spec.ts › Stuck.spec.ts › t9 one branch fails while the other runs  [Failed]  0.14s | ✗ 0     Run both  0.11s  [i0-i2] 2 calls | ✗ 0.0   The branch that fails  0.1s | 0.1   The branch that goes on  3.08s | 2 calls · interactions s1 · flow s1
+      t9-fails               made in the-branch-that-fails      reads 0       Run both  0.11s  [i0-i2] 2 calls             
+      t9-goes-on             made in the-branch-that-goes-on    reads 0       Run both  0.11s  [i0-i2] 2 calls             
+
+== ! 3 test(s) had more than one start without an attempt number; each start after a test's first was read as a retry, and the report shows the
+  [5.35.2] s2  Stuck.spec.ts › T10 the test times out in a child of a child  [Failed]  3.74s | 0     Level zero  [i0] | 0.0   Level one | 0.1   Level two | 1 calls · interactions s2 · flow s2
+      t10-two                made in level-two                  reads 0       Level zero  [i0]                             
+  [R1] s2  Stuck.spec.ts › T10 the test times out in a child of a child  [Failed]  3.74s | 0     Level zero  [i0] | 0.0   Level one  [i0] | 0.0.0 Level two  [i0] | 1 calls · interactions s2 · flow s2
+      t10-two                made in level-two                  reads 0.0.0   Level two  [i0]                              EXACT
+  [corrected] s2  Stuck.spec.ts › T10 the test times out in a child of a child  [Failed]  3.74s | 0     Level zero  [i0] | 0.0   Level one  [i0] | 0.0.0 Level two  [i0] | 1 calls · interactions s2 · flow s2
+      t10-two                made in level-two                  reads 0.0.0   Level two  [i0]                              EXACT

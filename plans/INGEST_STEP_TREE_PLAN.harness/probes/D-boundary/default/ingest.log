@@ -1,0 +1,7 @@
+exit 0
+Ingesting 1 capture file(s):
+  C:\Code\Kronikol-240\plans\INGEST_STEP_TREE_PLAN.harness\probes\D-boundary\interactions.ndjson
+Tests file: C:\Code\Kronikol-240\plans\INGEST_STEP_TREE_PLAN.harness\probes\D-boundary\tests.ndjson
+Report diagnostics: 26 log entries across 2 test(s).
+Replayed 26 interaction record(s) into 2 scenario(s).
+Kronikol: reports written to <scratch>\out\5.31.2\D-boundary\default  (TestRunReport.html · TestRunReport.krkl · Failures.md)

@@ -1,0 +1,15 @@
+! 8 test(s) had more than one start without an attempt number; each start after a test's first was read as a retry, and the report shows the test's last attempt, …
+s6  Probe.spec.ts › Probe.spec.ts › f a failing grandchild  [Failed]  0.07s
+stableId fbfa8ec551d038c9
+open: TestRunReport.html#sid-fbfa8ec551d038c9
+attachments: 4 of its own · attachments s6
+
+✗ 0     Top step  0.05s  [i0-i4] 3 calls
+      Error: the grandchild fails on purpose
+  ✗ 0.0   Child step  0.04s
+        Error: the grandchild fails on purpose
+  ✗ 0.1   Failing grandchild  0.02s
+        Error: the grandchild fails on purpose
+  ✗ 0.2   ✗ The grandchild fails on purpose
+        Error: the grandchild fails on purpose
+3 calls · interactions s6 · flow s6

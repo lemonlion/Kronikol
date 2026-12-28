@@ -1,0 +1,7 @@
+s8  Ingest shapes › No keyword, and a lower case first letter  [Passed]  59s
+stableId 997ce00df7afde76
+open: TestRunReport.html#sid-997ce00df7afde76
+
+  0     Lower case and no keyword at all  1s  [i0]
+  1     When the next  1s  [i2]
+2 calls · interactions s8 · flow s8

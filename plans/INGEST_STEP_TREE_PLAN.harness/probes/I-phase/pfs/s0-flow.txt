@@ -1,0 +1,9 @@
+s0  S0 as gen.py writes it  [Passed]
+
+── 0  Given the parent
+  s0/i0     Caller → svc  GET /parent-own  OK  50 ms
+  s0/i2     Caller → svc  GET /first-child  OK  50 ms
+  s0/i4     Caller → svc  GET /second-child  OK  50 ms
+── 1  When the next
+  s0/i6     Caller → svc  GET /next  OK  50 ms
+4 calls shown · http s0/iN --keys for a payload

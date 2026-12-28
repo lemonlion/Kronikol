@@ -1,0 +1,7 @@
+s2  Ingest shapes › A label over 110 characters  [Passed]  59s
+stableId d303d5e4e710b510
+open: TestRunReport.html#sid-d303d5e4e710b510
+
+  0     Given the customer places a very long order for many breakfasts with every topping there i…  1s  [i0]
+  1     When the next  1s  [i2]
+2 calls · interactions s2 · flow s2

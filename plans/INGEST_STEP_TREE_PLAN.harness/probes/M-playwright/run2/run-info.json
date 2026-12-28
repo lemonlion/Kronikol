@@ -1,0 +1,6 @@
+{
+ "run": "run2",
+ "delayMs": 3,
+ "playwrightExit": 1,
+ "node": "v25.9.0"
+}

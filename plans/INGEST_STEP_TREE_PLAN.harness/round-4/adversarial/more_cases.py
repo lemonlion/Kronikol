@@ -1,0 +1,17 @@
+C.clear(); FLAGS.clear()
+blank=[dict({k:v for k,v in r.items() if k!='testName'},testId='') for r in call('no-id',130)]
+C['untagged']=(test([step('P',100,200),step('A',110,50,1)]),call('tagged',120)+blank); FLAGS['untagged']=['--attribute-by-window']
+C['stuck-nested']=(test([step('A',100,50),step('P',200,-1),step('Q',210,20,1),step('S',240,-1,1)]),call('a',120)+call('p',205)+call('q',215)+call('s1',250)+call('s2',700))
+C['stuck-then-sibling']=(test([step('P',100,400),step('F',110,-1,1),step('B',200,100,1)]),call('f',120)+call('f-or-b',210)+call('b',280)+call('p',450))
+C['float-over-two']=(test([step('F',100,400),step('B',101,129),step('C',230,119),step('D',500,50)]),call('f1',105)+call('b',200)+call('c',330)+call('f2',470)+call('d',510))
+def whole(name,ms): return call(name,ms,0)
+C['whole-at-end']=(test([step('A',100,100),step('B',200,100)]),call('a',150)+whole('a-last',200)+call('b-first',200)+call('b',250))
+C['whole-at-end-nested']=(test([step('P',100,300),step('A',110,90,1),step('B',200,100,1),step('N',400,50)]),call('a',150)+whole('a-last',200)+call('b-first',200)+whole('b-last',300)+call('p',350)+whole('p-last',400)+call('n-first',400))
+C['whole-net-tap']=(test([step('A',100,100),step('B',200,100)]),call('a',150)+call('a-last',200.2,.4)+call('b-first',200.6,3)+call('b',250))
+C['level-jump-back']=(test([step('P',100,400),step('C2',110,50,2),step('D1',200,100,1),step('E2',210,50,2)]),call('c2',120)+call('d1',205)+call('e2',220)+call('d1b',270)+call('p',350))
+C['zero-steps-one-ms']=(test([step('A',100,0),step('B',100,0),step('C',100,50),step('D',200,50)]),call('c',120)+call('d',210))
+C['deep-6']=(test([step('L%d'%i,100+i,200-2*i,i) for i in range(6)]+[step('N',400,50)]),call('l5',150)+call('l3',297-0)+call('n',420))
+C['bg-and-own']=(test([step('Bg',100,50,0,'Given',background=True),step('BgChild',110,30,1,background=True),step('Own',200,100,0,'When'),step('OwnChild',210,50,1)]),call('bg-child',120)+call('bg',145)+call('gap',170)+call('own-child',220)+call('own',280))
+C['only-nested-timed']=(test([dict(event='step',testId='t',text='P',level=0),step('A',110,50,1),step('B',200,100)]),call('a',120)+call('b',210))
+C['response-before-end-of-next']=(test([step('A',100,50),step('B',160,100)]),call('straddles',140,60)+call('b',200))
+C['service-call-straddles']=(test([step('A',100,50),step('B',160,100)]),call('outer',140,60)+[dict(r,callerName='Svc',serviceName='Db',traceId='22222222-0000-0000-0000-000000000001') for r in call('inner',170,5)])

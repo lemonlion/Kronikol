@@ -1,0 +1,19 @@
+{"event": "start", "testId": "g-bg", "testName": "Background steps, one nested", "feature": "G-background-assertion g-bg", "timestamp": "2026-11-03T10:00:00.000Z"}
+{"event": "step", "testId": "g-bg", "status": "passed", "text": "a background step", "keyword": "Given", "timestamp": "2026-11-03T10:00:00.500Z", "durationMs": 300, "background": true}
+{"event": "step", "testId": "g-bg", "status": "passed", "text": "a background child", "timestamp": "2026-11-03T10:00:00.600Z", "durationMs": 100, "level": 1, "background": true}
+{"event": "step", "testId": "g-bg", "status": "passed", "text": "the parent", "keyword": "Given", "timestamp": "2026-11-03T10:00:01.000Z", "durationMs": 4000}
+{"event": "step", "testId": "g-bg", "status": "passed", "text": "the next", "keyword": "When", "timestamp": "2026-11-03T10:00:06.000Z", "durationMs": 1000}
+{"event": "end", "testId": "g-bg", "status": "passed", "timestamp": "2026-11-03T10:00:59.000Z"}
+{"event": "start", "testId": "g-assert", "testName": "Assertions among the levels", "feature": "G-background-assertion g-assert", "timestamp": "2026-11-03T10:00:00.000Z"}
+{"event": "step", "testId": "g-assert", "status": "passed", "text": "the parent", "keyword": "Given", "timestamp": "2026-11-03T10:00:01.000Z", "durationMs": 8000}
+{"event": "assertion", "testId": "g-assert", "text": "the parent holds", "status": "passed", "timestamp": "2026-11-03T10:00:02.000Z"}
+{"event": "step", "testId": "g-assert", "status": "passed", "text": "the child", "timestamp": "2026-11-03T10:00:03.000Z", "durationMs": 3000, "level": 1}
+{"event": "assertion", "testId": "g-assert", "text": "the child holds", "status": "passed", "timestamp": "2026-11-03T10:00:04.000Z"}
+{"event": "step", "testId": "g-assert", "status": "passed", "text": "the next", "keyword": "When", "timestamp": "2026-11-03T10:00:10.000Z", "durationMs": 1000}
+{"event": "assertion", "testId": "g-assert", "text": "the next holds", "status": "passed", "timestamp": "2026-11-03T10:00:10.200Z"}
+{"event": "end", "testId": "g-assert", "status": "passed", "timestamp": "2026-11-03T10:00:59.000Z"}
+{"event": "start", "testId": "g-assert-first", "testName": "An assertion before any step", "feature": "G-background-assertion g-assert-first", "timestamp": "2026-11-03T10:00:00.000Z"}
+{"event": "assertion", "testId": "g-assert-first", "text": "checked before any step", "status": "passed", "timestamp": "2026-11-03T10:00:00.500Z"}
+{"event": "step", "testId": "g-assert-first", "status": "passed", "text": "the parent", "keyword": "Given", "timestamp": "2026-11-03T10:00:01.000Z", "durationMs": 4000}
+{"event": "step", "testId": "g-assert-first", "status": "passed", "text": "the next", "keyword": "When", "timestamp": "2026-11-03T10:00:06.000Z", "durationMs": 1000}
+{"event": "end", "testId": "g-assert-first", "status": "passed", "timestamp": "2026-11-03T10:00:59.000Z"}

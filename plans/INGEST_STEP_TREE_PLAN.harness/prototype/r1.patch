@@ -1,0 +1,1187 @@
+diff --git a/src/Kronikol/Ingestion/FeatureSynthesizer.cs b/src/Kronikol/Ingestion/FeatureSynthesizer.cs
+index e4ced139..12aa2997 100644
+--- a/src/Kronikol/Ingestion/FeatureSynthesizer.cs
++++ b/src/Kronikol/Ingestion/FeatureSynthesizer.cs
+@@ -75,7 +75,8 @@ internal static Result Build(
+         string? attachmentsBase,
+         TestAttempts attempts,
+         SetupWindow? setup = null,
+-        IReadOnlySet<string>? barsInCapture = null)
++        IReadOnlySet<string>? barsInCapture = null,
++        IReadOnlyDictionary<string, IngestStepTree.Tree>? trees = null)
+     {
+         var logList = (logs ?? []).ToList();
+ 
+@@ -83,6 +84,21 @@ internal static Result Build(
+         var attachmentPaths = new AttachmentPathNotes();
+         var order = new List<string>();
+ 
++        // #240: a caller that built no trees (the public overload) gets them here, from each test's records in the file's
++        // order, which the sort below loses.
++        var inFile = new Dictionary<string, List<TestRunRecord>>(StringComparer.Ordinal);
++        if (trees is null)
++        {
++            foreach (var record in records)
++            {
++                if (string.IsNullOrWhiteSpace(record.TestId) || !TestRunRecord.IsKnownEvent(record.Event) || attempts.IsEarlier(record))
++                    continue;
++                if (!inFile.TryGetValue(record.TestId, out var list))
++                    inFile[record.TestId] = list = [];
++                list.Add(record);
++            }
++        }
++
+         TestAccumulator Get(string testId)
+         {
+             if (!byTest.TryGetValue(testId, out var acc))
+@@ -189,8 +205,25 @@ TestAccumulator Get(string testId)
+ 
+             // An earlier attempt makes no tag (plans/TAGS_PLAN.md §4.6): the attempt number carries it.
+             var tags = ScenarioTags.Classify(acc.Tags);
+-            var steps = BuildStepTree(acc.Steps, out var barlessSteps);
+-            var backgroundSteps = BuildStepTree(acc.BackgroundSteps);
++            ScenarioStep[]? steps, backgroundSteps;
++            List<int> barlessSteps;
++            // #240: the tree the pipeline built and stamped the calls against; the Cucumber lane's scenarios, which it skips,
++            // as published.
++            var tree = trees is null
++                ? IngestStepTree.BuildOne(testId, inFile.GetValueOrDefault(testId) ?? [], testsFileRegime: true, splitBackground: true, mintIds: false)
++                : trees.GetValueOrDefault(testId);
++            if (tree is not null)
++            {
++                steps = tree.Steps;
++                backgroundSteps = tree.BackgroundSteps;
++                barlessSteps = tree.Barless;
++            }
++            else
++            {
++                steps = BuildStepTreeAsPublished(acc.Steps, out barlessSteps);
++                backgroundSteps = BuildStepTreeAsPublished(acc.BackgroundSteps, out _);
++            }
++
+             var backgroundCount = backgroundSteps?.Length ?? 0;
+ 
+             var scenario = new Scenario
+@@ -407,18 +440,23 @@ private static string AttachmentName(TestRunRecord record, string path)
+     }
+ 
+     /// <summary>
+-    /// Builds the step list from <c>step</c> and <c>assertion</c> records (in timestamp order): top-level
+-    /// steps (<c>level</c> 0/absent) are the rows; nested steps (<c>level</c> &gt; 0) and assertions become
+-    /// sub-steps of the most recent top-level step — an assertion before any step is a top-level row.
+-    /// Assertions honour <see cref="StepTrackingOptions.IncludeTrackedAssertionsInStepList"/>, like
+-    /// Kronikol's own assertion tracking.
++    /// Builds the step list from <c>step</c> and <c>assertion</c> records, given in the file's order: in start order (the
++    /// timestamp, then the level, then the place in the file, and a record with no timestamp right after the one before it),
++    /// a step at <c>level</c> L closes every open step at level L or deeper and goes under the step left open, or is a row; a
++    /// negative level is 0. An assertion goes under the step a call made at its time would read, else under the last
++    /// top-level step; one before any step is a top-level row. Assertions honour
++    /// <see cref="StepTrackingOptions.IncludeTrackedAssertionsInStepList"/>, like Kronikol's own assertion tracking.
+     /// </summary>
+-    public static ScenarioStep[]? BuildStepTree(IEnumerable<TestRunRecord> records) => BuildStepTree(records, out _);
++    public static ScenarioStep[]? BuildStepTree(IEnumerable<TestRunRecord> records) =>
++        IngestStepTree.BuildOne("", [.. records], testsFileRegime: true, splitBackground: false, mintIds: false).Steps;
+ 
+-    /// <inheritdoc cref="BuildStepTree(IEnumerable{TestRunRecord})"/>
++    /// <summary>
++    /// The step list as 5.31.2 built it (timestamp order, untimed first, every level above 0 and every assertion under the last
++    /// top-level step), kept for the scenarios the Cucumber lane owns, which #240's pass leaves as published.
++    /// </summary>
+     /// <param name="records">The records.</param>
+     /// <param name="barless">The rows that draw no bar where the tests file draws them: an assertion's, one with no time, and a nested step that had no parent to go under.</param>
+-    private static ScenarioStep[]? BuildStepTree(IEnumerable<TestRunRecord> records, out List<int> barless)
++    private static ScenarioStep[]? BuildStepTreeAsPublished(IEnumerable<TestRunRecord> records, out List<int> barless)
+     {
+         barless = [];
+         var includeAssertions = StepCollector.Options.IncludeTrackedAssertionsInStepList;
+@@ -444,7 +482,7 @@ private static string AttachmentName(TestRunRecord record, string path)
+             }
+             else
+             {
+-                if (isAssertion || !record.IsDiagramMarker)
++                if (isAssertion || !record.IsDiagramMarkerAsPublished)
+                     barless.Add(roots.Count);
+                 roots.Add(step);
+                 if (!isAssertion)
+@@ -460,7 +498,7 @@ private static string AttachmentName(TestRunRecord record, string path)
+         return roots.ToArray();
+     }
+ 
+-    private static ScenarioStep BuildAssertionStep(TestRunRecord record)
++    internal static ScenarioStep BuildAssertionStep(TestRunRecord record)
+     {
+         var passed = !string.Equals(record.Status, "failed", StringComparison.OrdinalIgnoreCase)
+                      && !string.Equals(record.Status, "fail", StringComparison.OrdinalIgnoreCase);
+@@ -478,7 +516,7 @@ private static ScenarioStep BuildAssertionStep(TestRunRecord record)
+         };
+     }
+ 
+-    private static ScenarioStep BuildStep(TestRunRecord record)
++    internal static ScenarioStep BuildStep(TestRunRecord record)
+     {
+         var text = record.Text ?? ScenarioStep.NoText;
+         var parameters = BuildTableParameter(record.Table);
+diff --git a/src/Kronikol/Ingestion/IngestPipeline.cs b/src/Kronikol/Ingestion/IngestPipeline.cs
+index 598aa3d8..1f8be2c8 100644
+--- a/src/Kronikol/Ingestion/IngestPipeline.cs
++++ b/src/Kronikol/Ingestion/IngestPipeline.cs
+@@ -576,7 +576,11 @@ private static IngestResult RunCore(IngestRequest request, ReportConfigurationOp
+             diagnostics.Add(DiagnosticKind.Other,
+                 $"{earlierAttemptRecords} interaction record(s) of earlier attempts of retried tests left out: a retried test's "
+                 + "scenario shows its last attempt, its retry badge counting the earlier ones.");
+-        var barsInCapture = AddDiagramMarkers(records, current);
++        // #240: each test's tree, with an id on every row, built once, before any bar is drawn or any time moved. A test whose
++        // capture draws its own bars keeps today's top-level rows, and the Cucumber lane's scenarios are left as published.
++        var barsInCapture = BarsInCapture(records);
++        var trees = IngestStepTree.Build(current, barsInCapture, cucumber is null ? null : cucumber.TestNames.ContainsKey);
++        AddDiagramMarkers(records, current, barsInCapture, trees);
+         if (options.SeparateSetup)
+         {
+             AddSetupBoundaries(records, current);
+@@ -588,6 +592,9 @@ private static IngestResult RunCore(IngestRequest request, ReportConfigurationOp
+ 
+         var reportsDirectory = ReportGenerator.ResolveReportsDirectory(options);
+ 
++        // #240: each call's step, decided from its test's windows before the replay moves an untimed record's time.
++        IngestStepTree.StampCalls(records, trees);
++
+         if (request.ClearExistingLogs)
+             RequestResponseLogger.Clear();
+ 
+@@ -596,7 +603,7 @@ private static IngestResult RunCore(IngestRequest request, ReportConfigurationOp
+ 
+         var setupKept = setupRecords > 0 ? setup : null;
+         var synthesised = FeatureSynthesizer.Build(
+-            testRecords, logs, request.DefaultFeatureName, request.ResultWhenUnknown, attachmentsBase, attempts, setupKept, barsInCapture);
++            testRecords, logs, request.DefaultFeatureName, request.ResultWhenUnknown, attachmentsBase, attempts, setupKept, barsInCapture, trees);
+         // What the copier cannot see of the capture's attachments, for its one entry: read before the messages are merged in,
+         // since the merge makes a result of its own.
+         var attachmentContext = new AttachmentContext
+@@ -1305,25 +1312,18 @@ private static bool Evaluate(Func<InteractionRecord, bool> predicate, Interactio
+     /// the step list, or the diagram grows two sets of bars. The same rule the Cucumber path applies to the
+     /// reporter's own step events for the scenarios the messages own.
+     /// </summary>
+-    /// <returns>The tests whose capture holds step bars, so whose rows are not read as the tests file's bars.</returns>
+-    private static HashSet<string> AddDiagramMarkers(List<InteractionRecord> records, List<TestRunRecord> testRecords)
++    /// <param name="barsInCapture">The tests whose capture holds step bars (<see cref="BarsInCapture"/>).</param>
++    /// <param name="trees">#240: each test's tree, whose row ids the bars it draws carry.</param>
++    private static void AddDiagramMarkers(List<InteractionRecord> records, List<TestRunRecord> testRecords, IReadOnlySet<string> barsInCapture,
++        IReadOnlyDictionary<string, IngestStepTree.Tree> trees)
+     {
+-        // The kind as the replay will read it: a comparison of its own would miss a kind the replay draws
+-        // as a Step bar (one written by number), and the scenario would get both sets of bars.
+-        var drawnByCapture = new HashSet<string>(
+-            records
+-                .Where(r => r.IsRawMarker && r.ResolvedMarkerKind == DiagramMarkerKind.Step)
+-                .Select(r => r.TestId),
+-            StringComparer.Ordinal);
+-
+-        // A capture's kind: step record draws a bar as well, though not in place of the tests file's.
+-        var barsInCapture = new HashSet<string>(
+-            drawnByCapture.Concat(records.Where(r => string.Equals(r.Kind, InteractionRecord.Kinds.Step, StringComparison.OrdinalIgnoreCase)).Select(r => r.TestId)),
+-            StringComparer.Ordinal);
++        var drawnByCapture = DrawnByCapture(records);
+ 
+         foreach (var record in testRecords)
+         {
+-            if (!record.IsDiagramMarker || string.IsNullOrWhiteSpace(record.TestId) || drawnByCapture.Contains(record.TestId))
++            // A capture that draws bars of its own keeps today's reading of a negative level (#240, Q3).
++            var draws = barsInCapture.Contains(record.TestId) ? record.IsDiagramMarkerAsPublished : record.IsDiagramMarker;
++            if (!draws || string.IsNullOrWhiteSpace(record.TestId) || drawnByCapture.Contains(record.TestId))
+                 continue;
+             records.Add(record.Is(TestRunRecord.Events.Assertion)
+                 ? InteractionRecord.AssertionMarker(record.TestId, record.Text ?? "assertion",
+@@ -1331,12 +1331,28 @@ private static HashSet<string> AddDiagramMarkers(List<InteractionRecord> records
+                             && !string.Equals(record.Status, "fail", StringComparison.OrdinalIgnoreCase),
+                     record.Timestamp!.Value, record.Error)
+                 : InteractionRecord.StepMarker(record.TestId, record.Text ?? ScenarioStep.NoTextOnABar, record.Timestamp!.Value, record.Keyword,
+-                    table: record.Table, docString: record.DocString));
++                    table: record.Table, docString: record.DocString) with
++                {
++                    // A bar names its row by id, never by its text (#240).
++                    IngestStep = trees.TryGetValue(record.TestId, out var tree) && tree.Stamps && tree.RowOf.TryGetValue(record, out var row) ? row.Id : null,
++                });
+         }
+-
+-        return barsInCapture;
+     }
+ 
++    /// <summary>The tests whose capture draws step bars as raw markers, read as the replay will read the kind.</summary>
++    private static HashSet<string> DrawnByCapture(List<InteractionRecord> records) =>
++        // The kind as the replay will read it: a comparison of its own would miss a kind the replay draws
++        // as a Step bar (one written by number), and the scenario would get both sets of bars.
++        new(records.Where(r => r.IsRawMarker && r.ResolvedMarkerKind == DiagramMarkerKind.Step).Select(r => r.TestId), StringComparer.Ordinal);
++
++    /// <summary>
++    /// The tests whose capture holds step bars, so whose rows are not read as the tests file's bars: raw Step markers, or a
++    /// capture's kind: step record, which draws a bar as well, though not in place of the tests file's.
++    /// </summary>
++    private static HashSet<string> BarsInCapture(List<InteractionRecord> records) =>
++        new(DrawnByCapture(records).Concat(records.Where(r => string.Equals(r.Kind, InteractionRecord.Kinds.Step, StringComparison.OrdinalIgnoreCase)).Select(r => r.TestId)),
++            StringComparer.Ordinal);
++
+     /// <summary>
+     /// Gives each test the Setup/Action boundary an in-process run would have drawn, so
+     /// <see cref="ReportConfigurationOptions.SeparateSetup"/> partitions an ingested diagram (the drawing needs the
+@@ -1445,7 +1461,20 @@ private static List<InteractionRecord> ByTimestamp(List<InteractionRecord> recor
+     private static List<InteractionRecord> Order(List<InteractionRecord> records, List<TestRunRecord> testRecords, IngestRequest request,
+         UnknownTestFold? fold, string? setupScenarioId)
+     {
+-        var ordered = ByTimestamp(records);
++        // #240: a bar the tests file drew sorts before a call of the same instant, as in-process the bar is logged first, and a
++        // Setup boundary of such a test before both. Here alone, not in ByTimestamp, which the duplicate merger shares; and
++        // not for a capture's own bars, whose scenarios keep today's walk.
++        var stamped = new HashSet<string>(records.Where(r => r.IngestStep is not null && r.IsMarker).Select(r => r.TestId), StringComparer.Ordinal);
++        var ordered = records
++            .Select((record, index) => (record, index))
++            .OrderBy(x => x.record.Timestamp ?? DateTimeOffset.MinValue)
++            .ThenBy(x => !stamped.Contains(x.record.TestId) ? 2
++                : x.record.IsRawMarker && x.record.ResolvedMarkerKind == DiagramMarkerKind.Phase ? 0
++                : x.record.IngestStep is not null && x.record.IsMarker ? 1
++                : 2)
++            .ThenBy(x => x.index)
++            .Select(x => x.record)
++            .ToList();
+ 
+         if (fold is not null)
+         {
+@@ -1487,14 +1516,19 @@ private static List<RequestResponseLog> Replay(List<InteractionRecord> ordered,
+         }
+ 
+         var logs = new List<RequestResponseLog>(ordered.Count);
++        // #240: one instant for every record with no time, so an untimed pair measures nothing (F18).
++        var replayedAt = DateTimeOffset.UtcNow;
+         foreach (var record in ordered)
+         {
+             var name = namesFromTests.TryGetValue(record.TestId, out var fromTests) ? fromTests
+                 : namesFromRecords.TryGetValue(record.TestId, out var fromRecords) ? fromRecords
+                 : null;
+-            foreach (var log in record.ToLogs(name))
++            foreach (var replayed in record.ToLogs(name))
+             {
+-                RequestResponseLogger.Log(log);
++                // The step ingest decided, its window the whole evidence: marked as the flow's own so the trace join leaves it
++                // alone (#240, 6.3). Never the live StepCollector's (F14).
++                var log = record.IngestStep is { } step ? replayed with { OpenStep = step, OpenStepIsItsFlows = true } : replayed;
++                RequestResponseLogger.LogReplayed(log, replayedAt);
+                 logs.Add(log);
+             }
+         }
+diff --git a/src/Kronikol/Ingestion/InteractionRecord.cs b/src/Kronikol/Ingestion/InteractionRecord.cs
+index 7afe97a8..6266327b 100644
+--- a/src/Kronikol/Ingestion/InteractionRecord.cs
++++ b/src/Kronikol/Ingestion/InteractionRecord.cs
+@@ -199,6 +199,16 @@ public static class Kinds
+     /// <summary><see cref="Phase"/> as the replay reads it: a member by name or number, else <see cref="TestPhase.Unknown"/>.</summary>
+     internal TestPhase ResolvedPhase => ParseMember(Phase, TestPhase.Unknown);
+ 
++    /// <summary>
++    /// The step ingest decided this call was made in, or the row a bar it drew opens (#240): an id of the ingested tree, 0 for
++    /// no step, null where nothing was decided. The replay copies it to the logged call's <see cref="RequestResponseLog.OpenStep"/>.
++    /// Never written.
++    /// </summary>
++    [JsonIgnore] internal int? IngestStep { get; init; }
++
++    /// <summary>The id the replay pairs this record by (<see cref="ToLog"/>): its requestResponseId, else its test, URI and time.</summary>
++    [JsonIgnore] internal Guid PairKey => ToGuid(RequestResponseId is { Length: > 0 } pairId ? pairId : $"{TestId}|{Uri}|{Timestamp:O}");
++
+     /// <summary><see cref="Kind"/> is <c>ui</c>.</summary>
+     [JsonIgnore] public bool IsUserAction => string.Equals(Kind, Kinds.Ui, StringComparison.OrdinalIgnoreCase);
+ 
+diff --git a/src/Kronikol/Ingestion/TestRunRecord.cs b/src/Kronikol/Ingestion/TestRunRecord.cs
+index a074d274..c5175c96 100644
+--- a/src/Kronikol/Ingestion/TestRunRecord.cs
++++ b/src/Kronikol/Ingestion/TestRunRecord.cs
+@@ -82,7 +82,10 @@ public sealed record TestRunRecord
+     /// </summary>
+     [JsonPropertyName("keywordType")] public string? KeywordType { get; init; }
+ 
+-    /// <summary>Steps only: nesting depth. 0 / absent = top level (draws a delimiter); &gt; 0 = sub-step of the preceding top-level step.</summary>
++    /// <summary>
++    /// Steps only: nesting depth. 0 / absent = top level (draws a delimiter); L &gt; 0 = a sub-step of the step open at the
++    /// level above it (a step at level L closes every open step at level L or deeper); a negative level reads as 0.
++    /// </summary>
+     [JsonPropertyName("level")] public int? Level { get; init; }
+ 
+     /// <summary>
+@@ -236,6 +239,12 @@ public static bool IsKnownEvent(string? eventName) =>
+ 
+     /// <summary><c>true</c> for <c>step</c> and <c>assertion</c> events that carry a timestamp — the ones that draw something in the diagram. Background steps never do.</summary>
+     [JsonIgnore] public bool IsDiagramMarker =>
++        Timestamp is not null
++        && (Is(Events.Assertion)
++            || (Is(Events.Step) && (Level ?? 0) <= 0 && Background != true));
++
++    /// <summary><see cref="IsDiagramMarker"/> as 5.31.2 read it, a negative level drawing nothing: a capture that draws its own bars keeps it (#240, Q3).</summary>
++    [JsonIgnore] internal bool IsDiagramMarkerAsPublished =>
+         Timestamp is not null
+         && (Is(Events.Assertion)
+             || (Is(Events.Step) && (Level ?? 0) == 0 && Background != true));
+diff --git a/src/Kronikol/Tracking/RequestResponseLogger.cs b/src/Kronikol/Tracking/RequestResponseLogger.cs
+index 350bce48..dc52b99b 100644
+--- a/src/Kronikol/Tracking/RequestResponseLogger.cs
++++ b/src/Kronikol/Tracking/RequestResponseLogger.cs
+@@ -57,7 +57,16 @@ private static string Capped(string content, int max)
+         return $"{content[..cut]}\n\n…truncated ({content.Length} chars total)";
+     }
+ 
+-    public static void Log(RequestResponseLog log)
++    public static void Log(RequestResponseLog log) => Log(log, replayedAt: null);
++
++    /// <summary>
++    /// Logs a record an ingest replays (#240): its step is whatever ingest decided, never the live flow's, so the
++    /// <see cref="StepCollector"/> is neither asked nor told; and a record with no time takes <paramref name="replayedAt"/>, one
++    /// instant for the whole replay, so an untimed pair measures nothing rather than the replay's own clock.
++    /// </summary>
++    internal static void LogReplayed(RequestResponseLog log, DateTimeOffset replayedAt) => Log(log, replayedAt);
++
++    private static void Log(RequestResponseLog log, DateTimeOffset? replayedAt)
+     {
+         // A fetcher can answer no id. Such a call is nobody's, which the report has a name for, where a null stopped the report at the end of the run.
+         if (log.TestId is null)
+@@ -85,12 +94,15 @@ public static void Log(RequestResponseLog log)
+         // Only the HTTP handler and LogPair stamp the time; every capturer that builds its own log left it
+         // null, and two thirds of a docker-lane report's dependency calls could not be placed in time.
+         if (log.Timestamp is null)
+-            log = log with { Timestamp = DateTimeOffset.UtcNow };
++            log = log with { Timestamp = replayedAt ?? DateTimeOffset.UtcNow };
+ 
+         // Which step this happened under is known now and only now; before a hold, which can release it much later.
+-        if (log.OpenStep is null && StepCollector.OpenStepOf(log.TestId, out var isItsFlows) is { } openStep)
+-            log = log with { OpenStep = openStep, OpenStepIsItsFlows = isItsFlows };
+-        StepCollector.NoteCall(log);
++        if (replayedAt is null)
++        {
++            if (log.OpenStep is null && StepCollector.OpenStepOf(log.TestId, out var isItsFlows) is { } openStep)
++                log = log with { OpenStep = openStep, OpenStepIsItsFlows = isItsFlows };
++            StepCollector.NoteCall(log);
++        }
+ 
+         // A call the owner window answered for (DocumentOwnership) is held by its flow until an operation on
+         // the owner's document confirms it; a foreign operation or a query drops it instead.
+diff --git a/src/Kronikol/Tracking/StepCollector.cs b/src/Kronikol/Tracking/StepCollector.cs
+index edf70d68..adf1cc5d 100644
+--- a/src/Kronikol/Tracking/StepCollector.cs
++++ b/src/Kronikol/Tracking/StepCollector.cs
+@@ -102,6 +102,9 @@ internal static void CompleteFrame(string? testId, int? frameId, bool passed, st
+         LeaveInThisFlow(frame);
+     }
+ 
++    /// <summary>A step id from the counter every step takes its own from: never 0, and never a step this process opened.</summary>
++    internal static int NextStepId() => Interlocked.Increment(ref _lastOrdinal);
++
+     /// <summary>The step a call logged now happened under.</summary>
+     internal static int? OpenStepOf(string? testId) => OpenStepOf(testId, out _);
+ 
+diff --git a/tests/Kronikol.Tests/Ingestion/StepWalkTests.cs b/tests/Kronikol.Tests/Ingestion/StepWalkTests.cs
+index fd3770ad..eb31d89a 100644
+--- a/tests/Kronikol.Tests/Ingestion/StepWalkTests.cs
++++ b/tests/Kronikol.Tests/Ingestion/StepWalkTests.cs
+@@ -60,6 +60,26 @@ public void A_label_keeps_its_calls_whatever_the_bar_does_to_it(string scenario,
+         Assert.Equal($"{scenario} {reads}", Reads(reports).Single(line => line.StartsWith(scenario + " ", StringComparison.Ordinal)));
+     }
+ 
++    // ─── #240: a call in a sub-step reads the sub-step, at any depth ───────────
++
++    [Theory]
++    [InlineData("s0", "/parent-own=0 /first-child=0.0 /second-child=0.1 /next=1")]
++    [InlineData("s1", "/child=0.0 /grandchild=0.0.0")]
++    public void A_call_made_in_a_sub_step_reads_that_sub_step(string scenario, string reads)
++    {
++        var (_, reports) = Ingest("labels/all");
++
++        Assert.Equal($"{scenario} {reads}", Reads(reports).Single(line => line.StartsWith(scenario + " ", StringComparison.Ordinal)));
++    }
++
++    [Fact]
++    public void A_grandchild_is_listed_under_its_child()
++    {
++        var (_, reports) = Ingest("labels/all");
++
++        Assert.Equal(["0", "0.0", "0.0.0"], Rows(reports, "s1"));
++    }
++
+     [Fact]
+     public void A_label_the_bar_changes_records_no_mismatch()
+     {
+@@ -578,10 +598,13 @@ private static JsonElement[] Items(string[] args)
+     }
+ 
+     /// <summary>The address of each row the first scenario lists.</summary>
+-    private static string[] Rows(string reports)
++    private static string[] Rows(string reports) => Rows(reports, "s0");
++
++    /// <summary>The address of each row a scenario lists.</summary>
++    private static string[] Rows(string reports, string scenario)
+     {
+         var output = new StringWriter();
+-        Assert.Equal(0, QueryCommand.Run(["steps", reports, "s0"], output, new StringWriter()));
++        Assert.Equal(0, QueryCommand.Run(["steps", reports, scenario], output, new StringWriter()));
+         return [.. Regex.Matches(output.ToString(), @"^\s*[✗~·]?\s*(b?\d+(?:\.\d+)*)\s+(?!calls\b)", RegexOptions.Multiline).Select(row => row.Groups[1].Value)];
+     }
+ }
+diff --git a/src/Kronikol/Ingestion/IngestStepTree.cs b/src/Kronikol/Ingestion/IngestStepTree.cs
+new file mode 100644
+index 00000000..8e3759fe
+--- /dev/null
++++ b/src/Kronikol/Ingestion/IngestStepTree.cs
+@@ -0,0 +1,598 @@
++using Kronikol.Reports;
++using Kronikol.Tracking;
++
++namespace Kronikol.Ingestion;
++
++/// <summary>
++/// #240 R1 (plans/INGEST_STEP_TREE_PLAN.md §6): one step tree per test, built once from <c>level</c> as a depth, an id on
++/// every row from the process-wide step counter, and each call's step decided from that tree's windows before the replay
++/// moves any time. The report then reads an ingested scenario by identity, as it reads an in-process one.
++/// </summary>
++internal static class IngestStepTree
++{
++    private const long NoEnd = long.MaxValue;
++
++    /// <summary>One row of a test's tree: a step or an assertion record.</summary>
++    internal sealed class Row
++    {
++        public required TestRunRecord Record { get; init; }
++
++        /// <summary>The record's place among the test's step and assertion records in the file.</summary>
++        public required int FileIndex { get; init; }
++
++        public bool IsAssertion { get; init; }
++        public bool Background { get; init; }
++
++        /// <summary>The level as the stack reads it.</summary>
++        public int Level { get; init; }
++
++        public Row? Parent { get; set; }
++        public List<Row> Children { get; } = [];
++        public int Depth { get; set; }
++
++        /// <summary>The row's place in start order.</summary>
++        public int Order { get; set; }
++
++        public int Id { get; set; }
++        public long? Start { get; set; }
++        public long End { get; set; } = NoEnd;
++
++        /// <summary>A step that began while two shallower siblings both ran: no call is read into it (§6.3 item 2).</summary>
++        public bool Unreadable { get; set; }
++
++        public ScenarioStep? Step { get; set; }
++
++        public long? Time => Record.Timestamp?.UtcTicks;
++    }
++
++    /// <summary>A test's tree.</summary>
++    internal sealed class Tree
++    {
++        public required string TestId { get; init; }
++
++        /// <summary>The tests file draws the bars: windows decide, and the rows carry ids.</summary>
++        public required bool Stamps { get; init; }
++
++        public List<Row> BackgroundRoots { get; } = [];
++        public List<Row> OwnRoots { get; } = [];
++
++        /// <summary>Every step row (both lists), depth first: the order the model reads pairs in.</summary>
++        public List<Row> StepsDepthFirst { get; } = [];
++
++        /// <summary>The test's step records in the file, Background and own, any level.</summary>
++        public List<TestRunRecord> StepRecordsInFile { get; } = [];
++
++        public Dictionary<TestRunRecord, Row> RowOf { get; } = new(ReferenceEqualityComparer.Instance);
++
++        /// <summary>Sibling pairs whose windows share more than an instant.</summary>
++        public List<(Row A, Row B)> RanAtOnce { get; } = [];
++
++        public ScenarioStep[]? Steps { get; set; }
++        public ScenarioStep[]? BackgroundSteps { get; set; }
++
++        /// <summary>The own rows that draw no bar where the tests file draws them (FeatureSynthesizer's barless list).</summary>
++        public List<int> Barless { get; } = [];
++    }
++
++    /// <summary>
++    /// The trees of every test in <paramref name="current"/> (the attempt each test shows, in file order), but those the Cucumber
++    /// messages own. A test whose capture draws its own step bars (<paramref name="barsInCapture"/>) gets today's order, no ids
++    /// and no windows: only its nesting below the first level changes.
++    /// </summary>
++    public static Dictionary<string, Tree> Build(List<TestRunRecord> current, IReadOnlySet<string> barsInCapture, Func<string, bool>? cucumberOwns)
++    {
++        var byTest = new Dictionary<string, List<TestRunRecord>>(StringComparer.Ordinal);
++        foreach (var record in current)
++        {
++            if (string.IsNullOrWhiteSpace(record.TestId) || !(record.Is(TestRunRecord.Events.Step) || record.Is(TestRunRecord.Events.Assertion)))
++                continue;
++            if (cucumberOwns?.Invoke(record.TestId) == true)
++                continue;
++            if (!byTest.TryGetValue(record.TestId, out var list))
++                byTest[record.TestId] = list = [];
++            list.Add(record);
++        }
++
++        var trees = new Dictionary<string, Tree>(StringComparer.Ordinal);
++        foreach (var (testId, records) in byTest)
++        {
++            var stamps = !barsInCapture.Contains(testId);
++            trees[testId] = BuildOne(testId, records, stamps, splitBackground: true, mintIds: stamps);
++        }
++
++        return trees;
++    }
++
++    /// <summary>One test's tree from its step and assertion records in file order.</summary>
++    public static Tree BuildOne(string testId, IReadOnlyList<TestRunRecord> recordsInFile, bool testsFileRegime, bool splitBackground, bool mintIds)
++    {
++        var tree = new Tree { TestId = testId, Stamps = testsFileRegime && mintIds };
++        var rows = new List<Row>();
++        foreach (var record in recordsInFile)
++        {
++            var isAssertion = record.Is(TestRunRecord.Events.Assertion);
++            if (!isAssertion && !record.Is(TestRunRecord.Events.Step))
++                continue;
++            if (!isAssertion)
++                tree.StepRecordsInFile.Add(record);
++            rows.Add(new Row
++            {
++                Record = record,
++                FileIndex = rows.Count,
++                IsAssertion = isAssertion,
++                Background = splitBackground && !isAssertion && record.Background == true,
++                // Q3: a negative level is read as 0, in either order; the capture regime keeps today's root for it too.
++                Level = isAssertion ? 0 : Math.Max(record.Level ?? 0, 0),
++            });
++        }
++
++        var order = testsFileRegime ? StartOrder(rows) : TodaysOrder(rows);
++        for (var i = 0; i < order.Count; i++)
++            order[i].Order = i;
++        foreach (var row in rows)
++            tree.RowOf[row.Record] = row;
++
++        var steps = order.Where(r => !r.IsAssertion).ToList();
++        if (testsFileRegime)
++        {
++            Stack(steps.Where(r => r.Background), tree.BackgroundRoots);
++            Stack(steps.Where(r => !r.Background), tree.OwnRoots);
++        }
++        else
++        {
++            TodaysTop(steps.Where(r => r.Background), tree.BackgroundRoots);
++            TodaysTop(steps.Where(r => !r.Background), tree.OwnRoots);
++        }
++
++        foreach (var row in Walk(tree.BackgroundRoots).Concat(Walk(tree.OwnRoots)))
++            tree.StepsDepthFirst.Add(row);
++
++        if (testsFileRegime)
++        {
++            Windows(steps);
++            FindOverlaps(tree, steps);
++            MarkUnreadable(tree, steps);
++        }
++
++        PlaceAssertions(tree, order, byWindow: testsFileRegime);
++
++        if (mintIds)
++        {
++            // In start order, so ids rise as steps begin, as in-process; from the counter in-process steps use, so never 0 and
++            // never a host's own step's.
++            foreach (var row in order.Where(r => r.Step is not null || !r.IsAssertion))
++                row.Id = StepCollector.NextStepId();
++        }
++
++        Materialise(tree, order);
++        return tree;
++    }
++
++    // ─── 6.1 Start order ───────────
++
++    /// <summary>Timed records by (timestamp, level, file order); an untimed one right after the record before it in the file.</summary>
++    private static List<Row> StartOrder(List<Row> inFile)
++    {
++        var order = inFile.Where(r => r.Time is not null)
++            .OrderBy(r => r.Time!.Value).ThenBy(r => r.Level).ThenBy(r => r.FileIndex)
++            .ToList();
++        for (var i = 0; i < inFile.Count; i++)
++        {
++            if (inFile[i].Time is not null)
++                continue;
++            if (i == 0)
++                order.Insert(0, inFile[i]);
++            else
++                order.Insert(order.IndexOf(inFile[i - 1]) + 1, inFile[i]);
++        }
++
++        return order;
++    }
++
++    /// <summary>Today's order (FeatureSynthesizer.cs:98 then :430, both stable): untimed first, ties in file order.</summary>
++    private static List<Row> TodaysOrder(List<Row> inFile) =>
++        inFile.OrderBy(r => r.Time ?? long.MinValue).ThenBy(r => r.FileIndex).ToList();
++
++    // ─── 6.1 The tree ───────────
++
++    /// <summary>
++    /// A step at level L closes every open step at level L or deeper, then goes under the step left on top. (f): a timed step
++    /// at level L &gt; 0 goes instead under a level L-1 step whose own window holds its start; where several do (they ran at
++    /// once), the one nearest before it in the file, else the latest-started.
++    /// </summary>
++    private static void Stack(IEnumerable<Row> steps, List<Row> roots)
++    {
++        var inOrder = steps.ToList();
++        var own = OwnWindows(inOrder);
++        var stack = new List<Row>();
++        var placed = new List<Row>();
++        foreach (var row in inOrder)
++        {
++            while (stack.Count > 0 && stack[^1].Level >= row.Level)
++                stack.RemoveAt(stack.Count - 1);
++            var parent = row.Level > 0 && stack.Count > 0 ? stack[^1] : null;
++            if (row.Level > 0 && row.Time is { } t)
++            {
++                Row? before = null, latest = null;
++                foreach (var candidate in placed)
++                {
++                    if (candidate.Level != row.Level - 1 || !own.TryGetValue(candidate, out var window) || !Holds(window, t))
++                        continue;
++                    latest = candidate;
++                    if (candidate.FileIndex < row.FileIndex && (before is null || candidate.FileIndex > before.FileIndex))
++                        before = candidate;
++                }
++
++                if (latest is not null)
++                    parent = before ?? latest;
++            }
++
++            if (parent is not null)
++                Attach(row, parent);
++            else
++                roots.Add(row);
++            stack.Add(row);
++            placed.Add(row);
++        }
++    }
++
++    /// <summary>Each timed step's own window, from its fields and start order alone: never cut at a parent's end.</summary>
++    private static Dictionary<Row, (long Start, long End, bool Instant)> OwnWindows(List<Row> stepsInStartOrder)
++    {
++        var windows = new Dictionary<Row, (long, long, bool)>(ReferenceEqualityComparer.Instance);
++        var timed = stepsInStartOrder.Where(s => s.Time is not null).ToList();
++        for (var i = 0; i < timed.Count; i++)
++        {
++            var step = timed[i];
++            var start = step.Time!.Value;
++            var duration = step.Record.DurationMs;
++            if (duration is > 0)
++                windows[step] = (start, step.Record.Timestamp!.Value.AddMilliseconds(duration.Value).UtcTicks, false);
++            else if (duration is 0)
++                windows[step] = (start, start, true);
++            else
++            {
++                var end = NoEnd;
++                for (var j = i + 1; j < timed.Count; j++)
++                {
++                    if (timed[j].Level <= step.Level)
++                    {
++                        end = timed[j].Time!.Value;
++                        break;
++                    }
++                }
++
++                windows[step] = (start, end, false);
++            }
++        }
++
++        return windows;
++    }
++
++    /// <summary>(g): a window holds its start and not its end, but a step of durationMs 0 holds its one instant.</summary>
++    private static bool Holds((long Start, long End, bool Instant) window, long t) =>
++        window.Start <= t && (t < window.End || (window.Instant && t == window.Start));
++
++    /// <summary>
++    /// Today's top level (any level above 0 under the last root, any other step a root), with the stack inside the current
++    /// root only, so a step at level 2 or deeper goes under its level-1 step and no top-level row changes.
++    /// </summary>
++    private static void TodaysTop(IEnumerable<Row> steps, List<Row> roots)
++    {
++        var stack = new List<Row>();
++        foreach (var row in steps)
++        {
++            var nested = (row.Record.Level ?? 0) > 0;
++            if (!nested || stack.Count == 0)
++            {
++                roots.Add(row);
++                stack.Clear();
++                stack.Add(row);
++                continue;
++            }
++
++            while (stack.Count > 1 && stack[^1].Level >= row.Level)
++                stack.RemoveAt(stack.Count - 1);
++            Attach(row, stack[^1]);
++            stack.Add(row);
++        }
++    }
++
++    private static void Attach(Row row, Row parent)
++    {
++        row.Parent = parent;
++        row.Depth = parent.Depth + 1;
++        parent.Children.Add(row);
++    }
++
++    private static IEnumerable<Row> Walk(List<Row> rows)
++    {
++        foreach (var row in rows)
++        {
++            if (row.IsAssertion)
++                continue;
++            yield return row;
++            foreach (var child in Walk(row.Children))
++                yield return child;
++        }
++    }
++
++    // ─── 6.3 Windows ───────────
++
++    /// <summary>
++    /// A window opens at the step's timestamp and ends at timestamp + durationMs; at the instant itself for 0; with none, at the
++    /// next step at its depth or shallower. Then it is cut at its parent's end.
++    /// </summary>
++    private static void Windows(List<Row> stepsInStartOrder)
++    {
++        var timed = stepsInStartOrder.Where(s => s.Time is not null).ToList();
++        for (var i = 0; i < timed.Count; i++)
++        {
++            var step = timed[i];
++            step.Start = step.Time;
++            var duration = step.Record.DurationMs;
++            long end;
++            if (duration is > 0)
++                end = step.Record.Timestamp!.Value.AddMilliseconds(duration.Value).UtcTicks;
++            else if (duration is 0)
++                end = step.Start!.Value;
++            else
++            {
++                end = NoEnd;
++                for (var j = i + 1; j < timed.Count; j++)
++                {
++                    if (timed[j].Depth <= step.Depth)
++                    {
++                        end = timed[j].Start ?? timed[j].Time!.Value;
++                        break;
++                    }
++                }
++            }
++
++            if (step.Parent is { Start: not null } parent)
++                end = Math.Min(end, parent.End);
++            step.End = end;
++        }
++    }
++
++    private static bool RanAtOnce(Row a, Row b) => Math.Min(a.End, b.End) > Math.Max(a.Start!.Value, b.Start!.Value);
++
++    private static void FindOverlaps(Tree tree, List<Row> steps)
++    {
++        var timed = steps.Where(s => s.Start is not null).ToList();
++        for (var i = 0; i < timed.Count; i++)
++            for (var j = i + 1; j < timed.Count; j++)
++                if (ReferenceEquals(timed[i].Parent, timed[j].Parent) && RanAtOnce(timed[i], timed[j]))
++                    tree.RanAtOnce.Add((timed[i], timed[j]));
++    }
++
++    private static bool IsUnder(Row x, Row a)
++    {
++        for (var p = x.Parent; p is not null; p = p.Parent)
++            if (ReferenceEquals(p, a))
++                return true;
++        return false;
++    }
++
++    /// <summary>A step that starts while two shallower siblings are both running, and anything under it, takes no call.</summary>
++    private static void MarkUnreadable(Tree tree, List<Row> steps)
++    {
++        if (tree.RanAtOnce.Count == 0)
++            return;
++        foreach (var x in steps.Where(s => s.Start is not null))
++        {
++            if (x.Parent is { Unreadable: true })
++            {
++                x.Unreadable = true;
++                continue;
++            }
++
++            foreach (var (a, b) in tree.RanAtOnce)
++            {
++                if (a.Depth >= x.Depth)
++                    continue;
++                if (Math.Max(a.Start!.Value, b.Start!.Value) <= x.Start!.Value && x.Start.Value < Math.Min(a.End, b.End)
++                    && (IsUnder(x, a) || IsUnder(x, b)))
++                {
++                    x.Unreadable = true;
++                    break;
++                }
++            }
++        }
++    }
++
++    // ─── 6.3 The step a time reads ───────────
++
++    /// <summary>
++    /// The row a time reads, and whether any window decided it: of the windows that hold it, the latest-started, the deeper on
++    /// equal starts; where two siblings that hold it ran at once, their nearest readable parent, or none at the top level.
++    /// </summary>
++    private static (Row? Row, bool Decided) Choose(Tree tree, long t)
++    {
++        List<Row>? held = null;
++        foreach (var step in tree.StepsDepthFirst)
++            if (step.Start is { } start && Holds((start, step.End, step.Record.DurationMs == 0), t))
++                (held ??= []).Add(step);
++        if (held is null)
++            return (null, false);
++
++        (Row A, Row B)? first = null;
++        for (var i = 0; i < held.Count; i++)
++            for (var j = i + 1; j < held.Count; j++)
++                if (ReferenceEquals(held[i].Parent, held[j].Parent) && RanAtOnce(held[i], held[j])
++                    && (first is null || held[i].Depth < first.Value.A.Depth))
++                    first = (held[i], held[j]);
++        if (first is { } pair)
++        {
++            var shared = pair.A.Parent;
++            while (shared is { Unreadable: true })
++                shared = shared.Parent;
++            return (shared, true);
++        }
++
++        Row? best = null;
++        foreach (var step in held)
++        {
++            if (step.Unreadable)
++                continue;
++            if (best is null || step.Start > best.Start || (step.Start == best.Start && (step.Depth > best.Depth || (step.Depth == best.Depth && step.Order > best.Order))))
++                best = step;
++        }
++
++        return best is null ? (null, false) : (best, true);
++    }
++
++    /// <summary>
++    /// The id a call judged at <paramref name="t"/> is stamped with: its window's row, else the last top-level row that started
++    /// before it (none before any, or where an untimed row follows that row in the file). 0 is no step.
++    /// </summary>
++    public static int StampAt(Tree tree, long t)
++    {
++        var (row, decided) = Choose(tree, t);
++        if (decided)
++            return row?.Id ?? 0;
++
++        Row? above = null;
++        foreach (var root in tree.BackgroundRoots.Concat(tree.OwnRoots))
++        {
++            if (root.IsAssertion || root.Time is not { } at || at > t)
++                continue;
++            if (above is null || at > above.Time || (at == above.Time && root.Order > above.Order))
++                above = root;
++        }
++
++        if (above is null || UntimedRowAfter(tree, above))
++            return 0;
++        return above.Id;
++    }
++
++    /// <summary>Whether an untimed step row follows <paramref name="above"/> in the file before the next timed top-level row.</summary>
++    private static bool UntimedRowAfter(Tree tree, Row above)
++    {
++        var at = tree.StepRecordsInFile.FindIndex(r => ReferenceEquals(r, above.Record));
++        for (var i = at + 1; i < tree.StepRecordsInFile.Count; i++)
++        {
++            var record = tree.StepRecordsInFile[i];
++            if (record.Timestamp is null)
++                return true;
++            if (tree.RowOf.TryGetValue(record, out var row) && row.Parent is null)
++                return false;
++        }
++
++        return false;
++    }
++
++    // ─── Q4 Assertions ───────────
++
++    private static void PlaceAssertions(Tree tree, List<Row> order, bool byWindow)
++    {
++        if (!StepCollector.Options.IncludeTrackedAssertionsInStepList)
++            return;
++
++        Row? currentTop = null;
++        var placements = new List<(Row Assertion, Row? Host)>();
++        foreach (var row in order)
++        {
++            if (!row.IsAssertion)
++            {
++                if (row.Parent is null && !row.Background)
++                    currentTop = row;
++                continue;
++            }
++
++            var host = currentTop;
++            if (byWindow && row.Time is { } t && Choose(tree, t) is { Row: { } found })
++                host = found;
++            placements.Add((row, host));
++        }
++
++        foreach (var (assertion, host) in placements)
++        {
++            assertion.Step = FeatureSynthesizer.BuildAssertionStep(assertion.Record);
++            if (host is null)
++                tree.OwnRoots.Add(assertion);
++            else
++                Attach(assertion, host);
++        }
++
++        tree.OwnRoots.Sort((a, b) => a.Order.CompareTo(b.Order));
++        foreach (var row in Walk(tree.BackgroundRoots).Concat(Walk(tree.OwnRoots)))
++            row.Children.Sort((a, b) => a.Order.CompareTo(b.Order));
++    }
++
++    // ─── The rows the report lists ───────────
++
++    private static void Materialise(Tree tree, List<Row> order)
++    {
++        foreach (var row in order)
++        {
++            if (row.IsAssertion && row.Step is null)
++                continue;
++            var step = row.IsAssertion ? row.Step! : FeatureSynthesizer.BuildStep(row.Record);
++            row.Step = row.Id != 0 ? step with { CollectedId = row.Id } : step;
++        }
++
++        // Children first, so a parent's SubSteps holds its children's final steps.
++        foreach (var row in order.OrderByDescending(r => r.Depth))
++        {
++            var children = row.Children.Where(c => c.Step is not null).Select(c => c.Step!).ToArray();
++            if (children.Length > 0)
++                row.Step!.SubSteps = children;
++        }
++
++        tree.BackgroundSteps = tree.BackgroundRoots.Count == 0 ? null : [.. tree.BackgroundRoots.Select(r => r.Step!)];
++        var own = tree.OwnRoots.Where(r => r.Step is not null).ToList();
++        tree.Steps = own.Count == 0 ? null : [.. own.Select(r => r.Step!)];
++        for (var i = 0; i < own.Count; i++)
++            if (own[i].IsAssertion || !own[i].Record.IsDiagramMarker)
++                tree.Barless.Add(i);
++    }
++
++    // ─── 6.3 Stamping the calls ───────────
++
++    /// <summary>
++    /// Stamps every call of a test whose tests file draws the bars with the step its window gives it, judged at the earliest
++    /// timestamp of its pair, paired as the resolver pairs them: in listing order, a response with the latest earlier request
++    /// of the same id. A call with no timestamp at all gets no stamp.
++    /// </summary>
++    public static void StampCalls(List<InteractionRecord> records, IReadOnlyDictionary<string, Tree> trees)
++    {
++        var listing = records
++            .Select((record, index) => (Record: record, Index: index))
++            .Where(x => !x.Record.IsMarker && trees.TryGetValue(x.Record.TestId, out var tree) && tree.Stamps)
++            .OrderBy(x => x.Record.Timestamp ?? DateTimeOffset.MinValue)
++            .ThenBy(x => x.Index);
++
++        foreach (var test in listing.GroupBy(x => x.Record.TestId, StringComparer.Ordinal))
++        {
++            var tree = trees[test.Key];
++            var units = new List<List<int>>();
++            var requestAt = new Dictionary<Guid, List<int>>();
++            foreach (var (record, index) in test)
++            {
++                var key = record.PairKey;
++                var isResponse = string.Equals(record.Type, "Response", StringComparison.OrdinalIgnoreCase);
++                if (isResponse && requestAt.TryGetValue(key, out var unit))
++                {
++                    unit.Add(index);
++                    continue;
++                }
++
++                unit = [index];
++                units.Add(unit);
++                if (!isResponse)
++                    requestAt[key] = unit;
++            }
++
++            foreach (var unit in units)
++            {
++                var times = unit.Select(i => records[i].Timestamp).Where(t => t is not null).Select(t => t!.Value.UtcTicks).ToList();
++                if (times.Count == 0)
++                    continue;
++                var stamp = StampAt(tree, times.Min());
++                foreach (var i in unit)
++                    records[i] = records[i] with { IngestStep = stamp };
++            }
++        }
++    }
++}
+diff --git a/tests/Kronikol.Tests/Ingestion/IngestHostStepTests.cs b/tests/Kronikol.Tests/Ingestion/IngestHostStepTests.cs
+new file mode 100644
+index 00000000..3c2a8e46
+--- /dev/null
++++ b/tests/Kronikol.Tests/Ingestion/IngestHostStepTests.cs
+@@ -0,0 +1,155 @@
++using System.Text.Json;
++using Kronikol.Ingestion;
++using Kronikol.Query;
++using Kronikol.Reports;
++using Kronikol.Tracking;
++
++namespace Kronikol.Tests.Ingestion;
++
++/// <summary>
++/// #240 F14 (plans/INGEST_STEP_TREE_PLAN.md §6.3, §8.2): an ingest run inside a host test whose step is open under the id of
++/// an ingested test. The replay asked the live <see cref="StepCollector"/> for every record it had no stamp for, so the host's
++/// step could land on an ingested call.
++/// </summary>
++[Collection("DiagramsFetcher")]
++public class IngestHostStepTests : IDisposable
++{
++    private readonly string _dir = Path.Combine(Path.GetTempPath(), "kronikol-host-step-" + Guid.NewGuid().ToString("N"));
++    private readonly string _testId = "f14-" + Guid.NewGuid().ToString("N");
++    private static readonly DateTimeOffset T0 = new(2026, 11, 7, 10, 0, 0, TimeSpan.Zero);
++
++    public IngestHostStepTests()
++    {
++        Directory.CreateDirectory(_dir);
++        RequestResponseLogger.Redaction = null;
++        StepCollector.ClearSteps(_testId);
++    }
++
++    public void Dispose()
++    {
++        StepCollector.ClearSteps(_testId);
++        DefaultDiagramsFetcher.Reset();
++        try { Directory.Delete(_dir, true); } catch { /* best effort */ }
++    }
++
++    private IngestRequest Request(string name, bool untimed = true)
++    {
++        InteractionRecord Half(string type, string path, double? seconds) => new()
++        {
++            Type = type, Method = "GET", Uri = "http://svc/" + path, ServiceName = "svc", CallerName = "Caller", TestId = _testId,
++            RequestResponseId = path, Timestamp = seconds is { } s ? T0.AddSeconds(s) : null,
++        };
++        TestRunRecord Step(string text, double seconds, double ms, int? level = null, string? keyword = null) => new()
++        {
++            Event = "step", TestId = _testId, Text = text, Keyword = keyword, Level = level, Status = "passed",
++            Timestamp = T0.AddSeconds(seconds), DurationMs = ms,
++        };
++        var options = IngestPipeline.DefaultOptions();
++        options.ReportsFolderPath = Path.Combine(_dir, name);
++        options.GenerateComponentDiagram = false;
++        options.WriteRunSummaryToConsole = false;
++        return new IngestRequest
++        {
++            Interactions =
++            [
++                .. untimed ? new[] { Half("Request", "untimed", null), Half("Response", "untimed", null) } : [],
++                Half("Request", "a", 1.6), Half("Response", "a", 1.7),
++                Half("Request", "b", 2.5), Half("Response", "b", 2.6),
++                Half("Request", "c", 4.5), Half("Response", "c", 4.6),
++            ],
++            TestRecords =
++            [
++                new TestRunRecord { Event = "start", TestId = _testId, TestName = "host step", Timestamp = T0 },
++                Step("a basket", 1, 2000, keyword: "Given"),
++                Step("the basket's child", 1.5, 500, level: 1),
++                Step("it is paid", 4, 2000, keyword: "When"),
++                new TestRunRecord { Event = "end", TestId = _testId, Status = "passed", Timestamp = T0.AddSeconds(7) },
++            ],
++            Options = options,
++        };
++    }
++
++    [Fact]
++    public void A_hosts_open_step_reaches_no_ingested_call()
++    {
++        StepCollector.StartStep(_testId, "Given", "the host's own step", null, null);
++        try
++        {
++            using var store = RequestResponseLogger.IsolateForTests();
++            Assert.True(IngestPipeline.Run(Request("record")).Generated);
++
++            var untimed = RequestResponseLogger.RequestAndResponseLogs.Where(l => l.TestId == _testId && l.Uri.AbsolutePath == "/untimed").ToArray();
++            Assert.Equal(2, untimed.Length);
++            Assert.All(untimed, log => Assert.Null(log.OpenStep));
++        }
++        finally
++        {
++            StepCollector.CompleteStep(_testId, passed: true);
++        }
++    }
++
++    [Fact]
++    public void A_hosts_open_step_moves_no_ingested_calls_step()
++    {
++        // The plan's own fact: the untimed call reads what the walk gives it, and the calls after it keep their steps.
++        StepCollector.StartStep(_testId, "Given", "the host's own step", null, null);
++        try
++        {
++            using var store = RequestResponseLogger.IsolateForTests();
++            var request = Request("paths");
++            Assert.True(IngestPipeline.Run(request).Generated);
++
++            Assert.Equal("s0 /untimed=- /a=0.0 /b=0 /c=1", Reads(request.Options!.ReportsFolderPath!));
++        }
++        finally
++        {
++            StepCollector.CompleteStep(_testId, passed: true);
++        }
++    }
++
++    [Fact]
++    public void Two_ingests_of_one_input_in_one_process_write_the_same_data_file()
++    {
++        // §8.2: the ids differ from run to run (one counter per process), so a file that wrote one would differ.
++        using var store = RequestResponseLogger.IsolateForTests();
++        // An untimed call is written at the replay's own clock, which differs from run to run whatever R1 does.
++        var first = Request("first", untimed: false);
++        var second = Request("second", untimed: false);
++        Assert.True(IngestPipeline.Run(first).Generated);
++        Assert.True(IngestPipeline.Run(second).Generated);
++
++        string Data(IngestRequest request)
++        {
++            var text = ReportFile.ReadAny(Path.Combine(request.Options!.ReportsFolderPath!, "TestRunReport.json"));
++            Assert.DoesNotContain("OpenStep", text, StringComparison.OrdinalIgnoreCase);
++            Assert.DoesNotContain("CollectedId", text, StringComparison.OrdinalIgnoreCase);
++            Assert.DoesNotContain("IngestStep", text, StringComparison.OrdinalIgnoreCase);
++            using var json = JsonDocument.Parse(text);
++            return Canonical(json.RootElement, "");
++        }
++
++        Assert.Equal(Data(first), Data(second));
++    }
++
++    /// <summary>The document's leaves as path=value lines, the run's own clock left out.</summary>
++    private static string Canonical(JsonElement element, string path) => element.ValueKind switch
++    {
++        JsonValueKind.Object => string.Join("\n", element.EnumerateObject()
++            .Where(p => p.Name is not ("generatedAt" or "generated" or "reportGeneratedAt" or "generatedUtc"))
++            .Select(p => Canonical(p.Value, path + "/" + p.Name))),
++        JsonValueKind.Array => string.Join("\n", element.EnumerateArray().Select((e, i) => Canonical(e, $"{path}[{i}]"))),
++        _ => $"{path}={element}",
++    };
++
++    private static string Reads(string reports)
++    {
++        var output = new StringWriter();
++        Assert.Equal(0, QueryCommand.Run(["interactions", reports, "s0", "--json", "--max-bytes", "0"], output, new StringWriter()));
++        using var json = JsonDocument.Parse(output.ToString());
++        var calls = json.RootElement.GetProperty("items").EnumerateArray()
++            .Select(call => (Uri: call.GetProperty("uri").GetString()!, Step: call.TryGetProperty("stepPath", out var step) ? step.GetString() : null))
++            .Distinct()
++            .Select(call => $"/{call.Uri[(call.Uri.LastIndexOf('/') + 1)..]}={call.Step ?? "-"}");
++        return $"s0 {string.Join(" ", calls)}";
++    }
++}

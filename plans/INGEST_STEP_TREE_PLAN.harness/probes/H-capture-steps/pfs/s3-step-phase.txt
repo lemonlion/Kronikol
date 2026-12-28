@@ -1,0 +1,7 @@
+! Step marker 2 does not match step 'the next'; interactions up to the next marker that matches carry no stepPath. (×5; summary --json lists all 5)
+path           step  phase   calls errors   median      max bodies     bytes
+/parent-own    -     Setup       1      0    50 ms    50 ms      0       0 B
+/first-child   -     Setup       1      0    50 ms    50 ms      0       0 B
+/second-child  -     Setup       1      0    50 ms    50 ms      0       0 B
+/next          -     Action      1      0    50 ms    50 ms      0       0 B
+4 buckets

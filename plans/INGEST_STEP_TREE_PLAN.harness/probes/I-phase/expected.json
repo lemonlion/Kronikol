@@ -1,0 +1,32 @@
+{
+ "s0 as gen.py writes it": {
+  "testId": "i-s0",
+  "calls": {
+   "parent-own": "0",
+   "first-child": "0.0",
+   "second-child": "0.1",
+   "next": "1"
+  },
+  "tree": [
+   "0 Given the parent",
+   "0.0 The first child",
+   "0.1 The second child",
+   "1 When the next"
+  ]
+ },
+ "s0 with When and Then on its level-1 steps": {
+  "testId": "i-s0k",
+  "calls": {
+   "parent-own": "0",
+   "first-child": "0.0",
+   "second-child": "0.1",
+   "next": "1"
+  },
+  "tree": [
+   "0 Given the parent",
+   "0.0 When the first child",
+   "0.1 Then the second child",
+   "1 When the next"
+  ]
+ }
+}

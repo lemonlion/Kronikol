@@ -1,0 +1,12 @@
+! 8 test(s) had more than one start without an attempt number; each start after a test's first was read as a retry, and the report shows the test's last attempt, …
+s3  Probe.spec.ts › Probe.spec.ts › c expect inside a child  [Passed]  0.08s
+stableId 2157ca6c141218e3
+open: TestRunReport.html#sid-2157ca6c141218e3
+attachments: 2 of its own · attachments s3
+
+  0     Outer step  0.06s  [i0-i6] 4 calls
+    0.0   Inner step with expects  0.03s
+  · 0.1   ✓ Expect to be
+  · 0.2   ✓ Expect to be ok
+  1     Second step  0.02s  [i8]
+5 calls · interactions s3 · flow s3

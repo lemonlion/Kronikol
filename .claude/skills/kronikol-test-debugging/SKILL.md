@@ -173,7 +173,10 @@ matters.
 - **A step path covers its sub-steps.** `steps s3/2`, `assertions s3/2` and `flow s3/2` answer for `2` and
   for everything under it, and `--step 2` means the same. The addresses `failures` prints are frequently
   parents of the step that actually failed, so this is the common case, not the corner. A call's own
-  `stepPath` names the deepest step it was made in (`2.1`), so `--group-by step` splits by sub-step.
+  `stepPath` names the deepest step it was made in (`2.1`), so `--group-by step` splits by sub-step. An ingested
+  call is placed by its time, so one made while sibling steps ran at once (a `Promise.all` over steps) names the
+  step they ran under, or none where they are top-level steps. Where the capture draws its own step bars it names
+  a top-level step at most.
 - **A body ending `…truncated (N chars total)` was capped at capture time.** The rest was never recorded —
   it is not somewhere else in the file. `query` says so when it prints one.
 - **Attachments are pointers.** `failures`, `steps` and `attachments` print absolute paths for screenshots; `Read`

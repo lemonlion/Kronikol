@@ -57,7 +57,16 @@ public static class RequestResponseLogger
         return $"{content[..cut]}\n\n…truncated ({content.Length} chars total)";
     }
 
-    public static void Log(RequestResponseLog log)
+    public static void Log(RequestResponseLog log) => Log(log, replayedAt: null);
+
+    /// <summary>
+    /// Logs a record an ingest replays (#240): its step is whatever ingest decided, never the live flow's, so the
+    /// <see cref="StepCollector"/> is neither asked nor told; and a record with no time takes <paramref name="replayedAt"/>, one
+    /// instant for the whole replay, so an untimed pair measures nothing rather than the replay's own clock.
+    /// </summary>
+    internal static void LogReplayed(RequestResponseLog log, DateTimeOffset replayedAt) => Log(log, replayedAt);
+
+    private static void Log(RequestResponseLog log, DateTimeOffset? replayedAt)
     {
         // A fetcher can answer no id. Such a call is nobody's, which the report has a name for, where a null stopped the report at the end of the run.
         if (log.TestId is null)
@@ -85,12 +94,15 @@ public static class RequestResponseLogger
         // Only the HTTP handler and LogPair stamp the time; every capturer that builds its own log left it
         // null, and two thirds of a docker-lane report's dependency calls could not be placed in time.
         if (log.Timestamp is null)
-            log = log with { Timestamp = DateTimeOffset.UtcNow };
+            log = log with { Timestamp = replayedAt ?? DateTimeOffset.UtcNow };
 
         // Which step this happened under is known now and only now; before a hold, which can release it much later.
-        if (log.OpenStep is null && StepCollector.OpenStepOf(log.TestId, out var isItsFlows) is { } openStep)
-            log = log with { OpenStep = openStep, OpenStepIsItsFlows = isItsFlows };
-        StepCollector.NoteCall(log);
+        if (replayedAt is null)
+        {
+            if (log.OpenStep is null && StepCollector.OpenStepOf(log.TestId, out var isItsFlows) is { } openStep)
+                log = log with { OpenStep = openStep, OpenStepIsItsFlows = isItsFlows };
+            StepCollector.NoteCall(log);
+        }
 
         // A call the owner window answered for (DocumentOwnership) is held by its flow until an operation on
         // the owner's document confirms it; a foreign operation or a query drops it instead.

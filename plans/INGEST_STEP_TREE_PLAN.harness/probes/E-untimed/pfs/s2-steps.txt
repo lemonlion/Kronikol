@@ -1,0 +1,8 @@
+s2  E-untimed e-step-l0 › A top-level step with no timestamp  [Passed]  59s
+stableId 6e0827ad3aee9cdf
+open: TestRunReport.html#sid-6e0827ad3aee9cdf
+
+  0     And an untimed step  0.5s
+  1     Given the parent  4s  [i0]
+  2     When the next  1s  [i2]
+2 calls · interactions s2 · flow s2

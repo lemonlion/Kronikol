@@ -1,0 +1,15 @@
+{"event": "start", "testId": "b-deep3", "testName": "Depth three", "feature": "Bs-shared-feature", "timestamp": "2026-11-03T10:00:00.000Z"}
+{"event": "step", "testId": "b-deep3", "status": "passed", "text": "the parent", "keyword": "Given", "timestamp": "2026-11-03T10:00:01.000Z", "durationMs": 8000}
+{"event": "step", "testId": "b-deep3", "status": "passed", "text": "the child", "timestamp": "2026-11-03T10:00:02.000Z", "durationMs": 6000, "level": 1}
+{"event": "step", "testId": "b-deep3", "status": "passed", "text": "the grandchild", "timestamp": "2026-11-03T10:00:03.000Z", "durationMs": 4000, "level": 2}
+{"event": "step", "testId": "b-deep3", "status": "passed", "text": "the great-grandchild", "timestamp": "2026-11-03T10:00:04.000Z", "durationMs": 2000, "level": 3}
+{"event": "step", "testId": "b-deep3", "status": "passed", "text": "the next", "keyword": "When", "timestamp": "2026-11-03T10:00:10.000Z", "durationMs": 1000}
+{"event": "end", "testId": "b-deep3", "status": "passed", "timestamp": "2026-11-03T10:00:59.000Z"}
+{"event": "start", "testId": "b-sibs", "testName": "Two children, each with a child", "feature": "Bs-shared-feature", "timestamp": "2026-11-03T10:00:00.000Z"}
+{"event": "step", "testId": "b-sibs", "status": "passed", "text": "the parent", "keyword": "Given", "timestamp": "2026-11-03T10:00:01.000Z", "durationMs": 8000}
+{"event": "step", "testId": "b-sibs", "status": "passed", "text": "child a", "timestamp": "2026-11-03T10:00:02.000Z", "durationMs": 3000, "level": 1}
+{"event": "step", "testId": "b-sibs", "status": "passed", "text": "child a's child", "timestamp": "2026-11-03T10:00:03.000Z", "durationMs": 1000, "level": 2}
+{"event": "step", "testId": "b-sibs", "status": "passed", "text": "child b", "timestamp": "2026-11-03T10:00:05.500Z", "durationMs": 3000, "level": 1}
+{"event": "step", "testId": "b-sibs", "status": "passed", "text": "child b's child", "timestamp": "2026-11-03T10:00:06.000Z", "durationMs": 1000, "level": 2}
+{"event": "step", "testId": "b-sibs", "status": "passed", "text": "the next", "keyword": "When", "timestamp": "2026-11-03T10:00:10.000Z", "durationMs": 1000}
+{"event": "end", "testId": "b-sibs", "status": "passed", "timestamp": "2026-11-03T10:00:59.000Z"}

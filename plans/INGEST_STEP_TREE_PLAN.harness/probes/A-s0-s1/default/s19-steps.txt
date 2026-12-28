@@ -1,0 +1,7 @@
+s19  Ingest shapes › One word the wrapper will not cut, past the coloured bar's cap  [Passed]  59s
+stableId 269e3ed9f83d6367
+open: TestRunReport.html#sid-269e3ed9f83d6367
+
+  0     <xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx…  1s  [i0]
+  1     When the next  1s  [i2]
+2 calls · interactions s19 · flow s19

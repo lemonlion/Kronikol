@@ -1,0 +1,8 @@
+path                    step  phase   calls errors   median      max bodies     bytes
+/first-instant          -     Setup       1      0    50 ms    50 ms      0       0 B
+/at-l1-boundary         0     Setup       1      0    50 ms    50 ms      0       0 B
+/parent-after-children  0     Setup       1      0    50 ms    50 ms      0       0 B
+/at-l0-boundary         0     Action      1      0    50 ms    50 ms      0       0 B
+/gap                    1     -           1      0    50 ms    50 ms      0       0 B
+/last                   2     Action      1      0    50 ms    50 ms      0       0 B
+6 buckets

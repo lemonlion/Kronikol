@@ -1,0 +1,52 @@
+{
+ "Steps with no durationMs": {
+  "testId": "e-nodur",
+  "calls": {
+   "parent-own": "0",
+   "child-own": "0.0",
+   "next": "1"
+  },
+  "tree": [
+   "0 Given the parent",
+   "0.0 The child",
+   "1 When the next"
+  ]
+ },
+ "Calls with no timestamp": {
+  "testId": "e-call",
+  "calls": {
+   "own": "0",
+   "untimed": "null (no time to place it)",
+   "half-timed": "0 (its response, 3.05, is in the parent)",
+   "next": "1"
+  },
+  "tree": [
+   "0 Given the parent",
+   "1 When the next"
+  ]
+ },
+ "A level-1 step with no timestamp": {
+  "testId": "e-step-l1",
+  "calls": {
+   "own": "0",
+   "next": "1"
+  },
+  "tree": [
+   "0 Given the parent",
+   "0.0 The untimed child",
+   "1 When the next"
+  ]
+ },
+ "A top-level step with no timestamp": {
+  "testId": "e-step-l0",
+  "calls": {
+   "own": "0",
+   "next": "2"
+  },
+  "tree": [
+   "0 Given the parent",
+   "1 And an untimed step",
+   "2 When the next"
+  ]
+ }
+}

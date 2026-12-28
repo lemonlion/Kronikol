@@ -1,0 +1,628 @@
+[
+ {
+  "test": "l1 late calls land in a later sibling",
+  "testShort": "l1",
+  "testId": "00bdb5e30dad47a5fd274542f3dbf0f3",
+  "label": "l1-page",
+  "shape": "page",
+  "method": "GET",
+  "callerName": "web",
+  "reachedTap": "2026-12-27T19:16:38.319Z",
+  "running": {
+   "step": "0",
+   "text": "Open the page",
+   "afterStartMs": 36.0,
+   "beforeEndMs": 69.0
+  },
+  "kind": "awaited-goto",
+  "true": "0"
+ },
+ {
+  "test": "l1 late calls land in a later sibling",
+  "testShort": "l1",
+  "testId": "00bdb5e30dad47a5fd274542f3dbf0f3",
+  "label": "l1-beacon",
+  "shape": "late",
+  "method": "POST",
+  "callerName": "web",
+  "reachedTap": "2026-12-27T19:16:38.472Z",
+  "running": {
+   "step": "1",
+   "text": "Type a search",
+   "afterStartMs": 84.0,
+   "beforeEndMs": 131.0
+  },
+  "sentAt": "2026-12-27T19:16:38.466Z",
+  "sentToReachedMs": 6.0,
+  "runningAtSend": {
+   "step": "1",
+   "text": "Type a search",
+   "afterStartMs": 78.0,
+   "beforeEndMs": 137.0
+  },
+  "kind": "late-beacon",
+  "true": "0",
+  "cause": {
+   "action": "Navigate to \"/page/l1/0/l1-page#beacon=0&search=1\"",
+   "actionStart": 1798398998285,
+   "actionEnd": 1798398998388,
+   "reachedAfterActionEndMs": 84.0
+  }
+ },
+ {
+  "test": "l1 late calls land in a later sibling",
+  "testShort": "l1",
+  "testId": "00bdb5e30dad47a5fd274542f3dbf0f3",
+  "label": "l1-search",
+  "shape": "late",
+  "method": "GET",
+  "callerName": "web",
+  "reachedTap": "2026-12-27T19:16:38.748Z",
+  "running": {
+   "step": "2",
+   "text": "Wait, then call",
+   "afterStartMs": 145.0,
+   "beforeEndMs": 302.0
+  },
+  "sentAt": "2026-12-27T19:16:38.746Z",
+  "sentToReachedMs": 2.0,
+  "runningAtSend": {
+   "step": "2",
+   "text": "Wait, then call",
+   "afterStartMs": 143.0,
+   "beforeEndMs": 304.0
+  },
+  "kind": "late-search",
+  "true": "1",
+  "cause": {
+   "action": "Fill \"kronikol\" locator('#q')",
+   "actionStart": 1798398998393,
+   "actionEnd": 1798398998603,
+   "reachedAfterActionEndMs": 145.0
+  }
+ },
+ {
+  "test": "l1 late calls land in a later sibling",
+  "testShort": "l1",
+  "testId": "00bdb5e30dad47a5fd274542f3dbf0f3",
+  "label": "l1-own",
+  "shape": "t",
+  "method": "GET",
+  "callerName": "playwright",
+  "reachedTap": "2026-12-27T19:16:39.030Z",
+  "running": {
+   "step": "2",
+   "text": "Wait, then call",
+   "afterStartMs": 427.0,
+   "beforeEndMs": 20.0
+  },
+  "kind": "awaited-request",
+  "true": "2"
+ },
+ {
+  "test": "l2 a late beacon lands after the last step",
+  "testShort": "l2",
+  "testId": "caf7807cfcde30f43ae26da0d6517c71",
+  "label": "l2-own",
+  "shape": "t",
+  "method": "GET",
+  "callerName": "playwright",
+  "reachedTap": "2026-12-27T19:16:40.870Z",
+  "running": {
+   "step": "0",
+   "text": "Call first",
+   "afterStartMs": 4.0,
+   "beforeEndMs": 13.0
+  },
+  "kind": "awaited-request",
+  "true": "0"
+ },
+ {
+  "test": "l2 a late beacon lands after the last step",
+  "testShort": "l2",
+  "testId": "caf7807cfcde30f43ae26da0d6517c71",
+  "label": "l2-page",
+  "shape": "page",
+  "method": "GET",
+  "callerName": "web",
+  "reachedTap": "2026-12-27T19:16:40.890Z",
+  "running": {
+   "step": "1",
+   "text": "Open the page",
+   "afterStartMs": 7.0,
+   "beforeEndMs": 38.0
+  },
+  "kind": "awaited-goto",
+  "true": "1"
+ },
+ {
+  "test": "l2 a late beacon lands after the last step",
+  "testShort": "l2",
+  "testId": "caf7807cfcde30f43ae26da0d6517c71",
+  "label": "l2-beacon",
+  "shape": "late",
+  "method": "POST",
+  "callerName": "web",
+  "reachedTap": "2026-12-27T19:16:41.015Z",
+  "running": {
+   "step": "gap",
+   "lastTopLevelBefore": "1",
+   "afterLastEndMs": 87.0,
+   "where": "after the last step"
+  },
+  "sentAt": "2026-12-27T19:16:41.014Z",
+  "sentToReachedMs": 1.0,
+  "runningAtSend": {
+   "step": "gap",
+   "lastTopLevelBefore": "1",
+   "afterLastEndMs": 86.0,
+   "where": "after the last step"
+  },
+  "kind": "late-beacon",
+  "true": "1",
+  "cause": {
+   "action": "Navigate to \"/page/l2/1/l2-page#beacon=1\"",
+   "actionStart": 1798399000885,
+   "actionEnd": 1798399000928,
+   "reachedAfterActionEndMs": 87.0
+  }
+ },
+ {
+  "test": "l3 a poll set off in a nested step",
+  "testShort": "l3",
+  "testId": "dcc46b20ea4a9b2abcb0985e875e560a",
+  "label": "l3-page",
+  "shape": "page",
+  "method": "GET",
+  "callerName": "web",
+  "reachedTap": "2026-12-27T19:16:47.325Z",
+  "running": {
+   "step": "0",
+   "text": "Open the page",
+   "afterStartMs": 5675.0,
+   "beforeEndMs": 590.0
+  },
+  "kind": "awaited-goto",
+  "true": "0"
+ },
+ {
+  "test": "l3 a poll set off in a nested step",
+  "testShort": "l3",
+  "testId": "dcc46b20ea4a9b2abcb0985e875e560a",
+  "label": "l3-poll-1",
+  "shape": "late",
+  "method": "GET",
+  "callerName": "web",
+  "reachedTap": "2026-12-27T19:16:48.213Z",
+  "running": {
+   "step": "1.1",
+   "text": "Wait, then call",
+   "afterStartMs": 212.0,
+   "beforeEndMs": 109.0
+  },
+  "sentAt": "2026-12-27T19:16:48.211Z",
+  "sentToReachedMs": 2.0,
+  "runningAtSend": {
+   "step": "1.1",
+   "text": "Wait, then call",
+   "afterStartMs": 210.0,
+   "beforeEndMs": 111.0
+  },
+  "kind": "late-poll",
+  "true": "1.0",
+  "cause": {
+   "action": "Click locator('#poll')",
+   "actionStart": 1798399007918,
+   "actionEnd": 1798399008001,
+   "reachedAfterActionEndMs": 212.0
+  }
+ },
+ {
+  "test": "l3 a poll set off in a nested step",
+  "testShort": "l3",
+  "testId": "dcc46b20ea4a9b2abcb0985e875e560a",
+  "label": "l3-own-1",
+  "shape": "t",
+  "method": "GET",
+  "callerName": "playwright",
+  "reachedTap": "2026-12-27T19:16:48.310Z",
+  "running": {
+   "step": "1.1",
+   "text": "Wait, then call",
+   "afterStartMs": 309.0,
+   "beforeEndMs": 12.0
+  },
+  "kind": "awaited-request",
+  "true": "1.1"
+ },
+ {
+  "test": "l3 a poll set off in a nested step",
+  "testShort": "l3",
+  "testId": "dcc46b20ea4a9b2abcb0985e875e560a",
+  "label": "l3-poll-2",
+  "shape": "late",
+  "method": "GET",
+  "callerName": "web",
+  "reachedTap": "2026-12-27T19:16:48.400Z",
+  "running": {
+   "step": "2",
+   "text": "Wait, then call again",
+   "afterStartMs": 77.0,
+   "beforeEndMs": 356.0
+  },
+  "sentAt": "2026-12-27T19:16:48.398Z",
+  "sentToReachedMs": 2.0,
+  "runningAtSend": {
+   "step": "2",
+   "text": "Wait, then call again",
+   "afterStartMs": 75.0,
+   "beforeEndMs": 358.0
+  },
+  "kind": "late-poll",
+  "true": "1.0",
+  "cause": {
+   "action": "Click locator('#poll')",
+   "actionStart": 1798399007918,
+   "actionEnd": 1798399008001,
+   "reachedAfterActionEndMs": 399.0
+  }
+ },
+ {
+  "test": "l3 a poll set off in a nested step",
+  "testShort": "l3",
+  "testId": "dcc46b20ea4a9b2abcb0985e875e560a",
+  "label": "l3-poll-3",
+  "shape": "late",
+  "method": "GET",
+  "callerName": "web",
+  "reachedTap": "2026-12-27T19:16:48.601Z",
+  "running": {
+   "step": "2",
+   "text": "Wait, then call again",
+   "afterStartMs": 278.0,
+   "beforeEndMs": 155.0
+  },
+  "sentAt": "2026-12-27T19:16:48.600Z",
+  "sentToReachedMs": 1.0,
+  "runningAtSend": {
+   "step": "2",
+   "text": "Wait, then call again",
+   "afterStartMs": 277.0,
+   "beforeEndMs": 156.0
+  },
+  "kind": "late-poll",
+  "true": "1.0",
+  "cause": {
+   "action": "Click locator('#poll')",
+   "actionStart": 1798399007918,
+   "actionEnd": 1798399008001,
+   "reachedAfterActionEndMs": 600.0
+  }
+ },
+ {
+  "test": "l3 a poll set off in a nested step",
+  "testShort": "l3",
+  "testId": "dcc46b20ea4a9b2abcb0985e875e560a",
+  "label": "l3-own-2",
+  "shape": "t",
+  "method": "GET",
+  "callerName": "playwright",
+  "reachedTap": "2026-12-27T19:16:48.743Z",
+  "running": {
+   "step": "2",
+   "text": "Wait, then call again",
+   "afterStartMs": 420.0,
+   "beforeEndMs": 13.0
+  },
+  "kind": "awaited-request",
+  "true": "2"
+ },
+ {
+  "test": "l3 a poll set off in a nested step",
+  "testShort": "l3",
+  "testId": "dcc46b20ea4a9b2abcb0985e875e560a",
+  "label": "l3-poll-4",
+  "shape": "late",
+  "method": "GET",
+  "callerName": "web",
+  "reachedTap": "2026-12-27T19:16:48.803Z",
+  "running": {
+   "step": "gap",
+   "lastTopLevelBefore": "2",
+   "afterLastEndMs": 47.0,
+   "where": "after the last step"
+  },
+  "sentAt": "2026-12-27T19:16:48.801Z",
+  "sentToReachedMs": 2.0,
+  "runningAtSend": {
+   "step": "gap",
+   "lastTopLevelBefore": "2",
+   "afterLastEndMs": 45.0,
+   "where": "after the last step"
+  },
+  "kind": "late-poll",
+  "true": "1.0",
+  "cause": {
+   "action": "Click locator('#poll')",
+   "actionStart": 1798399007918,
+   "actionEnd": 1798399008001,
+   "reachedAfterActionEndMs": 802.0
+  }
+ },
+ {
+  "test": "l4 a late search lands in a child of the next step",
+  "testShort": "l4",
+  "testId": "25007a280ccc849c0b12bbc9c44d3b28",
+  "label": "l4-page",
+  "shape": "page",
+  "method": "GET",
+  "callerName": "web",
+  "reachedTap": "2026-12-27T19:16:49.327Z",
+  "running": {
+   "step": "0",
+   "text": "Open and type",
+   "afterStartMs": 9.0,
+   "beforeEndMs": 69.0
+  },
+  "kind": "awaited-goto",
+  "true": "0"
+ },
+ {
+  "test": "l4 a late search lands in a child of the next step",
+  "testShort": "l4",
+  "testId": "25007a280ccc849c0b12bbc9c44d3b28",
+  "label": "l4-search",
+  "shape": "late",
+  "method": "GET",
+  "callerName": "web",
+  "reachedTap": "2026-12-27T19:16:49.550Z",
+  "running": {
+   "step": "1.0",
+   "text": "Wait for them",
+   "afterStartMs": 153.0,
+   "beforeEndMs": 172.0
+  },
+  "sentAt": "2026-12-27T19:16:49.549Z",
+  "sentToReachedMs": 1.0,
+  "runningAtSend": {
+   "step": "1.0",
+   "text": "Wait for them",
+   "afterStartMs": 152.0,
+   "beforeEndMs": 173.0
+  },
+  "kind": "late-search",
+  "true": "0",
+  "cause": {
+   "action": "Fill \"kronikol\" locator('#q')",
+   "actionStart": 1798399009351,
+   "actionEnd": 1798399009396,
+   "reachedAfterActionEndMs": 154.0
+  }
+ },
+ {
+  "test": "l4 a late search lands in a child of the next step",
+  "testShort": "l4",
+  "testId": "25007a280ccc849c0b12bbc9c44d3b28",
+  "label": "l4-own-1",
+  "shape": "t",
+  "method": "GET",
+  "callerName": "playwright",
+  "reachedTap": "2026-12-27T19:16:49.706Z",
+  "running": {
+   "step": "1.0",
+   "text": "Wait for them",
+   "afterStartMs": 309.0,
+   "beforeEndMs": 16.0
+  },
+  "kind": "awaited-request",
+  "true": "1.0"
+ },
+ {
+  "test": "l4 a late search lands in a child of the next step",
+  "testShort": "l4",
+  "testId": "25007a280ccc849c0b12bbc9c44d3b28",
+  "label": "l4-own-2",
+  "shape": "t",
+  "method": "GET",
+  "callerName": "playwright",
+  "reachedTap": "2026-12-27T19:16:49.724Z",
+  "running": {
+   "step": "1",
+   "text": "Check the results",
+   "afterStartMs": 328.0,
+   "beforeEndMs": 14.0
+  },
+  "kind": "awaited-request",
+  "true": "1"
+ },
+ {
+  "test": "l5 a search its own step outlasts",
+  "testShort": "l5",
+  "testId": "a05160bc86d6c0a56f36c25ac7656e4a",
+  "label": "l5-page",
+  "shape": "page",
+  "method": "GET",
+  "callerName": "web",
+  "reachedTap": "2026-12-27T19:16:49.867Z",
+  "running": {
+   "step": "0",
+   "text": "Open the page",
+   "afterStartMs": 5.0,
+   "beforeEndMs": 26.0
+  },
+  "kind": "awaited-goto",
+  "true": "0"
+ },
+ {
+  "test": "l5 a search its own step outlasts",
+  "testShort": "l5",
+  "testId": "a05160bc86d6c0a56f36c25ac7656e4a",
+  "label": "l5-search",
+  "shape": "late",
+  "method": "GET",
+  "callerName": "web",
+  "reachedTap": "2026-12-27T19:16:50.076Z",
+  "running": {
+   "step": "1.0",
+   "text": "Type and wait",
+   "afterStartMs": 182.0,
+   "beforeEndMs": 253.0
+  },
+  "sentAt": "2026-12-27T19:16:50.074Z",
+  "sentToReachedMs": 2.0,
+  "runningAtSend": {
+   "step": "1.0",
+   "text": "Type and wait",
+   "afterStartMs": 180.0,
+   "beforeEndMs": 255.0
+  },
+  "kind": "late-search",
+  "true": "1.0",
+  "cause": {
+   "action": "Fill \"kronikol\" locator('#q')",
+   "actionStart": 1798399009895,
+   "actionEnd": 1798399009923,
+   "reachedAfterActionEndMs": 153.0
+  }
+ },
+ {
+  "test": "l5 a search its own step outlasts",
+  "testShort": "l5",
+  "testId": "a05160bc86d6c0a56f36c25ac7656e4a",
+  "label": "l5-own",
+  "shape": "t",
+  "method": "GET",
+  "callerName": "playwright",
+  "reachedTap": "2026-12-27T19:16:50.332Z",
+  "running": {
+   "step": "1",
+   "text": "Search",
+   "afterStartMs": 438.0,
+   "beforeEndMs": 12.0
+  },
+  "kind": "awaited-request",
+  "true": "1"
+ },
+ {
+  "test": "l6 a late search lands in the next nested step",
+  "testShort": "l6",
+  "testId": "11d4c1833db39cc11939820949f7b9aa",
+  "label": "l6-page",
+  "shape": "page",
+  "method": "GET",
+  "callerName": "web",
+  "reachedTap": "2026-12-27T19:16:50.484Z",
+  "running": {
+   "step": "0",
+   "text": "Open the page",
+   "afterStartMs": 6.0,
+   "beforeEndMs": 29.0
+  },
+  "kind": "awaited-goto",
+  "true": "0"
+ },
+ {
+  "test": "l6 a late search lands in the next nested step",
+  "testShort": "l6",
+  "testId": "11d4c1833db39cc11939820949f7b9aa",
+  "label": "l6-search",
+  "shape": "late",
+  "method": "GET",
+  "callerName": "web",
+  "reachedTap": "2026-12-27T19:16:50.716Z",
+  "running": {
+   "step": "1.1",
+   "text": "Wait, then call",
+   "afterStartMs": 160.0,
+   "beforeEndMs": 281.0
+  },
+  "sentAt": "2026-12-27T19:16:50.715Z",
+  "sentToReachedMs": 1.0,
+  "runningAtSend": {
+   "step": "1.1",
+   "text": "Wait, then call",
+   "afterStartMs": 159.0,
+   "beforeEndMs": 282.0
+  },
+  "kind": "late-search",
+  "true": "1.0",
+  "cause": {
+   "action": "Fill \"kronikol\" locator('#q')",
+   "actionStart": 1798399010516,
+   "actionEnd": 1798399010555,
+   "reachedAfterActionEndMs": 161.0
+  }
+ },
+ {
+  "test": "l6 a late search lands in the next nested step",
+  "testShort": "l6",
+  "testId": "11d4c1833db39cc11939820949f7b9aa",
+  "label": "l6-own",
+  "shape": "t",
+  "method": "GET",
+  "callerName": "playwright",
+  "reachedTap": "2026-12-27T19:16:50.977Z",
+  "running": {
+   "step": "1.1",
+   "text": "Wait, then call",
+   "afterStartMs": 421.0,
+   "beforeEndMs": 20.0
+  },
+  "kind": "awaited-request",
+  "true": "1.1"
+ },
+ {
+  "test": "l7 an awaited call after a page action",
+  "testShort": "l7",
+  "testId": "5864d349598da71741442f387bde8590",
+  "label": "l7-page",
+  "shape": "page",
+  "method": "GET",
+  "callerName": "web",
+  "reachedTap": "2026-12-27T19:16:51.190Z",
+  "running": {
+   "step": "0",
+   "text": "Open the page, then call",
+   "afterStartMs": 5.0,
+   "beforeEndMs": 40.0
+  },
+  "kind": "awaited-goto",
+  "true": "0"
+ },
+ {
+  "test": "l7 an awaited call after a page action",
+  "testShort": "l7",
+  "testId": "5864d349598da71741442f387bde8590",
+  "label": "l7-own-0",
+  "shape": "t",
+  "method": "GET",
+  "callerName": "playwright",
+  "reachedTap": "2026-12-27T19:16:51.215Z",
+  "running": {
+   "step": "0",
+   "text": "Open the page, then call",
+   "afterStartMs": 30.0,
+   "beforeEndMs": 15.0
+  },
+  "kind": "awaited-request",
+  "true": "0"
+ },
+ {
+  "test": "l7 an awaited call after a page action",
+  "testShort": "l7",
+  "testId": "5864d349598da71741442f387bde8590",
+  "label": "l7-own-1",
+  "shape": "t",
+  "method": "GET",
+  "callerName": "playwright",
+  "reachedTap": "2026-12-27T19:16:51.340Z",
+  "running": {
+   "step": "1",
+   "text": "Call again",
+   "afterStartMs": 110.0,
+   "beforeEndMs": 14.0
+  },
+  "kind": "awaited-request",
+  "true": "1"
+ }
+]

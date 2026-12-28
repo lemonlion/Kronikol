@@ -1,0 +1,6 @@
+path                    step  phase   calls errors   median      max bodies     bytes
+/parent-own             0     Setup       1      0    50 ms    50 ms      0       0 B
+/after-parent-assert    0     Setup       1      0    50 ms    50 ms      0       0 B
+/in-child-after-assert  0     Setup       1      0    50 ms    50 ms      0       0 B
+/next                   1     Action      1      0    50 ms    50 ms      0       0 B
+4 buckets

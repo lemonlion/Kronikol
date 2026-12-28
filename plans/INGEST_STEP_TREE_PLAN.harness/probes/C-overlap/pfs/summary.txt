@@ -1,0 +1,11 @@
+TestRunReport.krkl  1.7 KB on disk, 8.7 KB as JSON  Kronikol 5.31.2+5599924189521cab8a2d229af944928405d25e1c
+2026-11-03T10:00:00Z → 2026-11-03T10:00:59Z
+2 scenarios · 0 failed · 14 interactions · 0 distinct bodies
+
+C-overlap c-l0  1 passed
+C-overlap c-l1  1 passed
+
+Slowest:
+  s0  59s  Two top-level steps overlap
+  s1  59s  Two level-1 siblings overlap
+next: scenarios · services

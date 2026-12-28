@@ -1,0 +1,8 @@
+s1  E-untimed e-nodur › Steps with no durationMs  [Passed]  59s
+stableId fe2a73d4b69e666f
+open: TestRunReport.html#sid-fe2a73d4b69e666f
+
+  0     Given the parent  [i0-i2] 2 calls
+    0.0   The child
+  1     When the next  1s  [i4]
+3 calls · interactions s1 · flow s1

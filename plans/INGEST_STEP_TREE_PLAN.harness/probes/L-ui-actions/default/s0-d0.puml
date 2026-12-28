@@ -1,0 +1,60 @@
+@startuml
+!pragma teoz true
+skinparam defaultFontName system-ui
+skinparam shadowing false
+skinparam SequenceMessagePadding 4
+skinparam sequenceMessageAlignment center
+<style>
+sequenceDiagram { participant { RoundCorner 12; Padding 8 14; Margin 0 10; LineThickness 1 } }
+sequenceDiagram { actor, database, queue, collections, boundary, control, entity { Margin 0 10; LineThickness 1 } }
+sequenceDiagram { lifeLine { LineStyle 0; LineThickness 1 } }
+sequenceDiagram { note { LineThickness 1 } }
+sequenceDiagram { group { RoundCorner 16; LineThickness 1; LineColor #CDD5E0; BackgroundColor #F4F7FB; FontStyle plain } }
+sequenceDiagram { groupHeader { LineThickness 1; LineColor #CDD5E0; BackgroundColor #E9EEF6 } }
+sequenceDiagram { partition { RoundCorner 16; LineThickness 1; LineColor #D5DBE4 } }
+</style>
+
+
+skinparam wrapWidth 800
+autonumber 1
+
+actor "User" as user
+participant "web" as web
+participant "orders-api" as ordersApi
+participant "db" as db
+participant "playwright" as playwright
+
+
+hnote across <<stepDelimiter>> #black:<color:white>Given the shop page is open
+
+user -[#7D3C98]> web: page.goto
+web -[#438DD5]> ordersApi: GET: /w1
+ordersApi -[#438DD5]-> web: OK
+web -[#438DD5]> ordersApi: GET: /w2
+ordersApi -[#438DD5]-> web: OK
+web -[#438DD5]> ordersApi: GET: /w3
+ordersApi -[#438DD5]> db: GET: /d3
+db -[#438DD5]-> ordersApi: OK
+ordersApi -[#438DD5]-> web: OK
+web -[#438DD5]> ordersApi: GET: /w4
+ordersApi -[#438DD5]-> web: OK
+web -[#438DD5]> ordersApi: GET: /w2b
+ordersApi -[#438DD5]-> web: OK
+playwright -[#438DD5]> ordersApi: GET: /p1
+ordersApi -[#438DD5]-> playwright: OK
+web -[#438DD5]> ordersApi: GET: /w5
+ordersApi -[#438DD5]-> web: OK
+user -[#7D3C98]> web: click Place order
+web -[#438DD5]> ordersApi: GET: /w6
+ordersApi -[#438DD5]-> web: OK
+
+hnote across <<stepDelimiter>> #black:<color:white>Then the order is listed
+
+web -[#438DD5]> ordersApi: GET: /w7
+ordersApi -[#438DD5]-> web: OK
+playwright -[#438DD5]> ordersApi: GET: /p2
+ordersApi -[#438DD5]-> playwright: OK
+user -[#7D3C98]> web: click Orders
+web -[#438DD5]> ordersApi: GET: /w8
+ordersApi -[#438DD5]-> web: OK
+@enduml

@@ -418,6 +418,45 @@ public class IngestPipelineTests : IDisposable
     }
 
     [Fact]
+    public void A_call_with_no_time_measures_no_duration()
+    {
+        // #240 F18: the replay read the clock once for each half of a pair with no timestamps, so the pair measured the replay
+        // itself (16 ms on one run, 23 ms on the next). One instant for the whole replay gives it none.
+        const string testId = "untimed-pair";
+        InteractionRecord Half(string type, string path, double? seconds) => new()
+        {
+            Type = type, Method = "GET", Uri = "http://svc/" + path, ServiceName = "svc", CallerName = "Caller", TestId = testId,
+            RequestResponseId = path, Timestamp = seconds is { } s ? T0.AddSeconds(s) : null,
+        };
+        var output = Path.Combine(_dir, "R-untimed");
+        var options = IngestPipeline.DefaultOptions();
+        options.ReportsFolderPath = output;
+        options.GenerateComponentDiagram = false;
+        options.WriteRunSummaryToConsole = false;
+
+        var result = IngestPipeline.Run(new IngestRequest
+        {
+            Interactions = [Half("Request", "untimed", null), Half("Response", "untimed", null), Half("Request", "timed", 1), Half("Response", "timed", 1.05)],
+            TestRecords =
+            [
+                new TestRunRecord { Event = "start", TestId = testId, TestName = "an untimed pair", Timestamp = T0 },
+                new TestRunRecord { Event = "step", TestId = testId, Keyword = "When", Text = "the calls are made", Timestamp = T0.AddSeconds(0.5), DurationMs = 1000 },
+                new TestRunRecord { Event = "end", TestId = testId, Status = "passed", Timestamp = T0.AddSeconds(2) },
+            ],
+            Options = options,
+        });
+
+        Assert.True(result.Generated);
+        var query = new StringWriter();
+        Assert.Equal(0, Kronikol.Query.QueryCommand.Run(["interactions", output, "s0", "--json", "--max-bytes", "0"], query, new StringWriter()));
+        using var json = JsonDocument.Parse(query.ToString());
+        var duration = json.RootElement.GetProperty("items").EnumerateArray()
+            .ToDictionary(call => call.GetProperty("uri").GetString()!, call => call.GetProperty("durationMs"));
+        Assert.Equal(JsonValueKind.Null, duration["http://svc/untimed"].ValueKind);
+        Assert.Equal(50, duration["http://svc/timed"].GetDouble());
+    }
+
+    [Fact]
     public void A_step_records_table_and_doc_string_are_drawn_inside_its_delimiter_bar()
     {
         const string testId = "p8";

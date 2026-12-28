@@ -1,0 +1,10 @@
+s0  Bs-shared-feature › Depth three  [Passed]  59s
+stableId d561cf13a92abf2d
+open: TestRunReport.html#sid-d561cf13a92abf2d
+
+  b0    Given the parent  8s  [i0-i12] 7 calls
+    b0.0  The child  6s
+    b0.1  The grandchild  4s
+    b0.2  The great-grandchild  2s
+  b1    When the next  1s  [i14]
+8 calls · interactions s0 · flow s0

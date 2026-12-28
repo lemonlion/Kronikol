@@ -1,0 +1,48 @@
+round-top              5.35.2       a=0 b-first-ms=0 b-half-ms=1 b-later=1
+round-top              R1           a=0 b-first-ms=- b-half-ms=- b-later=1   SAID: Steps ran at once
+round-top              R1+trim      a=0 b-first-ms=1 b-half-ms=1 b-later=1
+round-child            5.35.2       a=0 b-half-ms=0 b-later=0
+round-child            R1           a=0.0 b-half-ms=0 b-later=0.1   SAID: Steps ran at once
+round-child            R1+trim      a=0.0 b-half-ms=0.1 b-later=0.1
+round-frac             5.35.2       a=0 b-0.3ms=1 b-later=1
+round-frac             R1           a=0 b-0.3ms=- b-later=1   SAID: Steps ran at once
+round-frac             R1+trim      a=0 b-0.3ms=1 b-later=1
+child-outlives         5.35.2       c=0 gap=0 n=1
+child-outlives         R1           c=0.0 gap=0 n=1
+child-outlives         R1+trim      c=0.0 gap=0 n=1
+up-two                 5.35.2       g=0 c-after=0 p-gap=0 d=0 p-end=0
+up-two                 R1           g=0.0.0 c-after=0.0 p-gap=0 d=0.1 p-end=0
+up-two                 R1+trim      g=0.0.0 c-after=0.0 p-gap=0 d=0.1 p-end=0
+reused-id              5.35.2       first=0 second=1
+reused-id              R1           first=0 second=1
+reused-id              R1+trim      first=0 second=1
+negative-duration      5.35.2       a=0 b=1
+negative-duration      R1           a=0 b=1
+negative-duration      R1+trim      a=0 b=1
+neg-level-tie          5.35.2       a=0 n=0 b=2
+neg-level-tie          R1           a=0 n=- b=2   SAID: Steps ran at once
+neg-level-tie          R1+trim      a=0 n=- b=2   SAID: Steps ran at once
+promise-all-real       5.35.2       a-alone=0 both=0 b-alone=0 p=0
+promise-all-real       R1           a-alone=0.0 both=0 b-alone=0.1 p=0   SAID: Steps ran at once
+promise-all-real       R1+trim      a-alone=0.0 both=0 b-alone=0.1 p=0   SAID: Steps ran at once
+round-three            5.35.2       a=0 b0=0 c0=1 c=2
+round-three            R1           a=0 b0=- c0=- c=2   SAID: Steps ran at once
+round-three            R1+trim      a=0 b0=1 c0=2 c=2
+after-last             5.35.2       b=1 teardown=1
+after-last             R1           b=1 teardown=1
+after-last             R1+trim      b=1 teardown=1
+no-keyword-child-only  5.35.2       a=0 b=0 b-late=0 n=1
+no-keyword-child-only  R1           a=0.0 b=0.1 b-late=0.1 n=1
+no-keyword-child-only  R1+trim      a=0.0 b=0.1 b-late=0.1 n=1
+retry-nested           5.35.2       second-try=0 second-own=0
+retry-nested           R1           second-try=0.0 second-own=0
+retry-nested           R1+trim      second-try=0.0 second-own=0
+untagged               5.35.2       tagged=0 no-id=0
+untagged               R1           tagged=0.0 no-id=0.0
+untagged               R1+trim      tagged=0.0 no-id=0.0
+round-written-at-end   5.35.2       a=0 c=1 b=1
+round-written-at-end   R1           a=0 c=1 b=1   SAID: Steps ran at once
+round-written-at-end   R1+trim      a=0 c=1.0 b=1
+round-past-a-third     5.35.2       both=0 a=0 d=0
+round-past-a-third     R1           both=0 a=0.0 d=0   SAID: Steps ran at once
+round-past-a-third     R1+trim      both=0 a=0.0 d=0.2   SAID: Steps ran at once

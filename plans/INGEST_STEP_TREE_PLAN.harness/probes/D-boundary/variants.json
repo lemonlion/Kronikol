@@ -1,0 +1,10 @@
+{
+ "default": [],
+ "chrono": [
+  "--chronological"
+ ],
+ "pfs": [
+  "--phase-from-steps",
+  "--separate-setup"
+ ]
+}

@@ -1,0 +1,30 @@
+{"event": "start", "testId": "h-step-l1", "testName": "kind: step records for the level-1 steps", "feature": "H-capture-steps h-step-l1", "timestamp": "2026-11-03T10:00:00.000Z"}
+{"event": "step", "testId": "h-step-l1", "status": "passed", "text": "the parent", "keyword": "Given", "timestamp": "2026-11-03T10:00:01.000Z", "durationMs": 5000}
+{"event": "step", "testId": "h-step-l1", "status": "passed", "text": "the first child", "timestamp": "2026-11-03T10:00:02.000Z", "durationMs": 1000, "level": 1}
+{"event": "step", "testId": "h-step-l1", "status": "passed", "text": "the second child", "timestamp": "2026-11-03T10:00:04.000Z", "durationMs": 1000, "level": 1}
+{"event": "step", "testId": "h-step-l1", "status": "passed", "text": "the next", "keyword": "When", "timestamp": "2026-11-03T10:00:07.000Z", "durationMs": 1000}
+{"event": "end", "testId": "h-step-l1", "status": "passed", "timestamp": "2026-11-03T10:00:59.000Z"}
+{"event": "start", "testId": "h-step-all", "testName": "kind: step records for every step", "feature": "H-capture-steps h-step-all", "timestamp": "2026-11-03T10:00:00.000Z"}
+{"event": "step", "testId": "h-step-all", "status": "passed", "text": "the parent", "keyword": "Given", "timestamp": "2026-11-03T10:00:01.000Z", "durationMs": 5000}
+{"event": "step", "testId": "h-step-all", "status": "passed", "text": "the first child", "timestamp": "2026-11-03T10:00:02.000Z", "durationMs": 1000, "level": 1}
+{"event": "step", "testId": "h-step-all", "status": "passed", "text": "the second child", "timestamp": "2026-11-03T10:00:04.000Z", "durationMs": 1000, "level": 1}
+{"event": "step", "testId": "h-step-all", "status": "passed", "text": "the next", "keyword": "When", "timestamp": "2026-11-03T10:00:07.000Z", "durationMs": 1000}
+{"event": "end", "testId": "h-step-all", "status": "passed", "timestamp": "2026-11-03T10:00:59.000Z"}
+{"event": "start", "testId": "h-marker-l1", "testName": "kind: marker bars for the level-1 steps", "feature": "H-capture-steps h-marker-l1", "timestamp": "2026-11-03T10:00:00.000Z"}
+{"event": "step", "testId": "h-marker-l1", "status": "passed", "text": "the parent", "keyword": "Given", "timestamp": "2026-11-03T10:00:01.000Z", "durationMs": 5000}
+{"event": "step", "testId": "h-marker-l1", "status": "passed", "text": "the first child", "timestamp": "2026-11-03T10:00:02.000Z", "durationMs": 1000, "level": 1}
+{"event": "step", "testId": "h-marker-l1", "status": "passed", "text": "the second child", "timestamp": "2026-11-03T10:00:04.000Z", "durationMs": 1000, "level": 1}
+{"event": "step", "testId": "h-marker-l1", "status": "passed", "text": "the next", "keyword": "When", "timestamp": "2026-11-03T10:00:07.000Z", "durationMs": 1000}
+{"event": "end", "testId": "h-marker-l1", "status": "passed", "timestamp": "2026-11-03T10:00:59.000Z"}
+{"event": "start", "testId": "h-marker-all", "testName": "kind: marker bars for every step", "feature": "H-capture-steps h-marker-all", "timestamp": "2026-11-03T10:00:00.000Z"}
+{"event": "step", "testId": "h-marker-all", "status": "passed", "text": "the parent", "keyword": "Given", "timestamp": "2026-11-03T10:00:01.000Z", "durationMs": 5000}
+{"event": "step", "testId": "h-marker-all", "status": "passed", "text": "the first child", "timestamp": "2026-11-03T10:00:02.000Z", "durationMs": 1000, "level": 1}
+{"event": "step", "testId": "h-marker-all", "status": "passed", "text": "the second child", "timestamp": "2026-11-03T10:00:04.000Z", "durationMs": 1000, "level": 1}
+{"event": "step", "testId": "h-marker-all", "status": "passed", "text": "the next", "keyword": "When", "timestamp": "2026-11-03T10:00:07.000Z", "durationMs": 1000}
+{"event": "end", "testId": "h-marker-all", "status": "passed", "timestamp": "2026-11-03T10:00:59.000Z"}
+{"event": "start", "testId": "h-plain", "testName": "s0 with no capture step records (control)", "feature": "H-capture-steps h-plain", "timestamp": "2026-11-03T10:00:00.000Z"}
+{"event": "step", "testId": "h-plain", "status": "passed", "text": "the parent", "keyword": "Given", "timestamp": "2026-11-03T10:00:01.000Z", "durationMs": 5000}
+{"event": "step", "testId": "h-plain", "status": "passed", "text": "the first child", "timestamp": "2026-11-03T10:00:02.000Z", "durationMs": 1000, "level": 1}
+{"event": "step", "testId": "h-plain", "status": "passed", "text": "the second child", "timestamp": "2026-11-03T10:00:04.000Z", "durationMs": 1000, "level": 1}
+{"event": "step", "testId": "h-plain", "status": "passed", "text": "the next", "keyword": "When", "timestamp": "2026-11-03T10:00:07.000Z", "durationMs": 1000}
+{"event": "end", "testId": "h-plain", "status": "passed", "timestamp": "2026-11-03T10:00:59.000Z"}

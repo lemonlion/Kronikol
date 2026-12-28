@@ -1,0 +1,122 @@
+# Round 3's 16 inputs again with their responses kept, then round 4's 14 (untagged is in both), on four builds, 2026-12-27.
+round-top              5.35.2       a=0 b-first-ms=0 b-half-ms=1 b-later=1
+round-top              R1           a=0 b-first-ms=- b-half-ms=- b-later=1   SAID: Steps ran at once
+round-top              R1+trim      a=0 b-first-ms=1 b-half-ms=1 b-later=1
+round-top              corrected          a=0 b-first-ms=1 b-half-ms=1 b-later=1
+round-child            5.35.2       a=0 b-half-ms=0 b-later=0
+round-child            R1           a=0.0 b-half-ms=0 b-later=0.1   SAID: Steps ran at once
+round-child            R1+trim      a=0.0 b-half-ms=0.1 b-later=0.1
+round-child            corrected          a=0.0 b-half-ms=0.1 b-later=0.1
+round-frac             5.35.2       a=0 b-0.3ms=1 b-later=1
+round-frac             R1           a=0 b-0.3ms=- b-later=1   SAID: Steps ran at once
+round-frac             R1+trim      a=0 b-0.3ms=1 b-later=1
+round-frac             corrected          a=0 b-0.3ms=1 b-later=1
+child-outlives         5.35.2       c=0 gap=0 n=1
+child-outlives         R1           c=0.0 gap=0 n=1
+child-outlives         R1+trim      c=0.0 gap=0 n=1
+child-outlives         corrected          c=0.0 gap=0 n=1
+up-two                 5.35.2       g=0 c-after=0 p-gap=0 d=0 p-end=0
+up-two                 R1           g=0.0.0 c-after=0.0 p-gap=0 d=0.1 p-end=0
+up-two                 R1+trim      g=0.0.0 c-after=0.0 p-gap=0 d=0.1 p-end=0
+up-two                 corrected          g=0.0.0 c-after=0.0 p-gap=0 d=0.1 p-end=0
+reused-id              5.35.2       first=0 second=1
+reused-id              R1           first=0 second=1
+reused-id              R1+trim      first=0 second=1
+reused-id              corrected          first=0 second=1
+negative-duration      5.35.2       a=0 b=1
+negative-duration      R1           a=0 b=1
+negative-duration      R1+trim      a=0 b=1
+negative-duration      corrected          a=0 b=1
+neg-level-tie          5.35.2       a=0 n=0 b=2
+neg-level-tie          R1           a=0 n=- b=2   SAID: Steps ran at once
+neg-level-tie          R1+trim      a=0 n=- b=2   SAID: Steps ran at once
+neg-level-tie          corrected          a=0 n=- b=2   SAID: Steps ran at once
+promise-all-real       5.35.2       a-alone=0 both=0 b-alone=0 p=0
+promise-all-real       R1           a-alone=0.0 both=0 b-alone=0.1 p=0   SAID: Steps ran at once
+promise-all-real       R1+trim      a-alone=0.0 both=0 b-alone=0.1 p=0   SAID: Steps ran at once
+promise-all-real       corrected          a-alone=0.0 both=0 b-alone=0.1 p=0   SAID: Steps ran at once
+round-three            5.35.2       a=0 b0=0 c0=1 c=2
+round-three            R1           a=0 b0=- c0=- c=2   SAID: Steps ran at once
+round-three            R1+trim      a=0 b0=1 c0=2 c=2
+round-three            corrected          a=0 b0=1 c0=2 c=2
+after-last             5.35.2       b=1 teardown=1
+after-last             R1           b=1 teardown=1
+after-last             R1+trim      b=1 teardown=1
+after-last             corrected          b=1 teardown=1
+no-keyword-child-only  5.35.2       a=0 b=0 b-late=0 n=1
+no-keyword-child-only  R1           a=0.0 b=0.1 b-late=0.1 n=1
+no-keyword-child-only  R1+trim      a=0.0 b=0.1 b-late=0.1 n=1
+no-keyword-child-only  corrected          a=0 b=0 b-late=0 n=1
+retry-nested           5.35.2       second-try=0 second-own=0
+retry-nested           R1           second-try=0.0 second-own=0
+retry-nested           R1+trim      second-try=0.0 second-own=0
+retry-nested           corrected          second-try=0.0 second-own=0
+untagged               5.35.2       tagged=0 no-id=0
+untagged               R1           tagged=0.0 no-id=0.0
+untagged               R1+trim      tagged=0.0 no-id=0.0
+untagged               corrected          tagged=0.0 no-id=0.0
+round-written-at-end   5.35.2       a=0 c=1 b=1
+round-written-at-end   R1           a=0 c=1 b=1   SAID: Steps ran at once
+round-written-at-end   R1+trim      a=0 c=1.0 b=1
+round-written-at-end   corrected          a=0 c=1.0 b=1
+round-past-a-third     5.35.2       both=0 a=0 d=0
+round-past-a-third     R1           both=0 a=0.0 d=0   SAID: Steps ran at once
+round-past-a-third     R1+trim      both=0 a=0.0 d=0.2   SAID: Steps ran at once
+round-past-a-third     corrected          both=0 a=0.0 d=0.2   SAID: Steps ran at once
+
+untagged               5.35.2       tagged=0 no-id=0
+untagged               R1           tagged=0.0 no-id=0.0
+untagged               R1+trim      tagged=0.0 no-id=0.0
+untagged               corrected          tagged=0.0 no-id=0.0
+stuck-nested           5.35.2       a=0 p=1 q=1 s1=1 s2=1
+stuck-nested           R1           a=0 p=1 q=1.0 s1=1.1 s2=1.1
+stuck-nested           R1+trim      a=0 p=1 q=1.0 s1=1.1 s2=1.1
+stuck-nested           corrected          a=0 p=1 q=1.0 s1=1.1 s2=1.1
+stuck-then-sibling     5.35.2       f=0 f-or-b=0 b=0 p=0
+stuck-then-sibling     R1           f=0.0 f-or-b=0.1 b=0.1 p=0
+stuck-then-sibling     R1+trim      f=0.0 f-or-b=0.1 b=0.1 p=0
+stuck-then-sibling     corrected          f=0.0 f-or-b=0.1 b=0.1 p=0
+float-over-two         5.35.2       f1=1 b=1 c=2 f2=2 d=3
+float-over-two         R1           f1=- b=- c=- f2=0 d=3   SAID: Steps ran at once
+float-over-two         R1+trim      f1=- b=- c=- f2=0 d=3   SAID: Steps ran at once
+float-over-two         corrected          f1=- b=- c=- f2=0 d=3   SAID: Steps ran at once
+whole-at-end           5.35.2       a=0 a-last=0 b-first=0 b=1
+whole-at-end           R1           a=0 a-last=1 b-first=1 b=1
+whole-at-end           R1+trim      a=0 a-last=1 b-first=1 b=1
+whole-at-end           corrected          a=0 a-last=1 b-first=1 b=1
+whole-at-end-nested    5.35.2       a=0 a-last=0 b-first=0 b-last=0 p=0 p-last=0 n-first=0
+whole-at-end-nested    R1           a=0.0 a-last=0.1 b-first=0.1 b-last=0 p=0 p-last=1 n-first=1
+whole-at-end-nested    R1+trim      a=0.0 a-last=0.1 b-first=0.1 b-last=0 p=0 p-last=1 n-first=1
+whole-at-end-nested    corrected          a=0.0 a-last=0.1 b-first=0.1 b-last=0 p=0 p-last=1 n-first=1
+whole-net-tap          5.35.2       a=0 a-last=1 b-first=1 b=1
+whole-net-tap          R1           a=0 a-last=1 b-first=1 b=1
+whole-net-tap          R1+trim      a=0 a-last=1 b-first=1 b=1
+whole-net-tap          corrected          a=0 a-last=1 b-first=1 b=1
+level-jump-back        5.35.2       c2=0 d1=0 e2=0 d1b=0 p=0
+level-jump-back        R1           c2=0.0 d1=0.1 e2=0.1.0 d1b=0.1 p=0
+level-jump-back        R1+trim      c2=0.0 d1=0.1 e2=0.1.0 d1b=0.1 p=0
+level-jump-back        corrected          c2=0.0 d1=0.1 e2=0.1.0 d1b=0.1 p=0
+zero-steps-one-ms      5.35.2       c=2 d=3
+zero-steps-one-ms      R1           c=2 d=3
+zero-steps-one-ms      R1+trim      c=2 d=3
+zero-steps-one-ms      corrected          c=2 d=3
+deep-6                 5.35.2       l5=0 l3=0 n=1
+deep-6                 R1           l5=0.0.0.0.0.0 l3=0.0.0 n=1
+deep-6                 R1+trim      l5=0.0.0.0.0.0 l3=0.0.0 n=1
+deep-6                 corrected          l5=0.0.0.0.0.0 l3=0.0.0 n=1
+bg-and-own             5.35.2       bg-child=- bg=- gap=- own-child=0 own=0
+bg-and-own             R1           bg-child=b0.0 bg=b0 gap=b0 own-child=0.0 own=0
+bg-and-own             R1+trim      bg-child=b0.0 bg=b0 gap=b0 own-child=0.0 own=0
+bg-and-own             corrected          bg-child=b0.0 bg=b0 gap=b0 own-child=0.0 own=0
+only-nested-timed      5.35.2       a=- b=1
+only-nested-timed      R1           a=0.0 b=1
+only-nested-timed      R1+trim      a=0.0 b=1
+only-nested-timed      corrected          a=0.0 b=1
+response-before-end-of-next 5.35.2       straddles=0 b=1
+response-before-end-of-next R1           straddles=0 b=1
+response-before-end-of-next R1+trim      straddles=0 b=1
+response-before-end-of-next corrected          straddles=0 b=1
+service-call-straddles 5.35.2       outer=0 inner=0
+service-call-straddles R1           outer=0 inner=1
+service-call-straddles R1+trim      outer=0 inner=1
+service-call-straddles corrected          outer=0 inner=1

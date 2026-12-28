@@ -1,0 +1,63 @@
+# What a step does in its last millisecond: seven real Playwright 1.62.1 runs through the unchanged reporter, 2026-12-27. Each sub-step and expect against
+# Playwright's own tree. A 'NOT LISTED' expect is one the reader could not match by name. Made by the independent check of the plan; the builds' answers read again after the fix.
+
+== q1
+5.35.2     an expect ends each step                   expect  {'right': 36}
+5.35.2     a checking sub-step ends each step         step    {'right': 72}
+5.35.2     a checking sub-step ends each step         expect  {'NOT LISTED': 36}
+R1         an expect ends each step                   expect  {'right': 24, 'UNDER ANOTHER STEP': 12}
+R1         a checking sub-step ends each step         step    {'right': 72}
+R1         a checking sub-step ends each step         expect  {'NOT LISTED': 36}
+corrected  an expect ends each step                   expect  {'right': 36}
+corrected  a checking sub-step ends each step         step    {'right': 72}
+corrected  a checking sub-step ends each step         expect  {'NOT LISTED': 36}
+
+== q2
+5.35.2     an expect ends each step                   expect  {'right': 60}
+5.35.2     a quick sub-step ends each step            step    {'right': 120}
+5.35.2     nested steps that end with an expect       step    {'right': 60}
+5.35.2     nested steps that end with an expect       expect  {'at an ancestor': 60, 'right': 20}
+R1         an expect ends each step                   expect  {'right': 42, 'UNDER ANOTHER STEP': 18}
+R1         a quick sub-step ends each step            step    {'right': 98, 'UNDER ANOTHER STEP': 22}
+R1         nested steps that end with an expect       step    {'right': 60}
+R1         nested steps that end with an expect       expect  {'right': 32, 'at an ancestor': 25, 'UNDER ANOTHER STEP': 23}
+corrected  an expect ends each step                   expect  {'right': 60}
+corrected  a quick sub-step ends each step            step    {'right': 120}
+corrected  nested steps that end with an expect       step    {'right': 60}
+corrected  nested steps that end with an expect       expect  {'right': 32, 'at an ancestor': 48}
+
+== q3
+5.35.2     a soft expect fails at the end of a step   expect  {'right': 24}
+R1         a soft expect fails at the end of a step   expect  {'right': 24}
+corrected  a soft expect fails at the end of a step   expect  {'right': 24}
+
+== q4
+5.35.2     a watcher started at the end of a step     step    {'right': 16}
+R1         a watcher started at the end of a step     step    {'right': 9, 'UNDER ANOTHER STEP': 7}
+corrected  a watcher started at the end of a step     step    {'right': 16}
+
+== q5
+5.35.2     a Then of expects only                     expect  {'right': 27, 'UNDER ANOTHER STEP': 13}
+R1         a Then of expects only                     expect  {'right': 30, 'UNDER ANOTHER STEP': 10}
+corrected  a Then of expects only                     expect  {'right': 37, 'UNDER ANOTHER STEP': 3}
+
+== q6
+5.35.2     a quick branch beside a call               step    {'right': 80, 'at an ancestor': 40}
+R1         a quick branch beside a call               step    {'right': 87, 'UNDER ANOTHER STEP': 33}
+corrected  a quick branch beside a call               step    {'right': 120}
+
+== q7
+5.35.2     a quick branch fails beside a call         step    {'right': 60, 'at an ancestor': 30}
+R1         a quick branch fails beside a call         step    {'right': 89, 'UNDER ANOTHER STEP': 1}
+corrected  a quick branch fails beside a call         step    {'right': 90}
+
+== short.py (F44, F45)
+F44 a step under 1 ms        5.35.2     call at 1   rows: 0 Given basket | 0.0 One | 0.1 Two | 1 When pay
+F44 a step under 1 ms        R1         call at 1   rows: 0 Given basket | 0.0 One | 0.1 Two | 1 When pay
+F44 a step under 1 ms        corrected  call at 1   rows: 0 Given basket | 0.0 One | 0.1 Two | 1 When pay
+F45 the phase                5.35.2     call at 0, in Setup: yes   rows: 0 Given basket | 1 When pay
+F45 the phase                R1         call at 0, in Setup: yes   rows: 0 Given basket | 1 When pay
+F45 the phase                corrected  call at 1, in Setup: no   rows: 0 Given basket | 1 When pay
+F45 a duration with no end   5.35.2     call at 1   rows: 0 Given basket | 1 When pay
+F45 a duration with no end   R1         call at no report   rows: 
+F45 a duration with no end   corrected  call at 1   rows: 0 Given basket | 1 When pay

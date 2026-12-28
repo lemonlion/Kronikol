@@ -1,0 +1,852 @@
+##### asserts-101.txt
+set                        build      calls   exact  above   none  WRONG   against 5.35.2: better / worse
+asserts-first              5.35.2       695   22.7%  57.6%   5.5%  14.2%      rows under a wrong parent: 119 of 355
+asserts-first              final        695   99.7%   0.3%   0.0%   0.0%     535 /    0   rows under a wrong parent: 0 of 355
+asserts-placed             5.35.2       808   15.5%  65.8%   5.9%  12.7%      rows under a wrong parent: 154 of 380
+asserts-placed             final        808   99.8%   0.1%   0.0%   0.1%     682 /    1   rows under a wrong parent: 0 of 380
+asserts-last               5.35.2       733   19.2%  58.5%   6.3%  16.0%      rows under a wrong parent: 143 of 357
+asserts-last               final        733   99.9%   0.1%   0.0%   0.0%     591 /    0   rows under a wrong parent: 0 of 357
+asserts-placed-flat        5.35.2       438   71.9%   0.0%   8.4%  19.6%      rows under a wrong parent: 0 of 118
+asserts-placed-flat        final        438   98.6%   0.0%   0.0%   1.4%     122 /    6   rows under a wrong parent: 0 of 118
+asserts-first-flat         5.35.2       405   65.2%   0.0%  11.4%  23.5%      rows under a wrong parent: 0 of 120
+asserts-first-flat         final        405   98.3%   0.0%   0.0%   1.7%     141 /    7   rows under a wrong parent: 0 of 120
+asserts-placed+net-steps   5.35.2       729   18.2%  61.9%   6.2%  13.7%      rows under a wrong parent: 145 of 373
+asserts-placed+net-steps   final        729   99.9%   0.0%   0.0%   0.1%     595 /    1   rows under a wrong parent: 0 of 373
+asserts-placed-no-duration 5.35.2       792   16.3%  66.0%   7.1%  10.6%      rows under a wrong parent: 165 of 384
+asserts-placed-no-duration final        792   26.9%  73.1%   0.0%   0.0%     140 /    0   rows under a wrong parent: 0 of 384
+asserts-placed-as-they-end 5.35.2       680   18.7%  59.7%   5.6%  16.0%      rows under a wrong parent: 171 of 329
+asserts-placed-as-they-end final        680  100.0%   0.0%   0.0%   0.0%     553 /    0   rows under a wrong parent: 0 of 329
+asserts-placed+promise.all 5.35.2      1618    6.8%  71.6%   3.7%  17.9%      rows under a wrong parent: 423 of 732
+asserts-placed+promise.all final       1618   25.5%  53.3%  21.3%   0.0%     552 /  163   rows under a wrong parent: 0 of 732
+  asserts-placed final: WRONG (worse), inside its step: 1
+  asserts-placed-flat final: WRONG (worse), last ms of its step, whole call in it: 6
+  asserts-first-flat final: WRONG (worse), last ms of its step, whole call in it: 7
+  asserts-placed+net-steps final: WRONG (worse), inside its step: 1
+  asserts-placed+promise.all final: none (worse), inside its step: 123; none (worse), first ms of its step: 40
+asserts-first                5.35.2    assertions   307: right 85, above 168, none 13, WRONG 41; notes under a wrong bar 54 of 307
+asserts-first                final     assertions   307: right 107, above 168, none 0, WRONG 32; notes under a wrong bar 32 of 307   [('T0002', 'a10', 'n10', 'n8'), ('T0004', 'a6', 'n5', 'n4'), ('T0008', 'a5', 'n5', 'n4'), ('T0008', 'a6', 'n6', 'n5')]
+asserts-placed               5.35.2    assertions   336: right 99, above 237, none 0, WRONG 0; notes under a wrong bar 0 of 336
+asserts-placed               final     assertions   336: right 188, above 148, none 0, WRONG 0; notes under a wrong bar 0 of 336
+asserts-last                 5.35.2    assertions   348: right 80, above 208, none 0, WRONG 60; notes under a wrong bar 60 of 348
+asserts-last                 final     assertions   348: right 97, above 202, none 0, WRONG 49; notes under a wrong bar 49 of 348   [('T0000', 'a4', 'n3', 'n1'), ('T0000', 'a7', 'n5', 'n1'), ('T0001', 'a10', 'n8', 'n0'), ('T0001', 'a12', 'n11', 'n7')]
+asserts-placed-flat          5.35.2    assertions    91: right 91, above 0, none 0, WRONG 0; notes under a wrong bar 0 of 91
+asserts-placed-flat          final     assertions    91: right 91, above 0, none 0, WRONG 0; notes under a wrong bar 0 of 91
+asserts-first-flat           5.35.2    assertions   110: right 69, above 0, none 14, WRONG 27; notes under a wrong bar 41 of 110
+asserts-first-flat           final     assertions   110: right 85, above 0, none 0, WRONG 25; notes under a wrong bar 25 of 110   [('T0000', 'a2', 'n1', 'n0'), ('T0000', 'a4', 'n2', 'n1'), ('T0001', 'a0', 'n2', 'n1'), ('T0003', 'a0', 'n1', 'n0')]
+asserts-placed+net-steps     5.35.2    assertions   329: right 120, above 209, none 0, WRONG 0; notes under a wrong bar 0 of 329
+asserts-placed+net-steps     final     assertions   329: right 329, above 0, none 0, WRONG 0; notes under a wrong bar 0 of 329
+asserts-placed-no-duration   5.35.2    assertions   356: right 107, above 249, none 0, WRONG 0; notes under a wrong bar 0 of 356
+asserts-placed-no-duration   final     assertions   356: right 108, above 248, none 0, WRONG 0; notes under a wrong bar 0 of 356
+asserts-placed-as-they-end   5.35.2    assertions   299: right 73, above 159, none 14, WRONG 53; notes under a wrong bar 67 of 299
+asserts-placed-as-they-end   final     assertions   299: right 125, above 174, none 0, WRONG 0; notes under a wrong bar 0 of 299
+asserts-placed+promise.all   5.35.2    assertions   630: right 111, above 437, none 0, WRONG 82; notes under a wrong bar 82 of 630
+asserts-placed+promise.all   final     assertions   630: right 184, above 445, none 0, WRONG 1; notes under a wrong bar 82 of 630   [('T0002', 'a20', 'n24', 'n21')]
+##### asserts-11.txt
+set                        build      calls   exact  above   none  WRONG   against 5.35.2: better / worse
+asserts-first              5.35.2       737   16.7%  64.3%   6.0%  13.0%      rows under a wrong parent: 138 of 361
+asserts-first              final        737   99.9%   0.0%   0.0%   0.1%     613 /    1   rows under a wrong parent: 0 of 361
+asserts-placed             5.35.2       677   21.3%  60.9%   6.4%  11.5%      rows under a wrong parent: 128 of 338
+asserts-placed             final        677  100.0%   0.0%   0.0%   0.0%     533 /    0   rows under a wrong parent: 0 of 338
+asserts-last               5.35.2       708   24.7%  57.6%   5.1%  12.6%      rows under a wrong parent: 107 of 317
+asserts-last               final        708   99.7%   0.0%   0.0%   0.3%     531 /    2   rows under a wrong parent: 0 of 317
+asserts-placed-flat        5.35.2       464   65.9%   0.0%   7.8%  26.3%      rows under a wrong parent: 0 of 128
+asserts-placed-flat        final        464   98.7%   0.0%   0.0%   1.3%     156 /    4   rows under a wrong parent: 0 of 128
+asserts-first-flat         5.35.2       436   65.4%   0.0%  13.8%  20.9%      rows under a wrong parent: 0 of 123
+asserts-first-flat         final        436   98.2%   0.0%   0.0%   1.8%     150 /    7   rows under a wrong parent: 0 of 123
+asserts-placed+net-steps   5.35.2       727   17.1%  63.5%   6.9%  12.5%      rows under a wrong parent: 136 of 350
+asserts-placed+net-steps   final        727   99.7%   0.1%   0.0%   0.1%     601 /    1   rows under a wrong parent: 0 of 350
+asserts-placed-no-duration 5.35.2       708   18.1%  63.7%   6.5%  11.7%      rows under a wrong parent: 138 of 354
+asserts-placed-no-duration final        708   26.7%  73.3%   0.0%   0.0%     129 /    0   rows under a wrong parent: 0 of 354
+asserts-placed-as-they-end 5.35.2       634   17.4%  62.1%   7.3%  13.2%      rows under a wrong parent: 182 of 338
+asserts-placed-as-they-end final        634   99.8%   0.0%   0.0%   0.2%     523 /    1   rows under a wrong parent: 0 of 338
+asserts-placed+promise.all 5.35.2      1839    7.9%  63.1%   2.8%  26.1%      rows under a wrong parent: 470 of 759
+asserts-placed+promise.all final       1839   25.2%  57.0%  17.8%   0.0%     749 /  126   rows under a wrong parent: 0 of 759
+  asserts-first final: WRONG (worse), inside its step: 1
+  asserts-last final: WRONG (worse), last ms of its step, whole call in it: 2
+  asserts-placed-flat final: WRONG (worse), last ms of its step, whole call in it: 4; WRONG, last ms of its step, whole call in it: 2
+  asserts-first-flat final: WRONG (worse), last ms of its step, whole call in it: 7; WRONG, last ms of its step, whole call in it: 1
+  asserts-placed+net-steps final: WRONG (worse), last ms of its step, whole call in it: 1
+  asserts-placed-as-they-end final: WRONG (worse), last ms of its step, whole call in it: 1
+  asserts-placed+promise.all final: none (worse), inside its step: 104; none (worse), first ms of its step: 22
+asserts-first                5.35.2    assertions   328: right 84, above 171, none 29, WRONG 44; notes under a wrong bar 73 of 328
+asserts-first                final     assertions   328: right 110, above 174, none 0, WRONG 44; notes under a wrong bar 44 of 328   [('T0002', 'a5', 'n7', 'n6'), ('T0003', 'a5', 'n7', 'n1'), ('T0005', 'a3', 'n3', 'n0'), ('T0005', 'a4', 'n3', 'n0')]
+asserts-placed               5.35.2    assertions   300: right 114, above 186, none 0, WRONG 0; notes under a wrong bar 0 of 300
+asserts-placed               final     assertions   300: right 170, above 130, none 0, WRONG 0; notes under a wrong bar 0 of 300
+asserts-last                 5.35.2    assertions   280: right 76, above 146, none 0, WRONG 58; notes under a wrong bar 58 of 280
+asserts-last                 final     assertions   280: right 103, above 147, none 0, WRONG 30; notes under a wrong bar 30 of 280   [('T0001', 'a2', 'n2', 'n1'), ('T0001', 'a3', 'n5', 'n2'), ('T0002', 'a4', 'n6', 'n2'), ('T0003', 'a8', 'n10', 'n6')]
+asserts-placed-flat          5.35.2    assertions   112: right 112, above 0, none 0, WRONG 0; notes under a wrong bar 0 of 112
+asserts-placed-flat          final     assertions   112: right 112, above 0, none 0, WRONG 0; notes under a wrong bar 0 of 112
+asserts-first-flat           5.35.2    assertions   110: right 77, above 0, none 12, WRONG 21; notes under a wrong bar 33 of 110
+asserts-first-flat           final     assertions   110: right 92, above 0, none 0, WRONG 18; notes under a wrong bar 18 of 110   [('T0000', 'a1', 'n1', 'n0'), ('T0003', 'a1', 'n1', 'n0'), ('T0007', 'a4', 'n3', 'n2'), ('T0010', 'a1', 'n1', 'n0')]
+asserts-placed+net-steps     5.35.2    assertions   308: right 106, above 202, none 0, WRONG 0; notes under a wrong bar 0 of 308
+asserts-placed+net-steps     final     assertions   308: right 307, above 1, none 0, WRONG 0; notes under a wrong bar 0 of 308
+asserts-placed-no-duration   5.35.2    assertions   338: right 120, above 218, none 0, WRONG 0; notes under a wrong bar 0 of 338
+asserts-placed-no-duration   final     assertions   338: right 122, above 216, none 0, WRONG 0; notes under a wrong bar 0 of 338
+asserts-placed-as-they-end   5.35.2    assertions   295: right 66, above 169, none 19, WRONG 41; notes under a wrong bar 60 of 295
+asserts-placed-as-they-end   final     assertions   295: right 111, above 184, none 0, WRONG 0; notes under a wrong bar 0 of 295
+asserts-placed+promise.all   5.35.2    assertions   679: right 114, above 447, none 0, WRONG 118; notes under a wrong bar 118 of 679
+asserts-placed+promise.all   final     assertions   679: right 184, above 494, none 0, WRONG 1; notes under a wrong bar 118 of 679   [('T0032', 'a39', 'n43', 'n37')]
+##### asserts-23.txt
+set                        build      calls   exact  above   none  WRONG   against 5.35.2: better / worse
+asserts-first              5.35.2       738   13.4%  65.3%   6.5%  14.8%      rows under a wrong parent: 141 of 368
+asserts-first              final        738  100.0%   0.0%   0.0%   0.0%     639 /    0   rows under a wrong parent: 0 of 368
+asserts-placed             5.35.2       708   21.3%  60.9%   6.2%  11.6%      rows under a wrong parent: 135 of 349
+asserts-placed             final        708  100.0%   0.0%   0.0%   0.0%     557 /    0   rows under a wrong parent: 0 of 349
+asserts-last               5.35.2       776   17.7%  63.8%   4.3%  14.3%      rows under a wrong parent: 155 of 396
+asserts-last               final        776  100.0%   0.0%   0.0%   0.0%     639 /    0   rows under a wrong parent: 0 of 396
+asserts-placed-flat        5.35.2       409   67.2%   0.0%  10.3%  22.5%      rows under a wrong parent: 0 of 123
+asserts-placed-flat        final        409   98.3%   0.0%   0.0%   1.7%     133 /    7   rows under a wrong parent: 0 of 123
+asserts-first-flat         5.35.2       360   65.6%   0.0%  14.4%  20.0%      rows under a wrong parent: 0 of 109
+asserts-first-flat         final        360   98.3%   0.0%   0.0%   1.7%     122 /    4   rows under a wrong parent: 0 of 109
+asserts-placed+net-steps   5.35.2       705   18.9%  64.0%   5.7%  11.5%      rows under a wrong parent: 154 of 352
+asserts-placed+net-steps   final        705   99.9%   0.1%   0.0%   0.0%     571 /    0   rows under a wrong parent: 0 of 352
+asserts-placed-no-duration 5.35.2       791   19.5%  64.5%   5.8%  10.2%      rows under a wrong parent: 154 of 376
+asserts-placed-no-duration final        791   27.9%  72.1%   0.0%   0.0%     127 /    0   rows under a wrong parent: 0 of 376
+asserts-placed-as-they-end 5.35.2       840   20.2%  64.4%   5.5%   9.9%      rows under a wrong parent: 201 of 380
+asserts-placed-as-they-end final        840   99.9%   0.0%   0.0%   0.1%     669 /    1   rows under a wrong parent: 0 of 380
+asserts-placed+promise.all 5.35.2      1561    6.8%  66.3%   5.4%  21.5%      rows under a wrong parent: 420 of 698
+asserts-placed+promise.all final       1561   21.7%  58.9%  19.3%   0.0%     531 /  122   rows under a wrong parent: 0 of 698
+  asserts-placed-flat final: WRONG (worse), last ms of its step, whole call in it: 7
+  asserts-first-flat final: WRONG (worse), last ms of its step, whole call in it: 4; WRONG, last ms of its step, whole call in it: 2
+  asserts-placed-as-they-end final: WRONG (worse), inside its step: 1
+  asserts-placed+promise.all final: none (worse), inside its step: 99; none (worse), first ms of its step: 23
+asserts-first                5.35.2    assertions   318: right 76, above 169, none 26, WRONG 47; notes under a wrong bar 73 of 318
+asserts-first                final     assertions   318: right 111, above 169, none 0, WRONG 38; notes under a wrong bar 38 of 318   [('T0000', 'a6', 'n8', 'n4'), ('T0000', 'a7', 'n9', 'n5'), ('T0000', 'a8', 'n10', 'n5'), ('T0001', 'a4', 'n4', 'n1')]
+asserts-placed               5.35.2    assertions   309: right 102, above 207, none 0, WRONG 0; notes under a wrong bar 0 of 309
+asserts-placed               final     assertions   309: right 176, above 133, none 0, WRONG 0; notes under a wrong bar 0 of 309
+asserts-last                 5.35.2    assertions   357: right 69, above 217, none 0, WRONG 71; notes under a wrong bar 71 of 357
+asserts-last                 final     assertions   357: right 103, above 209, none 0, WRONG 45; notes under a wrong bar 45 of 357   [('T0001', 'a5', 'n4', 'n1'), ('T0001', 'a7', 'n5', 'n4'), ('T0002', 'a4', 'n6', 'n2'), ('T0003', 'a6', 'n4', 'n0')]
+asserts-placed-flat          5.35.2    assertions   107: right 107, above 0, none 0, WRONG 0; notes under a wrong bar 0 of 107
+asserts-placed-flat          final     assertions   107: right 107, above 0, none 0, WRONG 0; notes under a wrong bar 0 of 107
+asserts-first-flat           5.35.2    assertions   101: right 78, above 0, none 11, WRONG 12; notes under a wrong bar 23 of 101
+asserts-first-flat           final     assertions   101: right 93, above 0, none 0, WRONG 8; notes under a wrong bar 8 of 101   [('T0002', 'a1', 'n1', 'n0'), ('T0012', 'a1', 'n1', 'n0'), ('T0015', 'a1', 'n2', 'n1'), ('T0022', 'a0', 'n1', 'n0')]
+asserts-placed+net-steps     5.35.2    assertions   332: right 118, above 214, none 0, WRONG 0; notes under a wrong bar 0 of 332
+asserts-placed+net-steps     final     assertions   332: right 332, above 0, none 0, WRONG 0; notes under a wrong bar 0 of 332
+asserts-placed-no-duration   5.35.2    assertions   353: right 116, above 237, none 0, WRONG 0; notes under a wrong bar 0 of 353
+asserts-placed-no-duration   final     assertions   353: right 119, above 234, none 0, WRONG 0; notes under a wrong bar 0 of 353
+asserts-placed-as-they-end   5.35.2    assertions   348: right 68, above 214, none 20, WRONG 46; notes under a wrong bar 66 of 348
+asserts-placed-as-they-end   final     assertions   348: right 117, above 231, none 0, WRONG 0; notes under a wrong bar 0 of 348
+asserts-placed+promise.all   5.35.2    assertions   611: right 97, above 426, none 0, WRONG 88; notes under a wrong bar 88 of 611
+asserts-placed+promise.all   final     assertions   611: right 152, above 454, none 0, WRONG 5; notes under a wrong bar 88 of 611   [('T0010', 'a20', 'n20', 'n19'), ('T0010', 'a21', 'n20', 'n19'), ('T0026', 'a11', 'n14', 'n5'), ('T0026', 'a10', 'n13', 'n5')]
+##### asserts-7.txt
+set                        build      calls   exact  above   none  WRONG   against 5.35.2: better / worse
+asserts-first              5.35.2       752   22.2%  63.7%   6.0%   8.1%      rows under a wrong parent: 146 of 355
+asserts-first              final        752   99.9%   0.1%   0.0%   0.0%     585 /    0   rows under a wrong parent: 0 of 355
+asserts-placed             5.35.2       735   25.4%  60.7%   4.2%   9.7%      rows under a wrong parent: 133 of 343
+asserts-placed             final        735   99.7%   0.1%   0.0%   0.1%     547 /    1   rows under a wrong parent: 0 of 343
+asserts-last               5.35.2       719   20.0%  61.8%   6.5%  11.7%      rows under a wrong parent: 118 of 332
+asserts-last               final        719   99.9%   0.1%   0.0%   0.0%     574 /    0   rows under a wrong parent: 0 of 332
+asserts-placed-flat        5.35.2       436   64.9%   0.0%  11.0%  24.1%      rows under a wrong parent: 0 of 119
+asserts-placed-flat        final        436   98.9%   0.0%   0.0%   1.1%     152 /    5   rows under a wrong parent: 0 of 119
+asserts-first-flat         5.35.2       428   65.7%   0.0%  10.3%  24.1%      rows under a wrong parent: 0 of 123
+asserts-first-flat         final        428   99.5%   0.0%   0.0%   0.5%     147 /    2   rows under a wrong parent: 0 of 123
+asserts-placed+net-steps   5.35.2       790   20.8%  61.6%   7.2%  10.4%      rows under a wrong parent: 142 of 355
+asserts-placed+net-steps   final        790   99.4%   0.4%   0.0%   0.3%     622 /    2   rows under a wrong parent: 0 of 355
+asserts-placed-no-duration 5.35.2       708   18.5%  63.8%   5.9%  11.7%      rows under a wrong parent: 144 of 359
+asserts-placed-no-duration final        708   26.3%  73.6%   0.0%   0.1%     125 /    1   rows under a wrong parent: 0 of 359
+asserts-placed-as-they-end 5.35.2       718   17.8%  64.3%   6.0%  11.8%      rows under a wrong parent: 202 of 361
+asserts-placed-as-they-end final        718   99.6%   0.3%   0.0%   0.1%     588 /    1   rows under a wrong parent: 0 of 361
+asserts-placed+promise.all 5.35.2      1494    8.4%  66.9%   3.8%  20.9%      rows under a wrong parent: 348 of 650
+asserts-placed+promise.all final       1494   27.2%  54.6%  18.2%   0.0%     551 /  128   rows under a wrong parent: 0 of 650
+  asserts-placed final: WRONG (worse), inside its step: 1
+  asserts-placed-flat final: WRONG (worse), last ms of its step, whole call in it: 5
+  asserts-first-flat final: WRONG (worse), last ms of its step, whole call in it: 2
+  asserts-placed+net-steps final: WRONG (worse), inside its step: 1; WRONG (worse), last ms of its step, whole call in it: 1
+  asserts-placed-no-duration final: WRONG (worse), last ms of its step, whole call in it: 1
+  asserts-placed-as-they-end final: WRONG (worse), last ms of its step, whole call in it: 1
+  asserts-placed+promise.all final: none (worse), inside its step: 118; none (worse), first ms of its step: 10
+asserts-first                5.35.2    assertions   304: right 66, above 183, none 22, WRONG 33; notes under a wrong bar 55 of 304
+asserts-first                final     assertions   304: right 96, above 176, none 0, WRONG 32; notes under a wrong bar 32 of 304   [('T0001', 'a10', 'n14', 'n3'), ('T0004', 'a10', 'n11', 'n5'), ('T0004', 'a11', 'n11', 'n5'), ('T0004', 'a12', 'n12', 'n10')]
+asserts-placed               5.35.2    assertions   290: right 106, above 184, none 0, WRONG 0; notes under a wrong bar 0 of 290
+asserts-placed               final     assertions   290: right 171, above 119, none 0, WRONG 0; notes under a wrong bar 0 of 290
+asserts-last                 5.35.2    assertions   285: right 71, above 172, none 0, WRONG 42; notes under a wrong bar 42 of 285
+asserts-last                 final     assertions   285: right 92, above 156, none 0, WRONG 37; notes under a wrong bar 37 of 285   [('T0000', 'a1', 'n1', 'n0'), ('T0000', 'a3', 'n3', 'n1'), ('T0002', 'a4', 'n6', 'n0'), ('T0002', 'a6', 'n7', 'n5')]
+asserts-placed-flat          5.35.2    assertions   103: right 103, above 0, none 0, WRONG 0; notes under a wrong bar 0 of 103
+asserts-placed-flat          final     assertions   103: right 103, above 0, none 0, WRONG 0; notes under a wrong bar 0 of 103
+asserts-first-flat           5.35.2    assertions   108: right 66, above 0, none 14, WRONG 28; notes under a wrong bar 42 of 108
+asserts-first-flat           final     assertions   108: right 85, above 0, none 0, WRONG 23; notes under a wrong bar 23 of 108   [('T0003', 'a1', 'n1', 'n0'), ('T0004', 'a2', 'n2', 'n1'), ('T0006', 'a0', 'n1', 'n0'), ('T0006', 'a1', 'n3', 'n2')]
+asserts-placed+net-steps     5.35.2    assertions   324: right 110, above 214, none 0, WRONG 0; notes under a wrong bar 0 of 324
+asserts-placed+net-steps     final     assertions   324: right 324, above 0, none 0, WRONG 0; notes under a wrong bar 0 of 324
+asserts-placed-no-duration   5.35.2    assertions   305: right 103, above 202, none 0, WRONG 0; notes under a wrong bar 0 of 305
+asserts-placed-no-duration   final     assertions   305: right 103, above 202, none 0, WRONG 0; notes under a wrong bar 0 of 305
+asserts-placed-as-they-end   5.35.2    assertions   346: right 68, above 199, none 29, WRONG 50; notes under a wrong bar 79 of 346
+asserts-placed-as-they-end   final     assertions   346: right 125, above 221, none 0, WRONG 0; notes under a wrong bar 0 of 346
+asserts-placed+promise.all   5.35.2    assertions   553: right 118, above 384, none 0, WRONG 51; notes under a wrong bar 51 of 553
+asserts-placed+promise.all   final     assertions   553: right 180, above 371, none 0, WRONG 2; notes under a wrong bar 51 of 553   [('T0026', 'a25', 'n25', 'n19'), ('T0026', 'a26', 'n25', 'n19')]
+##### asserts-777.txt
+set                        build      calls   exact  above   none  WRONG   against 5.35.2: better / worse
+asserts-first              5.35.2       823   17.4%  66.0%   5.2%  11.4%      rows under a wrong parent: 168 of 396
+asserts-first              final        823   99.9%   0.0%   0.0%   0.1%     679 /    1   rows under a wrong parent: 0 of 396
+asserts-placed             5.35.2       782   22.9%  59.5%   4.9%  12.8%      rows under a wrong parent: 132 of 357
+asserts-placed             final        782  100.0%   0.0%   0.0%   0.0%     603 /    0   rows under a wrong parent: 0 of 357
+asserts-last               5.35.2       665   15.5%  66.0%   6.5%  12.0%      rows under a wrong parent: 142 of 351
+asserts-last               final        665   99.7%   0.2%   0.0%   0.2%     561 /    1   rows under a wrong parent: 0 of 351
+asserts-placed-flat        5.35.2       457   68.1%   0.0%  12.3%  19.7%      rows under a wrong parent: 0 of 123
+asserts-placed-flat        final        457   98.7%   0.0%   0.0%   1.3%     145 /    5   rows under a wrong parent: 0 of 123
+asserts-first-flat         5.35.2       397   64.5%   0.0%  11.6%  23.9%      rows under a wrong parent: 0 of 115
+asserts-first-flat         final        397   99.0%   0.0%   0.0%   1.0%     141 /    4   rows under a wrong parent: 0 of 115
+asserts-placed+net-steps   5.35.2       698   21.2%  64.2%   5.2%   9.5%      rows under a wrong parent: 120 of 329
+asserts-placed+net-steps   final        698   99.9%   0.0%   0.0%   0.1%     550 /    1   rows under a wrong parent: 0 of 329
+asserts-placed-no-duration 5.35.2       760   16.6%  64.3%   5.9%  13.2%      rows under a wrong parent: 155 of 368
+asserts-placed-no-duration final        760   28.6%  71.4%   0.0%   0.0%     145 /    0   rows under a wrong parent: 0 of 368
+asserts-placed-as-they-end 5.35.2       671   17.7%  63.3%   6.0%  13.0%      rows under a wrong parent: 190 of 340
+asserts-placed-as-they-end final        671   99.7%   0.0%   0.0%   0.3%     550 /    1   rows under a wrong parent: 0 of 340
+asserts-placed+promise.all 5.35.2      1729    7.9%  71.7%   3.8%  16.7%      rows under a wrong parent: 485 of 787
+asserts-placed+promise.all final       1729   24.3%  59.9%  15.6%   0.1%     570 /  157   rows under a wrong parent: 0 of 787
+  asserts-first final: WRONG (worse), last ms of its step, whole call in it: 1
+  asserts-last final: WRONG (worse), inside its step: 1
+  asserts-placed-flat final: WRONG (worse), last ms of its step, whole call in it: 5; WRONG, last ms of its step, whole call in it: 1
+  asserts-first-flat final: WRONG (worse), last ms of its step, whole call in it: 4
+  asserts-placed+net-steps final: WRONG (worse), last ms of its step, whole call in it: 1
+  asserts-placed-as-they-end final: WRONG (worse), last ms of its step, whole call in it: 1; WRONG, inside its step: 1
+  asserts-placed+promise.all final: none (worse), inside its step: 128; none (worse), first ms of its step: 28; WRONG, last ms of its step, whole call in it: 1; WRONG (worse), first ms of its step: 1
+asserts-first                5.35.2    assertions   354: right 67, above 218, none 22, WRONG 47; notes under a wrong bar 69 of 354
+asserts-first                final     assertions   354: right 95, above 219, none 0, WRONG 40; notes under a wrong bar 40 of 354   [('T0000', 'a5', 'n5', 'n0'), ('T0000', 'a8', 'n8', 'n0'), ('T0000', 'a13', 'n14', 'n5'), ('T0001', 'a5', 'n6', 'n0')]
+asserts-placed               5.35.2    assertions   313: right 124, above 189, none 0, WRONG 0; notes under a wrong bar 0 of 313
+asserts-placed               final     assertions   313: right 202, above 111, none 0, WRONG 0; notes under a wrong bar 0 of 313
+asserts-last                 5.35.2    assertions   311: right 72, above 195, none 0, WRONG 44; notes under a wrong bar 44 of 311
+asserts-last                 final     assertions   311: right 82, above 191, none 0, WRONG 38; notes under a wrong bar 38 of 311   [('T0000', 'a9', 'n8', 'n1'), ('T0001', 'a2', 'n2', 'n0'), ('T0003', 'a0', 'n1', 'n0'), ('T0004', 'a9', 'n8', 'n0')]
+asserts-placed-flat          5.35.2    assertions   107: right 107, above 0, none 0, WRONG 0; notes under a wrong bar 0 of 107
+asserts-placed-flat          final     assertions   107: right 107, above 0, none 0, WRONG 0; notes under a wrong bar 0 of 107
+asserts-first-flat           5.35.2    assertions   108: right 74, above 0, none 13, WRONG 21; notes under a wrong bar 34 of 108
+asserts-first-flat           final     assertions   108: right 90, above 0, none 0, WRONG 18; notes under a wrong bar 18 of 108   [('T0007', 'a3', 'n2', 'n1'), ('T0009', 'a1', 'n1', 'n0'), ('T0009', 'a2', 'n2', 'n1'), ('T0011', 'a2', 'n2', 'n1')]
+asserts-placed+net-steps     5.35.2    assertions   285: right 114, above 171, none 0, WRONG 0; notes under a wrong bar 0 of 285
+asserts-placed+net-steps     final     assertions   285: right 285, above 0, none 0, WRONG 0; notes under a wrong bar 0 of 285
+asserts-placed-no-duration   5.35.2    assertions   317: right 107, above 210, none 0, WRONG 0; notes under a wrong bar 0 of 317
+asserts-placed-no-duration   final     assertions   317: right 108, above 209, none 0, WRONG 0; notes under a wrong bar 0 of 317
+asserts-placed-as-they-end   5.35.2    assertions   308: right 73, above 181, none 21, WRONG 33; notes under a wrong bar 54 of 308
+asserts-placed-as-they-end   final     assertions   308: right 119, above 189, none 0, WRONG 0; notes under a wrong bar 0 of 308
+asserts-placed+promise.all   5.35.2    assertions   691: right 105, above 513, none 0, WRONG 73; notes under a wrong bar 73 of 691
+asserts-placed+promise.all   final     assertions   691: right 179, above 511, none 0, WRONG 1; notes under a wrong bar 73 of 691   [('T0000', 'a28', 'n28', 'n23')]
+##### cost.txt
+300 steps, 1,000 calls                   5.35.2: best 1.40 s, median 1.42 s   final: best 1.46 s, median 1.48 s   median +4.5%
+1,000 overlapping steps, 1,000 calls     5.35.2: best 1.48 s, median 1.50 s   final: best 1.60 s, median 1.62 s   median +8.2%
+##### edges.txt
+== q1
+5.35.2     an expect ends each step                   expect  {'right': 36}
+5.35.2     a checking sub-step ends each step         step    {'right': 72}
+5.35.2     a checking sub-step ends each step         expect  {'NOT LISTED': 36}
+final      an expect ends each step                   expect  {'right': 36}
+final      a checking sub-step ends each step         step    {'right': 72}
+final      a checking sub-step ends each step         expect  {'NOT LISTED': 36}
+== q2
+5.35.2     an expect ends each step                   expect  {'right': 60}
+5.35.2     a quick sub-step ends each step            step    {'right': 120}
+5.35.2     nested steps that end with an expect       step    {'right': 60}
+5.35.2     nested steps that end with an expect       expect  {'at an ancestor': 60, 'right': 20}
+final      an expect ends each step                   expect  {'right': 60}
+final      a quick sub-step ends each step            step    {'right': 120}
+final      nested steps that end with an expect       step    {'right': 60}
+final      nested steps that end with an expect       expect  {'right': 32, 'at an ancestor': 48}
+== q3
+5.35.2     a soft expect fails at the end of a step   expect  {'right': 24}
+final      a soft expect fails at the end of a step   expect  {'right': 24}
+== q4
+5.35.2     a watcher started at the end of a step     step    {'right': 16}
+final      a watcher started at the end of a step     step    {'right': 16}
+== q5
+5.35.2     a Then of expects only                     expect  {'right': 27, 'UNDER ANOTHER STEP': 13}
+final      a Then of expects only                     expect  {'right': 37, 'UNDER ANOTHER STEP': 3}
+== q6
+5.35.2     a quick branch beside a call               step    {'right': 80, 'at an ancestor': 40}
+final      a quick branch beside a call               step    {'right': 120}
+   SAID Steps ran at once in 34 scenario(s), so a call made while two of them ran reads the step they ran under, or none at the top level: "Ordinary.spec.ts ›
+== q7
+5.35.2     a quick branch fails beside a call         step    {'right': 60, 'at an ancestor': 30}
+final      a quick branch fails beside a call         step    {'right': 90}
+   SAID Steps ran at once in 30 scenario(s), so a call made while two of them ran reads the step they ran under, or none at the top level: "Ordinary.spec.ts ›
+== short.py
+F44 a step under 1 ms        5.35.2     call at 1   rows: 0 Given basket | 0.0 One | 0.1 Two | 1 When pay
+F44 a step under 1 ms        final      call at 1   rows: 0 Given basket | 0.0 One | 0.1 Two | 1 When pay
+F45 the phase                5.35.2     call at 0, in Setup: yes   rows: 0 Given basket | 1 When pay
+F45 the phase                final      call at 1, in Setup: no   rows: 0 Given basket | 1 When pay
+F45 a duration with no end   5.35.2     call at 1   rows: 0 Given basket | 1 When pay
+F45 a duration with no end   final      call at 1   rows: 0 Given basket | 1 When pay
+##### inputs.txt
+round-top                    5.35.2   a=0 b-first-ms=0 b-half-ms=1 b-later=1
+round-top                    final    a=0 b-first-ms=1 b-half-ms=1 b-later=1
+round-child                  5.35.2   a=0 b-half-ms=0 b-later=0
+round-child                  final    a=0.0 b-half-ms=0.1 b-later=0.1
+round-frac                   5.35.2   a=0 b-0.3ms=1 b-later=1
+round-frac                   final    a=0 b-0.3ms=1 b-later=1
+child-outlives               5.35.2   c=0 gap=0 n=1
+child-outlives               final    c=0.0 gap=0 n=1
+up-two                       5.35.2   g=0 c-after=0 p-gap=0 d=0 p-end=0
+up-two                       final    g=0.0.0 c-after=0.0 p-gap=0 d=0.1 p-end=0
+reused-id                    5.35.2   first=0 second=1
+reused-id                    final    first=0 second=1
+negative-duration            5.35.2   a=0 b=1
+negative-duration            final    a=0 b=1
+neg-level-tie                5.35.2   a=0 n=0 b=2
+neg-level-tie                final    a=0 n=- b=2   SAID: Steps ran at once
+promise-all-real             5.35.2   a-alone=0 both=0 b-alone=0 p=0
+promise-all-real             final    a-alone=0.0 both=0 b-alone=0.1 p=0   SAID: Steps ran at once
+round-three                  5.35.2   a=0 b0=0 c0=1 c=2
+round-three                  final    a=0 b0=1 c0=2 c=2
+after-last                   5.35.2   b=1 teardown=1
+after-last                   final    b=1 teardown=1
+no-keyword-child-only        5.35.2   a=0 b=0 b-late=0 n=1
+no-keyword-child-only        final    a=0 b=0 b-late=0 n=1
+retry-nested                 5.35.2   second-try=0 second-own=0
+retry-nested                 final    second-try=0.0 second-own=0
+untagged                     5.35.2   tagged=0 no-id=0
+untagged                     final    tagged=0.0 no-id=0.0
+round-written-at-end         5.35.2   a=0 c=1 b=1
+round-written-at-end         final    a=0 c=1 b=1
+round-past-a-third           5.35.2   both=0 a=0 d=0
+round-past-a-third           final    both=0 a=0.0 d=0.2   SAID: Steps ran at once
+stuck-nested                 5.35.2   a=0 p=1 q=1 s1=1 s2=1
+stuck-nested                 final    a=0 p=1 q=1.0 s1=1.1 s2=1.1
+stuck-then-sibling           5.35.2   f=0 f-or-b=0 b=0 p=0
+stuck-then-sibling           final    f=0.0 f-or-b=0.1 b=0.1 p=0
+float-over-two               5.35.2   f1=1 b=1 c=2 f2=2 d=3
+float-over-two               final    f1=- b=- c=- f2=0 d=3   SAID: Steps ran at once
+whole-at-end                 5.35.2   a=0 a-last=0 b-first=0 b=1
+whole-at-end                 final    a=0 a-last=1 b-first=1 b=1
+whole-at-end-nested          5.35.2   a=0 a-last=0 b-first=0 b-last=0 p=0 p-last=0 n-first=0
+whole-at-end-nested          final    a=0.0 a-last=0.1 b-first=0.1 b-last=0 p=0 p-last=1 n-first=1
+whole-net-tap                5.35.2   a=0 a-last=1 b-first=1 b=1
+whole-net-tap                final    a=0 a-last=1 b-first=1 b=1
+level-jump-back              5.35.2   c2=0 d1=0 e2=0 d1b=0 p=0
+level-jump-back              final    c2=0.0 d1=0.1 e2=0.1.0 d1b=0.1 p=0
+zero-steps-one-ms            5.35.2   c=2 d=3
+zero-steps-one-ms            final    c=2 d=3
+deep-6                       5.35.2   l5=0 l3=0 n=1
+deep-6                       final    l5=0.0.0.0.0.0 l3=0.0.0 n=1
+bg-and-own                   5.35.2   bg-child=- bg=- gap=- own-child=0 own=0
+bg-and-own                   final    bg-child=b0.0 bg=b0 gap=b0 own-child=0.0 own=0
+only-nested-timed            5.35.2   a=- b=1
+only-nested-timed            final    a=0.0 b=1
+response-before-end-of-next  5.35.2   straddles=0 b=1
+response-before-end-of-next  final    straddles=0 b=1
+service-call-straddles       5.35.2   outer=0 inner=0
+service-call-straddles       final    outer=0 inner=1
+##### kinds.txt
+kind of file                                 row wrong              row flat       assertion wrong        assertion none      note drawn wrong            call wrong             call none      call drawn wrong      5.35.2 / final
+files/inplace                                    0 / 0                97 / 0                 0 / 0                 0 / 0                 0 / 0                 3 / 7                 0 / 0                 3 / 3
+files/before                                     0 / 0                97 / 0               90 / 51               55 / 12              145 / 63                 3 / 7                 0 / 0                 3 / 3
+files/after                                      0 / 0                97 / 0               99 / 60                 0 / 0               99 / 60                 3 / 7                 0 / 0                 3 / 3
+files/post                                     136 / 0                64 / 0               105 / 0                40 / 0               145 / 0                 3 / 7                 0 / 0                 3 / 3
+files/post-before                              136 / 0                64 / 0               90 / 61                55 / 0              145 / 61                 3 / 7                 0 / 0                 3 / 3
+files/post-after                               136 / 0                64 / 0               99 / 60                 0 / 0               99 / 60                 3 / 7                 0 / 0                 3 / 3
+files/sorted-steps                               0 / 0                97 / 0               99 / 99                 0 / 0               99 / 99                 3 / 7                 0 / 0                 3 / 3
+files/sorted-asserts                             0 / 0                97 / 0               90 / 90               55 / 55             145 / 145                 3 / 7                 0 / 0                 3 / 3
+files/sorted-text                              15 / 11                92 / 1               95 / 91               55 / 55             150 / 150                 8 / 7                 0 / 0                 8 / 8
+files/sorted-random                            76 / 35               68 / 20              104 / 94               14 / 12             119 / 114                25 / 2                 0 / 0               25 / 25
+files/sorted-desc                                0 / 0                97 / 0                 0 / 0                 0 / 0                 0 / 0                 3 / 7                 0 / 0                 3 / 3
+files/bg-ref                                    54 / 0                65 / 0              109 / 33               94 / 52              105 / 61                 3 / 7                94 / 0                 2 / 2
+files/bg-inplace                                54 / 0                65 / 0                35 / 0                44 / 0                 0 / 0                 3 / 7                94 / 0                 2 / 2
+files/bg-post                                  173 / 0                44 / 0               143 / 0               80 / 22               105 / 0                 3 / 7                94 / 0                 2 / 2
+files/bg-post-before                           173 / 0                44 / 0              129 / 43               94 / 40              105 / 61                 3 / 7                94 / 0                 2 / 2
+files/round                                      0 / 0                97 / 0                 0 / 5                 0 / 0                 0 / 0                 3 / 9                 0 / 0                 3 / 3
+files/ceil                                       0 / 0                97 / 0                0 / 22                 0 / 0                 0 / 0                3 / 24                 0 / 0                 3 / 3
+files/floor                                      0 / 0                97 / 0                 0 / 0                 0 / 0                 0 / 0                 3 / 7                 0 / 0                 3 / 3
+files/untimed                                   37 / 0                89 / 0                33 / 6                 0 / 0                 0 / 0               14 / 14                16 / 5                 2 / 2
+files/untimed-post                            148 / 37               59 / 16              138 / 40                19 / 0               124 / 0               14 / 18                16 / 4                 2 / 2
+files/untimed-before                            37 / 0                89 / 0              131 / 52                25 / 7              124 / 48               14 / 14                16 / 5                 2 / 2
+files/q-inplace                                  0 / 0                97 / 0                 0 / 0                 0 / 0                 0 / 0               64 / 86                 0 / 0               64 / 64
+files/q-before                                   0 / 0                97 / 0             112 / 116              138 / 74             250 / 190               64 / 86                 0 / 0               64 / 64
+files/q-after                                    0 / 0                97 / 0             199 / 170                 0 / 0             199 / 170               64 / 86                 0 / 0               64 / 64
+files/q-post                                   193 / 0                38 / 0               187 / 0                63 / 0               250 / 0               64 / 86                 0 / 0               64 / 64
+files/q-post-before                            193 / 0                38 / 0             112 / 155               138 / 0             250 / 155               64 / 86                 0 / 0               64 / 64
+files/q-post-after                             193 / 0                38 / 0             199 / 170                 0 / 0             199 / 170               64 / 86                 0 / 0               64 / 64
+files/q-sorted-steps                             0 / 0                97 / 0             199 / 199                 0 / 0             199 / 199               64 / 86                 0 / 0               64 / 64
+files/q-sorted-asserts                           0 / 0                97 / 0             112 / 112             138 / 138             250 / 250               64 / 86                 0 / 0               64 / 64
+files/q-sorted-text                            33 / 22                81 / 3             118 / 116             138 / 138             256 / 256               75 / 92                 0 / 0               75 / 75
+files/q-sorted-random                         135 / 84               47 / 22             171 / 148               24 / 14             201 / 167               81 / 85                 0 / 0               81 / 81
+files/q-sorted-desc                              0 / 0                97 / 0                 0 / 0                 0 / 0                 0 / 0               64 / 86                 0 / 0               64 / 64
+files/q-bg-ref                                  54 / 0                65 / 0              109 / 61             171 / 166             164 / 155               64 / 86                60 / 0               29 / 29
+files/q-bg-inplace                              54 / 0                65 / 0                35 / 0                44 / 0                 0 / 0               64 / 86                60 / 0               29 / 29
+files/q-bg-post                                213 / 0                25 / 0               194 / 0               97 / 37               164 / 0               64 / 86                60 / 0               29 / 29
+files/q-bg-post-before                         213 / 0                25 / 0             120 / 100              171 / 92             164 / 155               64 / 86                60 / 0               29 / 29
+files/q-round                                    0 / 0                97 / 0                 0 / 2                 0 / 0                 0 / 0               64 / 80                 0 / 0               64 / 64
+files/q-ceil                                     0 / 0                97 / 0                0 / 26                 0 / 0                 0 / 0              64 / 121                 0 / 0               64 / 64
+files/q-floor                                    0 / 0                97 / 0                 0 / 6                 0 / 0                 0 / 0               64 / 71                 0 / 0               64 / 64
+files/q-untimed                                 37 / 0                89 / 0               33 / 17                 0 / 0                 0 / 0               66 / 84                15 / 6               53 / 53
+files/q-untimed-post                          193 / 42               36 / 13              213 / 47                32 / 0               214 / 0               66 / 87                15 / 3               53 / 53
+files/q-untimed-before                          37 / 0                89 / 0             179 / 127               58 / 49             214 / 144               66 / 84                15 / 6               53 / 53
+jumps/jump                                       0 / 0              172 / 12              127 / 80               82 / 19              209 / 99                 3 / 8                 0 / 0                 3 / 3
+jumps/jump-inplace                               0 / 0              172 / 12                 0 / 0                 0 / 0                 0 / 0                 3 / 8                 0 / 0                 3 / 3
+jumps/jump-post                                219 / 2               117 / 5               150 / 0                59 / 0               209 / 0                 3 / 9                 0 / 0                 3 / 3
+jumps/jump-fine                                  0 / 0              172 / 12                 0 / 0                 0 / 0                 0 / 0                 0 / 0                 0 / 0                 0 / 0
+jumps/jump-nodur                                 0 / 0              172 / 12             127 / 140               82 / 13             209 / 151                 3 / 3                 0 / 0                 3 / 3
+jumps/jump-ms-slow                               0 / 0              172 / 12               61 / 20                33 / 0               94 / 20                 0 / 0                 0 / 0                 0 / 0
+jumps/nojump                                     0 / 0               172 / 0              127 / 80               82 / 19              209 / 99                 3 / 9                 0 / 0                 3 / 3
+failing/before-diff                              0 / 0               172 / 0              127 / 80               82 / 19              209 / 99                 3 / 9                 0 / 0                 3 / 3
+failing/fail-before-diff                         0 / 0               172 / 0              139 / 27                0 / 10              139 / 37                 1 / 3                 0 / 0                 1 / 1
+failing/before-round                             0 / 0               172 / 0              127 / 85               82 / 19             209 / 100                3 / 13                 0 / 0                 3 / 3
+failing/fail-before-round                        0 / 0               172 / 0              139 / 33                0 / 10              139 / 40                 1 / 4                 0 / 0                 1 / 1
+failing/before-floor                             0 / 0               172 / 0              127 / 91               82 / 21             209 / 112                 3 / 9                 0 / 0                 3 / 3
+failing/fail-before-floor                        0 / 0               172 / 0              139 / 28                0 / 10              139 / 38                 1 / 3                 0 / 0                 1 / 1
+failing/before-exact                             0 / 0               172 / 0              127 / 75               82 / 21              209 / 95                 3 / 9                 0 / 0                 3 / 3
+failing/fail-before-exact                        0 / 0               172 / 0              139 / 27                0 / 10              139 / 37                 1 / 3                 0 / 0                 1 / 1
+failing/in-diff                                  0 / 0               172 / 0                 0 / 0                 0 / 0                 0 / 0                 3 / 9                 0 / 0                 3 / 3
+failing/fail-in-diff                             0 / 0               172 / 0                 0 / 0                 0 / 0                 0 / 0                 1 / 3                 0 / 0                 1 / 1
+failing/in-round                                 0 / 0               172 / 0                 0 / 6                 0 / 0                 0 / 0                3 / 13                 0 / 0                 3 / 3
+failing/fail-in-round                            0 / 0               172 / 0                 0 / 5                 0 / 0                 0 / 0                 1 / 4                 0 / 0                 1 / 1
+failing/in-floor                                 0 / 0               172 / 0                 0 / 1                 0 / 0                 0 / 0                 3 / 9                 0 / 0                 3 / 3
+failing/fail-in-floor                            0 / 0               172 / 0                 0 / 0                 0 / 0                 0 / 0                 1 / 3                 0 / 0                 1 / 1
+failing/in-exact                                 0 / 0               172 / 0                 0 / 3                 0 / 0                 0 / 0                 3 / 9                 0 / 0                 3 / 3
+failing/fail-in-exact                            0 / 0               172 / 0                 0 / 3                 0 / 0                 0 / 0                 1 / 3                 0 / 0                 1 / 1
+failing/after-diff                               0 / 0               172 / 0              158 / 90                 0 / 0              158 / 90                 3 / 9                 0 / 0                 3 / 3
+failing/fail-after-diff                          0 / 0               172 / 0               37 / 19                 0 / 0               37 / 19                 1 / 3                 0 / 0                 1 / 1
+failing/after-round                              0 / 0               172 / 0              158 / 92                 0 / 0              158 / 88                3 / 13                 0 / 0                 3 / 3
+failing/fail-after-round                         0 / 0               172 / 0               37 / 25                 0 / 0               37 / 22                 1 / 4                 0 / 0                 1 / 1
+failing/after-floor                              0 / 0               172 / 0             158 / 109                 0 / 0             158 / 109                 3 / 9                 0 / 0                 3 / 3
+failing/fail-after-floor                         0 / 0               172 / 0               37 / 25                 0 / 0               37 / 25                 1 / 3                 0 / 0                 1 / 1
+failing/after-exact                              0 / 0               172 / 0              158 / 93                 0 / 0              158 / 92                 3 / 9                 0 / 0                 3 / 3
+failing/fail-after-exact                         0 / 0               172 / 0               37 / 24                 0 / 0               37 / 24                 1 / 3                 0 / 0                 1 / 1
+at-once/ref                                     60 / 0               301 / 0             179 / 119                63 / 9             242 / 173               97 / 20                0 / 87               97 / 97
+at-once/tree-inplace                            60 / 0               301 / 0               76 / 28                 0 / 0               76 / 76               97 / 20                0 / 87               97 / 97
+at-once/after                                   60 / 0               301 / 0             209 / 128                 0 / 0             209 / 173               97 / 20                0 / 87               97 / 97
+at-once/post                                  291 / 19              227 / 33              170 / 66                44 / 1              214 / 69               64 / 21                0 / 85               64 / 64
+at-once/post-before                           291 / 19              227 / 33             149 / 135                63 / 1             212 / 138               64 / 21                0 / 85               64 / 64
+at-once/sorted                                 60 / 14              301 / 25               76 / 47                 0 / 0               76 / 76               97 / 20                0 / 87               97 / 97
+at-once/sorted-steps                           60 / 14              301 / 25             209 / 167                 0 / 0             209 / 209               97 / 20                0 / 87               97 / 97
+at-once/sorted-desc                            60 / 14              301 / 25               76 / 47                 0 / 0               76 / 76               97 / 20                0 / 87               97 / 97
+at-once/nodur                                   60 / 0               301 / 0             179 / 191               63 / 14             242 / 200               97 / 98                 0 / 0               97 / 98
+at-once/nodur-inplace                           60 / 0               301 / 0                76 / 2                 0 / 0               76 / 76               97 / 98                 0 / 0               97 / 98
+at-once/nonestdur                               60 / 0               301 / 0             179 / 123                63 / 9             242 / 173                97 / 8                0 / 87               97 / 97
+at-once/notopdur                                60 / 0               301 / 0             179 / 194               63 / 14             242 / 200              97 / 110                 0 / 0               97 / 98
+at-once/noleafdur                               60 / 0               301 / 0                76 / 6                 0 / 0               76 / 76               97 / 33               0 / 109               97 / 98
+at-once/bg-ref                                 161 / 0               227 / 0             206 / 101              126 / 37             166 / 135               97 / 20              137 / 87               71 / 71
+at-once/bg-inplace                             161 / 0               227 / 0              142 / 28                43 / 0               45 / 45               97 / 20              137 / 87               71 / 71
+at-once/untimed-nested                         150 / 0               248 / 9               76 / 36                 0 / 0               76 / 76               97 / 49                0 / 87               97 / 97
+at-once/untimed                                188 / 1               226 / 9              131 / 44                 0 / 0               63 / 63              144 / 74               31 / 77               79 / 79
+at-once/fine                                    97 / 0               285 / 0               104 / 7                 0 / 0             104 / 104                90 / 4                0 / 90               90 / 90
+at-once/fine-jscap                              97 / 0               285 / 0               104 / 7                 0 / 0             104 / 104              203 / 14               66 / 93             269 / 111
+at-once/q-ref                                   34 / 0               318 / 0             203 / 201              177 / 94             380 / 310             187 / 246                0 / 39             187 / 187
+at-once/q-tree-inplace                          34 / 0               318 / 0               44 / 18                 0 / 0               44 / 44             187 / 246                0 / 39             187 / 187
+at-once/q-after                                 34 / 0               318 / 0             334 / 297                 0 / 0             334 / 312             187 / 246                0 / 39             187 / 187
+at-once/q-post                                428 / 19              147 / 33              270 / 69                82 / 0              352 / 45             141 / 287                0 / 37             141 / 141
+at-once/q-post-before                         428 / 19              147 / 33             175 / 273               177 / 0             352 / 249             141 / 287                0 / 37             141 / 141
+at-once/q-sorted                               34 / 10              318 / 25               44 / 39                 0 / 0               44 / 44             187 / 246                0 / 39             187 / 187
+at-once/q-sorted-steps                         34 / 10              318 / 25             334 / 321                 0 / 0             334 / 334             187 / 246                0 / 39             187 / 187
+at-once/q-sorted-desc                          34 / 10              318 / 25               44 / 39                 0 / 0               44 / 44             187 / 246                0 / 39             187 / 187
+at-once/q-nodur                                 34 / 0               318 / 0             203 / 233              177 / 71             380 / 296             187 / 187                 0 / 0             187 / 187
+at-once/q-nodur-inplace                         34 / 0               318 / 0                44 / 4                 0 / 0               44 / 44             187 / 187                 0 / 0             187 / 187
+at-once/q-nonestdur                             34 / 0               318 / 0             203 / 200              177 / 94             380 / 310             187 / 137                0 / 39             187 / 187
+at-once/q-notopdur                              34 / 0               318 / 0             203 / 233              177 / 71             380 / 296             187 / 288                 0 / 0             187 / 187
+at-once/q-noleafdur                             34 / 0               318 / 0               44 / 10                 0 / 0               44 / 44             187 / 192                0 / 70             187 / 187
+at-once/q-bg-ref                               145 / 0               235 / 0             220 / 151             213 / 177             255 / 243             187 / 246              100 / 39             124 / 124
+at-once/q-bg-inplace                           145 / 0               235 / 0              114 / 18                44 / 1               25 / 25             187 / 246              100 / 39             124 / 124
+at-once/q-untimed-nested                       130 / 0               262 / 3               44 / 24                 0 / 0               44 / 44             187 / 251                0 / 39             187 / 187
+at-once/q-untimed                              170 / 0               239 / 3              109 / 43                 0 / 0               42 / 42             225 / 267               25 / 49             154 / 154
+at-once/q-fine                                  97 / 0               285 / 0               104 / 8                 0 / 0             104 / 104               90 / 80                1 / 58               91 / 90
+at-once/q-fine-jscap                            97 / 0               285 / 0               104 / 8                 0 / 0             104 / 104             239 / 244              173 / 63             412 / 181
+actions/ref                                      0 / 0                97 / 0               90 / 51               55 / 12              145 / 63               35 / 12                 0 / 0               35 / 24
+actions/ref-chrono                               0 / 0                97 / 0               90 / 51               55 / 12              145 / 63                5 / 12                 0 / 0                 5 / 5
+actions/ref-pfs-setup                            0 / 0                97 / 0               90 / 51               55 / 12              145 / 63               35 / 12                 0 / 0               35 / 24
+actions/ref-pfs-setup-chrono                     0 / 0                97 / 0               90 / 51               55 / 12              145 / 63                5 / 12                 0 / 0                 5 / 5
+actions/ref-setup                                0 / 0                97 / 0               90 / 51               55 / 12              145 / 63               35 / 12                 0 / 0               35 / 24
+actions/ref-bg                                  54 / 0                65 / 0              109 / 33               94 / 52              105 / 61               35 / 12               145 / 0               25 / 17
+actions/ref-noassertlist                         0 / 0                97 / 0                 0 / 0                 0 / 0              145 / 63               35 / 12                 0 / 0               35 / 24
+actions/inplace-noassertlist                     0 / 0                97 / 0                 0 / 0                 0 / 0                 0 / 0               35 / 12                 0 / 0               35 / 24
+actions/post-noassertlist                      136 / 0                64 / 0                 0 / 0                 0 / 0               145 / 0               35 / 12                 0 / 0               35 / 24
+actions/nodur-pfs                                0 / 0                97 / 0              90 / 100                55 / 9             145 / 107                35 / 5                 0 / 0               35 / 24
+actions/nodur-pfs-chrono                         0 / 0                97 / 0              90 / 100                55 / 9             145 / 107                 5 / 5                 0 / 0                 5 / 5
+actions/fine-jscap                               0 / 0                97 / 0                 0 / 0                 0 / 0                 0 / 0              116 / 12                76 / 0              192 / 27
+actions/fine-jscap-chrono                        0 / 0                97 / 0                 0 / 0                 0 / 0                 0 / 0               91 / 12                58 / 0               149 / 5
+actions/fine-jscap-nodur                         0 / 0                97 / 0                 0 / 0                 0 / 0                 0 / 0               116 / 5                76 / 0              192 / 27
+actions/us-round-jscap                           0 / 0                97 / 0                0 / 13                 1 / 0                 1 / 0              116 / 14                76 / 0              192 / 27
+actions/ms-jscap                                 0 / 0                97 / 0               90 / 51               55 / 12              145 / 63              121 / 10                76 / 0              197 / 27
+actions/ms-jscap-chrono                          0 / 0                97 / 0               90 / 51               55 / 12              145 / 63               91 / 10                58 / 0               149 / 3
+actions/gaps                                     0 / 0                85 / 0               66 / 28                46 / 7              112 / 35                15 / 5                 0 / 0                15 / 5
+actions/q-ref                                    0 / 0                97 / 0             112 / 116              138 / 74             250 / 190             129 / 140                 0 / 0             129 / 104
+actions/q-ref-chrono                             0 / 0                97 / 0             112 / 116              138 / 74             250 / 190             103 / 140                 0 / 0             103 / 103
+actions/q-ref-pfs-setup                          0 / 0                97 / 0             112 / 116              138 / 74             250 / 190             129 / 140                 0 / 0             129 / 104
+actions/q-ref-pfs-setup-chrono                   0 / 0                97 / 0             112 / 116              138 / 74             250 / 190             103 / 140                 0 / 0             103 / 103
+actions/q-ref-setup                              0 / 0                97 / 0             112 / 116              138 / 74             250 / 190             129 / 140                 0 / 0             129 / 104
+actions/q-ref-bg                                54 / 0                65 / 0              109 / 61             171 / 166             164 / 155             129 / 140                87 / 0               61 / 49
+actions/q-ref-noassertlist                       0 / 0                97 / 0                 0 / 0                 0 / 0             250 / 190             129 / 140                 0 / 0             129 / 104
+actions/q-inplace-noassertlist                   0 / 0                97 / 0                 0 / 0                 0 / 0                 0 / 0             129 / 140                 0 / 0             129 / 104
+actions/q-post-noassertlist                    193 / 0                38 / 0                 0 / 0                 0 / 0               250 / 0             129 / 140                 0 / 0             129 / 104
+actions/q-nodur-pfs                              0 / 0                97 / 0             112 / 137              138 / 56             250 / 189             129 / 103                 0 / 0             129 / 104
+actions/q-nodur-pfs-chrono                       0 / 0                97 / 0             112 / 137              138 / 56             250 / 189             103 / 103                 0 / 0             103 / 103
+actions/q-fine-jscap                             0 / 0                97 / 0                 0 / 0                 1 / 0                 1 / 0             130 / 183               182 / 0             312 / 123
+actions/q-fine-jscap-chrono                      0 / 0                97 / 0                 0 / 0                 1 / 0                 1 / 0             134 / 183               177 / 0             311 / 103
+actions/q-fine-jscap-nodur                       0 / 0                97 / 0                 0 / 0                 1 / 0                 1 / 0             130 / 103               182 / 0             312 / 123
+actions/q-us-round-jscap                         0 / 0                97 / 0                0 / 15                 2 / 0                 2 / 0             130 / 189               182 / 0             312 / 123
+actions/q-ms-jscap                               0 / 0                97 / 0             112 / 116              138 / 74             250 / 190             129 / 166               182 / 0             311 / 115
+actions/q-ms-jscap-chrono                        0 / 0                97 / 0             112 / 116              138 / 74             250 / 190             134 / 166               177 / 0              311 / 86
+actions/q-gaps                                   0 / 0                85 / 0              111 / 85              119 / 42             230 / 127              92 / 113                 0 / 0               92 / 78
+
+in all, wrong or none of how many:
+  action                5.35.2: 1919 wrong, 2014 none of 7138     final: 1095 wrong, 0 none of 7138
+  action drawn          5.35.2: 3811 wrong, 0 none of 7016     final: 656 wrong, 0 none of 7016
+  assertion             5.35.2: 13966 wrong, 6433 none of 72472     final: 9183 wrong, 2726 none of 72472
+  call                  5.35.2: 10122 wrong, 3213 none of 68040     final: 10024 wrong, 2142 none of 68040
+  call drawn            5.35.2: 11253 wrong, 0 none of 65958     final: 8420 wrong, 0 none of 65958
+  note drawn            5.35.2: 19183 wrong, 0 none of 72128     final: 12499 wrong, 0 none of 72128
+  row                   5.35.2: 7489 wrong, 22374 flat of 106777     final: 382 wrong, 446 flat of 106777
+
+model against final: {'trees': 11850, 'trees that differ': 0, 'calls': 50260, 'calls that differ': 0}
+##### limits-deep.txt
+deep-25      5.35.2  ingest exit 0, read 0/0, first call at ['0'], 0.6 s []
+deep-400     5.35.2  ingest exit 0, read 0/0, first call at ['0'], 0.7 s []
+deep-2000    5.35.2  ingest exit 0, read 0/0, first call at ['0'], 0.7 s []
+deep-25      final   ingest exit 0, read 0/0, first call at ['0.0.0.0.0.0.0.0.0.0.0.0.0.0.0.0.0.0.0.0.0.0.0.0.0'], 0.7 s []
+deep-400     final   ingest exit 0, read 0/0, first call at ['0.0.0.0.0.0.0.0.0.0.0.0.0.0.0.0.0.0.0.0.0.0.0.0.0'], 0.7 s []
+deep-2000    final   ingest exit 0, read 0/0, first call at ['0.0.0.0.0.0.0.0.0.0.0.0.0.0.0.0.0.0.0.0.0.0.0.0.0'], 1.2 s []
+##### limits-ordinary.txt
+ordinary     5.35.2  ingest exit 0, read 0/0, first call at ['0'], 0.8 s []
+ordinary     final   ingest exit 0, read 0/0, first call at ['0'], 0.9 s []
+##### limits-overlap.txt
+overlap-300  5.35.2  ingest exit 0, read 0/0, first call at ['299'], 0.9 s []
+overlap-1000 5.35.2  ingest exit 0, read 0/0, first call at ['999'], 0.9 s []
+overlap-300  final   ingest exit 0, read 0/0, first call at [None], 0.9 s []
+overlap-1000 final   ingest exit 0, read 0/0, first call at [None], 1.1 s []
+##### model.txt
+as-they-end_js-tap           626 calls, 0 differ; 40 trees, 0 differ
+flat-fast_js-tap             400 calls, 0 differ; 40 trees, 0 differ
+flat-fast_net-tap            440 calls, 0 differ; 40 trees, 0 differ
+net-steps_js-tap             705 calls, 0 differ; 40 trees, 0 differ
+net-steps_net-tap            855 calls, 0 differ; 40 trees, 0 differ
+no-duration_net-tap          861 calls, 0 differ; 40 trees, 0 differ
+playwright-slow_net-tap      730 calls, 0 differ; 40 trees, 0 differ
+playwright_js-tap            656 calls, 0 differ; 40 trees, 0 differ
+playwright_net-tap           665 calls, 0 differ; 40 trees, 0 differ
+playwright_promise.all      2092 calls, 0 differ; 40 trees, 0 differ
+stopwatch_net-tap            601 calls, 0 differ; 40 trees, 0 differ
+as-they-end_js-tap           749 calls, 0 differ; 40 trees, 0 differ
+flat-fast_js-tap             428 calls, 0 differ; 40 trees, 0 differ
+flat-fast_net-tap            406 calls, 0 differ; 40 trees, 0 differ
+net-steps_js-tap             580 calls, 0 differ; 40 trees, 0 differ
+net-steps_net-tap            602 calls, 0 differ; 40 trees, 0 differ
+no-duration_net-tap          723 calls, 0 differ; 40 trees, 0 differ
+playwright-slow_net-tap      600 calls, 0 differ; 40 trees, 0 differ
+playwright_js-tap            690 calls, 0 differ; 40 trees, 0 differ
+playwright_net-tap           698 calls, 0 differ; 40 trees, 0 differ
+playwright_promise.all      2055 calls, 0 differ; 40 trees, 0 differ
+stopwatch_net-tap            703 calls, 0 differ; 40 trees, 0 differ
+as-they-end_js-tap           754 calls, 0 differ; 40 trees, 0 differ
+flat-fast_js-tap             462 calls, 0 differ; 40 trees, 0 differ
+flat-fast_net-tap            420 calls, 0 differ; 40 trees, 0 differ
+net-steps_js-tap             739 calls, 0 differ; 40 trees, 0 differ
+net-steps_net-tap            719 calls, 0 differ; 40 trees, 0 differ
+no-duration_net-tap          704 calls, 0 differ; 40 trees, 0 differ
+playwright-slow_net-tap      747 calls, 0 differ; 40 trees, 0 differ
+playwright_js-tap            654 calls, 0 differ; 40 trees, 0 differ
+playwright_net-tap           775 calls, 0 differ; 40 trees, 0 differ
+playwright_promise.all      1641 calls, 0 differ; 40 trees, 0 differ
+stopwatch_net-tap            738 calls, 0 differ; 40 trees, 0 differ
+as-they-end_js-tap           629 calls, 0 differ; 40 trees, 0 differ
+flat-fast_js-tap             421 calls, 0 differ; 40 trees, 0 differ
+flat-fast_net-tap            431 calls, 0 differ; 40 trees, 0 differ
+net-steps_js-tap             681 calls, 0 differ; 40 trees, 0 differ
+net-steps_net-tap            766 calls, 0 differ; 40 trees, 0 differ
+no-duration_net-tap          680 calls, 0 differ; 40 trees, 0 differ
+playwright-slow_net-tap      735 calls, 0 differ; 40 trees, 0 differ
+playwright_js-tap            713 calls, 0 differ; 40 trees, 0 differ
+playwright_net-tap           659 calls, 0 differ; 40 trees, 0 differ
+playwright_promise.all      2038 calls, 0 differ; 40 trees, 0 differ
+stopwatch_net-tap            740 calls, 0 differ; 40 trees, 0 differ
+as-they-end_js-tap           686 calls, 0 differ; 40 trees, 0 differ
+flat-fast_js-tap             416 calls, 0 differ; 40 trees, 0 differ
+flat-fast_net-tap            406 calls, 0 differ; 40 trees, 0 differ
+net-steps_js-tap             799 calls, 0 differ; 40 trees, 0 differ
+net-steps_net-tap            695 calls, 0 differ; 40 trees, 0 differ
+no-duration_net-tap          791 calls, 0 differ; 40 trees, 0 differ
+playwright-slow_net-tap      783 calls, 0 differ; 40 trees, 0 differ
+playwright_js-tap            765 calls, 0 differ; 40 trees, 0 differ
+playwright_net-tap           777 calls, 0 differ; 40 trees, 0 differ
+playwright_promise.all      2013 calls, 0 differ; 40 trees, 0 differ
+stopwatch_net-tap            676 calls, 0 differ; 40 trees, 0 differ
+asserts-first                752 calls, 0 differ; 40 trees, 0 differ
+asserts-first-flat           428 calls, 0 differ; 40 trees, 0 differ
+asserts-last                 719 calls, 0 differ; 40 trees, 0 differ
+asserts-placed               735 calls, 0 differ; 40 trees, 0 differ
+asserts-placed-as-they-end   718 calls, 0 differ; 40 trees, 0 differ
+asserts-placed-flat          436 calls, 0 differ; 40 trees, 0 differ
+asserts-placed-no-duration   708 calls, 0 differ; 40 trees, 0 differ
+asserts-placed_net-steps     790 calls, 0 differ; 40 trees, 0 differ
+asserts-placed_promise.all  1494 calls, 0 differ; 40 trees, 0 differ
+asserts-first                737 calls, 0 differ; 40 trees, 0 differ
+asserts-first-flat           436 calls, 0 differ; 40 trees, 0 differ
+asserts-last                 708 calls, 0 differ; 40 trees, 0 differ
+asserts-placed               677 calls, 0 differ; 40 trees, 0 differ
+asserts-placed-as-they-end   634 calls, 0 differ; 40 trees, 0 differ
+asserts-placed-flat          464 calls, 0 differ; 40 trees, 0 differ
+asserts-placed-no-duration   708 calls, 0 differ; 40 trees, 0 differ
+asserts-placed_net-steps     727 calls, 0 differ; 40 trees, 0 differ
+asserts-placed_promise.all  1839 calls, 0 differ; 40 trees, 0 differ
+asserts-first                738 calls, 0 differ; 40 trees, 0 differ
+asserts-first-flat           360 calls, 0 differ; 40 trees, 0 differ
+asserts-last                 776 calls, 0 differ; 40 trees, 0 differ
+asserts-placed               708 calls, 0 differ; 40 trees, 0 differ
+asserts-placed-as-they-end   840 calls, 0 differ; 40 trees, 0 differ
+asserts-placed-flat          409 calls, 0 differ; 40 trees, 0 differ
+asserts-placed-no-duration   791 calls, 0 differ; 40 trees, 0 differ
+asserts-placed_net-steps     705 calls, 0 differ; 40 trees, 0 differ
+asserts-placed_promise.all  1561 calls, 0 differ; 40 trees, 0 differ
+asserts-first                695 calls, 0 differ; 40 trees, 0 differ
+asserts-first-flat           405 calls, 0 differ; 40 trees, 0 differ
+asserts-last                 733 calls, 0 differ; 40 trees, 0 differ
+asserts-placed               808 calls, 0 differ; 40 trees, 0 differ
+asserts-placed-as-they-end   680 calls, 0 differ; 40 trees, 0 differ
+asserts-placed-flat          438 calls, 0 differ; 40 trees, 0 differ
+asserts-placed-no-duration   792 calls, 0 differ; 40 trees, 0 differ
+asserts-placed_net-steps     729 calls, 0 differ; 40 trees, 0 differ
+asserts-placed_promise.all  1618 calls, 0 differ; 40 trees, 0 differ
+asserts-first                823 calls, 0 differ; 40 trees, 0 differ
+asserts-first-flat           397 calls, 0 differ; 40 trees, 0 differ
+asserts-last                 665 calls, 0 differ; 40 trees, 0 differ
+asserts-placed               782 calls, 0 differ; 40 trees, 0 differ
+asserts-placed-as-they-end   671 calls, 0 differ; 40 trees, 0 differ
+asserts-placed-flat          457 calls, 0 differ; 40 trees, 0 differ
+asserts-placed-no-duration   760 calls, 0 differ; 40 trees, 0 differ
+asserts-placed_net-steps     698 calls, 0 differ; 40 trees, 0 differ
+asserts-placed_promise.all  1729 calls, 0 differ; 40 trees, 0 differ
+##### sim-101.txt
+set                        build      calls   exact  above   none  WRONG   against 5.35.2: better / worse
+playwright+js-tap          5.35.2       713   19.6%  63.0%   5.6%  11.8%      rows under a wrong parent: 123 of 331
+playwright+js-tap          final        713  100.0%   0.0%   0.0%   0.0%     573 /    0   rows under a wrong parent: 0 of 331
+playwright+net-tap         5.35.2       659   28.8%  71.2%   0.0%   0.0%      rows under a wrong parent: 133 of 336
+playwright+net-tap         final        659  100.0%   0.0%   0.0%   0.0%     469 /    0   rows under a wrong parent: 0 of 336
+playwright-slow+net-tap    5.35.2       735   29.4%  70.6%   0.0%   0.0%      rows under a wrong parent: 157 of 377
+playwright-slow+net-tap    final        735  100.0%   0.0%   0.0%   0.0%     519 /    0   rows under a wrong parent: 0 of 377
+playwright+promise.all     5.35.2      2038   10.1%  75.0%   0.0%  14.9%      rows under a wrong parent: 571 of 902
+playwright+promise.all     final       2038   21.3%  57.5%  21.1%   0.1%     556 /  213   rows under a wrong parent: 0 of 902
+flat-fast+js-tap           5.35.2       421   64.6%   0.0%   9.5%  25.9%      rows under a wrong parent: 0 of 124
+flat-fast+js-tap           final        421   99.5%   0.0%   0.0%   0.5%     149 /    2   rows under a wrong parent: 0 of 124
+flat-fast+net-tap          5.35.2       431   98.1%   0.0%   0.0%   1.9%      rows under a wrong parent: 0 of 122
+flat-fast+net-tap          final        431   97.9%   0.0%   0.0%   2.1%       0 /    1   rows under a wrong parent: 0 of 122
+as-they-end+js-tap         5.35.2       629   19.1%  60.7%   7.3%  12.9%      rows under a wrong parent: 176 of 333
+as-they-end+js-tap         final        629   99.5%   0.5%   0.0%   0.0%     506 /    0   rows under a wrong parent: 0 of 333
+stopwatch+net-tap          5.35.2       740   31.2%  68.8%   0.0%   0.0%      rows under a wrong parent: 144 of 360
+stopwatch+net-tap          final        740   99.9%   0.1%   0.0%   0.0%     508 /    0   rows under a wrong parent: 0 of 360
+net-steps+js-tap           5.35.2       681   16.7%  62.1%   8.4%  12.8%      rows under a wrong parent: 131 of 334
+net-steps+js-tap           final        681  100.0%   0.0%   0.0%   0.0%     567 /    0   rows under a wrong parent: 0 of 334
+net-steps+net-tap          5.35.2       766   24.8%  75.2%   0.0%   0.0%      rows under a wrong parent: 151 of 372
+net-steps+net-tap          final        766  100.0%   0.0%   0.0%   0.0%     576 /    0   rows under a wrong parent: 0 of 372
+no-duration+net-tap        5.35.2       680   30.1%  69.9%   0.0%   0.0%      rows under a wrong parent: 128 of 334
+no-duration+net-tap        final        680   30.1%  69.9%   0.0%   0.0%       0 /    0   rows under a wrong parent: 0 of 334
+  playwright+promise.all final: none (worse), inside its step: 147; none (worse), first ms of its step: 64; WRONG (worse), last ms of its step, whole call in it: 1; WRONG (worse), inside its step: 1
+  flat-fast+js-tap final: WRONG (worse), last ms of its step, whole call in it: 2
+  flat-fast+net-tap final: WRONG, last ms of its step, whole call in it: 8; WRONG (worse), last ms of its step, whole call in it: 1
+##### sim-11.txt
+set                        build      calls   exact  above   none  WRONG   against 5.35.2: better / worse
+playwright+js-tap          5.35.2       690   20.7%  60.9%   6.5%  11.9%      rows under a wrong parent: 122 of 327
+playwright+js-tap          final        690   99.9%   0.1%   0.0%   0.0%     546 /    0   rows under a wrong parent: 0 of 327
+playwright+net-tap         5.35.2       698   28.2%  71.8%   0.0%   0.0%      rows under a wrong parent: 119 of 350
+playwright+net-tap         final        698   99.7%   0.3%   0.0%   0.0%     499 /    0   rows under a wrong parent: 0 of 350
+playwright-slow+net-tap    5.35.2       600   30.0%  70.0%   0.0%   0.0%      rows under a wrong parent: 117 of 321
+playwright-slow+net-tap    final        600  100.0%   0.0%   0.0%   0.0%     420 /    0   rows under a wrong parent: 0 of 321
+playwright+promise.all     5.35.2      2055   10.1%  69.1%   0.0%  20.7%      rows under a wrong parent: 535 of 849
+playwright+promise.all     final       2055   18.1%  53.0%  28.9%   0.0%     634 /  304   rows under a wrong parent: 0 of 849
+flat-fast+js-tap           5.35.2       428   65.0%   0.0%  10.3%  24.8%      rows under a wrong parent: 0 of 123
+flat-fast+js-tap           final        428   98.1%   0.0%   0.0%   1.9%     149 /    8   rows under a wrong parent: 0 of 123
+flat-fast+net-tap          5.35.2       406   98.3%   0.0%   0.0%   1.7%      rows under a wrong parent: 0 of 118
+flat-fast+net-tap          final        406   97.8%   0.0%   0.0%   2.2%       0 /    2   rows under a wrong parent: 0 of 118
+as-they-end+js-tap         5.35.2       749   21.4%  63.6%   4.9%  10.1%      rows under a wrong parent: 186 of 353
+as-they-end+js-tap         final        749  100.0%   0.0%   0.0%   0.0%     589 /    0   rows under a wrong parent: 0 of 353
+stopwatch+net-tap          5.35.2       703   31.9%  68.1%   0.0%   0.0%      rows under a wrong parent: 131 of 335
+stopwatch+net-tap          final        703   99.7%   0.1%   0.0%   0.1%     478 /    1   rows under a wrong parent: 0 of 335
+net-steps+js-tap           5.35.2       580   21.7%  58.4%   6.6%  13.3%      rows under a wrong parent: 96 of 284
+net-steps+js-tap           final        580  100.0%   0.0%   0.0%   0.0%     454 /    0   rows under a wrong parent: 0 of 284
+net-steps+net-tap          5.35.2       602   26.7%  73.3%   0.0%   0.0%      rows under a wrong parent: 130 of 350
+net-steps+net-tap          final        602  100.0%   0.0%   0.0%   0.0%     441 /    0   rows under a wrong parent: 0 of 350
+no-duration+net-tap        5.35.2       723   27.5%  72.5%   0.0%   0.0%      rows under a wrong parent: 148 of 376
+no-duration+net-tap        final        723   27.5%  72.5%   0.0%   0.0%       0 /    0   rows under a wrong parent: 0 of 376
+  playwright+promise.all final: none (worse), inside its step: 236; none (worse), first ms of its step: 68
+  flat-fast+js-tap final: WRONG (worse), last ms of its step, whole call in it: 8
+  flat-fast+net-tap final: WRONG, last ms of its step, whole call in it: 7; WRONG (worse), last ms of its step, whole call in it: 2
+  stopwatch+net-tap final: WRONG (worse), inside its step: 1
+##### sim-23.txt
+set                        build      calls   exact  above   none  WRONG   against 5.35.2: better / worse
+playwright+js-tap          5.35.2       654   22.3%  59.5%   6.0%  12.2%      rows under a wrong parent: 117 of 332
+playwright+js-tap          final        654   99.7%   0.2%   0.0%   0.2%     507 /    1   rows under a wrong parent: 0 of 332
+playwright+net-tap         5.35.2       775   27.0%  72.9%   0.0%   0.1%      rows under a wrong parent: 143 of 367
+playwright+net-tap         final        775   99.6%   0.1%   0.0%   0.3%     564 /    1   rows under a wrong parent: 0 of 367
+playwright-slow+net-tap    5.35.2       747   29.6%  70.4%   0.0%   0.0%      rows under a wrong parent: 135 of 363
+playwright-slow+net-tap    final        747  100.0%   0.0%   0.0%   0.0%     526 /    0   rows under a wrong parent: 0 of 363
+playwright+promise.all     5.35.2      1641   12.2%  70.3%   0.0%  17.5%      rows under a wrong parent: 446 of 756
+playwright+promise.all     final       1641   26.2%  55.1%  18.6%   0.1%     535 /  121   rows under a wrong parent: 0 of 756
+flat-fast+js-tap           5.35.2       462   66.5%   0.0%  11.3%  22.3%      rows under a wrong parent: 0 of 115
+flat-fast+js-tap           final        462   99.4%   0.0%   0.0%   0.6%     154 /    2   rows under a wrong parent: 0 of 115
+flat-fast+net-tap          5.35.2       420   98.6%   0.0%   0.0%   1.4%      rows under a wrong parent: 0 of 114
+flat-fast+net-tap          final        420   97.9%   0.0%   0.0%   2.1%       0 /    3   rows under a wrong parent: 0 of 114
+as-they-end+js-tap         5.35.2       754   19.0%  63.4%   6.0%  11.7%      rows under a wrong parent: 166 of 329
+as-they-end+js-tap         final        754  100.0%   0.0%   0.0%   0.0%     611 /    0   rows under a wrong parent: 0 of 329
+stopwatch+net-tap          5.35.2       738   30.2%  69.8%   0.0%   0.0%      rows under a wrong parent: 132 of 345
+stopwatch+net-tap          final        738   99.6%   0.3%   0.0%   0.1%     512 /    1   rows under a wrong parent: 0 of 345
+net-steps+js-tap           5.35.2       739   18.3%  66.8%   5.8%   9.1%      rows under a wrong parent: 149 of 364
+net-steps+js-tap           final        739  100.0%   0.0%   0.0%   0.0%     604 /    0   rows under a wrong parent: 0 of 364
+net-steps+net-tap          5.35.2       719   28.1%  71.9%   0.0%   0.0%      rows under a wrong parent: 131 of 338
+net-steps+net-tap          final        719  100.0%   0.0%   0.0%   0.0%     517 /    0   rows under a wrong parent: 0 of 338
+no-duration+net-tap        5.35.2       704   30.0%  70.0%   0.0%   0.0%      rows under a wrong parent: 139 of 351
+no-duration+net-tap        final        704   30.0%  70.0%   0.0%   0.0%       0 /    0   rows under a wrong parent: 0 of 351
+  playwright+js-tap final: WRONG (worse), last ms of its step, whole call in it: 1
+  playwright+net-tap final: WRONG, last ms of its step, whole call in it: 1; WRONG (worse), inside its step: 1
+  playwright+promise.all final: none (worse), inside its step: 95; none (worse), first ms of its step: 25; WRONG (worse), last ms of its step, whole call in it: 1
+  flat-fast+js-tap final: WRONG (worse), last ms of its step, whole call in it: 2; WRONG, last ms of its step, whole call in it: 1
+  flat-fast+net-tap final: WRONG, last ms of its step, whole call in it: 6; WRONG (worse), last ms of its step, whole call in it: 3
+  stopwatch+net-tap final: WRONG (worse), inside its step: 1
+##### sim-7.txt
+set                        build      calls   exact  above   none  WRONG   against 5.35.2: better / worse
+playwright+js-tap          5.35.2       656   18.1%  59.3%   6.1%  16.5%      rows under a wrong parent: 112 of 327
+playwright+js-tap          final        656  100.0%   0.0%   0.0%   0.0%     537 /    0   rows under a wrong parent: 0 of 327
+playwright+net-tap         5.35.2       665   30.5%  69.5%   0.0%   0.0%      rows under a wrong parent: 123 of 339
+playwright+net-tap         final        665   99.7%   0.2%   0.0%   0.2%     461 /    1   rows under a wrong parent: 0 of 339
+playwright-slow+net-tap    5.35.2       730   29.7%  70.3%   0.0%   0.0%      rows under a wrong parent: 116 of 337
+playwright-slow+net-tap    final        730  100.0%   0.0%   0.0%   0.0%     513 /    0   rows under a wrong parent: 0 of 337
+playwright+promise.all     5.35.2      2092    9.4%  67.7%   0.0%  22.9%      rows under a wrong parent: 575 of 916
+playwright+promise.all     final       2092   19.4%  51.7%  28.9%   0.0%     700 /  301   rows under a wrong parent: 0 of 916
+flat-fast+js-tap           5.35.2       400   65.5%   0.0%  13.2%  21.2%      rows under a wrong parent: 0 of 121
+flat-fast+js-tap           final        400   97.2%   0.0%   0.0%   2.8%     135 /    8   rows under a wrong parent: 0 of 121
+flat-fast+net-tap          5.35.2       440  100.0%   0.0%   0.0%   0.0%      rows under a wrong parent: 0 of 123
+flat-fast+net-tap          final        440   99.5%   0.0%   0.0%   0.5%       0 /    2   rows under a wrong parent: 0 of 123
+as-they-end+js-tap         5.35.2       626   20.9%  59.1%   4.2%  15.8%      rows under a wrong parent: 157 of 306
+as-they-end+js-tap         final        626   99.7%   0.3%   0.0%   0.0%     493 /    0   rows under a wrong parent: 0 of 306
+stopwatch+net-tap          5.35.2       601   35.8%  64.2%   0.0%   0.0%      rows under a wrong parent: 111 of 330
+stopwatch+net-tap          final        601   99.3%   0.7%   0.0%   0.0%     382 /    0   rows under a wrong parent: 0 of 330
+net-steps+js-tap           5.35.2       705   17.2%  65.8%   6.7%  10.4%      rows under a wrong parent: 148 of 361
+net-steps+js-tap           final        705   99.7%   0.1%   0.0%   0.1%     582 /    1   rows under a wrong parent: 0 of 361
+net-steps+net-tap          5.35.2       855   25.5%  74.5%   0.0%   0.0%      rows under a wrong parent: 179 of 410
+net-steps+net-tap          final        855  100.0%   0.0%   0.0%   0.0%     637 /    0   rows under a wrong parent: 0 of 410
+no-duration+net-tap        5.35.2       861   30.0%  70.0%   0.0%   0.0%      rows under a wrong parent: 170 of 399
+no-duration+net-tap        final        861   30.0%  70.0%   0.0%   0.0%       0 /    0   rows under a wrong parent: 0 of 399
+  playwright+net-tap final: WRONG (worse), last ms of its step, whole call in it: 1
+  playwright+promise.all final: none (worse), inside its step: 220; none (worse), first ms of its step: 81
+  flat-fast+js-tap final: WRONG (worse), last ms of its step, whole call in it: 8; WRONG, last ms of its step, whole call in it: 3
+  flat-fast+net-tap final: WRONG (worse), last ms of its step, whole call in it: 2
+  net-steps+js-tap final: WRONG (worse), inside its step: 1
+##### sim-777.txt
+set                        build      calls   exact  above   none  WRONG   against 5.35.2: better / worse
+playwright+js-tap          5.35.2       765   20.0%  65.0%   5.0%  10.1%      rows under a wrong parent: 168 of 385
+playwright+js-tap          final        765   99.9%   0.1%   0.0%   0.0%     612 /    0   rows under a wrong parent: 0 of 385
+playwright+net-tap         5.35.2       777   28.6%  71.3%   0.0%   0.1%      rows under a wrong parent: 160 of 370
+playwright+net-tap         final        777   99.9%   0.0%   0.0%   0.1%     554 /    0   rows under a wrong parent: 0 of 370
+playwright-slow+net-tap    5.35.2       783   30.1%  69.9%   0.0%   0.0%      rows under a wrong parent: 158 of 371
+playwright-slow+net-tap    final        783  100.0%   0.0%   0.0%   0.0%     547 /    0   rows under a wrong parent: 0 of 371
+playwright+promise.all     5.35.2      2013   11.3%  69.1%   0.0%  19.7%      rows under a wrong parent: 521 of 851
+playwright+promise.all     final       2013   21.4%  48.3%  30.3%   0.0%     626 /  266   rows under a wrong parent: 0 of 851
+flat-fast+js-tap           5.35.2       416   62.0%   0.0%  10.6%  27.4%      rows under a wrong parent: 0 of 121
+flat-fast+js-tap           final        416   99.0%   0.0%   0.0%   1.0%     158 /    4   rows under a wrong parent: 0 of 121
+flat-fast+net-tap          5.35.2       406   99.5%   0.0%   0.0%   0.5%      rows under a wrong parent: 0 of 130
+flat-fast+net-tap          final        406   99.0%   0.0%   0.0%   1.0%       0 /    2   rows under a wrong parent: 0 of 130
+as-they-end+js-tap         5.35.2       686   19.8%  58.2%   8.3%  13.7%      rows under a wrong parent: 172 of 333
+as-they-end+js-tap         final        686   99.6%   0.3%   0.0%   0.1%     547 /    1   rows under a wrong parent: 0 of 333
+stopwatch+net-tap          5.35.2       676   28.1%  71.9%   0.0%   0.0%      rows under a wrong parent: 139 of 359
+stopwatch+net-tap          final        676   99.1%   0.6%   0.0%   0.3%     480 /    2   rows under a wrong parent: 0 of 359
+net-steps+js-tap           5.35.2       799   17.1%  68.5%   5.5%   8.9%      rows under a wrong parent: 160 of 391
+net-steps+js-tap           final        799   99.6%   0.4%   0.0%   0.0%     660 /    0   rows under a wrong parent: 0 of 391
+net-steps+net-tap          5.35.2       695   30.2%  69.8%   0.0%   0.0%      rows under a wrong parent: 111 of 314
+net-steps+net-tap          final        695  100.0%   0.0%   0.0%   0.0%     485 /    0   rows under a wrong parent: 0 of 314
+no-duration+net-tap        5.35.2       791   26.2%  73.8%   0.0%   0.0%      rows under a wrong parent: 168 of 406
+no-duration+net-tap        final        791   26.2%  73.8%   0.0%   0.0%       0 /    0   rows under a wrong parent: 0 of 406
+  playwright+net-tap final: WRONG, last ms of its step, whole call in it: 1
+  playwright+promise.all final: none (worse), inside its step: 195; none (worse), first ms of its step: 71
+  flat-fast+js-tap final: WRONG (worse), last ms of its step, whole call in it: 4
+  flat-fast+net-tap final: WRONG (worse), last ms of its step, whole call in it: 2; WRONG, last ms of its step, whole call in it: 2
+  as-they-end+js-tap final: WRONG (worse), inside its step: 1
+  stopwatch+net-tap final: WRONG (worse), inside its step: 2
+##### stuck.txt
+[final] Steps ran at once in 1 scenario(s), so a call made while two of them ran reads the step they ran under, or none at the top level: "T5 a step nobody awaits".
+
+== ! 7 test(s) had more than one start without an attempt number; each start after a test's first was read as a retry, and the report shows the
+  [5.35.2] s0  Stuck.spec.ts › Stuck.spec.ts › t1 the test times out on an action in a nested step  [Failed]  2.28s | 0     Given the page  0.27s  [i0-i1] 2 calls | ✗ 1     When the parent runs  2.63s  [i3-i9] 4 calls | 1.0   The quick child  0.01s | ✗ 1.1   The stuck child  2.57s | 6 calls · interactions s0 · flow s0
+      t1-page                made in given-the-page             reads 0       Given the page  0.27s  [i0-i1] 2 calls       EXACT
+      t1-page                made in given-the-page             reads 0       Given the page  0.27s  [i0-i1] 2 calls       EXACT
+      t1-parent              made in when-the-parent-runs       reads 1       When the parent runs  2.63s  [i3-i9] 4 calls EXACT
+      t1-quick               made in the-quick-child            reads 1       When the parent runs  2.63s  [i3-i9] 4 calls 
+      t1-stuck               made in the-stuck-child            reads 1       When the parent runs  2.63s  [i3-i9] 4 calls 
+  [final] s0  Stuck.spec.ts › Stuck.spec.ts › t1 the test times out on an action in a nested step  [Failed]  2.28s | 0     Given the page  0.27s  [i0-i1] 2 calls | ✗ 1     When the parent runs  2.63s  [i3-i9] 4 calls | 1.0   The quick child  0.01s  [i5] | ✗ 1.1   The stuck child  2.57s  [i7-i9] 2 calls | 6 calls · interactions s0 · flow s0
+      t1-page                made in given-the-page             reads 0       Given the page  0.27s  [i0-i1] 2 calls       EXACT
+      t1-page                made in given-the-page             reads 0       Given the page  0.27s  [i0-i1] 2 calls       EXACT
+      t1-parent              made in when-the-parent-runs       reads 1       When the parent runs  2.63s  [i3-i9] 4 calls EXACT
+      t1-quick               made in the-quick-child            reads 1.0     The quick child  0.01s  [i5]                 EXACT
+      t1-stuck               made in the-stuck-child            reads 1.1     The stuck child  2.57s  [i7-i9] 2 calls      EXACT
+
+== ! 7 test(s) had more than one start without an attempt number; each start after a test's first was read as a retry, and the report shows the
+  [5.35.2] s1  Stuck.spec.ts › Stuck.spec.ts › t2 the test times out on a promise in a nested step  [Failed]  0.96s | 0     Given a first step  0.04s  [i0] | 1     When the parent runs  [i2-i8] 4 calls | 1.0   The quick child  0.02s | 1.1   The stuck child | 5 calls · interactions s1 · flow s1
+      t2-first               made in given-a-first-step         reads 0       Given a first step  0.04s  [i0]              EXACT
+      t2-parent              made in when-the-parent-runs       reads 1       When the parent runs  [i2-i8] 4 calls        EXACT
+      t2-quick               made in the-quick-child            reads 1       When the parent runs  [i2-i8] 4 calls        
+      t2-stuck-1             made in the-stuck-child            reads 1       When the parent runs  [i2-i8] 4 calls        
+      t2-stuck-2             made in the-stuck-child            reads 1       When the parent runs  [i2-i8] 4 calls        
+  [final] s1  Stuck.spec.ts › Stuck.spec.ts › t2 the test times out on a promise in a nested step  [Failed]  0.96s | 0     Given a first step  0.04s  [i0] | 1     When the parent runs  [i2-i8] 4 calls | 1.0   The quick child  0.02s  [i4] | 1.1   The stuck child  [i6-i8] 2 calls | 5 calls · interactions s1 · flow s1
+      t2-first               made in given-a-first-step         reads 0       Given a first step  0.04s  [i0]              EXACT
+      t2-parent              made in when-the-parent-runs       reads 1       When the parent runs  [i2-i8] 4 calls        EXACT
+      t2-quick               made in the-quick-child            reads 1.0     The quick child  0.02s  [i4]                 EXACT
+      t2-stuck-1             made in the-stuck-child            reads 1.1     The stuck child  [i6-i8] 2 calls             EXACT
+      t2-stuck-2             made in the-stuck-child            reads 1.1     The stuck child  [i6-i8] 2 calls             EXACT
+
+== ! 7 test(s) had more than one start without an attempt number; each start after a test's first was read as a retry, and the report shows the
+  [5.35.2] s2  Stuck.spec.ts › T3 a step with its own timeout  [Passed]  5.76s | 0     When the parent runs  0.75s  [i0-i4] 3 calls | ✗ 0.0   The step that times out  0.21s | 3 calls · interactions s2 · flow s2
+      t3-in                  made in the-step-that-times-out    reads 0       When the parent runs  0.75s  [i0-i4] 3 calls 
+      t3-parent-after        made in when-the-parent-runs       reads 0       When the parent runs  0.75s  [i0-i4] 3 calls EXACT
+      t3-after-its-timeout   made in the-step-that-times-out    reads 0       When the parent runs  0.75s  [i0-i4] 3 calls 
+  [final] s2  Stuck.spec.ts › T3 a step with its own timeout  [Passed]  5.76s | 0     When the parent runs  0.75s  [i0-i4] 3 calls | ✗ 0.0   The step that times out  0.21s  [i0] | 3 calls · interactions s2 · flow s2
+      t3-in                  made in the-step-that-times-out    reads 0.0     The step that times out  0.21s  [i0]         EXACT
+      t3-parent-after        made in when-the-parent-runs       reads 0       When the parent runs  0.75s  [i0-i4] 3 calls EXACT
+      t3-after-its-timeout   made in the-step-that-times-out    reads 0       When the parent runs  0.75s  [i0-i4] 3 calls 
+
+== ! 7 test(s) had more than one start without an attempt number; each start after a test's first was read as a retry, and the report shows the
+  [5.35.2] s3  Stuck.spec.ts › T4 a toPass loop with a step in it  [Passed]  2.09s | 0     Then it settles  0.31s  [i0-i6] 4 calls | · 0.0   ✓ Expect to pass | 0.1   Attempt 1  0.02s | ✗ 0.2   ✗ Expect to be | 0.3   Attempt 2  0.13s | ✗ 0.4   ✗ Expect to be | 0.5   Attempt 3  0.02s | · 0.6   ✓ Expect to be | 4 calls · interactions s3 · flow s3
+      t4-1                   made in attempt-1                  reads 0       Then it settles  0.31s  [i0-i6] 4 calls      
+      t4-2                   made in attempt-2                  reads 0       Then it settles  0.31s  [i0-i6] 4 calls      
+      t4-3                   made in attempt-3                  reads 0       Then it settles  0.31s  [i0-i6] 4 calls      
+      t4-parent-after        made in then-it-settles            reads 0       Then it settles  0.31s  [i0-i6] 4 calls      EXACT
+  [final] s3  Stuck.spec.ts › T4 a toPass loop with a step in it  [Passed]  2.09s | 0     Then it settles  0.31s  [i0-i6] 4 calls | · 0.0   ✓ Expect to pass | 0.1   Attempt 1  0.02s  [i0] | ✗ 0.2   ✗ Expect to be | 0.3   Attempt 2  0.13s  [i2] | ✗ 0.4   ✗ Expect to be | 0.5   Attempt 3  0.02s  [i4] | · 0.6   ✓ Expect to be | 4 calls · interactions s3 · flow s3
+      t4-1                   made in attempt-1                  reads 0.1     Attempt 1  0.02s  [i0]                       EXACT
+      t4-2                   made in attempt-2                  reads 0.3     Attempt 2  0.13s  [i2]                       EXACT
+      t4-3                   made in attempt-3                  reads 0.5     Attempt 3  0.02s  [i4]                       EXACT
+      t4-parent-after        made in then-it-settles            reads 0       Then it settles  0.31s  [i0-i6] 4 calls      EXACT
+
+== ! 7 test(s) had more than one start without an attempt number; each start after a test's first was read as a retry, and the report shows the
+  [5.35.2] s4  Stuck.spec.ts › T5 a step nobody awaits  [Passed]  1.53s | 0     The floating step  0.39s | 1     The next step  0.13s  [i0-i2] 2 calls | 2     The step after  0.12s  [i4-i6] 2 calls | 3     The last step  0.02s  [i8] | 5 calls · interactions s4 · flow s4
+      t5-floating-1          made in the-floating-step          reads 1       The next step  0.13s  [i0-i2] 2 calls        
+      t5-next                made in the-next-step              reads 1       The next step  0.13s  [i0-i2] 2 calls        EXACT
+      t5-after               made in the-step-after             reads 2       The step after  0.12s  [i4-i6] 2 calls       EXACT
+      t5-floating-2          made in the-floating-step          reads 2       The step after  0.12s  [i4-i6] 2 calls       
+      t5-last                made in the-last-step              reads 3       The last step  0.02s  [i8]                   EXACT
+  [final] s4  Stuck.spec.ts › T5 a step nobody awaits  [Passed]  1.53s | 0     The floating step  0.39s  [i6] | 1     The next step  0.13s | 2     The step after  0.12s | 3     The last step  0.02s  [i8] | 3 calls belong to no step (before the first step, in a step the report does not list, while several steps ran that share | 5 calls · interactions s4 · flow s4
+      t5-floating-1          made in the-floating-step          reads None    (none)                                       -
+      t5-next                made in the-next-step              reads None    (none)                                       -
+      t5-after               made in the-step-after             reads None    (none)                                       -
+      t5-floating-2          made in the-floating-step          reads 0       The floating step  0.39s  [i6]               EXACT
+      t5-last                made in the-last-step              reads 3       calls belong to no step (before the first st 
+
+== ! 7 test(s) had more than one start without an attempt number; each start after a test's first was read as a retry, and the report shows the
+  [5.35.2] s5  Stuck.spec.ts › T6 a skipped step  [Passed]  1.5s | 0     Before the skip  0.02s  [i0] | 1     The skipped step | 2     After the skip  0.01s  [i2] | 2 calls · interactions s5 · flow s5
+      t6-before              made in before-the-skip            reads 0       Before the skip  0.02s  [i0]                 EXACT
+      t6-after               made in after-the-skip             reads 2       calls · interactions s5 · flow s5            
+  [final] s5  Stuck.spec.ts › T6 a skipped step  [Passed]  1.5s | 0     Before the skip  0.02s  [i0] | 1     The skipped step | 2     After the skip  0.01s  [i2] | 2 calls · interactions s5 · flow s5
+      t6-before              made in before-the-skip            reads 0       Before the skip  0.02s  [i0]                 EXACT
+      t6-after               made in after-the-skip             reads 2       calls · interactions s5 · flow s5            
+
+== ! 7 test(s) had more than one start without an attempt number; each start after a test's first was read as a retry, and the report shows the
+  [5.35.2] s6  Stuck.spec.ts › Stuck.spec.ts › retried › t7 a retried test  [Failed]  0.62s | ✗ 0     Do it  0.04s  [i0-i2] 2 calls | ✗ 0.0   The inner step  0.01s | 2 calls · interactions s6 · flow s6
+      t7-own-0               made in do-it                      reads 0       Do it  0.04s  [i0-i2] 2 calls                EXACT
+      t7-inner-0             made in the-inner-step             reads 0       Do it  0.04s  [i0-i2] 2 calls                
+  [final] s6  Stuck.spec.ts › Stuck.spec.ts › retried › t7 a retried test  [Failed]  0.62s | ✗ 0     Do it  0.04s  [i0-i2] 2 calls | ✗ 0.0   The inner step  0.01s  [i2] | 2 calls · interactions s6 · flow s6
+      t7-own-0               made in do-it                      reads 0       Do it  0.04s  [i0-i2] 2 calls                EXACT
+      t7-inner-0             made in the-inner-step             reads 0.0     The inner step  0.01s  [i2]                  EXACT
+[final] Steps ran at once in 1 scenario(s), so a call made while two of them ran reads the step they ran under, or none at the top level: "Stuck.spec.ts › t9 one branch fails while the other runs".
+
+== ! 3 test(s) had more than one start without an attempt number; each start after a test's first was read as a retry, and the report shows the
+  [5.35.2] s0  Stuck.spec.ts › Stuck.spec.ts › t8 a failing Then waits while the page calls  [Failed]  1.07s | 0     Given the open page  0.33s  [i0-i1] 2 calls | 1     When I type  0.09s  [i3] | ✗ 2     Then I see the results  0.62s  [i4] | ✗ 2.0   ✗ Expect "#results" to be visible | 4 calls · interactions s0 · flow s0
+      t8-page                made in given-the-open-page        reads 0       Given the open page  0.33s  [i0-i1] 2 calls  EXACT
+      t8-page                made in given-the-open-page        reads 0       Given the open page  0.33s  [i0-i1] 2 calls  EXACT
+      t8-search              made in when-i-type                reads 2       Then I see the results  0.62s  [i4]          
+  [final] s0  Stuck.spec.ts › Stuck.spec.ts › t8 a failing Then waits while the page calls  [Failed]  1.07s | 0     Given the open page  0.33s  [i0-i1] 2 calls | 1     When I type  0.09s  [i3] | ✗ 2     Then I see the results  0.62s  [i4] | ✗ 2.0   ✗ Expect "#results" to be visible | 4 calls · interactions s0 · flow s0
+      t8-page                made in given-the-open-page        reads 0       Given the open page  0.33s  [i0-i1] 2 calls  EXACT
+      t8-page                made in given-the-open-page        reads 0       Given the open page  0.33s  [i0-i1] 2 calls  EXACT
+      t8-search              made in when-i-type                reads 2       Then I see the results  0.62s  [i4]          
+
+== ! 3 test(s) had more than one start without an attempt number; each start after a test's first was read as a retry, and the report shows the
+  [5.35.2] s1  Stuck.spec.ts › Stuck.spec.ts › t9 one branch fails while the other runs  [Failed]  0.14s | ✗ 0     Run both  0.11s  [i0-i2] 2 calls | ✗ 0.0   The branch that fails  0.1s | 0.1   The branch that goes on  3.08s | 2 calls · interactions s1 · flow s1
+      t9-fails               made in the-branch-that-fails      reads 0       Run both  0.11s  [i0-i2] 2 calls             
+      t9-goes-on             made in the-branch-that-goes-on    reads 0       Run both  0.11s  [i0-i2] 2 calls             
+  [final] s1  Stuck.spec.ts › Stuck.spec.ts › t9 one branch fails while the other runs  [Failed]  0.14s | ✗ 0     Run both  0.11s  [i0-i2] 2 calls | ✗ 0.0   The branch that fails  0.1s | 0.1   The branch that goes on  3.08s | 2 calls · interactions s1 · flow s1
+      t9-fails               made in the-branch-that-fails      reads 0       Run both  0.11s  [i0-i2] 2 calls             
+      t9-goes-on             made in the-branch-that-goes-on    reads 0       Run both  0.11s  [i0-i2] 2 calls             
+
+== ! 3 test(s) had more than one start without an attempt number; each start after a test's first was read as a retry, and the report shows the
+  [5.35.2] s2  Stuck.spec.ts › T10 the test times out in a child of a child  [Failed]  3.74s | 0     Level zero  [i0] | 0.0   Level one | 0.1   Level two | 1 calls · interactions s2 · flow s2
+      t10-two                made in level-two                  reads 0       Level zero  [i0]                             
+  [final] s2  Stuck.spec.ts › T10 the test times out in a child of a child  [Failed]  3.74s | 0     Level zero  [i0] | 0.0   Level one  [i0] | 0.0.0 Level two  [i0] | 1 calls · interactions s2 · flow s2
+      t10-two                made in level-two                  reads 0.0.0   Level two  [i0]                              EXACT
+##### worse.txt
+final: 43 calls worse than 5.35.2 outside Promise.all; 43 within 1 ms of a written step edge; others: []

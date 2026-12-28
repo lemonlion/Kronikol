@@ -1,0 +1,140 @@
+{
+ "a 240 shape": {
+  "testId": "cb0a92c310994e9d643e4ba2ede8f44a",
+  "calls": {
+   "a-parent-before": "0",
+   "a-child1": "0.0",
+   "a-grandchild": "0.0.0",
+   "a-child1-after-grandchild": "0.0",
+   "a-child2": "0.1",
+   "a-parent-after": "0",
+   "a-next": "1"
+  },
+  "tree": [
+   "0 Given the parent",
+   "0.0 The first child",
+   "0.0.0 The grandchild",
+   "0.1 The second child",
+   "1 When the next"
+  ]
+ },
+ "b Promise.all under a parent": {
+  "testId": "f4cff2ec29aae5a908f07f9aa1334cd0",
+  "calls": {
+   "b-parent-before": "0",
+   "b-a-first": "0.0",
+   "b-a-child": "0.0.0",
+   "b-a-last": "0.0",
+   "b-b-first": "0.1",
+   "b-b-child": "0.1.0",
+   "b-b-last": "0.1",
+   "b-parent-during": "0",
+   "b-parent-after": "0"
+  },
+  "tree": [
+   "0 Run both branches",
+   "0.0 Branch A",
+   "0.0.0 Branch A child",
+   "0.1 Branch B",
+   "0.1.0 Branch B child"
+  ]
+ },
+ "b2 Promise.all at the top level": {
+  "testId": "ee81012e3c6a5e2aecedb29bb5f134e0",
+  "calls": {
+   "b2-before-any-step": "-",
+   "b2-a-first": "0",
+   "b2-a-child": "0.0",
+   "b2-b-first": "1",
+   "b2-b-child": "1.0",
+   "b2-b-last": "1",
+   "b2-c": "2"
+  },
+  "tree": [
+   "0 Top A",
+   "0.0 Top A child",
+   "1 Top B",
+   "1.0 Top B child",
+   "2 Top C"
+  ]
+ },
+ "c expect inside a child": {
+  "testId": "5ebab1bad74870e58d6a790f6baf711a",
+  "calls": {
+   "c-outer-before": "0",
+   "c-inner-before": "0.0",
+   "c-inner-after": "0.0",
+   "c-outer-after": "0",
+   "c-second": "1"
+  },
+  "tree": [
+   "0 Outer step",
+   "0.0 Inner step with expects",
+   "0.0.0 [ok] Expect \"toBe\"",
+   "0.0.1 [ok] Expect \"toBeOK\"",
+   "1 Second step"
+  ]
+ },
+ "d beforeEach makes a call and holds a step": {
+  "testId": "379055a1e5f892d9a9b978a28e11b92e",
+  "calls": {
+   "d-hook-own": "-",
+   "d-hook-step": "-",
+   "d-body-before-any-step": "-",
+   "d-body-step": "0"
+  },
+  "tree": [
+   "0 Body step"
+  ]
+ },
+ "e a boxed step": {
+  "testId": "05c721650b409d85d270abf861977207",
+  "calls": {
+   "e-box-own": "0",
+   "e-box-inner": "0.0",
+   "e-box-after-inner": "0",
+   "e-after-box": "1"
+  },
+  "tree": [
+   "0 Boxed step",
+   "0.0 Inside the box",
+   "1 After the box"
+  ]
+ },
+ "f a failing grandchild": {
+  "testId": "80a0fa85ca5000c33f3e48a98c557e9a",
+  "calls": {
+   "f-top": "0",
+   "f-child": "0.0",
+   "f-grandchild": "0.0.0"
+  },
+  "tree": [
+   "0 Top step",
+   "0.0 Child step",
+   "0.0.0 Failing grandchild",
+   "0.0.0.0 [x] the grandchild fails on purpose"
+  ]
+ },
+ "g calls at a step start": {
+  "testId": "9d0938f758c4de274c436119fc4584e8",
+  "calls": {
+   "g-s1": "0",
+   "g-s2": "1",
+   "g-s3": "2",
+   "g-s4-child1": "3.0",
+   "g-s4-child2": "3.1",
+   "g-s5": "4",
+   "g-s6": "5"
+  },
+  "tree": [
+   "0 Step one",
+   "1 Step two",
+   "2 Step three",
+   "3 Step four",
+   "3.0 Step four child one",
+   "3.1 Step four child two",
+   "4 Step five",
+   "5 Step six"
+  ]
+ }
+}

@@ -1,0 +1,21 @@
+# C-overlap / pfs: kronikol 5.31.2 ingest --phase-from-steps --separate-setup
+# StepAttributionMismatch lines in the ingest output: 0
+
+== s0  Two top-level steps overlap  (testId c-l0)
+  first-only               s0/i0   stepPath=0        phase=Setup    expected=0                                              ok
+  overlap                  s0/i2   stepPath=1        phase=Action   expected=null (two top-level steps share no parent)     DIFFERS
+  second-only              s0/i4   stepPath=1        phase=Action   expected=1                                              ok
+  tree listed:   0 Given the first | 1 When the second
+  tree expected: 0 Given the first | 1 When the second
+  tree paths match
+  calls per step (query steps): 0:5s [i0] | 1:5s [i2-i4] 2 calls
+
+== s1  Two level-1 siblings overlap  (testId c-l1)
+  one-only                 s1/i0   stepPath=0        phase=Setup    expected=0.0                                            DIFFERS
+  overlap                  s1/i2   stepPath=0        phase=Setup    expected=0 (common parent; 0.0 or 0.1 defensible)       ok
+  two-only                 s1/i4   stepPath=0        phase=Setup    expected=0.1                                            DIFFERS
+  next                     s1/i6   stepPath=1        phase=Action   expected=1                                              ok
+  tree listed:   0 Given the parent | 0.0 Sibling one | 0.1 Sibling two | 1 When the next
+  tree expected: 0 Given the parent | 0.0 Sibling one | 0.1 Sibling two | 1 When the next
+  tree paths match
+  calls per step (query steps): 0:8s [i0-i4] 3 calls | 1:1s [i6]

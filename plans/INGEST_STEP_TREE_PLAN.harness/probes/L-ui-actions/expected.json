@@ -1,0 +1,52 @@
+{
+ "A level-0 step starts inside a UI action": {
+  "testId": "l-top",
+  "calls": {
+   "a1-goto": "0",
+   "a2-click": "1",
+   "a3-click": "2",
+   "w1": "0",
+   "w2": "0",
+   "w2b": "0 (outlives its action: 8.5 to 12.5)",
+   "p1": "0 (the test's own call, before the step)",
+   "w3": "0 (begins before the step, ends at 10.5)",
+   "d3": "1 (made inside w3, after the step began)",
+   "w4": "1",
+   "w5": "1 (outlives its action: 11 to 13)",
+   "w6": "1",
+   "p2": "1 (the test's own call, before Then)",
+   "w7": "2 (after Then began, in the click's interval)",
+   "w8": "2"
+  },
+  "tree": [
+   "0 Given the shop page is open",
+   "1 When the customer places an order",
+   "2 Then the order is listed"
+  ]
+ },
+ "A level-1 step starts inside a UI action": {
+  "testId": "l-sub",
+  "calls": {
+   "a1-goto": "0",
+   "a2-click": "0.0",
+   "a3-click": "1",
+   "w1": "0",
+   "w2": "0",
+   "w2b": "0 (outlives its action: 8.5 to 12.5)",
+   "p1": "0 (the test's own call, before the step)",
+   "w3": "0 (begins before the step, ends at 10.5)",
+   "d3": "0.0 (made inside w3, after the step began)",
+   "w4": "0.0",
+   "w5": "0.0 (outlives its action: 11 to 13)",
+   "w6": "0.0",
+   "p2": "0.0 (the test's own call, before Then)",
+   "w7": "1 (after Then began, in the click's interval)",
+   "w8": "1"
+  },
+  "tree": [
+   "0 Given the shop page is open",
+   "0.0 The customer places an order",
+   "1 Then the order is listed"
+  ]
+ }
+}

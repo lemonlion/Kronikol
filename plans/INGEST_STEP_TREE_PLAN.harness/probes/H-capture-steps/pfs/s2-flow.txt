@@ -1,0 +1,10 @@
+! Step marker 2 does not match step 'the next'; interactions up to the next marker that matches carry no stepPath. (×5; summary --json lists all 5)
+s2  S0 with no capture step records (control)  [Passed]
+
+── 0  Given the parent
+  s2/i0     Caller → svc  GET /parent-own  OK  50 ms
+  s2/i2     Caller → svc  GET /first-child  OK  50 ms
+  s2/i4     Caller → svc  GET /second-child  OK  50 ms
+── 1  When the next
+  s2/i6     Caller → svc  GET /next  OK  50 ms
+4 calls shown · http s2/iN --keys for a payload

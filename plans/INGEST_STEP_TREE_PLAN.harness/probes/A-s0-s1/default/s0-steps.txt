@@ -1,0 +1,9 @@
+s0  Ingest shapes › A nested step's calls  [Passed]  59s
+stableId 0bf50b44aab5d560
+open: TestRunReport.html#sid-0bf50b44aab5d560
+
+  0     Given the parent  5s  [i0-i4] 3 calls
+    0.0   The first child  1s
+    0.1   The second child  1s
+  1     When the next  1s  [i6]
+4 calls · interactions s0 · flow s0

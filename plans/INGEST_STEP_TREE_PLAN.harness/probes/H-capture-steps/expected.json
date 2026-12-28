@@ -1,0 +1,77 @@
+{
+ "kind: step records for the level-1 steps": {
+  "testId": "h-step-l1",
+  "calls": {
+   "parent-own": "0",
+   "first-child": "0.0",
+   "second-child": "0.1",
+   "next": "1"
+  },
+  "tree": [
+   "0 Given the parent",
+   "0.0 The first child",
+   "0.1 The second child",
+   "1 When the next"
+  ]
+ },
+ "kind: step records for every step": {
+  "testId": "h-step-all",
+  "calls": {
+   "parent-own": "0",
+   "first-child": "0.0",
+   "second-child": "0.1",
+   "next": "1"
+  },
+  "tree": [
+   "0 Given the parent",
+   "0.0 The first child",
+   "0.1 The second child",
+   "1 When the next"
+  ]
+ },
+ "kind: marker bars for the level-1 steps": {
+  "testId": "h-marker-l1",
+  "calls": {
+   "parent-own": "0",
+   "first-child": "0.0",
+   "second-child": "0.1",
+   "next": "1"
+  },
+  "tree": [
+   "0 Given the parent",
+   "0.0 The first child",
+   "0.1 The second child",
+   "1 When the next"
+  ]
+ },
+ "kind: marker bars for every step": {
+  "testId": "h-marker-all",
+  "calls": {
+   "parent-own": "0",
+   "first-child": "0.0",
+   "second-child": "0.1",
+   "next": "1"
+  },
+  "tree": [
+   "0 Given the parent",
+   "0.0 The first child",
+   "0.1 The second child",
+   "1 When the next"
+  ]
+ },
+ "s0 with no capture step records (control)": {
+  "testId": "h-plain",
+  "calls": {
+   "parent-own": "0",
+   "first-child": "0.0",
+   "second-child": "0.1",
+   "next": "1"
+  },
+  "tree": [
+   "0 Given the parent",
+   "0.0 The first child",
+   "0.1 The second child",
+   "1 When the next"
+  ]
+ }
+}
