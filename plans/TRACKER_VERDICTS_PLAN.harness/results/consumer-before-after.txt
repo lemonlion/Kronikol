@@ -1,0 +1,25 @@
+BreakfastProvider's xUnit lane, 2026-12-28: one build of the suite, first on the published 5.37.0, then with this release's assemblies in its output.
+
+The whole suite on 5.37.0
+  BreakfastProvider.Tests.Component.xUnit  Total: 212, Errors: 0, Failed: 0, Skipped: 0, Not Run: 0, Time: 764.679s
+  Report diagnostics: 4607 log entries across 213 test(s).
+  Info: 6 interaction(s) carried a scenario's identity after that scenario had ended and are listed as background calls, not the scenario's (see the report's Background calls section).
+  InternalFlowSpanStore: 2164 span(s).
+  Warning: 79 tracking component(s) were registered but never invoked: MongoDbTrackingSubscriber (MongoDB), MessageTracker (Breakfast Provider), MessageTracker (Breakfast Provider), MessageTracker (Breakfast Provider), MongoDbTrackingSubscriber (MongoDB), MongoDbTrackingSubscriber (MongoDB), MessageTracker (Breakfast Provider), MessageTracker (Breakfast Provider), MessageTracker (Breakfast Provider), MongoDbTrackingSub... (3115 characters)
+  DiagnosticReport.html: 47446 characters, 3 places painted as warnings: ⚠ Unknown Entries Breakdown (6 entries); ⚠ 1 Orphaned Test ID(s)
+
+The whole suite on this release
+  BreakfastProvider.Tests.Component.xUnit  Total: 212, Errors: 0, Failed: 0, Skipped: 0, Not Run: 0, Time: 337.450s
+  Report diagnostics: 4603 log entries across 212 test(s).
+  InternalFlowSpanStore: 2039 span(s).
+  DiagnosticReport.html: 33260 characters, 0 places painted as warnings
+
+One class (Pancakes_Creation_Tests) on this release
+  BreakfastProvider.Tests.Component.xUnit  Total: 8, Errors: 0, Failed: 0, Skipped: 0, Not Run: 0, Time: 20.929s
+  Report diagnostics: 96 log entries across 8 test(s).
+  InternalFlowSpanStore: 42 span(s).
+  Info: 1 tracker(s) saw no call: MongoDbTrackingSubscriber (MongoDB). That is normal for what no scenario uses. If a diagram lacks their calls, DiagnosticReport.html (DiagnosticMode) says where to look.
+  DiagnosticReport.html: 8267 characters, 0 places painted as warnings
+
+What the two record is the same. Run once more on each, `kronikol query summary` counts 212 scenarios, 2,796 interactions and 1,335 distinct
+bodies in both reports, and `kronikol query diff` between them lists nothing but durations.

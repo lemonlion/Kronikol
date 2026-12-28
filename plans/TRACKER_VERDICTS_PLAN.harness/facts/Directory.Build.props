@@ -1,0 +1,6 @@
+<Project>
+  <PropertyGroup Condition="'$(Published)' != '' and '$(MSBuildProjectName)' == 'facts'">
+    <BaseIntermediateOutputPath>obj-published/</BaseIntermediateOutputPath>
+    <BaseOutputPath>bin-published/</BaseOutputPath>
+  </PropertyGroup>
+</Project>

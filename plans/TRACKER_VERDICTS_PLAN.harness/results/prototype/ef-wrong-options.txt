@@ -1,0 +1,20 @@
+##### ef-wrong-options
+truth    WRONG: the app ran 1 query on IdentityDb, whose options hold no interceptor; the interceptor is on DerivedDb's
+console  Warning: EF Core's IdentityDb ran 1 command(s) no tracker saw, and SqlTrackingInterceptor (Identity Database) saw none.
+page     (3,361 characters, 17 rows)
+page     Tracking Components
+page     Component | Instances | Total Invocations | Active | HttpContextAccessor
+page     TestTrackingMessageHandler (Tests) | 1 | 1 | 1 of 1 | 0 of 1
+page     SqlTrackingInterceptor (Identity Database) | 1 | 0 | 0 of 1 | 0 of 1
+page     ⚠ Commands No Tracker Saw
+page     The application ran these on a context whose options hold no Kronikol interceptor. That is right for a context the suite leaves out.
+page     EF Core's IdentityDb: 1
+page     Trackers That Saw No Call
+page     Nothing Kronikol records went through these. That is what a client, a database or a publisher looks like when no scenario uses it, and then nothing is wrong.
+page     SqlTrackingInterceptor (Identity Database)
+page     If a diagram lacks calls that one of these should have recorded, they went another way:
+page     EF Core: The interceptor was added to DbContextOptions<TDerived> but the DbContext constructor accepts DbContextOptions<TBase> (e.g. Duende IdentityServer's ConfigurationDbContext). Fix: add WithSqlTestTracking…
+recorded Tests -> Invites API: 1
+spans    1 kept, 0 of HttpClient, 0 with no tracked call of its own
+rule     the issue's: says only what is known
+ef       EF Core ran: 1 on IdentityDb; the trackers saw 0

@@ -49,11 +49,11 @@ public class ServiceBusTracker : ITrackingComponent
     /// </summary>
     internal OpenCall? Open(ServiceBusOperationInfo operation, string? content)
     {
-        if (!PhaseConfiguration.ShouldTrack(_options.TrackDuringSetup, _options.TrackDuringAction)) return null;
-
         Interlocked.Increment(ref _invocationCount);
 
-        var testInfo = TestInfoResolver.ResolveWithSource(_httpContextAccessor, _options.CurrentTestInfoFetcher);
+        if (!PhaseConfiguration.ShouldTrack(_options.TrackDuringSetup, _options.TrackDuringAction)) return null;
+
+        var testInfo = TestInfoResolver.ResolveFor(this, _httpContextAccessor, _options.CurrentTestInfoFetcher);
         if (testInfo is null)
             return null;
 
@@ -139,7 +139,7 @@ public class ServiceBusTracker : ITrackingComponent
     {
         if (!PhaseConfiguration.ShouldTrack(_options.TrackDuringSetup, _options.TrackDuringAction)) return null;
 
-        var testInfo = TestInfoResolver.ResolveWithSource(_httpContextAccessor, _options.CurrentTestInfoFetcher);
+        var testInfo = TestInfoResolver.ResolveFor(this, _httpContextAccessor, _options.CurrentTestInfoFetcher);
         if (testInfo is null)
             return null;
 

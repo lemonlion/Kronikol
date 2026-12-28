@@ -182,11 +182,12 @@ public static class DiagnosticReportGenerator
 
         // Tracking components — grouped by ComponentName; the registry's unless a caller gives its own (the tests: the
         // registry is the process's, and a test elsewhere registers into it at any moment)
-        var allComponents = components ?? TrackingComponentRegistry.GetRegisteredComponents();
-        if (allComponents.Count > 0)
-        {
+        var allComponents = TrackerReview.Made(components ?? TrackingComponentRegistry.GetRegisteredComponents());
+        var review = TrackerReview.Of(allComponents, features, logs);
+        if (allComponents.Length > 0 || review.FoundAnything)
             sb.AppendLine("<h2>Tracking Components</h2>");
-
+        if (allComponents.Length > 0)
+        {
             var groups = allComponents
                 .GroupBy(c => c.ComponentName)
                 .OrderByDescending(g => g.Sum(c => c.InvocationCount))
@@ -201,64 +202,53 @@ public static class DiagnosticReportGenerator
                 var totalCount = instances.Length;
                 var activeLabel = activeCount == totalCount
                     ? $"<span class=\"info\">{activeCount} of {totalCount}</span>"
-                    : activeCount == 0
-                        ? $"<span class=\"warn\">0 of {totalCount}</span>"
-                        : $"{activeCount} of {totalCount}";
+                    : $"{activeCount} of {totalCount}";
 
-                var accessorStatus = AccessorCell(instances);
+                var accessorStatus = AccessorCell(instances, leftCallsOut: review.Unread.Any(l => l.Tracker == g.Key));
 
-                if (totalCount == 1)
+                // A caller's clients are named, however few: two counts that differ are the only sign of a request answered in front.
+                var clients = review.Clients.Where(c => c.Tracker == g.Key).ToArray();
+                if (totalCount == 1 && clients.Length == 0)
                 {
                     sb.AppendLine($"<tr><td>{Escape(g.Key)}</td><td>1</td><td>{totalInvocations}</td><td>{activeLabel}</td><td>{accessorStatus}</td></tr>");
+                    continue;
+                }
+
+                sb.AppendLine($"<tr><td><details><summary>{Escape(g.Key)} ({totalCount} {(totalCount == 1 ? "instance" : "instances")})</summary><table>");
+                if (clients.Length > 0)
+                {
+                    sb.AppendLine("<tr><th>HTTP client</th><th>Built</th><th>Requests sent</th><th>Seen by Kronikol</th></tr>");
+                    foreach (var c in clients)
+                    {
+                        // One name twice is one client in two hosts, with other handlers in front of Kronikol's.
+                        var told = clients.Count(other => other.Label == c.Label) == 1 ? c.Label : $"{c.Label}, {(c.InFront.Count == 0 ? "nothing in front" : "behind " + TrackerReview.Names(c.InFront))}";
+                        sb.AppendLine($"<tr><td>{Escape(told)}</td><td>{c.Built}</td><td>{c.Sent}</td><td>{c.Seen}</td></tr>");
+                    }
+                    var byHand = instances.Where(c => c is TestTrackingMessageHandler { Entrance: null }).ToArray();
+                    if (byHand.Length > 0)
+                        sb.AppendLine($"<tr><td>made by hand</td><td>{byHand.Length}</td><td>—</td><td>{byHand.Sum(c => c.InvocationCount)}</td></tr>");
                 }
                 else
                 {
-                    sb.AppendLine($"<tr><td><details><summary>{Escape(g.Key)} ({totalCount} instances)</summary><table><tr><th>#</th><th>Invocations</th><th>HttpContextAccessor</th></tr>");
-                    for (var i = 0; i < instances.Length; i++)
+                    sb.AppendLine("<tr><th>#</th><th>Invocations</th><th>HttpContextAccessor</th></tr>");
+                    for (var i = 0; i < Math.Min(instances.Length, 50); i++)
                         sb.AppendLine($"<tr><td>{i + 1}</td><td>{instances[i].InvocationCount}</td><td>{(instances[i].HasHttpContextAccessor ? "✓" : "—")}</td></tr>");
-                    sb.AppendLine("</table></details></td>");
-                    sb.AppendLine($"<td>{totalCount}</td><td>{totalInvocations}</td><td>{activeLabel}</td><td>{accessorStatus}</td></tr>");
+                    if (instances.Length > 50)
+                        sb.AppendLine($"<tr><td colspan=\"3\">and {instances.Length - 50} more</td></tr>");
                 }
+                sb.AppendLine("</table></details></td>");
+                sb.AppendLine($"<td>{totalCount}</td><td>{totalInvocations}</td><td>{activeLabel}</td><td>{accessorStatus}</td></tr>");
             }
             sb.AppendLine("</table>");
-
-            // Smart "never invoked" warning — distinguish all-inactive types from some-inactive
-            var fullyInactiveTypes = groups.Where(g => g.All(c => !c.WasInvoked)).ToArray();
-            var partiallyInactiveTypes = groups.Where(g => g.Any(c => !c.WasInvoked) && g.Any(c => c.WasInvoked)).ToArray();
-
-            if (fullyInactiveTypes.Length > 0)
-            {
-                sb.AppendLine($"<h3 class=\"warn\">⚠ {fullyInactiveTypes.Length} Component Type(s) Never Invoked</h3>");
-                sb.AppendLine("<p>These component types have zero invocations across <b>all</b> instances — likely a misconfiguration.</p><ul>");
-                foreach (var g in fullyInactiveTypes)
-                    sb.AppendLine($"<li>{Escape(g.Key)} — {g.Count()} instance(s), 0 invocations</li>");
-                sb.AppendLine("</ul>");
-                sb.AppendLine("<p><b>Common causes:</b></p><ul>");
-                sb.AppendLine("<li><b>EF Core:</b> The interceptor was added to <code>DbContextOptions&lt;TDerived&gt;</code> but the DbContext constructor accepts <code>DbContextOptions&lt;TBase&gt;</code> (e.g. Duende IdentityServer's ConfigurationDbContext). Fix: add <code>WithSqlTestTracking(sp)</code> inside the <code>ResolveDbContextOptions</code> implementation that runs at resolution time. <b>Note:</b> <code>PostConfigure</code> does not work with Duende IdentityServer because it registers store options as a direct singleton, not via <code>IOptions&lt;T&gt;</code>.</li>");
-                sb.AppendLine("<li><b>HTTP:</b> The handler was added to an HttpClient that isn't being used by the target service.</li>");
-                sb.AppendLine("<li><b>Redis:</b> An untracked IDatabase instance is being used instead of the tracked one.</li>");
-                sb.AppendLine("</ul>");
-            }
-
-            if (partiallyInactiveTypes.Length > 0)
-            {
-                sb.AppendLine($"<h3>ℹ {partiallyInactiveTypes.Length} Component Type(s) with Some Inactive Instances</h3>");
-                sb.AppendLine("<p>These types are active in some instances but not others — typically expected when using collection fixtures with uneven test distribution.</p><ul>");
-                foreach (var g in partiallyInactiveTypes)
-                {
-                    var active = g.Count(c => c.WasInvoked);
-                    sb.AppendLine($"<li>{Escape(g.Key)} — {active} of {g.Count()} instance(s) active</li>");
-                }
-                sb.AppendLine("</ul>");
-            }
         }
+        AppendReview(sb, review);
 
         // Unmatched HTTP client names
         var unmatchedNames = UnmatchedClientNameRegistry.GetRecordedNames();
         if (unmatchedNames.Count > 0)
         {
             sb.AppendLine("<h2 class=\"warn\">⚠ Unmatched HTTP Client Names</h2>");
-            sb.AppendLine("<p>These <code>clientName</code> values were passed to <code>TestTrackingMessageHandler</code> but did not match any key in <code>ClientNamesToServiceNames</code>. The handler fell back to <code>PortsToServiceNames</code>, and then to the call's host and port (<code>localhost:{port}</code> for this machine).</p>");
+            sb.AppendLine("<p>These <code>clientName</code> values were passed to <code>TestTrackingMessageHandler</code> but did not match any key in <code>ClientNamesToServiceNames</code>, and <code>PortsToServiceNames</code> does not name their port either, so their calls are drawn under a host and port (<code>localhost:{port}</code> for this machine).</p>");
             sb.AppendLine("<table><tr><th>Client Name</th><th>Requests</th></tr>");
             foreach (var (clientName, requestCount) in unmatchedNames)
                 sb.AppendLine($"<tr><td>{Escape(clientName)}</td><td>{requestCount}</td></tr>");
@@ -292,23 +282,130 @@ public static class DiagnosticReportGenerator
     }
 
     /// <summary>
-    /// The HttpContextAccessor cell of a component group: how many of its instances hold an accessor, counted as the
-    /// Active cell beside it counts invoked instances. Every instance has one: <c>✓ M of M</c>. None has one and one
-    /// was invoked: <c>⚠ 0 of M</c>, since such a component cannot read the identity of the request a host is
-    /// serving. Some have one: <c>N of M</c>, plain, since test-side clients without one are normal. None has one and
-    /// none was invoked: <c>—</c>. The registry is an unordered bag, so the cell reads every instance, never one.
+    /// The HttpContextAccessor cell of a component group: how many of its instances hold one, <c>N of M</c>. It is a plain count,
+    /// since a tracker without one is normal in a test's own client and wherever the host's scope names the scenario. It warns
+    /// only when <paramref name="leftCallsOut"/>: the group left calls out of a scenario because it could not read the request
+    /// being served. <c>—</c> is for a component whose type says nothing of an accessor.
     /// </summary>
-    internal static string AccessorCell(IReadOnlyCollection<ITrackingComponent> instances)
+    internal static string AccessorCell(IReadOnlyCollection<ITrackingComponent> instances, bool leftCallsOut = false)
     {
-        var total = instances.Count;
-        var withAccessor = instances.Count(c => c.HasHttpContextAccessor);
-        if (withAccessor == total && total > 0)
-            return $"<span class=\"info\">✓ {withAccessor} of {total}</span>";
-        if (withAccessor > 0)
-            return $"{withAccessor} of {total}";
-        return instances.Any(c => c.WasInvoked)
-            ? $"<span class=\"warn\">⚠ 0 of {total}</span>"
-            : "—";
+        if (!instances.Any(TrackerReview.TakesAnAccessor))
+            return "—";
+        var count = $"{instances.Count(c => c.HasHttpContextAccessor)} of {instances.Count}";
+        return leftCallsOut ? $"<span class=\"warn\">⚠ {count}</span>" : count;
+    }
+
+    /// <summary>What scenarios lost, each a warning, then what is only a fact: the contexts and the trackers nothing Kronikol records went through.</summary>
+    private static void AppendReview(StringBuilder sb, TrackerReview review)
+    {
+        AppendList(sb, "⚠ HTTP Clients Whose Requests Never Reached Kronikol's Handler",
+            "Scenarios sent requests through these, a handler in front of Kronikol's answered them, and no record of the run holds them, so no diagram shows them. " +
+            "If that handler is a stub, make it the client's primary handler (<code>ConfigurePrimaryHttpMessageHandler</code>), which stands behind Kronikol's, " +
+            "or, where a filter adds it, register that filter before <code>TrackDependenciesForDiagrams</code>. " +
+            "If it is the application's own, such as a cache, a fallback or a check that refuses a request, nothing was sent and no diagram lacks it. " +
+            "<code>ExcludedHosts</code> silences this for the hosts it names, whose calls are then never recorded.",
+            review.BypassedClients.Select(c => $"{c.Label}, in {c.Tracker}: {c.Sent} sent, none seen; {c.AtLeast(c.Missing)} missing from {ScenariosOf(c.Scenarios)}. In front of Kronikol's handler: {TrackerReview.InFrontOf([c])}"));
+
+        AppendList(sb, "⚠ EF Core Interceptors on Options Their Context Does Not Read",
+            "Scenarios ran commands on these contexts without Kronikol's interceptor. It was added to the options of the context's own type, which none of its constructors takes: it is built with another type's. " +
+            "Add <code>WithSqlTestTracking</code> where those are made.",
+            review.MisplacedInterceptors.Select(m => $"{Commands(m.Commands)}. On options it does not read: {TrackerReview.Names(m.Interceptors)}"));
+
+        AppendList(sb, "⚠ Calls Left Out by a Tracker That Could Not Read the Request",
+            "The request being served names the scenario, and these trackers could not read it, so their calls are in none. " +
+            "Set <code>HttpContextAccessor = new HttpContextAccessor()</code> on the tracker's options (any instance reads the request being served, " +
+            "where the host registers one), or call <code>AddTestTrackingContextPropagation()</code> in the host." + WhatElseTheyTake(review.Unread.Select(l => l.Tracker)),
+            review.Unread.Select(l => $"{l.Tracker}, {(l.HeldAnAccessor ? "whose accessor sees no request there" : "which holds no accessor")}, in {ScenariosOf(l.Scenarios)}"));
+
+        AppendList(sb, "Calls Left Out While a Host Was Starting",
+            "A host was built while these scenarios' requests were served, as one that is reached through another is at the first call. What it does as it starts is made in the middle of that request and is no scenario's, " +
+            "and nothing here tells that from a call the scenario made. If its diagram lacks one, set <code>HttpContextAccessor = new HttpContextAccessor()</code> on the tracker's options.",
+            review.UnreadAsAHostStarted.Select(l => $"{l.Tracker}, in {ScenariosOf(l.Scenarios)}").Distinct());
+
+        AppendList(sb, "Trackers That Found No Scenario for Any Call",
+            "Calls went through these, and nothing named the scenario of any, so no diagram shows them. That is right for start-up work, and for data a fixture seeds. " +
+            "If scenarios made them, the tracker has to read the request being served: set <code>HttpContextAccessor = new HttpContextAccessor()</code> on its options, " +
+            "and see that the host registers an accessor (<code>services.AddHttpContextAccessor()</code>), as <code>TrackDependenciesForDiagrams</code> does." + WhatElseTheyTake(review.FoundNoScenario),
+            review.FoundNoScenario);
+
+        var untracked = review.Untracked.Except(review.MisplacedInterceptors.Select(m => m.Commands)).ToArray();
+        AppendList(sb, "EF Core Commands Without Kronikol's Interceptor",
+            "The application ran these on a context whose options hold no Kronikol interceptor. That is right for a context the suite leaves out, or tracks beneath EF Core, as the SqlClient and Npgsql trackers do." +
+            (untracked.Any(u => u.Options != u.Context) ? " A context built with another type's options reads nothing added to its own: add <code>WithSqlTestTracking</code> where those are built." : ""),
+            untracked.Select(Commands));
+
+        AppendTrackersThatSawNoCall(sb, review);
+    }
+
+    /// <summary>Most trackers take an accessor on their options. What the two that do not take, where one of them is among <paramref name="trackers"/>.</summary>
+    private static string WhatElseTheyTake(IEnumerable<string> trackers) => string.Concat(trackers.Select(t => t.Split(' ')[0]).Distinct().Select(kind => kind switch
+    {
+        "MessageTracker" => " A <code>MessageTracker</code> takes it as its second argument, <code>new MessageTracker(options, new HttpContextAccessor())</code>, and reads it only with <code>UseHttpContextCorrelation = true</code> on its options.",
+        "RequestResponseLogger.LogPair" => " <code>RequestResponseLogger.LogPair</code> takes no accessor: pass it <code>testInfoFetcher: TestInfoResolver.CreateHttpFallbackFetcher(new HttpContextAccessor(), CurrentTestInfo.Fetcher)</code>.",
+        _ => ""
+    }));
+
+    private static void AppendTrackersThatSawNoCall(StringBuilder sb, TrackerReview review)
+    {
+        var clients = review.QuietClients.ToArray();
+        string Of(TrackerReview.Client c, int requests, string what) => $"{c.Tracker}: the HTTP client {c.Label} was sent {requests} {what}";
+        var unused = clients.Where(c => c.Sent == 0).GroupBy(c => c.Tracker)
+            .Select(g => $"{g.Key}: HTTP clients built and sent no request: {TrackerReview.Names(g.Select(c => c.Label), 50)}");
+        var synchronous = clients.Where(c => c.Synchronous > 0)
+            .Select(c => Of(c, c.Synchronous, "synchronous request(s), which Kronikol does not record"));
+        var answered = clients.Where(c => c.AnsweredInFront > 0)
+            .Select(c => Of(c, c.AnsweredInFront, c.ByTheApplication
+                ? $"request(s) that a handler of the application's, or of a library it uses, answered ({TrackerReview.InFrontOf([c])}): a cache, a fallback, a check, or a fake one of them ships"
+                : $"request(s) that a handler in front of Kronikol's answered ({TrackerReview.InFrontOf([c])}): " + string.Join(", ",
+                ((string?[])[c.Recorded > 0 ? $"{c.AtLeast(c.Recorded)} recorded meanwhile under its path" : null, c.AnsweredInFront > c.Recorded && !c.More ? $"{c.AnsweredInFront - c.Recorded} no scenario would show" : null]).OfType<string>())));
+        var failed = clients.Where(c => c.FailedInFront > 0)
+            .Select(c => Of(c, c.FailedInFront, $"request(s) that failed in front of Kronikol's handler ({TrackerReview.InFrontOf([c])}), and so went nowhere"));
+        var others = review.QuietTrackers
+            .Select(q => q.Tracker + (q.Synchronous > 0 ? $": {q.Synchronous} synchronous request(s), which Kronikol does not record" : ""));
+
+        if (AppendList(sb, "Trackers That Saw No Call",
+                "Nothing Kronikol records went through these. That is what a client, a database or a publisher looks like when no scenario uses it, and then nothing is wrong.",
+                unused.Concat(synchronous).Concat(answered).Concat(failed).Concat(others)))
+            AppendHints(sb, review.QuietTrackers.Select(q => q.Tracker).Concat(clients.Select(c => c.Tracker)));
+    }
+
+    /// <summary>A heading, a sentence of HTML and a list of plain texts. A heading that begins with ⚠ is painted as a warning. Nothing for an empty list.</summary>
+    private static bool AppendList(StringBuilder sb, string heading, string html, IEnumerable<string> items)
+    {
+        var all = items.ToArray();
+        if (all.Length == 0)
+            return false;
+
+        sb.AppendLine($"<h3{(heading[0] == '⚠' ? " class=\"warn\"" : "")}>{Escape(heading)}</h3>");
+        sb.AppendLine($"<p>{html}</p><ul>");
+        foreach (var item in all)
+            sb.AppendLine($"<li>{Escape(item)}</li>");
+        sb.AppendLine("</ul>");
+        return true;
+    }
+
+    private static string ScenariosOf(IReadOnlyList<(string Id, string Name)> scenarios) =>
+        $"{scenarios.Count} scenario(s): {TrackerReview.Names(scenarios.Select(s => s.Name), 20)}";
+
+    private static string Commands(UntrackedCalls.Entry commands) =>
+        $"{TrackerReview.ContextOf(commands)}: {commands.Count} command(s), " + (commands.InScenarios == 0 ? "none in a scenario"
+            : $"{(commands.InScenarios == commands.Count ? "" : $"{commands.InScenarios} of them ")}in {ScenariosOf(commands.Scenarios)}");
+
+    // Where to look when a diagram lacks what one of these trackers should have recorded: for the kinds listed, and no other.
+    private static void AppendHints(StringBuilder sb, IEnumerable<string> trackers)
+    {
+        sb.AppendLine("<p>If a diagram lacks calls that one of these should have recorded, they went another way:</p><ul>");
+        var kinds = trackers.Select(t => t.Split(' ')[0]).Distinct().ToArray();
+        var others = string.Join(", ", kinds.Except(["SqlTrackingInterceptor", "TestTrackingMessageHandler", "RedisTracker"]));
+        foreach (var hint in kinds.Select(kind => kind switch
+                 {
+                     "SqlTrackingInterceptor" => "<b>EF Core:</b> The interceptor was added to <code>DbContextOptions&lt;TDerived&gt;</code> but the DbContext constructor accepts <code>DbContextOptions&lt;TBase&gt;</code> (e.g. Duende IdentityServer's ConfigurationDbContext). Fix: add <code>WithSqlTestTracking(sp)</code> inside the <code>ResolveDbContextOptions</code> implementation that runs at resolution time. <b>Note:</b> <code>PostConfigure</code> does not work with Duende IdentityServer because it registers store options as a direct singleton, not via <code>IOptions&lt;T&gt;</code>.",
+                     "TestTrackingMessageHandler" => "<b>HTTP:</b> The service sends through a client Kronikol's handler is not on, such as one made with <code>new HttpClient()</code>.",
+                     "RedisTracker" => "<b>Redis:</b> An untracked IDatabase instance is being used instead of the tracked one.",
+                     _ => $"<b>{Escape(others)}:</b> The application uses another instance than the one the tracker is on."
+                 }).Distinct())
+            sb.AppendLine($"<li>{hint}</li>");
+        sb.AppendLine("</ul>");
     }
 
     private static string Escape(string s) => System.Net.WebUtility.HtmlEncode(s);

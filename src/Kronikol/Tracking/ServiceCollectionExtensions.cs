@@ -20,10 +20,12 @@ public static class ServiceCollectionHelper
     /// </summary>
     public static IServiceCollection TrackDependenciesForDiagrams(IServiceCollection services, TestTrackingMessageHandlerOptions options)
     {
+        UnreadRequests.AHostIsBuilt();
         services.AddSingleton(options);
         services.AddHttpContextAccessor();
         services.AddSingleton<IHttpMessageHandlerBuilderFilter, TrackingHttpMessageHandlerBuilderFilter>();
         HybridCacheCarrier.CarryThroughRegisteredCaches(services);
+        ClientEntrance.Filter.AddTo(services);
 
         return services;
     }
@@ -34,6 +36,7 @@ public static class ServiceCollectionHelper
         JsonSerializerOptions? serializerOptions = null,
         Func<(string Name, string Id)>? testInfoFallback = null)
     {
+        UnreadRequests.AHostIsBuilt();
         services.AddHttpContextAccessor();
         services.AddSingleton(sp => new MessageTracker(
             sp.GetRequiredService<IHttpContextAccessor>(),
@@ -48,6 +51,7 @@ public static class ServiceCollectionHelper
         this IServiceCollection services,
         MessageTrackerOptions options)
     {
+        UnreadRequests.AHostIsBuilt();
         if (options.UseHttpContextCorrelation)
         {
             services.AddHttpContextAccessor();
@@ -80,6 +84,7 @@ public static class ServiceCollectionHelper
     /// </summary>
     public static IServiceCollection AddTestTrackingContextPropagation(this IServiceCollection services)
     {
+        UnreadRequests.AHostIsBuilt();
         services.TryAddEnumerable(ServiceDescriptor.Singleton<IStartupFilter, TestTrackingContextStartupFilter>());
         services.DetachHostedServicesFromTestIdentity();
         HybridCacheCarrier.CarryThroughRegisteredCaches(services);

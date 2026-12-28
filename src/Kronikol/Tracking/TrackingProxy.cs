@@ -298,6 +298,7 @@ public partial class TrackingProxy<T> : DispatchProxy where T : class
         }
 
         var testInfo = TestInfoResolver.ResolveWithSource(_options.HttpContextAccessor, _options.CurrentTestInfoFetcher);
+        UnreadRequests.NoteFor($"TrackingProxy ({_options.ServiceName})", testInfo, _options.HttpContextAccessor);
         if (testInfo is null) return;
 
         RequestResponseLogger.LogPair(

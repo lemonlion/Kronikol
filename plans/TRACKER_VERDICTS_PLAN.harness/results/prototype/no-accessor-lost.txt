@@ -1,0 +1,16 @@
+##### no-accessor-lost
+truth    WRONG: the interceptor has no accessor, nothing else names the scenario, its call is dropped
+console  [probe] an accessor made on the spot reads the test id: t1
+console  Warning: SqlTrackingInterceptor (Audit Database) lost calls made while a host served 1 scenario(s) (An invite is read): the request names the scenario, and the tracker holds no IHttpContextAccessor to read it with.
+page     (2,860 characters, 17 rows)
+page     Tracking Components
+page     Component | Instances | Total Invocations | Active | HttpContextAccessor
+page     SqlTrackingInterceptor (Audit Database) | 1 | 1 | 1 of 1 | ⚠ 0 of 1
+page     TestTrackingMessageHandler (Tests) | 1 | 1 | 1 of 1 | 0 of 1
+page     ⚠ Calls Lost by a Tracker That Could Not Read the Request
+page     These trackers saw calls while a host served a scenario's request. The request names the scenario and the tracker could not read it, so the calls are in no scenario. Set HttpContextAccessor = new HttpContextAcc…
+page     SqlTrackingInterceptor (Audit Database), which holds no accessor, in 1 scenario(s): An invite is read
+recorded Tests -> Invites API: 1
+spans    1 kept, 0 of HttpClient, 0 with no tracked call of its own
+rule     the issue's: says only what is known
+ef       EF Core ran: 1 on AuditDb; the trackers saw 1

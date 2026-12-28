@@ -4,6 +4,101 @@ All notable changes to this project will be documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/), and this project adheres to [Semantic Versioning](https://semver.org/).
 
+## [5.42.2] - 2026-12-29
+
+A patch (5.42.1 to 5.42.2): bug fixes, with nothing new to call. Closes #198 (`plans/TRACKER_VERDICTS_PLAN.md` R1). The words of the
+console and of `DiagnosticReport.html` change, and so do two counts and the source of one kind of call; each is under Changed
+behaviour. What a run records is otherwise what it was.
+
+### Fixed
+
+- **A tracker nothing went through is no longer called a likely misconfiguration** (#198). The end of a run judged how the trackers
+  were wired and not what happened, so a client no scenario uses, a client whose calls were being lost and an interceptor on the wrong
+  options all got the same words: "registered but never invoked", which "usually means the component was added to the wrong pipeline or
+  options". 5.39.0 stopped it naming each idle instance of a tracker that is used, 79 of them in one run of BreakfastProvider's suite. A
+  tracker nothing in the run uses, as in a run of one class, was still called wrong. Now it is stated as a fact, by name and on one line,
+  and an HTTP client that sent nothing is listed on the page by the client's own name.
+- **What a scenario lost is said, and by name.** Three things are warnings, on the console, in the log of a CI's `dotnet test` (5.39.0) and
+  on `DiagnosticReport.html`, and each is a call made for a scenario of the report and missing from it:
+  - Requests that a handler in front of Kronikol's answered, in a client `IHttpClientFactory` builds. The line names the client and the
+    handlers in front, and the page says how to put a stub behind Kronikol's. A request the handler forwards to another tracked client,
+    or writes into the log itself, under the same path or one a gateway makes longer or shorter, is not missing. Neither is one that
+    failed there and so went nowhere.
+  - EF Core commands on a context that is built with another type's options, as one whose constructor asks for its base's is, where
+    `WithSqlTestTracking` put the interceptor on options of the context's own type, which none of its constructors takes.
+  - Calls a tracker left out because it could not read the request the host was serving, which names the scenario. Nothing said so
+    before: the tracker counted the call, and no diagram had it. Every tracker package says it now, and so do `MessageTracker`,
+    `TrackingProxy` and `RequestResponseLogger.LogPair`. It takes a host that registers an `IHttpContextAccessor`, as
+    `TrackDependenciesForDiagrams` does. In one that registers none, nothing can read the request, and the next line is what says it.
+- **A tracker that never finds a scenario is named, with what to set.** It is where a first setup of the EF Core package often ends:
+  the interceptor sees every command, no diagram has one, and the only sign was a `⚠` that healthy trackers had too. The console and the
+  page now say that it found no scenario for any call. That is a fact and not a warning, as start-up work and seeding look the same.
+- **A client the application answers itself is a fact too.** A cache that has the entry, a fallback or a check that refuses a request keeps
+  it from Kronikol's handler as a stub does. In a host that runs an application apart from the suite, as `WebApplicationFactory` does, a
+  handler the application can use is told from one the suite wrote, and is named on the same line.
+- **The page lists the EF Core contexts that ran commands without Kronikol's interceptor**, with how many, in which scenarios, and the
+  options each was built with when they are another type's. In the most common mistake the wiki describes, a derived context that takes
+  its base's options, no interceptor is ever made, so the old warning never fired.
+- **The page's `HttpContextAccessor` column warns only where a call was lost.** It marked every tracker that holds no accessor, needed
+  or not, and showed `✓` beside one whose calls were being left out. It is a plain count now, `1 of 2`, with `—` for a component that
+  takes no accessor. A component of your own needs no change for that.
+- **A client name is "unmatched" only when nothing names its calls.** One whose port `PortsToServiceNames` names was listed as well.
+- **A message is its request's scenario's, whether or not the request carries a Kronikol trace id.** Every other tracker reads the
+  scenario's name and id alone. `MessageTracker` with `UseHttpContextCorrelation` also asked for the trace id, so for a request sent by
+  something that writes only the two, the message went to the fallbacks, or to no scenario at all.
+- **Six trackers count what they see.** BigQuery's, Bigtable's, Event Hubs', Pub/Sub's, Service Bus's and Spanner's counted a call only
+  once their options had let it through, so one told not to track the setup, and used only there, read as never used.
+- **The page lists a component's first 50 instances and counts the rest.** With an interceptor for each scope, 3,000 requests made
+  3,018 rows.
+
+### Changed behaviour
+
+- **The console's lines.** `Warning: N tracking component(s) were registered but never invoked` is gone. In its place come the three
+  warnings above, and one `Info:` line for the trackers that saw no call, those that found no scenario for any, and the clients the
+  application answers itself. A script that looks for the old words finds nothing.
+- **A suite that loses calls is told on its next run**, where it was told nothing. The remedy for a tracker that cannot read the request
+  is one line, `HttpContextAccessor = new HttpContextAccessor()` on its options. A client whose requests a stub answers in front on
+  purpose is silenced by naming its hosts in `ExcludedHosts`, whose calls are then never recorded.
+- **`InvocationCount`** of the six trackers above includes the calls their options skip, as it did for the others.
+- **`UnmatchedClientNameRegistry`** no longer records a client whose port names its calls.
+- **A message sent while serving a request without a Kronikol trace id** has the attribution source `RequestHeader`, where it had the
+  fallback's, and is in the request's scenario where there was no fallback.
+- `TrackDependenciesForDiagrams` puts one more handler, outermost, in each client `IHttpClientFactory` builds. It counts and passes on.
+  And a process that registers or makes a `SqlTrackingInterceptor` listens to EF Core's own command events.
+
+### Known limits
+
+- An application that sends through a client of its own, such as `new HttpClient()`, is not warned of: the page lists the built client
+  that went unused, and where to look. A call that found no scenario for any other reason than an unread request is not said either (#216).
+- **An HTTP client is judged by its whole run.** Once one request of it came through, those answered in front are two numbers on the page
+  and no warning, as a cache looks the same. And a request answered in front reads as recorded where a call of the same method and path is
+  recorded at the same time.
+- **Whose a handler in front is, its assembly says**: who can use it, and not who put it there. So a fake that the application or a library
+  of its ships, and the suite switched on, is on the `Info:` line and not a warning. The other way round, the application's own handler is
+  warned of where nothing leads to it: in a host the suite builds itself, where `ApplicationName` was set to something that is no assembly's
+  name, and in a module loaded by name. The warning says that a cache or a check may stand there. A stub in front that simulates a failure by
+  throwing is not warned of: an access token that could not be had and an open circuit look the same.
+- Once a host was built while a scenario's request is served, as one that is reached through another is at the first call, what the trackers
+  leave out of that scenario is a count on the page: what a host does as it starts looks like a call of the scenario's. That host is known by
+  Kronikol's own registrations (`TrackDependenciesForDiagrams`, `TrackMessagesForDiagrams`, `AddTestTrackingContextPropagation`). One that has
+  none, only a tracked database say, is warned of for its start-up.
+- An interceptor added with `AddInterceptors` rather than `WithSqlTestTracking` does not say whose options it is on, so there both halves
+  are facts on the page and nothing warns. The same holds for one on a derived type's options where the application runs the base, and for a
+  context that can take the tracked options and that the application builds from others itself.
+- `TrackingProxy<T>` still does not register as a component, so one the application bypasses is not listed (#292).
+
+### Tests
+
+- 126 facts in the core run real hosts and read both surfaces: `TrackerVerdictTests`, `LostCallTests` and `ClientEntranceTests`. 30 more
+  are for EF Core's commands. On the published 5.39.0, 71 of the 82 in `TrackerVerdictTests` fail, and the other eleven are controls.
+- One contract holds for every tracker, with a fact in each of 33 test projects: a call it leaves out of the scenario being served is said,
+  one it was told to skip is not, it counts as seen either way, and it is known to find no scenario until it finds one.
+  `LostCallGuardTests` fails the build for a tracker added later without one.
+- 163 switches, one at each place the change decides something, in the core and in 14 packages. Each is caught by a fact.
+- Two browser facts: the warnings are painted as warnings and the rest is not, and a caller's clients open as a table.
+- Two independent reviews with small hosts of their own, and a second pass over the fixes, found 33 faults before the release.
+  BreakfastProvider's suite, 212 tests, records the same 2,796 interactions as before and is told of no tracker.
+
 ## [5.42.1] - 2026-12-29
 
 A patch (5.42.0 to 5.42.1): bug fixes in where a link, a reload or Back leaves the reader of a report while the page round them is

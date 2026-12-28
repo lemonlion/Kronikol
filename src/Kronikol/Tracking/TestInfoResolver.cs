@@ -123,6 +123,19 @@ public static class TestInfoResolver
     }
 
     /// <summary>
+    /// <see cref="ResolveWithSource(IHttpContextAccessor?, Func{ValueTuple{string, string}}?)"/> for a tracker about to record
+    /// the call, which leaves it out when nothing resolves. When that is only because it cannot read the request being served,
+    /// the run says so and names it (<see cref="UnreadRequests"/>). A tracker that may still skip the call, or find its scenario
+    /// another way, asks <c>ResolveWithSource</c> and calls <see cref="UnreadRequests.NoteFor"/> where it gives the call up.
+    /// </summary>
+    internal static TestIdentity? ResolveFor(ITrackingComponent tracker, IHttpContextAccessor? httpContextAccessor, Func<(string Name, string Id)>? currentTestInfoFetcher) =>
+        UnreadRequests.NoteFor(tracker, ResolveWithSource(httpContextAccessor, currentTestInfoFetcher), httpContextAccessor);
+
+    /// <inheritdoc cref="ResolveFor(ITrackingComponent, IHttpContextAccessor?, Func{ValueTuple{string, string}}?)"/>
+    internal static TestIdentity? ResolveFor(ITrackingComponent tracker, IHttpContextAccessor? httpContextAccessor, Func<(string Name, string Id)?>? currentTestInfoFetcher) =>
+        UnreadRequests.NoteFor(tracker, ResolveWithSource(httpContextAccessor, currentTestInfoFetcher), httpContextAccessor);
+
+    /// <summary>
     /// What a call that resolved nothing is: null, or the background identity with the reason when
     /// <see cref="RequestResponseLogger.CaptureBackground"/> is on.
     /// </summary>

@@ -4,7 +4,8 @@ namespace Kronikol.Tracking;
 
 /// <summary>
 /// Tracks HTTP client names that were provided via <c>clientName</c> parameter
-/// but did not match any key in <see cref="TestTrackingMessageHandlerOptions.ClientNamesToServiceNames"/>.
+/// but did not match any key in <see cref="TestTrackingMessageHandlerOptions.ClientNamesToServiceNames"/>, where
+/// <see cref="TestTrackingMessageHandlerOptions.PortsToServiceNames"/> did not name the call either, so it is drawn under its host and port.
 /// The diagnostic report reads this to surface configuration mismatches.
 /// </summary>
 public static class UnmatchedClientNameRegistry
@@ -12,7 +13,7 @@ public static class UnmatchedClientNameRegistry
     private static ConcurrentDictionary<string, int> _names = new();
 
     /// <summary>
-    /// Records a client name that failed to match any <c>ClientNamesToServiceNames</c> key.
+    /// Records a client name that matched no <c>ClientNamesToServiceNames</c> key, for a call its port did not name either.
     /// </summary>
     public static void Record(string clientName)
     {

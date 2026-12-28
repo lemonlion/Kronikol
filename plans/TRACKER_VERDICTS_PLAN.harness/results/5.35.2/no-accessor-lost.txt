@@ -1,0 +1,12 @@
+##### no-accessor-lost
+truth    WRONG: the interceptor has no accessor, nothing else names the scenario, its call is dropped
+console  [probe] an accessor made on the spot reads the test id: t1
+page     (2,273 characters, 17 rows)
+page     Tracking Components
+page     Component | Instances | Total Invocations | Active | HttpContextAccessor
+page     SqlTrackingInterceptor (Audit Database) | 1 | 1 | 1 of 1 | ⚠ 0 of 1
+page     TestTrackingMessageHandler (Tests) | 1 | 1 | 1 of 1 | ⚠ 0 of 1
+recorded Tests -> Invites API: 1
+spans    1 kept, 0 of HttpClient, 0 with no tracked call of its own
+rule     the issue's: says only what is known
+ef       EF Core ran: 1 on AuditDb; the trackers saw 1

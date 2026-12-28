@@ -96,6 +96,7 @@ internal sealed class SqlDiagnosticTrackerForSqlClientWrapping : SqlDiagnosticTr
         : base(options, httpContextAccessor) { }
 
     public override string ComponentName => "SqlDiagnosticTrackerForSqlClientWrapping";
+    internal override string PartOf => $"TrackingSqlConnection ({Options.ServiceName})";
 
     public (Guid TraceId, Guid RequestResponseId)? DoLogRequest(string? commandText, string? dataSource, string? database,
         CommandType commandType = CommandType.Text, string? parameters = null)

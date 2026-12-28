@@ -30,6 +30,12 @@ public abstract class SqlDiagnosticTracker : ITrackingComponent
     }
 
     public abstract string ComponentName { get; }
+
+    /// <summary>
+    /// The component this tracker records for, when it is the inner half of a wrapped connection or client. That one is registered
+    /// too, and is what the suite made, so what the run says of its trackers names it and not this.
+    /// </summary>
+    internal virtual string? PartOf => null;
     public bool WasInvoked => _invocationCount > 0;
     public int InvocationCount => _invocationCount;
     public bool HasHttpContextAccessor => _httpContextAccessor is not null;
@@ -74,7 +80,7 @@ public abstract class SqlDiagnosticTracker : ITrackingComponent
         if (_options.ExcludedOperations.Contains(op.Operation))
             return;
 
-        var testInfo = TestInfoResolver.ResolveWithSource(_httpContextAccessor, _options.CurrentTestInfoFetcher);
+        var testInfo = TestInfoResolver.ResolveFor(this, _httpContextAccessor, _options.CurrentTestInfoFetcher);
         if (testInfo is null)
             return;
 
@@ -253,7 +259,7 @@ public abstract class SqlDiagnosticTracker : ITrackingComponent
         if (_options.ExcludedOperations.Contains(op.Operation))
             return null;
 
-        var testInfo = TestInfoResolver.ResolveWithSource(_httpContextAccessor, _options.CurrentTestInfoFetcher);
+        var testInfo = TestInfoResolver.ResolveFor(this, _httpContextAccessor, _options.CurrentTestInfoFetcher);
         if (testInfo is null)
             return null;
 
@@ -485,7 +491,7 @@ public abstract class SqlDiagnosticTracker : ITrackingComponent
     // this tracker did not open.
     private TestIdentity? IdentityOf(OpenCall? call) => call is not null
         ? new TestIdentity(call.Request.TestName, call.Request.TestId, call.Request.AttributionSource ?? AttributionSource.None)
-        : TestInfoResolver.ResolveWithSource(_httpContextAccessor, _options.CurrentTestInfoFetcher);
+        : TestInfoResolver.ResolveFor(this, _httpContextAccessor, _options.CurrentTestInfoFetcher);
 
     // The answer ends the call its request opened; one the tracker did not open, a consumer's own pair, is logged as it is.
     private static void Answer(OpenCall? call, RequestResponseLog log)

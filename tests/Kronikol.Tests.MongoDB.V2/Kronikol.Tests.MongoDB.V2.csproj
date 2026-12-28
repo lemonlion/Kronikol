@@ -38,11 +38,13 @@
     <Compile Include="..\Kronikol.Tests.MongoDB\MongoDbPackageTests.cs" Link="MongoDbPackageTests.cs" />
     <Compile Include="..\Kronikol.Tests.MongoDB\MongoDbRealServerTests.cs" Link="MongoDbRealServerTests.cs" />
     <Compile Include="..\Kronikol.Tests.MongoDB\MongoDbQueryTests.cs" Link="MongoDbQueryTests.cs" />
+    <Compile Include="..\Kronikol.Tests.MongoDB\MongoDbLostCallTests.cs" Link="MongoDbLostCallTests.cs" />
     <None Include="..\Kronikol.Tests.MongoDB\MongoJsonGolden.txt" Link="MongoJsonGolden.txt" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
   <ItemGroup>
     <Compile Include="..\Kronikol.Tests\History\HistoryGuard.cs" Link="HistoryGuard.cs" />
     <Compile Include="..\Kronikol.Tests\Tracking\FailedCallContract.cs" Link="FailedCallContract.cs" />
+    <Compile Include="..\Kronikol.Tests\Tracking\LostCallContract.cs" Link="LostCallContract.cs" />
     <Compile Include="..\Kronikol.Tests\Packaging\PackedNuspec.cs" Link="PackedNuspec.cs" />
     <Compile Include="..\Kronikol.Tests\Packaging\FloorLedger.cs" Link="FloorLedger.cs" />
   </ItemGroup>

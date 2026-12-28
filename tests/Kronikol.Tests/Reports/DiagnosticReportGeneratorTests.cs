@@ -174,7 +174,7 @@ public class DiagnosticReportGeneratorTests : IDisposable
 
         Assert.Contains("SqlTrackingInterceptor (DB)", html);
         Assert.DoesNotContain("Elsewhere (Leaked)", html);
-        Assert.DoesNotContain("Never Invoked", html);
+        Assert.DoesNotContain("Saw No Call", html);
     }
 
     [Fact]
@@ -186,7 +186,7 @@ public class DiagnosticReportGeneratorTests : IDisposable
             new ReportConfigurationOptions(),
             components: [new StubComponent("SqlTrackingInterceptor (DB)", wasInvoked: true)]);
 
-        Assert.DoesNotContain("Never Invoked", html);
+        Assert.DoesNotContain("Saw No Call", html);
         Assert.DoesNotContain("ResolveDbContextOptions", html);
     }
 
@@ -301,11 +301,11 @@ public class DiagnosticReportGeneratorTests : IDisposable
             new ReportConfigurationOptions());
 
         Assert.Contains("<th>HttpContextAccessor</th>", html);
-        Assert.Equal("<span class=\"info\">✓ 1 of 1</span>", AccessorCellOf(html, "Handler (CosmosDB)"));
+        Assert.Equal("1 of 1", AccessorCellOf(html, "Handler (CosmosDB)"));
     }
 
     [Fact]
-    public void Tracking_components_table_warns_for_an_active_component_without_accessor()
+    public void Tracking_components_table_warns_of_no_accessor_that_nothing_was_lost_for()
     {
         TrackingComponentRegistry.Register(
             new StubComponentWithAccessor("Handler (CosmosDB)", wasInvoked: true, hasAccessor: false));
@@ -315,15 +315,13 @@ public class DiagnosticReportGeneratorTests : IDisposable
             [],
             new ReportConfigurationOptions());
 
-        Assert.Equal("<span class=\"warn\">⚠ 0 of 1</span>", AccessorCellOf(html, "Handler (CosmosDB)"));
-        Assert.DoesNotContain("null", AccessorCellOf(html, "Handler (CosmosDB)"));
+        Assert.Equal("0 of 1", AccessorCellOf(html, "Handler (CosmosDB)"));
     }
 
     [Fact]
-    public void Tracking_components_table_shows_dash_for_inactive_component_without_accessor()
+    public void Tracking_components_table_shows_a_dash_for_a_component_that_takes_no_accessor()
     {
-        TrackingComponentRegistry.Register(
-            new StubComponentWithAccessor("Handler (SomeQueue)", wasInvoked: false, hasAccessor: false));
+        TrackingComponentRegistry.Register(new StubComponent("Handler (SomeQueue)", wasInvoked: true));
 
         var html = DiagnosticReportGenerator.BuildHtml(
             [MakeLog("t1", RequestResponseType.Request, Guid.NewGuid())],
@@ -341,10 +339,10 @@ public class DiagnosticReportGeneratorTests : IDisposable
     {
         { new[] { true, true, false }, true, "2 of 3" },
         { new[] { false, true, true }, true, "2 of 3" },
-        { new[] { true, true, true }, true, "<span class=\"info\">✓ 3 of 3</span>" },
-        { new[] { true, true, true }, false, "<span class=\"info\">✓ 3 of 3</span>" },
-        { new[] { false, false, false }, true, "<span class=\"warn\">⚠ 0 of 3</span>" },
-        { new[] { false, false, false }, false, "—" },
+        { new[] { true, true, true }, true, "3 of 3" },
+        { new[] { true, true, true }, false, "3 of 3" },
+        { new[] { false, false, false }, true, "0 of 3" },
+        { new[] { false, false, false }, false, "0 of 3" },
         { new[] { true, false }, false, "1 of 2" },
     };
 
@@ -375,19 +373,6 @@ public class DiagnosticReportGeneratorTests : IDisposable
 
         Assert.Equal("2 of 3", CellFor([true, true, false]));
         Assert.Equal("2 of 3", CellFor([false, true, true]));
-    }
-
-    [Fact]
-    public void A_group_with_no_accessor_warns_once_any_one_of_its_instances_was_invoked()
-    {
-        // Plan section 4.4: "0 of M" is a warning when none has one and one was invoked, not only when all were.
-        TrackingComponentRegistry.Register(new StubComponentWithAccessor("Client (Orders)", false, false));
-        TrackingComponentRegistry.Register(new StubComponentWithAccessor("Client (Orders)", true, false));
-        TrackingComponentRegistry.Register(new StubComponentWithAccessor("Client (Orders)", false, false));
-
-        var html = DiagnosticReportGenerator.BuildHtml([MakeLog("t1", RequestResponseType.Request, Guid.NewGuid())], [], new ReportConfigurationOptions());
-
-        Assert.Equal("<span class=\"warn\">⚠ 0 of 3</span>", AccessorCellOf(html, "Client (Orders)"));
     }
 
     [Fact]
@@ -500,7 +485,7 @@ public class DiagnosticReportGeneratorTests : IDisposable
             new ReportConfigurationOptions(),
             components: [new StubComponent("Handler (Cosmos)", wasInvoked: true), new StubComponent("Handler (Cosmos)", wasInvoked: true)]);
 
-        Assert.DoesNotContain("Never Invoked", html);
+        Assert.DoesNotContain("Saw No Call", html);
     }
 
     // ─── Helpers ───────────────────────────────────────────────

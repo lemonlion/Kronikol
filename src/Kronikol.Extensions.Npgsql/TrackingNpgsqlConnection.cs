@@ -109,6 +109,7 @@ internal sealed class SqlDiagnosticTrackerForNpgsqlWrapping : SqlDiagnosticTrack
         : base(options, httpContextAccessor) { }
 
     public override string ComponentName => "SqlDiagnosticTrackerForNpgsqlWrapping";
+    internal override string PartOf => $"TrackingNpgsqlConnection ({Options.ServiceName})";
 
     public (Guid TraceId, Guid RequestResponseId)? DoLogRequest(string? commandText, string? dataSource, string? database,
         CommandType commandType = CommandType.Text, string? parameters = null)

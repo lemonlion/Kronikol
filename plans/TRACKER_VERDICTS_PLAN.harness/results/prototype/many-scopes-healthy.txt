@@ -1,0 +1,19 @@
+##### many-scopes-healthy
+truth    nothing is wrong: 3,000 scopes each ran a query on their own context, all recorded
+page     (4,565 characters, 70 rows)
+page     Tracking Components
+page     Component | Instances | Total Invocations | Active | HttpContextAccessor
+page     SqlTrackingInterceptor (Audit Database) (3000 instances)# | Invocations | HttpContextAccessor
+page     1 | 1 | ✓
+page     2 | 1 | ✓
+page     3 | 1 | ✓
+page     4 | 1 | ✓
+page     5 | 1 | ✓
+page     and 2950 more
+page     3000 | 3000 | 3000 of 3000 | 3000 of 3000
+page     TestTrackingMessageHandler (Tests) | 1 | 1 | 1 of 1 | 0 of 1
+recorded Tests -> Invites API: 1
+recorded Invites API -> Audit Database: 3000
+spans    1 kept, 0 of HttpClient, 0 with no tracked call of its own
+rule     the issue's: says only what is known
+ef       EF Core ran: 3000 on AuditDb; the trackers saw 3000

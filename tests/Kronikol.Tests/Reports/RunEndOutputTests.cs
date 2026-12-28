@@ -301,7 +301,7 @@ public class RunEndOutputTests : IDisposable
     private static readonly Dictionary<string, string> Quotes = new()
     {
         ["an agent command"] = "##vso[task.setvariable variable=x]y",
-        ["an agent command at the end of a warning"] = "Warning: 1 tracking component(s) were registered but never invoked: ##vso[task.setvariable variable=x]y.",
+        ["an agent command at the end of a warning"] = "Warning: 1 HTTP client(s) sent requests and none reached the handler. In front of it: ##vso[task.setvariable variable=x]y.",
         ["an agent command in capitals"] = "text ##VSO[task.complete result=Succeeded]",
         ["an agent command after a third hash"] = "###vso[task.complete]",
         ["an agent command in an agent command"] = "##vso[##vso[task.complete]",

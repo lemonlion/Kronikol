@@ -6,6 +6,7 @@
   </PropertyGroup>
   <ItemGroup>
     <Compile Include="..\Kronikol.Tests\Tracking\FailedCallContract.cs" Link="FailedCallContract.cs" />
+    <Compile Include="..\Kronikol.Tests\Tracking\LostCallContract.cs" Link="LostCallContract.cs" />
   </ItemGroup>
   <ItemGroup>
     <PackageReference Include="coverlet.collector" Version="10.0.0">

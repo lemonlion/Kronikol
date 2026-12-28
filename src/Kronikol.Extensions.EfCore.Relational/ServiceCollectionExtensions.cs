@@ -21,6 +21,8 @@ public static class ServiceCollectionExtensions
         this IServiceCollection services,
         SqlTrackingInterceptorOptions options)
     {
+        // Nothing builds the interceptor until a context's options ask for it, and one that never do is what the watch is for.
+        UntrackedContexts.Watch();
         services.AddSingleton(sp =>
         {
             var httpContextAccessor = options.HttpContextAccessor ?? sp.GetService<IHttpContextAccessor>();

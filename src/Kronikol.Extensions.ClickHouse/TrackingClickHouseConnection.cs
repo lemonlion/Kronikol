@@ -98,6 +98,7 @@ internal sealed class SqlDiagnosticTrackerForClickHouseWrapping : SqlDiagnosticT
         : base(options, httpContextAccessor) { }
 
     public override string ComponentName => "SqlDiagnosticTrackerForClickHouseWrapping";
+    internal override string PartOf => $"TrackingClickHouseConnection ({Options.ServiceName})";
 
     public (Guid TraceId, Guid RequestResponseId)? DoLogRequest(string? commandText, string? dataSource, string? database,
         CommandType commandType = CommandType.Text, string? parameters = null)

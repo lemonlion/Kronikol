@@ -96,6 +96,7 @@ internal sealed class SqlDiagnosticTrackerForMySqlWrapping : SqlDiagnosticTracke
         : base(options, httpContextAccessor) { }
 
     public override string ComponentName => "SqlDiagnosticTrackerForMySqlWrapping";
+    internal override string PartOf => $"TrackingMySqlConnection ({Options.ServiceName})";
 
     public (Guid TraceId, Guid RequestResponseId)? DoLogRequest(string? commandText, string? dataSource, string? database,
         CommandType commandType = CommandType.Text, string? parameters = null)

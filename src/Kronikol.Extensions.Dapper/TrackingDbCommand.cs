@@ -221,7 +221,7 @@ public class TrackingDbCommand : DbCommand
         var op = DapperOperationClassifier.Classify(CommandText, CommandType);
         if (_options.ExcludedOperations.Contains(op.Operation)) return null;
 
-        var testInfo = TestInfoResolver.ResolveWithSource(_httpContextAccessor, _options.CurrentTestInfoFetcher);
+        var testInfo = TestInfoResolver.ResolveFor(_connection, _httpContextAccessor, _options.CurrentTestInfoFetcher);
         if (testInfo is null) return null;
 
         var traceId = Guid.NewGuid();
@@ -426,7 +426,7 @@ public class TrackingDbCommand : DbCommand
     // this command did not open.
     private TestIdentity? IdentityOf(Guid requestResponseId) => _open.Find(requestResponseId) is { } call
         ? new TestIdentity(call.Request.TestName, call.Request.TestId, call.Request.AttributionSource ?? AttributionSource.None)
-        : TestInfoResolver.ResolveWithSource(_httpContextAccessor, _options.CurrentTestInfoFetcher);
+        : TestInfoResolver.ResolveFor(_connection, _httpContextAccessor, _options.CurrentTestInfoFetcher);
 
     // The answer ends the call its request opened; one the command did not open is logged as it is.
     private void Answer(Guid requestResponseId, RequestResponseLog response)

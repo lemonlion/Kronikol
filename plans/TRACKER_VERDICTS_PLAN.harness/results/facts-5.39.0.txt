@@ -1,0 +1,76 @@
+TrackerVerdictTests on the published 5.39.0, 2026-12-28 (facts.csproj -p:Published=5.39.0)
+
+Kronikol.Tests  Total: 82, Errors: 0, Failed: 71, Skipped: 0, Not Run: 0, Time: 4.715s
+
+red:
+  A_cache_that_let_one_request_through_is_two_counts_and_no_warning(lets: 1)
+  A_cache_that_let_one_request_through_is_two_counts_and_no_warning(lets: 3)
+  A_call_left_out_because_its_tracker_could_not_read_the_request_is_warned_of
+  A_call_made_in_a_flow_the_suite_detached_is_nobodys
+  A_call_made_on_the_way_to_the_answer_does_not_make_the_request_a_seen_one
+  A_call_made_where_no_request_is_served_is_no_accessors_fault
+  A_call_that_found_its_scenario_needs_no_accessor_warning(propagation: False, accessor: True)
+  A_call_that_found_its_scenario_needs_no_accessor_warning(propagation: True, accessor: False)
+  A_client_is_named_as_a_person_would(name: "", label: "the default client")
+  A_client_is_named_as_a_person_would(name: "ApiClient<Order, Int32>", label: "ApiClient<Order, Int32>")
+  A_client_is_named_as_a_person_would(name: "Refit.Implementation.Generated+IOrdersApi, Orders."···, label: "Refit.Implementation.Generated+IOrdersApi")
+  A_client_is_named_as_a_person_would(name: "payments, EU", label: "payments, EU")
+  A_client_its_port_names_is_not_one_the_name_map_missed
+  A_client_no_scenario_uses_is_named_and_nothing_is_called_wrong
+  A_client_nothing_uses_is_listed_beside_one_that_is_used
+  A_client_whose_requests_a_handler_in_front_answered_is_warned_of_by_name(registeredFirst: False)
+  A_client_whose_requests_a_handler_in_front_answered_is_warned_of_by_name(registeredFirst: True)
+  A_client_with_a_stub_in_front_in_one_host_is_told_from_the_same_one_in_another
+  A_client_with_a_tracker_of_the_suites_own_is_one_client_under_its_name
+  A_component_that_never_mentions_an_accessor_needs_none
+  A_group_of_thousands_lists_fifty
+  A_handler_a_filter_puts_first_is_in_front_whichever_was_registered_first(filterFirst: False)
+  A_handler_a_filter_puts_first_is_in_front_whichever_was_registered_first(filterFirst: True)
+  A_handler_behind_Kronikols_is_not_named_among_those_in_front
+  A_handler_made_by_hand_and_used_synchronously_is_not_said_to_have_seen_nothing
+  A_handler_made_by_hand_stands_beside_the_clients_of_its_caller
+  A_request_a_stub_in_front_records_by_hand_is_in_a_diagram_and_not_missing
+  A_request_another_tracker_recorded_on_its_way_is_left_out_by_none
+  A_request_handed_to_another_tracked_client_is_in_a_diagram_and_not_missing(stub: "http://gateway.test/projector", byAWorker: False)
+  A_request_handed_to_another_tracked_client_is_in_a_diagram_and_not_missing(stub: "http://projector.test", byAWorker: False)
+  A_request_handed_to_another_tracked_client_is_in_a_diagram_and_not_missing(stub: "http://stub-host.test", byAWorker: False)
+  A_request_handed_to_another_tracked_client_is_in_a_diagram_and_not_missing(stub: "http://stub-host.test", byAWorker: True)
+  A_request_of_no_scenarios_answered_in_front_is_a_count_and_no_warning
+  A_request_recorded_as_a_background_call_is_not_missing_either
+  A_request_that_failed_in_front_went_nowhere_and_is_no_loss
+  A_request_that_names_no_scenario_leaves_nothing_out
+  A_request_the_handler_would_not_have_shown_is_not_missing(because: "a phase it does not track")
+  A_request_the_handler_would_not_have_shown_is_not_missing(because: "a request marked to be ignored")
+  A_request_the_handler_would_not_have_shown_is_not_missing(because: "an excluded host")
+  A_stub_a_filter_adds_stands_behind_Kronikols_handler_when_its_filter_is_registered_first(filterFirst: False)
+  A_stub_in_front_of_thirty_clients_is_one_line
+  A_synchronous_send_answered_in_front_is_no_unused_client
+  A_synchronous_send_is_said_to_go_unrecorded(rewritten: False)
+  A_synchronous_send_is_said_to_go_unrecorded(rewritten: True)
+  A_tracker_that_found_no_scenario_for_any_call_is_a_fact_with_what_to_look_at
+  A_tracker_told_to_skip_a_phase_is_not_one_nothing_reached
+  A_tracker_whose_accessor_saw_a_request_is_not_said_to_have_seen_none
+  A_tracker_whose_accessor_sees_no_request_is_not_said_to_hold_none
+  Another_call_a_stub_in_front_records_leaves_the_request_missing
+  Nothing_a_tracker_found_elsewhere_excuses_what_it_lost(found: "by the accessor another of its name holds")
+  Nothing_a_tracker_found_elsewhere_excuses_what_it_lost(found: "in a scope of its host's")
+  Nothing_a_tracker_found_elsewhere_excuses_what_it_lost(found: "where no request is served")
+  Replacing_the_factorys_logging_takes_nothing_of_Kronikols
+  Synchronous_sends_that_came_through_say_the_handler_is_where_it_should_be
+  The_console_names_a_quiet_tracker_once_and_calls_it_no_fault
+  The_console_names_five_quiet_trackers_and_counts_the_rest
+  The_filter_that_counts_goes_in_once_ahead_of_every_other_but_the_factorys(clientFirst: False)
+  The_filter_that_counts_goes_in_once_ahead_of_every_other_but_the_factorys(clientFirst: True)
+  The_places_to_look_are_those_of_the_trackers_listed
+  The_same_call_to_another_service_does_not_make_up_for_a_missing_one
+  What_a_client_was_sent_and_what_a_scenario_lacks_of_it_are_both_said
+  What_a_test_the_report_does_not_hold_lost_is_no_scenarios_loss
+  What_another_scenario_loses_is_warned_of_all_the_same
+  What_is_left_out_of_a_scenario_once_a_host_was_built_in_the_middle_of_it_is_a_count(by: "clients")
+  What_is_left_out_of_a_scenario_once_a_host_was_built_in_the_middle_of_it_is_a_count(by: "its messages by name")
+  What_is_left_out_of_a_scenario_once_a_host_was_built_in_the_middle_of_it_is_a_count(by: "messages")
+  What_is_left_out_of_a_scenario_once_a_host_was_built_in_the_middle_of_it_is_a_count(by: "propagation")
+  What_recorded_nothing_is_one_line_however_it_came_to
+  What_the_applications_own_handler_answered_is_no_loss(besideAStub: False)
+  What_the_applications_own_handler_answered_is_no_loss(besideAStub: True)
+  What_was_left_out_before_the_host_was_built_is_not_that_hosts_start_up

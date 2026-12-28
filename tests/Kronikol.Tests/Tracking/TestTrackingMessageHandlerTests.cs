@@ -599,7 +599,8 @@ public class TestTrackingMessageHandlerTests : IDisposable
         var options = new TestTrackingMessageHandlerOptions
         {
             ClientNamesToServiceNames = new Dictionary<string, string> { { "OtherClient", "Other" } },
-            PortsToServiceNames = new Dictionary<int, string> { { 5000, "Port Service" } },
+            // Another port's: a client whose own port names the call is not unmatched (TrackerVerdictTests).
+            PortsToServiceNames = new Dictionary<int, string> { { 5001, "Port Service" } },
             CallerName = "Caller",
             CurrentTestInfoFetcher = () => ("Test", _testId),
         };

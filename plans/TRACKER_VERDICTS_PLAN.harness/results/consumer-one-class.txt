@@ -1,0 +1,22 @@
+BreakfastProvider.Tests.Component.xUnit  Total: 8, Errors: 0, Failed: 0, Skipped: 0, Not Run: 0, Time: 10.875s
+
+console: Warning: 1 tracking component(s) were registered but never invoked: MongoDbTrackingSubscriber (MongoDB). This usually means the component was added to the wrong pipeline or options. Enable DiagnosticMode for details.... (216 characters)
+
+19 trackers, 43 spans, 96 records
+today's console line: 1 instance(s), 37 characters of names; the page's never-invoked list: 1 of 9 names
+   quiet: MongoDbTrackingSubscriber (MongoDB) x1
+the accessor column warns of 1: ['TestTrackingMessageHandler (Caller)']
+       15 SqlTrackingInterceptor (Reporting Database (SQL Server)) x1 accessor 1
+       14 TestTrackingMessageHandler (Caller) x8 accessor 0
+        9 CosmosTrackingMessageHandler (CosmosDB) x1 accessor 1
+        8 SqlTrackingInterceptor (Breakfast Database (SQL Server)) x1 accessor 1
+        3 MessageTracker (Breakfast Provider) x3 accessor 3
+        2 TestTrackingMessageHandler (Breakfast Provider) x2 accessor 2
+        1 MessageTracker (Event Grid) x1 accessor 1
+        1 KafkaTracker (Kafka Broker) x1 accessor 1
+        0 MongoDbTrackingSubscriber (MongoDB) x1 accessor 1
+recorded by service: {'Breakfast Provider': 17, 'Reporting Database (SQL Server)': 3, 'Cow Service': 2, 'CosmosDB': 1, 'Kafka Broker': 1, 'Google Cloud Pub/Sub': 1}
+HTTP client spans: 2: {'own': 2}
+unexplained if the caller's own call counts as around: 0
+their parents: {}
+unexplained, by address: {}

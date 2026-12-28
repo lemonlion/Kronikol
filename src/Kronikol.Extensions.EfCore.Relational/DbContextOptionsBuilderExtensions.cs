@@ -12,11 +12,8 @@ public static class DbContextOptionsBuilderExtensions
     /// </summary>
     public static DbContextOptionsBuilder WithSqlTestTracking(
         this DbContextOptionsBuilder builder,
-        SqlTrackingInterceptorOptions options)
-    {
-        builder.AddInterceptors(new SqlTrackingInterceptor(options));
-        return builder;
-    }
+        SqlTrackingInterceptorOptions options) =>
+        Add(builder, new SqlTrackingInterceptor(options));
 
     /// <summary>
     /// Resolves the <see cref="SqlTrackingInterceptor"/> registered by
@@ -24,10 +21,13 @@ public static class DbContextOptionsBuilderExtensions
     /// </summary>
     public static DbContextOptionsBuilder WithSqlTestTracking(
         this DbContextOptionsBuilder builder,
-        IServiceProvider serviceProvider)
+        IServiceProvider serviceProvider) =>
+        Add(builder, serviceProvider.GetRequiredService<SqlTrackingInterceptor>());
+
+    private static DbContextOptionsBuilder Add(DbContextOptionsBuilder builder, SqlTrackingInterceptor interceptor)
     {
-        var interceptor = serviceProvider.GetRequiredService<SqlTrackingInterceptor>();
         builder.AddInterceptors(interceptor);
+        interceptor.WasAddedTo(builder.Options.ContextType);
         return builder;
     }
 

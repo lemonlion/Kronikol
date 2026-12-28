@@ -57,13 +57,13 @@ public class ElasticsearchTrackingCallbackHandler : ITrackingComponent
             return;
         var effectiveVerbosity = PhaseConfiguration.GetEffectiveVerbosity(_options.Verbosity, _options.SetupVerbosity, _options.ActionVerbosity);
 
-        var testInfo = TestInfoResolver.ResolveWithSource(_httpContextAccessor, _options.CurrentTestInfoFetcher);
-        if (testInfo is null) return;
-
         var method = new System.Net.Http.HttpMethod(httpMethod);
         var op = ElasticsearchOperationClassifier.Classify(method, requestUri);
 
         if (_options.ExcludedOperations.Contains(op.Operation)) return;
+
+        var testInfo = TestInfoResolver.ResolveFor(this, _httpContextAccessor, _options.CurrentTestInfoFetcher);
+        if (testInfo is null) return;
 
         var label = ElasticsearchOperationClassifier.GetDiagramLabel(op, effectiveVerbosity);
         var uri = ElasticsearchOperationClassifier.BuildUri(op, effectiveVerbosity, requestUri);

@@ -1,0 +1,17 @@
+##### port-mapped
+truth    nothing is wrong: TokenClient is named by its client name and ProjectorClient by its port
+page     (2,678 characters, 23 rows)
+page     Tracking Components
+page     Component | Instances | Total Invocations | Active | HttpContextAccessor
+page     TestTrackingMessageHandler (Invites API) (2 instances)
+page     HTTP client | Built | Requests sent | Seen by Kronikol
+page     ProjectorClient | 1 | 1 | 1
+page     TokenClient | 1 | 1 | 1
+page     2 | 2 | 2 of 2 | 2 of 2
+page     TestTrackingMessageHandler (Tests) | 1 | 1 | 1 of 1 | 0 of 1
+recorded Tests -> Invites API: 1
+recorded Invites API -> Projector: 1
+recorded Invites API -> Token Service: 1
+spans    5 kept, 2 of HttpClient, 0 with no tracked call of its own
+rule     the issue's: says only what is known
+ef       EF Core ran no command; the trackers saw 0

@@ -213,14 +213,14 @@ public class ReportDiagnosticsTests : IDisposable
     // ─── Unused tracking component warnings ────────────────────
 
     [Fact]
-    public void Warns_when_tracking_component_never_invoked()
+    public void Names_a_tracker_that_saw_no_call()
     {
         TrackingComponentRegistry.Register(new StubComponent("SqlTrackingInterceptor (DB)", wasInvoked: false));
         var logs = new[] { MakeLog("t1", RequestResponseType.Request, Guid.NewGuid()) };
 
         var warnings = ReportDiagnostics.Analyse(logs, []);
 
-        Assert.Contains(warnings, w => w.Contains("never invoked") && w.Contains("SqlTrackingInterceptor (DB)"));
+        Assert.Contains(warnings, w => w.Contains("saw no call") && w.Contains("SqlTrackingInterceptor (DB)"));
     }
 
     [Fact]
@@ -233,7 +233,7 @@ public class ReportDiagnosticsTests : IDisposable
 
         // its own component only: the registry is the process's, and a test in another collection registers a handler
         // it has not used yet at any moment
-        Assert.DoesNotContain(warnings, w => w.Contains("never invoked") && w.Contains("Handler (All Invoked)"));
+        Assert.DoesNotContain(warnings, w => w.Contains("Handler (All Invoked)"));
     }
 
     /// <summary>
@@ -251,7 +251,24 @@ public class ReportDiagnosticsTests : IDisposable
             new StubComponent("TestTrackingMessageHandler (Caller)", wasInvoked: false),
         ]);
 
-        Assert.DoesNotContain(warnings, w => w.Contains("never invoked"));
+        Assert.DoesNotContain(warnings, w => w.Contains("TestTrackingMessageHandler (Caller)"));
+    }
+
+    /// <summary>What the trackers saw is read before the run's last files are written, from components a suite may have written itself.</summary>
+    [Fact]
+    public void A_component_that_throws_costs_a_line_and_not_the_run()
+    {
+        var warnings = ReportDiagnostics.Analyse([MakeLog("t1", RequestResponseType.Request, Guid.NewGuid())], [], false, true, null, components: [new Throwing()]);
+
+        Assert.Contains("Info: what the trackers saw could not be told: NotSupportedException: no name", warnings);
+        Assert.Contains(warnings, w => w.StartsWith("Report diagnostics: 1 log entries", StringComparison.Ordinal));
+    }
+
+    private sealed class Throwing : ITrackingComponent
+    {
+        public string ComponentName => throw new NotSupportedException("no name");
+        public bool WasInvoked => false;
+        public int InvocationCount => 0;
     }
 
     [Fact]
@@ -265,7 +282,7 @@ public class ReportDiagnosticsTests : IDisposable
             new StubComponent("SqlTrackingInterceptor (DB)", wasInvoked: false), new StubComponent("Handler", wasInvoked: true),
         ]);
 
-        Assert.Contains(warnings, w => w.StartsWith("Warning: 3 tracking component(s) were registered but never invoked: SqlTrackingInterceptor (DB) (2 instances), RedisTracker. ", StringComparison.Ordinal));
+        Assert.Contains(warnings, w => w.StartsWith("Info: 2 tracker(s) saw no call: RedisTracker, SqlTrackingInterceptor (DB). ", StringComparison.Ordinal));
     }
 
     // The two facts below give the diagnostics their components: the registry is the process's, and a test in another
@@ -278,7 +295,7 @@ public class ReportDiagnosticsTests : IDisposable
 
         var warnings = ReportDiagnostics.Analyse(logs, [], false, true, null, components: []);
 
-        Assert.DoesNotContain(warnings, w => w.Contains("never invoked"));
+        Assert.DoesNotContain(warnings, w => w.Contains("saw no call"));
     }
 
     [Fact]
@@ -292,7 +309,7 @@ public class ReportDiagnosticsTests : IDisposable
 
         var warnings = ReportDiagnostics.Analyse(logs, [], false, true, null, components);
 
-        Assert.Contains(warnings, w => w.Contains("2 tracking component(s)") && w.Contains("A") && w.Contains("B"));
+        Assert.Contains(warnings, w => w.Contains("2 tracker(s) saw no call") && w.Contains("A") && w.Contains("B"));
     }
 
     [Fact]
@@ -303,7 +320,7 @@ public class ReportDiagnosticsTests : IDisposable
 
         var warnings = ReportDiagnostics.Analyse(logs, [], false, true, null, [new StubComponent("Given", wasInvoked: false)]);
 
-        Assert.Contains(warnings, w => w.Contains("1 tracking component(s)") && w.Contains("Given"));
+        Assert.Contains(warnings, w => w.Contains("1 tracker(s) saw no call") && w.Contains("Given"));
         Assert.DoesNotContain(warnings, w => w.Contains("Registered Elsewhere"));
     }
 

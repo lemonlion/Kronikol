@@ -1,0 +1,19 @@
+##### own-client-beside-a-used-one
+truth    WRONG: as own-client, and another client of the host is tracked
+console  Warning: 1 tracking component(s) were registered but never invoked: TestTrackingMessageHandler (Invites API). This usually means the component was added to the wrong pipeline or options. Enable DiagnosticMode for details.
+page     (2,900 characters, 22 rows)
+page     Tracking Components
+page     Component | Instances | Total Invocations | Active | HttpContextAccessor
+page     TestTrackingMessageHandler (Invites API) (2 instances)# | Invocations | HttpContextAccessor
+page     1 | 1 | ✓
+page     2 | 0 | ✓
+page     2 | 1 | 1 of 2 | ✓ 2 of 2
+page     TestTrackingMessageHandler (Tests) | 1 | 1 | 1 of 1 | ⚠ 0 of 1
+page     ℹ 1 Component Type(s) with Some Inactive Instances
+page     These types are active in some instances but not others — typically expected when using collection fixtures with uneven test distribution.
+page     TestTrackingMessageHandler (Invites API) — 1 of 2 instance(s) active
+recorded Tests -> Invites API: 1
+recorded Invites API -> localhost:50903: 1
+spans    5 kept, 2 of HttpClient, 1 with no tracked call of its own http://127.0.0.1:50903/project
+rule     the issue's: "likely a misconfiguration"
+ef       EF Core ran no command; the trackers saw 0

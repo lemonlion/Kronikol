@@ -1,0 +1,12 @@
+##### user-action
+truth    nothing is wrong: a click is one record by design, with no response
+page     ⚠ 1 Unpaired Request(s) :: An invite is read | Invites API | Click "Accept" | ui://page/accept
+page     (2,344 characters, 18 rows)
+page     Tracking Components
+page     Component | Instances | Total Invocations | Active | HttpContextAccessor
+page     TestTrackingMessageHandler (Tests) | 1 | 1 | 1 of 1 | ⚠ 0 of 1
+recorded User -> Invites API: 1
+recorded Tests -> Invites API: 1
+spans    1 kept, 0 of HttpClient, 0 with no tracked call of its own
+rule     the issue's: says only what is known
+ef       EF Core ran no command; the trackers saw 0
