@@ -1,0 +1,566 @@
+diff --git a/tests/Kronikol.Tests.EndToEnd/BackForwardRestoreTests.cs b/tests/Kronikol.Tests.EndToEnd/BackForwardRestoreTests.cs
+index dba322b8..365da3b7 100644
+--- a/tests/Kronikol.Tests.EndToEnd/BackForwardRestoreTests.cs
++++ b/tests/Kronikol.Tests.EndToEnd/BackForwardRestoreTests.cs
+@@ -518,9 +518,10 @@ await Page.WaitForFunctionAsync(
+ 
+         // the head of the second participant of the diagram below just under the bar, across the middle of the window
+         var head = below.Locator(".plantuml-browser svg g.participant-head").Nth(1);
++        // (the bar's foot once it is pinned: near the page's top it stands lower until the page is scrolled)
+         await head.EvaluateAsync("""
+             h => {
+-                const bar = document.querySelector('.toolbar-row.report-nav').getBoundingClientRect().bottom;
++                const bar = document.querySelector('.toolbar-row.report-nav').getBoundingClientRect().height;
+                 window.scrollBy(0, h.getBoundingClientRect().top - bar + 5);
+             }
+             """);
+@@ -547,6 +548,352 @@ await head.EvaluateAsync("""
+         Assert.InRange(await head.EvaluateAsync<double>("h => h.getBoundingClientRect().top") - top, -2, 2);
+     }
+ 
++    /// <summary>
++    /// #235: something above what the reader reads grows after they stopped scrolling, and moves it down the window while the
++    /// page's scroll holds still, as anything does in Safari 26 and older, which anchor no scroll. Chromium and Firefox
++    /// anchor over most changes, so the feature gets padding, one they do not. Answers where it stands then, the pointer waiting on
++    /// <paramref name="pointAt"/>: noting the place, the move and the answer are one call, so a press after it comes as soon
++    /// after the reader stopped as a press can.
++    /// </summary>
++    private static async Task<double> MovedUnderAStillScrollAsync(IPage page, ILocator? pointAt = null)
++    {
++        await page.EvaluateAsync("""
++            () => {
++                const all = [...document.querySelectorAll('details.scenario')], named = n => all.find(s => s.querySelector('summary').textContent.includes(n));
++                window.__grows = named('Scenario 08.1'); window.__read = named('Scenario 08.3');
++                window.__grows.scrollIntoView();
++            }
++            """);
++        await ScrollSettledAsync(page);
++        if (pointAt is not null)
++        {
++            // the tab stands still in the bar once the page is scrolled
++            var at = (await pointAt.BoundingBoxAsync())!;
++            await page.Mouse.MoveAsync(at.X + at.Width / 2, at.Y + at.Height / 2);
++        }
++        var still = await page.EvaluateAsync<double[]>("""
++            async () => {
++                scrollBy(0, window.__grows.getBoundingClientRect().bottom - document.querySelector('.toolbar-row.report-nav').getBoundingClientRect().height + 6);
++                // until the page has noted where the reader stopped
++                const noted = () => { const k = history.state && history.state.kronikol; return !!k && !!k.scroll && k.scroll.y === Math.round(scrollY); };
++                for (const until = performance.now() + 10000; !noted();) {
++                    if (performance.now() > until) throw new Error('the page never noted where the reader stopped');
++                    await new Promise(r => setTimeout(r, 20));
++                }
++                const y = scrollY, top = window.__read.getBoundingClientRect().top;
++                window.__grows.closest('details.feature').style.paddingTop = '76px';
++                const now = window.__read.getBoundingClientRect().top;
++                return [now - top, scrollY - y, now];
++            }
++            """);
++        Assert.True(still[0] > 40 && Math.Abs(still[1]) < 1, $"premise: the scenario read moved ({still[0]} px) while the scroll held still ({still[1]} px)");
++        return still[2];
++    }
++
++    private static Task<double> ReadTopAsync(IPage page) => page.EvaluateAsync<double>(
++        "() => [...document.querySelectorAll('details.scenario')].find(s => s.querySelector('summary').textContent.includes('Scenario 08.3')).getBoundingClientRect().top");
++
++    private static Task OpenEveryFeatureAsync(IPage page) => page.EvaluateAsync("() => document.querySelectorAll('details.feature').forEach(f => f.open = true)");
++
++    [Theory]
++    [InlineData("chromium")]
++    [InlineData("firefox")]
++    [InlineData("webkit")]
++    public Task R17_Back_lands_where_the_press_was_when_the_page_moved_after_the_reader_stopped_scrolling(string engine) => InEngineAsync(engine, async page =>
++    {
++        await OpenAsync(page, GenerateLongReport($"BackNav_R17_{engine}.html"));
++        await page.Mouse.ClickAsync(4, 400);
++        await OpenEveryFeatureAsync(page);
++        var top = await MovedUnderAStillScrollAsync(page, page.Locator("#tab-timeline"));
++        await ActAsync(page, async () => { await page.Mouse.DownAsync(); await page.Mouse.UpAsync(); });
++
++        await BackAsync(page);
++        await StillInTheReportAsync(page, "Back from the Timeline tab");
++        Assert.InRange(await ReadTopAsync(page) - top, -2, 2);
++    });
++
++    [Theory]
++    [InlineData("chromium")]
++    [InlineData("firefox")]
++    [InlineData("webkit")]
++    public Task R18_The_browsers_own_Back_and_Forward_return_to_where_the_page_stood_not_to_where_the_reader_last_stopped_scrolling(string engine) => InEngineAsync(engine, async page =>
++    {
++        await OpenAsync(page, GenerateLongReport($"BackNav_R18_{engine}.html"));
++        await page.Mouse.ClickAsync(4, 400);
++        await ActAsync(page, () => page.Locator("#tab-timeline").ClickAsync());
++        await ActAsync(page, () => page.Locator("#tab-features").ClickAsync());
++        await OpenEveryFeatureAsync(page);
++        var top = await MovedUnderAStillScrollAsync(page);
++
++        // no press and no key in the page says the reader is leaving
++        await BackAsync(page);
++        Assert.Equal("timeline", await SelectedTabAsync(page));
++        await ForwardAsync(page);
++        Assert.Equal("features", await SelectedTabAsync(page));
++        Assert.InRange(await ReadTopAsync(page) - top, -2, 2);
++    });
++
++    [Theory]
++    [InlineData("chromium")]
++    [InlineData("firefox")]
++    [InlineData("webkit")]
++    public Task R22_A_reload_while_the_page_still_scrolls_returns_to_where_it_stood(string engine) => InEngineAsync(engine, async page =>
++    {
++        // The page notes where the reader stopped 150 ms after the last scroll, and what it writes as it goes comes too late
++        // for a reload in Chromium and Firefox: they read the entry before the unload. Until 5.35.3 the reader was back at the
++        // top. The page goes on scrolling, a pixel to and fro, until the reload takes it, so no note comes first however slowly
++        // it goes.
++        await OpenAsync(page, GenerateLongReport($"BackNav_R22_{engine}.html"));
++        await page.Mouse.ClickAsync(4, 400);
++        const string top = "document.querySelectorAll('details.feature')[20].getBoundingClientRect().top";
++        await page.EvaluateAsync($$"""
++            () => {
++                window.__before = true;
++                scrollTo(0, 1200);
++                sessionStorage.setItem('was', {{top}});
++                let by = 1;
++                (function glide() { scrollBy(0, by = -by); requestAnimationFrame(glide); })();
++                setTimeout(() => location.reload(), 100);
++            }
++            """);
++        await page.WaitForFunctionAsync("() => !window.__before && !!document.querySelector('details.feature')", null, new() { PollingInterval = 200, Timeout = 60000 });
++        await SettledAsync(page, 0);
++        await ScrollSettledAsync(page);
++
++        var was = await page.EvaluateAsync<double>("() => +sessionStorage.getItem('was')");
++        Assert.True(was > 0 && was < ViewportHeight, $"premise: the feature was on the screen ({was} px)");
++        Assert.InRange(await page.EvaluateAsync<double>("() => " + top) - was, -2, 2);
++    });
++
++    [Theory]
++    [InlineData("chromium")]
++    [InlineData("firefox")]
++    [InlineData("webkit")]
++    public Task R24_A_reload_at_an_address_that_names_a_scenario_returns_to_where_the_reader_was(string engine) => InEngineAsync(engine, async page =>
++    {
++        // #scenario-<slug>, which a failure cluster's link and a scenario's link button write, is the id of the scenario's own
++        // element, so the browser scrolls to it by itself as the page loads, after the page has put the reader where they were.
++        // (#sid-<id>, the History tab's, names no element.)
++        await OpenAsync(page, GenerateLongReport($"BackNav_R24_{engine}.html"));
++        var named = page.Locator("details.scenario", new() { HasText = "Scenario 10.2" }).First;
++        var (id, sid) = ((await named.GetAttributeAsync("id"))!, (await named.GetAttributeAsync("data-stable-id"))!);
++        var url = await page.EvaluateAsync<string>("() => location.href.replace(/#.*$/, '')");
++        const string title = "[...document.querySelectorAll('details.scenario')].find(s => s.querySelector('summary').textContent.includes('Scenario 10.2')).querySelector('summary').getBoundingClientRect().top";
++
++        // the link itself lands where one by stable id does, and is held there
++        await OpenAsync(page, url, "#sid-" + sid);
++        await ScrollSettledAsync(page);
++        var landing = await page.EvaluateAsync<double>("() => " + title);
++        await OpenAsync(page, url, "#" + id);
++        await ScrollSettledAsync(page);
++        Assert.InRange(await page.EvaluateAsync<double>("() => " + title) - landing, -2, 2);
++
++        await page.Mouse.ClickAsync(4, 400);
++        const string read = "document.querySelectorAll('details.feature')[34].getBoundingClientRect().top";
++        await page.EvaluateAsync("() => scrollBy(0, " + read + " - innerHeight / 2)");
++        await ScrollSettledAsync(page);
++        var top = await page.EvaluateAsync<double>("() => " + read);
++        Assert.InRange(top, 0, ViewportHeight);
++
++        await page.ReloadAsync();
++        await page.Locator("details.feature").First.WaitForAsync();
++        await SettledAsync(page, 0);
++        await ScrollSettledAsync(page);
++        Assert.InRange(await page.EvaluateAsync<double>("() => " + read) - top, -2, 2);
++    });
++
++    [Fact]
++    public async Task R23_Back_from_a_filter_used_right_after_a_scroll_returns_to_where_the_press_was()
++    {
++        // A filter changes the page before it adds its entry. Until 5.35.3 the place was read again then, when the page had
++        // scrolled within the last 150 ms: off the filtered page, for the entry of the page before it. The press and what it
++        // does are in the scroll's own event, as a click that stops a page still gliding is.
++        await OpenAsync(GenerateLongReport("BackNav_R23.html"));
++        await Page.Mouse.ClickAsync(4, 400);
++        const string top = "document.querySelectorAll('details.feature')[20].getBoundingClientRect().top";
++        await Page.EvaluateAsync($$"""
++            () => {
++                const chip = document.querySelector(".filtering-box .tag-toggle[data-tag='area-40']");
++                addEventListener('scroll', () => {
++                    window.__was = {{top}};
++                    chip.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true }));
++                    chip.click();
++                }, { once: true });
++                scrollTo(0, 1200);
++            }
++            """);
++        await Page.WaitForFunctionAsync("() => decodeURIComponent(location.hash).includes('area-40')", null, new() { PollingInterval = 200, Timeout = 15000 });
++        Assert.Equal(1, await Page.Locator("details.feature:visible").CountAsync());
++
++        await BackAsync();
++        Assert.Equal(60, await Page.Locator("details.feature:visible").CountAsync());
++        Assert.InRange(await Page.EvaluateAsync<double>("() => " + top + " - window.__was"), -2, 2);
++    }
++
++    /// <summary>A report of scenarios with a diagram each, several times the window's height, closed as a report writes them.</summary>
++    private string TallDiagrams(string fileName, int partHeight = Kronikol.Constants.TrackingDefaults.BrowserFragmentMaxHeight, bool open = false, int scenarios = 12, bool wide = false) =>
++        DiagramApiReports.Write(TempDir, OutputDir, fileName,
++            [.. Enumerable.Range(1, scenarios).Select(s => new DiagramApiReports.Scenario($"t{s:00}", $"Scenario {s:00}",
++                // wide: nine services side by side, and one long line in the outermost one's note, so its part is wider than the rest
++                // (in a long report only the 25th's is tall: the rest are there for their rows)
++                [.. Enumerable.Range(0, scenarios > 25 && s != 25 ? 1 : wide ? 18 : 7).SelectMany(k => DiagramApiReports.Call($"t{s:00}", s * 20 + k, "GET", $"/api/orders/{s}/{k}",
++                    DiagramApiReports.Body($"s{s}k{k}", 8).Replace(wide && k == 8 ? $"value 8 of s{s}k{k}" : "\0", string.Join(' ', Enumerable.Repeat("tray", 26))),
++                    wide ? $"Service {k % 9 + 1} API" : "Orders API"))]))],
++            ResolvedToggleDefaults.BuiltIn with { FeaturesExpanded = open, ScenariosExpanded = open }, partHeight);
++
++    /// <summary>The drawn text nearest the middle of the window, and where it is: what the reader is reading.</summary>
++    private static Task<string> ReadingAsync(IPage page) => page.EvaluateAsync<string>("""
++        () => {
++            const mid = innerHeight / 2, s = [...document.querySelectorAll('details.scenario')].find(s => { const r = s.getBoundingClientRect(); return r.top <= mid && r.bottom > mid; });
++            if (!s) return 'no scenario at the middle of the window';
++            let best = null;
++            for (const t of s.querySelectorAll('svg text')) {
++                const r = t.getBoundingClientRect(), d = Math.abs((r.top + r.bottom) / 2 - mid);
++                if (r.height && t.textContent.trim().length > 3 && (!best || d < best.d)) best = { d, text: t.textContent.trim(), top: Math.round(r.top) };
++            }
++            return s.querySelector('summary').textContent.trim().substring(0, 11) + ', ' + (best ? best.text + ' at ' + best.top : 'no diagram drawn');
++        }
++        """);
++
++    private static Task DrawnAndStillAsync(IPage page) => page.WaitForFunctionAsync("""
++        () => {
++            const k = scrollY + '|' + document.documentElement.scrollHeight, now = performance.now(), last = window.__drawnStill;
++            if (window._plantumlRendering || !last || last.k !== k) { window.__drawnStill = { k, since: now }; return false; }
++            return now - last.since >= 800;
++        }
++        """, null, new() { PollingInterval = 200, Timeout = 60000 });
++
++    [Theory]
++    [InlineData("chromium", "reload", "whole")]
++    [InlineData("chromium", "another page", "whole")]
++    [InlineData("chromium", "reload", "parts")]
++    [InlineData("chromium", "reload", "wide parts")]
++    [InlineData("chromium", "reload twice", "whole")]
++    [InlineData("firefox", "reload", "whole")]
++    [InlineData("firefox", "reload", "wide parts")]
++    [InlineData("webkit", "reload", "whole")]
++    [InlineData("webkit", "another page", "parts")]
++    public Task R19_A_page_loaded_again_returns_to_the_middle_of_the_tall_diagram_the_reader_was_in(string engine, string by, string drawn) => InEngineAsync(engine, async page =>
++    {
++        // Until 5.35.4 the entry named the diagram's box, which is a few lines tall until it is drawn, so the place far down
++        // it was where the next scenarios stood, and the diagram, above the window by then, was never drawn at all. The
++        // report runs on for twice the window's height below the scenario, all of it closed, so the page can scroll that far
++        var url = TallDiagrams($"BackNav_R19_{engine}_{by.Length}_{drawn.Length}.html", drawn == "whole" ? Kronikol.Constants.TrackingDefaults.BrowserFragmentMaxHeight : 600,
++            scenarios: 60, wide: drawn == "wide parts");
++        await OpenAsync(page, url);
++        var sid = (await page.Locator("details.scenario").Nth(24).GetAttributeAsync("data-stable-id"))!;
++        await OpenAsync(page, url, "#sid-" + sid);
++        await page.Mouse.ClickAsync(4, 400);
++        var box = page.Locator($"details.scenario[data-stable-id='{sid}'] .plantuml-browser").First;
++        await box.Locator("svg").First.WaitForAsync(new() { State = WaitForSelectorState.Attached, Timeout = 60000 });
++        await DrawnAndStillAsync(page);
++        var height = await box.EvaluateAsync<double>("b => { const r = b.getBoundingClientRect(); scrollBy(0, r.top + r.height * 0.7 - innerHeight / 2); return r.height; }");
++        Assert.True(height > ViewportHeight * 1.5, $"premise: the diagram is taller than the window ({height})");
++        if (drawn == "wide parts")
++        {
++            // as they are first drawn, the zoom brings parts of different widths to one level
++            var widths = await box.EvaluateAsync<double[]>("b => [...b.querySelectorAll('.puml-fragment svg')].map(s => parseFloat(s.getAttribute('width')))");
++            Assert.True(widths.Length > 1 && widths.Max() - widths.Min() > 40 && widths.Max() > ViewportWidth, $"premise: wide parts of different widths ({string.Join(", ", widths)})");
++        }
++        await DrawnAndStillAsync(page);
++        var reading = await ReadingAsync(page);
++        Assert.StartsWith("Scenario 25, ", reading);
++
++        if (by == "reload") await page.ReloadAsync();
++        else if (by == "reload twice")
++        {
++            // the second while the diagram the first landed in is still to be drawn, however fast the machine
++            for (var attempt = 1; ; attempt++)
++            {
++                await page.ReloadAsync();
++                await page.Locator("details.feature").First.WaitForAsync();
++                await SettledAsync(page, 0);
++                if (!await box.EvaluateAsync<bool>("b => !!b.querySelector('svg')")) break;
++                Assert.True(attempt < 6, "premise: a reload landed before the diagram was drawn");
++            }
++            await page.ReloadAsync();
++        }
++        else
++        {
++            await page.GotoReportAsync(BeforePage());
++            await page.GoBackReportAsync(new() { WaitUntil = WaitUntilState.Commit });
++        }
++        await page.Locator("details.feature").First.WaitForAsync();
++        await SettledAsync(page, 0);
++        await page.WaitForFunctionAsync("sid => !!document.querySelector(`details.scenario[data-stable-id='${sid}'] .plantuml-browser svg`)", sid, new() { PollingInterval = 200, Timeout = 30000 });
++        await DrawnAndStillAsync(page);
++
++        Assert.Equal(reading, await ReadingAsync(page));
++    });
++
++    [Theory]
++    [InlineData("chromium")]
++    [InlineData("firefox")]
++    [InlineData("webkit")]
++    public Task R20_A_link_to_a_scenario_holds_it_while_the_open_diagrams_above_it_are_drawn(string engine) => InEngineAsync(engine, async page =>
++    {
++        // every scenario open: until 5.35.4 the landing was aimed again for ten frames, and the diagram above it, drawn
++        // after those, pushed the scenario off the screen
++        var url = TallDiagrams($"BackNav_R20_{engine}.html", open: true);
++        await OpenAsync(page, url);
++        var sid = (await page.Locator("details.scenario").Nth(7).GetAttributeAsync("data-stable-id"))!;
++        // where the link puts it, written down as it does: by the end of the arrival a slow machine has drawn the diagram
++        await page.AddInitScriptAsync("""
++            (() => {
++                const into = Element.prototype.scrollIntoView;
++                Element.prototype.scrollIntoView = function (o) {
++                    const done = into.call(this, o);
++                    if (window.__put === undefined && this.matches('details.scenario'))
++                        window.__put = [this.querySelector(':scope > summary').getBoundingClientRect().top, this.previousElementSibling.getBoundingClientRect().height];
++                    return done;
++                };
++            })();
++            """);
++        await OpenAsync(page, url, "#sid-" + sid);
++        var title = page.Locator($"details.scenario[data-stable-id='{sid}'] > summary");
++        var put = await page.EvaluateAsync<double[]>("() => window.__put");
++        var top = put[0];
++        Assert.InRange(top, 0, ViewportHeight);
++
++        await page.WaitForFunctionAsync("sid => { const s = document.querySelector(`details.scenario[data-stable-id='${sid}']`).previousElementSibling; return !!s.querySelector('.plantuml-browser svg'); }",
++            sid, new() { PollingInterval = 200, Timeout = 60000 });
++        await DrawnAndStillAsync(page);
++        var above = await title.EvaluateAsync<double>("s => s.parentElement.previousElementSibling.getBoundingClientRect().height");
++        Assert.InRange(await title.EvaluateAsync<double>("s => s.getBoundingClientRect().top") - top, -2, 2);
++        Assert.True(above - put[1] > 200, $"premise: the scenario above grew after the landing ({put[1]} then {above} px)");
++
++        // the reader's first press lets the landing go, and moves nothing
++        await page.Mouse.ClickAsync(4, 400);
++        await TwoAnimationFramesAsync(page);
++        await TwoAnimationFramesAsync(page);
++        Assert.InRange(await title.EvaluateAsync<double>("s => s.getBoundingClientRect().top") - top, -2, 2);
++    });
++
++    [Theory]
++    [InlineData("wheel")]
++    [InlineData("found in the page")]
++    public async Task R21_A_reader_who_moves_on_right_after_a_landing_is_not_brought_back(string by)
++    {
++        var url = TallDiagrams($"BackNav_R21_{by.Length}.html", open: true);
++        await OpenAsync(url);
++        var sid = (await Page.Locator("details.scenario").Nth(7).GetAttributeAsync("data-stable-id"))!;
++        await OpenAsync(url, "#sid-" + sid);
++        var title = Page.Locator($"details.scenario[data-stable-id='{sid}'] > summary");
++        var top = await title.EvaluateAsync<double>("s => s.getBoundingClientRect().top");
++
++        if (by == "wheel")
++        {
++            await Page.Mouse.MoveAsync(640, 500);
++            await Page.Mouse.WheelAsync(0, 900);
++        }
++        // a scroll no script of the page made and no wheel or key announced, as find in page scrolls to what it found
++        else await Page.Locator("details.scenario").Nth(1).EvaluateAsync("s => s.scrollIntoView()");
++        await Page.WaitForTimeoutAsync(300);
++        await DrawnAndStillAsync(Page);
++
++        Assert.True(Math.Abs(await title.EvaluateAsync<double>("s => s.getBoundingClientRect().top") - top) > 200, "the page was brought back to the landing");
++    }
++
+     [Theory]
+     [InlineData("chromium")]
+     [InlineData("firefox")]
+@@ -556,8 +903,9 @@ public Task R16_Back_lands_on_the_same_scenario_after_the_features_above_it_were
+         // A link far down a long report lands with every scenario above it undrawn, each counted at its placeholder height
+         // (content-visibility: auto). Scrolled up through, they are drawn at their own, so the pixel position the entry
+         // saved no longer holds the scenario: Back finds it by its element and its distance below the bar (plan fact 4).
+-        // The features are opened for it: from 5.2.1 a feature card is laid out even far from the screen (the sort places
+-        // the cards in a flex column), so a closed one no longer counts at a placeholder's height
++        // The features and the scenarios are opened for it: from 5.2.1 a feature card is laid out even far from the screen (the
++        // sort places the cards in a flex column), so a closed one no longer counts at a placeholder's height, and from 5.35.3
++        // a closed scenario counts at its own
+         var url = GenerateLongReport($"BackNav_R16_{engine}.html");
+         await OpenAsync(page, url);
+         var sid = (await page.Locator("details.scenario", new() { HasTextString = "Scenario 40.1" }).First.GetAttributeAsync("data-stable-id"))!;
+@@ -565,8 +913,9 @@ public Task R16_Back_lands_on_the_same_scenario_after_the_features_above_it_were
+         // a real interaction first, on the page's margin, which moves nothing: Firefox's Back does nothing on a page that
+         // has had none (plan fact 2)
+         await page.Mouse.ClickAsync(4, 400);
+-        // opening every feature adds no entry to the session history
++        // opening every feature and scenario adds no entry to the session history
+         await page.Locator(".fold-btn.fold-expand[data-fold='features']").First.ClickAsync();
++        await page.Locator(".fold-btn.fold-expand[data-fold='scenarios']").First.ClickAsync();
+         var scenario = page.Locator($"details.scenario[data-stable-id='{sid}']");
+         var link = page.Locator("details.scenario", new() { HasTextString = "Scenario 40.2" }).First.Locator(":scope > summary a.scenario-link");
+         await InViewAndStillAsync(page, link);
+diff --git a/tests/Kronikol.Tests.EndToEnd/ExportFilteredHtmlRenderingTests.cs b/tests/Kronikol.Tests.EndToEnd/ExportFilteredHtmlRenderingTests.cs
+index 6f497d20..acf7bd74 100644
+--- a/tests/Kronikol.Tests.EndToEnd/ExportFilteredHtmlRenderingTests.cs
++++ b/tests/Kronikol.Tests.EndToEnd/ExportFilteredHtmlRenderingTests.cs
+@@ -75,6 +75,29 @@ await Page.WaitForFunctionAsync("""
+         """, null, new() { Timeout = 60000, PollingInterval = 200 });
+     }
+ 
++    [Fact]
++    public async Task A_height_the_page_holds_a_diagram_at_stays_out_of_the_export()
++    {
++        // The page holds a diagram's box at a height while it draws it again, and from 5.35.4 one the reader returned into
++        // until it is drawn. The export draws its diagrams with settings of its own, and kept that height for good.
++        await Page.GotoReportAsync(GenerateReport("ExportRender_HeldHeight.html"));
++        await Page.Locator("details.feature").First.WaitForAsync();
++
++        var styles = await Page.EvaluateAsync<string[]>("""
++            () => {
++                const box = document.querySelector('.plantuml-browser');
++                box.style.minHeight = '1705px';
++                box.style.boxSizing = 'border-box';
++                const copy = document.createElement('div');
++                copy.innerHTML = export_undrawn(box.closest('details.feature'));
++                return [...copy.querySelectorAll('.plantuml-browser')].map(b => b.style.minHeight + b.style.boxSizing);
++            }
++            """);
++
++        Assert.NotEmpty(styles);
++        Assert.All(styles, style => Assert.Equal("", style));
++    }
++
+     [Fact]
+     public async Task Exported_filtered_report_carries_the_diagram_payload()
+     {
+diff --git a/tests/Kronikol.Tests.EndToEnd/ScenarioInteractionTests.cs b/tests/Kronikol.Tests.EndToEnd/ScenarioInteractionTests.cs
+index f9d30a17..177e5f73 100644
+--- a/tests/Kronikol.Tests.EndToEnd/ScenarioInteractionTests.cs
++++ b/tests/Kronikol.Tests.EndToEnd/ScenarioInteractionTests.cs
+@@ -399,4 +399,45 @@ public async Task A_scenario_s_categories_are_chips_of_the_tags_row()
+         Assert.Equal(1, await Page.Locator(".filtering-box .tag-toggle[data-tag='API']").CountAsync());
+         Assert.Equal(0, await Page.Locator(".category-toggle").CountAsync());
+     }
++
++    // ── A list of closed scenarios ──
++
++    [Theory]
++    [InlineData("chromium")]
++    [InlineData("firefox")]
++    [InlineData("webkit")]
++    public Task What_is_being_read_holds_still_as_the_closed_scenarios_round_it_are_drawn(string engine) => InEngineAsync(engine, async page =>
++    {
++        // The browser draws a scenario only near the window (content-visibility: auto) and counts it at a placeholder until
++        // then. A closed one is a line, 46.5 px, and counted at 175 until 5.35.3: the page stood at nearly three times its
++        // height, and what was being read moved up to 500 px as the scenarios round it were drawn, in every engine. It is
++        // also what moved under #235's reader between the note of their place and their press.
++        await page.GotoReportAsync(GenerateLongReport($"ClosedScenarios_{engine}.html"));
++        await page.Locator("details.feature").First.WaitForAsync();
++
++        var seen = await page.EvaluateAsync<double[]>("""
++            async () => {
++                const painted = () => new Promise(r => requestAnimationFrame(() => { const c = new MessageChannel(); c.port1.onmessage = r; c.port2.postMessage(0); }));
++                document.querySelectorAll('details.feature').forEach(f => { f.open = true; });
++                await painted(); await painted();
++                const loaded = document.documentElement.scrollHeight;
++                let most = 0, screens = 0;
++                for (let i = 0; i < 8; i++) {
++                    scrollBy(0, innerHeight * 0.8);
++                    const read = document.elementsFromPoint(innerWidth / 2, innerHeight / 2).map(e => e.closest('details.scenario')).find(Boolean);
++                    if (!read) continue;
++                    const top = read.getBoundingClientRect().top;
++                    for (let k = 0; k < 4; k++) await painted();
++                    most = Math.max(most, Math.abs(read.getBoundingClientRect().top - top));
++                    screens++;
++                }
++                document.querySelectorAll('details.scenario').forEach(s => { s.style.contentVisibility = 'visible'; });
++                return [most, screens, loaded / document.documentElement.scrollHeight];
++            }
++            """);
++
++        Assert.True(seen[1] >= 4, $"premise: a scenario was in the middle of the window ({seen[1]} screens)");
++        Assert.InRange(seen[0], 0, 8);
++        Assert.InRange(seen[2], 0.97, 1.03);
++    });
+ }
+diff --git a/tests/Kronikol.Tests.EndToEnd/StableIdDeepLinkTests.cs b/tests/Kronikol.Tests.EndToEnd/StableIdDeepLinkTests.cs
+index 98dff6fa..a445dd22 100644
+--- a/tests/Kronikol.Tests.EndToEnd/StableIdDeepLinkTests.cs
++++ b/tests/Kronikol.Tests.EndToEnd/StableIdDeepLinkTests.cs
+@@ -294,6 +294,47 @@ public async Task A_sid_link_far_down_a_long_report_lands_on_its_scenario()
+             "The linked scenario's title should be on screen once the page has stopped scrolling");
+     }
+ 
++    [Theory]
++    [InlineData("chromium")]
++    [InlineData("firefox")]
++    [InlineData("webkit")]
++    public Task A_sid_link_far_down_to_a_scenario_taller_than_the_window_lands_on_its_title(string engine) => InEngineAsync(engine, async page =>
++    {
++        // A scenario taller than the window is landed on from its top, a shorter one in the middle (5.2.0). One the browser
++        // had never drawn counted as its placeholder, so until 5.35.4 a tall one far down was centred, its title above the
++        // window (plans/BACK_LANDING_PLAN.md F7).
++        var features = Enumerable.Range(1, 40).Select(f => new Feature
++        {
++            DisplayName = $"Feature {f:00}",
++            Scenarios = [.. Enumerable.Range(1, 3).Select(s => new Scenario
++            {
++                Id = $"f{f}s{s}", DisplayName = $"Scenario {f:00}.{s}", Result = ExecutionResult.Passed,
++                Steps = [.. Enumerable.Range(1, (f, s) == (30, 2) ? 80 : 1).Select(k => new ScenarioStep { Keyword = "Then", Text = $"tray {k} bakes", Status = ExecutionResult.Passed })]
++            })]
++        }).ToArray();
++        var url = Generate($"SidDeepLinkTall_{engine}.html", features);
++
++        await page.GotoReportAsync(url + "#sid-" + Sid("Feature 30", "Scenario 30.2"));
++        await page.WaitForFunctionAsync("""
++            () => {
++                if (!(parseInt(document.documentElement.getAttribute('data-kron-nav') || '0', 10) > 0)) return false;
++                const k = scrollY + '|' + document.documentElement.scrollHeight, now = performance.now(), last = window.__still;
++                if (!last || last.k !== k) { window.__still = { k, since: now }; return false; }
++                return now - last.since >= 800;
++            }
++            """, null, new() { PollingInterval = 200, Timeout = 60000 });
++
++        var card = await page.EvaluateAsync<double[]>("""
++            () => {
++                const s = [...document.querySelectorAll('details.scenario')].find(s => s.querySelector('summary').textContent.includes('Scenario 30.2'));
++                const title = s.querySelector('summary').getBoundingClientRect(), bar = document.querySelector('.toolbar-row.report-nav').getBoundingClientRect();
++                return [s.getBoundingClientRect().height, title.top - bar.bottom];
++            }
++            """);
++        Assert.True(card[0] > ViewportHeight, $"premise: the scenario is taller than the window ({card[0]} px)");
++        Assert.InRange(card[1], 0, 60);
++    });
++
+     [Fact]
+     public async Task At_a_phone_width_a_sid_link_lands_on_the_page_the_folded_filters_leave()
+     {
+diff --git a/tests/Kronikol.Tests/Reports/DeepLinkReportTests.cs b/tests/Kronikol.Tests/Reports/DeepLinkReportTests.cs
+index 05b5bee6..f5f910be 100644
+--- a/tests/Kronikol.Tests/Reports/DeepLinkReportTests.cs
++++ b/tests/Kronikol.Tests/Reports/DeepLinkReportTests.cs
+@@ -69,14 +69,17 @@ public void Report_expands_scenario_from_hash_on_load()
+         Assert.Contains("reveal_url_anchor(anchor)", parse);
+         var reveal = ExtractFunctionBody(content, "reveal_url_anchor");
+         Assert.Contains("setAttribute('open', '')", reveal);
+-        // centred, or from its top when taller than the window below the bar (5.2.0)
+-        Assert.Contains("jump_into_view(target, target.getBoundingClientRect().height > room ? 'start' : 'center')", reveal);
++        Assert.Contains("jump_into_view(target)", reveal);
+         // At once, never smoothly: a smooth scroll is aimed at the content-visibility placeholders of the
+         // features it crosses and ends past the scenario (plans/DOORSTEP_PLAN.md F28; the browser facts
+         // are StableIdDeepLinkTests in the end-to-end project).
+         var jump = ExtractFunctionBody(content, "jump_into_view");
+         Assert.Contains("behavior: 'instant'", jump);
+         Assert.DoesNotContain("'smooth'", jump);
++        // centred, or from its top when taller than the window below the bar (5.2.0), asked once it is laid out: a card the
++        // browser has not drawn answers with its placeholder's height
++        Assert.Contains("target.getBoundingClientRect().height > room ? 'start' : 'center'", jump);
++        Assert.True(jump.IndexOf("lay_out(target)", StringComparison.Ordinal) < jump.IndexOf("getBoundingClientRect().height > room", StringComparison.Ordinal));
+     }
+ 
+     [Fact]
+diff --git a/tests/Kronikol.Tests/Reports/HeadersDetailsInterferenceReportTests.cs b/tests/Kronikol.Tests/Reports/HeadersDetailsInterferenceReportTests.cs
+index b233a4d7..7c00a272 100644
+--- a/tests/Kronikol.Tests/Reports/HeadersDetailsInterferenceReportTests.cs
++++ b/tests/Kronikol.Tests/Reports/HeadersDetailsInterferenceReportTests.cs
+@@ -178,5 +178,9 @@ public void Scenario_has_content_visibility_auto_for_large_report_performance()
+         var css = Stylesheets.HtmlReportStyleSheet;
+         Assert.Equal("auto", CssRules.Value(css, ".scenario", "content-visibility"));
+         Assert.NotNull(CssRules.Value(css, ".scenario", "contain-intrinsic-size"));
++        // until it is drawn a closed one counts at its title's line, so a list of them does not move as it is scrolled
++        Assert.Equal("auto calc(var(--kron-fs-body) * 1.5)", CssRules.Value(css, ".scenario:not([open])", "contain-intrinsic-size"));
++        Assert.Equal("1.5", CssRules.Value(css, ".scenario > summary.h3", "line-height"));
++        Assert.Equal("var(--kron-fs-body)", CssRules.Value(css, ".scenario > summary.h3", "font-size"));
+     }
+ }

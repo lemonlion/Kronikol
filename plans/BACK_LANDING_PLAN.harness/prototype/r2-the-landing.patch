@@ -1,0 +1,355 @@
+diff --git a/src/Kronikol/Reports/context-menu-script.js b/src/Kronikol/Reports/context-menu-script.js
+index cb82712..1c07a78 100644
+--- a/src/Kronikol/Reports/context-menu-script.js
++++ b/src/Kronikol/Reports/context-menu-script.js
+@@ -1334,7 +1334,8 @@
+         var root = document.documentElement;
+         if (!anchoringHeld++) root.style.overflowAnchor = 'none';
+         requestAnimationFrame(function() {
+-            setTimeout(function() { if (!--anchoringHeld) root.style.overflowAnchor = ''; }, 0);
++            // (off still while a landing is held, which gives it back itself: hold_landing)
++            setTimeout(function() { if (!--anchoringHeld && !window._landing) root.style.overflowAnchor = ''; }, 0);
+         });
+     }
+ 
+@@ -1353,8 +1354,11 @@
+     // The reader's place before a zoom: the point of a picture under the pointer, as a fraction of the picture; with no
+     // pointer over the box, what is in the middle of the window (a picture's point, or the element there). A point
+     // between two parts of a diagram, in the space that parts them, is taken in the nearest part (until 5.7.3 nothing
+-    // kept it, though the browser's own scroll anchoring was held off).
++    // kept it, though the browser's own scroll anchoring was held off). None while the page holds a place it brought the
++    // reader to (hold_landing, report-url-hash-function.js): no reader zooms then, a press lets go of it first, and it is
++    // the zoom each picture gets as it is first drawn, which would move the page from under that place.
+     function placeBefore(box, pics, x, y) {
++        if (window._landing) return null;
+         if (typeof x !== 'number' || typeof y !== 'number') {
+             x = window.innerWidth / 2;
+             y = window.innerHeight / 2;
+diff --git a/src/Kronikol/Reports/report-export-function.js b/src/Kronikol/Reports/report-export-function.js
+index aa87c11..dc3eb70 100644
+--- a/src/Kronikol/Reports/report-export-function.js
++++ b/src/Kronikol/Reports/report-export-function.js
+@@ -110,6 +110,9 @@ function export_data_scripts(exported, keptTokens) {
+ function export_undrawn(feature) {
+     var copy = feature.cloneNode(true);
+     copy.querySelectorAll('.plantuml-browser').forEach(function (el) {
++        // a height this page holds the box at (one it returned into and has not drawn yet, one being drawn again) is not the
++        // export's, which draws the diagram with settings of its own
++        el.style.minHeight = el.style.boxSizing = '';
+         if (!el.hasAttribute('data-rendered') && !el.hasAttribute('data-queued')) return;
+         var ownSource = window._getPumlZ && window._getPumlZ(el);
+         el.innerHTML = '';
+diff --git a/src/Kronikol/Reports/report-features-tools-script.js b/src/Kronikol/Reports/report-features-tools-script.js
+index 2bbbaf8..6098b85 100644
+--- a/src/Kronikol/Reports/report-features-tools-script.js
++++ b/src/Kronikol/Reports/report-features-tools-script.js
+@@ -143,7 +143,8 @@
+                 return;
+             }
+             card.open = true;
+-            card.scrollIntoView({ block: 'start' });
++            if (typeof jump_into_view === 'function') jump_into_view(card, 'start');
++            else card.scrollIntoView({ block: 'start' });
+             var summary = card.querySelector(':scope > summary');
+             if (summary) summary.focus({ preventScroll: true });
+             return;
+diff --git a/src/Kronikol/Reports/report-navigation-script.js b/src/Kronikol/Reports/report-navigation-script.js
+index b1895ba..b8c1010 100644
+--- a/src/Kronikol/Reports/report-navigation-script.js
++++ b/src/Kronikol/Reports/report-navigation-script.js
+@@ -129,8 +129,10 @@
+         if (!el || el.nodeType !== 1 || el === doc.body || el === root) return null;
+         // Inside a drawn diagram the engine's ids (msg5, part2-head) are the same in every diagram, so the ith #part2-head
+         // of the page was another diagram's once one was drawn above it, and Back landed there (SEARCH_PLAN B10): the
+-        // diagram's own box, or its part, is the address, its top kept where it stood against the bar
++        // diagram's own box is the address, its top kept where it stood against the bar
+         if (el.closest && el.closest('[data-diagram-type] svg')) return null;
++        // nor is a part of a long diagram: parts are made as it is drawn, and a page loaded again has none yet
++        if (el.classList && el.classList.contains('puml-fragment')) return null;
+         var sel = null;
+         if (el.id) sel = '#' + esc(el.id);
+         else if (el.hasAttribute('data-stable-id')) return { sid: el.getAttribute('data-stable-id') };
+@@ -202,7 +204,7 @@
+                 if (hits[i] === root || hits[i] === doc.body || floats(hits[i])) continue;
+                 for (var el = hits[i]; el && el !== doc.body && el !== root; el = el.parentElement) {
+                     var a = address(el);
+-                    if (a) return { at: a, dy: Math.round(el.getBoundingClientRect().top - top), y: y };
++                    if (a) return { at: a, dy: Math.round(el.getBoundingClientRect().top - top), y: y, tall: drawnAbove(el, top) };
+                 }
+             }
+             return null;
+@@ -218,12 +220,39 @@
+         }
+         return { at: null, dy: 0, y: y };
+     }
++    // The drawn diagrams of the place's own scenario that start above the bar's line, each with its height. A page loaded
++    // again has none of them drawn, and a place far down one stood where the next scenarios are until they were. One that
++    // still has the height a load gave it counts as drawn: a second reload before it is drawn returns here too.
++    function drawnAbove(el, top) {
++        var card = el.closest('details.scenario'), out = [];
++        if (card) Array.prototype.forEach.call(card.querySelectorAll('.plantuml-browser[id]'), function (box) {
++            if (!box.querySelector('svg') && !box._reserved) return;
++            var r = box.getBoundingClientRect();
++            if (r.height && r.top < top) out.push([box.id, Math.round(r.height)]);
++        });
++        return out.length ? out : undefined;
++    }
++    // An undrawn one takes that height until it is drawn, so the place inside it is there to go to, and is near enough
++    // to the window for the page to draw it.
++    function reserve(tall) {
++        (tall || []).forEach(function (t) {
++            var box = doc.getElementById(t[0]);
++            if (!box || box.querySelector('svg') || box.getBoundingClientRect().height >= t[1]) return;
++            box.style.boxSizing = 'border-box';
++            box.style.minHeight = t[1] + 'px';
++            box._reserved = true;
++            var free = function () { box.style.minHeight = box.style.boxSizing = ''; box._reserved = false; };
++            var api = window.kronikol_diagrams;
++            if (api && api.whenDrawn) api.whenDrawn(box, { timeout: 60000 }).then(free, free);
++            else setTimeout(free, 60000);
++        });
++    }
+ 
+-    // The frames after a jump: the features drawn there change height, and the target moves wherever the browser does not
+-    // anchor the scroll, so it is aimed again (as jump_into_view does) until the reader scrolls, points or presses a key.
++    // An arrival is over ten frames after it lands, or as the reader scrolls, points or presses a key. The place is held
++    // after that too, while what is around it is drawn (hold_landing, report-url-hash-function.js).
+     var settling = null;
+     function stopSettling() { if (settling) settling.stop(); }
+-    function settle(step, done) {
++    function settle(done) {
+         stopSettling();
+         var frames = 10, raf = 0, timer = 0, ends = ['wheel', 'touchstart', 'keydown', 'pointerdown'], over = false;
+         var s = {
+@@ -244,7 +273,7 @@
+         raf = requestAnimationFrame(function tick() {
+             raf = 0;
+             if (over) return;
+-            if ((step && step() === false) || --frames <= 0) { s.stop(); return; }
++            if (--frames <= 0) { s.stop(); return; }
+             raf = requestAnimationFrame(tick);
+         });
+     }
+@@ -255,20 +284,22 @@
+         if (!el || !shows(el)) {
+             if (typeof saved.y !== 'number') return false;
+             scrollToY(saved.y);
+-            settle(null, done);
++            settle(done);
+             return true;
+         }
+-        var aimed = 0;
+-        function aim() {
+-            var off = el.getBoundingClientRect().top - (line() + (saved.dy || 0));
+-            if (Math.abs(off) >= 1) scrollToY(scrollTop() + off);
+-            aimed = el.getBoundingClientRect().top;
++        var give_back = lay_out(el);
++        reserve(saved.tall);
++        // a diagram back at another height (its settings as the page starts them) is left as far down it as it was
++        var then = 0;
++        (saved.tall || []).forEach(function (t) { if (el.id === t[0]) then = t[1]; });
++        function want() {
++            var dy = saved.dy || 0, now = then && dy < 0 ? el.getBoundingClientRect().height : 0;
++            return line() + (now && Math.abs(now - then) > 2 ? dy * now / then : dy);
+         }
+-        aim();
+-        settle(function () {
+-            if (!el.isConnected) return false;
+-            if (Math.abs(el.getBoundingClientRect().top - aimed) > 1) aim();
+-        }, done);
++        var off = el.getBoundingClientRect().top - want();
++        if (Math.abs(off) >= 1) scrollToY(scrollTop() + off);
++        settle(done);
++        hold_landing(el, want, give_back);
+         return true;
+     }
+     // A tab or a view with nothing saved opens at its top: the panel's top brought under the bar, unless the page is
+@@ -451,8 +482,10 @@
+             status = doc.createElement('div');
+             status.className = 'kron-nav-status';
+             status.setAttribute('role', 'status');
++            // never what the browser anchors the scroll on: at the page's end, below everything, it was in Chromium, once
++            // the page itself was held off, and the window went down with it as a diagram above it was drawn
+             status.style.cssText = 'position:absolute;width:1px;height:1px;margin:-1px;padding:0;border:0;overflow:hidden;'
+-                + 'clip:rect(0 0 0 0);clip-path:inset(50%);white-space:nowrap';
++                + 'clip:rect(0 0 0 0);clip-path:inset(50%);white-space:nowrap;overflow-anchor:none';
+             doc.body.appendChild(status);
+         }
+         if (status && status.textContent !== text) status.textContent = text;
+@@ -512,6 +545,7 @@
+     // o.entry is the entry arrived at, with what it saved
+     function arrive(o) {
+         stopSettling();
++        if (typeof let_go_of_landing === 'function') let_go_of_landing();
+         // the way to a match stops on any arrival: Back, Forward, a link followed (plans/SEARCH_PLAN.md 4.6.5)
+         if (window.kronikol_hit && window.kronikol_hit.stop) window.kronikol_hit.stop();
+         arriving++;
+@@ -601,7 +635,7 @@
+             toPanelTop(to);
+         }
+         else if (o.how === 'travel') toPanelTop(to);
+-        settle(null, finish);
++        settle(finish);
+     }
+ 
+     // ---- going somewhere ----
+diff --git a/src/Kronikol/Reports/report-search-hit-script.js b/src/Kronikol/Reports/report-search-hit-script.js
+index baec0eb..155aae0 100644
+--- a/src/Kronikol/Reports/report-search-hit-script.js
++++ b/src/Kronikol/Reports/report-search-hit-script.js
+@@ -235,6 +235,7 @@
+         return opened(section).then(function () {
+             if (!live(me)) return null;
+             chooseView(flame);
++            if (typeof let_go_of_landing === 'function') let_go_of_landing();
+             flame.scrollIntoView({ block: 'center', inline: 'nearest' });
+             return api && api.whenDrawn ? api.whenDrawn(flame, { timeout: 15000 }) : frame();
+         }).then(function () { return live(me) ? flame : null; });
+@@ -262,6 +263,7 @@
+         }
+         // near, so it is drawn and laid out, then waited for
+         function drawnNow() {
++            if (typeof let_go_of_landing === 'function') let_go_of_landing();
+             host.scrollIntoView({ block: 'center', inline: 'nearest' });
+             // a diagram not shown is never drawn: nothing to wait for
+             if (!host.getClientRects().length) return frame();
+@@ -360,8 +362,9 @@
+     function centre(el, target) {
+         var r = target && (target.getBoundingClientRect ? target.getBoundingClientRect() : target);
+         if (el.getBoundingClientRect().height > window.innerHeight * 0.8 && r && typeof r.top === 'number' && (r.width || r.height)) {
+-            if (typeof _jump_aims === 'number') _jump_aims++;
++            if (typeof let_go_of_landing === 'function') let_go_of_landing();
+             window.scrollBy(0, r.top + r.height / 2 - window.innerHeight / 2);
++            if (typeof hold_landing === 'function') hold_landing(el, el.getBoundingClientRect().top);
+             return;
+         }
+         if (typeof jump_into_view === 'function') jump_into_view(el, 'center');
+diff --git a/src/Kronikol/Reports/report-url-hash-function.js b/src/Kronikol/Reports/report-url-hash-function.js
+index 9d17b81..dbd8d9b 100644
+--- a/src/Kronikol/Reports/report-url-hash-function.js
++++ b/src/Kronikol/Reports/report-url-hash-function.js
+@@ -101,38 +101,103 @@ function reveal_url_anchor(anchor, keepScroll) {
+         el.click();
+         target = el.closest('details.scenario-parameterized') || el;
+     }
+-    // centred, or from its top when it is taller than the window below the bar (5.2.0: a failure cluster's link went to
+-    // the top, the rest centred, and a tall open scenario centred had its title above the window)
+-    var room = window.innerHeight - (parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--kron-nav-h')) || 0);
+-    if (!keepScroll) jump_into_view(target, target.getBoundingClientRect().height > room ? 'start' : 'center');
++    if (!keepScroll) jump_into_view(target);
+     return target;
+ }
++// Lays out the cards that hold an element before anything is aimed at it, and answers with what gives them back to the
++// browser. A card the browser skips (content-visibility: auto) counts as its placeholder: a jump centred the placeholder,
++// a scenario taller than the window among them, and a place deep inside a card stood on the screen while the card itself
++// was above the window, where the browser went on skipping it and its diagram was never drawn.
++function lay_out(el) {
++    var shown = [];
++    for (var c = el; c && c !== document.body; c = c.parentElement) {
++        if (c.localName !== 'details' || !(c._laidOut || getComputedStyle(c).contentVisibility === 'auto')) continue;
++        c._laidOut = (c._laidOut || 0) + 1;
++        c.style.contentVisibility = 'visible';
++        shown.push(c);
++    }
++    // Given back in the next frame, not in the press that lets a landing go: for the rest of that event the browser skips
++    // the card, and whatever asked what is under the pointer (the zoom's first notch) was told the card. And at the height
++    // it has, so that nothing moves.
++    return function () {
++        requestAnimationFrame(function () {
++            shown.forEach(function (c) {
++                if (--c._laidOut) return;
++                var cs = getComputedStyle(c), around = ['paddingTop', 'paddingBottom', 'borderTopWidth', 'borderBottomWidth'];
++                var height = around.reduce(function (h, k) { return h - (parseFloat(cs[k]) || 0); }, c.getBoundingClientRect().height);
++                if (height > 0) c.style.containIntrinsicSize = 'auto ' + height + 'px';
++                c.style.contentVisibility = '';
++            });
++        });
++    };
++}
++// Without a block: centred, or from its top when it is taller than the window below the bar (5.2.0: a failure cluster's
++// link went to the top, the rest centred, and a tall open scenario centred had its title above the window)
+ function jump_into_view(target, block) {
+     // At once, not smoothly. A feature or scenario has content-visibility: auto, so one the browser has
+     // never drawn counts as its placeholder height (500 px for a closed feature about 60 px tall). A
+     // smooth scroll is aimed once, across those placeholders, and they shrink to their true size as it
+     // passes them: it ended past the target, at the bottom of the page. A jump draws only what it lands
+-    // among, but those shrink in the frames after it, which moves the target wherever the browser does
+-    // not anchor the scroll (Safari 26 and older have no scroll anchoring; Safari 27 turns it on), so the
+-    // jump is re-aimed while that settles.
+-    // A target that grows downward, a diagram drawn inside it, does not move its top and is left alone. A later aim, the
+-    // way to a search's match going on from the scenario to its words (plans/SEARCH_PLAN.md 4.6.5), stops an earlier one,
+-    // which would otherwise pull the page back.
+-    var frames = 10, aimed, mine = ++_jump_aims;
++    // among, and what it lands among goes on changing: the scenarios shrink to their size in the frames after it, and
++    // with scenarios open the diagrams near it are drawn over the seconds after it, a thousand pixels each. So the
++    // target is held where the jump put it (hold_landing) until the reader moves. Until then it was aimed again for ten
++    // frames, and a diagram drawn above it later pushed it off the screen.
+     // the bar's height for the scroll margins, which a tab just shown measures only in its next frame
+     if (typeof window.kronikol_measure_bar === 'function') window.kronikol_measure_bar();
+-    function aim() {
+-        target.scrollIntoView({ behavior: 'instant', block: block });
+-        aimed = target.getBoundingClientRect().top;
++    let_go_of_landing();
++    var give_back = lay_out(target);
++    var room = window.innerHeight - (parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--kron-nav-h')) || 0);
++    target.scrollIntoView({ behavior: 'instant', block: block || (target.getBoundingClientRect().height > room ? 'start' : 'center') });
++    hold_landing(target, target.getBoundingClientRect().top, give_back);
++}
++// A place the page brought the reader to (a jump, a Back, a reload) is held where it was put: an element, and how far its
++// top stands below the window's (a number, or a function when it depends on the page). Whatever is laid out or drawn
++// around it, the window is scrolled by what the element moved, in the frame that moved it and before that frame is
++// painted, so the reader sees it stand still. The browser's own scroll anchoring is held off meanwhile: it anchors on
++// what is at the top of the window, often inside the diagram that grows, and where it does anchor on the right thing the
++// two would add up. Let go at the reader's first wheel, touch, key or press, at any other landing, and at a scroll the
++// page did not make (find in page, a screen reader), which is the reader going elsewhere. Not such a scroll in the first
++// ten frames: an address that names an element of the page (#scenario-...) has the browser scroll to it by itself, after
++// the page has put the reader where they were. over runs when it is let go.
++var _landing = null;
++function let_go_of_landing() {
++    var held = _landing;
++    _landing = null;
++    if (held) held.stop();
++}
++function hold_landing(el, top, over) {
++    let_go_of_landing();
++    var y = window.scrollY, root = document.documentElement, held = { stop: stop }, early = 10;
++    // (a click with no press before it is a screen reader's)
++    var ends = ['wheel', 'touchmove', 'keydown', 'pointerdown', 'mousedown', 'click'];
++    function keep() {
++        if (_landing !== held) return;
++        if (!el.isConnected || !el.getClientRects().length) { let_go_of_landing(); return; }
++        var off = el.getBoundingClientRect().top - (typeof top === 'function' ? top() : top);
++        if (Math.abs(off) > 1) window.scrollTo({ top: Math.max(0, window.scrollY + off), left: window.scrollX, behavior: 'instant' });
++        y = window.scrollY;
+     }
+-    aim();
+-    requestAnimationFrame(function settle() {
+-        if (mine !== _jump_aims) return;
+-        if (Math.abs(target.getBoundingClientRect().top - aimed) > 1) aim();
+-        if (--frames > 0) requestAnimationFrame(settle);
+-    });
++    function scrolled() {
++        if (Math.abs(window.scrollY - y) <= 2) return;
++        // the page grew too short for where it stood, and the browser took it to its end: no one scrolled
++        if (early > 0 || (window.scrollY < y && window.scrollY >= root.scrollHeight - window.innerHeight - 2)) { keep(); return; }
++        let_go_of_landing();
++    }
++    var watch = typeof ResizeObserver === 'function' ? new ResizeObserver(keep) : null;
++    function stop() {
++        if (watch) watch.disconnect();
++        ends.forEach(function (k) { window.removeEventListener(k, let_go_of_landing, true); });
++        window.removeEventListener('scroll', scrolled);
++        root.style.overflowAnchor = '';
++        if (over) over();
++    }
++    _landing = held;
++    root.style.overflowAnchor = 'none';
++    ends.forEach(function (k) { window.addEventListener(k, let_go_of_landing, { capture: true, passive: true }); });
++    window.addEventListener('scroll', scrolled, { passive: true });
++    if (watch) watch.observe(document.body);
++    requestAnimationFrame(function tick() { if (_landing === held && --early > 0) requestAnimationFrame(tick); });
+ }
+-var _jump_aims = 0;
+ // The page's link carries every filter (5.0.0, plans/OPTION_C_PLAN.md S5, Q5: hash v2). Each 4.x parameter keeps its
+ // meaning, so a link copied from a 4.x report opens the same view (but for one with deps= and no depmode=: it meant
+ // AND, and now means OR, the filter's default): deps= is the chosen dependencies and depmode= their

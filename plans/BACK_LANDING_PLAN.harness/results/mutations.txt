@@ -1,0 +1,21 @@
+# Mutations of the prototype, in Chromium (the Firefox and WebKit rows skipped on purpose). A rule is taken out, and the facts that should notice are run.
+
+CAUGHT   early     a scroll in the first frames is taken for the reader's. 1 failed, 0 passed, 2 skipped. On the final rules, but for the scenario given back in the next frame.
+CAUGHT   export    the export keeps this page's heights. 1 failed, 0 passed, 0 skipped. On the final rules, but for the scenario given back in the next frame.
+CAUGHT   foreign   someone else's scroll lets nothing go. 1 failed, 1 passed, 0 skipped. On an earlier build of the same rules.
+CAUGHT   hold      a landing is not held. 1 failed, 0 passed, 2 skipped. On an earlier build of the same rules.
+CAUGHT   keep      the page going away takes no reading. 3 failed, 2 passed, 6 skipped. On an earlier build of the same rules.
+CAUGHT   layout    nothing is laid out before it is aimed at. 1 failed, 5 passed, 6 skipped. On the final rules, but for the scenario given back in the next frame.
+CAUGHT   part      a part keeps its address. 2 failed, 3 passed, 4 skipped. On the final rules, but for the scenario given back in the next frame.
+CAUGHT   reread    leave reads again whenever a scroll is waiting. 1 failed, 0 passed, 0 skipped. On an earlier build of the same rules.
+CAUGHT   reserve   the height is not given back. 1 failed, 4 passed, 4 skipped. On the final rules, but for the scenario given back in the next frame.
+CAUGHT   row       a closed scenario counts at 150 px. 1 failed, 0 passed, 2 skipped. On an earlier build of the same rules.
+CAUGHT   skip      the second-long skip put back in note. 1 failed, 0 passed, 2 skipped. On an earlier build of the same rules.
+CAUGHT   tall      the diagram's height is not saved. 5 failed, 0 passed, 4 skipped. On the final rules, but for the scenario given back in the next frame.
+CAUGHT   travel    the browser's Back takes no reading. 1 failed, 0 passed, 2 skipped. On an earlier build of the same rules.
+CAUGHT   twice     a box still waiting does not count as drawn. 1 failed, 4 passed, 4 skipped. On the final rules, but for the scenario given back in the next frame.
+CAUGHT   unload    nothing written before the unload. 1 failed, 0 passed, 2 skipped. On an earlier build of the same rules.
+CAUGHT   zoom      the zoom keeps a place of its own during a landing. 1 failed, 4 passed, 4 skipped. On the final rules, but for the scenario given back in the next frame.
+SURVIVED anchoring the browser anchors too while a landing is held. 0 failed, 6 passed, 6 skipped. On the final rules, but for the scenario given back in the next frame.
+SURVIVED status    the status line can be the anchor. 0 failed, 6 passed, 6 skipped. On the final rules, but for the scenario given back in the next frame.
+SURVIVED wheel     the wheel lets nothing go (its own scroll does). 0 failed, 2 passed, 0 skipped. On an earlier build of the same rules.

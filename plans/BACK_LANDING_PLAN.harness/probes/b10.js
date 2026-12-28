@@ -1,0 +1,12 @@
+const path = require('path'), pw = require(require('os').homedir() + '/.nuget/packages/microsoft.playwright/1.59.0/.playwright/package');
+const file = f => 'file:///' + path.join(__dirname, 'pages', f).replace(/\\/g, '/');
+(async () => { const b = await pw.chromium.launch({ headless: true }), p = await b.newPage({ viewport: { width: 1280, height: 700 } }), u = file('b10.trace.html');
+  const settled = () => p.waitForFunction(() => parseInt(document.documentElement.getAttribute('data-kron-nav') || '0', 10) > 0, null, { polling: 20 });
+  await p.goto(u); await settled(); const sid = await p.locator('details.scenario', { hasText: 'Diagram below' }).first().getAttribute('data-stable-id');
+  await p.goto(file('before.html')); await p.goto(u + '#sid-' + sid); await settled();
+  await p.waitForFunction(sid => { const s = document.querySelector(`details.scenario[data-stable-id='${sid}']`), c = s && s.querySelector('.plantuml-browser'); return !!c && !!c.querySelector('svg g.participant-head') && !c._noteRendering && !window._plantumlRendering; }, sid, { polling: 200 });
+  const head = p.locator('details.scenario', { hasText: 'Diagram below' }).first().locator('.plantuml-browser svg g.participant-head').nth(1);
+  console.log('head before', await head.evaluate(h => [h.getBoundingClientRect().top, scrollY, document.documentElement.scrollHeight - innerHeight]));
+  await head.evaluate(h => { window.__hold.push([Math.round(performance.now()), 'THE FACT SCROLLS']); const bar = document.querySelector('.toolbar-row.report-nav').getBoundingClientRect().bottom; window.scrollBy(0, h.getBoundingClientRect().top - bar + 5); window.__hold.push(['', 'now y ' + scrollY]); });
+  await p.waitForTimeout(900); console.log('head after', await head.evaluate(h => [h.getBoundingClientRect().top, scrollY]));
+  for (const l of await p.evaluate(() => window.__hold)) console.log(l.join(' | ')); await b.close(); })();

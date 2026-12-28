@@ -4,6 +4,42 @@ All notable changes to this project will be documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/), and this project adheres to [Semantic Versioning](https://semver.org/).
 
+## [5.37.2] - 2026-12-28
+
+A patch (5.37.1 to 5.37.2): bug fixes in where Back, Forward and a reload put the reader of a report, with nothing new to call or
+set. Closes #235 (`plans/BACK_LANDING_PLAN.md` R1).
+
+### Fixed
+
+- **Back lands where the reader was, also when the page had moved under them (#235).** The report notes the reader's place when
+  they stop scrolling and again at each press, and a press within a second of the last note kept that one while the scroll
+  position had not changed. The page can move without it: a closed scenario above went from the 175 px it counts at to its real
+  46.5 as the browser drew it, or a diagram above was finished. Back then landed off by the difference, 128.5 px in the issue. In
+  WebKit the issue's steps landed off in 7 of 25 runs. Every press reads the place from the page now.
+- **The browser's own Back, Forward and Reload leave from where the page stands.** Nothing in the page announces them, so the
+  report went by where the reader had last stopped scrolling.
+- **A reload right after a scroll keeps the scroll.** Chrome, Edge and Firefox opened the report where it had stood before the
+  scroll, or at its top. The place is now written before the page unloads as well, the only write they keep over a reload.
+- **Back from a filter used right after a scroll, or while the page still glides from the wheel,** returns to where the page stood
+  at the click, not to where the filtered page did (299 px off in Firefox with a real wheel).
+- **A place between two features is kept by the feature below it, and one at a rule's title by the rule.** The first was kept by
+  the top of the whole list and the second by its feature's, so whatever had changed height in between moved the landing.
+- **Typing in the search's dialog no longer reads the page behind it,** which on 2,000 open scenarios took 75 ms of a key, once a
+  second.
+- Two rarer ones: an address typed in while the page still scrolls no longer takes the place it leads to for the one it left (Firefox
+  and Safari), and a report in a frame its viewer hides keeps its place instead of the top.
+
+The report's `report-navigation-script.js` changes, so the Kronikol4J ledger has the entry.
+
+### Changed
+
+- The twelve `dotnet new kronikol-*` templates pin 5.37.0, where they pinned 5.35.3.
+
+### Tests
+
+- `BackForwardRestoreTests` R17, R18, R22, R23 and R25 to R32: 26 cases, 13 of them in Firefox and WebKit. Thirteen deliberate
+  breaks, each caught. An independent review of the code found four of these faults.
+
 ## [5.37.1] - 2026-12-28
 
 A patch (5.37.0 to 5.37.1): `kronikol merge --ci-summary` takes its diagrams' pictures from the PlantUML server the merged

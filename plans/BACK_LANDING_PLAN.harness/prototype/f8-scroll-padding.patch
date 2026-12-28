@@ -1,0 +1,168 @@
+--- a/src/Kronikol/Reports/report-tabs-script.js
++++ b/src/Kronikol/Reports/report-tabs-script.js
+@@ -94,7 +94,7 @@
+             && !/^(input|select|textarea)$/i.test((document.activeElement || {}).tagName || '')) toFeatures();
+     }, true);
+ 
+-    // the bar's height while it sticks, for the scroll margins of what scrolls under it; none while it does not
++    // the bar's height while it sticks, for the window's scroll padding; none while it does not
+     function measure() {
+         var nav = bar();
+         var h = nav && getComputedStyle(nav).position === 'sticky' ? nav.getBoundingClientRect().height : 0;
+--- a/src/Kronikol/Reports/report-url-hash-function.js
++++ b/src/Kronikol/Reports/report-url-hash-function.js
+@@ -128,7 +128,7 @@
+     // with scenarios open the diagrams near it are drawn over the seconds after it, a thousand pixels each. So the
+     // target is held where the jump put it (hold_landing) until the reader moves. Until then it was aimed again for ten
+     // frames, and a diagram drawn above it later pushed it off the screen.
+-    // the bar's height for the scroll margins, which a tab just shown measures only in its next frame
++    // the bar's height for the scroll padding, which a tab just shown measures only in its next frame
+     if (typeof window.kronikol_measure_bar === 'function') window.kronikol_measure_bar();
+     let_go_of_landing();
+     var give_back = lay_out(target);
+--- a/src/Kronikol/Reports/search-styles.css
++++ b/src/Kronikol/Reports/search-styles.css
+@@ -318,7 +318,7 @@
+         .search-list { display: flex; flex-direction: column; gap: 14px; }
+         .search-result {
+             box-sizing: border-box; padding: 12px 16px; border: 1px solid var(--kron-hairline); border-radius: 12px;
+-            background: var(--kron-card); box-shadow: var(--kron-card-shadow); scroll-margin-top: calc(var(--kron-nav-h, 0px) + 12px);
++            background: var(--kron-card); box-shadow: var(--kron-card-shadow); scroll-margin-top: 12px;
+         }
+         .search-result:focus { outline: none; }
+         .search-result:focus-visible { outline: 2px solid var(--kron-accent); outline-offset: 2px; }
+--- a/src/Kronikol/Reports/stylesheets.css
++++ b/src/Kronikol/Reports/stylesheets.css
+@@ -62,7 +62,7 @@
+            overflow: clip;
+            content-visibility: auto;
+            contain-intrinsic-size: auto 500px;
+-           scroll-margin-top: calc(var(--kron-nav-h, 0px) + 12px);
++           scroll-margin-top: 12px;
+        }
+        /* The cards are a flex column so that the Features sort places them with CSS order and moves none of them in the
+           page (5.2.1, report-features-tools-script.js says why). The gap is the 14 px their margins left between them,
+@@ -78,7 +78,7 @@
+            padding: 11px 16px;
+            background: var(--kron-strip);
+            border-bottom: 1px solid var(--kron-hairline-soft);
+-           scroll-margin-top: calc(var(--kron-nav-h, 0px) + 12px);
++           scroll-margin-top: 12px;
+        }
+        .feature:not([open]) > summary { border-bottom: none; }
+        .feature > summary.h2 { font-size: var(--kron-fs-feature); font-weight: 600; color: var(--kron-ink); }
+@@ -96,14 +96,14 @@
+             border-radius: 0;
+             content-visibility: auto;
+             contain-intrinsic-size: auto 150px;
+-            scroll-margin-top: calc(var(--kron-nav-h, 0px) + 12px);
++            scroll-margin-top: 12px;
+         }
+         /* What a scenario counts at until the browser first draws it. A closed one is its title's line, so it counts at that:
+            at 150 px each, a list of closed scenarios stood at nearly three times its height, and what was being read moved,
+            500 px at a time, as the ones round it were drawn. How tall an open one is, no one can say beforehand. */
+         .scenario:not([open]) { contain-intrinsic-size: auto calc(var(--kron-fs-body) * 1.5); }
+         .scenario:last-child { border-bottom: none; }
+-        .scenario > summary { scroll-margin-top: calc(var(--kron-nav-h, 0px) + 12px); }
++        .scenario > summary { scroll-margin-top: 12px; }
+         .scenario > summary.h3 { font-size: var(--kron-fs-body); font-weight: 600; line-height: 1.5; color: var(--kron-ink); }
+         .scenario > summary.h3.failed { color: var(--kron-fail); }
+         /* the header rules name the ink, so a skipped feature or scenario says so again here (4.x greyed both; the preview did not) */
+@@ -838,8 +838,12 @@
+             .features-tools-line > .view-switch > .view-btn { padding: 0 1px; }
+         }
+         .report-panel > .scenario-timeline, .report-panel > .component-diagram-section { margin: 0 0 14px; }
+-        /* what scrolls into view inside the panels stops below the bar while it sticks (report-tabs-script.js sets the height) */
+-        .report-panels, .report-panels * { scroll-margin-top: calc(var(--kron-nav-h, 0px) + 12px); }
++        /* The bar covers the top of the window while it sticks (report-tabs-script.js sets its height). What scrolls into view stops
++           below it, Page Down passes nothing over behind it, and the browser's scroll anchoring keeps still what shows below it.
++           Each element's own margin held it clear until 5.35.4, which the anchoring does not read: it kept to what the bar covers,
++           and a scenario growing there pushed down everything the reader could see. */
++        :root { scroll-padding-top: var(--kron-nav-h, 0px); }
++        .report-panels, .report-panels * { scroll-margin-top: 12px; }
+         /* The report bar carries the filters (5.0.0, S7, D24): right of the tabs on their row, what the filters leave showing,
+            Clear All while anything is filtered, and Filters, which takes the box into the bar while the bar floats. */
+         .nav-row { display: flex; align-items: center; gap: 12px; padding-right: 12px; }
+@@ -1259,9 +1263,9 @@
+             margin: 0;
+             padding: 0;
+             border-top: 1px solid var(--kron-hairline-soft);
+-            scroll-margin-top: calc(var(--kron-nav-h, 0px) + 12px);
++            scroll-margin-top: 12px;
+         }
+-        .rule > summary { scroll-margin-top: calc(var(--kron-nav-h, 0px) + 12px); }
++        .rule > summary { scroll-margin-top: 12px; }
+         .rule > summary.h2-5 { padding: 9px 16px; background: var(--kron-card); }
+         .rule > summary.h2-5::before {
+             content: "Rule"; margin: 0 8px 0 4px; font-size: var(--kron-fs-label); font-weight: 600;
+--- a/tests/Kronikol.Tests.EndToEnd/FocusClearOfTheBarTests.cs
++++ b/tests/Kronikol.Tests.EndToEnd/FocusClearOfTheBarTests.cs
+@@ -486,4 +486,68 @@
+         var (_, bottom) = await BoxAsync(next);
+         Assert.True(bottom > 800 - 6 && bottom <= 800 + 1, $"the scenario ends at {bottom}");
+     }
++
++    // ── The window's scroll padding: where the reader's window begins ──
++
++    [Theory]
++    [InlineData("chromium")]
++    [InlineData("firefox")]
++    public Task What_shows_below_the_bar_holds_still_as_a_scenario_behind_the_bar_grows(string engine) => InEngineAsync(engine, async page =>
++    {
++        // Until 5.35.4 the browser's scroll anchoring kept to what the bar covers, so a scenario that grew there pushed down
++        // everything the reader could see. (Not Safari 26 and older, which anchor no scroll.)
++        await page.GotoReportAsync(Generate($"FocusBar_Anchor_{engine}.html"));
++        await page.Locator("details.feature").First.WaitForAsync();
++        await page.EvaluateAsync("""
++            () => {
++                const named = n => [...document.querySelectorAll('details.scenario')].find(s => s.querySelector('summary').textContent.includes(n));
++                window.__behind = named('Scenario 06.1'); window.__read = named('Scenario 06.4');
++                window.__behind.scrollIntoView();
++            }
++            """);
++        await page.WaitForTimeoutAsync(400);
++        // the scenario ends 6 px above the bar's foot, all of it behind the bar and none of it above the window
++        await page.EvaluateAsync("() => scrollBy(0, window.__behind.getBoundingClientRect().bottom - document.querySelector('.toolbar-row.report-nav').getBoundingClientRect().bottom + 6)");
++        await page.WaitForTimeoutAsync(400);
++
++        var moved = await page.EvaluateAsync<double[]>("""
++            async () => {
++                const height = window.__behind.getBoundingClientRect().height, top = window.__read.getBoundingClientRect().top;
++                window.__behind.open = true;
++                for (let i = 0; i < 3; i++) await new Promise(r => requestAnimationFrame(r));
++                return [window.__behind.getBoundingClientRect().height - height, window.__read.getBoundingClientRect().top - top];
++            }
++            """);
++        Assert.True(moved[0] > 40, $"premise: the scenario behind the bar grew ({moved[0]} px)");
++        Assert.InRange(moved[1], -2, 2);
++    });
++
++    [Theory]
++    [InlineData("chromium")]
++    [InlineData("firefox")]
++    [InlineData("webkit")]
++    public Task Page_Down_passes_over_nothing_behind_the_bar(string engine) => InEngineAsync(engine, async page =>
++    {
++        // Chrome pages by 87.5% of the window, and with the bar pinned that is more than what shows below it in a window under
++        // about 1,050 px: 44 px of the report went by unseen at each Page Down of a 700 px one until 5.35.4
++        await page.SetViewportSizeAsync(1280, 700);
++        await page.GotoReportAsync(Generate($"FocusBar_Paging_{engine}.html"));
++        await page.Locator("details.feature").First.WaitForAsync();
++        await page.Mouse.ClickAsync(4, 400);
++        await page.Keyboard.PressAsync("PageDown");
++        await page.WaitForFunctionAsync(StoodStill, null, new() { PollingInterval = 200, Timeout = 15000 });
++
++        var from = await page.EvaluateAsync<double[]>("() => { const r = document.querySelector('.toolbar-row.report-nav').getBoundingClientRect(); return [scrollY, innerHeight - r.bottom, r.top]; }");
++        Assert.InRange(from[2], -1, 1);
++        await page.Keyboard.PressAsync("PageDown");
++        await page.WaitForFunctionAsync("y => scrollY > y", from[0], new() { PollingInterval = 200, Timeout = 15000 });
++        await page.WaitForFunctionAsync(StoodStill, null, new() { PollingInterval = 200, Timeout = 15000 });
++        var by = await page.EvaluateAsync<double>("() => scrollY") - from[0];
++        Assert.True(by <= from[1], $"Page Down moved the page {by} px, and {from[1]} px of it show below the bar");
++    });
++
++    // the page has not scrolled for 400 ms
++    private const string StoodStill = """
++        () => { const now = performance.now(), last = window.__stood; if (!last || last.y !== scrollY) { window.__stood = { y: scrollY, since: now }; return false; } return now - last.since >= 400; }
++        """;
+ }

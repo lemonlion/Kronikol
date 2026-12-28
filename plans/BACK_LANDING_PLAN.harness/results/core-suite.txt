@@ -1,0 +1,4 @@
+The core suite, 2026-12-27, the prototype in an earlier form (P1's first form, F8's rule not yet in):
+  Kronikol.Tests  Total: 12753, Errors: 0, Failed: 0, Skipped: 2
+Its report tests, 2026-12-28, the final prototype (-namespace Kronikol.Tests.Reports):
+  Kronikol.Tests  Total: 3103, Errors: 0, Failed: 0, Skipped: 1

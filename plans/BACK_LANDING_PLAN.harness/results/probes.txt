@@ -1,0 +1,375 @@
+# Short output of the probes, 2026-12-27. 'rel' is 5.35.2, 'proto' and 'final' the prototype, 'pre' the prototype before the review's fixes.
+
+## aims.js: what a #sid- link's landing is aimed at
+[aims-chromium-pages-proto.txt]
+chromium pages-proto diagrams.html
+    {"t":112,"what":"DETAILS.scenario","block":"center","y":"0>2006","top":"2304>298","height":"175>248"}
+    still: card {"top":298,"height":1894,"drawn":"1 of 1","laidOut":true} above {"top":-808,"height":1106,"drawn":"1 of 1","laidOut":true}
+[aims-chromium-pages-rel.txt]
+chromium pages-rel diagrams.html
+    {"t":119,"what":"DETAILS.scenario","block":"center","y":"0>2006","top":"2304>298","height":"175>248"}
+    still: card {"top":2624,"height":248,"drawn":"1 of 1","laidOut":false} above {"top":1518,"height":1106,"drawn":"1 of 1","laidOut":true}
+[aims-firefox-pages-proto.txt]
+firefox pages-proto diagrams.html
+    {"t":493,"what":"DETAILS.scenario","block":"center","y":"0>2263","top":"2597>334","height":"175>175"}
+    still: card {"top":335,"height":1894,"drawn":"1 of 1","laidOut":true} above {"top":-772,"height":1106,"drawn":"1 of 1","laidOut":true}
+[aims-firefox-pages-rel.txt]
+firefox pages-rel diagrams.html
+    {"t":435,"what":"DETAILS.scenario","block":"center","y":"0>2263","top":"2597>334","height":"175>175"}
+    {"t":463,"what":"DETAILS.scenario","block":"center","y":"2410>2593","top":"481>298","height":"248>248"}
+    still: card {"top":1766,"height":248,"drawn":"1 of 1","laidOut":false} above {"top":1518,"height":248,"drawn":"1 of 1","laidOut":false}
+[aims-webkit-pages-proto.txt]
+webkit pages-proto diagrams.html
+    {"t":3176,"what":"DETAILS.scenario","block":"center","y":"0>1970","top":"2304>334","height":"175>175"}
+    still: card {"top":334,"height":1750,"drawn":"1 of 1","laidOut":true} above {"top":-696,"height":1030,"drawn":"1 of 1","laidOut":true}
+[aims-webkit-pages-rel.txt]
+webkit pages-rel diagrams.html
+    {"t":2310,"what":"DETAILS.scenario","block":"center","y":"0>1970","top":"2304>334","height":"175>175"}
+    {"t":8448,"what":"DETAILS.scenario","block":"center","y":"1970>2153","top":"480>297","height":"248>248"}
+    {"t":32083,"what":"DETAILS.scenario","block":"center","y":"2153>3493","top":"1637>297","height":"248>248"}
+    {"t":33759,"what":"DETAILS.scenario","block":"center","y":"3493>4275","top":"1079>297","height":"248>248"}
+    still: card {"top":297,"height":1750,"drawn":"1 of 1","laidOut":true} above {"top":-733,"height":1030,"drawn":"1 of 1","laidOut":true}
+
+## aims.js on long-steps.html: a scenario of sixty steps (F7)
+[long-chromium-pages-proto.txt]
+chromium pages-proto long-steps.html
+    {"t":192,"what":"DETAILS.scenario","block":"start","y":"0>2859","top":"3003>144","height":"1715>1715"}
+    still: card {"top":143,"height":1715,"drawn":"0 of 0","laidOut":true} above {"top":97,"height":47,"drawn":"0 of 0","laidOut":true}
+[long-chromium-pages-rel.txt]
+chromium pages-rel long-steps.html
+    {"t":217,"what":"DETAILS.scenario","block":"center","y":"0>3438","top":"3003>-435","height":"175>1715"}
+    still: card {"top":-435,"height":1715,"drawn":"0 of 0","laidOut":true} above {"top":-481,"height":47,"drawn":"0 of 0","laidOut":true}
+[long-firefox-pages-proto.txt]
+firefox pages-proto long-steps.html
+    {"t":1009,"what":"DETAILS.scenario","block":"start","y":"0>2879","top":"3023>144","height":"1743>1743"}
+    still: card {"top":145,"height":1743,"drawn":"0 of 0","laidOut":true} above {"top":98,"height":47,"drawn":"0 of 0","laidOut":true}
+[long-firefox-pages-rel.txt]
+firefox pages-rel long-steps.html
+    {"t":907,"what":"DETAILS.scenario","block":"center","y":"0>2689","top":"3023>334","height":"175>175"}
+    {"t":1163,"what":"DETAILS.scenario","block":"center","y":"2689>3344","top":"206>-449","height":"1743>1743"}
+    still: card {"top":-449,"height":1743,"drawn":"0 of 0","laidOut":true} above {"top":-496,"height":47,"drawn":"0 of 0","laidOut":false}
+[long-webkit-pages-proto.txt]
+webkit pages-proto long-steps.html
+    {"t":813,"what":"DETAILS.scenario","block":"start","y":"0>2859","top":"3003>144","height":"1742>1742"}
+    still: card {"top":144,"height":1742,"drawn":"0 of 0","laidOut":true} above {"top":98,"height":47,"drawn":"0 of 0","laidOut":true}
+[long-webkit-pages-rel.txt]
+webkit pages-rel long-steps.html
+    {"t":961,"what":"DETAILS.scenario","block":"center","y":"0>2669","top":"3003>334","height":"175>175"}
+    {"t":2041,"what":"DETAILS.scenario","block":"center","y":"2669>3323","top":"205>-449","height":"1742>1742"}
+    still: card {"top":-449,"height":1742,"drawn":"0 of 0","laidOut":true} above {"top":-495,"height":47,"drawn":"0 of 0","laidOut":false}
+
+## rows.js: 180 closed scenarios scrolled through (F4)
+[rows-chromium.txt]
+chromium long60-open.html     page 34516 px as loaded; a jump to the middle still after 5 frames (page 31818); 28 screens scrolled: what was read moved 12 times, 2741 px in all, 514 at most; page 19482 after
+chromium long60-open.row.html page 12457 px as loaded; a jump to the middle still after 2 frames (page 12465); 28 screens scrolled: what was read moved 10 times, 32 px in all, 4 at most; page 12529 after
+[rows-firefox.txt]
+firefox  long60-open.html     page 33776 px as loaded; a jump to the middle still after 4 frames (page 30435); 28 screens scrolled: what was read moved 11 times, 2718 px in all, 386 at most; page 16428 after
+firefox  long60-open.row.html page 12491 px as loaded; a jump to the middle still after 2 frames (page 12504); 28 screens scrolled: what was read moved 6 times, 18 px in all, 4 at most; page 12573 after
+[rows-webkit.txt]
+webkit   long60-open.html     page 34516 px as loaded; a jump to the middle still after 5 frames (page 32589); 28 screens scrolled: what was read moved 14 times, 3376 px in all, 292 at most; page 19610 after
+webkit   long60-open.row.html page 12457 px as loaded; a jump to the middle still after 1 frames (page 12464); 28 screens scrolled: what was read moved 12 times, 35 px in all, 4 at most; page 12529 after
+
+## loadcost.js: 2,000 closed scenarios, both placeholders (M11)
+[load-chromium.txt]
+chromium big-open.html      long tasks to the tenth frame 1201 ms; the jump itself 13.6 ms, ten frames after it 216 ms, the longest 32 ms; 20 scenarios on the screen
+chromium big-open.row.html  long tasks to the tenth frame 1073 ms; the jump itself 14.0 ms, ten frames after it 182 ms, the longest 36 ms; 19 scenarios on the screen
+[load-firefox.txt]
+firefox  big-open.html      long tasks to the tenth frame 0 ms; the jump itself 1.0 ms, ten frames after it 347 ms, the longest 80 ms; 20 scenarios on the screen
+firefox  big-open.row.html  long tasks to the tenth frame 0 ms; the jump itself 0.0 ms, ten frames after it 247 ms, the longest 72 ms; 19 scenarios on the screen
+[load-webkit.txt]
+webkit   big-open.html      long tasks to the tenth frame 0 ms; the jump itself 1.0 ms, ten frames after it 2750 ms, the longest 543 ms; 20 scenarios on the screen
+webkit   big-open.row.html  long tasks to the tenth frame 0 ms; the jump itself 1.0 ms, ten frames after it 764 ms, the longest 190 ms; 19 scenarios on the screen
+
+## cost.js: a key press (M10)
+[cost-chromium.txt]
+chromium big.html       first    rel    median 0.50  p90 0.60  max 0.60 ms
+chromium big.html       first    proto  median 0.10  p90 0.60  max 0.60 ms
+chromium big.html       still    rel    median 0.00  p90 0.00  max 0.10 ms
+chromium big.html       still    proto  median 0.00  p90 0.10  max 0.20 ms
+chromium big.html       changed  rel    median 1.50  p90 1.60  max 1.80 ms
+chromium big.html       changed  proto  median 1.50  p90 1.70  max 2.20 ms
+chromium big.html       layout   rel    median 0.20  p90 0.40  max 0.50 ms
+chromium big.html       layout   proto  median 0.20  p90 0.40  max 0.50 ms
+[cost-firefox.txt]
+firefox  big.html       first    rel    median 1.00  p90 2.00  max 2.00 ms
+firefox  big.html       first    proto  median 0.00  p90 1.00  max 1.00 ms
+firefox  big.html       still    rel    median 0.00  p90 0.00  max 1.00 ms
+firefox  big.html       still    proto  median 0.00  p90 0.00  max 1.00 ms
+firefox  big.html       changed  rel    median 1.00  p90 1.00  max 2.00 ms
+firefox  big.html       changed  proto  median 1.00  p90 1.00  max 2.00 ms
+firefox  big.html       layout   rel    median 1.00  p90 1.00  max 13.00 ms
+firefox  big.html       layout   proto  median 1.00  p90 1.00  max 1.00 ms
+[cost-webkit.txt]
+webkit   big.html       first    rel    median 1.00  p90 2.00  max 2.00 ms
+webkit   big.html       first    proto  median 0.00  p90 1.00  max 1.00 ms
+webkit   big.html       still    rel    median 0.00  p90 0.00  max 1.00 ms
+webkit   big.html       still    proto  median 0.00  p90 0.00  max 1.00 ms
+webkit   big.html       changed  rel    median 6.00  p90 11.00  max 18.00 ms
+webkit   big.html       changed  proto  median 7.00  p90 13.00  max 22.00 ms
+webkit   big.html       layout   rel    median 7.00  p90 17.00  max 34.00 ms
+webkit   big.html       layout   proto  median 6.00  p90 8.00  max 32.00 ms
+
+## press.js: the forced case, 5.35.2, 5.35.2 with F8's rule, the prototype
+[pad-rel-chromium.txt]
+chromium long60-open.rel.html the place moved 75, 75, 75 px; Back lands off by -76, -76, -76 px
+[pad-rel-firefox.txt]
+firefox  long60-open.rel.html the place moved 76, 76, 76 px; Back lands off by -76, -76, -76 px
+[pad-pad-chromium.txt]
+chromium long60-open.pad.html the place moved -1, -1, -1 px; Back lands off by 0, 0, 0 px
+[pad-pad-firefox.txt]
+firefox  long60-open.pad.html the place moved 0, 0, 0 px; Back lands off by 0, 0, 0 px
+[press-final-chromium.txt]
+chromium long60-open.final.html the place moved 75, 75, 75 px; Back lands off by 0, 0, 0 px
+[press-final-firefox.txt]
+firefox  long60-open.final.html the place moved 76, 76, 76 px; Back lands off by 0, 0, 0 px
+[press-final-webkit.txt]
+webkit   long60-open.final.html the place moved 76, 76, 76 px; Back lands off by 0, 0, 0 px
+
+## paging.js: Page Down (F8)
+[paging-chromium.txt]
+chromium long60-open.rel.html     Page Down moves 612, 612, 612 px; passed over unseen: 44, 44, 44 px
+chromium long60-open.pad.html     Page Down moves 497, 497, 497 px; passed over unseen: 0, 0, 0 px
+[paging-firefox.txt]
+firefox  long60-open.rel.html     Page Down moves 534, 534, 534 px; passed over unseen: 0, 0, 0 px
+firefox  long60-open.pad.html     Page Down moves 534, 534, 534 px; passed over unseen: 0, 0, 0 px
+[paging-webkit.txt]
+webkit   long60-open.rel.html     Page Down moves 560, 560, 560 px; passed over unseen: 0, 0, 0 px
+webkit   long60-open.pad.html     Page Down moves 560, 560, 560 px; passed over unseen: 0, 0, 0 px
+
+## land.js on the prototype
+[land-final-chromium.txt]
+chromium reload: title was at 192, came back at 192  ok
+chromium leave: title was at 192, came back at 192  ok
+chromium link: title at 298
+[land-final-firefox.txt]
+firefox  reload: title was at 192, came back at 192  ok
+firefox  leave: title was at 192, came back at 192  ok
+firefox  link: title at 298
+[land-final-webkit.txt]
+webkit   reload: title was at 193, came back at 193  ok
+webkit   leave: title was at 193, came back at 193  ok
+webkit   link: title at 297
+
+## tall.js on the prototype: three Firefox rows read too early, run again in tall2
+[tall-final-chromium.txt]
+chromium reload at 0.25 of 1705 px: was Scenario 03 "s3k1_07:" @329 | came back to Scenario 03 "s3k1_07:" @330  OK saved {"at":{"sel":"#puml-2","i":0},"dy":-208,"y":706,"tall":[["puml-2",1705]]}
+chromium reload at 0.5 of 1705 px: was Scenario 03 "GET:" @345 | came back to Scenario 03 "GET:" @346  OK saved {"at":{"sel":"#puml-2","i":0},"dy":-634,"y":1132,"tall":[["puml-2",1705]]}
+chromium reload at 0.85 of 1705 px: was Scenario 03 "POST:" @358 | came back to Scenario 03 "POST:" @358  OK saved {"at":{"sel":"#puml-2","i":0},"dy":-1231,"y":1729,"tall":[["puml-2",1705]]}
+chromium leave at 0.25 of 1705 px: was Scenario 03 "s3k1_07:" @329 | came back to Scenario 03 "s3k1_07:" @330  OK saved {"at":{"sel":"#puml-2","i":0},"dy":-208,"y":706,"tall":[["puml-2",1705]]}
+chromium leave at 0.5 of 1705 px: was Scenario 03 "GET:" @345 | came back to Scenario 03 "GET:" @346  OK saved {"at":{"sel":"#puml-2","i":0},"dy":-634,"y":1132,"tall":[["puml-2",1705]]}
+chromium leave at 0.85 of 1705 px: was Scenario 03 "POST:" @358 | came back to Scenario 03 "POST:" @358  OK saved {"at":{"sel":"#puml-2","i":0},"dy":-1231,"y":1729,"tall":[["puml-2",1705]]}
+[tall-final-firefox.txt]
+firefox  reload at 0.25 of 1705 px: was Scenario 03 "s3k1_07:" @328 | came back to Scenario 03 "s3k1_07:" @328  OK saved {"at":{"sel":"#puml-2","i":0},"dy":-208,"y":707,"tall":[["puml-2",1705]]}
+firefox  reload at 0.5 of 1705 px: was Scenario 03 "GET:" @344 | came back to Scenario 03 "null" @null  WRONG PLACE saved {"at":{"sel":"#puml-2","i":0},"dy":-634,"y":1133,"tall":[["puml-2",1705]]}
+firefox  reload at 0.85 of 1705 px: was Scenario 03 "POST:" @357 | came back to Scenario 03 "null" @null  WRONG PLACE saved {"at":{"sel":"#puml-2","i":0},"dy":-1231,"y":1730,"tall":[["puml-2",1705]]}
+firefox  leave at 0.25 of 1705 px: was Scenario 03 "s3k1_07:" @328 | came back to Scenario 03 "s3k1_07:" @328  OK saved {"at":{"sel":"#puml-2","i":0},"dy":-208,"y":707,"tall":[["puml-2",1705]]}
+firefox  leave at 0.5 of 1705 px: was Scenario 03 "GET:" @344 | came back to Scenario 03 "GET:" @344  OK saved {"at":{"sel":"#puml-2","i":0},"dy":-634,"y":1133,"tall":[["puml-2",1705]]}
+firefox  leave at 0.85 of 1705 px: was Scenario 03 "POST:" @357 | came back to Scenario 03 "POST:" @357  OK saved {"at":{"sel":"#puml-2","i":0},"dy":-1231,"y":1730,"tall":[["puml-2",1705]]}
+[tall-final-webkit.txt]
+webkit   reload at 0.25 of 1563 px: was Scenario 03 "s3k1_07:" @333 | came back to Scenario 03 "s3k1_07:" @333  OK saved {"at":{"sel":"#puml-2","i":0},"dy":-172,"y":670,"tall":[["puml-2",1563]]}
+webkit   reload at 0.5 of 1563 px: was Scenario 03 "GET:" @344 | came back to Scenario 03 "GET:" @344  OK saved {"at":{"sel":"#puml-2","i":0},"dy":-563,"y":1061,"tall":[["puml-2",1563]]}
+webkit   reload at 0.85 of 1563 px: was Scenario 03 "POST:" @355 | came back to Scenario 03 "POST:" @355  OK saved {"at":{"sel":"#puml-2","i":0},"dy":-1110,"y":1608,"tall":[["puml-2",1563]]}
+webkit   leave at 0.25 of 1563 px: was Scenario 03 "s3k1_07:" @333 | came back to Scenario 03 "s3k1_07:" @333  OK saved {"at":{"sel":"#puml-2","i":0},"dy":-172,"y":670,"tall":[["puml-2",1563]]}
+webkit   leave at 0.5 of 1563 px: was Scenario 03 "GET:" @344 | came back to Scenario 03 "GET:" @344  OK saved {"at":{"sel":"#puml-2","i":0},"dy":-563,"y":1061,"tall":[["puml-2",1563]]}
+webkit   leave at 0.85 of 1563 px: was Scenario 03 "POST:" @355 | came back to Scenario 03 "POST:" @355  OK saved {"at":{"sel":"#puml-2","i":0},"dy":-1110,"y":1608,"tall":[["puml-2",1563]]}
+[tallparts-final-chromium.txt]
+chromium reload at 0.25 of 2563 px: was Scenario 03 "Orders API" @382 | came back to Scenario 03 "Orders API" @383  OK saved {"at":{"sel":"#puml-2","i":0},"dy":-422,"y":920,"tall":[["puml-2",2563]]}
+chromium reload at 0.5 of 2563 px: was Scenario 03 "s3k3_09:" @318 | came back to Scenario 03 "s3k3_09:" @318  OK saved {"at":{"sel":"#puml-2","i":0},"dy":-1063,"y":1561,"tall":[["puml-2",2563]]}
+chromium reload at 0.85 of 2563 px: was Scenario 03 "GET:" @336 | came back to Scenario 03 "GET:" @336  OK saved {"at":{"sel":"#puml-2","i":0},"dy":-1960,"y":2458,"tall":[["puml-2",2563]]}
+chromium leave at 0.25 of 2563 px: was Scenario 03 "Orders API" @382 | came back to Scenario 03 "Orders API" @383  OK saved {"at":{"sel":"#puml-2","i":0},"dy":-422,"y":920,"tall":[["puml-2",2563]]}
+chromium leave at 0.5 of 2563 px: was Scenario 03 "s3k3_09:" @318 | came back to Scenario 03 "s3k3_09:" @318  OK saved {"at":{"sel":"#puml-2","i":0},"dy":-1063,"y":1561,"tall":[["puml-2",2563]]}
+chromium leave at 0.85 of 2563 px: was Scenario 03 "GET:" @336 | came back to Scenario 03 "GET:" @336  OK saved {"at":{"sel":"#puml-2","i":0},"dy":-1960,"y":2458,"tall":[["puml-2",2563]]}
+[tallparts-final-firefox.txt]
+firefox  reload at 0.25 of 2563 px: was Scenario 03 "Orders API" @381 | came back to Scenario 03 "Orders API" @381  OK saved {"at":{"sel":"#puml-2","i":0},"dy":-422,"y":921,"tall":[["puml-2",2563]]}
+firefox  reload at 0.5 of 2563 px: was Scenario 03 "s3k3_09:" @317 | came back to Scenario 03 "s3k3_09:" @317  OK saved {"at":{"sel":"#puml-2","i":0},"dy":-1063,"y":1562,"tall":[["puml-2",2563]]}
+firefox  reload at 0.85 of 2563 px: was Scenario 03 "GET:" @335 | came back to Scenario 03 "GET:" @335  OK saved {"at":{"sel":"#puml-2","i":0},"dy":-1960,"y":2459,"tall":[["puml-2",2563]]}
+firefox  leave at 0.25 of 2563 px: was Scenario 03 "Orders API" @381 | came back to Scenario 03 "null" @null  WRONG PLACE saved {"at":{"sel":"#puml-2","i":0},"dy":-422,"y":921,"tall":[["puml-2",2563]]}
+firefox  leave at 0.5 of 2563 px: was Scenario 03 "s3k3_09:" @317 | came back to Scenario 03 "s3k3_09:" @317  OK saved {"at":{"sel":"#puml-2","i":0},"dy":-1063,"y":1562,"tall":[["puml-2",2563]]}
+firefox  leave at 0.85 of 2563 px: was Scenario 03 "GET:" @335 | came back to Scenario 03 "GET:" @335  OK saved {"at":{"sel":"#puml-2","i":0},"dy":-1960,"y":2459,"tall":[["puml-2",2563]]}
+[tallparts-final-webkit.txt]
+webkit   reload at 0.25 of 2397 px: was Scenario 03 "Orders API" @385 | came back to Scenario 03 "Orders API" @385  OK saved {"at":{"sel":"#puml-2","i":0},"dy":-381,"y":879,"tall":[["puml-2",2397]]}
+webkit   reload at 0.5 of 2397 px: was Scenario 03 "s3k3_09:" @319 | came back to Scenario 03 "s3k3_09:" @319  OK saved {"at":{"sel":"#puml-2","i":0},"dy":-980,"y":1478,"tall":[["puml-2",2397]]}
+webkit   reload at 0.85 of 2397 px: was Scenario 03 "GET:" @341 | came back to Scenario 03 "GET:" @341  OK saved {"at":{"sel":"#puml-2","i":0},"dy":-1819,"y":2317,"tall":[["puml-2",2397]]}
+webkit   leave at 0.25 of 2397 px: was Scenario 03 "Orders API" @385 | came back to Scenario 03 "Orders API" @385  OK saved {"at":{"sel":"#puml-2","i":0},"dy":-381,"y":879,"tall":[["puml-2",2397]]}
+webkit   leave at 0.5 of 2397 px: was Scenario 03 "s3k3_09:" @319 | came back to Scenario 03 "s3k3_09:" @319  OK saved {"at":{"sel":"#puml-2","i":0},"dy":-980,"y":1478,"tall":[["puml-2",2397]]}
+webkit   leave at 0.85 of 2397 px: was Scenario 03 "GET:" @341 | came back to Scenario 03 "GET:" @341  OK saved {"at":{"sel":"#puml-2","i":0},"dy":-1819,"y":2317,"tall":[["puml-2",2397]]}
+[tall2-ff-a.txt]
+firefox  reload at 0.25 of 1705 px: was Scenario 03 "s3k1_07:" @328 | came back to Scenario 03 "s3k1_07:" @328  OK drawn after 3705 ms
+firefox  reload at 0.5 of 1705 px: was Scenario 03 "GET:" @344 | came back to Scenario 03 "GET:" @344  OK drawn after 3560 ms
+firefox  reload at 0.85 of 1705 px: was Scenario 03 "POST:" @357 | came back to Scenario 03 "POST:" @357  OK drawn after 4478 ms
+[tall2-ff-b.txt]
+firefox  leave at 0.25 of 2563 px: was Scenario 03 "Orders API" @381 | came back to Scenario 03 "Orders API" @381  OK drawn after 4195 ms
+firefox  leave at 0.5 of 2563 px: was Scenario 03 "s3k3_09:" @317 | came back to Scenario 03 "s3k3_09:" @317  OK drawn after 2833 ms
+firefox  leave at 0.85 of 2563 px: was Scenario 03 "GET:" @335 | came back to Scenario 03 "GET:" @335  OK drawn after 4766 ms
+[tall2-ff-c.txt]
+firefox  leave at 0.25 of 1705 px: was Scenario 03 "s3k1_07:" @328 | came back to Scenario 03 "s3k1_07:" @328  OK drawn after 3939 ms
+firefox  leave at 0.5 of 1705 px: was Scenario 03 "GET:" @344 | came back to Scenario 03 "GET:" @344  OK drawn after 3513 ms
+firefox  leave at 0.85 of 1705 px: was Scenario 03 "POST:" @357 | came back to Scenario 03 "POST:" @357  OK drawn after 3764 ms
+
+## tall.js, wide parts of different widths
+[wide-cr-pre.txt]
+chromium reload at 0.3 of 3452 px: was Scenario 03 "s3k5_01:" @353 | came back to Scenario 03 "GET:" @354  WRONG PLACE drawn after 5738 ms
+chromium reload at 0.6 of 3452 px: was Scenario 03 "s3k10_08:" @330 | came back to Scenario 03 "s3k4_01:" @349  WRONG PLACE drawn after 6036 ms
+[wide-cr-proto.txt]
+chromium reload at 0.3 of 3452 px: was Scenario 03 "s3k5_01:" @353 | came back to Scenario 03 "s3k5_01:" @353  OK drawn after 2921 ms
+chromium reload at 0.6 of 3452 px: was Scenario 03 "s3k10_08:" @330 | came back to Scenario 03 "s3k10_08:" @330  OK drawn after 2282 ms
+[wide-cr-rel.txt]
+chromium reload at 0.3 of 3452 px: was Scenario 03 "s3k5_01:" @353 | came back to Scenario 03 "s3k1_07:" @341  WRONG PLACE drawn after 4766 ms
+chromium reload at 0.6 of 3452 px: was Scenario 03 "s3k10_08:" @330 | came back to Scenario 03 "s3k1_08:" @349  WRONG PLACE drawn after 1320 ms
+[wide-ff-proto.txt]
+firefox  reload at 0.6 of 3452 px: was Scenario 03 "s3k10_08:" @329 | came back to Scenario 03 "s3k10_08:" @329  OK drawn after 7299 ms
+[wide-wk-proto.txt]
+webkit   reload at 0.6 of 3338 px: was Scenario 03 "s3k10_08:" @331 | came back to Scenario 03 "s3k10_08:" @331  OK drawn after 11855 ms
+
+## reader.js on the prototype
+[reader-final-chromium.txt]
+chromium diagrams.final.html  wheel: title at 298, after it -602, once drawn -1587  not pulled back (the wheel took it up by 900)
+chromium diagrams.final.html  key: title at 298, after it -314, once drawn -1960  not pulled back (PageDown took it up a page)
+chromium diagrams.final.html  found: title at 298, after it 1877, once drawn 6256, scenario 05 at 1179  not pulled back (scenario 05 on screen)
+chromium diagrams.final.html  back: Loading file:///<scratch>/pages/before.html
+[reader-final-firefox.txt]
+firefox  diagrams.final.html  wheel: title at 298, after it -236, once drawn -236  not pulled back (the wheel took it up by 900)
+firefox  diagrams.final.html  key: title at 298, after it -236, once drawn -236  not pulled back (PageDown took it up a page)
+firefox  diagrams.final.html  found: title at 298, after it 1882, once drawn 2918, scenario 05 at 1180  not pulled back (scenario 05 on screen)
+firefox  diagrams.final.html  back: 
+[reader-final-webkit.txt]
+webkit   diagrams.final.html  wheel: title at 297, after it -603, once drawn -603  not pulled back (the wheel took it up by 900)
+webkit   diagrams.final.html  key: title at 297, after it 1077, once drawn 1077  not pulled back (PageDown took it up a page)
+webkit   diagrams.final.html  found: title at 297, after it 2855, once drawn 4019, scenario 05 at 1161  not pulled back (scenario 05 on screen)
+webkit   diagrams.final.html  back: Loading file:///<scratch>/pages/before.html
+
+## fragment.js: an address that names an element
+[frag-chromium-pages-proto.txt]
+chromium pages-proto  #scenario-scenario-10-2: the link's scenario at 146 (let go); read 30.2 at 146; after a reload 147 ok, held; after a return 147 ok
+[frag-chromium-pages-rel.txt]
+chromium pages-rel    #scenario-scenario-10-2: the link's scenario at 362 (no such thing); read 30.2 at -242; after a reload -499 WRONG; after a return -499 WRONG
+[frag-firefox-pages-proto.txt]
+firefox  pages-proto  #scenario-scenario-10-2: the link's scenario at 361 (held); read 30.2 at 145; after a reload 146 ok, held; after a return 146 ok
+[frag-firefox-pages-rel.txt]
+firefox  pages-rel    #scenario-scenario-10-2: the link's scenario at 361 (no such thing); read 30.2 at 16; after a reload 16 ok; after a return 16 ok
+[frag-webkit-pages-proto.txt]
+webkit   pages-proto  #scenario-scenario-10-2: the link's scenario at 144 (let go); read 30.2 at 145; after a reload 4240 WRONG, let go; after a return 4241 WRONG
+[frag-webkit-pages-rel.txt]
+webkit   pages-rel    #scenario-scenario-10-2: the link's scenario at 360 (no such thing); read 30.2 at 11549; after a reload 11293 WRONG; after a return 11293 WRONG
+[frag2-chromium-pages-pre.txt]
+chromium pages-pre    #scenario-scenario-10-2: the link's scenario at 146 (let go); read 30.2 at 146; after a reload 147 ok, held; after a return 147 ok
+[frag2-chromium-pages-proto.txt]
+chromium pages-proto  #scenario-scenario-10-2: the link's scenario at 361 (held); read 30.2 at 146; after a reload 147 ok, held; after a return 147 ok
+[frag2-firefox-pages-pre.txt]
+firefox  pages-pre    #scenario-scenario-10-2: the link's scenario at 361 (held); read 30.2 at 145; after a reload 146 ok, held; after a return 146 ok
+[frag2-firefox-pages-proto.txt]
+firefox  pages-proto  #scenario-scenario-10-2: the link's scenario at 361 (held); read 30.2 at 145; after a reload 146 ok, held; after a return 146 ok
+[frag2-webkit-pages-pre.txt]
+webkit   pages-pre    #scenario-scenario-10-2: the link's scenario at 144 (let go); read 30.2 at 145; after a reload 4240 WRONG, let go; after a return 4241 WRONG
+[frag2-webkit-pages-proto.txt]
+webkit   pages-proto  #scenario-scenario-10-2: the link's scenario at 360 (held); read 30.2 at 145; after a reload 146 ok, held; after a return 147 ok
+
+## upward.js, upstep.js: reading upward
+[up-chromium.txt]
+chromium diagrams.rel.html    moved 0 of 8 times, 0 px in all: 0 0 0 0 0 0 0 0
+chromium diagrams.pad.html    moved 0 of 8 times, 0 px in all: 0 0 0 0 0 0 0 0
+[up-firefox.txt]
+firefox  diagrams.rel.html    moved 0 of 8 times, 0 px in all: 0 0 0 0 0 0 0 0
+firefox  diagrams.pad.html    moved 1 of 8 times, 2450 px in all: 2450 0 0 0 0 0 0 0
+[up2-cr.txt]
+chromium diagrams.rel.html    moved 0 of 3 times, 0 px in all: 0 0 0   drawn before the first step 6, in each step 0 0 0
+chromium diagrams.pad.html    moved 0 of 3 times, 0 px in all: 0 0 0   drawn before the first step 6, in each step 0 0 1
+chromium diagrams.rel.html    moved 0 of 3 times, 0 px in all: 0 0 0   drawn before the first step 7, in each step 0 0 0
+chromium diagrams.pad.html    moved 0 of 3 times, 0 px in all: 0 0 0   drawn before the first step 6, in each step 0 0 1
+[up2-ff-1.txt]
+firefox  diagrams.rel.html    moved 0 of 3 times, 0 px in all: 0 0 0   drawn before the first step 7, in each step 0 0 0
+firefox  diagrams.pad.html    moved 1 of 3 times, 1050 px in all: 1050 0 0   drawn before the first step 7, in each step 0 0 0
+[up2-ff-2.txt]
+firefox  diagrams.rel.html    moved 1 of 3 times, 3204 px in all: 0 3204 0   drawn before the first step 7, in each step 0 3 0
+firefox  diagrams.pad.html    moved 0 of 3 times, 0 px in all: 0 0 0   drawn before the first step 7, in each step 0 0 0
+[up3-ff-1.txt]
+firefox  diagrams.rel.html    moved 0 of 7 times, 0 px in all: 0 0 0 0 0 0 0   drawn before the first step 7, in each step 0 0 0 0 0 0 0
+firefox  diagrams.pad.html    moved 1 of 7 times, 2450 px in all: 2450 0 0 0 0 0 0   drawn before the first step 7, in each step 0 2 0 0 0 0 0
+[up3-ff-2.txt]
+firefox  diagrams.rel.html    moved 2 of 7 times, 8900 px in all: 6966 0 0 1934 0 0 0   drawn before the first step 7, in each step 5 0 0 2 0 0 0
+firefox  diagrams.pad.html    moved 0 of 7 times, 0 px in all: 0 0 0 0 0 0 0   drawn before the first step 7, in each step 0 0 0 0 0 0 0
+[up3-ff-3.txt]
+firefox  diagrams.rel.html    moved 0 of 7 times, 0 px in all: 0 0 0 0 0 0 0   drawn before the first step 7, in each step 0 0 0 0 0 0 0
+firefox  diagrams.pad.html    moved 1 of 7 times, 2100 px in all: 2100 0 0 0 0 0 0   drawn before the first step 7, in each step 0 2 0 0 0 0 0
+[upstep-1.txt]
+firefox  diagrams.rel.html scenario in the middle 14: top -31 > 319 for a wheel of 350
+firefox  diagrams.pad.html scenario in the middle 14: top 101 > 451 for a wheel of 350
+firefox  diagrams.rel.html scenario in the middle 14: top -31 > 319 for a wheel of 350
+firefox  diagrams.pad.html scenario in the middle 14: top 101 > 451 for a wheel of 350
+[upstep-2.txt]
+firefox  diagrams.rel.html scenario in the middle 14: top -31 > 319 for a wheel of 350
+firefox  diagrams.pad.html scenario in the middle 14: top 101 > 451 for a wheel of 350
+firefox  diagrams.rel.html scenario in the middle 14: top -31 > 319 for a wheel of 350
+firefox  diagrams.pad.html scenario in the middle 14: top 101 > 451 for a wheel of 350
+[upstep-3.txt]
+firefox  diagrams.rel.html scenario in the middle 14: top -31 > 319 for a wheel of 350
+firefox  diagrams.pad.html scenario in the middle 14: top 101 > 451 for a wheel of 350
+firefox  diagrams.rel.html scenario in the middle 14: top -31 > 319 for a wheel of 350
+firefox  diagrams.pad.html scenario in the middle 14: top 101 > 451 for a wheel of 350
+
+## reloadrace.js: a reload right after a scroll, 5.35.2
+[race-1.txt]
+came back at y 0; write +6 y 1200, write +7 y 1200; the reload found null
+came back at y 0; write +6 y 1200, write +7 y 1200; the reload found null
+came back at y 0; write +6 y 1200, write +8 y 1200; the reload found null
+came back at y 0; write +5 y 1200, write +6 y 1200; the reload found null
+came back at y 0; write +5 y 1200, write +7 y 1200; the reload found null
+came back at y 0; write +5 y 1200, write +6 y 1200; the reload found null
+came back at y 0; write +5 y 1200, write +6 y 1200; the reload found null
+[raceb-1.txt]
+came back at y 0; write +4 y 1200, write +5 y 1200; the reload found null
+came back at y 0; write +5 y 1200, write +6 y 1200; the reload found null
+came back at y 0; write +5 y 1200, write +6 y 1200; the reload found null
+came back at y 0; write +21 y 1200, write +23 y 1200; the reload found null
+came back at y 0; write +6 y 1200, write +7 y 1200; the reload found null
+came back at y 0; write +5 y 1200, write +6 y 1200; the reload found null
+came back at y 0; write +5 y 1200, write +6 y 1200; the reload found null
+came back at y 0; write +6 y 1200, write +7 y 1200; the reload found null
+
+## r16.js --short 1: totals
+[f6b-rel.txt]
+1.3 saved -94 px, real -222.328125 px: stale by 128.328125; at {"sel":"#scenario-scenario-39-3","i":0}; scroll +0, note +162, last move +NaN, press +1026 ms
+0.3 saved -94 px, real -222.328125 px: stale by 128.328125; at {"sel":"#scenario-scenario-39-3","i":0}; scroll +0, note +161, last move +NaN, press +1040 ms
+0.6 saved -94 px, real -222.328125 px: stale by 128.328125; at {"sel":"#scenario-scenario-39-3","i":0}; scroll +0, note +154, last move +NaN, press +885 ms
+0.8 saved -94 px, real -222.328125 px: stale by 128.328125; at {"sel":"#scenario-scenario-39-3","i":0}; scroll +0, note +166, last move +NaN, press +1148 ms
+1.9 saved -94 px, real -222.328125 px: stale by 128.328125; at {"sel":"#scenario-scenario-39-3","i":0}; scroll +0, note +161, last move +NaN, press +1103 ms
+1.11 saved -94 px, real -222.328125 px: stale by 128.328125; at {"sel":"#scenario-scenario-39-3","i":0}; scroll +0, note +168, last move +NaN, press +1109 ms
+1.12 saved -94 px, real -222.328125 px: stale by 128.328125; at {"sel":"#scenario-scenario-39-3","i":0}; scroll +0, note +160, last move +NaN, press +1043 ms
+1.13 saved -94 px, real -222.328125 px: stale by 128.328125; at {"sel":"#scenario-scenario-39-3","i":0}; scroll +0, note +159, last move +NaN, press +1072 ms
+1.14 saved -93 px, real -221.828125 px: stale by 128.828125; at {"sel":"#scenario-scenario-39-3","i":0}; scroll +0, note +156, last move +NaN, press +1077 ms
+1.15 saved -94 px, real -222.328125 px: stale by 128.328125; at {"sel":"#scenario-scenario-39-3","i":0}; scroll +0, note +164, last move +NaN, press +1066 ms
+0.16 saved -94 px, real -222.328125 px: stale by 128.328125; at {"sel":"#scenario-scenario-39-3","i":0}; scroll +0, note +159, last move +NaN, press +1044 ms
+1.16 saved -94 px, real -222.328125 px: stale by 128.328125; at {"sel":"#scenario-scenario-39-3","i":0}; scroll +0, note +155, last move +NaN, press +849 ms
+0.17 saved -94 px, real -222.328125 px: stale by 128.328125; at {"sel":"#scenario-scenario-39-3","i":0}; scroll +0, note +160, last move +NaN, press +1028 ms
+1.17 saved -94 px, real -222.328125 px: stale by 128.328125; at {"sel":"#scenario-scenario-39-3","i":0}; scroll +0, note +159, last move +NaN, press +973 ms
+1.18 saved -94 px, real -222.328125 px: stale by 128.328125; at {"sel":"#scenario-scenario-39-3","i":0}; scroll +0, note +163, last move +NaN, press +1070 ms
+0.19 saved -94 px, real -222.328125 px: stale by 128.328125; at {"sel":"#scenario-scenario-39-3","i":0}; scroll +0, note +156, last move +NaN, press +1081 ms
+0.23 saved -94 px, real -222.328125 px: stale by 128.328125; at {"sel":"#scenario-scenario-39-3","i":0}; scroll +0, note +171, last move +NaN, press +1099 ms
+1.25 saved -94 px, real -222.328125 px: stale by 128.328125; at {"sel":"#scenario-scenario-39-3","i":0}; scroll +0, note +192, last move +NaN, press +1139 ms
+1.27 saved -94 px, real -222.328125 px: stale by 128.328125; at {"sel":"#scenario-scenario-39-3","i":0}; scroll +0, note +171, last move +NaN, press +1072 ms
+webkit: 57 runs, 19 saved a stale place, 0 errors; medians after the scroll: note 162 ms, last move NaN ms (max NaN); press 921 ms after the note
+[f6b-row.txt]
+webkit: 58 runs, 0 saved a stale place, 0 errors; medians after the scroll: note 164 ms, last move NaN ms (max NaN); press 705 ms after the note
+[f6b-proto.txt]
+webkit: 53 runs, 0 saved a stale place, 0 errors; medians after the scroll: note 163 ms, last move NaN ms (max NaN); press 970 ms after the note
+[f6b-rel27.txt]
+1.0 saved -97 px, real -224.828125 px: stale by 127.828125; at {"sel":"#scenario-scenario-39-3","i":0}; scroll +0, note +167, last move +NaN, press +1058 ms
+1.1 saved -97 px, real -224.828125 px: stale by 127.828125; at {"sel":"#scenario-scenario-39-3","i":0}; scroll +0, note +174, last move +NaN, press +992 ms
+1.3 saved -97 px, real -224.828125 px: stale by 127.828125; at {"sel":"#scenario-scenario-39-3","i":0}; scroll +0, note +163, last move +NaN, press +915 ms
+2.3 saved -97 px, real -224.828125 px: stale by 127.828125; at {"sel":"#scenario-scenario-39-3","i":0}; scroll +0, note +154, last move +NaN, press +912 ms
+0.3 saved -97 px, real -224.828125 px: stale by 127.828125; at {"sel":"#scenario-scenario-39-3","i":0}; scroll +0, note +155, last move +NaN, press +1129 ms
+1.5 saved -97 px, real -224.828125 px: stale by 127.828125; at {"sel":"#scenario-scenario-39-3","i":0}; scroll +0, note +159, last move +NaN, press +1020 ms
+2.6 saved -97 px, real -224.828125 px: stale by 127.828125; at {"sel":"#scenario-scenario-39-3","i":0}; scroll +0, note +169, last move +NaN, press +1028 ms
+0.6 saved -97 px, real -224.828125 px: stale by 127.828125; at {"sel":"#scenario-scenario-39-3","i":0}; scroll +0, note +155, last move +NaN, press +1066 ms
+1.7 saved -97 px, real -224.828125 px: stale by 127.828125; at {"sel":"#scenario-scenario-39-3","i":0}; scroll +0, note +169, last move +NaN, press +1122 ms
+2.16 saved -97 px, real -224.828125 px: stale by 127.828125; at {"sel":"#scenario-scenario-39-3","i":0}; scroll +0, note +154, last move +NaN, press +927 ms
+2.17 saved -97 px, real -224.828125 px: stale by 127.828125; at {"sel":"#scenario-scenario-39-3","i":0}; scroll +0, note +160, last move +NaN, press +1034 ms
+0.18 saved -97 px, real -224.828125 px: stale by 127.828125; at {"sel":"#scenario-scenario-39-3","i":0}; scroll +0, note +160, last move +NaN, press +1016 ms
+2.19 saved -97 px, real -224.828125 px: stale by 127.828125; at {"sel":"#scenario-scenario-39-3","i":0}; scroll +0, note +158, last move +NaN, press +771 ms
+1.19 saved -97 px, real -224.828125 px: stale by 127.828125; at {"sel":"#scenario-scenario-39-3","i":0}; scroll +0, note +157, last move +NaN, press +985 ms
+0.21 saved -97 px, real -224.828125 px: stale by 127.828125; at {"sel":"#scenario-scenario-39-3","i":0}; scroll +0, note +169, last move +NaN, press +823 ms
+1.22 saved -97 px, real -224.828125 px: stale by 127.828125; at {"sel":"#scenario-scenario-39-3","i":0}; scroll +0, note +164, last move +NaN, press +1049 ms
+2.23 saved -97 px, real -224.828125 px: stale by 127.828125; at {"sel":"#scenario-scenario-39-3","i":0}; scroll +0, note +158, last move +NaN, press +932 ms
+0.23 saved -97 px, real -224.828125 px: stale by 127.828125; at {"sel":"#scenario-scenario-39-3","i":0}; scroll +0, note +153, last move +NaN, press +858 ms
+1.23 saved -97 px, real -224.828125 px: stale by 127.828125; at {"sel":"#scenario-scenario-39-3","i":0}; scroll +0, note +160, last move +NaN, press +903 ms
+webkit: 73 runs, 19 saved a stale place, 0 errors; medians after the scroll: note 160 ms, last move NaN ms (max NaN); press 856 ms after the note

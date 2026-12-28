@@ -1,0 +1,102 @@
+--- a/src/Kronikol/Reports/report-navigation-script.js
++++ b/src/Kronikol/Reports/report-navigation-script.js
+@@ -344,17 +344,17 @@
+     // The newest position of each entry, in the page's memory: the session history can only write the current entry, so
+     // an entry left by Back has its newest position here only. Kept as the reader scrolls (once scrolling stops) and
+     // just before anything the reader does, so that a filter's change of the page is not taken for the reader's place.
+-    var memory = {}, places = {}, noted = null;
++    // Read from the page each time. Until 5.35.3 a press within a second of the last reading kept that one while the scroll
++    // was the same, but the page moves under a scroll that holds still (a scenario above the place drawn at its size, a
++    // diagram finished there), and Back landed off by the difference (#235).
++    var memory = {}, places = {}, fresh = false;   // fresh: read since the page last scrolled
+     function note() {
+         if (!current) return;
+-        var y = scrollTop();
+-        if (noted && noted.id === current.id && noted.y === y && Date.now() - noted.t < 1000) return;
+-        var m = memory[current.id] || (memory[current.id] = {});
+-        m.scroll = capture();
+-        noted = { id: current.id, y: y, t: Date.now() };
++        (memory[current.id] || (memory[current.id] = {})).scroll = capture();
++        fresh = true;
+     }
+     // The entry takes the position too, once the reader stops scrolling: a reload reads the entry as it stood when the
+-    // reload began, and a write as the page goes away comes too late for that (Chromium lost pagehide's write on a reload).
++    // reload began, and Chromium and Firefox lose what is written after beforeunload.
+     // A stop is rarer than the writes the budget allows, and a write waits out the gap like any replace.
+     function keepSoon() {
+         var m = current && memory[current.id];
+@@ -365,15 +365,21 @@
+     }
+     var scrollTimer = 0;
+     window.addEventListener('scroll', function () {
++        fresh = false;
+         if (scrollTimer) clearTimeout(scrollTimer);
+-        scrollTimer = setTimeout(function () { scrollTimer = 0; noted = null; note(); keepSoon(); }, 150);
++        scrollTimer = setTimeout(function () { scrollTimer = 0; note(); keepSoon(); }, 150);
+     }, { passive: true });
+     window.addEventListener('pointerdown', note, { capture: true, passive: true });
+     window.addEventListener('keydown', function (e) { if (!e.repeat) note(); }, { capture: true, passive: true });
+-    // the entry being left: its position, the control the reader had just used, and the same for its tab
+-    function leave(opener) {
++    // The entry being left: its position, the control the reader had just used, and the same for its tab. asLeft: the page
++    // still stands as the reader left it (the browser's own Back or Forward, the page going away), so its position is read
++    // now, not taken from when the reader last stopped scrolling: no press says they are about to leave. Otherwise the
++    // press that leaves it has read it, and by now what was pressed may have changed the page (a filter has): read again
++    // only when nothing has since the page last scrolled.
++    function leave(opener, asLeft) {
+         if (!current) return;
+-        if (scrollTimer) { clearTimeout(scrollTimer); scrollTimer = 0; note(); }
++        if (scrollTimer) { clearTimeout(scrollTimer); scrollTimer = 0; }
++        if (asLeft || !fresh) note();
+         var m = memory[current.id] || (memory[current.id] = {});
+         if (!m.scroll) m.scroll = capture();
+         m.focus = address(opener || focused());
+@@ -736,12 +742,12 @@
+     var handled = null;
+     window.addEventListener('popstate', function (e) {
+         if (!current) return;
+-        var from = shownPlace();
+-        leave();
++        // an entry of the page's own: a fragment followed by the browser has scrolled the page already in WebKit and Firefox
++        var from = shownPlace(), entry = own(e.state);
++        leave(null, !!entry);
+         dropPending();
+         live = false;
+         handled = location.href;
+-        var entry = own(e.state);
+         if (!entry) { stranger(from); return; }
+         var sameAddress = location.hash.replace(/^#/, '') === here;
+         current = entry;
+@@ -759,14 +765,17 @@
+         stranger(from);
+     });
+     // The page is going away or out of sight: the entry takes its position, so a reload or a return by Back puts the
+-    // reader where they were. No unload handler, which would keep the page out of the back/forward cache.
++    // reader where they were. Before the unload as well as in it: written in pagehide or as the page is hidden, the entry
++    // reaches a return in every engine, but a reload in WebKit alone, as the reload has read it by then in Chromium and
++    // Firefox. No unload handler, which would keep the page out of the back/forward cache; one before the unload does not.
+     function keep() {
+         if (!current) return;
+-        leave();
++        leave(null, true);
+         var hash = hashNow();
+         dropPending();
+         write(false, current, hash);
+     }
++    window.addEventListener('beforeunload', keep);
+     window.addEventListener('pagehide', keep);
+     doc.addEventListener('visibilitychange', function () { if (doc.visibilityState === 'hidden') keep(); });
+     // a scenario a link named is hidden by the filters until they change
+--- a/src/Kronikol/Reports/stylesheets.css
++++ b/src/Kronikol/Reports/stylesheets.css
+@@ -98,6 +98,10 @@
+             contain-intrinsic-size: auto 150px;
+             scroll-margin-top: calc(var(--kron-nav-h, 0px) + 12px);
+         }
++        /* What a scenario counts at until the browser first draws it. A closed one is its title's line, so it counts at that:
++           at 150 px each, a list of closed scenarios stood at nearly three times its height, and what was being read moved,
++           500 px at a time, as the ones round it were drawn. How tall an open one is, no one can say beforehand. */
++        .scenario:not([open]) { contain-intrinsic-size: auto calc(var(--kron-fs-body) * 1.5); }
+         .scenario:last-child { border-bottom: none; }
+         .scenario > summary { scroll-margin-top: calc(var(--kron-nav-h, 0px) + 12px); }
+         .scenario > summary.h3 { font-size: var(--kron-fs-body); font-weight: 600; line-height: 1.5; color: var(--kron-ink); }

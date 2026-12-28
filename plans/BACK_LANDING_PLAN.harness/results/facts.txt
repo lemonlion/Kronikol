@@ -1,0 +1,238 @@
+A line for each fact run, 2026-12-27. Times are of a machine other sessions kept busy.
+
+## facts4: P1 in its first form ('does the note still stand'); R22 in its first form
+pass  both                             R18(engine: "chromium")  9 s
+pass  both                             R18(engine: "firefox")  38 s
+pass  both                             R18(engine: "webkit")  19 s
+pass  both                             R17(engine: "chromium")  4 s
+pass  both                             R17(engine: "firefox")  25 s
+pass  both                             R17(engine: "webkit")  11 s
+pass  both                             R16(engine: "chromium")  11 s
+pass  both                             R16(engine: "firefox")  34 s
+pass  both                             R16(engine: "webkit")  31 s
+pass  both                             What_is_being_read_holds_still_as_the_closed_scenarios_round_it_are_drawn(engine: "chromium")  6 s
+pass  both                             What_is_being_read_holds_still_as_the_closed_scenarios_round_it_are_drawn(engine: "firefox")  31 s
+pass  both                             What_is_being_read_holds_still_as_the_closed_scenarios_round_it_are_drawn(engine: "webkit")  18 s
+pass  both                             A_sid_link_far_down_to_a_scenario_taller_than_the_window_lands_on_its_title(engine: "chromium")  4 s
+pass  both                             A_sid_link_far_down_to_a_scenario_taller_than_the_window_lands_on_its_title(engine: "firefox")  31 s
+pass  both                             A_sid_link_far_down_to_a_scenario_taller_than_the_window_lands_on_its_title(engine: "webkit")  13 s
+pass  both                             R22(engine: "chromium")  3 s
+pass  both                             R22(engine: "firefox")  25 s
+pass  both                             R22(engine: "webkit")  12 s
+pass  R1 alone                         R17(engine: "chromium")  7 s
+pass  R1 alone                         R17(engine: "firefox")  46 s
+pass  R1 alone                         R17(engine: "webkit")  15 s
+pass  R1 alone                         R16(engine: "chromium")  10 s
+pass  R1 alone                         R16(engine: "firefox")  36 s
+pass  R1 alone                         R16(engine: "webkit")  36 s
+pass  R1 alone                         R18(engine: "chromium")  4 s
+pass  R1 alone                         R18(engine: "firefox")  30 s
+pass  R1 alone                         R18(engine: "webkit")  10 s
+pass  R1 alone                         R22(engine: "chromium")  7 s
+pass  R1 alone                         R22(engine: "firefox")  41 s
+pass  R1 alone                         R22(engine: "webkit")  15 s
+FAIL  R1 alone                         A_sid_link_far_down_to_a_scenario_taller_than_the_window_lands_on_its_title(engine: "chromium")  5 s  Actual: -697.5
+FAIL  R1 alone                         A_sid_link_far_down_to_a_scenario_taller_than_the_window_lands_on_its_title(engine: "firefox")  33 s  Actual: 404.60003662109375
+FAIL  R1 alone                         A_sid_link_far_down_to_a_scenario_taller_than_the_window_lands_on_its_title(engine: "webkit")  11 s  Actual: 404.5
+pass  R1 alone                         What_is_being_read_holds_still_as_the_closed_scenarios_round_it_are_drawn(engine: "chromium")  3 s
+pass  R1 alone                         What_is_being_read_holds_still_as_the_closed_scenarios_round_it_are_drawn(engine: "firefox")  25 s
+pass  R1 alone                         What_is_being_read_holds_still_as_the_closed_scenarios_round_it_are_drawn(engine: "webkit")  10 s
+pass  5.35.2                           R16(engine: "chromium")  15 s
+pass  5.35.2                           R16(engine: "firefox")  42 s
+pass  5.35.2                           R16(engine: "webkit")  39 s
+FAIL  5.35.2                           R18(engine: "chromium")  5 s  Actual: -76
+FAIL  5.35.2                           R18(engine: "firefox")  31 s  Actual: -75
+FAIL  5.35.2                           R18(engine: "webkit")  14 s  Actual: -76
+FAIL  5.35.2                           R17(engine: "chromium")  3 s  Actual: -76
+FAIL  5.35.2                           R17(engine: "firefox")  25 s  Actual: -75
+FAIL  5.35.2                           R17(engine: "webkit")  11 s  Actual: -76
+pass  5.35.2                           R22(engine: "chromium")  9 s
+FAIL  5.35.2                           R22(engine: "firefox")  28 s  Actual: 1200.0000305175781
+pass  5.35.2                           R22(engine: "webkit")  16 s
+FAIL  5.35.2                           A_sid_link_far_down_to_a_scenario_taller_than_the_window_lands_on_its_title(engine: "chromium")  4 s  Actual: -697.5
+FAIL  5.35.2                           A_sid_link_far_down_to_a_scenario_taller_than_the_window_lands_on_its_title(engine: "firefox")  31 s  Actual: -717.08331298828125
+FAIL  5.35.2                           A_sid_link_far_down_to_a_scenario_taller_than_the_window_lands_on_its_title(engine: "webkit")  14 s  Actual: -717.5
+FAIL  5.35.2                           What_is_being_read_holds_still_as_the_closed_scenarios_round_it_are_drawn(engine: "chromium")  3 s  Actual: 257
+FAIL  5.35.2                           What_is_being_read_holds_still_as_the_closed_scenarios_round_it_are_drawn(engine: "firefox")  30 s  Actual: 257.00001525878906
+FAIL  5.35.2                           What_is_being_read_holds_still_as_the_closed_scenarios_round_it_are_drawn(engine: "webkit")  14 s  Actual: 257
+
+## facts6: P1 as planned; F8's rule still in R2
+pass  both                             R23  6 s
+pass  both                             R18(engine: "chromium")  4 s
+pass  both                             R18(engine: "firefox")  28 s
+pass  both                             R18(engine: "webkit")  7 s
+pass  both                             R17(engine: "chromium")  3 s
+pass  both                             R17(engine: "firefox")  28 s
+pass  both                             R17(engine: "webkit")  8 s
+pass  both                             What_shows_below_the_bar_holds_still_as_a_scenario_behind_the_bar_grows(engine: "chromium")  5 s
+pass  both                             What_shows_below_the_bar_holds_still_as_a_scenario_behind_the_bar_grows(engine: "firefox")  29 s
+pass  both                             What_is_being_read_holds_still_as_the_closed_scenarios_round_it_are_drawn(engine: "chromium")  2 s
+pass  both                             What_is_being_read_holds_still_as_the_closed_scenarios_round_it_are_drawn(engine: "firefox")  18 s
+pass  both                             What_is_being_read_holds_still_as_the_closed_scenarios_round_it_are_drawn(engine: "webkit")  6 s
+pass  both                             A_sid_link_far_down_to_a_scenario_taller_than_the_window_lands_on_its_title(engine: "chromium")  2 s
+pass  both                             A_sid_link_far_down_to_a_scenario_taller_than_the_window_lands_on_its_title(engine: "firefox")  30 s
+pass  both                             A_sid_link_far_down_to_a_scenario_taller_than_the_window_lands_on_its_title(engine: "webkit")  14 s
+pass  both                             R22(engine: "chromium")  3 s
+pass  both                             R22(engine: "firefox")  24 s
+pass  both                             R22(engine: "webkit")  7 s
+pass  both                             Page_Down_passes_over_nothing_behind_the_bar(engine: "chromium")  4 s
+pass  both                             Page_Down_passes_over_nothing_behind_the_bar(engine: "firefox")  29 s
+pass  both                             Page_Down_passes_over_nothing_behind_the_bar(engine: "webkit")  6 s
+FAIL  R1 alone                         What_shows_below_the_bar_holds_still_as_a_scenario_behind_the_bar_grows(engine: "chromium")  6 s  Actual: 102.140625
+FAIL  R1 alone                         What_shows_below_the_bar_holds_still_as_a_scenario_behind_the_bar_grows(engine: "firefox")  29 s  Actual: 103.08332824707031
+pass  R1 alone                         R23  2 s
+pass  R1 alone                         R17(engine: "chromium")  4 s
+pass  R1 alone                         R17(engine: "firefox")  26 s
+pass  R1 alone                         R17(engine: "webkit")  8 s
+pass  R1 alone                         R18(engine: "chromium")  4 s
+pass  R1 alone                         R18(engine: "firefox")  21 s
+pass  R1 alone                         R18(engine: "webkit")  9 s
+pass  R1 alone                         R22(engine: "chromium")  8 s
+pass  R1 alone                         R22(engine: "firefox")  24 s
+pass  R1 alone                         R22(engine: "webkit")  6 s
+FAIL  R1 alone                         A_sid_link_far_down_to_a_scenario_taller_than_the_window_lands_on_its_title(engine: "chromium")  3 s  Actual: -697.5
+FAIL  R1 alone                         A_sid_link_far_down_to_a_scenario_taller_than_the_window_lands_on_its_title(engine: "firefox")  28 s  Actual: 404.60003662109375
+FAIL  R1 alone                         A_sid_link_far_down_to_a_scenario_taller_than_the_window_lands_on_its_title(engine: "webkit")  10 s  Actual: 404.5
+pass  R1 alone                         What_is_being_read_holds_still_as_the_closed_scenarios_round_it_are_drawn(engine: "chromium")  2 s
+pass  R1 alone                         What_is_being_read_holds_still_as_the_closed_scenarios_round_it_are_drawn(engine: "firefox")  20 s
+pass  R1 alone                         What_is_being_read_holds_still_as_the_closed_scenarios_round_it_are_drawn(engine: "webkit")  8 s
+FAIL  R1 alone                         Page_Down_passes_over_nothing_behind_the_bar(engine: "chromium")  6 s  Page Down moved the page 612 px, and 568 px of it show below the bar
+pass  R1 alone                         Page_Down_passes_over_nothing_behind_the_bar(engine: "firefox")  23 s
+pass  R1 alone                         Page_Down_passes_over_nothing_behind_the_bar(engine: "webkit")  8 s
+FAIL  5.35.2                           R23  3 s  Actual: -1249
+FAIL  5.35.2                           R18(engine: "chromium")  7 s  Actual: -76
+FAIL  5.35.2                           R18(engine: "firefox")  27 s  Actual: -75
+FAIL  5.35.2                           R18(engine: "webkit")  7 s  Actual: -76
+FAIL  5.35.2                           R17(engine: "chromium")  3 s  Actual: -76
+FAIL  5.35.2                           R17(engine: "firefox")  25 s  Actual: -75
+FAIL  5.35.2                           R17(engine: "webkit")  9 s  Actual: -76
+FAIL  5.35.2                           What_shows_below_the_bar_holds_still_as_a_scenario_behind_the_bar_grows(engine: "chromium")  8 s  Actual: 102.140625
+FAIL  5.35.2                           What_shows_below_the_bar_holds_still_as_a_scenario_behind_the_bar_grows(engine: "firefox")  30 s  Actual: 103.08332824707031
+pass  5.35.2                           R22(engine: "chromium")  3 s
+FAIL  5.35.2                           R22(engine: "firefox")  25 s  Actual: 1200.0000305175781
+pass  5.35.2                           R22(engine: "webkit")  5 s
+FAIL  5.35.2                           A_sid_link_far_down_to_a_scenario_taller_than_the_window_lands_on_its_title(engine: "chromium")  2 s  Actual: -697.5
+FAIL  5.35.2                           A_sid_link_far_down_to_a_scenario_taller_than_the_window_lands_on_its_title(engine: "firefox")  22 s  Actual: -717.08331298828125
+FAIL  5.35.2                           A_sid_link_far_down_to_a_scenario_taller_than_the_window_lands_on_its_title(engine: "webkit")  13 s  Actual: -717.5
+FAIL  5.35.2                           What_is_being_read_holds_still_as_the_closed_scenarios_round_it_are_drawn(engine: "chromium")  2 s  Actual: 257
+FAIL  5.35.2                           What_is_being_read_holds_still_as_the_closed_scenarios_round_it_are_drawn(engine: "firefox")  20 s  Actual: 257.00001525878906
+FAIL  5.35.2                           What_is_being_read_holds_still_as_the_closed_scenarios_round_it_are_drawn(engine: "webkit")  10 s  Actual: 257
+FAIL  5.35.2                           Page_Down_passes_over_nothing_behind_the_bar(engine: "chromium")  3 s  Page Down moved the page 612 px, and 568 px of it show below the bar
+pass  5.35.2                           Page_Down_passes_over_nothing_behind_the_bar(engine: "firefox")  40 s
+pass  5.35.2                           Page_Down_passes_over_nothing_behind_the_bar(engine: "webkit")  4 s
+
+## facts8: R22 in its last form, repeated on 5.35.2
+pass  both                             R22(engine: "chromium")  8 s
+pass  both                             R22(engine: "firefox")  17 s
+pass  both                             R22(engine: "webkit")  7 s
+FAIL  5.35.2                           R22(engine: "chromium")  4 s  Actual: 1200
+FAIL  5.35.2                           R22(engine: "firefox")  14 s  Actual: 1200.0000305175781
+pass  5.35.2                           R22(engine: "webkit")  7 s
+FAIL  5.35.2                           R22(engine: "chromium")  4 s  Actual: 1200
+FAIL  5.35.2                           R22(engine: "chromium")  4 s  Actual: 1200
+FAIL  5.35.2                           R22(engine: "chromium")  3 s  Actual: 1200
+FAIL  5.35.2                           R22(engine: "chromium")  4 s  Actual: 1200
+FAIL  5.35.2                           R22(engine: "chromium")  4 s  Actual: 1200
+FAIL  5.35.2                           R22(engine: "chromium")  6 s  Actual: 1200
+FAIL  5.35.2                           R22(engine: "chromium")  8 s  Actual: 1200
+FAIL  5.35.2                           R22(engine: "chromium")  4 s  Actual: 1200
+FAIL  5.35.2                           R22(engine: "chromium")  3 s  Actual: 1200
+FAIL  5.35.2                           R22(engine: "chromium")  4 s  Actual: 1200
+FAIL  5.35.2                           R22(engine: "chromium")  4 s  Actual: 1200
+FAIL  5.35.2                           R22(engine: "chromium")  4 s  Actual: 1200
+
+## r19: R19 in its long report, before the review's fixes
+pass  both                             R19(engine: "chromium", by: "reload", inParts: False)  22 s
+pass  both                             R19(engine: "chromium", by: "another page", inParts: False)  13 s
+pass  both                             R19(engine: "chromium", by: "reload", inParts: True)  13 s
+pass  both                             R19(engine: "chromium", by: "reload twice", inParts: False)  12 s
+pass  both                             R19(engine: "firefox", by: "reload", inParts: False)  51 s
+pass  both                             R19(engine: "firefox", by: "reload twice", inParts: False)  55 s
+pass  both                             R19(engine: "webkit", by: "reload", inParts: False)  82 s
+pass  both                             R19(engine: "webkit", by: "another page", inParts: True)  65 s
+FAIL  5.35.2                           R19(engine: "chromium", by: "reload", inParts: False)  45 s  TimeoutException : Timeout 30000ms exceeded.
+FAIL  5.35.2                           R19(engine: "chromium", by: "another page", inParts: False)  42 s  TimeoutException : Timeout 30000ms exceeded.
+FAIL  5.35.2                           R19(engine: "chromium", by: "reload", inParts: True)  43 s  TimeoutException : Timeout 30000ms exceeded.
+FAIL  5.35.2                           R19(engine: "chromium", by: "reload twice", inParts: False)  43 s  TimeoutException : Timeout 30000ms exceeded.
+FAIL  5.35.2                           R19(engine: "firefox", by: "reload", inParts: False)  83 s  TimeoutException : Timeout 30000ms exceeded.
+FAIL  5.35.2                           R19(engine: "firefox", by: "reload twice", inParts: False)  73 s  TimeoutException : Timeout 30000ms exceeded.
+FAIL  5.35.2                           R19(engine: "webkit", by: "reload", inParts: False)  97 s  TimeoutException : Timeout 30000ms exceeded.
+FAIL  5.35.2                           R19(engine: "webkit", by: "another page", inParts: True)  54 s  TimeoutException : Timeout 30000ms exceeded.
+
+## facts9: the final prototype, cut off part way: two runs lost their temporary folder, others their 30 s wait
+FAIL  both, before the review's fixes  R24(engine: "chromium")  17 s  Actual: -217
+pass  both, before the review's fixes  R24(engine: "firefox")  64 s
+FAIL  both, before the review's fixes  R24(engine: "webkit")  50 s  Actual: -217
+pass  both, before the review's fixes  R20(engine: "chromium")  25 s
+pass  both, before the review's fixes  R20(engine: "firefox")  124 s
+FAIL  both, before the review's fixes  R20(engine: "webkit")  82 s  TimeoutException : Timeout 30000ms exceeded.
+pass  both                             R19(engine: "chromium", by: "reload", drawn: "whole")  25 s
+pass  both                             R19(engine: "chromium", by: "another page", drawn: "whole")  13 s
+pass  both                             R19(engine: "chromium", by: "reload", drawn: "parts")  21 s
+pass  both                             R19(engine: "chromium", by: "reload", drawn: "wide parts")  24 s
+pass  both                             R19(engine: "chromium", by: "reload twice", drawn: "whole")  25 s
+pass  both                             R19(engine: "firefox", by: "reload", drawn: "whole")  135 s
+pass  both                             R19(engine: "firefox", by: "reload", drawn: "wide parts")  137 s
+FAIL  both                             R19(engine: "webkit", by: "reload", drawn: "whole")  90 s  TimeoutException : Timeout 30000ms exceeded.
+FAIL  both                             R19(engine: "webkit", by: "another page", drawn: "parts")  43 s  IOException : Could not write C:
+pass  both                             R18(engine: "chromium")  13 s
+pass  both                             R18(engine: "firefox")  67 s
+pass  both                             R18(engine: "webkit")  43 s
+pass  both                             R17(engine: "chromium")  14 s
+pass  both                             R17(engine: "firefox")  89 s
+pass  both                             R17(engine: "webkit")  44 s
+pass  both                             R20(engine: "chromium")  21 s
+pass  both                             R20(engine: "firefox")  110 s
+FAIL  both                             R20(engine: "webkit")  66 s  TimeoutException : Timeout 30000ms exceeded.
+FAIL  both                             R21(by: "wheel")  14 s  IOException : Could not write C:
+pass  both                             R21(by: "found in the page")  22 s
+pass  both                             R16(engine: "chromium")  38 s
+pass  both                             What_is_being_read_holds_still_as_the_closed_scenarios_round_it_are_drawn(engine: "chromium")  11 s
+pass  both                             What_is_being_read_holds_still_as_the_closed_scenarios_round_it_are_drawn(engine: "firefox")  63 s
+pass  both                             What_is_being_read_holds_still_as_the_closed_scenarios_round_it_are_drawn(engine: "webkit")  45 s
+pass  both                             A_sid_link_far_down_to_a_scenario_taller_than_the_window_lands_on_its_title(engine: "chromium")  8 s
+pass  both                             A_sid_link_far_down_to_a_scenario_taller_than_the_window_lands_on_its_title(engine: "firefox")  75 s
+pass  both                             A_sid_link_far_down_to_a_scenario_taller_than_the_window_lands_on_its_title(engine: "webkit")  45 s
+pass  both                             R23  9 s
+pass  both                             R22(engine: "chromium")  8 s
+pass  both                             R22(engine: "firefox")  72 s
+pass  both                             R22(engine: "webkit")  67 s
+pass  both                             R24(engine: "chromium")  18 s
+pass  both                             R24(engine: "firefox")  154 s
+pass  both                             R24(engine: "webkit")  102 s
+FAIL  both                             A_height_the_page_holds_a_diagram_at_stays_out_of_the_export  0 s  threw in InitializeAsync
+pass  5.35.2                           R24(engine: "chromium")  18 s
+pass  5.35.2                           R24(engine: "firefox")  123 s
+FAIL  5.35.2                           R24(engine: "webkit")  56 s  Actual: 1355
+FAIL  5.35.2                           R20(engine: "chromium")  25 s  Actual: 2954.46875
+FAIL  5.35.2                           R20(engine: "firefox")  98 s  premise: the scenario above grew after the landing (175 then 248.26666259765625 px)
+FAIL  5.35.2                           R20(engine: "webkit")  93 s  TimeoutException : Timeout 30000ms exceeded.
+FAIL  5.35.2                           A_height_the_page_holds_a_diagram_at_stays_out_of_the_export  11 s  Actual:   "1705pxborder-box"
+
+## facts10: the final prototype, the rows facts9 did not settle
+pass  both                             R20(engine: "chromium")  25 s
+pass  both                             R20(engine: "firefox")  87 s
+pass  both                             R20(engine: "webkit")  158 s
+pass  both                             R21(by: "wheel")  26 s
+pass  both                             R21(by: "found in the page")  16 s
+pass  both                             R16(engine: "chromium")  13 s
+pass  both                             R16(engine: "firefox")  133 s
+pass  both                             R16(engine: "webkit")  105 s
+pass  both                             R19(engine: "chromium", by: "reload", drawn: "whole")  17 s
+pass  both                             R19(engine: "chromium", by: "another page", drawn: "whole")  17 s
+pass  both                             R19(engine: "chromium", by: "reload", drawn: "parts")  28 s
+pass  both                             R19(engine: "chromium", by: "reload", drawn: "wide parts")  35 s
+pass  both                             R19(engine: "chromium", by: "reload twice", drawn: "whole")  44 s
+pass  both                             R19(engine: "firefox", by: "reload", drawn: "whole")  174 s
+pass  both                             R19(engine: "firefox", by: "reload", drawn: "wide parts")  241 s
+FAIL  both                             R19(engine: "webkit", by: "reload", drawn: "whole")  92 s  TimeoutException : Timeout 30000ms exceeded.
+FAIL  both                             R19(engine: "webkit", by: "another page", drawn: "parts")  87 s  TimeoutException : Timeout 30000ms exceeded.
+pass  both                             A_height_the_page_holds_a_diagram_at_stays_out_of_the_export  15 s
+
+## The last runs, 2026-12-28, on the final prototype
+Sixteen classes in Chromium (BackForwardRestore, BackForwardPlaces, BackForwardFilter, BackForwardLayer, BackForwardSearch,
+StableIdDeepLink, SearchHit, SearchHitWay, FailureClusterLink, JumpToFailure, FocusClearOfTheBar, FilterBar,
+ReadersPlaceOnRedraw, PartsZoomDrawing, ZoomKeptOnRedraw, ExportFilteredHtmlRendering): 297 run, 0 failed, 41 skipped (their
+Firefox and WebKit rows, on purpose).
+R19 and R20 in Chromium and WebKit, R19 with its lighter report: 9 passed, 0 failed, 3 skipped (Firefox).
+R19 with its lighter report on 5.35.2, in Chromium: 5 of 5 failed, the diagram never drawn.

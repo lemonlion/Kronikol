@@ -49,7 +49,10 @@ public class BackForwardLayerTests : BackForwardTestBase
     {
         await OpenWithImageAsync(page, $"BackNav_L1_{engine}.html");
         var tab = await SelectedTabAsync(page);
-        var y = await page.EvaluateAsync<double>("() => scrollY");
+        // where the image stood on the screen at the press, not how far the page was scrolled: WebKit anchors no scroll, and a
+        // scenario above that it lays out again meanwhile leaves the two apart (24 px once in CI)
+        const string top = "document.querySelector('img.attachment-image').getBoundingClientRect().top";
+        await page.EvaluateAsync("() => addEventListener('pointerdown', () => { window.__was = " + top + "; }, { capture: true, once: true })");
         var link = await page.Locator("a.attachment-image-link").First.GetAttributeAsync("href");
         await OpenLightboxAsync(page);
 
@@ -57,7 +60,7 @@ public class BackForwardLayerTests : BackForwardTestBase
         await StillInTheReportAsync(page, "Back with the lightbox open");
         await Expect(page.Locator(Lightbox)).ToHaveCountAsync(0);
         Assert.Equal(tab, await SelectedTabAsync(page));
-        Assert.InRange(await page.EvaluateAsync<double>("() => scrollY") - y, -2, 2);
+        Assert.InRange(await page.EvaluateAsync<double>("() => " + top + " - window.__was"), -2, 2);
         Assert.Equal("href=" + link, await FocusedAsync(page));
 
         await page.GoBackReportAsync();

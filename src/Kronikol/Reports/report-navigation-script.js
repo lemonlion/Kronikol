@@ -136,10 +136,11 @@
         else if (el.hasAttribute('data-stable-id')) return { sid: el.getAttribute('data-stable-id') };
         else if (el.hasAttribute('data-sid')) sel = '[data-sid="' + esc(el.getAttribute('data-sid')) + '"]';
         else if (el.localName === 'a' && el.getAttribute('href')) sel = 'a[href="' + esc(el.getAttribute('href')) + '"]';
-        else if (el.localName === 'details' && el.classList.contains('feature')) {
-            // a feature has no id of its own: its first scenario's, and a step up
+        else if (el.localName === 'details' && (el.classList.contains('feature') || el.classList.contains('rule'))) {
+            // a feature or a rule has no id of its own: its first scenario's, and a step up (until 5.37.2 a rule's title was
+            // kept by its feature's top, so what changed height between the two moved it)
             var first = el.querySelector('details.scenario[id]'), a = first ? address(first) : null;
-            if (a) a.up = 'details.feature';
+            if (a) a.up = el.classList.contains('rule') ? 'details.rule' : 'details.feature';
             return a;
         }
         if (!sel) return null;
@@ -187,7 +188,7 @@
     // The first element under the bar that has an address. A pixel position alone lands elsewhere once the features the
     // browser has not drawn (content-visibility: auto) change height; an element and its offset does not (plan fact 4).
     function capture() {
-        var top = line(), y = Math.round(scrollTop()), seen = new Map();
+        var top = line(), y = Math.round(scrollTop()), seen = new Map(), list = null;
         // whatever stays put while the page scrolls (the bar, a scenario's settings stuck under it, a layer) is not the page
         function floats(el) {
             if (!el || el.nodeType !== 1 || el === root) return false;
@@ -202,7 +203,13 @@
                 if (hits[i] === root || hits[i] === doc.body || floats(hits[i])) continue;
                 for (var el = hits[i]; el && el !== doc.body && el !== root; el = el.parentElement) {
                     var a = address(el);
-                    if (a) return { at: a, dy: Math.round(el.getBoundingClientRect().top - top), y: y };
+                    if (!a) continue;
+                    var place = { at: a, dy: Math.round(el.getBoundingClientRect().top - top), y: y };
+                    if (el.localName === 'details' || !el.querySelector('details.feature')) return place;
+                    // Between two features the point is the list's own, and its top is above every feature: until 5.37.2 such a
+                    // place was off by whatever had changed height above it since. The feature further down is the place.
+                    list = list || place;
+                    break;
                 }
             }
             return null;
@@ -216,7 +223,7 @@
                 if (found) return found;
             }
         }
-        return { at: null, dy: 0, y: y };
+        return list || { at: null, dy: 0, y: y };
     }
 
     // The frames after a jump: the features drawn there change height, and the target moves wherever the browser does not
@@ -249,13 +256,16 @@
         });
     }
     // Scrolls to a saved position: the element at its offset below the bar, or the saved pixel position when it is gone.
+    var back = null;   // the one the page is being put back to
     function restore(saved, done) {
         if (!saved) return false;
+        function landed() { back = null; if (done) done(); }
         var el = saved.at ? find(saved.at) : null;
         if (!el || !shows(el)) {
             if (typeof saved.y !== 'number') return false;
             scrollToY(saved.y);
-            settle(null, done);
+            settle(null, landed);
+            back = saved;
             return true;
         }
         var aimed = 0;
@@ -268,7 +278,8 @@
         settle(function () {
             if (!el.isConnected) return false;
             if (Math.abs(el.getBoundingClientRect().top - aimed) > 1) aim();
-        }, done);
+        }, landed);
+        back = saved;
         return true;
     }
     // A tab or a view with nothing saved opens at its top: the panel's top brought under the bar, unless the page is
@@ -344,17 +355,23 @@
     // The newest position of each entry, in the page's memory: the session history can only write the current entry, so
     // an entry left by Back has its newest position here only. Kept as the reader scrolls (once scrolling stops) and
     // just before anything the reader does, so that a filter's change of the page is not taken for the reader's place.
-    var memory = {}, places = {}, noted = null;
+    // Read from the page each time. Until 5.37.2 a press within a second of the last reading kept that one while the scroll
+    // was the same, but the page moves under a scroll that holds still (a scenario above the place drawn at its size, a
+    // diagram finished there), and Back landed off by the difference (#235).
+    var memory = {}, places = {}, fresh = false;   // fresh: read since the page last scrolled
     function note() {
-        if (!current) return;
-        var y = scrollTop();
-        if (noted && noted.id === current.id && noted.y === y && Date.now() - noted.t < 1000) return;
+        // Not while a layer covers the page, whose entry has the place it was opened at: under the search's dialog no point of
+        // the page answers, so each key typed there asked sixty for nothing. Nor in a frame its page hides: it has no boxes,
+        // and says it stands at the top.
+        if (!current || current.layer || !window.innerHeight || !root.getClientRects().length) return;
         var m = memory[current.id] || (memory[current.id] = {});
+        // still being put back to a saved place, which the page may be too short for as yet: that is the place
+        if (back) { m.scroll = back; return; }
         m.scroll = capture();
-        noted = { id: current.id, y: y, t: Date.now() };
+        fresh = true;
     }
     // The entry takes the position too, once the reader stops scrolling: a reload reads the entry as it stood when the
-    // reload began, and a write as the page goes away comes too late for that (Chromium lost pagehide's write on a reload).
+    // reload began, and Chromium and Firefox lose what is written after beforeunload.
     // A stop is rarer than the writes the budget allows, and a write waits out the gap like any replace.
     function keepSoon() {
         var m = current && memory[current.id];
@@ -365,17 +382,28 @@
     }
     var scrollTimer = 0;
     window.addEventListener('scroll', function () {
+        fresh = false;
         if (scrollTimer) clearTimeout(scrollTimer);
-        scrollTimer = setTimeout(function () { scrollTimer = 0; noted = null; note(); keepSoon(); }, 150);
+        scrollTimer = setTimeout(function () { scrollTimer = 0; note(); keepSoon(); }, 150);
     }, { passive: true });
     window.addEventListener('pointerdown', note, { capture: true, passive: true });
     window.addEventListener('keydown', function (e) { if (!e.repeat) note(); }, { capture: true, passive: true });
-    // the entry being left: its position, the control the reader had just used, and the same for its tab
-    function leave(opener) {
+    // what a press does it does at its end: a page still gliding has scrolled on by then, and is read again before anything
+    // changes it. So is one that no press announced, as a screen reader clicks right after it scrolls to a control.
+    ['click', 'input', 'change'].forEach(function (k) {
+        window.addEventListener(k, function () { if (!fresh) note(); }, { capture: true, passive: true });
+    });
+    // The entry being left: its position, the control the reader had just used, and the same for its tab. asLeft: the page
+    // still stands as the reader left it (the browser's own Back or Forward, the page going away), so its position is read
+    // now, not taken from when the reader last stopped scrolling: no press says they are about to leave. Never otherwise:
+    // what the reader pressed has been read at the press and may have changed the page by now (a filter has), and a
+    // fragment the browser followed by itself has scrolled it.
+    function leave(opener, asLeft) {
         if (!current) return;
-        if (scrollTimer) { clearTimeout(scrollTimer); scrollTimer = 0; note(); }
+        if (scrollTimer) { clearTimeout(scrollTimer); scrollTimer = 0; }
+        if (asLeft) note();
         var m = memory[current.id] || (memory[current.id] = {});
-        if (!m.scroll) m.scroll = capture();
+        if (!m.scroll) m.scroll = current.scroll || capture();
         m.focus = address(opener || focused());
         current.scroll = m.scroll;
         current.focus = m.focus;
@@ -426,6 +454,7 @@
             save(opener);
             var entry = entryOf('layer', 'layer:' + kind);
             entry.layer = { kind: kind, data: data || {} };
+            entry.scroll = current.scroll;
             var hash = hashNow();
             if (write(true, entry, hash)) { current = entry; live = false; return true; }
             return false;
@@ -736,12 +765,12 @@
     var handled = null;
     window.addEventListener('popstate', function (e) {
         if (!current) return;
-        var from = shownPlace();
-        leave();
+        // an entry of the page's own: a fragment followed by the browser has scrolled the page already in WebKit and Firefox
+        var from = shownPlace(), entry = own(e.state);
+        leave(null, !!entry);
         dropPending();
         live = false;
         handled = location.href;
-        var entry = own(e.state);
         if (!entry) { stranger(from); return; }
         var sameAddress = location.hash.replace(/^#/, '') === here;
         current = entry;
@@ -759,14 +788,17 @@
         stranger(from);
     });
     // The page is going away or out of sight: the entry takes its position, so a reload or a return by Back puts the
-    // reader where they were. No unload handler, which would keep the page out of the back/forward cache.
+    // reader where they were. Before the unload as well as in it: written in pagehide or as the page is hidden, the entry
+    // reaches a return in every engine, but a reload in WebKit alone, as the reload has read it by then in Chromium and
+    // Firefox. No unload handler, which would keep the page out of the back/forward cache; one before the unload does not.
     function keep() {
         if (!current) return;
-        leave();
+        leave(null, true);
         var hash = hashNow();
         dropPending();
         write(false, current, hash);
     }
+    window.addEventListener('beforeunload', keep);
     window.addEventListener('pagehide', keep);
     doc.addEventListener('visibilitychange', function () { if (doc.visibilityState === 'hidden') keep(); });
     // a scenario a link named is hidden by the filters until they change
