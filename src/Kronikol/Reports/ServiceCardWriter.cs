@@ -189,12 +189,16 @@ internal static class ServiceCardWriter
             }
             writer.WriteEndArray();
 
+            // on every row where the report holds several suites, null where one's own report named none
+            var severalSuites = graph.Scenarios.Any(row => row.Scenario.Suite is not null);
             writer.WriteStartArray("scenarios");
             foreach (var row in graph.Scenarios)
             {
                 var scenario = row.Scenario;
                 writer.WriteStartObject();
                 writer.WriteString("sid", scenario.StableId);
+                if (severalSuites)
+                    writer.WriteString("suite", scenario.Suite);
                 writer.WriteString("feature", scenario.Feature);
                 writer.WriteString("scenario", scenario.Name);
                 // sorted like every other list: a tag moved from the feature to its scenarios changes no behaviour

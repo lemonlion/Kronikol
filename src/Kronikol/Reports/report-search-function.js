@@ -148,14 +148,21 @@ function qualifier_own_ms(d) {
     return parseFloat(d.el.getAttribute('data-duration-ms')) - parseFloat(d.el.getAttribute('data-warmup-ms') || '0');
 }
 // a feature's name as feature: compares it: its spaces one each, without case (SEARCH_PLAN 4.4)
-function qualifier_feature_text(s) { return String(s).replace(/\s+/g, ' ').trim().toLowerCase(); }
+// without the double quotes a name can hold: a query puts it between two, and has no way to write one
+function qualifier_feature_text(s) { return String(s).replace(/"/g, '').replace(/\s+/g, ' ').trim().toLowerCase(); }
+// whose a feature is, in a merged report of several test projects (#152): its suite as its card names it, "no suite" where
+// its own report named none; '' in every other report, whose cards name none
+function feature_suite(f) {
+    return f && f.hasAttribute('data-suite') ? f.getAttribute('data-suite') || 'no suite' : '';
+}
 // a scenario's feature's name, as its card's summary shows it: the summary's own text, not the endpoint and the tags
-// drawn after it; read once, and kept on the scenario's item
+// drawn after it; read once, and kept on the scenario's item, the name with its suite beside it
 function qualifier_feature_name(d) {
     if (d.featureName === undefined) {
-        var summary = d.f ? d.f.querySelector('summary') : null, name = '';
+        var summary = d.f ? d.f.querySelector('summary') : null, name = '', suite = feature_suite(d.f);
         for (var n = summary ? summary.firstChild : null; n; n = n.nextSibling) if (n.nodeType === 3) name += n.nodeValue;
         d.featureName = qualifier_feature_text(name);
+        d.featureWhole = suite ? d.featureName + ' (' + qualifier_feature_text(suite) + ')' : d.featureName;
     }
     return d.featureName;
 }
@@ -195,9 +202,11 @@ function search_qualifier(key, value, negated, percentiles) {
     } else if (key === 'feature') {
         var parts = value.split(',').map(qualifier_feature_text).filter(Boolean);
         if (!parts.length) return null;
+        // feature:"Messages (Orders.Tests)", as the builder writes it, is one project's of several that have a Messages; what
+        // only a suite's name holds is no part of a feature's, so a match begins in the name
         test = function (d) {
             var name = qualifier_feature_name(d);
-            return parts.some(function (p) { return name.indexOf(p) >= 0; });
+            return parts.some(function (p) { var at = d.featureWhole.indexOf(p); return at >= 0 && at < name.length; });
         };
     }
     if (!test) return null;

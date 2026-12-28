@@ -108,7 +108,7 @@ public static partial class QueryCommand
         // and then said "3 failed" with no resume - the one shape the footer contract exists to prevent.
         writer.Page(failed, options.Offset, options.PageSize(25, writer, "failures"), "failures", scenario =>
         {
-            writer.Line($"{scenario.Address}  {scenario.FeatureName} › {scenario.Name}");
+            writer.Line($"{scenario.Address}  {scenario.FeatureName} › {scenario.Name}{scenario.InSuite}");
             if (scenario.ExampleValues.Count > 0)
                 writer.Line("  example: " + string.Join(", ", scenario.ExampleValues.Select(e => $"{e.Key}={e.Value}")));
             if (scenario.SourceFile is { } source)
@@ -241,6 +241,7 @@ public static partial class QueryCommand
             id = NullIfEmpty(scenario.Id),
             stableId = scenario.StableId,
             feature = scenario.FeatureName,
+            suite = scenario.Suite,
             scenario = scenario.Name,
             exampleValues = scenario.ExampleValues,
             durationSeconds = scenario.DurationSeconds,
@@ -361,7 +362,7 @@ public static partial class QueryCommand
         writer.Page(scope, options.Offset, options.PageSize(25, writer, "repro"), "failures", scenario =>
         {
             var thrown = FailureText.ThrownAt(scenario.ErrorStackTrace, scenario.SourceFile);
-            writer.Line($"{scenario.Address}  {scenario.FeatureName} › {QueryWriter.OneLine(scenario.Name, 80)}  [{scenario.Result}]");
+            writer.Line($"{scenario.Address}  {scenario.FeatureName} › {QueryWriter.OneLine(scenario.Name, 80)}{scenario.InSuite}  [{scenario.Result}]");
             if (thrown is { } frame)
                 writer.Line($"  thrown at {frame.Method} — {frame.File}:{frame.Line}");
             if (FailureText.RerunCommand(thrown?.Method) is { } rerun)
@@ -386,6 +387,7 @@ public static partial class QueryCommand
             id = NullIfEmpty(scenario.Id),
             stableId = scenario.StableId,
             feature = scenario.FeatureName,
+            suite = scenario.Suite,
             scenario = scenario.Name,
             result = scenario.Result,
             thrownAt = thrown is { } frame ? new { method = frame.Method, file = frame.File, line = frame.Line } : null,
@@ -399,7 +401,7 @@ public static partial class QueryCommand
         if (!TryScenario(index, options, error, out var scenario, out var scope))
             return 2;
 
-        writer.Line($"{scenario.Address}  {scenario.FeatureName} › {scenario.Name}  [{scenario.Result}]  {scenario.DurationSeconds:0.##}s");
+        writer.Line($"{scenario.Address}  {scenario.FeatureName} › {scenario.Name}{scenario.InSuite}  [{scenario.Result}]  {scenario.DurationSeconds:0.##}s");
         writer.Line($"stableId {scenario.StableId}");
         if (scenario.SourceFile is { } scenarioSource)
             writer.Line($"at {scenarioSource}" + (scenario.SourceLine is { } scenarioLine ? $":{scenarioLine}" : ""));
@@ -622,6 +624,7 @@ public static partial class QueryCommand
         }, options.RerunArgs(), row => new
         {
             address = $"{row.Scenario.Address}/{row.Path}",
+            suite = row.Scenario.Suite,
             scenario = row.Scenario.Name,
             path = row.Path,
             text = row.Step.Text,
@@ -703,7 +706,7 @@ public static partial class QueryCommand
             return 0;
         }
 
-        writer.Line($"{scenario.Address}  {QueryWriter.OneLine(scenario.Name, 90)}  [{scenario.Result}]");
+        writer.Line($"{scenario.Address}  {QueryWriter.OneLine(scenario.Name, 90)}{scenario.InSuite}  [{scenario.Result}]");
         writer.Line();
 
         // An annotation's index is the number of records before it, so it stands above the first shown call
@@ -1005,7 +1008,7 @@ public static partial class QueryCommand
 
         // #N is what kronikol merge gives the later of two colliding ids, and Cucumber ingest a scenario's attempt.
         foreach (var match in matches.Concat(numbered))
-            error.WriteLine($"  {match.Address}  id:{match.Id}  {QueryWriter.OneLine(match.Name, 70)}  [{match.Result}]");
+            error.WriteLine($"  {match.Address}  id:{match.Id}  {QueryWriter.OneLine(match.Name, 70)}{match.InSuite}  [{match.Result}]");
         if (numbered.Count > 0)
             error.WriteLine($"{id}#N is how kronikol merge renames the later of two colliding ids, and how a Cucumber ingest numbers a scenario's attempts.");
         return false;
@@ -1046,7 +1049,7 @@ public static partial class QueryCommand
             default:
                 Refuse(error, RefusalKinds.Ambiguous, $"{matches.Count} scenarios share stableId {stableId} (a repeated row, or a retry) — name the one you mean:");
                 foreach (var match in matches)
-                    error.WriteLine($"  {match.Address}  {QueryWriter.OneLine(match.Name, 70)}  [{match.Result}]");
+                    error.WriteLine($"  {match.Address}  {QueryWriter.OneLine(match.Name, 70)}{match.InSuite}  [{match.Result}]");
                 return false;
         }
     }

@@ -199,12 +199,21 @@ def inflate(report):
     return report
 
 
+def in_suite(report, feature):
+    """What follows a name in a merged report of several test projects: whose the feature is. Nothing in any other report."""
+    if not any(f.get("suite") for f in report.get("features", [])):
+        return ""
+    return f"  [{feature.get('suite') or 'no suite'}]"
+
+
 def scenarios(report):
     """Flat scenario list in the order the tool numbers them: s0, s1, ..."""
     found = []
     for feature in report.get("features", []):
+        suite = in_suite(report, feature)
         for scenario in feature.get("scenarios", []):
             scenario["_feature"] = feature.get("name", "")
+            scenario["_suite"] = suite
             scenario["_ordinal"] = len(found)
             found.append(scenario)
     return found
@@ -361,15 +370,15 @@ def cmd_summary(path, report, _args):
         broken = sum(1 for s in feature_tests if s.get("result") == "Failed")
         if not feature_tests and others:
             # a feature of no test (a stack's start-up) says only that, as the tool says it
-            lines.append(f"{feature.get('name')}  {others} not a test")
+            lines.append(f"{feature.get('name')}{in_suite(report, feature)}  {others} not a test")
         else:
-            lines.append(f"{feature.get('name')}  {len(feature_tests) - broken} passed" + (f", {broken} FAILED" if broken else "")
+            lines.append(f"{feature.get('name')}{in_suite(report, feature)}  {len(feature_tests) - broken} passed" + (f", {broken} FAILED" if broken else "")
                          + (f", {others} not a test" if others else ""))
 
     if failed:
         lines += ["", "Failed:"]
         for scenario in failed[:10]:
-            lines.append(f"  s{found.index(scenario)}  {one_line(scenario.get('name'), 70)}")
+            lines.append(f"  s{found.index(scenario)}  {one_line(scenario.get('name'), 70)}{scenario['_suite']}")
 
     emit(lines, "next: failures" if failed else "next: steps sN")
 
@@ -386,7 +395,7 @@ def cmd_failures(_path, report, _args):
 
     lines = []
     for index, scenario in failed:
-        lines.append(f"s{index}  {scenario['_feature']} › {scenario.get('name')}")
+        lines.append(f"s{index}  {scenario['_feature']} › {scenario.get('name')}{scenario['_suite']}")
         if scenario.get("errorMessage"):
             lines.append("  " + one_line(scenario["errorMessage"], 200))
         # A category, never the message. The framework's own name for what went wrong (3.1.0) - shown
@@ -419,7 +428,7 @@ def cmd_steps(_path, report, args):
             continue
         by_step.setdefault(interaction.get("stepPath"), []).append(i)
 
-    lines = [f"{address}  {scenario['_feature']} › {scenario.get('name')}  [{scenario.get('result')}]",
+    lines = [f"{address}  {scenario['_feature']} › {scenario.get('name')}{scenario['_suite']}  [{scenario.get('result')}]",
              f"stableId {scenario.get('stableId')}"]
     if scenario.get("stableId"):
         lines.append(f"open: TestRunReport.html#sid-{scenario['stableId']}")

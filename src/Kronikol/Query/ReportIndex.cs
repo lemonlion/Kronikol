@@ -64,7 +64,7 @@ internal sealed class ReportIndex : IDisposable
     public DateTimeOffset? Started => TimeOf(StartTime);
     public DateTimeOffset? Ended => TimeOf(EndTime);
 
-    private static DateTimeOffset? TimeOf(string? written) =>
+    internal static DateTimeOffset? TimeOf(string? written) =>
         DateTimeOffset.TryParse(written, CultureInfo.InvariantCulture, DateTimeStyles.AssumeUniversal | DateTimeStyles.AdjustToUniversal, out var time) ? time : null;
 
     /// <summary>
@@ -161,8 +161,34 @@ internal sealed class ReportIndex : IDisposable
     /// </summary>
     public int? FormatVersion { get; set; }
 
-    /// <summary>The suite every stableId in this report is scoped to. Null on a report written before 3.1.0.</summary>
+    /// <summary>
+    /// The suite every stableId in this report is scoped to. Null on a report written before 3.1.0, and on a merged one that holds
+    /// several suites' scenarios, each of which names its own (<see cref="ScenarioEntry.Suite"/>).
+    /// </summary>
     public string? Suite { get; set; }
+
+    /// <summary>Whether the report holds several suites' scenarios (#152): a feature's name alone does not say whose it is then.</summary>
+    internal bool SeveralSuites { get; private set; }
+
+    /// <summary>The suites the report holds, in the order their scenarios first come; the one at the root for any other report than a merge of several.</summary>
+    internal IReadOnlyList<string?> Suites { get; private set; } = [null];
+
+    /// <summary>The file's <c>suites</c> (#152): for each suite of a merged report that holds several, which runs its part is from. Empty in any other.</summary>
+    internal List<ReportSuiteEntry> SuiteParts { get; } = [];
+
+    /// <summary>Settles, once every scenario is read, whether the report holds several suites': one that names none among some that do is a suite of its own.</summary>
+    internal void SettleSuites()
+    {
+        SeveralSuites = Scenarios.Exists(s => s.Suite is not null);
+        if (SeveralSuites)
+            foreach (var scenario in Scenarios)
+                scenario.SuiteShown = scenario.Suite ?? FeatureSuites.Unnamed;
+        else
+            foreach (var scenario in Scenarios)
+                scenario.Suite = Suite;
+        // Once: a diff asks it of every scenario.
+        Suites = SeveralSuites ? [.. Scenarios.Select(s => s.Suite).Distinct(StringComparer.Ordinal)] : [Suite];
+    }
 
     /// <summary>
     /// Whether the file carried a root <c>features</c> ARRAY — the one marker every Kronikol writer has
@@ -202,10 +228,36 @@ internal sealed class ReportIndex : IDisposable
         ordinal >= 0 && ordinal < Scenarios.Count ? Scenarios[ordinal] : null;
 }
 
+/// <summary>One suite of a merged report that holds several, as the file's <c>suites</c> says it (#152): what the root says of a report of one.</summary>
+internal sealed class ReportSuiteEntry
+{
+    public string? Suite { get; set; }
+    public string? StartTime { get; set; }
+    public string? EndTime { get; set; }
+    public DateTimeOffset? Started => ReportIndex.TimeOf(StartTime);
+    public DateTimeOffset? Ended => ReportIndex.TimeOf(EndTime);
+
+    /// <summary>The ids its runs are recorded under, the newest last.</summary>
+    public List<string> RunIds { get; } = [];
+
+    /// <summary>The members of its <c>ciMetadata</c>, by their names in the file.</summary>
+    public Dictionary<string, string?> Ci { get; } = new(StringComparer.Ordinal);
+}
+
 internal sealed class ScenarioEntry
 {
     public int Ordinal { get; init; }
     public string FeatureName { get; set; } = "";
+
+    /// <summary>The suite the scenario is of: its feature's in a merged report of several test projects, else the report's; null where neither names one.</summary>
+    internal string? Suite { get; set; }
+
+    /// <summary>The suite as a row shows it, in a report that holds several (<see cref="ReportIndex.SeveralSuites"/>); null in any other, where it goes without saying.</summary>
+    internal string? SuiteShown { get; set; }
+
+    /// <summary>What follows a scenario's name in a row: whose it is, in a report that holds several suites'.</summary>
+    internal string InSuite => SuiteShown is { } suite ? $"  [{suite}]" : "";
+
     /// <summary>The feature's tags: <c>tags</c>, or its <c>labels</c> in a file written before 5.0.0.</summary>
     public string[] FeatureTags { get; set; } = [];
 

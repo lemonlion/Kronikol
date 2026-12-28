@@ -1814,12 +1814,15 @@ public static class ReportGenerator
         // The rules of the history views and of the diagnostics section ship only with the markup they style.
         // The token sheet opens them all (5.0.0): every sheet after it, a theme's or CustomCss included, can use or
         // set the tokens.
+        // Whose each feature is, said only where the page holds several suites' (#152, plans/MERGED_SUITES_PLAN.md 5.5).
+        var severalSuites = FeatureSuites.Several(features);
         var combinedStylesheet = Stylesheets.ReportTokensStyleSheet
                                  + Stylesheets.HtmlReportStyleSheet
                                  + Stylesheets.SearchStyleSheet
                                  + (history is not null && (showHistorySection || drawsVerdicts) ? Stylesheets.HistoryStyleSheet : "")
                                  + (includeTestRunData && showReportDiagnostics && diagnostics is { Count: > 0 } ? Stylesheets.ReportDiagnosticsStyleSheet : "")
                                  + (warmUp.ScenarioMs.Count > 0 ? Stylesheets.WarmUpStyleSheet : "")
+                                 + (severalSuites ? Stylesheets.SuitesStyleSheet : "")
                                  + "\n";
         var themeStyles = string.IsNullOrEmpty(stylesheet) ? "" : "\n" + stylesheet;
 
@@ -2074,7 +2077,8 @@ public static class ReportGenerator
             {
                 var tests = feature.Scenarios.Where(s => !s.NotATest).ToArray();
                 // the name is a button: a row opens its feature in the Full view, from the keyboard as well
-                var nameCell = $"<td><button type=\"button\" class=\"feature-open\" title=\"Open this feature's card in the Full view\">{System.Net.WebUtility.HtmlEncode(feature.DisplayName)}</button></td>";
+                // and is sorted by where the suite stands after it: "Messages API" of one project is not between two projects' "Messages"
+                var nameCell = $"<td{(severalSuites ? $" data-sort=\"{System.Net.WebUtility.HtmlEncode(feature.DisplayName)}\"" : "")}><button type=\"button\" class=\"feature-open\" title=\"Open this feature's card in the Full view\">{System.Net.WebUtility.HtmlEncode(feature.DisplayName)}</button>{SuiteLabel(feature, severalSuites)}</td>";
 
                 // A feature that holds no test, only scenarios that are not tests (a stack's start-up): its counts say so,
                 // and its time cells are empty, so the Features tab's time sorts put it last rather than its minutes first.
@@ -2178,7 +2182,7 @@ public static class ReportGenerator
         var boxStart = body.Length;
         body.Append($"""
                  <div class="filtering-box" id="filtering-box" role="region" aria-label="Filters" tabindex="-1" hidden>
-                    <div class="filtering-box-header"><h2>Filtering</h2><div class="filtering-box-export"><span class="filter-readout" aria-hidden="true" title="{FiltersLeaveShowing}">{readoutText}</span><button class="export-btn" onclick="clear_all_filters()" title="{clearTitle}">Clear All</button><button class="export-btn" onclick="export_html()" title="Download a copy of this report holding only the features the filters show">Export <span class="wide-only">Filtered </span>HTML</button><button class="export-btn" onclick="export_csv()" title="Download the scenarios the filters show as a CSV file: feature, scenario, status and duration in milliseconds">Export <span class="wide-only">Filtered </span>CSV</button>{FiltersClose}</div></div>
+                    <div class="filtering-box-header"><h2>Filtering</h2><div class="filtering-box-export"><span class="filter-readout" aria-hidden="true" title="{FiltersLeaveShowing}">{readoutText}</span><button class="export-btn" onclick="clear_all_filters()" title="{clearTitle}">Clear All</button><button class="export-btn" onclick="export_html()" title="Download a copy of this report holding only the features the filters show">Export <span class="wide-only">Filtered </span>HTML</button><button class="export-btn" onclick="export_csv()" title="Download the scenarios the filters show as a CSV file: feature, scenario, status{(severalSuites ? ", duration in milliseconds and suite" : " and duration in milliseconds")}">Export <span class="wide-only">Filtered </span>CSV</button>{FiltersClose}</div></div>
                     {FilterField}
                     <div class="filters" id="filter-rows">
                     {FilterHelp}
@@ -2425,7 +2429,7 @@ public static class ReportGenerator
             var scenarioFeatureLookup = new Dictionary<string, string>();
             foreach (var feature in features)
             foreach (var scenario in feature.Scenarios)
-                scenarioFeatureLookup[scenario.Id] = feature.DisplayName;
+                scenarioFeatureLookup[scenario.Id] = FeatureSuites.NameOf(feature, severalSuites);
 
             // they go with the cards: the Summary view is the features table alone (5.1.0)
             body.Append($"<details class=\"failure-clusters\"{(toggles.FailureClustersOpen ? " open" : "")}{(summaryStart ? " hidden" : "")}>");
@@ -2473,7 +2477,7 @@ public static class ReportGenerator
         {
             // the tests' times: a scenario that is not a test spans no test's time (plans/RUN_WINDOW_PLAN.md R1)
             var timelineScenarios = features
-                .SelectMany(f => f.Scenarios.Select(s => (Feature: f.DisplayName, Scenario: s, Key: ScenarioStableId.FeatureKey(f))))
+                .SelectMany(f => f.Scenarios.Select(s => (Feature: f, Scenario: s)))
                 .Where(x => x.Scenario.Duration.HasValue && !x.Scenario.NotATest)
                 .OrderByDescending(x => x.Scenario.Duration!.Value)
                 .ToArray();
@@ -2491,7 +2495,7 @@ public static class ReportGenerator
                     + (warmUp.ScenarioMs.Count > 0 ? " A striped start is the first-call warm-up the scenario paid; hover over the bar for its calls." : "")
                     + "\">&#x1F6C8;</span>" + TimelineControls(timelineWarmUp) + "</div>");
                 timelineHtml.Append(FilteredNote);
-                foreach (var (featureName, scenario, featureKey) in timelineScenarios)
+                foreach (var (feature, scenario) in timelineScenarios)
                 {
                     var durationMs = scenario.Duration!.Value.TotalMilliseconds;
                     var widthPercent = maxDuration > 0 ? (durationMs / maxDuration * 100) : 0;
@@ -2507,14 +2511,15 @@ public static class ReportGenerator
                     // milliseconds as that element writes them (D27), so the page reads nothing back from a title or a
                     // name. Under data-sid: data-stable-id is the scenario element's own address, which a #sid- link
                     // resolves through. A failed scenario's row is marked, and the stylesheet opens its name with a cross.
-                    var timelineStableId = ScenarioStableId.For(suite, featureKey, scenario);
+                    var timelineStableId = ScenarioStableId.For(suite, feature, scenario);
                     var timelineWarmUpAttr = timelineWarmUpMs > 0 ? string.Create(CultureInfo.InvariantCulture, $" data-warmup-ms=\"{timelineWarmUpMs:F0}\"") : "";
                     timelineHtml.Append(CultureInfo.InvariantCulture, $"<div class=\"timeline-row{(scenario.Result == ExecutionResult.Failed ? " timeline-row-failed" : "")}\" data-sid=\"{timelineStableId}\" data-duration-ms=\"{durationMs:F0}\"{timelineWarmUpAttr}>");
                     // The name links to the scenario by the same stable id (5.5.0, plans/BACK_BUTTON_NAVIGATION_PLAN.md Q7): the
                     // navigation script takes the link as it takes the History tab's, so Back returns to the timeline where
                     // the reader was, and a click with Ctrl or Shift opens the scenario in a new tab. The title keeps the
-                    // whole name where the label cuts it short.
-                    timelineHtml.Append($"<a class=\"timeline-label\" href=\"#sid-{timelineStableId}\" title=\"{System.Net.WebUtility.HtmlEncode(scenario.DisplayName)}\">{System.Net.WebUtility.HtmlEncode(scenario.DisplayName)}</a>");
+                    // whole name where the label cuts it short, and says whose the scenario is where several suites have one.
+                    var timelineTitle = severalSuites ? $"{scenario.DisplayName} · {FeatureSuites.NameOf(feature, severalSuites)}" : scenario.DisplayName;
+                    timelineHtml.Append($"<a class=\"timeline-label\" href=\"#sid-{timelineStableId}\" title=\"{System.Net.WebUtility.HtmlEncode(timelineTitle)}\">{System.Net.WebUtility.HtmlEncode(scenario.DisplayName)}</a>");
                     if (timelineWarmUpMs > 0)
                     {
                         // The warm-up's share of the bar, shaded from its start: the bar is elapsed time, the share is what
@@ -2572,8 +2577,8 @@ public static class ReportGenerator
             var featureHasFailures = feature.Scenarios.Any(s => s.Result == ExecutionResult.Failed);
             var featureAllSkipped = !featureHasFailures && feature.Scenarios.All(s => s.Result == ExecutionResult.Skipped);
             body.Append($"""
-                     <details class="feature"{(toggles.FeaturesExpanded ? " open" : "")}>
-                        <summary class="h2{(featureHasFailures ? " failed" : featureAllSkipped ? " skipped" : "")}">{System.Net.WebUtility.HtmlEncode(feature.DisplayName)}{(feature.Endpoint is null ? "" : $" <div class=\"endpoint\">{System.Net.WebUtility.HtmlEncode(feature.Endpoint)}</div>")}{(feature.Tags is { Length: > 0 } fl ? string.Concat(fl.Select(l => $" <span class=\"label\">{System.Net.WebUtility.HtmlEncode(l)}</span>")) : "")}</summary>
+                     <details class="feature"{(toggles.FeaturesExpanded ? " open" : "")}{(severalSuites ? $" data-suite=\"{System.Net.WebUtility.HtmlEncode(feature.Suite ?? "")}\"" : "")}>
+                        <summary class="h2{(featureHasFailures ? " failed" : featureAllSkipped ? " skipped" : "")}">{System.Net.WebUtility.HtmlEncode(feature.DisplayName)}{SuiteLabel(feature, severalSuites)}{(feature.Endpoint is null ? "" : $" <div class=\"endpoint\">{System.Net.WebUtility.HtmlEncode(feature.Endpoint)}</div>")}{(feature.Tags is { Length: > 0 } fl ? string.Concat(fl.Select(l => $" <span class=\"label\">{System.Net.WebUtility.HtmlEncode(l)}</span>")) : "")}</summary>
                      """);
 
             if (feature.Description is not null)
@@ -2669,7 +2674,7 @@ public static class ReportGenerator
                         // Without this the flat outline rows compute their ids with no suite while the
                         // scenario <details> around them computes with one, so one report carries two
                         // identity schemes and the deep link from a flat row resolves to nothing.
-                        suite: suite,
+                        suite: ScenarioStableId.SuiteOf(suite, feature),
                         history: scenarioHistory,
                         historySlots: historySlots,
                         warmUp: warmUp,
@@ -3270,6 +3275,12 @@ public static class ReportGenerator
             ("hidden", "Hidden", "The connections without their labels")));
         return html.Append("</div></div>").ToString();
     }
+
+    /// <summary>A feature's suite beside its name, on a page that holds several suites' features; nothing on any other.</summary>
+    private static string SuiteLabel(Feature feature, bool several) =>
+        FeatureSuites.Shown(feature, several) is { } suite
+            ? $" <span class=\"feature-suite\" title=\"{(feature.Suite is null ? "The report this feature came from named no suite" : "The test suite this feature ran in")}\">{FeatureSuites.Html(suite)}</span>"
+            : "";
 
     /// <summary>
     /// Which scenarios on the page made the calls each of <paramref name="diagram"/>'s connections draws, for the Components
@@ -6048,13 +6059,17 @@ public static class ReportGenerator
     // Beside name, and only on a feature whose ids key on another name (plans/REPORT_UI_FIXES_PLAN.md N3: the name 5.9.0
     // showed and hashed), so every other feature's bytes stay as they were; a merge reads it back and computes the same ids.
     // nameGenerated likewise, only on a feature whose lane made its name (plans/TITLES_AS_WRITTEN_PLAN.md 4.5): a merge
-    // pairs two such features by the name their ids key on, however each shard spelled it.
+    // pairs two such features by the name their ids key on, however each shard spelled it. And suite, only on a feature of a
+    // merged report of several suites (#152, plans/MERGED_SUITES_PLAN.md 5.1): what belongs to one suite says which, under the
+    // root's own key, and the root says it where all of it agrees. MergeableReportReader keeps only the members it lists.
     private static Dictionary<string, object?> WithStableIdName(Feature f, Dictionary<string, object?> feature)
     {
+        if (f.Suite is { } suite)
+            feature = InsertAfter(feature, "name", "suite", suite);
         if (f.NameGenerated)
-            feature = InsertAfter(feature, "name", "nameGenerated", true);
+            feature = InsertAfter(feature, f.Suite is null ? "name" : "suite", "nameGenerated", true);
         return f.StableIdName is { } key && key != f.DisplayName
-            ? InsertAfter(feature, f.NameGenerated ? "nameGenerated" : "name", "stableIdName", key)
+            ? InsertAfter(feature, f.NameGenerated ? "nameGenerated" : f.Suite is null ? "name" : "suite", "stableIdName", key)
             : feature;
     }
 
@@ -6212,7 +6227,8 @@ public static class ReportGenerator
         PartyTable? parties = null,
         IReadOnlyList<HistoryShapeTemplate>? shapeTemplates = null,
         IReadOnlyList<string>? runIds = null,
-        string? plantUmlServer = null)
+        string? plantUmlServer = null,
+        IReadOnlyList<Merge.SuitePart>? suites = null)
     {
         var payloads = new ReportPayloads(compressPayloads);
         // A merge hands in the shards' marks, None included, and never has them recomputed here.
@@ -6282,6 +6298,7 @@ public static class ReportGenerator
             data["environment"] = environmentJson;
 
         AddRunIdsJson(data, runIds);
+        AddSuitesJson(data, suites);
         AddPartiesJson(data, parties);
         AddShapeTemplatesJson(data, shapeTemplates);
 
@@ -6302,6 +6319,23 @@ public static class ReportGenerator
     {
         if (runIds is { Count: > 0 })
             data["runIds"] = runIds;
+    }
+
+    /// <summary>
+    /// <c>suites</c> (#152), only in a merged report that holds several suites: for each, under the names the root has them by, the runs its
+    /// part is from. The root's own say it of all of them together, which is no suite's run.
+    /// </summary>
+    private static void AddSuitesJson(Dictionary<string, object?> data, IReadOnlyList<Merge.SuitePart>? suites)
+    {
+        if (suites is { Count: > 0 })
+            data["suites"] = suites.Select(part => new Dictionary<string, object?>
+            {
+                ["suite"] = part.Suite,
+                ["startTime"] = part.StartTime.ToUniversalTime().ToString("yyyy-MM-ddTHH:mm:ssZ", CultureInfo.InvariantCulture),
+                ["endTime"] = part.EndTime.ToUniversalTime().ToString("yyyy-MM-ddTHH:mm:ssZ", CultureInfo.InvariantCulture),
+                ["ciMetadata"] = MapCiMetadataJson(part.CiMetadata),
+                ["runIds"] = part.RunIds
+            }).ToArray();
     }
 
     /// <summary>
@@ -6477,7 +6511,7 @@ public static class ReportGenerator
     }
 
     /// <summary>A copy of <paramref name="source"/> with <paramref name="key"/> written right after <paramref name="after"/>.</summary>
-    private static Dictionary<string, object?> InsertAfter(Dictionary<string, object?> source, string after, string key, object? value)
+    internal static Dictionary<string, object?> InsertAfter(Dictionary<string, object?> source, string after, string key, object? value)
     {
         var copy = new Dictionary<string, object?>(source.Count + 1);
         foreach (var (name, existing) in source)
@@ -8008,6 +8042,18 @@ public static class ReportGenerator
             }
         };
 
+        // A CI run's members, at the root and in each of a merged report's suites.
+        static Dictionary<string, object?> CiMembers() => new()
+        {
+            ["provider"] = new Dictionary<string, object?> { ["type"] = "string", ["enum"] = Enum.GetNames(typeof(CiEnvironment)), ["description"] = "The CI system detected from the environment, or None when the run was not on CI" },
+            ["buildNumber"] = new Dictionary<string, object?> { ["type"] = new[] { "string", "null" }, ["description"] = "The provider's human-facing build number (GITHUB_RUN_NUMBER, BUILD_BUILDNUMBER)" },
+            ["branch"] = new Dictionary<string, object?> { ["type"] = new[] { "string", "null" }, ["description"] = "The branch or ref the run was triggered on" },
+            ["commitSha"] = new Dictionary<string, object?> { ["type"] = new[] { "string", "null" }, ["description"] = "The full commit SHA the run built", ["examples"] = new[] { "9f3c1b2a4d5e6f708192a3b4c5d6e7f809a1b2c3" } },
+            ["pipelineUrl"] = new Dictionary<string, object?> { ["type"] = new[] { "string", "null" }, ["description"] = "Link back to the run in the provider's UI, when enough of the environment was present to build one" },
+            ["repository"] = new Dictionary<string, object?> { ["type"] = new[] { "string", "null" }, ["description"] = "Repository the run belongs to (org/repo on GitHub)" },
+            ["runId"] = new Dictionary<string, object?> { ["type"] = new[] { "string", "null" }, ["description"] = "The provider's own identifier for the run - what an artifact download is addressed by" },
+            ["runAttempt"] = new Dictionary<string, object?> { ["type"] = new[] { "string", "null" }, ["description"] = "Which try of that run this is, counting from 1 (GITHUB_RUN_ATTEMPT). The run id is unchanged by a re-run, so this is the only thing that tells a retry apart from the run it retried. Null off GitHub Actions." }
+        };
         var schema = new Dictionary<string, object?>
         {
             ["$schema"] = "https://json-schema.org/draft/2020-12/schema",
@@ -8022,24 +8068,14 @@ public static class ReportGenerator
             {
                 ["formatVersion"] = new Dictionary<string, object?> { ["type"] = "integer", ["description"] = "Version of the report SHAPE, as distinct from the Kronikol build that wrote it. Bumped when a key changes meaning or type, not when one is added. 2 means the same shape with at least one payload (a content or a diagrams entry) written as a compressedPayload object; a file with none says 1. 3 means the JSON a compressed report holds (TestRunReport.krkl, CompressTestRunReport): the same keys, any optional one of which may be absent where it would hold null or nothing, and no payload written compressed." },
                 ["kronikolVersion"] = new Dictionary<string, object?> { ["type"] = "string", ["description"] = "Version of Kronikol that generated this report" },
-                ["suite"] = new Dictionary<string, object?> { ["type"] = new[] { "string", "null" }, ["description"] = "The test suite this run belongs to. Every stableId in the file is scoped to it, which is what stops two suites that name a feature and a scenario the same way from minting the same id. Null when it could not be resolved, in which case ids are unscoped." },
+                ["suite"] = new Dictionary<string, object?> { ["type"] = new[] { "string", "null" }, ["description"] = "The test suite this run belongs to. Every stableId in the file is scoped to it, which is what stops two suites that name a feature and a scenario the same way from minting the same id. Null when it could not be resolved, in which case ids are unscoped, and in a merged report that holds several suites' features, where each feature names its own." },
                 ["startTime"] = new Dictionary<string, object?> { ["type"] = "string", ["format"] = "date-time", ["description"] = "UTC start time of the test run" },
                 ["endTime"] = new Dictionary<string, object?> { ["type"] = "string", ["format"] = "date-time", ["description"] = "UTC end time of the test run" },
                 ["ciMetadata"] = new Dictionary<string, object?>
                 {
                     ["type"] = "object",
                     ["description"] = "Which run this file is: the CI provider and the build it came from. Always present with the same eight keys; off CI provider is None and the rest are null. This is what a baseline index keys on - commitSha identifies the code, runId the run, runAttempt which try of it.",
-                    ["properties"] = new Dictionary<string, object?>
-                    {
-                        ["provider"] = new Dictionary<string, object?> { ["type"] = "string", ["enum"] = Enum.GetNames(typeof(CiEnvironment)), ["description"] = "The CI system detected from the environment, or None when the run was not on CI" },
-                        ["buildNumber"] = new Dictionary<string, object?> { ["type"] = new[] { "string", "null" }, ["description"] = "The provider's human-facing build number (GITHUB_RUN_NUMBER, BUILD_BUILDNUMBER)" },
-                        ["branch"] = new Dictionary<string, object?> { ["type"] = new[] { "string", "null" }, ["description"] = "The branch or ref the run was triggered on" },
-                        ["commitSha"] = new Dictionary<string, object?> { ["type"] = new[] { "string", "null" }, ["description"] = "The full commit SHA the run built", ["examples"] = new[] { "9f3c1b2a4d5e6f708192a3b4c5d6e7f809a1b2c3" } },
-                        ["pipelineUrl"] = new Dictionary<string, object?> { ["type"] = new[] { "string", "null" }, ["description"] = "Link back to the run in the provider's UI, when enough of the environment was present to build one" },
-                        ["repository"] = new Dictionary<string, object?> { ["type"] = new[] { "string", "null" }, ["description"] = "Repository the run belongs to (org/repo on GitHub)" },
-                        ["runId"] = new Dictionary<string, object?> { ["type"] = new[] { "string", "null" }, ["description"] = "The provider's own identifier for the run - what an artifact download is addressed by" },
-                        ["runAttempt"] = new Dictionary<string, object?> { ["type"] = new[] { "string", "null" }, ["description"] = "Which try of that run this is, counting from 1 (GITHUB_RUN_ATTEMPT). The run id is unchanged by a re-run, so this is the only thing that tells a retry apart from the run it retried. Null off GitHub Actions." }
-                    }
+                    ["properties"] = CiMembers()
                 },
                 ["environment"] = new Dictionary<string, object?>
                 {
@@ -8057,6 +8093,24 @@ public static class ReportGenerator
                     ["description"] = "The ids the run is recorded under in the history ledger, which kronikol query history --run takes: one for a run, and for a merged report every one of the runs it was merged from, the newest last. Absent in a file an older Kronikol wrote, and in one written with no run behind it.",
                     ["items"] = new Dictionary<string, object?> { ["type"] = "string" },
                     ["examples"] = new[] { new[] { "gh:36540907767:1" } }
+                },
+                ["suites"] = new Dictionary<string, object?>
+                {
+                    ["type"] = "array",
+                    ["description"] = "Present only in a merged report that holds several suites' features, by name: for each suite, what the members of these names say of a report of one, since its reports need not be of the run the others are of. A suite's scenarios are read against the history of its own runIds.",
+                    ["items"] = new Dictionary<string, object?>
+                    {
+                        ["type"] = "object",
+                        ["required"] = new[] { "suite", "startTime", "endTime", "ciMetadata", "runIds" },
+                        ["properties"] = new Dictionary<string, object?>
+                        {
+                            ["suite"] = new Dictionary<string, object?> { ["type"] = new[] { "string", "null" }, ["description"] = "The suite, as its features name it; null for the features of reports that named none", ["examples"] = new[] { "Orders.Api.Tests" } },
+                            ["startTime"] = new Dictionary<string, object?> { ["type"] = "string", ["format"] = "date-time", ["description"] = "When the first of its reports' runs began (UTC)" },
+                            ["endTime"] = new Dictionary<string, object?> { ["type"] = "string", ["format"] = "date-time", ["description"] = "When the last of them ended (UTC)" },
+                            ["ciMetadata"] = new Dictionary<string, object?> { ["type"] = "object", ["description"] = "The CI run its reports are from, as at the root", ["properties"] = CiMembers() },
+                            ["runIds"] = new Dictionary<string, object?> { ["type"] = "array", ["description"] = "The ids its runs are recorded under in the history ledger, the newest last; empty where its reports do not say", ["items"] = new Dictionary<string, object?> { ["type"] = "string" } }
+                        }
+                    }
                 },
                 ["serviceId"] = new Dictionary<string, object?>
                 {
@@ -8199,6 +8253,7 @@ public static class ReportGenerator
                         ["properties"] = new Dictionary<string, object?>
                         {
                             ["name"] = new Dictionary<string, object?> { ["type"] = "string", ["description"] = "Feature display name: the test class, or the title after Feature: in Gherkin" },
+                            ["suite"] = new Dictionary<string, object?> { ["type"] = "string", ["description"] = "Present only in a merged report that holds several suites' features: the suite this feature's scenarios belong to, which their stableIds are scoped to in place of the root's. A feature without one there comes from a report that named no suite, and its ids are unscoped" },
                             ["nameGenerated"] = new Dictionary<string, object?> { ["type"] = "boolean", ["description"] = "Present, and true, only on a feature whose name its lane made from a class's or a library's name, not one a person wrote: the titles TitleWords rewrites. A merge pairs two such features by stableIdName or name, so two shards that spell one differently are one feature" },
                             ["stableIdName"] = new Dictionary<string, object?> { ["type"] = "string", ["description"] = "Present only where the feature's scenarios' stableIds are computed from another name than name: the name 5.9.0 showed and hashed, for a feature 5.9.1 shows as written or with its apostrophe kept, or the name before TitleWords spelled its words, so its scenarios keep their ids. A merge computes ids from it" },
                             ["endpoint"] = new Dictionary<string, object?> { ["type"] = new[] { "string", "null" }, ["description"] = "The endpoint or component the feature covers, when declared (an @endpoint: tag, or the adapter's attribute)" },

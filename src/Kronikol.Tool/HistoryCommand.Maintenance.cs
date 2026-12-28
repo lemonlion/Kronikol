@@ -88,16 +88,16 @@ internal static partial class HistoryCommand
             return 1;
         }
 
-        if (!ReportHistory.TryBuild(index, args.Suite, error, out var roster, out var run, out var fromFragment, out var shapes, out var rawCalls))
+        // A merged report of several test projects is a run a project, each judged by that project's runs (#152).
+        if (!ReportHistory.TryBuildEach(index, args.Suite, error, out var runs))
             return 2;
         // A run gated once it is recorded is read as it was before: never against its own line (#230).
-        ReportHistory.FindInLedger(ledger, roster, ref run, ref shapes, ref fromFragment);
-        run = ReportHistory.Bridged(run, rawCalls, ledger);
+        runs = ReportHistory.InLedger(ledger, runs);
 
         var quarantine = LoadQuarantineOrNull(ledgerPath);
         var aliases = LoadAliasesOrNull(ledgerPath);
         var defaults = new HistoryAnalysisOptions();
-        var verdicts = HistoryAnalyzer.Analyse(ledger, roster, run, new HistoryAnalysisOptions
+        var verdicts = HistorySuites.Analyse(ledger, runs, new HistoryAnalysisOptions
         {
             Window = args.Window ?? DefaultWindow,
             MinRuns = args.MinRuns ?? defaults.MinRuns,
@@ -109,9 +109,11 @@ internal static partial class HistoryCommand
             DegradedBy = args.DegradedBy ?? defaults.DegradedBy,
             // A pull request build reads against the branch it targets, as the run itself did.
             Branch = args.Branch ?? CiMetadataDetector.PullRequestTarget(getEnv)
-        }, quarantine, aliases, shapes: shapes);
+        }, quarantine, aliases);
 
-        var rows = index.Scenarios.Select(s => (Scenario: s, Entry: verdicts.At(s.Ordinal, s.StableId))).Where(p => p.Entry is not null).ToList();
+        // The report's scenarios, or with --suite the ones of that suite: what is judged, and what the pass rate is of.
+        var judged = runs.SelectMany(r => r.Rows).Order().Select(row => index.Scenarios[row]).ToList();
+        var rows = judged.Select(s => (Scenario: s, Entry: verdicts.At(s.Ordinal, s.StableId))).Where(p => p.Entry is not null).ToList();
         bool Free(ScenarioHistory e) => !e.Has(HistoryVerdictKind.Quarantined);
         var newFailures = rows.Where(r => r.Entry!.Current == HistoryFormat.Failed && Free(r.Entry) && !r.Entry.Has(HistoryVerdictKind.Flaky)
                                           && (r.Entry.Has(HistoryVerdictKind.Broke) || r.Entry.Has(HistoryVerdictKind.New) || r.Entry.Has(HistoryVerdictKind.Unknown))).ToList();
@@ -120,23 +122,32 @@ internal static partial class HistoryCommand
         var changed = rows.Where(r => Free(r.Entry!) && r.Entry!.Has(HistoryVerdictKind.BehaviourChanged)).ToList();
         var quarantined = rows.Where(r => !Free(r.Entry!)).ToList();
         // The tests' pass rate: a scenario that is not a test (an ingest's fold) passed nothing (plans/RUN_WINDOW_PLAN.md R1).
-        var passed = index.Scenarios.Count(s => !s.NotATest && s.Result.Equals("Passed", StringComparison.OrdinalIgnoreCase));
-        var failed = index.Scenarios.Count(s => !s.NotATest && s.Failed);
+        var passed = judged.Count(s => !s.NotATest && s.Result.Equals("Passed", StringComparison.OrdinalIgnoreCase));
+        var failed = judged.Count(s => !s.NotATest && s.Failed);
         var passRate = passed + failed == 0 ? 1.0 : (double)passed / (passed + failed);
 
         @out.WriteLine($"history: {HistorySummary.Line(verdicts)}");
-        @out.WriteLine($"ledger: {ledgerPath} · stream {verdicts.Stream} · run {verdicts.RunId}" + (fromFragment ? "" : $" · {ReportHistory.WhyNoFragment(index, args.Suite)[2..]}, behaviour verdicts off"));
-        if (verdicts.ColdStart)
-            @out.WriteLine($"advisory: {verdicts.ColdStartMessage}; flaky, duration-regression and behaviour-change do not trip the gate yet");
-        // A build must not fail for the machine's bad day, and must be told that the gate looked.
-        if (HistorySummary.Degraded(verdicts.Runs[^1]) is { } degraded)
-            @out.WriteLine($"advisory: this run is {degraded}; no duration-regression is read in a degraded run (--degraded-by 0 switches that off)");
+        foreach (var suite in verdicts.BySuite)
+            @out.WriteLine($"  {HistorySuites.Name(suite.Suite)}: {HistorySummary.Line(suite)}");
+        @out.WriteLine($"ledger: {ledgerPath} · stream {verdicts.Stream} · run {verdicts.RunId}" + (ReportHistory.WithoutCalls(runs) is { } without ? $" · {ReportHistory.WhyNoFragment(index, args.Suite)[2..]}, behaviour verdicts off{without}" : ""));
+        // Each suite's own: one with too few runs holds back its own statistical verdicts and no other's.
+        foreach (var part in verdicts.BySuite.Count > 0 ? verdicts.BySuite : [verdicts])
+        {
+            var whose = verdicts.BySuite.Count > 0 ? HistorySuites.Name(part.Suite) + ": " : "";
+            if (part.ColdStart)
+                @out.WriteLine($"advisory: {whose}{part.ColdStartMessage}; flaky, duration-regression and behaviour-change do not trip the gate {(whose.Length > 0 ? "for it " : "")}yet");
+            // A build must not fail for the machine's bad day, and must be told that the gate looked.
+            if (HistorySummary.Degraded(part.Runs[^1]) is { } degraded)
+                @out.WriteLine($"advisory: {whose}this run is {degraded}; no duration-regression is read in a degraded run (--degraded-by 0 switches that off)");
+        }
+        var cold = runs.Zip(verdicts.BySuite.Count > 0 ? verdicts.BySuite : [verdicts]).Where(p => p.Second.ColdStart).SelectMany(p => p.First.Rows).ToHashSet();
+        int Settled(List<(ScenarioEntry Scenario, ScenarioHistory? Entry)> list) => list.Count(r => !cold.Contains(r.Scenario.Ordinal));
 
         void Section(string name, List<(ScenarioEntry Scenario, ScenarioHistory? Entry)> list)
         {
             @out.WriteLine($"{name}: {list.Count}");
             foreach (var (scenario, entry) in list.Take(50))
-                @out.WriteLine($"  {scenario.Address}  {scenario.FeatureName} › {scenario.Name}  {HistoryVerdictNames.Name(entry!.Primary)} — {QueryWriter.OneLine(entry.Evidence, 160)}");
+                @out.WriteLine($"  {scenario.Address}  {scenario.FeatureName} › {scenario.Name}{scenario.InSuite}  {HistoryVerdictNames.Name(entry!.Primary)} — {QueryWriter.OneLine(entry.Evidence, 160)}");
             if (list.Count > 50)
                 @out.WriteLine($"  … and {list.Count - 50} more");
         }
@@ -156,12 +167,9 @@ internal static partial class HistoryCommand
             tripped.Add($"new-failures {newFailures.Count} > {args.MaxNewFailures}");
         if (args.MinPassRate is { } minimum && passRate < minimum)
             tripped.Add($"pass rate {passRate.ToString("0.00", CultureInfo.InvariantCulture)} < {minimum.ToString("0.00", CultureInfo.InvariantCulture)}");
-        if (!verdicts.ColdStart)
-        {
-            if (categories.Contains("flaky") && flaky.Count > 0) tripped.Add($"flaky {flaky.Count}");
-            if (categories.Contains("duration-regression") && slower.Count > 0) tripped.Add($"duration-regression {slower.Count}");
-            if (categories.Contains("behaviour-change") && changed.Count > 0) tripped.Add($"behaviour-change {changed.Count}");
-        }
+        if (categories.Contains("flaky") && Settled(flaky) is > 0 and var flaking) tripped.Add($"flaky {flaking}");
+        if (categories.Contains("duration-regression") && Settled(slower) is > 0 and var slowed) tripped.Add($"duration-regression {slowed}");
+        if (categories.Contains("behaviour-change") && Settled(changed) is > 0 and var moved) tripped.Add($"behaviour-change {moved}");
 
         if (tripped.Count == 0)
         {
@@ -376,7 +384,7 @@ internal static partial class HistoryCommand
             var list = ledger.Runs(suite);
             var partial = list.Count(r => r.Partial == true);
             var streams = list.Select(r => r.Stream).Distinct(StringComparer.Ordinal).ToArray();
-            @out.WriteLine($"         {suite ?? "(no suite)"}: {list.Count} runs, streams {string.Join(", ", streams)}" + (partial > 0 ? $", {partial} partial" : ""));
+            @out.WriteLine($"         {HistorySuites.Name(suite)}: {list.Count} runs, streams {string.Join(", ", streams)}" + (partial > 0 ? $", {partial} partial" : ""));
         }
         if (suites.Contains(null))
             Line(false, "runs recorded with no suite: set ReportConfigurationOptions.SuiteName so ids stay distinguishable");
@@ -487,9 +495,11 @@ internal static partial class HistoryCommand
 
         if (reports.Count == 0)
         {
-            error.WriteLine(args.FromCtrf ? "No CTRF document found under the inputs (a *.json with reportFormat CTRF)."
-                : args.FromAllure ? "No Allure results found under the inputs (*-result.json)."
-                : "No TestRunReport.json or TestRunReport.krkl found under the inputs.");
+            // Where one was found and not taken, that has been said.
+            if (failed == 0)
+                error.WriteLine(args.FromCtrf ? "No CTRF document found under the inputs (a *.json with reportFormat CTRF)."
+                    : args.FromAllure ? "No Allure results found under the inputs (*-result.json)."
+                    : "No TestRunReport.json or TestRunReport.krkl found under the inputs.");
             return failed > 0 ? 1 : 2;
         }
 
@@ -521,7 +531,7 @@ internal static partial class HistoryCommand
                 line = HistoryBridges.ForWindow(line, new[] { line.Stream, target }.OfType<string>().Distinct(StringComparer.Ordinal)
                     .SelectMany(stream => held.PriorRuns(line, stream, DefaultWindow)));
             var result = HistoryLedgerWriter.Append(ledgerPath, roster, line, Commands.Version, shapes: shapes);
-            var label = $"{run.Id}  {run.Suite ?? "(no suite)"}  {Scenarios(line)}"
+            var label = $"{run.Id}  {HistorySuites.Name(run.Suite)}  {Scenarios(line)}"
                         + (toImport.Shards.Count > 1 ? $" from {toImport.Shards.Count.ToString(CultureInfo.InvariantCulture)} shards" : "")
                         + (toImport.Shards.Max(attempts => attempts.Count) is var tries and > 1 ? $", {tries.ToString(CultureInfo.InvariantCulture)} attempts" : "")
                         + $"  {run.At.ToString("yyyy-MM-dd'T'HH:mm:ss'Z'", CultureInfo.InvariantCulture)}";
@@ -542,12 +552,14 @@ internal static partial class HistoryCommand
         @out.WriteLine($"{imported} run(s) imported, {duplicates} already there, {failed} failed{(severalRuns.Count > 0 ? $", {severalRuns.Count} not imported" : "")} → {ledgerPath}");
         @out.WriteLine("Imported runs carry results, attempts and durations; behaviour verdicts need the History.run.json a Kronikol run writes.");
         // A merge of several runs beside the runs themselves is one more copy of them. One whose runs are not there, or that has a shard none of
-        // their lines has, its own report being gone, was left out of the ledger.
+        // their lines has, its own report being gone, was left out of the ledger. One that says whose each scenario is, is asked of that suite's
+        // lines: another's hold tests of the same names under the same ids (#152).
         var missing = false;
         foreach (var merge in severalRuns)
         {
             var lines = merge.Fragment.Run.Ids!.Select(id => Held()?.RunsWith(id) ?? []).ToList();
-            var lost = LostOf(merge, [.. lines.SelectMany(line => line).Select(line => Held()!.Roster(line.RosterHash)).OfType<HistoryRoster>()]);
+            var lost = LostOf(merge, [.. lines.SelectMany(line => line).Where(line => merge.Fragment.Run.Suite is null || line.Suite == merge.Fragment.Run.Suite)
+                .Select(line => Held()!.Roster(line.RosterHash)).OfType<HistoryRoster>()]);
             missing |= lost.Count > 0 || lines.Exists(line => line.Count == 0);
             if (lost.Count > 0 && lines.TrueForAll(line => line.Count > 0))
                 @out.WriteLine($"  ! {merge.Path}: {(lost.Count == 1 ? "1 scenario of it is" : $"{lost.Count.ToString(CultureInfo.InvariantCulture)} scenarios of it are")} in no line of those runs: {lost[0]}{(lost.Count > 1 ? " the first" : "")}");
@@ -580,7 +592,10 @@ internal static partial class HistoryCommand
         return [.. lost.Where(entry => !there.Contains(entry.StableId)).Select(entry => entry.Name)];
     }
 
-    /// <summary>A report to import: the run it describes, and what tells one report's scenarios from another's.</summary>
+    /// <summary>
+    /// A report to import: the run it describes, and what tells one report's scenarios from another's. A merged report of several test
+    /// projects is one of these a project, each with the scenarios of its own suite (#152).
+    /// </summary>
     /// <param name="Path">Where it was found.</param>
     /// <param name="Fragment">The run it describes: its fragment's line where the report has its fragment, else what the report gives.</param>
     /// <param name="Ran">Each scenario as it ran there, which a merge carries as it is and another run of the same tests does not repeat.</param>
@@ -639,7 +654,7 @@ internal static partial class HistoryCommand
     private static List<RunToImport> RunsOf(List<ImportedReport> reports, Func<HistoryLedger?> held, Args args, List<ImportedReport> severalRuns, TextWriter @out)
     {
         var known = new List<ImportedReport>();
-        foreach (var report in reports.DistinctBy(r => r.Path, PathComparer))
+        foreach (var report in reports.GroupBy(r => r.Path, PathComparer).SelectMany(file => file.DistinctBy(r => r.Fragment.Run.Suite)))
         {
             if (args.RunId is null && report.Fragment.Run.Ids is { Count: > 1 } several)
             {
@@ -701,7 +716,9 @@ internal static partial class HistoryCommand
         void Refuse(ImportedReport merge, IReadOnlyList<string> ids)
         {
             severalRuns.Add(merge.Under(ids[^1], ids));
-            @out.WriteLine($"not imported  {merge.Path}: a merge of {ids.Count.ToString(CultureInfo.InvariantCulture)} runs ({string.Join(", ", ids)}). Import the reports of the runs themselves, or name the one line it is to be with --run-id.");
+            // Whose, where the file holds several suites: the others of it are runs of their own.
+            var whose = reports.Exists(r => PathComparer.Equals(r.Path, merge.Path) && r.Fragment.Run.Suite != merge.Fragment.Run.Suite) ? $" of {HistorySuites.Name(merge.Fragment.Run.Suite)}" : "";
+            @out.WriteLine($"not imported  {merge.Path}: a merge of {ids.Count.ToString(CultureInfo.InvariantCulture)} runs{whose} ({string.Join(", ", ids)}). Import the reports of the runs themselves, or name the one line it is to be with --run-id.");
         }
     }
 
@@ -850,16 +867,21 @@ internal static partial class HistoryCommand
                 error.WriteLine($"Skipped {file}: it carries no stableIds (written before 3.0.47), and history is keyed on them.");
                 continue;
             }
-            if (!ReportHistory.TryBuild(index, args.Suite, error, out var described, out _))
+            // A run a suite: a merged report of several test projects is a line of each, as its projects' own reports are.
+            if (!ReportHistory.TryBuildEach(index, args.Suite, error, out var runs))
             {
                 failed++;
                 continue;
             }
             // What the shards of a run are laid together by is where its fragment is, or would be, as for a record of the fragments.
             var place = HistoryFragment.PlaceOf(Path.Combine(index.Directory, HistoryFormat.FragmentFileName));
-            reports.Add(new ImportedReport(file, described with { Run = described.Run with { Branch = args.Branch ?? described.Run.Branch }, Place = place },
-                [.. index.Scenarios.Select(s => new RanScenario(s.StableId, s.Result, (long)Math.Round(s.DurationSeconds * TimeSpan.TicksPerSecond),
-                    s.Interactions.Select(i => i.RequestResponseId).OfType<string>().Min(StringComparer.Ordinal)))], index.Started, index.Ended));
+            foreach (var its in runs)
+            {
+                var (_, _, started, ended) = ReportHistory.RunOf(index, its.Run.Suite);
+                reports.Add(new ImportedReport(file, its.Fragment with { Run = its.Run with { Branch = args.Branch ?? its.Run.Branch }, Place = place },
+                    [.. its.Rows.Select(row => index.Scenarios[row]).Select(s => new RanScenario(s.StableId, s.Result, (long)Math.Round(s.DurationSeconds * TimeSpan.TicksPerSecond),
+                        s.Interactions.Select(i => i.RequestResponseId).OfType<string>().Min(StringComparer.Ordinal)))], started, ended));
+            }
         }
         return reports;
     }

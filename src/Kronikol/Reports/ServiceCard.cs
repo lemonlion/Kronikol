@@ -39,6 +39,7 @@ internal static class ServiceCard
             Ordinal = s.Ordinal,
             StableId = s.StableId,
             Feature = s.FeatureName,
+            Suite = index.SeveralSuites ? s.Suite : null,
             Name = s.Name,
             Tags = s.EffectiveTags,
             SourceFile = Trimmed(s.SourceFile),

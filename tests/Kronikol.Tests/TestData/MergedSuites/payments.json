@@ -1,0 +1,99 @@
+{
+  "formatVersion": 1,
+  "kronikolVersion": "5.35.2",
+  "mergeableFormatVersion": 1,
+  "suite": "Payments.Tests",
+  "startTime": "2026-12-01T09:00:00Z",
+  "endTime": "2026-12-01T09:01:00Z",
+  "features": [
+    {
+      "name": "Messages",
+      "endpoint": null,
+      "description": null,
+      "sourceFile": null,
+      "tags": [],
+      "scenarios": [
+        {
+          "id": "p1",
+          "stableId": "ab1900d5eae61f06",
+          "name": "Handles the message",
+          "description": null,
+          "result": "Passed",
+          "durationSeconds": 0.287,
+          "endedAt": null,
+          "isHappyPath": false,
+          "errorMessage": null,
+          "errorStackTrace": null,
+          "failureCause": null,
+          "tags": [],
+          "rule": null,
+          "attempt": null,
+          "sourceFile": null,
+          "sourceLine": null,
+          "outlineId": null,
+          "examplesBlockName": null,
+          "examplesBlockDescription": null,
+          "examplesBlockIndex": null,
+          "exampleValues": null,
+          "exampleFlatValues": null,
+          "exampleDisplayName": null,
+          "attachments": [],
+          "backgroundSteps": [],
+          "steps": []
+        },
+        {
+          "id": "p2",
+          "stableId": "922a9db6131bdf57",
+          "name": "Retries twice",
+          "description": null,
+          "result": "Skipped",
+          "durationSeconds": 0,
+          "endedAt": null,
+          "isHappyPath": false,
+          "errorMessage": null,
+          "errorStackTrace": null,
+          "failureCause": null,
+          "tags": [],
+          "rule": null,
+          "attempt": null,
+          "sourceFile": null,
+          "sourceLine": null,
+          "outlineId": null,
+          "examplesBlockName": null,
+          "examplesBlockDescription": null,
+          "examplesBlockIndex": null,
+          "exampleValues": null,
+          "exampleFlatValues": null,
+          "exampleDisplayName": null,
+          "attachments": [],
+          "backgroundSteps": [],
+          "steps": []
+        }
+      ]
+    }
+  ],
+  "wholeTestVisualization": "None",
+  "componentRelationships": [],
+  "internalFlowSegments": {},
+  "wholeTestFlow": {},
+  "ciMetadata": {
+    "provider": "None",
+    "buildNumber": null,
+    "branch": null,
+    "commitSha": null,
+    "pipelineUrl": null,
+    "repository": null,
+    "runId": null,
+    "runAttempt": null
+  },
+  "background": {
+    "calls": 0,
+    "afterScenarioEnd": [],
+    "interactions": []
+  },
+  "diagnostics": [],
+  "environment": {
+    "os": "Linux",
+    "runtime": ".NET 10.0"
+  }
+}

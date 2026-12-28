@@ -37,12 +37,14 @@ public static partial class QueryCommand
             return 1;
         }
 
-        if (!ReportHistory.TryBuild(index, options.SuiteOverride, error, out var roster, out var run, out var fromFragment, out var shapes, out var rawCalls))
+        if (!ReportHistory.TryBuildEach(index, options.SuiteOverride, error, out var runs))
             return 2;
+        // A scenario is one suite's, and its view that suite's: the runs behind it, their stream, its calls and what to ask next.
+        if (runs.Count > 1 && RowAsked(index, options) is { } row)
+            runs = [runs.First(run => run.PositionOf(row) >= 0)];
 
-        var described = run;
-        ReportHistory.FindInLedger(ledger, roster, ref run, ref shapes, ref fromFragment);
-        run = ReportHistory.Bridged(run, rawCalls, ledger);
+        var described = runs;
+        runs = ReportHistory.InLedger(ledger, runs);
 
         // Under --count the text answer is one bare number, so the caveats go to stderr - the same rule
         // WriteProvenance applies to the provenance notes.
@@ -50,14 +52,20 @@ public static partial class QueryCommand
 
         // --run with a report: the report names the ledger and the suite, the flag names the run. Its own
         // run is the ordinary reading; any other is read from the ledger, which is all that is left of it.
-        if (options.Run is { } wanted && !options.RunIsResolved && !ReportHistory.Names(run, wanted) && !ReportHistory.Names(described, wanted))
+        // Of several suites it has to be every one's: an id can be the run one project's report is from and an earlier one of another's.
+        if (options.Run is { } wanted && !options.RunIsResolved && !runs.Zip(described).All(run => ReportHistory.Names(run.First.Run, wanted) || ReportHistory.Names(run.Second.Run, wanted)))
         {
-            if (ReportHistory.ResolveRun(ledger, run.Suite, options.Branch, wanted, error) is not { } other)
+            if (runs.Count > 1)
+            {
+                Refuse(error, RefusalKinds.Ambiguous, $"{Path.GetFileName(index.Path)} holds {runs.Count} suites, and an earlier run is one suite's — name it with --suite: {string.Join(", ", runs.Select(run => HistorySuites.Name(run.Run.Suite)))}.");
+                return 2;
+            }
+            if (ReportHistory.ResolveRun(ledger, runs[0].Run.Suite, options.Branch, wanted, error) is not { } other)
                 return 2;
             options.RunResolvedTo(other.Id);
-            if (!string.Equals(other.Id, run.Id, StringComparison.Ordinal))
+            if (!string.Equals(other.Id, runs[0].Run.Id, StringComparison.Ordinal))
             {
-                note($"! {Path.GetFileName(index.Path)} describes {string.Join(", ", described.Ids ?? [run.Id])} — reading {other.Id} from the ledger instead");
+                note($"! {Path.GetFileName(index.Path)} describes {string.Join(", ", described[0].Run.Ids ?? [runs[0].Run.Id])} — reading {other.Id} from the ledger instead");
                 return HistoryOfLedgerRun(ledger, other, ledgerPath, location.Source, options, writer, error, note, getEnv, index.Directory);
             }
         }
@@ -65,17 +73,17 @@ public static partial class QueryCommand
         var quarantine = ReportHistory.LoadQuarantine(ledgerPath, writer);
         var aliases = ReportHistory.LoadAliases(ledgerPath, writer);
         var analysis = ReportHistory.AnalysisOptions(options, getEnv);
-        var verdicts = HistoryAnalyzer.Analyse(ledger, roster, run, analysis, quarantine, aliases, shapes: shapes);
+        var verdicts = HistorySuites.Analyse(ledger, runs, analysis, quarantine, aliases);
 
         if (read.Outcome == HistoryReadOutcome.Missing)
             note($"! no ledger at {ledgerPath} yet — every scenario reads as its first run; the next recorded run starts the history");
         if (ledger.Stats.DamagedLines > 0)
             note($"! {ledger.Stats.DamagedLines} line(s) of the ledger could not be parsed and were skipped — kronikol history verify says which");
-        if (!fromFragment)
-            note($"{ReportHistory.WhyNoFragment(index, options.SuiteOverride)} — behaviour verdicts are off; results, attempts and durations still compare");
+        if (ReportHistory.WithoutCalls(runs) is { } without)
+            note($"{ReportHistory.WhyNoFragment(index, options.SuiteOverride)} — behaviour verdicts are off{without}; results, attempts and durations still compare");
 
-        var subjects = index.Scenarios.Select(HistorySubject.Of).ToArray();
-        var reading = new HistoryReading(verdicts, subjects, ledgerPath, location.Source, fromFragment, HistoryReading.FromReport, analysis, run, shapes, ledger, index.Directory);
+        var subjects = runs.SelectMany(run => run.Rows).Order().Select(ordinal => HistorySubject.Of(index.Scenarios[ordinal])).ToArray();
+        var reading = new HistoryReading(verdicts, subjects, ledgerPath, location.Source, HistoryReading.FromReport, analysis, runs, ledger, index.Directory);
 
         HistorySubject? one = null;
         if (options.Positional.Count > 0)
@@ -84,7 +92,12 @@ public static partial class QueryCommand
                 return 2;
             if (step is not null)
                 note($"! history is per scenario — scoped to {scenario.Address}; `steps {scenario.Address}/{step}` answers for the step");
-            one = subjects[scenario.Ordinal];
+            one = subjects.FirstOrDefault(s => s.Ordinal == scenario.Ordinal);
+            if (one is null)
+            {
+                Refuse(error, RefusalKinds.NotFound, $"{scenario.Address} is a scenario of {HistorySuites.Name(scenario.Suite)}, and --suite {HistorySuites.Name(HistorySuites.Asked(options.SuiteOverride!))} was asked for.");
+                return 2;
+            }
         }
         else if (options.Sid is { } sid)
         {
@@ -98,6 +111,18 @@ public static partial class QueryCommand
         }
 
         return WriteHistory(reading, one, options, writer, error, note);
+    }
+
+    /// <summary>The row of the one scenario a call is about, by its address or its <c>--sid</c>; null when it is about none, or about one that is not there, which is said where it is looked up.</summary>
+    private static int? RowAsked(ReportIndex index, QueryOptions options)
+    {
+        if (options.Positional.Count == 0)
+            return options.Sid is { } sid ? index.Scenarios.FirstOrDefault(s => string.Equals(s.StableId, sid, StringComparison.OrdinalIgnoreCase))?.Ordinal : null;
+        // A question on the way to the answer: what it refuses, the real one refuses again.
+        var refusedBefore = RefusalSoFar;
+        var found = TryScenario(index, options, TextWriter.Null, out var scenario, out _);
+        RefusalSoFar = refusedBefore;
+        return found ? scenario.Ordinal : null;
     }
 
     /// <summary>
@@ -139,12 +164,12 @@ public static partial class QueryCommand
         string? suite;
         if (options.SuiteOverride is { } named)
         {
-            if (!ledger.Suites.Contains(named, StringComparer.Ordinal))
+            suite = HistorySuites.Asked(named);
+            if (!ledger.Suites.Contains(suite, StringComparer.Ordinal))
             {
-                Refuse(error, RefusalKinds.NotFound, $"No suite {named} in {ledgerPath}. It holds: {string.Join(", ", ledger.Suites.Select(s => s ?? "(unnamed)"))}.");
+                Refuse(error, RefusalKinds.NotFound, $"No suite {HistorySuites.Name(suite)} in {ledgerPath}. It holds: {string.Join(", ", ledger.Suites.Select(HistorySuites.Name))}.");
                 return 2;
             }
-            suite = named;
         }
         else if (ledger.Suites.Count == 1)
         {
@@ -152,7 +177,7 @@ public static partial class QueryCommand
         }
         else
         {
-            Refuse(error, RefusalKinds.Ambiguous, $"{ledgerPath} holds {ledger.Suites.Count} suites — name one with --suite: {string.Join(", ", ledger.Suites.Select(s => s ?? "(unnamed)"))}.");
+            Refuse(error, RefusalKinds.Ambiguous, $"{ledgerPath} holds {ledger.Suites.Count} suites — name one with --suite: {string.Join(", ", ledger.Suites.Select(HistorySuites.Name))}.");
             return 2;
         }
 
@@ -171,7 +196,7 @@ public static partial class QueryCommand
             run = ledger.LatestRun(suite);
             if (run is null)
             {
-                Refuse(error, RefusalKinds.NotFound, $"No run of {suite ?? "(unnamed)"} is recorded in {ledgerPath}.");
+                Refuse(error, RefusalKinds.NotFound, $"No run of {HistorySuites.Name(suite)} is recorded in {ledgerPath}.");
                 return 2;
             }
         }
@@ -194,13 +219,14 @@ public static partial class QueryCommand
         var quarantine = ReportHistory.LoadQuarantine(ledgerPath, writer);
         var aliases = ReportHistory.LoadAliases(ledgerPath, writer);
         var analysis = ReportHistory.AnalysisOptions(options, getEnv);
-        var verdicts = HistoryAnalyzer.Analyse(ledger, roster, run, analysis, quarantine, aliases, shapes: shapes);
+        var runs = new[] { new SuiteRun(new HistoryFragment(HistoryFormat.Version, roster, run, shapes), [.. Enumerable.Range(0, roster.Count)], HasCalls: run.ShapeSet is not null) };
+        var verdicts = HistorySuites.Analyse(ledger, runs, analysis, quarantine, aliases);
 
         if (ledger.Stats.DamagedLines > 0)
             note($"! {ledger.Stats.DamagedLines} line(s) of the ledger could not be parsed and were skipped — kronikol history verify says which");
 
         var subjects = Enumerable.Range(0, roster.Count).Select(i => HistorySubject.Of(roster, run, i)).ToArray();
-        var reading = new HistoryReading(verdicts, subjects, ledgerPath, source, run.ShapeSet is not null, HistoryReading.FromLedger, analysis, run, shapes, ledger, reportsDirectory);
+        var reading = new HistoryReading(verdicts, subjects, ledgerPath, source, HistoryReading.FromLedger, analysis, runs, ledger, reportsDirectory, options.SuiteOverride);
 
         HistorySubject? one = null;
         if (options.Sid is { } sid)
@@ -208,14 +234,14 @@ public static partial class QueryCommand
             one = subjects.FirstOrDefault(s => string.Equals(s.StableId, sid, StringComparison.OrdinalIgnoreCase));
             if (one is null)
             {
-                Refuse(error, RefusalKinds.NotFound, $"sid:{sid} is not in run {run.Id} — `history --run {run.Id}` lists what is, and the run that has it is the one to name.");
+                Refuse(error, RefusalKinds.NotFound, $"sid:{sid} is not in run {run.Id} — `history {reading.RunArgs}` lists what is, and the run that has it is the one to name.");
                 return 2;
             }
         }
         else if (options.Positional.Count > 0)
         {
             // s3 is an ordinal in a REPORT; a run read from the ledger has none anybody else can use.
-            Refuse(error, RefusalKinds.Usage, $"{options.Positional[0]} addresses a scenario of a report, and run {run.Id} is being read from the ledger — name the scenario with --sid <id> (`history --run {run.Id}` lists them).");
+            Refuse(error, RefusalKinds.Usage, $"{options.Positional[0]} addresses a scenario of a report, and run {run.Id} is being read from the ledger — name the scenario with --sid <id> (`history {reading.RunArgs}` lists them).");
             return 2;
         }
 
@@ -250,7 +276,7 @@ public static partial class QueryCommand
             }
 
             WriteScenario(writer, reading, one, entry);
-            var callLines = options.Calls ? ReportHistory.CallsOf(verdicts, entry, reading.Run, reading.Shapes, reading.Ledger) : null;
+            var callLines = options.Calls ? ReportHistory.CallsOf(reading, one) : null;
             if (options.Calls)
                 WriteCalls(writer, callLines);
             if (verdicts.Compare is { } compared && compared.At(one.Ordinal, one.StableId) is { } other)
@@ -262,7 +288,7 @@ public static partial class QueryCommand
                 writer.Line(ledgerOnlyLine);
             writer.Data("history", ReportHistory.RunLevel(reading, []));
             writer.Item(ReportHistory.Row(one, entry, detailed: true, calls: options.Calls, callLines: callLines));
-            writer.Footer($"{one.Address} · {verdicts.RunsRecorded} earlier run(s) on {verdicts.Stream} · next: history{(ledgerOnly ? $" --run {verdicts.RunId}" : " · failures")}");
+            writer.Footer($"{one.Address} · {verdicts.RunsRecorded} earlier run(s) on {verdicts.Stream} · next: history{(ledgerOnly ? $" {reading.RunArgs}" : " · failures")}");
             return 0;
         }
 
@@ -284,10 +310,21 @@ public static partial class QueryCommand
         // The run's tests, as the partial check counts them: a scenario that is not a test is none a filter answers for.
         var scenarioCount = verdicts.Scenarios.Count(s => s.Current != HistoryFormat.NotATest);
         writer.Line($"history: {HistorySummary.Line(verdicts)}");
+        // The projects of a merged report, each as its own report says it, and what is true of one's run alone said of that one.
+        foreach (var suite in verdicts.BySuite)
+            writer.Line($"  {HistorySuites.Name(suite.Suite)}: {HistorySummary.Line(suite)}");
         writer.Line($"ledger: {reading.LedgerPath} · stream {verdicts.Stream} · run {verdicts.RunId}");
+        foreach (var suite in verdicts.BySuite)
+        {
+            var name = HistorySuites.Name(suite.Suite);
+            if (suite.Partial)
+                writer.Line($"{name}: this run is partial: {Tests(suite)}{(suite.PreviousFullCount is { } whole ? $", the last full run had {whole}" : "")} — a filter answers for what ran of it only");
+            if (HistorySummary.Degraded(suite.Runs[^1]) is { } slow)
+                writer.Line($"{name}: {slow}, so none of its scenarios is read slower in this run");
+        }
         // Its own line: `· partial` at the end of the line above had the weight of the stream name, and
         // what it means - every filter below answers for this roster only - is the thing #84 missed.
-        if (verdicts.Partial)
+        if (verdicts.Partial && verdicts.BySuite.Count == 0)
         {
             var these = scenarioCount == 1 ? "this one" : $"these {scenarioCount}";
             writer.Line(verdicts.PreviousFullCount is { } full
@@ -299,24 +336,24 @@ public static partial class QueryCommand
         // The run's label speaks once, here: in a contended run a third of the rows would carry a note.
         if (HistorySummary.Degraded(verdicts.Runs[^1]) is { } degraded)
             writer.Line($"{degraded}, so no scenario is read slower in this run");
-        if (verdicts.ColdStart)
+        if (verdicts.ColdStart && verdicts.BySuite.Count == 0)
             writer.Line(verdicts.ColdStartMessage!);
         if (verdicts.Compare is { } compare)
             writer.Line($"on {compare.Stream}: {HistorySummary.Line(compare)}");
         writer.Line();
 
         var absentNoted = false;
-        var forOne = ledgerOnly ? $"--run {verdicts.RunId} --sid <id>" : "s3";
+        var forOne = ledgerOnly ? $"{reading.RunArgs} --sid <id>" : "s3";
         if (filtered.Count == 0)
         {
             // Said outright rather than through the pager, whose empty page reads "nothing at --offset 0".
-            writer.Note($"{ReportHistory.EmptyNote(reading, options)} · {scenarioCount} scenarios read against {verdicts.RunsRecorded} earlier run(s)");
+            writer.Note($"{ReportHistory.EmptyNote(reading, options)} · {scenarioCount} scenarios read against {HistorySuites.Against(verdicts, "earlier run(s)")}");
         }
         else
         writer.Page(filtered, options.Offset, options.PageSize(50, writer, "scenarios"), "scenarios", pair =>
         {
             var (scenario, entry) = pair;
-            writer.Line($"{scenario.Address}  {scenario.FeatureName} › {scenario.Name}");
+            writer.Line($"{scenario.Address}  {scenario.FeatureName} › {scenario.Name}{scenario.InSuite}");
             // A list cuts, and says so: the footer names the view that prints this row's evidence whole.
             var cutBefore = writer.HasCut;
             writer.Line($"  {HistoryVerdictNames.Name(entry.Primary),-18} {entry.Series,-10} {writer.Cut(entry.Evidence, 180)}");
@@ -335,9 +372,10 @@ public static partial class QueryCommand
             if (verdicts.Absent.Count > 0)
             {
                 writer.Line();
-                writer.Line($"absent — in {verdicts.Absent[0].LastRunId} and not in this run:");
+                // Each suite's last full run is its own, so a report of several has no one run to name.
+                writer.Line(verdicts.BySuite.Count == 0 ? $"absent — in {verdicts.Absent[0].LastRunId} and not in this run:" : "absent — in its suite's last full run and not in this run:");
                 foreach (var absent in verdicts.Absent.Take(20))
-                    writer.Line($"  sid:{absent.StableId}  {absent.Feature} › {absent.Name}");
+                    writer.Line($"  sid:{absent.StableId}  {absent.Feature} › {absent.Name}{(absent.SuiteShown is { } its ? $"  [{its}]" : "")}");
                 if (verdicts.Absent.Count > 20)
                     writer.Line($"  … and {verdicts.Absent.Count - 20} more");
                 absentNoted = true;
@@ -346,12 +384,18 @@ public static partial class QueryCommand
             if (verdicts.NewDependencies.Count > 0)
             {
                 if (!absentNoted) writer.Line();
-                writer.Line($"new dependencies this run: {string.Join(", ", verdicts.NewDependencies)}");
+                if (verdicts.BySuite.Count == 0)
+                    writer.Line($"new dependencies this run: {string.Join(", ", verdicts.NewDependencies)}");
+                foreach (var suite in verdicts.BySuite.Where(s => s.NewDependencies.Count > 0))
+                    writer.Line($"new dependencies this run, {HistorySuites.Name(suite.Suite)}: {string.Join(", ", suite.NewDependencies)}");
             }
         }
 
         writer.Data("history", ReportHistory.RunLevel(reading, misses));
         return 0;
+
+        // The run's tests, as the line for a run of one suite counts them.
+        static string Tests(HistoryVerdicts of) => of.Scenarios.Count(s => s.Current != HistoryFormat.NotATest) is var tests && tests == 1 ? "1 scenario" : $"{tests} scenarios";
     }
 
     /// <summary>
@@ -380,7 +424,7 @@ public static partial class QueryCommand
         var verdicts = reading.Verdicts;
         writer.Line(scenario.Address.StartsWith("sid:", StringComparison.Ordinal)
             ? $"{scenario.Address}  {scenario.FeatureName} › {scenario.Name}"
-            : $"{scenario.Address}  {scenario.FeatureName} › {scenario.Name}  sid:{scenario.StableId}");
+            : $"{scenario.Address}  {scenario.FeatureName} › {scenario.Name}{scenario.InSuite}  sid:{scenario.StableId}");
         writer.Line($"verdict: {entry.VerdictNames}");
         // Nothing in this view is cut (#82): it is at most fifteen rows of strings the ledger has already
         // capped, and the characters a cut removes are the ones that say what failed.
@@ -468,16 +512,14 @@ internal static class ReportHistory
             var read = HistoryLedgerReader.Read(path, ReadWindow(new HistoryAnalysisOptions().Window, index), new HistoryLockBudget(Attempts: 20, MaxDelayMilliseconds: 10));
             if (read.Outcome != HistoryReadOutcome.Read || read.Ledger is not { } ledger || ledger.IsEmpty)
                 return null;
-            if (!TryBuild(index, null, TextWriter.Null, out var roster, out var run, out var fromFragment, out var shapes, out var rawCalls))
+            if (!TryBuildEach(index, null, TextWriter.Null, out var runs))
                 return null;
-            FindInLedger(ledger, roster, ref run, ref shapes, ref fromFragment);
-            run = Bridged(run, rawCalls, ledger);
             HistoryQuarantineList? quarantine = null;
             HistoryAliases? aliases = null;
             try { quarantine = HistoryQuarantineList.Load(HistoryQuarantineList.PathBeside(path)); } catch (Exception e) when (IsBenign(e)) { }
             try { aliases = HistoryAliases.Load(HistoryAliases.PathBeside(path)); } catch (Exception e) when (IsBenign(e)) { }
             // A pull request build reads against the branch it targets, as the run itself did.
-            return HistoryAnalyzer.Analyse(ledger, roster, run, new HistoryAnalysisOptions { Branch = CiMetadataDetector.PullRequestTarget(getEnv) }, quarantine, aliases, shapes: shapes);
+            return HistorySuites.Analyse(ledger, InLedger(ledger, runs), new HistoryAnalysisOptions { Branch = CiMetadataDetector.PullRequestTarget(getEnv) }, quarantine, aliases);
         }
         catch (Exception exception) when (IsBenign(exception))
         {
@@ -512,6 +554,67 @@ internal static class ReportHistory
             writer.Note($"! the alias file beside the ledger could not be read and was ignored: {QueryWriter.OneLine(exception.Message, 120)}");
             return null;
         }
+    }
+
+    /// <summary>
+    /// The runs a report describes, one for each suite it holds: one for a run's own report and a merge of its shards, and one a project
+    /// for a merge of several projects' reports (#152), since a ledger keeps a run suite by suite. <paramref name="suite"/> names the one
+    /// to read. A report that does not hold it is refused, whether it holds several or one: the runs would be that suite's and the
+    /// scenarios another's. A report that names no suite is looked up under the one given.
+    /// </summary>
+    public static bool TryBuildEach(ReportIndex index, string? suite, TextWriter error, out IReadOnlyList<SuiteRun> runs)
+    {
+        runs = [];
+        var asked = suite is null ? null : HistorySuites.Asked(suite);
+        if (suite is not null && (index.SeveralSuites || !string.IsNullOrEmpty(index.Suite)) && !index.Suites.Contains(asked, StringComparer.Ordinal))
+        {
+            QueryCommand.Refuse(error, RefusalKinds.NotFound, $"No suite {HistorySuites.Name(asked)} in {Path.GetFileName(index.Path)}. It holds: {string.Join(", ", index.Suites.Select(HistorySuites.Name))}.");
+            return false;
+        }
+
+        if (!index.SeveralSuites)
+        {
+            if (!TryBuild(index, asked, error, out HistoryFragment described, out var fromFragment))
+                return false;
+            runs = [new SuiteRun(described, [.. Enumerable.Range(0, described.Roster.Count)], fromFragment)];
+            return true;
+        }
+
+        if (!HasStableIds(index, error))
+            return false;
+        // No fragment is a merged report's: the one a shard left beside it is one suite's, or a part of one's.
+        var each = new List<SuiteRun>();
+        foreach (var name in suite is null ? index.Suites : [asked])
+        {
+            var its = index.Scenarios.Where(s => string.Equals(s.Suite, name, StringComparison.Ordinal)).ToList();
+            var (roster, run) = Rebuilt(index, its, name);
+            each.Add(new SuiteRun(new HistoryFragment(HistoryFormat.Version, roster, run), [.. its.Select(s => s.Ordinal)]));
+        }
+        runs = each;
+        return true;
+    }
+
+    /// <summary>Each run as the ledger holds it (<see cref="FindInLedger"/>), bridged to the patterns its suite's lines were recorded under.</summary>
+    public static IReadOnlyList<SuiteRun> InLedger(HistoryLedger ledger, IReadOnlyList<SuiteRun> runs) => [.. runs.Select(each =>
+    {
+        var (run, shapes, hasCalls) = (each.Run, each.Shapes, each.HasCalls);
+        FindInLedger(ledger, each.Roster, ref run, ref shapes, ref hasCalls);
+        return each with { Fragment = each.Fragment with { Run = Bridged(run, each.Fragment.RawCalls, ledger), Shapes = shapes }, HasCalls = hasCalls };
+    })];
+
+    /// <summary>What a line that says behaviour verdicts are off adds: nothing where no run has its calls, the suites where some do; null where all do.</summary>
+    public static string? WithoutCalls(IReadOnlyList<SuiteRun> runs)
+    {
+        var without = runs.Where(run => !run.HasCalls).ToList();
+        return without.Count == 0 ? null : without.Count == runs.Count ? "" : " for " + string.Join(", ", without.Select(run => HistorySuites.Name(run.Run.Suite)));
+    }
+
+    private static bool HasStableIds(ReportIndex index, TextWriter error)
+    {
+        if (!index.Scenarios.Exists(s => string.IsNullOrEmpty(s.StableId)))
+            return true;
+        QueryCommand.Refuse(error, RefusalKinds.Unsupported, $"{Path.GetFileName(index.Path)} carries no stableIds (written before 3.0.47): history is keyed on them. Re-run the suite on a current Kronikol.");
+        return false;
     }
 
     /// <summary>
@@ -552,13 +655,10 @@ internal static class ReportHistory
         described = null!;
         fromFragment = false;
 
-        var ids = index.Scenarios.Select(s => s.StableId).ToArray();
-        if (ids.Any(string.IsNullOrEmpty))
-        {
-            QueryCommand.Refuse(error, RefusalKinds.Unsupported, $"{Path.GetFileName(index.Path)} carries no stableIds (written before 3.0.47): history is keyed on them. Re-run the suite on a current Kronikol.");
+        if (!HasStableIds(index, error))
             return false;
-        }
 
+        var ids = index.Scenarios.Select(s => s.StableId).ToArray();
         var suite = suiteOverride ?? index.Suite;
 
         var fragmentPath = Path.Combine(index.Directory, HistoryFormat.FragmentFileName);
@@ -589,7 +689,25 @@ internal static class ReportHistory
             }
         }
 
-        var entries = index.Scenarios.Select(s => new HistoryRosterEntry(s.StableId, s.Name, s.FeatureName,
+        var (rebuiltRoster, rebuiltRun) = Rebuilt(index, index.Scenarios, suite);
+        described = new HistoryFragment(HistoryFormat.Version, rebuiltRoster, rebuiltRun);
+        return true;
+    }
+
+    /// <summary>
+    /// What a report says of the run it is, or, where it holds several suites, of the runs one of them is from (#152): the ids it is recorded
+    /// under, its CI run, and when it began and ended.
+    /// </summary>
+    public static (IReadOnlyList<string> Ids, CiMetadata? Ci, DateTimeOffset? Started, DateTimeOffset? Ended) RunOf(ReportIndex index, string? suite) =>
+        !index.SeveralSuites ? (index.RunIds, CiOf(index), index.Started, index.Ended)
+            : index.SuiteParts.Find(part => string.Equals(part.Suite, suite, StringComparison.Ordinal)) is { } its ? (its.RunIds, CiOf(its.Ci.GetValueOrDefault), its.Started, its.Ended)
+            // One that has no part, in a file somebody edited, does not say its run: the root's ids are other suites' as well.
+            : ([], null, index.Started, index.Ended);
+
+    /// <summary>The run of <paramref name="scenarios"/>, the report's or one suite's of them, worked out from the report itself.</summary>
+    private static (HistoryRoster Roster, HistoryRun Run) Rebuilt(ReportIndex index, IReadOnlyList<ScenarioEntry> scenarios, string? suite)
+    {
+        var entries = scenarios.Select(s => new HistoryRosterEntry(s.StableId, s.Name, s.FeatureName,
             string.IsNullOrEmpty(s.SourceFile) ? null : s.SourceLine is { } line ? $"{s.SourceFile}:{line.ToString(CultureInfo.InvariantCulture)}" : s.SourceFile)).ToArray();
         var roster = HistoryRoster.Create(suite, entries);
 
@@ -601,9 +719,9 @@ internal static class ReportHistory
         var errorKeys = new Dictionary<string, string>(StringComparer.Ordinal);
         var deps = new SortedSet<string>(StringComparer.Ordinal);
 
-        for (var i = 0; i < index.Scenarios.Count; i++)
+        for (var i = 0; i < scenarios.Count; i++)
         {
-            var scenario = index.Scenarios[i];
+            var scenario = scenarios[i];
             results[i] = ResultOf(scenario);
             attempts[i] = HistoryFormat.AttemptChar(scenario.Attempt);
             durations[i] = scenario.DurationSeconds > 0 ? (int)Math.Round(scenario.DurationSeconds * 1000, MidpointRounding.AwayFromZero) : null;
@@ -623,14 +741,14 @@ internal static class ReportHistory
                     deps.Add(interaction.CallerName + ">" + interaction.ServiceName);
         }
 
-        var ci = CiOf(index);
-        var at = index.Ended ?? DateTimeOffset.UtcNow;
-        described = new HistoryFragment(HistoryFormat.Version, roster, new HistoryRun
+        var (ids, ci, _, ended) = RunOf(index, suite);
+        var at = ended ?? DateTimeOffset.UtcNow;
+        return (roster, new HistoryRun
         {
             // The report says which run it is, or which ones a merge put together (#230). One an older Kronikol wrote does not, and
             // then the id its CI variables give is the best guess there is until the ledger is looked in (FindInLedger).
-            Id = index.RunIds.Count > 0 ? index.RunIds[^1] : HistoryRunBuilder.RunId(ci, at),
-            Ids = index.RunIds.Count > 0 ? index.RunIds : null,
+            Id = ids.Count > 0 ? ids[^1] : HistoryRunBuilder.RunId(ci, at),
+            Ids = ids.Count > 0 ? ids : null,
             CiId = HistoryRunBuilder.CiRunId(ci),
             Suite = suite,
             Partial = null,
@@ -652,7 +770,6 @@ internal static class ReportHistory
             Deps = deps.ToArray(),
             ServiceId = index.ServiceId
         });
-        return true;
     }
 
     /// <summary>
@@ -797,7 +914,7 @@ internal static class ReportHistory
             return $"! no {HistoryFormat.FragmentFileName} beside the report";
         try
         {
-            return HistoryFragment.Read(path).Run.Suite is var suite && suiteOverride is not null && !string.Equals(suite, suiteOverride, StringComparison.Ordinal)
+            return HistoryFragment.Read(path).Run.Suite is var suite && suiteOverride is not null && !string.Equals(suite, HistorySuites.Asked(suiteOverride), StringComparison.Ordinal)
                 ? $"! the {HistoryFormat.FragmentFileName} beside the report is of another suite than --suite names"
                 : $"! the {HistoryFormat.FragmentFileName} beside the report is not this report's";
         }
@@ -861,12 +978,23 @@ internal static class ReportHistory
         return kept.Count == 0 ? "nothing is kept under runs/" : "kept: " + string.Join(", ", kept.Select(r => r.Manifest.Run));
     }
 
-    private static CiMetadata? CiOf(ReportIndex index)
+    private static CiMetadata? CiOf(ReportIndex index) => CiOf(member => member switch
     {
-        if (!index.OnCi || !Enum.TryParse<CiEnvironment>(index.CiProvider, ignoreCase: true, out var provider) || provider == CiEnvironment.None)
-            return null;
-        return new CiMetadata(provider, index.CiBuildNumber, index.CiBranch, index.CiCommitSha, index.CiPipelineUrl, index.CiRepository, index.CiRunId, index.CiRunAttempt);
-    }
+        "provider" => index.CiProvider,
+        "buildNumber" => index.CiBuildNumber,
+        "branch" => index.CiBranch,
+        "commitSha" => index.CiCommitSha,
+        "pipelineUrl" => index.CiPipelineUrl,
+        "repository" => index.CiRepository,
+        "runId" => index.CiRunId,
+        _ => index.CiRunAttempt
+    });
+
+    /// <summary>The CI run a <c>ciMetadata</c> names, by its members; null off CI.</summary>
+    private static CiMetadata? CiOf(Func<string, string?> member) =>
+        Enum.TryParse<CiEnvironment>(member("provider"), ignoreCase: true, out var provider) && provider != CiEnvironment.None
+            ? new CiMetadata(provider, member("buildNumber"), member("branch"), member("commitSha"), member("pipelineUrl"), member("repository"), member("runId"), member("runAttempt"))
+            : null;
 
     public static bool AnyFilter(QueryOptions options) =>
         options.Flaky || options.New || options.Failing || options.Regressed || options.Changed;
@@ -913,16 +1041,15 @@ internal static class ReportHistory
     /// calls once for every run: the analysis spells out only the call lists a verdict is named from (#91), and this one is
     /// wanted whether or not anything changed.
     /// </summary>
-    public static IReadOnlyList<string>? CallsOf(HistoryVerdicts verdicts, ScenarioHistory entry, HistoryRun run, HistoryShapes? shapes, HistoryLedger ledger)
+    public static IReadOnlyList<string>? CallsOf(HistoryReading reading, HistorySubject scenario)
     {
-        // The entry's place in the analysis is its place in the roster, and so in the run's columns.
-        var position = -1;
-        for (var i = 0; i < verdicts.Scenarios.Count && position < 0; i++)
-            if (ReferenceEquals(verdicts.Scenarios[i], entry))
-                position = i;
-        return run.CallSetAt(position) is { } indices && shapes is not null
-            ? indices.Select(shapes.At).Where(line => line is not null).Select(line => line!).ToArray()
-            : run.ShapeSetAt(position) is { } fingerprint ? ledger.CallsOf(fingerprint) : null;
+        // The scenario's place in the run it is of, whose columns the calls are in.
+        if (reading.Runs.FirstOrDefault(run => run.PositionOf(scenario.Ordinal) >= 0) is not { } its)
+            return null;
+        var position = its.PositionOf(scenario.Ordinal);
+        return its.Run.CallSetAt(position) is { } indices && its.Shapes is { } shapes
+            ? [.. indices.Select(shapes.At).OfType<string>()]
+            : its.Run.ShapeSetAt(position) is { } fingerprint ? reading.Ledger.CallsOf(fingerprint) : null;
     }
 
     /// <summary>One scenario's row of the <c>--json</c> envelope.</summary>
@@ -933,6 +1060,7 @@ internal static class ReportHistory
             ["address"] = scenario.Address,
             ["stableId"] = scenario.StableId,
             ["feature"] = scenario.FeatureName,
+            ["suite"] = scenario.Suite,
             ["scenario"] = scenario.Name,
             ["result"] = scenario.Result,
             ["primary"] = HistoryVerdictNames.Name(entry.Primary),
@@ -972,6 +1100,24 @@ internal static class ReportHistory
             source = reading.Source,
             ledger = reading.LedgerPath,
             ledgerSource = reading.LedgerSource.ToString(),
+            // Every suite the run being read is of, one for most reports: what is said of each is its own, where the members beside
+            // this one add them up.
+            suites = Parts(reading).Select(part => new
+            {
+                suite = part.Verdicts.Suite,
+                summary = HistorySummary.Line(part.Verdicts),
+                runId = part.Verdicts.RunId,
+                runsRecorded = part.Verdicts.RunsRecorded,
+                coldStart = part.Verdicts.ColdStart,
+                partial = part.Verdicts.Partial,
+                previousFullCount = part.Verdicts.PreviousFullCount,
+                pace = PaceOf(part.Verdicts),
+                degraded = part.Verdicts.Runs[^1].Degraded,
+                behaviourVerdicts = part.Run.HasCalls,
+                counts = CountsOf(part.Verdicts),
+                absent = AbsentOf(part.Verdicts),
+                newDependencies = part.Verdicts.NewDependencies
+            }).ToArray(),
             stream = verdicts.Stream,
             runId = verdicts.RunId,
             runsRecorded = verdicts.RunsRecorded,
@@ -979,16 +1125,30 @@ internal static class ReportHistory
             coldStart = verdicts.ColdStart,
             partial = verdicts.Partial,
             previousFullCount = verdicts.PreviousFullCount,
-            pace = verdicts.Runs.Count > 0 && verdicts.Runs[^1].Pace is { } pace ? Math.Round(pace, 2) : (double?)null,
+            pace = PaceOf(verdicts),
             degraded = verdicts.Runs.Count > 0 && verdicts.Runs[^1].Degraded,
             behaviourVerdicts = reading.BehaviourVerdicts,
-            counts = verdicts.Counts.OrderBy(p => HistoryAnalyzer.Precedence(p.Key)).ToDictionary(p => HistoryVerdictNames.Name(p.Key), p => p.Value),
-            absent = verdicts.Absent.Select(a => new { stableId = a.StableId, feature = a.Feature, scenario = a.Name, lastRunId = a.LastRunId }).ToArray(),
+            counts = CountsOf(verdicts),
+            absent = AbsentOf(verdicts),
             newDependencies = verdicts.NewDependencies,
             nearMisses = misses.Select(m => new { address = m.Subject.Address, stableId = m.Subject.StableId, kind = m.Kind, reason = m.Reason, runId = m.RunId, runsAgo = m.RunsAgo }).ToArray(),
-            failingOutside = verdicts.FailingOutside.Select(o => new { stableId = o.StableId, feature = o.Feature, scenario = o.Name, runId = o.RunId, runsAgo = o.RunsAgo }).ToArray(),
+            failingOutside = EachOf(verdicts).SelectMany(of => of.FailingOutside.Select(o => new { stableId = o.StableId, suite = of.Suite, feature = o.Feature, scenario = o.Name, runId = o.RunId, runsAgo = o.RunsAgo })).ToArray(),
             compare = verdicts.Compare is { } c ? new { stream = c.Stream, summary = HistorySummary.Line(c), runsRecorded = c.RunsRecorded } : null
         };
+
+        static double? PaceOf(HistoryVerdicts of) => of.Runs.Count > 0 && of.Runs[^1].Pace is { } pace ? Math.Round(pace, 2) : null;
+        static object CountsOf(HistoryVerdicts of) => of.Counts.OrderBy(p => HistoryAnalyzer.Precedence(p.Key)).ToDictionary(p => HistoryVerdictNames.Name(p.Key), p => p.Value);
+        static IEnumerable<HistoryVerdicts> EachOf(HistoryVerdicts of) => of.BySuite.Count > 0 ? of.BySuite : [of];
+        static object AbsentOf(HistoryVerdicts verdicts) => EachOf(verdicts).SelectMany(of => of.Absent.Select(a => new { stableId = a.StableId, suite = of.Suite, feature = a.Feature, scenario = a.Name, lastRunId = a.LastRunId })).ToArray();
+    }
+
+    /// <summary>Each suite's part of a reading, its own verdicts beside the run and the scenarios they are of; the whole where there is one.</summary>
+    private static IEnumerable<(HistoryVerdicts Verdicts, SuiteRun Run, IReadOnlyList<HistorySubject> Subjects)> Parts(HistoryReading reading)
+    {
+        if (reading.Runs.Count == 1)
+            return [(reading.Verdicts, reading.Runs[0], reading.Subjects)];
+        var subjects = reading.Subjects.ToDictionary(s => s.Ordinal);
+        return reading.Runs.Zip(reading.Verdicts.BySuite, (run, verdicts) => (verdicts, run, (IReadOnlyList<HistorySubject>)[.. run.Rows.Select(row => subjects[row])]));
     }
 
     /// <summary>The analysis options the verb's flags give, the same for a report and for a ledger line.</summary>
@@ -1026,7 +1186,7 @@ internal static class ReportHistory
     public static HistoryRun? ResolveRun(HistoryLedger ledger, string? suite, string? stream, string wanted, TextWriter error)
     {
         var runs = ledger.Runs(suite).Where(r => stream is null || string.Equals(r.Stream, stream, StringComparison.Ordinal)).ToList();
-        var label = (suite ?? "(unnamed)") + (stream is null ? "" : $" on {stream}");
+        var label = HistorySuites.Name(suite) + (stream is null ? "" : $" on {stream}");
 
         if (string.Equals(wanted, LastFailedAlias, StringComparison.OrdinalIgnoreCase))
         {
@@ -1085,9 +1245,12 @@ internal static class ReportHistory
     /// What an empty filter nearly held: a scenario of this run that failed earlier in the window, one that
     /// fails now under another verdict, one that has flipped without being flaky. Newest failure first.
     /// </summary>
-    public static IReadOnlyList<NearMiss> NearMisses(HistoryReading reading, QueryOptions options)
+    public static IReadOnlyList<NearMiss> NearMisses(HistoryReading reading, QueryOptions options) =>
+        [.. Parts(reading).SelectMany(part => NearMisses(part.Verdicts, part.Subjects, reading, options)).OrderBy(m => m.RunsAgo).ThenBy(m => m.Subject.Ordinal)];
+
+    /// <summary>One suite's: how many runs ago something was is counted in that suite's runs.</summary>
+    private static List<NearMiss> NearMisses(HistoryVerdicts verdicts, IReadOnlyList<HistorySubject> subjects, HistoryReading reading, QueryOptions options)
     {
-        var verdicts = reading.Verdicts;
         var position = new Dictionary<string, int>(StringComparer.Ordinal);
         for (var i = 0; i < verdicts.Runs.Count; i++)
             position[verdicts.Runs[i].RunId] = i;
@@ -1096,9 +1259,10 @@ internal static class ReportHistory
         int? Ago(string runId) => position.TryGetValue(runId, out var at) ? verdicts.Runs.Count - 1 - at : null;
 
         var misses = new List<NearMiss>();
-        foreach (var subject in reading.Subjects)
+        foreach (var subject in subjects)
         {
-            if (verdicts.At(subject.Ordinal, subject.StableId) is not { } entry)
+            // From the whole reading, which has a suite's entries under the report's rows.
+            if (reading.Verdicts.At(subject.Ordinal, subject.StableId) is not { } entry)
                 continue;
             var failedNow = entry.Current == HistoryFormat.Failed;
             var lastFailure = entry.Points.Take(entry.Points.Count - 1).LastOrDefault(p => p.Result == HistoryFormat.Failed);
@@ -1116,7 +1280,7 @@ internal static class ReportHistory
                     failedNow ? verdicts.RunId : lastFailure?.RunId, failedNow ? 0 : lastFailure is null ? 0 : Ago(lastFailure.RunId) ?? entry.LastFailedRunsAgo ?? 0));
         }
 
-        return misses.OrderBy(m => m.RunsAgo).ThenBy(m => m.Subject.Ordinal).ToArray();
+        return misses;
     }
 
     private static string ShortfallName(HistoryFlakyShortfall shortfall)
@@ -1202,15 +1366,17 @@ internal static class ReportHistory
                          + $"{flips[0].Subject.Address} — {flips[0].Entry.Flips} {Plural(flips[0].Entry.Flips, "flip", "flips")}, {ShortfallText(flips[0].Entry, reading)} ({flips[0].RunsAgo} runs ago)"
                          + $" · next: history {reading.Next(flips[0].Subject)}";
 
-        if (outside.Count > 0)
+        // Suite by suite in a report of several: which run was partial, and whose earlier run is the one to ask for.
+        foreach (var its in outside.GroupBy(o => o.SuiteShown, StringComparer.Ordinal).Select(group => group.ToList()))
         {
             // The run is named, not aliased: `last-failed` is the newest run with ANY failure, which a newer
             // filtered run can be. And unfiltered: what failed there may have BROKEN there, and `--failing`
             // would be empty a second time.
-            var newest = outside.OrderBy(o => o.RunsAgo).First();
-            yield return $"also: {outside.Count} {Plural(outside.Count, "scenario", "scenarios")} outside this partial run {Plural(outside.Count, "was", "were")} failing when {Plural(outside.Count, "it", "they")} last ran "
-                         + (outside.Count == 1 ? $"({newest.RunId})" : $"(most recently in {newest.RunId})")
-                         + $" · next: history --run {newest.RunId}";
+            var newest = its.OrderBy(o => o.RunsAgo).First();
+            var suite = newest.SuiteShown;
+            yield return $"also: {its.Count} {Plural(its.Count, "scenario", "scenarios")} outside {(suite is null ? "this" : $"{suite}'s")} partial run {Plural(its.Count, "was", "were")} failing when {Plural(its.Count, "it", "they")} last ran "
+                         + (its.Count == 1 ? $"({newest.RunId})" : $"(most recently in {newest.RunId})")
+                         + $" · next: history --run {newest.RunId}" + (suite is null ? "" : $" --suite {QueryOptions.Quote(suite)}");
         }
     }
 }
@@ -1219,13 +1385,15 @@ internal static class ReportHistory
 /// What a history row is about: a scenario of the report (<c>s3</c>), or - with no report - a position of
 /// the run's roster, which has no ordinal anybody else can use and is addressed by its stable id.
 /// </summary>
-internal sealed record HistorySubject(string Address, int Ordinal, string StableId, string FeatureName, string Name, string Result)
+/// <param name="Suite">The suite it is of; null where none was named.</param>
+/// <param name="InSuite">What a row says of that after the name, in a report that holds several suites' scenarios; empty in any other.</param>
+internal sealed record HistorySubject(string Address, int Ordinal, string StableId, string FeatureName, string Name, string Result, string? Suite, string InSuite = "")
 {
     public static HistorySubject Of(ScenarioEntry scenario) =>
-        new(scenario.Address, scenario.Ordinal, scenario.StableId, scenario.FeatureName, scenario.Name, scenario.Result);
+        new(scenario.Address, scenario.Ordinal, scenario.StableId, scenario.FeatureName, scenario.Name, scenario.Result, scenario.Suite, scenario.InSuite);
 
     public static HistorySubject Of(HistoryRoster roster, HistoryRun run, int position) =>
-        new("sid:" + roster.Ids[position], position, roster.Ids[position], roster.Features[position], roster.Names[position], ResultName(run.ResultAt(position)));
+        new("sid:" + roster.Ids[position], position, roster.Ids[position], roster.Features[position], roster.Names[position], ResultName(run.ResultAt(position)), run.Suite);
 
     /// <summary>What follows <c>history</c> to ask for this scenario alone: the address with a report, the flag without one.</summary>
     public string NextArgs => Address.StartsWith("sid:", StringComparison.Ordinal) ? "--sid " + StableId : Address;
@@ -1241,15 +1409,22 @@ internal sealed record HistorySubject(string Address, int Ordinal, string Stable
     };
 }
 
-/// <summary>One reading of one run, however the run was come by.</summary>
+/// <summary>One reading of one run, however the run was come by, or of a merged report's several, one a suite.</summary>
 /// <param name="Source"><see cref="FromReport"/> or <see cref="FromLedger"/>.</param>
-/// <param name="Run">The run that was analysed, for what is read off its own line (<c>--calls</c>).</param>
+/// <param name="Runs">The run that was analysed, or each suite's, for what is read off its own line (<c>--calls</c>).</param>
 /// <param name="Ledger">The ledger it was read against, which names the calls behind a fingerprint.</param>
 /// <param name="ReportsDirectory">The directory of the report the command was given, when one was: where a run is kept under <c>runs/</c>, or is not. Null for a reading with no report at all.</param>
+/// <param name="SuiteAsked">The suite the command named, as it named it.</param>
 internal sealed record HistoryReading(HistoryVerdicts Verdicts, IReadOnlyList<HistorySubject> Subjects, string LedgerPath, HistoryLocationSource LedgerSource,
-    bool BehaviourVerdicts, string Source, HistoryAnalysisOptions Analysis, HistoryRun Run, HistoryShapes? Shapes, HistoryLedger Ledger, string? ReportsDirectory = null)
+    string Source, HistoryAnalysisOptions Analysis, IReadOnlyList<SuiteRun> Runs, HistoryLedger Ledger, string? ReportsDirectory = null, string? SuiteAsked = null)
 {
     public const string FromReport = "report", FromLedger = "ledger";
+
+    /// <summary>Whether the behaviour of every run that was read could be judged.</summary>
+    public bool BehaviourVerdicts => Runs.All(run => run.HasCalls);
+
+    /// <summary>What names the run again: a report or a ledger of several suites is asked about one of them, and a run is one suite's.</summary>
+    public string RunArgs => $"--run {Verdicts.RunId}" + (SuiteAsked is { } suite ? $" --suite {QueryOptions.Quote(suite)}" : "");
 
     /// <summary>
     /// What follows <c>history</c> to ask for one scenario of THIS reading. A run read from the ledger is
@@ -1257,7 +1432,7 @@ internal sealed record HistoryReading(HistoryVerdicts Verdicts, IReadOnlyList<Hi
     /// another run, and one the scenario may not be in.
     /// </summary>
     public string Next(HistorySubject subject) =>
-        Source == FromLedger ? $"--run {Verdicts.RunId} {subject.NextArgs}" : subject.NextArgs;
+        Source == FromLedger ? $"{RunArgs} {subject.NextArgs}" : subject.NextArgs;
 }
 
 /// <summary>A scenario an empty filter nearly held.</summary>

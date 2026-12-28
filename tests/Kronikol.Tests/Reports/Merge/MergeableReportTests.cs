@@ -509,7 +509,8 @@ public class MergeableReportTests
             ciMetadata: null);
         var merged = MergeableReportMerger.Merge([reportA, MergeableReportReader.Parse(jsonB)]);
 
-        var outputPath = Path.Combine(Path.GetTempPath(), "kronikol-merge-test", "Combined.html");
+        using var folder = new OwnFolder();
+        var outputPath = Path.Combine(folder.Path, "Combined.html");
         var written = MergeableReportRenderer.Render(merged, outputPath, title: "Combined Report");
         var html = ReportHtml.Read(written);
 
@@ -525,8 +526,6 @@ public class MergeableReportTests
         Assert.Contains("<script id=\"iflow-segments\" type=\"application/json\">{", html);
         // Whole-test-flow fragment injected verbatim.
         Assert.Contains("<div>flame</div>", html);
-
-        File.Delete(written);
     }
 
     [Fact]
@@ -551,10 +550,10 @@ public class MergeableReportTests
             ciMetadata: null);
         var merged = MergeableReportMerger.Merge([MergeableReportReader.Parse(Shard(1)), MergeableReportReader.Parse(Shard(34))]);
 
-        var outputPath = Path.Combine(Path.GetTempPath(), "kronikol-merge-edge-test", "Combined.html");
+        using var folder = new OwnFolder();
+        var outputPath = Path.Combine(folder.Path, "Combined.html");
         var written = MergeableReportRenderer.Render(merged, outputPath, title: "Combined Report");
         var html = ReportHtml.Read(written);
-        File.Delete(written);
 
         // The page's diagram sources, gzipped in its puml-data map, the component panel's among them.
         var data = System.Text.RegularExpressions.Regex.Match(html, "<script id=\"puml-data\" type=\"application/json\">(.*?)</script>");
@@ -592,11 +591,11 @@ public class MergeableReportTests
             ciMetadata: null);
         var merged = MergeableReportMerger.Merge([MergeableReportReader.Parse(json)]);
 
-        var outputPath = Path.Combine(Path.GetTempPath(), "kronikol-merge-colour-test", "Combined.html");
+        using var folder = new OwnFolder();
+        var outputPath = Path.Combine(folder.Path, "Combined.html");
         var written = MergeableReportRenderer.Render(merged, outputPath, title: "Combined Report",
             options: new ReportConfigurationOptions { DependencyColors = new() { ["sql"] = "#123456" } });
         var html = ReportHtml.Read(written);
-        File.Delete(written);
 
         var edge = ComponentSources(html).SelectMany(src => src.Split('\n')).Select(l => l.TrimEnd('\r'))
             .Single(l => l.StartsWith("ordersApi -", StringComparison.Ordinal));
@@ -615,5 +614,16 @@ public class MergeableReportTests
             using var reader = new StreamReader(gzip);
             return reader.ReadToEnd();
         }).ToList();
+    }
+
+    /// <summary>A folder of the test's own: three of these wrote to one of a fixed name, so two test runs on one machine took a file from each other.</summary>
+    private sealed class OwnFolder : IDisposable
+    {
+        public string Path { get; } = Directory.CreateTempSubdirectory("kronikol-merged-page").FullName;
+
+        public void Dispose()
+        {
+            try { Directory.Delete(Path, recursive: true); } catch (IOException) { } catch (UnauthorizedAccessException) { }
+        }
     }
 }

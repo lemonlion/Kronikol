@@ -1,0 +1,314 @@
+== rerun
+  Payments' own report:  history: 1 broke (against 6 earlier runs on main)
+  attempt 1, merged gate:  exit 1  new-failures: 2 ú quarantined: 0 ú gate: FAILED (new-failures 2 > 0)
+        s0  Message Handler Tests > Handles the message  [Orders.Tests]  broke - passed in gh:1006:1 (abc6), failing now
+        s2  Message Handler Tests > Handles the message  [Payments.Tests]  broke - passed in gh:1006:1 (abc6), failing now
+    recorded   gh:1007:1  Orders.Tests  2 scenarios
+    recorded   gh:1007:1  Payments.Tests  2 scenarios
+  attempt 2, the merge:    history: 1 fixed, 1 still failing (2 suites, each against 7 earlier runs on main)
+  attempt 2, merged gate:  exit 0  new-failures: 0 ú quarantined: 0 ú gate: passed
+        s2  Message Handler Tests > Handles the message  [Payments.Tests]  failing - failing since gh:1007:1 (abc7), 2 runs
+  attempt 2, Payments' own report gated:  exit 1  new-failures: 1 ú quarantined: 0 ú gate: FAILED (new-failures 1 > 0)
+        s0  Message Handler Tests > Handles the message  broke - passed in gh:1006:1 (abc6), failing now
+  attempt 2, the merge imported:
+    imported   gh:1007:2  Orders.Tests  2 scenarios  2026-12-01T16:10:00Z
+    imported   gh:1007:2  Payments.Tests  2 scenarios  2026-12-01T16:10:00Z
+    2 run(s) imported, 0 already there, 0 failed  <temp>\ledger\history.jsonl
+    Imported runs carry results, attempts and durations; behaviour verdicts need the History.run.json a Kronikol run writes.
+
+== local
+  Orders' own report:   history: 1 broke (against 6 earlier runs on local)
+  Payments' own report: history: nothing changed (not printed)
+  the merge:            history: 1 still failing (2 suites, against 6 to 7 earlier runs each on local)
+  gate, merged:         exit 0  new-failures: 0 ú quarantined: 0 ú gate: passed
+        s0  Message Handler Tests > Handles the message  [Orders.Tests]  failing - failing since local:20261201T160000Z:ff71d336, 2 runs
+  gate, Orders:         exit 1  new-failures: 1 ú quarantined: 0 ú gate: FAILED (new-failures 1 > 0)
+        s0  Message Handler Tests > Handles the message  broke - passed in local:20261201T150000Z:ff71d336, failing now
+    ! mergeable-format report
+    ! no History.run.json beside the report - behaviour verdicts are off; results, attempts and durations still compare
+    history: 1 still failing (2 suites, against 6 to 7 earlier runs each on local)
+      Orders.Tests: 1 still failing (against 7 earlier runs on local)
+      Payments.Tests: nothing changed (against 6 earlier runs on local)
+    ledger: <temp>\ledger\history.jsonl ú stream local ú run local:20261201T160005Z:ff71d336
+    
+    s0  Message Handler Tests > Handles the message  [Orders.Tests]
+      failing            PPPPPPFF   failing since local:20261201T160000Z:ff71d336, 2 runs
+    1 scenario(s) with a verdict ú history s3 for one in full
+
+== suite-slots
+    s0  013f152457e958ee  Accounts > Handles the message  Passed
+    s1  c81ce0285ad45a03  Accounts > Retries twice  Passed
+    s2  2f8cc044fbedc441  Checkout > Pays  Passed
+    s3  2f8cc044fbedc441  Checkout > Pays  Failed
+  gate, Orders' own:            exit 1  new-failures: 1 ú quarantined: 0 ú gate: FAILED (new-failures 1 > 0)
+        s1  Checkout > Pays  broke - passed in gh:1006:1 (abc6), failing now
+  gate, merged:                 exit 1  new-failures: 1 ú quarantined: 0 ú gate: FAILED (new-failures 1 > 0)
+        s3  Checkout > Pays  [Orders.Tests]  broke - passed in gh:1006:1 (abc6), failing now
+  gate, merged, --suite Orders: exit 0  new-failures: 0 ú quarantined: 0 ú gate: passed
+  query history --suite Orders: exit 0
+    ! mergeable-format report
+    ! no History.run.json beside the report - behaviour verdicts are off; results, attempts and durations still compare
+    history: 1 broke (against 6 earlier runs on main)
+    ledger: <temp>\ledger\history.jsonl ú stream main ú run gh:1007:1
+    
+    no scenario in this run has a verdict other than stable ú 2 scenarios read against 6 earlier run(s)
+  query history s3 --suite Orders: exit 0
+    ! mergeable-format report
+    ! no History.run.json beside the report - behaviour verdicts are off; results, attempts and durations still compare
+    s3  Checkout > Pays  sid:2f8cc044fbedc441
+    verdict: stable
+    evidence: passed in every one of the last 7 runs with a verdict
+  query history s0 --suite Orders: exit 1
+    s0 has no history entry - the report's scenario list and the ledger disagree; re-run kronikol history record for this run.
+
+== calls
+    s0  82ac6d279b9800e0  Accounts > Opens  Passed
+    s1  0b108bc9c16baf67  Money > Pays  Passed
+    s2  bb7cadb87fce99af  Zones > Lists  Passed
+  history s0 --calls: exit 0
+      s0  Accounts > Opens  sid:82ac6d279b9800e0
+      distinct calls, as templated (1):
+        Caller>Orders API GET /orders/open 200
+      s0 ú 6 earlier run(s) on main ú next: history ú failures
+  history s1 --calls: exit 0
+      s1  Money > Pays  sid:0b108bc9c16baf67
+      distinct calls, as templated (1):
+        Caller>Orders API GET /orders/zones 200
+      s1 ú 6 earlier run(s) on main ú next: history ú failures
+  history s2 --calls: exit 0
+      s2  Zones > Lists  sid:bb7cadb87fce99af
+      no call list for this run: it needs the History.run.json the run wrote beside the report (3.17.0 or later, HistoryShapes on)
+      s2 ú 6 earlier run(s) on main ú next: history ú failures
+      
+  Payments' own report, s0 --calls:
+      distinct calls, as templated (1):
+        Caller>Payments API GET /payments/pay 200
+      s0 ú 6 earlier run(s) on main ú next: history ú failures
+
+== mixed-diff
+    s0  73c0340d1133f653  Message Handler Tests > Handles the message  Passed
+    s1  ff1c31209af298c1  Message Handler Tests > Retries twice  Passed
+    s2  42edaae9eeadea72  Message Handler Tests > Handles the message  Failed
+    s3  67141ab787b69515  Message Handler Tests > Rejects a bad message  Passed
+  diff of the old merged baseline and today's merge: exit 0
+    ! old: Merged 2 reports from 2 different suites, so the merged report records none and every stableId in it is computed without one - they will not match either the sh.
+    ! old: mergeable-format report
+    ! new: Report 2 names no suite, so the ids of their scenarios are computed without one and their history is read from the runs recorded without one. Set ReportConfigur.
+    ! new: mergeable-format report
+    - old-merged.json  2026-12-01T09:59:30Z  4 scenarios, 0 failed
+    + merged.json  2026-12-01T10:59:30Z  4 scenarios, 1 failed
+    
+    ! 2 scenarios share a stableId (repeated rows or retries) - matched in order
+    New (2):
+      s2 Handles the message [Failed]
+      s3 Rejects a bad message [Passed]
+    
+    Slower (1):
+      s0 1s  2s  Handles the message
+    
+    Gone (2):
+      Handles the message
+      Rejects a bad message
+    
+    Tracking (2):
+      Orders API  1  0 calls  - no longer tracked
+      not compared: 2 calls in 2 scenario(s) only in the old run, 2 calls in 2 new scenario(s)
+    
+    matched on stableId ú compare s3 s7 for two scenarios in one run
+
+== skipped-unnamed
+    s0  93601232b8216626  Health > Returns 200  Skipped
+    s1  4469a4cdf3befceb  Health > Orders only  Passed
+    s2  aaa1c80213633acc  Health > Payments only  Passed
+    ! Other: 1 scenario(s) were supplied twice with the same result and timing - the same runner's output given to the merge more than once - and were counted once.
+
+== old-skipped
+  the old merge given first:
+    s0  93601232b8216626  Health > Returns 200  Skipped
+    s1  aaa1c80213633acc  Health > Payments only  Passed
+    s2  7074fbc0a5d3288e  Health > Returns 200  Skipped
+    s3  3e3755eaaaa3645f  Health > Orders only  Passed
+  the old merge given last:
+    s0  93601232b8216626  Health > Returns 200  Skipped
+    s1  aaa1c80213633acc  Health > Payments only  Passed
+    s2  93601232b8216626  Health > Returns 200  Skipped
+    s3  7074fbc0a5d3288e  Health > Returns 200  Skipped
+    s4  3e3755eaaaa3645f  Health > Orders only  Passed
+
+== rerun-other-order
+  Payments' own report:  history: 1 broke (against 6 earlier runs on main)
+  attempt 1, merged gate:  exit 1  new-failures: 2 ú quarantined: 0 ú gate: FAILED (new-failures 2 > 0)
+        s0  Message Handler Tests > Handles the message  [Orders.Tests]  broke - passed in gh:1006:1 (abc6), failing now
+        s2  Message Handler Tests > Handles the message  [Payments.Tests]  broke - passed in gh:1006:1 (abc6), failing now
+    recorded   gh:1007:1  Payments.Tests  2 scenarios
+    recorded   gh:1007:1  Orders.Tests  2 scenarios
+  attempt 2, the merge:    history: 1 broke (2 suites, each against 6 earlier runs on main)
+  attempt 2, merged gate:  exit 1  new-failures: 1 ú quarantined: 0 ú gate: FAILED (new-failures 1 > 0)
+        s2  Message Handler Tests > Handles the message  [Payments.Tests]  broke - passed in gh:1006:1 (abc6), failing now
+  attempt 2, Payments' own report gated:  exit 1  new-failures: 1 ú quarantined: 0 ú gate: FAILED (new-failures 1 > 0)
+        s0  Message Handler Tests > Handles the message  broke - passed in gh:1006:1 (abc6), failing now
+  attempt 2, the merge imported:
+    duplicate  gh:1007:1  Orders.Tests  2 scenarios  2026-12-01T16:10:00Z
+    duplicate  gh:1007:1  Payments.Tests  2 scenarios  2026-12-01T16:10:00Z
+    0 run(s) imported, 2 already there, 0 failed  <temp>\ledger\history.jsonl
+    Imported runs carry results, attempts and durations; behaviour verdicts need the History.run.json a Kronikol run writes.
+
+== own-id
+  Orders' own report:   history: 1 broke (against 6 earlier runs on local)
+  the merge:            history: 1 still failing (2 suites, each against 7 earlier runs on local)
+  gate, merged:         exit 0  new-failures: 0 ú quarantined: 0 ú gate: passed
+        s0  Message Handler Tests > Handles the message  [Orders.Tests]  failing - failing since gitlab:9007:1, 2 runs
+
+== json-one
+  scenarios: exit 0, suite members: "suite":"Orders.Tests"
+  failures: exit 0, suite members: 
+  history: exit 0, suite members: "suites":null "suite":null
+  summary: exit 0, suite members: 
+
+== partial
+  query history: exit 0
+    ! mergeable-format report
+    ! no History.run.json beside the report - behaviour verdicts are off; results, attempts and durations still compare
+    history: 1 absent (2 suites, each against 6 earlier runs on main)
+      Orders.Tests: nothing changed (against 6 earlier runs on main)
+      Payments.Tests: 1 absent (against 6 earlier runs on main)
+    ledger: <temp>\ledger\history.jsonl ú stream main ú run gh:1007:1
+    this run is partial: 21 scenarios, the last full run had 26 - a filter answers for these 21 only
+    
+    no scenario in this run has a verdict other than stable ú 21 scenarios read against 6 earlier run(s)
+    also: 1 scenario outside this partial run was failing when it last ran (gh:1006:1) ú next: history --run gh:1006:1
+    
+    absent - in gh:1006:1 and not in this run:
+      sid:b854f204363b4146  Pay > Pays 20
+  the hint, `history --run gh:1006:1`: exit 2
+    merged.json holds 2 suites - --run reads one suite's runs: name it with --suite: Orders.Tests, Payments.Tests.
+
+== degraded
+  gate, Orders' own: exit 0
+    history: nothing changed (against 8 earlier runs on main)
+    ledger: <temp>\ledger\history.jsonl ú stream main ú run gh:1009:1
+    advisory: this run is degraded: passing scenarios took 4.1x their usual; no duration-regression is read in a degraded run (--degraded-by 0 switches that off)
+    new-failures: 0
+    flaky: 0
+    duration-regression: 0
+  gate, merged: exit 0
+    history: nothing changed (2 suites, each against 8 earlier runs on main)
+      Orders.Tests: nothing changed (against 8 earlier runs on main)
+      Payments.Tests: nothing changed (against 8 earlier runs on main)
+    ledger: <temp>\ledger\history.jsonl ú stream main ú run gh:1009:1 ú no History.run.json beside the report, behaviour verdicts off
+    new-failures: 0
+    flaky: 0
+    duration-regression: 0
+    behaviour-change: 0
+
+== templates
+  Orders' own run:    history: nothing changed (not printed)
+  Payments' own run:  history: nothing changed (not printed)
+  the merge:          (no history line)
+    ! Other: Merged 2 reports that do not record the same HistoryShapeTemplates, so the merged report records none, and a query of it templates a route by the built-in rules only: report 1 records 1 rule (8841f56e); report 2 records none.
+
+== empty
+  the merge: exit 1
+    No matching report files found. Ensure the tests were run with GenerateMergeableData enabled.
+
+== suite-one
+  both: gate --suite Orders: exit 0
+    history: nothing changed (against 6 earlier runs on main)
+    ledger: <temp>\ledger\history.jsonl ú stream main ú run gh:1007:1 ú no History.run.json beside the report, behaviour verdicts off
+    new-failures: 0
+    flaky: 0
+    duration-regression: 0
+  both: query history --suite Orders: exit 0
+    history: nothing changed (against 6 earlier runs on main)
+  one: gate --suite Orders: exit 1
+    history: 2 new (against 6 earlier runs on main)
+    ledger: <temp>\ledger\history.jsonl ú stream main ú run gh:1007:1 ú no History.run.json beside the report, behaviour verdicts off
+    new-failures: 1
+      s0  Message Handler Tests > Handles the message  new - first seen in this stream, failing
+    flaky: 0
+  one: query history --suite Orders: exit 0
+    history: 2 new (against 6 earlier runs on main)
+  both: gate --suite Nobody: exit 2
+
+== shard-names
+    s0  a01ddc97e56812bd  Validation Tests > Rejects invalid input [field: f1]  Passed
+    s1  782c5289a5561a95  Validation Tests > Rejects invalid input [field: f2]  Passed
+    s2  784511d458be9d81  Validation Tests > Rejects invalid input [field: f3]  Passed
+    s3  e49c128eb436095b  Validation Tests > Rejects invalid input [field: f4]  Passed
+  2 feature card(s), 0 parameter table(s), 8 row(s)
+    (no diagnostics)
+
+== local-import
+    imported   local:20261201T160005Z:ff71d336  Orders.Tests  2 scenarios  2026-12-01T16:00:05Z
+    duplicate  local:20261201T160005Z:ff71d336  Payments.Tests  2 scenarios  2026-12-01T16:00:05Z
+    1 run(s) imported, 1 already there, 0 failed  <temp>\ledger\history.jsonl
+  run lines before 14, after 15
+  Orders' next own report: history: 1 still failing (against 8 earlier runs on local)
+
+== suite-missing
+  the merge without Payments: (no history line)
+  gate: exit 0  new-failures: 0 ú quarantined: 0 ú gate: passed
+    ! mergeable-format report
+    ! no History.run.json beside the report - behaviour verdicts are off; results, attempts and durations still compare
+    history: nothing changed (2 suites, each against 6 earlier runs on main)
+      Orders.Tests: nothing changed (against 6 earlier runs on main)
+      Third.Tests: nothing changed (against 6 earlier runs on main)
+    ledger: <temp>\ledger\history.jsonl ú stream main ú run gh:1007:1
+    
+    no scenario in this run has a verdict other than stable ú 3 scenarios read against 6 earlier run(s)
+
+== agree
+  a: history: 4 broke, 1 always failing (3 suites, each against 6 earlier runs on main)
+  a: 18 scenarios, 18 ids, all of them the projects' own: True
+     order: s0:c36e s1:ed3e s2:38ee s3:4c3d s4:e1df s5:3bb7 s6:a589 s7:83b2 s8:3576 s9:7a6b s10:a11a s11:b624 s12:4a1f s13:f006 s14:b7e2 s15:c926 s16:3a80 s17:4fd0
+     page ids not in the data file: 0, data file ids not in the page: 0
+     labs ids not in the data file: 0, not in labs: 0
+     Failures.jsonl: 5 failures, 0 at an address that is another scenario's
+    ! Report 3 names no suite, so the ids of their scenarios are computed without one and their history is read from the runs recorded without one. Set ReportConfigur.
+    ! mergeable-format report
+    ! no History.run.json beside the report - behaviour verdicts are off; results, attempts and durations still compare
+    history: 4 broke, 1 always failing (3 suites, each against 6 earlier runs on main)
+      (no suite): 2 broke (against 6 earlier runs on main)
+      Orders.Tests: 2 broke, 1 always failing (against 6 earlier runs on main)
+      Payments.Tests: nothing changed (against 6 earlier runs on main)
+    ledger: <temp>\ledger\history.jsonl ú stream main ú run gh:1007:1
+    
+    s3  Order API > Handles  [(no suite)]
+      broke              PPPPPPF    passed in gh:1006:1 (abc6), failing now
+    s5  Order API > Handles  [Orders.Tests]
+      broke              PPPPPPF    passed in gh:1006:1 (abc6), failing now
+    s15  Zed o > Only here  [Orders.Tests]
+      broke              PPPPPPF    passed in gh:1006:1 (abc6), failing now
+    s17  Zed t > Only here  [(no suite)]
+      broke              PPPPPPF    passed in gh:1006:1 (abc6), failing now
+    s12  Validation Tests > Rejects [field: b]  [Orders.Tests]
+      always-failing     FFFFFFF    failed in every one of the last 7 runs with a verdict
+    5 scenario(s) with a verdict ú history s3 for one in full
+  b: history: 4 broke, 1 always failing (3 suites, each against 6 earlier runs on main)
+  b: 18 scenarios, 18 ids, all of them the projects' own: True
+     order: s0:c36e s1:ed3e s2:38ee s3:4c3d s4:e1df s5:3bb7 s6:a589 s7:83b2 s8:3576 s9:7a6b s10:a11a s11:b624 s12:4a1f s13:f006 s14:b7e2 s15:c926 s16:3a80 s17:4fd0
+     page ids not in the data file: 0, data file ids not in the page: 0
+     labs ids not in the data file: 0, not in labs: 0
+     Failures.jsonl: 5 failures, 0 at an address that is another scenario's
+    ! Report 1 names no suite, so the ids of their scenarios are computed without one and their history is read from the runs recorded without one. Set ReportConfigur.
+    ! mergeable-format report
+    ! no History.run.json beside the report - behaviour verdicts are off; results, attempts and durations still compare
+    history: 4 broke, 1 always failing (3 suites, each against 6 earlier runs on main)
+      (no suite): 2 broke (against 6 earlier runs on main)
+      Orders.Tests: 2 broke, 1 always failing (against 6 earlier runs on main)
+      Payments.Tests: nothing changed (against 6 earlier runs on main)
+    ledger: <temp>\ledger\history.jsonl ú stream main ú run gh:1007:1
+    
+    s3  Order API > Handles  [(no suite)]
+      broke              PPPPPPF    passed in gh:1006:1 (abc6), failing now
+    s5  Order API > Handles  [Orders.Tests]
+      broke              PPPPPPF    passed in gh:1006:1 (abc6), failing now
+    s15  Zed o > Only here  [Orders.Tests]
+      broke              PPPPPPF    passed in gh:1006:1 (abc6), failing now
+    s17  Zed t > Only here  [(no suite)]
+      broke              PPPPPPF    passed in gh:1006:1 (abc6), failing now
+    s12  Validation Tests > Rejects [field: b]  [Orders.Tests]
+      always-failing     FFFFFFF    failed in every one of the last 7 runs with a verdict
+    5 scenario(s) with a verdict ú history s3 for one in full
+  the merge beside its shards, again1: 18 scenarios, same order True
+  the merge beside its shards, again2: 18 scenarios, same order True

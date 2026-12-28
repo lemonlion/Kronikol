@@ -139,6 +139,10 @@ internal static class MergeCommand
             // What may be missing is said in the report as well: whoever reads it does not see this job's log.
             if (found.Missing.Count > 0)
                 merged = merged with { Diagnostics = [.. merged.Diagnostics, .. found.Missing.Select(said => new DiagnosticEntry(DiagnosticKind.Other, "The merge " + said))] };
+            // Whose the scenarios are, where the reports are of several test projects: one whose suite was not found shows here.
+            if (merged.Features.GroupBy(f => f.Suite ?? "", StringComparer.Ordinal).OrderBy(g => g.Key, StringComparer.Ordinal).ToList() is { Count: > 1 } suites)
+                @out.WriteLine($"{suites.Count} suites: " + string.Join(", ", suites.Select(suite =>
+                    $"{History.HistorySuites.Name(suite.Key.Length == 0 ? null : suite.Key)} ({suite.Sum(f => f.Scenarios.Length)} scenario{(suite.Sum(f => f.Scenarios.Length) == 1 ? "" : "s")})")));
             // The shards' files are carried beside the merged report before anything is written, so the entry saying which
             // could not be (#148) is on the report itself: its HTML, its data file, its digest, its labs page and kronikol
             // query all read the one list. Render alone could only add it to the HTML it draws.
@@ -258,7 +262,7 @@ internal static class MergeCommand
         }
 
         var branch = CiMetadataDetector.PullRequestTarget(getEnvironmentVariable);
-        var (roster, run, shapes) = HistoryRunOf(merged, ledger);
+        var runs = HistoryRunsOf(merged, ledger);
         History.HistoryQuarantineList? quarantine = null;
         History.HistoryAliases? aliases = null;
         try
@@ -273,10 +277,10 @@ internal static class MergeCommand
 
         exit = 0;
         // A pull request build reads against the branch it targets, as the shards' own runs did.
-        return History.HistoryAnalyzer.Analyse(ledger, roster, run, new History.HistoryAnalysisOptions
+        return History.HistorySuites.Analyse(ledger, runs, new History.HistoryAnalysisOptions
         {
             Branch = branch
-        }, quarantine, aliases, shapes: shapes);
+        }, quarantine, aliases);
     }
 
     /// <summary>
@@ -285,17 +289,42 @@ internal static class MergeCommand
     /// recorded under (#230) and bridged to the patterns the lines of its suite were recorded under, as query history does with
     /// a run it rebuilds from a report. Its calls are its own, and the list its call sets index into beside it: it has every one,
     /// where a report has none, so a change can be named whether or not the ledger holds the run.
+    /// <para>
+    /// A run for each suite the merged report holds (#152, plans/MERGED_SUITES_PLAN.md 5.4), in the report's order: its scenarios and the
+    /// calls they made, as that suite's own run was built. A call of no scenario is in none, since a merge does not know whose it was, but
+    /// for one that expired, which names the scenario it came from.
+    /// </para>
     /// </summary>
-    internal static (History.HistoryRoster Roster, History.HistoryRun Run, History.HistoryShapes? Shapes) HistoryRunOf(MergeableReport merged, History.HistoryLedger? ledger = null)
+    internal static IReadOnlyList<History.SuiteRun> HistoryRunsOf(MergeableReport merged, History.HistoryLedger? ledger = null)
     {
-        var built = History.HistoryRunBuilder.Build(merged.Features, merged.Interactions, merged.Suite, merged.CiMetadata,
-            new DateTimeOffset(merged.EndTime.ToUniversalTime()),
-            new History.HistoryBuildOptions { ServiceId = merged.ServiceId, ShapeRules = History.HistoryShapeRules.Create(merged.ShapeTemplates) },
-            merged.RunIds.Count > 0 ? merged.RunIds[^1] : null);
-        var run = built.Run with { Ids = merged.RunIds.Count > 0 ? merged.RunIds : null, CiId = History.HistoryRunBuilder.CiRunId(merged.CiMetadata) };
-        if (ledger is not null)
-            run = ReportHistory.Bridged(ReportHistory.FoundIn(ledger, built.Roster, run), built.RawCalls, ledger);
-        return (built.Roster, run, built.Shapes);
+        // The order the run builder and every writer put a report's features in, so that a row is the scenario's sN.
+        var (rows, row) = (new List<(Feature Feature, int First)>(), 0);
+        foreach (var feature in merged.Features.OrderBy(f => f.DisplayName))
+        {
+            rows.Add((feature, row));
+            row += feature.Scenarios.Length;
+        }
+
+        var several = FeatureSuites.Several(merged.Features);
+        var runs = new List<History.SuiteRun>();
+        foreach (var suite in rows.GroupBy(r => r.Feature.Suite ?? "", StringComparer.Ordinal))
+        {
+            var features = suite.Select(r => r.Feature).ToArray();
+            var scenarios = features.SelectMany(f => f.Scenarios).Select(s => s.Id).ToHashSet(StringComparer.Ordinal);
+            // The runs its part is from: off CI, and where a project's report is an earlier run's, not the ones the others' are from.
+            var its = merged.PartOf(several ? features[0].Suite : merged.Suite);
+            var built = History.HistoryRunBuilder.Build(features,
+                several ? [.. merged.Interactions.Where(i => scenarios.Contains(i.TestId) || i.ExpiredFromTestId is { } from && scenarios.Contains(from))] : merged.Interactions,
+                its.Suite, its.CiMetadata, new DateTimeOffset(its.EndTime.ToUniversalTime()),
+                new History.HistoryBuildOptions { ServiceId = merged.ServiceId, ShapeRules = History.HistoryShapeRules.Create(merged.ShapeTemplates) },
+                its.RunIds.Count > 0 ? its.RunIds[^1] : null);
+            var run = built.Run with { Ids = its.RunIds.Count > 0 ? its.RunIds : null, CiId = History.HistoryRunBuilder.CiRunId(its.CiMetadata) };
+            if (ledger is not null)
+                run = ReportHistory.Bridged(ReportHistory.FoundIn(ledger, built.Roster, run), built.RawCalls, ledger);
+            runs.Add(new History.SuiteRun(new History.HistoryFragment(History.HistoryFormat.Version, built.Roster, run, built.Shapes),
+                [.. suite.SelectMany(r => Enumerable.Range(r.First, r.Feature.Scenarios.Length))], HasCalls: true));
+        }
+        return runs;
     }
 
     /// <summary>
@@ -471,6 +500,9 @@ internal static class MergeCommand
         w.WriteLine("  a run prints: where the files are, how big the data file is, what failed, and the command");
         w.WriteLine("  that explains it. A shard given twice - the same artifact in two folders, a previous merge's");
         w.WriteLine("  output left in the directory - is counted once.");
+        w.WriteLine("  Reports of several test projects stay apart where each names its suite (SuiteName): each feature");
+        w.WriteLine("  says which project it is from, and --history reads each against its own runs. The merge prints the");
+        w.WriteLine("  suites it found; with no such line it found one, or none was named.");
         w.WriteLine();
         w.WriteLine("Arguments:");
         w.WriteLine("  <inputs...>          Files, directories (searched recursively), or patterns with a wildcard in the");

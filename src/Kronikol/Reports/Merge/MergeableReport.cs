@@ -20,7 +20,8 @@ public sealed record MergeableReport
     /// The suite the shard's <c>stableId</c>s were computed under. It has to travel, because a merge
     /// RECOMPUTES ids rather than copying them - so a merged report written without it carries the
     /// unscoped, pre-3.1.0 form even when every shard resolved a suite, and its ids then match neither
-    /// its own shards nor a baseline promoted from it.
+    /// its own shards nor a baseline promoted from it. Null where the report names none, and in a merge of
+    /// several test projects' reports, where each feature carries its own and the ids are computed under that.
     /// </summary>
     public string? Suite { get; init; }
 
@@ -79,6 +80,22 @@ public sealed record MergeableReport
     /// one of its runs' for a merge. Empty when the file does not say, which is every file an older Kronikol wrote.
     /// </summary>
     internal IReadOnlyList<string> RunIds { get; init; } = [];
+
+    /// <summary>
+    /// The suites of a report that holds several, by name: whose runs each one's part is from, which the members above say of all of them
+    /// together. Empty for a report of one suite, whose runs those are.
+    /// </summary>
+    internal IReadOnlyList<SuitePart> Suites { get; init; } = [];
+
+    /// <summary>
+    /// What the report says of the runs one suite's features are from: the suite's own part, or the report's own word where it is of one suite.
+    /// One of several that has no part, in a file somebody edited, does not say its run: the root's ids are other suites' as well.
+    /// </summary>
+    internal SuitePart PartOf(string? suite) =>
+        Suites.FirstOrDefault(part => string.Equals(part.Suite, suite, StringComparison.Ordinal))
+        ?? (Suites.Count == 0 && (Suite is not null || !FeatureSuites.Several(Features))
+            ? new SuitePart(suite, StartTime, EndTime, CiMetadata, RunIds)
+            : new SuitePart(suite, StartTime, EndTime, null, []));
 
     /// <summary>
     /// The PlantUML server the run's CI summary asks for its pictures (<see cref="ReportConfigurationOptions.PlantUmlServerBaseUrl"/>), empty

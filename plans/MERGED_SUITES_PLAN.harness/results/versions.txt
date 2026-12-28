@@ -1,0 +1,42 @@
+5.35.2 here is its own source at 895980fe, built; the shards were written by the published packages.
+
+== the prototype's merged file, read by 5.35.2
+! mergeable-format report
+s0    FAIL   3.68s     1 calls  Handles the message  1.55s warm-up
+        Assert.Equal() Failure: Values differ Expected: OK Actual: BadRequest
+s1    pass   0.45s     1 calls  Rejects a bad message
+s2    pass   3.37s     1 calls  Handles the message
+s3    pass   0.48s     1 calls  Retries twice
+4 scenarios
+! mergeable-format report
+! no History.run.json beside the report — behaviour verdicts are off; results, attempts and durations still compare
+history: nothing changed (0 runs recorded in the main stream; flakiness and duration verdicts need 5)
+gate: FAILED (new-failures 1 > 0)
+== the prototype's merged file and a shard, merged by 5.35.2
+exit 0
+! Merged 2 reports from 2 different suites, so the merged report records none and every stableId in it is computed without one — they will not match either the sh…
+! mergeable-format report
+s0    FAIL   3.68s     1 calls  Handles the message  ×3  1.55s warm-up
+        Assert.Equal() Failure: Values differ Expected: OK Actual: BadRequest
+s1    pass   0.45s     1 calls  Rejects a bad message  ×2
+s2    pass   3.37s     1 calls  Handles the message  ×3
+s3    pass   0.48s     1 calls  Retries twice
+s4    FAIL   3.68s     1 calls  Handles the message  ×3  1.55s warm-up
+        Assert.Equal() Failure: Values differ Expected: OK Actual: BadRequest
+s5    pass   0.45s     1 calls  Rejects a bad message  ×2
+6 scenarios
+== diff: 5.35.2's merged baseline against the prototype's merge of the same shards
+Cannot match scenarios: no stableId is shared by the two reports, yet 3 scenario name(s) are. The ids were computed under different suites — old: (none recorded), new: Orders.Api.Tests, Payments.Api.Tests.
+Matched by stableId, every scenario would read as new and gone. Give both runs the same SuiteName, or compare two reports of one suite.
+exit 2
+== 5.35.2's merged file beside its shards, merged by the prototype
+Merging 3 report file(s):
+2 suites: Orders.Api.Tests (2 scenarios), Payments.Api.Tests (2 scenarios)
+! 4 scenario(s) were supplied twice with the same result and timing - the same runner's output given to the merge more than once - and were counted once; 1 shard(…
+! mergeable-format report
+s0    FAIL   3.68s     1 calls  Handles the message  [Orders.Api.Tests]  1.55s warm-up
+        Assert.Equal() Failure: Values differ Expected: OK Actual: BadRequest
+s1    pass   0.45s     1 calls  Rejects a bad message  [Orders.Api.Tests]
+s2    pass   3.37s     1 calls  Handles the message  [Payments.Api.Tests]
+s3    pass   0.48s     1 calls  Retries twice  [Payments.Api.Tests]
+4 scenarios

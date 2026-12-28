@@ -42,13 +42,18 @@ public record ReportConfigurationOptions
     /// The suite this run belongs to. It scopes every <c>stableId</c>, so it is what stops two projects
     /// that both have a <c>Cake</c> feature with an <c>Order a cake</c> scenario from minting the same id
     /// and colliding when their reports are combined — by <c>kronikol merge</c>, by an ingest folding two
-    /// runners, or by a cross-run ledger.
+    /// runners, or by a cross-run ledger. A merged report of several suites says whose each feature is, and
+    /// reads each suite against its own runs.
     ///
     /// <para>Default: <c>null</c>, which means Kronikol resolves it from the test assembly that produced
     /// the run (see <see cref="Reports.RunSuite"/>). Set it explicitly when the assembly name is not the
-    /// identity you want carried across runs — for example when one assembly is sharded into several jobs
-    /// that should stay distinguishable, or when an assembly is renamed and existing ids must survive.
+    /// identity you want carried across runs — for example when an assembly is renamed and existing ids must
+    /// survive, or when one assembly is sharded into several jobs that should stay distinguishable. A merge
+    /// keeps such jobs apart too: a feature split over two of them is two features there.
     /// </para>
+    ///
+    /// <para>Set it in each project's own options. A constant in a class that several projects share makes
+    /// them one suite, and their tests of one name one test.</para>
     ///
     /// <para>Changing this value re-keys every scenario in the run: deep links of the form
     /// <c>#sid-&lt;id&gt;</c> and any stored baseline are keyed on it.</para>

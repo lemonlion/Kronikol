@@ -13,6 +13,7 @@ public class Stylesheets
     private static readonly Lazy<string> ReportDiagnosticsStyleSheetLazy = new(() => Load("report-diagnostics-styles.css"));
     private static readonly Lazy<string> LabsStyleSheetLazy = new(() => Load("labs-styles.css"));
     private static readonly Lazy<string> WarmUpStyleSheetLazy = new(() => Load("warm-up-styles.css"));
+    private static readonly Lazy<string> SuitesStyleSheetLazy = new(() => Load("suites-styles.css"));
     private static readonly Lazy<string> SearchStyleSheetLazy = new(() => Load("search-styles.css"));
 
     private static string Load(string fileName)
@@ -50,6 +51,10 @@ public class Stylesheets
     /// <summary>The rules of the first-call warm-up's marks: the muted text in a duration badge and the shaded share of a
     /// timeline bar (plans/WARM_UP_PLAN.md R2). Carried only by a page that draws a mark.</summary>
     internal static string WarmUpStyleSheet => WarmUpStyleSheetLazy.Value;
+
+    /// <summary>The rules of a feature's suite beside its name and of the History tab's table of suites (#152,
+    /// plans/MERGED_SUITES_PLAN.md 5.5). Carried only by a page that holds several suites' features.</summary>
+    internal static string SuitesStyleSheet => SuitesStyleSheetLazy.Value;
 
     /// <summary>The rules of the search (plans/SEARCH_PLAN.md 4.2 to 4.6): the button on the title line, the query
     /// builder, the Search tab and the marks of a match, in the report's tokens only. Carried by every page with the

@@ -1,0 +1,16 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <AssemblyName>Kronikol.Tests</AssemblyName>
+    <RootNamespace>Probe</RootNamespace>
+    <IsPackable>false</IsPackable>
+    <NoWarn>$(NoWarn);CS1591;NU1903</NoWarn>
+    <GenerateDocumentationFile>false</GenerateDocumentationFile>
+    <RunSettingsFilePath></RunSettingsFilePath>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="..\..\..\probe-src\*.cs" />
+    <ProjectReference Include="..\src\Kronikol.Tool\Kronikol.Tool.csproj" />
+  </ItemGroup>
+</Project>

@@ -115,6 +115,7 @@ public static partial class QueryCommand
         {
             address = $"s{s.Ordinal}",
             feature = index.Scenario(s.Ordinal)?.FeatureName,
+            suite = index.Scenario(s.Ordinal)?.Suite,
             scenario = index.Scenario(s.Ordinal)?.Name,
             storedBytes = s.Stored,
             decodedBytes = s.Decoded
@@ -133,7 +134,7 @@ public static partial class QueryCommand
             {
                 var scenario = index.Scenario(ordinal);
                 writer.Line($"{"s" + ordinal.ToString(CultureInfo.InvariantCulture),-6} {Bytes(decoded),13} {Share(decoded),6}  "
-                            + QueryWriter.OneLine($"{scenario?.FeatureName} / {scenario?.Name}", 90));
+                            + QueryWriter.OneLine($"{scenario?.FeatureName} / {scenario?.Name}", 90) + scenario?.InSuite);
             }
         }
 
