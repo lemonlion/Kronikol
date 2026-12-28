@@ -293,8 +293,12 @@ prototype's patch, without P11 and P14 to P16 and with P5, is `prototype/r1-the-
 
 - **P19. In a lower window a place stands as far down it as it did.** A short scenario lands in the middle, and held at that
   height as a phone is turned on its side, its title was at the very end of the window (378 px of 390). `in_this_window` takes
-  the share of what shows below the bar, and gives the old height back with the old window. The saved place carries the window's
-  height (`h`) for the same: Forward after the phone was turned.
+  the share of what shows below the bar, and gives the old height back with the old window. The place of something held carries
+  the window's height (`h`) for the same: Forward after the phone was turned.
+- **P20. The top of the page is the top.** There the first thing with an address is the first feature, half a window down. Held to
+  it, the page scrolled down by whatever came to stand above it: 200 px where the header grew that much after a reload. A place
+  saved at the top is a scroll to the top, and nothing is held. A held place counts at where the page would stand, not where it
+  does: a short report, loaded again, cannot scroll until its diagram is drawn, and a second reload then is not at the top (R46).
 
 In code: UH (`lay_out`, `hold_landing`, `let_go_of_landing`, `jump_into_view`, `in_this_window`, `reveal_url_anchor`), NAV (`address`,
 `capture`, `drawnAbove`, `reserve`, `restore`, `settle`, `arrive`), `report-search-hit-script.js`
@@ -437,6 +441,8 @@ R16 passes on R1 in every run tried, and needs no change until R3.
 | R42, a reader who scrolls on in the frame a diagram is drawn (three engines) | P7's two frames | green, a guard |
 | R43, a reload 6,000 px down a scenario of 300 steps (three engines) | P7 on the way back | 1,636 px in Chromium, 1,763 in WebKit; in Firefox the step had its place, and other scenarios were shown there |
 | R44, a phone turned on its side after a link, and between Back and Forward (Chromium, WebKit) | P19 | green, a guard: nothing is held, and the browser keeps the title in the window |
+| R45, a reader at the top of the page is returned to the top: the header grows after the reload, a phone is turned | P20 | green, a guard |
+| R46, two reloads of a report shorter than the window until its diagram is drawn | P20 | 250 px |
 | `StableIdDeepLinkTests.A_sid_link_far_down_to_a_scenario_taller_than_the_window_lands_on_its_title` (three engines) | P7 | -697, -717, -717 px |
 | `ExportFilteredHtmlRenderingTests.A_height_the_page_holds_a_diagram_at_stays_out_of_the_export` | the export's reset | red |
 | `DeepLinkReportTests.Report_expands_scenario_from_hash_on_load`, changed | the height is asked after `lay_out` | red |
@@ -472,6 +478,7 @@ R16 passes on R1 in every run tried, and needs no change until R3.
   | a page grown too short is the reader's scroll; known by where it stands now alone; by where it stood alone; by its end and not its height | R40 in Firefox and WebKit; R40, one row each; R41 |
   | a Summary row only scrolls; a match in a tall place is not held | R36, one row each |
   | a landing stands as far down a lower window; a saved place knows no window | R44 |
+  | the top of the page is held to the first feature there; a held place counts at where the page stands | R45; R46 |
 
 - **The whole end-to-end suite and the core suite**, announced to peers before they run.
 
@@ -498,7 +505,7 @@ was run again.
 **R1, a patch, the next free number. Closes #235.** P1 to P4, P11 and P14 to P16, the facts of 5.1. It stands alone: the
 saving fix by itself left 0 of 53 of the issue's presses wrong (M1).
 
-**R2, a patch, after it.** P6 to P10 and P17 to P19, the facts of 5.2.
+**R2, a patch, after it.** P6 to P10 and P17 to P20, the facts of 5.2.
 
 **R3, a patch, after that.** P5, P12 and P13 (F4 and F11), added 2026-12-28.
 
@@ -676,11 +683,17 @@ otherwise once looked into: nothing is left to report. The questions as they wer
     - The height written on a scenario as it was given back did nothing where it was needed. In the frame a diagram is drawn
       the browser takes the height it noted before that. Two frames do it, with nothing written (P7, R42).
     - A count of the landings that had laid a scenario out was not needed: the one after is on the screen.
+  - **What a hold does that the released report did not** was asked next, and two things came of it: a phone turned on its side
+    lost the title (P19, R44), and a reader at the top of the page did not stay there (P20, R45). Both are guards, as the released
+    report holds nothing.
   - **An independent review of R2 and R3**, by an agent with the code and its intent, on the state before those changes. Seven
     faults, five of them R3's (4.6). R2's two, both in WebKit: a page left alone moved by 2,842 px a minute after a reload, as
     the heights kept for two diagrams far above were given up with time (now only once they are drawn, R35), and an export
     could hold a scenario the reader had closed at the height it had open (the height written on it, gone since: R20 asks
     that a landing leaves nothing behind).
+  - **Two facts raced on CI.** R34's row of the press listened for a press that Playwright tried twice; it grows and presses in one
+    go now. A fact of BDDfy's page waited for a load event that the report's loader can take away; the helper for it waits for the
+    address and then the report.
 
 ## Appendix A. Harness
 

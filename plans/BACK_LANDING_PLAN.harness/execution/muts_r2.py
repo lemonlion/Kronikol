@@ -12,10 +12,8 @@ M={
  'zoom':     ('the zoom keeps a place of its own during a landing', C, [("        if (window._landing) return null;\n","")], [L+'R19*']),
  'layout':   ('nothing is laid out before it is aimed at', U, [("        c.style.contentVisibility = 'visible';\n","")], ['StableIdDeepLinkTests.A_sid_link_far_down_to_a_scenario_taller*',L+'R19*']),
  'export':   ("the export keeps this page's heights", 'report-export-function.js', [("        el.style.minHeight = el.style.boxSizing = '';\n","")], ['ExportFilteredHtmlRenderingTests.A_height_the_page_holds*']),
- 'whole':    ('a place is kept to a whole pixel', N, [("dy: Math.round((el.getBoundingClientRect().top - off - top) * 100) / 100,","dy: Math.round(el.getBoundingClientRect().top - off - top),")], [L+'R33*']),
  'hair':     ('a height a hair under a whole pixel is cut off', U, [("top: Math.max(0, y) + 0.01,","top: Math.max(0, y),")], [L+'R33*']),
  'held':     ('what is under the bar is the place while a landing is held', N, [("var held = window._landing, by = held","var held = null, by = held")], [L+'R34*']),
- 'stands':   ('a held place is saved where it stands', N, [("return place(by[n], its, held.off());","return place(by[n], its, 0);")], [L+'R34*']),
  # added 2026-12-28, evening: every rule of the patch
  'status':   ('the status line can be the anchor', N, [("white-space:nowrap;overflow-anchor:none'","white-space:nowrap'")], [L+'R39*']),
  'ends':     ('no press lets a landing go', U, [("var ends = ['wheel', 'touchmove', 'keydown', 'pointerdown', 'mousedown', 'click'];","var ends = [];")], [L+'R37*']),
@@ -37,5 +35,9 @@ M={
  'clock':    ('the height is given up with time', N, [("            var drawing = new MutationObserver(function () {\n                drawing.disconnect();\n","            (function () {\n"),("            });\n            drawing.observe(box, { childList: true, subtree: true });\n","            })();\n"),("api.whenDrawn(box).then(free);","api.whenDrawn(box, { timeout: 60000 }).then(free);")], [L+'R35*']),
  'aimdeep':  ('a place is aimed at with its scenario not laid out', N, [("        var give_back = lay_out(el);\n","        var give_back = null;\n")], [L+'R43*']),
  'lower':    ('a landing stands as far down a lower window', U, [("return share < 1 && top > foot ? foot + (top - foot) * share : top;","return top;")], [L+'R44*']),
- 'oldheight':('a saved place knows no window', N, [(" h: window.innerHeight,","")], [L+'R44*']),
+ 'whole':    ('a place is kept to a whole pixel', N, [("dy: Math.round((el.getBoundingClientRect().top - off - top) * 100) / 100,","dy: Math.round(el.getBoundingClientRect().top - off - top),")], [L+'R33*']),
+ 'stands':   ('a held place is saved where it stands', N, [("return place(by[n], its, held.off());","return place(by[n], its, 0);")], [L+'R34*']),
+ 'oldheight':('a saved place knows no window', N, [(" h: held ? window.innerHeight : undefined,","")], [L+'R44*']),
+ 'top':      ('the top of the page is held to the first feature there', N, [("        if (saved.y <= 0) {\n            scroll_page_to(0);\n            settle(done);\n            return true;\n        }\n","")], [L+'R45*']),
+ 'wouldbe':  ('a held place counts at where the page stands', N, [("y: y + Math.round(off),","y: y,")], [L+'R46*',L+'R29*']),
 }

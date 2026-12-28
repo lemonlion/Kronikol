@@ -25,6 +25,7 @@ For R2:
   (P10), which had it taken for useless; `end.js` is the case it is for, a reload near the end of the page, with every hold, let
   go and scroll written down and what called each. `oof.js`: which elements Chromium can take for an anchor though the root says
   there are none.
+- `rotate.js`: a phone turned on its side right after a link has landed.
 - `press-grows.js`: the page growing at the very press. `drift.js`: where a title stands after each of several reloads.
 - `review-r2/`: the independent review's probes. `lib.js` serves the diagram engine from this machine's copy, `make.js` makes the
   page with three diagrams in each scenario.

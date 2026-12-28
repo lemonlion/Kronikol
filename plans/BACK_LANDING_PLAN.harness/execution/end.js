@@ -1,6 +1,6 @@
 // end.js --page <path of BackNav_R39_*.html> [--engine chromium] [--dpr 1]   R39 step by step: every hold and let go after the reload, with who did it
 const args = {}; for (let i = 2; i < process.argv.length; i += 2) args[process.argv[i].slice(2)] = process.argv[i + 1];
-const pw = require(require('os').homedir() + '/.nuget/packages/microsoft.playwright/1.59.0/.playwright/package');
+const pw = require(args.pkg || require('os').homedir() + '/.nuget/packages/microsoft.playwright/1.59.0/.playwright/package');
 const url = 'file:///' + require('path').resolve(args.page).replace(/\\/g, '/');
 (async () => {
   const b = await pw[args.engine || 'chromium'].launch({ headless: true });

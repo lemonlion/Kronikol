@@ -60,12 +60,14 @@ Each on a built library with one release's scripts swapped in. Where only one nu
 | R42 (three engines) | green in Firefox and WebKit; in Chromium the browser's own anchoring moves the page before the fact reads it | 0 |
 | R43 (three engines) | 1,636 px in Chromium, 1,763 in WebKit; in Firefox the step had its place, and other scenarios were shown there | 0 |
 | R44 (a phone turned on its side, at once in Chromium and WebKit, and between Back and Forward) | green | green; 378 px down a window of 390 until P19 |
+| R45 (the header grows after a reload at the top; a phone turned) | green | green; 200 px down the page until P20 |
+| R46 | 250 px | 0 |
 | `A_sid_link_far_down_to_a_scenario_taller_than_the_window_lands_on_its_title` (three engines) | -697, -717 and -717 px | on its title |
 | `A_height_the_page_holds_a_diagram_at_stays_out_of_the_export` | `1705px` | none |
 
 ## Mutations of R2
 
-Thirty-seven, each caught. In Chromium, but for those marked with an engine, which show there alone.
+Thirty-nine, each caught. In Chromium, but for those marked with an engine, which show there alone.
 
 | Rule taken out | Facts that fail |
 |---|---|
@@ -97,6 +99,8 @@ Thirty-seven, each caught. In Chromium, but for those marked with an engine, whi
 | a held place with no address of its own goes by the bar | R36 1,477 px |
 | a Summary row only scrolls; a match in a tall place is not held | R36 4,431 px; 1,477 px |
 | a landing stands as far down a lower window; a saved place knows no window | R44 378 and 510 px of a window of 390 |
+| the top of the page is held to the first feature there | R45 200 px |
+| a held place counts at where the page stands | R46 250 px |
 | the export keeps this page's heights | the export's fact |
 
 Four more survived every fact on the way, and are gone from the patch: a rule for a reload in the first frames (the held place
