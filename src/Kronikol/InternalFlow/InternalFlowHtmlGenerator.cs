@@ -175,18 +175,13 @@ public static class InternalFlowHtmlGenerator
                 {
                     flameData = InternalFlowRenderer.GetFlameChartData(segment);
                     var flamePlaceholder = "<div class=\"iflow-flame\" data-diagram-type=\"flamechart\"></div>";
-                    var flameFirst = startTab == InternalFlowTab.FlameChart;
+                    var (mainView, flameView) = Views(startTab);
                     content = flameChartPosition switch
                     {
                         InternalFlowFlameChartPosition.Underneath =>
                             mainContent + "<hr style=\"margin:12px 0\">" + flamePlaceholder,
                         _ => // BehindWithToggle — the configured tab starts active
-                            "<div class=\"iflow-toggle\">"
-                            + $"<button class=\"iflow-toggle-btn{(flameFirst ? "" : " iflow-toggle-active")}\" data-view=\"main\">Activity</button>"
-                            + $"<button class=\"iflow-toggle-btn{(flameFirst ? " iflow-toggle-active" : "")}\" data-view=\"flame\">Flame Chart</button>"
-                            + "</div>"
-                            + $"<div class=\"iflow-view iflow-view-main\"{(flameFirst ? " style=\"display:none\"" : "")}>" + mainContent + "</div>"
-                            + $"<div class=\"iflow-view iflow-view-flame\"{(flameFirst ? "" : " style=\"display:none\"")}>" + flamePlaceholder + "</div>"
+                            mainView + mainContent + "</div>" + flameView + flamePlaceholder + "</div>"
                     };
                 }
 
@@ -302,6 +297,49 @@ public static class InternalFlowHtmlGenerator
         if (contents.Count > 0)
             stored[table!] = new { contents, flames };
         return stored;
+    }
+
+    /// <summary>What opens each of a popup's two views, the buttons for them before the first: the one for <paramref name="startTab"/> is drawn, the other hidden.</summary>
+    private static (string Main, string Flame) Views(InternalFlowTab startTab)
+    {
+        var flameFirst = startTab == InternalFlowTab.FlameChart;
+        return ("<div class=\"iflow-toggle\">"
+                + $"<button class=\"iflow-toggle-btn{(flameFirst ? "" : " iflow-toggle-active")}\" data-view=\"main\">Activity</button>"
+                + $"<button class=\"iflow-toggle-btn{(flameFirst ? " iflow-toggle-active" : "")}\" data-view=\"flame\">Flame Chart</button>"
+                + "</div>"
+                + $"<div class=\"iflow-view iflow-view-main\"{(flameFirst ? " style=\"display:none\"" : "")}>",
+            $"<div class=\"iflow-view iflow-view-flame\"{(flameFirst ? "" : " style=\"display:none\"")}>");
+    }
+
+    /// <summary>
+    /// One entry of the popups' map as a mergeable file holds it, its popups started on <paramref name="startTab"/>. The file has them as its run's
+    /// page did, and a merge is told the tab for its own page, whose whole-test flows start on it (#153). The entry itself where nothing changes.
+    /// </summary>
+    internal static object StartedOn(JsonElement entry, InternalFlowTab startTab)
+    {
+        if (entry.ValueKind != JsonValueKind.Object)
+            return entry;
+
+        var wanted = Views(startTab);
+        var other = Views(startTab == InternalFlowTab.FlameChart ? InternalFlowTab.Activity : InternalFlowTab.FlameChart);
+        string Started(string? content) =>
+            (content ?? "").Replace(other.Main, wanted.Main, StringComparison.Ordinal).Replace(other.Flame, wanted.Flame, StringComparison.Ordinal);
+
+        // A popup's own content, in a file written before 4.0.1, and the table of them that later ones share (StoreFlowsOnce).
+        if (entry.TryGetProperty("content", out var content) && content.ValueKind == JsonValueKind.String && Started(content.GetString()) is var one && one != content.GetString())
+        {
+            var popup = System.Text.Json.Nodes.JsonObject.Create(entry)!;
+            popup["content"] = one;
+            return popup;
+        }
+        if (entry.TryGetProperty("contents", out var contents) && contents.ValueKind == JsonValueKind.Array
+            && contents.EnumerateArray().All(c => c.ValueKind == JsonValueKind.String) && contents.EnumerateArray().Any(c => Started(c.GetString()) != c.GetString()))
+        {
+            var table = System.Text.Json.Nodes.JsonObject.Create(entry)!;
+            table["contents"] = new System.Text.Json.Nodes.JsonArray([.. contents.EnumerateArray().Select(c => (System.Text.Json.Nodes.JsonNode?)Started(c.GetString()))]);
+            return table;
+        }
+        return entry;
     }
 
     /// <summary>Where <paramref name="item"/> sits in <paramref name="list"/>, added at the end the first time it is seen.</summary>

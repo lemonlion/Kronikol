@@ -186,9 +186,6 @@ public static class ReportGenerator
     // runEnd: where what the run says at its end goes; null is where this process's lines reach the CI (RunEndOutput).
     internal static void CreateStandardReportsWithDiagramsInEnvironment(Feature[] features, DateTime startRunTime, DateTime endRunTime, ReportConfigurationOptions options, RunEnvironment? environment, Func<string, string?> getEnv, Action<string>? beforeFirstWrite = null, IReadOnlyList<FlowSpan>? spans = null, string? historyBaseDirectory = null, AttachmentContext? attachments = null, IReadOnlyList<string>? ciTitle = null, RunEndOutput? runEnd = null)
     {
-        // The run settles some options for itself (no specifications of a part of the tests, SVG for internal flow, the component
-        // diagram's colours), on a copy: the caller's object may write another report, a complete run's after a partial one's.
-        options = options with { ComponentDiagramOptions = options.ComponentDiagramOptions is { } component ? component with { } : null };
         var previous = ActiveReportsDirectory.Value;
         ActiveReportsDirectory.Value = ResolveReportsDirectory(options);
         // A host that already scoped a collector (kronikol ingest, a dashboard) keeps it — its entries and
@@ -220,6 +217,11 @@ public static class ReportGenerator
     private static void CreateStandardReportsWithDiagramsCore(Feature[] features, DateTime startRunTime, DateTime endRunTime, ReportConfigurationOptions options, RunEnvironment? environment, Func<string, string?> getEnv, Action<string>? beforeFirstWrite, IReadOnlyList<FlowSpan>? suppliedSpans, string? historyBaseDirectory,
         AttachmentContext? attachmentContext, bool printsDiagnostics, IReadOnlyList<string>? ciTitle)
     {
+        // The run settles some options for itself (no specifications of a part of the tests, SVG for internal flow, the component
+        // diagram's colours), on a copy: the caller's object may write another report, a complete run's after a partial one's. What a mergeable
+        // file says of them is what the caller gave.
+        var given = options;
+        options = options with { ComponentDiagramOptions = options.ComponentDiagramOptions is { } component ? component with { } : null };
         // Guard: skip report generation entirely when there are zero scenarios.
         // This prevents the xUnit v3 test-discovery pass (which triggers
         // ITestPipelineStartup but runs no tests) from overwriting a valid
@@ -309,7 +311,10 @@ public static class ReportGenerator
         {
             // the run's tests: a scenario that is not a test (an ingest's fold, a stack's start-up) is none of those expected
             var scenarioCount = features.SelectMany(f => f.Scenarios).Count(s => !s.NotATest);
-            if (scenarioCount < options.ExpectedTestCount())
+            // Asked once, for this and for the mergeable file.
+            var expected = options.ExpectedTestCount();
+            options.ExpectedTestCount = () => expected;
+            if (scenarioCount < expected)
             {
                 options.GenerateSpecificationsReport = false;
                 options.GenerateSpecificationsData = false;
@@ -641,7 +646,8 @@ public static class ReportGenerator
                 Add($"{options.HtmlTestRunReportFileName}.{testRunDataExtension}", () =>
                 {
                     var model = BuildRunMergeableModel(features, startRunTime, endRunTime, diagrams, dataLogs, perBoundarySegments, wholeTestSegments, ciMetadata, options, reportDiagnostics, suite, environment, attribution.Value, suppliedSpans?.Count, warmUp,
-                        compressPayloads: !compressed && options.CompressTestRunReportPayloads, parties: parties, shapeTemplates: RunsTemplates(options), runIds: [runId]);
+                        compressPayloads: !compressed && options.CompressTestRunReportPayloads, parties: parties, shapeTemplates: RunsTemplates(options), runIds: [runId],
+                        given: given with { ExpectedTestCount = options.ExpectedTestCount });
                     if (compressed)
                         WriteCompressedReport(model, $"{options.HtmlTestRunReportFileName}.{testRunDataExtension}");
                     else
@@ -6098,7 +6104,8 @@ public static class ReportGenerator
         bool compressPayloads = false,
         PartyTable? parties = null,
         IReadOnlyList<HistoryShapeTemplate>? shapeTemplates = null,
-        IReadOnlyList<string>? runIds = null)
+        IReadOnlyList<string>? runIds = null,
+        ReportConfigurationOptions? given = null)
     {
         var diagramLookup = diagrams?.ToLookup(d => d.TestRuntimeId, d => d.CodeBehind);
 
@@ -6149,17 +6156,11 @@ public static class ReportGenerator
             options.WholeTestFlowVisualization, ciMetadata, diagnostics, trackedLogs,
             stepPathsOverride: attribution?.StepPaths, annotationsOverride: attribution?.Annotations,
             suite: suite, environment: environment, compressPayloads: compressPayloads, warmUp: warmUp, parties: parties, shapeTemplates: shapeTemplates, runIds: runIds,
-            plantUmlServer: RecordedServer(options.PlantUmlServerBaseUrl));
+            reportOptions: ReportOptionsData.ToData(ReportOptionsData.NotAtDefault(given ?? options), options.PlantUmlServerBaseUrl ?? "", RecordingVersion));
     }
 
-    /// <summary>
-    /// The PlantUML server as a mergeable file records it: empty where the run names none, and without a user name and password before its
-    /// host, which have no business in an artifact people download.
-    /// </summary>
-    private static string RecordedServer(string? server) =>
-        string.IsNullOrWhiteSpace(server) ? "" : ServerCredentials.Replace(server, "$1");
-
-    private static readonly Regex ServerCredentials = new(@"^(\s*[A-Za-z][A-Za-z0-9+.-]*://)[^/?#]*@", RegexOptions.CultureInvariant);
+    /// <summary>The version a mergeable file names as the one that recorded its options: the number, without the commit.</summary>
+    internal static string RecordingVersion => KronikolVersion.Split('+')[0];
 
     /// <summary>
     /// Serializes the enriched "mergeable" test-run report: the standard JSON model — captured
@@ -6227,8 +6228,8 @@ public static class ReportGenerator
         PartyTable? parties = null,
         IReadOnlyList<HistoryShapeTemplate>? shapeTemplates = null,
         IReadOnlyList<string>? runIds = null,
-        string? plantUmlServer = null,
-        IReadOnlyList<Merge.SuitePart>? suites = null)
+        IReadOnlyList<Merge.SuitePart>? suites = null,
+        Dictionary<string, object?>? reportOptions = null)
     {
         var payloads = new ReportPayloads(compressPayloads);
         // A merge hands in the shards' marks, None included, and never has them recomputed here.
@@ -6302,10 +6303,9 @@ public static class ReportGenerator
         AddPartiesJson(data, parties);
         AddShapeTemplatesJson(data, shapeTemplates);
 
-        // What a merge cannot otherwise know of the options the run was given (plans/MERGE_AS_ONE_RUN_PLAN.md 2.7): the server its CI
-        // summary asks for pictures. Written at the default too, so that a file without it is one that cannot say.
-        if (plantUmlServer is not null)
-            data["reportOptions"] = new Dictionary<string, object?> { ["plantUmlServerBaseUrl"] = plantUmlServer };
+        // What a merge cannot otherwise know: what the run was told its report looks like (plans/MERGE_AS_ONE_RUN_PLAN.md 6.1).
+        if (reportOptions is not null)
+            data[ReportOptionsData.Key] = reportOptions;
 
         return data;
     }
@@ -8200,13 +8200,15 @@ public static class ReportGenerator
                 ["mergeableFormatVersion"] = new Dictionary<string, object?> { ["type"] = "integer", ["description"] = "Present only on a report written with GenerateMergeableData. Versions the mergeable superset, separately from formatVersion, which versions the shape both files share." },
                 ["wholeTestVisualization"] = new Dictionary<string, object?> { ["type"] = "string", ["enum"] = Enum.GetNames(typeof(WholeTestFlowVisualization)), ["description"] = "Mergeable only: which whole-test-flow rendering the run produced, so a merge rebuilds the same one" },
                 // Deliberately open: a later version adds options to it, and a file it wrote must still pass this one's schema.
-                ["reportOptions"] = new Dictionary<string, object?>
+                [ReportOptionsData.Key] = new Dictionary<string, object?>
                 {
                     ["type"] = "object",
                     ["additionalProperties"] = true,
-                    ["description"] = "Mergeable only: options the run was given that a merge follows, under their own names in camelCase. Absent in a file an older Kronikol wrote, and in a merge of reports that differ",
+                    ["description"] = "Mergeable only: what the run was told its report looks like, as the options of ReportConfigurationOptions that kronikol merge follows, each under its own name in camelCase and only where it is not at its default. kronikol merge --report-options takes a file of the same shape. Absent in a file written before 5.37.1",
                     ["properties"] = new Dictionary<string, object?>
                     {
+                        [ReportOptionsData.RecordedBy] = new Dictionary<string, object?> { ["type"] = "string", ["description"] = "The Kronikol version that recorded the options, whose defaults the ones not named have. Absent where the file cannot say more than the PlantUML server: one written before 5.41.0, or a merge of such files alone" },
+                        [ReportOptionsData.ExpectedTests] = new Dictionary<string, object?> { ["type"] = "integer", ["description"] = "How many tests the whole suite has, where the run was told (ExpectedTestCount)" },
                         ["plantUmlServerBaseUrl"] = new Dictionary<string, object?> { ["type"] = "string", ["description"] = "The PlantUML server the run's CI summary asks for its pictures, whose addresses hold the diagrams' sources. kronikol merge --ci-summary asks the one its reports agree on, and none where they do not. Empty when the run names none" }
                     }
                 },

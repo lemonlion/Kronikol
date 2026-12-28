@@ -4,6 +4,47 @@ All notable changes to this project will be documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/), and this project adheres to [Semantic Versioning](https://semver.org/).
 
+## [5.41.0] - 2026-12-28
+
+A minor (5.40.1 to 5.41.0): a merged report looks as its runs' own reports do, without being told. New to call are
+`MergeableReport.RunOptions()` and `--report-options <file>`, on `kronikol merge` and on `kronikol ingest`. The third release for
+#153 (`plans/MERGE_AS_ONE_RUN_PLAN.md` R2); #111 asked for the file on `ingest`.
+
+### Added
+
+- **A mergeable data file says what its run was told its report looks like.** Its `reportOptions`, which held the PlantUML server alone
+  since 5.37.1, holds 38 report options now: the titles, the CSS, logo and favicon, the component diagram's title, theme and colours,
+  the parameter tables, the steps, the start state of every toggle, and what the CI summary and the Specifications take from them. Each
+  is under its own name in camelCase, and only where it is not at its default. `recordedBy` names the version that wrote them. The
+  standard data file does not change.
+- **`kronikol merge` draws the merged report with what its reports agree on**, option by option. One they differ on is left at its
+  default, and the merge says which: `The reports differ on 1 report option, left at its default: testRunReportTitle. Set it with
+  --report-options.` A report written before this release cannot say, and votes neither way.
+- **`kronikol merge --report-options <file>`** has the last word over the reports, and `-t` over the file. The file is a JSON object of the same
+  options, comments allowed: `{ "testRunReportTitle": "Shop tests", "testRunReportToggleDefaults": { "featuresExpanded": true } }`. It
+  can also switch off the files a merge writes beside the report (`generateFailuresDigest`, `writeQueryScript` and the like). A name
+  or a value it cannot follow ends the merge with exit 2 before a report is read, with all of them named and what each takes.
+- **`kronikol ingest --report-options <file>`** takes the same file, for the settings that have no flag. A flag beats the file.
+- **`MergeableReport.RunOptions()`** gives a program the options its reports agree on, to change and pass to `Render`.
+
+### Changed
+
+- **A sharded suite that sets a title, a logo or a start state sees it on its merged report**, from the first merge where the test
+  projects and `Kronikol.Tool` are both on this release. To leave one out, set it to its default in the file: `{ "customLogoHtml": null }`.
+- **`MergeableReportRenderer.Render` and `MergeFilesToHtml` given no options draw with `RunOptions()`** and no longer with the
+  defaults. Pass `new ReportConfigurationOptions()` for those.
+- **The merged data file says what its page was drawn with**, the flags included, so a merge of it looks the same.
+
+What does not travel: the switches of the files a run writes by default, as a shard told to write its data file alone says nothing of what
+the merge is for; `EmbedHistoryInReport` and `ShowHistorySection`; the names of files; and what is a function, such as
+`RelationshipLabelFormatter`. The file can set all but the last. A diagram's own look (its notes, colours and theme) was decided when it was drawn, and
+is in its source.
+
+### Fixed
+
+- **A merge told to start on the flame chart starts its internal flow popups there too.** `InternalFlowTab` given to `Render` moved a merged
+  page's whole-test flows, and its popups kept the tab of the shards' own pages.
+
 ## [5.40.1] - 2026-12-28
 
 A patch (5.40.0 to 5.40.1): bug fixes, with nothing new to call. Fixes #152 (`plans/MERGED_SUITES_PLAN.md` R1). A reader of a merged data

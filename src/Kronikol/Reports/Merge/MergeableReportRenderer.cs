@@ -22,8 +22,9 @@ public static partial class MergeableReportRenderer
     /// <param name="title">Report title. Left out, the options name the report as they name a run's
     /// (<see cref="ReportConfigurationOptions.TestRunReportTitle"/>, else the component diagram's title or
     /// <see cref="ReportConfigurationOptions.FixedNameForReceivingService"/>, else "Test Run Report").</param>
-    /// <param name="options">Optional configuration, which draws the report as a run's draws its own: every option that
-    /// says what the run report looks like is obeyed, and so are <see cref="ReportConfigurationOptions.GenerateComponentDiagram"/>
+    /// <param name="options">Optional configuration, which draws the report as a run's draws its own. Left out, the report is drawn
+    /// as its runs' were, with what they agree on (<see cref="MergeableReport.RunOptions"/>); to change some of that, pass those with your
+    /// changes. Every option that says what the run report looks like is obeyed, and so are <see cref="ReportConfigurationOptions.GenerateComponentDiagram"/>
     /// and the <see cref="ComponentDiagramOptions.ParticipantFilter"/>. What was decided when the shards were written stays as
     /// they have it: how the diagrams were drawn (their notes, colours, headers and splits), what internal flow was collected and
     /// shown, step and title text, and the suite. The page is always drawn in the browser
@@ -58,7 +59,8 @@ public static partial class MergeableReportRenderer
     /// </summary>
     internal static string RenderCarried(MergeableReport report, string outputPath, string? title = null, ReportConfigurationOptions? options = null, History.HistoryVerdicts? history = null)
     {
-        options ??= new ReportConfigurationOptions();
+        // What the runs' own reports were drawn with, where the caller says nothing.
+        options ??= report.RunOptions();
         title ??= ReportGenerator.GetTestRunReportTitle(options);
 
         EmbeddedComponentDiagram? componentDiagram = null;
@@ -233,8 +235,9 @@ public static partial class MergeableReportRenderer
         if (report.InternalFlowSegments.Count == 0 && report.WholeTestFlow.Count == 0)
             return "";
 
-        // Box the JsonElement values; the serializer emits them as raw JSON, reconstituting the map.
-        var map = report.InternalFlowSegments.ToDictionary(kvp => kvp.Key, kvp => (object)kvp.Value);
+        // The serializer emits the JsonElement values as raw JSON, reconstituting the map: the shards' own, started on this page's tab.
+        var startTab = ReportToggleDefaultsResolver.Resolve(options, specifications: false).InternalFlowTab;
+        var map = report.InternalFlowSegments.ToDictionary(kvp => kvp.Key, kvp => InternalFlowHtmlGenerator.StartedOn(kvp.Value, startTab));
         var linkSources = report.Diagrams.Select(d => (string?)d.CodeBehind).Append(componentDiagramPlantUml).ToArray();
         return DiagramContextMenu.GetInternalFlowConfigScript(options.InternalFlowHasDataBehavior)
                + InternalFlowHtmlGenerator.WrapSegmentData(map, linkSources);
@@ -315,8 +318,8 @@ public static partial class MergeableReportRenderer
             runIds: report.RunIds,
             // And which of them are whose, where it holds several suites (#152).
             suites: report.Suites,
-            // The server the shards agree on, so that a merge of this merge asks it too.
-            plantUmlServer: report.PlantUmlServer);
+            // What the shards agree on, so that a merge of this merge draws the same and asks the same server.
+            reportOptions: ReportOptionsData.ToData(report.OptionsSet, report.PlantUmlServer, ReportGenerator.RecordingVersion));
     }
 
     /// <summary>

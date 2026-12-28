@@ -535,6 +535,24 @@ On `main` after 5.38.3, a patch.
 - **Left, for an issue:** a table of rows says of a row without calls that it made none only where another row has a diagram, and never where the
   row's own diagram has step bars alone. A plain scenario says it in both cases. It is so on a run's page, and this release changes none.
 
+### 16.3 R2, 5.41.0: a merge draws as its runs did
+
+On `main` after 5.40.1, a minor.
+
+- **The key** is section 6.1's, over the one 5.37.1 began. A file without `recordedBy` (5.37.1 to 5.40.1) says the server alone, and nothing of the rest.
+- **The server keeps 5.37.1's rule** (16.1): one report that cannot say keeps the pictures out, where on every other option it votes neither way.
+  `plantUmlServerBaseUrl` in an options file is the merged report's server from then on, the public one included.
+- **What was given is recorded, and not what the run made of it.** A run that holds a part of its tests switches the Specifications off for itself; its
+  file says what was asked for. `ExpectedTestCount` is asked once.
+- **An options file is refused whole**, with everything wrong in it named, what each option takes, and the likeliest name for a misspelt one.
+- **The merge names no option of the Specifications or of the CTRF report among those the reports differ on**, until R3 writes those files.
+- **Found on the way:** each fact of R1 gave an option to the run and to the merge. Given to the merge alone, which `--report-options` now does, one of the
+  26 was half obeyed: the internal flow popups are in the file as the run's page had them, started on its tab. A merge starts them on its own page's.
+- **Checked:** 167 cases in two new classes and three more in two others. 39 deliberate breaks, each caught, two of them after a fact was added for it. CI
+  on this code before #152's release joined it: the core suite on Windows and Linux, the browser suites and the Release build, with one fact of 5.37.1
+  corrected since, which said that a merged file whose reports name two servers has no `reportOptions` at all.
+
+
 ## Appendix A. Where each option goes
 
 All 132 properties of `ReportConfigurationOptions` at `895980fe`, each in one list (`probes/py/classify.py` checks it). T10 holds the lists in the

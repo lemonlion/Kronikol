@@ -44,6 +44,8 @@ public static class MergeableReportMerger
         // one was no earlier run, and a test that had just broken passed the gate.
         var several = FeatureSuites.Several(features);
         var ran = several || features.Length == 0 ? reports : [.. reports.Where(report => SuitesIn(report).Contains(string.IsNullOrEmpty(suite) ? null : suite, StringComparer.Ordinal))];
+        // A report that cannot say votes neither way on how a page looks, where on the server it keeps the pictures out.
+        var optionsSet = ReportOptionsData.Agreed(reports.Select(r => r.OptionsSet), out var optionsDiffering);
 
         return new MergeableReport
         {
@@ -84,6 +86,8 @@ public static class MergeableReportMerger
             ShapeTemplates = shapeTemplates,
             PlantUmlServer = plantUmlServer,
             NoPlantUmlServerBecause = noPlantUmlServerBecause,
+            OptionsSet = optionsSet,
+            OptionsDiffering = optionsDiffering,
             PayloadsCompressed = reports.Any(r => r.PayloadsCompressed),
             FileCompressed = reports.Any(r => r.FileCompressed),
             StepPaths = MergeByScenario(reports.Select(r => r.StepPaths)),

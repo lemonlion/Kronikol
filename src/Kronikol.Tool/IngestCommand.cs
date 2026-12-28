@@ -38,7 +38,9 @@ internal static class IngestCommand
         // The library's default until the flag says otherwise (shown in 3.x, hidden from 4.0.0).
         bool? headersShown = null;
         var componentDiagram = true;
-        var diagnosticsSection = true;
+        bool? diagnosticsSection = null;
+        // What --report-options says the report looks like; a flag of its own beats it.
+        var told = new SortedDictionary<string, string>(StringComparer.Ordinal);
         var redact = true;
         var redactHeaders = new List<string>();
         var featureName = "Ingested";
@@ -143,6 +145,12 @@ internal static class IngestCommand
                         return 2;
                     }
                     browserRenderWorkers = workerCount;
+                    break;
+                case "--report-options":
+                    if (++i >= args.Count) { error.WriteLine("Missing value for " + arg); return 2; }
+                    if (ReportOptionsFile.Read(args[i], error) is not { } read)
+                        return 2;
+                    told = read;
                     break;
                 case "--note-format":
                     if (++i >= args.Count ||
@@ -510,7 +518,7 @@ internal static class IngestCommand
                 @out.WriteLine("  " + spanFile);
         }
 
-        var options = IngestPipeline.DefaultOptions();
+        var options = ReportOptionsData.Apply(told, IngestPipeline.DefaultOptions());
         options.ReportsFolderPath = Path.GetFullPath(output);
         // The command speaks with one voice: the library's own run-end pointer goes to Console directly,
         // and this command already reports counts, diagnostics and paths through its own writer. The
@@ -534,8 +542,10 @@ internal static class IngestCommand
             options.GenerateTestRunReportSchema = true;
         if (headersShown is { } shown)
             options.TestRunReportToggleDefaults.HeadersShown = shown;
-        options.GenerateComponentDiagram = componentDiagram;
-        options.ShowReportDiagnosticsSection = diagnosticsSection;
+        if (!componentDiagram)
+            options.GenerateComponentDiagram = false;
+        if (diagnosticsSection is { } showDiagnostics)
+            options.ShowReportDiagnosticsSection = showDiagnostics;
         options.SeparateSetup = separateSetup;
         options.CapitaliseStepText = capitalise;
         options.CapitaliseTitles = capitalise;
@@ -920,6 +930,9 @@ internal static class IngestCommand
         w.WriteLine("  --max-arrows <n>         Cap request/response pairs per diagram; the rest is summarised.");
         w.WriteLine("  --browser-render-workers <n>  Web Workers the browserjs report renders diagrams on (default: 4, capped by");
         w.WriteLine("                           the viewer's CPU count); 0 renders on the main thread as before 3.0.45.");
+        w.WriteLine("  --report-options <file>  What the report looks like, as a JSON object of report options, for the ones without a");
+        w.WriteLine("                           flag: { \"testRunReportToggleDefaults\": { \"featuresExpanded\": true } }. A flag beats");
+        w.WriteLine("                           it, and a name or a value it does not know is refused with exit 2.");
         w.WriteLine("  --note-format <json|yaml>  Initial display format for JSON note payloads in the browserjs report");
         w.WriteLine("                           (default: yaml); readers can still switch either way in the report.");
         w.WriteLine("  --payloads <plain|compressed>  How TestRunReport.json (--data-file json) holds a body or diagram of");
