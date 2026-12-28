@@ -287,6 +287,25 @@ public class HistoryActionStaticTests
         Assert.Equal(Phases.Order(), phases.Order());
     }
 
+    [Theory]
+    [InlineData("history-action.yml")]
+    [InlineData("ci-summary-preview.yml")]
+    public void No_workflow_here_takes_every_fragment_of_the_checkout_for_its_own(string file)
+    {
+        // plans/ holds fragments of runs made to measure something, 58 of them since 2026-11-04. The live lane saved
+        // and recorded those with its leg's one, so its check for one run could not pass on any commit; unseen, as a
+        // release's commit stops before it, at a tool version not published yet.
+        var workflow = ActionDefinition.LoadYaml(File.ReadAllText(Path.Combine(HistoryWorld.RepoRoot, ".github", "workflows", file)));
+        var calls = Calls(workflow).Where(c => c.Phase is "save" or "record").ToList();
+        Assert.NotEmpty(calls);
+        foreach (var (job, _, step, phase) in calls)
+        {
+            // save looks through the workspace by default; record's default is the artifacts save made.
+            var path = step.Children.TryGetValue(new YamlScalarNode("with"), out var with) ? ActionDefinition.Scalar((YamlMappingNode)with, "path") : null;
+            Assert.True((path ?? Phase(phase).Inputs["path"].Default) != ".", $"{phase} in job {job} of {file} looks through the whole checkout");
+        }
+    }
+
     [Fact]
     public void The_lanes_racers_give_a_real_fragment_a_run_id_of_their_own()
     {
@@ -319,6 +338,49 @@ public class HistoryActionStaticTests
             var written = File.ReadAllText(Path.Combine(workspace, "racer", "Reports", "History.run.json"));
             Assert.Equal("gh:98704:2", RunId(written));
             Assert.Equal(original.Replace("\"gh:123:1\"", "\"gh:98704:2\""), written);
+        }
+        finally
+        {
+            Directory.Delete(root, recursive: true);
+        }
+    }
+
+    [Theory]
+    [InlineData(1, 1, 1, true)]
+    [InlineData(1, 1, 3, true)] // macOS got no runner twice, and only the failed jobs were run again
+    [InlineData(1, 1, 0, false)] // a leg that recorded nothing
+    public void The_lanes_check_counts_a_leg_whichever_attempt_recorded_it(int ubuntu, int windows, int macos, bool passes)
+    {
+        Assert.SkipWhen(!BashProbe.IsAvailable, "bash not available");
+        Assert.SkipWhen(!PythonProbe.IsAvailable, "no python on PATH");
+        var workflow = ActionDefinition.LoadYaml(File.ReadAllText(Path.Combine(HistoryWorld.RepoRoot, ".github", "workflows", "history-action.yml")));
+        var steps = (YamlSequenceNode)((YamlMappingNode)((YamlMappingNode)workflow["jobs"])["check"])["steps"];
+        var run = steps.Children.Cast<YamlMappingNode>().Select(s => ActionDefinition.Scalar(s, "run") ?? "").Single(r => r.Contains("python3 - ", StringComparison.Ordinal));
+        var root = Directory.CreateTempSubdirectory("kh-check-").FullName;
+        try
+        {
+            // The step from its Python on: what comes before fetches the two branches and verifies them with the released tool.
+            var script = Path.Combine(root, "step.sh");
+            File.WriteAllText(script, "fail=0\n" + run[run.IndexOf("python3 - ", StringComparison.Ordinal)..].Replace("python3 - ", $"{PythonProbe.Name} - "));
+            var legs = new[] { ubuntu, windows, macos }.Select((attempt, leg) => (Id: $"gh:42:{attempt}", Suite: $"Leg{leg}", Recorded: attempt > 0)).Where(l => l.Recorded).ToList();
+            var racers = Enumerable.Range(1, 6).Select(n => (Id: $"gh:420{n}:{Math.Max(macos, 1)}", Suite: "Leg0", Recorded: true));
+            void Ledger(string branch, IEnumerable<(string Id, string Suite, bool Recorded)> lines) => File.WriteAllLines(Path.Combine(root, $"{branch}.jsonl"),
+                lines.Select(l => $$"""{"t":"run","id":"{{l.Id}}","suite":"{{l.Suite}}"}"""));
+            Ledger("lane", legs.Concat(racers));
+            Ledger("artifacts", legs);
+            var gitConfig = Path.Combine(root, "gitconfig");
+            File.WriteAllText(gitConfig, "");
+            var environment = ChildProcess.BaseEnvironment(root, root, gitConfig);
+            environment["PATH"] = Environment.GetEnvironmentVariable("PATH")!;
+            environment["RUNNER_TEMP"] = ChildProcess.Slashes(root);
+            environment["LANE"] = "lane";
+            environment["LANE_ARTIFACTS"] = "artifacts";
+            environment["RUN"] = "42";
+
+            var result = ChildProcess.Run(BashProbe.Executable!, ["--noprofile", "--norc", "-e", ChildProcess.Slashes(script)], environment, root);
+
+            Assert.True(result.ExitCode == (passes ? 0 : 1), $"exit {result.ExitCode}: {result.Stdout}{result.Stderr}");
+            Assert.Contains($"{legs.Count} leg lines, 6 racer lines, 0 duplicate roster lines", result.Stdout);
         }
         finally
         {

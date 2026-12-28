@@ -87,16 +87,19 @@ jobs:
           reports: ${{ matrix.project }}/bin/Release/net10.0/Reports
           test-outcome: ${{ steps.test.outcome }}
 
+      # The leg's own folder, for this and for record: plans/ holds fragments of runs made to measure something.
       - id: save
         if: ${{ !cancelled() }}
         uses: ./templates/github-actions/kronikol-history/save
+        with:
+          path: ${{ matrix.project }}
 
       - id: record
         if: ${{ !cancelled() }}
         uses: ./templates/github-actions/kronikol-history/record
         with:
           branch: ${{ env.LANE }}
-          path: .
+          path: ${{ matrix.project }}
           record-pull-requests: 'true'
 
       - id: again
@@ -202,7 +205,6 @@ jobs:
 
       - env:
           RUN: ${{ github.run_id }}
-          ATTEMPT: ${{ github.run_attempt }}
         run: |
           dotnet tool install Kronikol.Tool --version "$(tr -d ' \r\n' < templates/github-actions/kronikol-history/VERSION)" --tool-path "$RUNNER_TEMP/tool" > /dev/null
           fail=0
@@ -211,9 +213,9 @@ jobs:
             git show FETCH_HEAD:history.jsonl > "$RUNNER_TEMP/$branch.jsonl"
             "$RUNNER_TEMP/tool/kronikol" history verify --history "$RUNNER_TEMP/$branch.jsonl" || fail=1
           done
-          python3 - "$RUNNER_TEMP/$LANE.jsonl" "$RUNNER_TEMP/$LANE_ARTIFACTS.jsonl" "$RUN" "$ATTEMPT" <<'PY' || fail=1
+          python3 - "$RUNNER_TEMP/$LANE.jsonl" "$RUNNER_TEMP/$LANE_ARTIFACTS.jsonl" "$RUN" <<'PY' || fail=1
           import collections, json, sys
-          lane, artifacts, run, attempt = sys.argv[1:]
+          lane, artifacts, run = sys.argv[1:]
           def read(path):
               lines = [json.loads(l) for l in open(path, encoding='utf-8') if l.strip()]
               runs = collections.Counter((l['id'], l.get('suite')) for l in lines if l['t'] == 'run')
@@ -221,8 +223,9 @@ jobs:
               return lines, runs, sum(n - 1 for n in rosters.values())
           ok = True
           lines, runs, duplicates = read(lane)
-          legs = [k for k in runs if k[0] == f'gh:{run}:{attempt}']
-          racers = [k for k in runs if k[0] != f'gh:{run}:{attempt}']
+          # Of any attempt: where only the failed jobs are run again, a leg that had passed keeps its own attempt's id.
+          legs = [k for k in runs if k[0].startswith(f'gh:{run}:')]
+          racers = [k for k in runs if not k[0].startswith(f'gh:{run}:')]
           print(f'{lane}: {len(legs)} leg lines, {len(racers)} racer lines, {duplicates} duplicate roster lines, runs {dict(runs)}')
           ok &= len(legs) == 3 and len(racers) == 6 and duplicates == 0 and all(n == 1 for n in runs.values())
           lines, runs, duplicates = read(artifacts)
