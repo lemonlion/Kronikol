@@ -1,0 +1,241 @@
+== names: two suites share a feature and a scenario name; Orders breaks in the last run
+  Orders' own run:    history: 1 broke (against 6 earlier runs on main)
+  Payments' own run:  history: nothing changed (not printed)
+  the merge:          history: 1 broke (2 suites, each against 6 earlier runs on main)
+  Orders' rows
+    s0  42edaae9eeadea72  Message Handler Tests › Handles the message  Failed
+    s1  67141ab787b69515  Message Handler Tests › Rejects a bad message  Passed
+  Payments' rows
+    s0  df6295f036283819  Message Handler Tests › Handles the message  Passed
+    s1  f68e624d045716ab  Message Handler Tests › Retries twice  Passed
+  the merged rows
+    s0  42edaae9eeadea72  Message Handler Tests › Handles the message  Failed
+    s1  67141ab787b69515  Message Handler Tests › Rejects a bad message  Passed
+    s2  df6295f036283819  Message Handler Tests › Handles the message  Passed
+    s3  f68e624d045716ab  Message Handler Tests › Retries twice  Passed
+    (no diagnostics)
+
+== standing: a test that has failed for six runs; the gate on its project and on the merge
+  Orders' own run:    history: 1 still failing (against 6 earlier runs on main)
+  Payments' own run:  history: nothing changed (not printed)
+  gate, Orders:   exit 0  new-failures: 0 · quarantined: 0 · gate: passed
+        s0  Message Handler Tests › Handles the message  failing — failing since gh:1002:1 (abc2), 6 runs
+  gate, Payments: exit 0  new-failures: 0 · quarantined: 0 · gate: passed
+  gate, merged:   exit 0  new-failures: 0 · quarantined: 0 · gate: passed
+        s0  Message Handler Tests › Handles the message  [Orders.Tests]  failing — failing since gh:1002:1 (abc2), 6 runs
+
+== quarantine: the failing test is quarantined by its id
+  Orders' own run:    history: 1 broke (against 6 earlier runs on main)
+  Payments' own run:  history: nothing changed (not printed)
+  quarantined 42edaae9eeadea72: known → <temp>\ledger\quarantine.json
+  gate, Orders:   exit 0  new-failures: 0 · quarantined: 1 · gate: passed
+        s0  Message Handler Tests › Handles the message  broke — passed in gh:1006:1 (abc6), failing now; quarantined: known
+  gate, merged:   exit 0  new-failures: 0 · quarantined: 1 · gate: passed
+        s0  Message Handler Tests › Handles the message  [Orders.Tests]  broke — passed in gh:1006:1 (abc6), failing now; quarantined: known
+
+== remerge: yesterday's habit: the merged file left in the folder being merged, or a merge of a merge
+  Orders' own run:    history: nothing changed (not printed)
+  Payments' own run:  history: nothing changed (not printed)
+  the merge's rows
+    s0  42edaae9eeadea72  Message Handler Tests › Handles the message  Passed
+    s1  67141ab787b69515  Message Handler Tests › Rejects a bad message  Passed
+    s2  df6295f036283819  Message Handler Tests › Handles the message  Passed
+    s3  f68e624d045716ab  Message Handler Tests › Retries twice  Passed
+  merged with its own shards again
+    s0  42edaae9eeadea72  Message Handler Tests › Handles the message  Passed
+    s1  67141ab787b69515  Message Handler Tests › Rejects a bad message  Passed
+    s2  df6295f036283819  Message Handler Tests › Handles the message  Passed
+    s3  f68e624d045716ab  Message Handler Tests › Retries twice  Passed
+    ! Other: 4 scenario(s) were supplied twice with the same result and timing - the same runner's output given to the merge more than once - and were counted once; 2 shard(s) contained nothing else and were skipped.
+  the same over one suite
+    s0  42edaae9eeadea72  Message Handler Tests › Handles the message  Passed
+    s1  67141ab787b69515  Message Handler Tests › Rejects a bad message  Passed
+
+== one-more: a pipeline that ran two projects' reports through the merge gains or loses a project
+  Orders' own run:    history: nothing changed (not printed)
+  Payments' own run:  history: nothing changed (not printed)
+  Orders merged alone
+    s0  42edaae9eeadea72  Message Handler Tests › Handles the message  Passed
+    s1  67141ab787b69515  Message Handler Tests › Rejects a bad message  Passed
+  Orders merged with Payments
+    s0  42edaae9eeadea72  Message Handler Tests › Handles the message  Passed
+    s1  67141ab787b69515  Message Handler Tests › Rejects a bad message  Passed
+    s2  df6295f036283819  Message Handler Tests › Handles the message  Passed
+    s3  f68e624d045716ab  Message Handler Tests › Retries twice  Passed
+  diff, yesterday both projects ran, today Orders alone:
+    exit 0
+    ! old: mergeable-format report
+    ! new: mergeable-format report
+    - both\merged.json  2026-12-01T09:59:30Z  4 scenarios, 0 failed
+    + orders-only\merged.json  2026-12-01T09:59:30Z  2 scenarios, 0 failed
+    
+    ! 1 suite(s) of the old report are not in the new one, so their scenarios read as gone: Payments.Tests (2)
+    Gone (2):
+      Handles the message
+      Retries twice
+    
+    matched on stableId · compare s3 s7 for two scenarios in one run
+  diff, a project's own report against the merged baseline:
+    exit 0
+    ! old: mergeable-format report
+    ! new: mergeable-format report
+    - merged.json  2026-12-01T09:59:30Z  4 scenarios, 0 failed
+    + TestRunReport.json  2026-12-01T09:59:30Z  2 scenarios, 0 failed
+    
+    ! 1 suite(s) of the old report are not in the new one, so their scenarios read as gone: Payments.Tests (2)
+    Gone (2):
+      Handles the message
+      Retries twice
+    
+    matched on stableId · compare s3 s7 for two scenarios in one run
+
+== null-suites: no suite was found for either project (#194): what the merge and the ledger make of them
+  Orders' own run:    history: 1 broke (against 6 earlier runs on main)
+  Payments' own run:  history: 1 behaviour changed (against 6 earlier runs on main)
+  recorded as: recorded   gh:1007:1  (no suite)  4 scenarios from 2 shards
+  the merge:          history: 1 broke (against 6 earlier runs on main)
+    s0  73c0340d1133f653  Message Handler Tests › Handles the message  Failed
+    s1  409b80309d067a3d  Message Handler Tests › Rejects a bad message  Passed
+    s2  73c0340d1133f653  Message Handler Tests › Handles the message  Passed
+    s3  ff1c31209af298c1  Message Handler Tests › Retries twice  Passed
+    ! HistoryPartialRun: this run has fewer than 90% of the previous run's scenarios and reads as partial (a shard's line is judged when its run is recorded, from every shard): nothing is reported absent, and its durations and calls are not what the next full run is compared against (its passes and failures are read like any other run's). Set ReportConfigurationOptions.HistoryPartialRun to say otherwise.
+    ! HistoryPartialRun: this run has fewer than 90% of the previous run's scenarios and reads as partial (a shard's line is judged when its run is recorded, from every shard): nothing is reported absent, and its durations and calls are not what the next full run is compared against (its passes and failures are read like any other run's). Set ReportConfigurationOptions.HistoryPartialRun to say otherwise.
+    ! Other: 1 scenario(s) ran in more than one shard with different results or timings; every run of them is kept, so the merged report holds more scenarios than the suite. Shards of one run should partition it. Or they are tests of different projects that name no suite, which the merge cannot tell apart: set ReportConfigurationOptions.SuiteName in each.
+
+== one-null: one project's suite was found, the other's was not
+  Orders' own run:    history: 1 broke (against 6 earlier runs on main)
+  Payments' own run:  history: nothing changed (not printed)
+  the merge:          history: 1 broke (2 suites, each against 6 earlier runs on main)
+    s0  73c0340d1133f653  Message Handler Tests › Handles the message  Passed
+    s1  ff1c31209af298c1  Message Handler Tests › Retries twice  Passed
+    s2  42edaae9eeadea72  Message Handler Tests › Handles the message  Failed
+    s3  67141ab787b69515  Message Handler Tests › Rejects a bad message  Passed
+    ! Other: Report 2 names no suite, so the ids of their scenarios are computed without one and their history is read from the runs recorded without one. Set ReportConfigurationOptions.SuiteName there.
+
+== outline: each project has a data-driven test of one name: are the rows one table?
+  2 feature card(s), 2 data-driven test(s): 2 rows, 2 rows
+
+== fields: both projects' features carry a description, an endpoint, a source file and tags
+  feature Messages: suite=Orders.Tests description=What orders does endpoint=/orders sourceFile=tests/orders/Features/Messages.feature tags=[
+        "team-orders",
+        "messages"
+      ]; scenarios Handled []
+  feature Messages: suite=Payments.Tests description=What payments does endpoint=/payments sourceFile=tests/payments/Features/Messages.feature tags=[
+        "team-payments",
+        "messages"
+      ]; scenarios Handled twice []
+
+== shards: each suite in two shards, all four in one merge
+  the merge: history: 1 broke (2 suites, each against 6 earlier runs on main)
+    s0  c9f960e9f5a2e03e  Messages › Handles kind 1  Passed
+    s1  56558036d9f91969  Messages › Handles kind 2  Failed
+    s2  0959979fb51f07fa  Messages › Handles kind 1  Passed
+    s3  07fac8c89059b39e  Messages › Handles kind 2  Passed
+    ! HistoryPartialRun: this run has fewer than 90% of the previous run's scenarios and reads as partial (a shard's line is judged when its run is recorded, from every shard): nothing is reported absent, and its durations and calls are not what the next full run is compared against (its passes and failures are read like any other run's). Set ReportConfigurationOptions.HistoryPartialRun to say otherwise.
+    ! HistoryPartialRun: this run has fewer than 90% of the previous run's scenarios and reads as partial (a shard's line is judged when its run is recorded, from every shard): nothing is reported absent, and its durations and calls are not what the next full run is compared against (its passes and failures are read like any other run's). Set ReportConfigurationOptions.HistoryPartialRun to say otherwise.
+    ! HistoryPartialRun: this run has fewer than 90% of the previous run's scenarios and reads as partial (a shard's line is judged when its run is recorded, from every shard): nothing is reported absent, and its durations and calls are not what the next full run is compared against (its passes and failures are read like any other run's). Set ReportConfigurationOptions.HistoryPartialRun to say otherwise.
+    ! HistoryPartialRun: this run has fewer than 90% of the previous run's scenarios and reads as partial (a shard's line is judged when its run is recorded, from every shard): nothing is reported absent, and its durations and calls are not what the next full run is compared against (its passes and failures are read like any other run's). Set ReportConfigurationOptions.HistoryPartialRun to say otherwise.
+  recorded as:
+    recorded   gh:1007:1  Orders.Tests  2 scenarios from 2 shards
+    recorded   gh:1007:1  Payments.Tests  2 scenarios from 2 shards
+
+== import: a merged report imported into a ledger
+  Orders' own run:    history: nothing changed (not printed)
+  Payments' own run:  history: nothing changed (not printed)
+  imported   gh:1002:1  Orders.Tests  2 scenarios  2026-12-01T11:00:01Z
+  imported   gh:1002:1  Payments.Tests  2 scenarios  2026-12-01T11:00:01Z
+  2 run(s) imported, 0 already there, 0 failed → <temp>\other.jsonl
+  Imported runs carry results, attempts and durations; behaviour verdicts need the History.run.json a Kronikol run writes.
+
+== parties: each project stubs the other's service, and declares what its parties are
+    ! PartyDisagreement: Merged reports do not agree on the kind of "Orders API", so the merged report leaves it out: report 1 say "underTest"; report 2 say "double".
+    ! PartyDisagreement: Merged reports do not agree on the kind of "Payments API", so the merged report leaves it out: report 1 say "double"; report 2 say "underTest".
+
+== nine: nine projects with one class name each, seven runs; one breaks, one has failed for long, one is new and has two runs
+  the merge: history: 1 broke, 1 still failing (9 suites, against 2 to 6 earlier runs each on main)
+    ! mergeable-format report
+    ! no History.run.json beside the report — behaviour verdicts are off; results, attempts and durations still compare
+    history: 1 broke, 1 still failing (9 suites, against 2 to 6 earlier runs each on main)
+      Shop.Accounts.Api.ComponentTests: nothing changed (against 6 earlier runs on main)
+      Shop.Billing.Api.ComponentTests: 1 still failing (against 6 earlier runs on main)
+      Shop.Catalogue.Api.ComponentTests: nothing changed (against 6 earlier runs on main)
+      Shop.Delivery.Api.ComponentTests: nothing changed (against 6 earlier runs on main)
+      Shop.Email.Api.ComponentTests: nothing changed (against 6 earlier runs on main)
+      Shop.Fraud.Api.ComponentTests: nothing changed (2 runs recorded in the main stream; flakiness and duration verdicts need 5)
+      Shop.Gateway.Api.ComponentTests: nothing changed (against 6 earlier runs on main)
+      Shop.Orders.Api.ComponentTests: 1 broke (against 6 earlier runs on main)
+      Shop.Payments.Api.ComponentTests: nothing changed (against 6 earlier runs on main)
+    ledger: <temp>\ledger\history.jsonl · stream main · run gh:1007:1
+    
+    s14  Message Handler Tests › Handles the message  [Shop.Orders.Api.ComponentTests]
+      broke              PPPPPPF    passed in gh:1006:1 (abc6), failing now
+    s2  Message Handler Tests › Handles the message  [Shop.Billing.Api.ComponentTests]
+      failing            PPFFFFF    failing since gh:1003:1 (abc3), 5 runs
+    2 scenario(s) with a verdict · history s3 for one in full
+  gate, merged: exit 1  new-failures: 1 · quarantined: 0 · gate: FAILED (new-failures 1 > 0)
+        s14  Message Handler Tests › Handles the message  [Shop.Orders.Api.ComponentTests]  broke — passed in gh:1006:1 (abc6), failing now
+        s2  Message Handler Tests › Handles the message  [Shop.Billing.Api.ComponentTests]  failing — failing since gh:1003:1 (abc3), 5 runs
+
+== off-ci: both projects run and recorded on one machine, off CI
+  Orders' own run:    history: 1 broke (against 6 earlier runs on local)
+  Payments' own run:  history: nothing changed (not printed)
+  the merge:          history: 1 broke (2 suites, each against 6 earlier runs on local)
+
+== after-record: the merge, the query and the gate after the run was recorded
+  Orders' own run:    history: 1 broke (against 6 earlier runs on main)
+  Payments' own run:  history: nothing changed (not printed)
+  the merge:    history: 1 broke (2 suites, each against 6 earlier runs on main)
+  gate, merged: exit 1  new-failures: 1 · quarantined: 0 · gate: FAILED (new-failures 1 > 0)
+        s0  Message Handler Tests › Handles the message  [Orders.Tests]  broke — passed in gh:1006:1 (abc6), failing now
+    ! mergeable-format report
+    history: 1 broke (2 suites, each against 6 earlier runs on main)
+      Orders.Tests: 1 broke (against 6 earlier runs on main)
+      Payments.Tests: nothing changed (against 6 earlier runs on main)
+    ledger: <temp>\ledger\history.jsonl · stream main · run gh:1007:1
+    
+    s0  Message Handler Tests › Handles the message  [Orders.Tests]
+      broke              PPPPPPF    passed in gh:1006:1 (abc6), failing now
+    1 scenario(s) with a verdict · history s3 for one in full
+  --suite Orders.Tests: exit 0
+    ! mergeable-format report
+    history: 1 broke (against 6 earlier runs on main)
+    ledger: <temp>\ledger\history.jsonl · stream main · run gh:1007:1
+    
+    s0  Message Handler Tests › Handles the message
+      broke              PPPPPPF    passed in gh:1006:1 (abc6), failing now
+    1 scenario(s) with a verdict · history s3 for one in full
+  --suite Nobody.Tests: exit 2
+    No suite Nobody.Tests in merged.json. It holds: Orders.Tests, Payments.Tests.
+
+== behaviour: Payments makes another call in the last run: does the merge see the changed behaviour?
+  Orders' own run:    history: nothing changed (not printed)
+  Payments' own run:  history: 1 behaviour changed (against 6 earlier runs on main)
+  the merge:          history: 1 behaviour changed (2 suites, each against 6 earlier runs on main)
+
+== old-merge: a merged file 5.35.2 wrote, left beside its shards
+  the old merge given first: 4 scenarios
+    ! Other: 4 scenario(s) were supplied twice with the same result and timing - the same runner's output given to the merge more than once - and were counted once; 1 shard(s) contained nothing else and were skipped.
+  the old merge given last: 4 scenarios
+    ! Other: 4 scenario(s) were supplied twice with the same result and timing - the same runner's output given to the merge more than once - and were counted once; 1 shard(s) contained nothing else and were skipped.
+
+== templates: Orders templates its own routes, which name another word each run; Payments has no template
+  Orders' own run:    history: nothing changed (not printed)
+  Payments' own run:  history: nothing changed (not printed)
+  the merge:          (no history line)
+    ! Other: Merged 2 reports that do not record the same HistoryShapeTemplates, so the merged report records none, and a query of it templates a route by the built-in rules only: report 1 records 1 rule (8841f56e); report 2 records none.
+
+== upgrade: six runs with no suite, then a suite each; Orders fails since run 7
+  Orders' own run 9:   history: 1 always failing (2 runs recorded in the main stream; flakiness and duration verdicts need 5)
+  Payments' own run 9: history: nothing changed (not printed)
+  the merge of run 9:  history: 1 always failing (2 suites, each against 2 earlier runs on main)
+  gate, merged: exit 0  new-failures: 0 · quarantined: 0 · gate: passed
+  s0: s0  Message Handler Tests › Handles the message  sid:42edaae9eeadea72 | runs seen: 2 · verdicts: 3 · failed 3 · flips 0 · failing episodes 1 · flip rate 0.00 · fail rate 1.00 · last failed 1 run(s) ago
+  s1: s1  Message Handler Tests › Handles the message  sid:df6295f036283819 | runs seen: 2 · verdicts: 3 · failed 0 · flips 0 · failing episodes 0 · flip rate 0.00 · fail rate 0.00
+
+== upgrade-mixed: the same, but Payments still has none, and it was Orders that failed in runs 3 to 6
+  Orders' own run 9:   history: nothing changed (not printed)
+  Payments' own run 9: history: nothing changed (not printed)
+  the merge of run 9:  (no history line)
+  gate, merged: exit 0  new-failures: 0 · quarantined: 0 · gate: passed
+  s0: s0  Message Handler Tests › Handles the message  sid:73c0340d1133f653 | runs seen: 8 · verdicts: 9 · failed 4 · flips 2 · failing episodes 1 · flip rate 0.25 · fail rate 0.44 · last failed 3 run(s) ago
+  s1: s1  Message Handler Tests › Handles the message  sid:42edaae9eeadea72 | runs seen: 2 · verdicts: 3 · failed 0 · flips 0 · failing episodes 0 · flip rate 0.00 · fail rate 0.00

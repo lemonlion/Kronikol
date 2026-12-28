@@ -384,7 +384,7 @@ internal static partial class HistoryCommand
                     .SelectMany(stream => read.PriorRuns(line, stream, DefaultWindow)));
 
             var result = HistoryLedgerWriter.Append(ledger, roster, line, Commands.Version, shapes: shapes);
-            var label = $"{run.Id}  {run.Suite ?? "(no suite)"}  {Scenarios(line)}"
+            var label = $"{run.Id}  {HistorySuites.Name(run.Suite)}  {Scenarios(line)}"
                         + (run.Shards > 1 ? $" from {run.Shards} shards" : "")
                         + (attemptCounts.GetValueOrDefault((run.Suite, run.Id)) is var tries and > 1 ? $", {tries} attempts" : "")
                         + (line.Partial == true ? "  partial" : "");
@@ -671,7 +671,7 @@ internal static partial class HistoryCommand
                        + (held.Stats.DamagedLines > 0 ? $" · {held.Stats.DamagedLines} damaged line(s) — run kronikol history verify" : ""));
 
         var suites = held.Suites
-            .Where(s => suiteFilter is null || string.Equals(s, suiteFilter, StringComparison.Ordinal))
+            .Where(s => suiteFilter is null || string.Equals(s, HistorySuites.Asked(suiteFilter), StringComparison.Ordinal))
             .OrderBy(s => s ?? "", StringComparer.Ordinal)
             .ToList();
         if (suites.Count == 0)
@@ -688,7 +688,7 @@ internal static partial class HistoryCommand
                 .OrderByDescending(g => g.Count())
                 .Select(g => $"{g.Key} ({g.Count().ToString(CultureInfo.InvariantCulture)})");
             @out.WriteLine();
-            @out.WriteLine($"suite    {suite ?? "(no suite)"}");
+            @out.WriteLine($"suite    {HistorySuites.Name(suite)}");
             @out.WriteLine($"  runs   {runs.Count.ToString(CultureInfo.InvariantCulture)} in the window of {window.ToString(CultureInfo.InvariantCulture)} · streams: {string.Join(", ", streams)}");
             @out.WriteLine($"  last   {last.Id} · {last.At.ToString("yyyy-MM-dd'T'HH:mm:ss'Z'", CultureInfo.InvariantCulture)} · {last.Stream}"
                            + (last.Commit is { } commit ? $" · {(commit.Length > 7 ? commit[..7] : commit)}" : "")
@@ -810,7 +810,7 @@ internal static partial class HistoryCommand
         writer.WriteLine("  prune    [--window N]                         rewrite without the runs outside the window (default 50) - a read-cost control");
         writer.WriteLine("  compact  [--window N]                         rewrite in the current format, every run kept, error text kept for the window");
         writer.WriteLine("  gate     <report|dir> [--fail-on LIST]         exit 1 on what the ledger says is new: --fail-on new-failures,flaky,duration-regression,behaviour-change");
-        writer.WriteLine("           [--max-new-failures N] [--min-pass-rate X] [--flaky-threshold X] [--slower-by X] [--slower-min-ms N] [--alternating-runs N] [--count-runs N] [--degraded-by X] [--min-runs N] [--branch NAME]   (default: new-failures; --branch: a pull request's target)");
+        writer.WriteLine("           [--max-new-failures N] [--min-pass-rate X] [--flaky-threshold X] [--slower-by X] [--slower-min-ms N] [--alternating-runs N] [--count-runs N] [--degraded-by X] [--min-runs N] [--branch NAME] [--suite NAME]   (default: new-failures; --branch: a pull request's target; --suite: one test project of a merged report)");
         writer.WriteLine("  quarantine <sid> --reason TEXT [--by NAME] [--until DATE] | <sid> --release | --list   .kronikol/quarantine.json beside the ledger");
         writer.WriteLine("  rename   <old-sid> <new-sid>                  alias an old stableId to its replacement (.kronikol/aliases.json); record suggests them");
         writer.WriteLine("  doctor [<reports-dir>...]                     the ledger, its companions, the merge attribute and what is expired or damaged;");

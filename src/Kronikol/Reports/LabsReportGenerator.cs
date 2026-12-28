@@ -50,6 +50,7 @@ internal static class LabsReportGenerator
             .Append(Stylesheets.HistoryStyleSheet).Append('\n')
             .Append(Stylesheets.ReportDiagnosticsStyleSheet).Append('\n')
             .Append(Stylesheets.LabsStyleSheet)
+            .Append(FeatureSuites.Several(page.Features) ? Stylesheets.SuitesStyleSheet : "")
             .Append("</style>\n");
         if (page.CustomCss is not null)
             html.Append("<style>").Append(page.CustomCss).Append("</style>\n");
@@ -101,12 +102,13 @@ internal static class LabsReportGenerator
         var slots = new Dictionary<string, int>(StringComparer.Ordinal);
         var rows = new StringBuilder();
         var count = 0;
+        var severalSuites = FeatureSuites.Several(features);
         foreach (var feature in features)
         {
             var scenarios = feature.Scenarios ?? [];
             if (scenarios.Length == 0)
                 continue;
-            rows.Append("<tr class=\"labs-feature\"><th colspan=\"4\">").Append(HtmlEncode(feature.DisplayName)).Append("</th></tr>");
+            rows.Append("<tr class=\"labs-feature\"><th colspan=\"4\">").Append(HtmlEncode(FeatureSuites.NameOf(feature, severalSuites))).Append("</th></tr>");
             foreach (var scenario in scenarios)
             {
                 count++;

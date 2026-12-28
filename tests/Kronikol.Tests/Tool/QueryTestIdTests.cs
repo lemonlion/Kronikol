@@ -453,6 +453,7 @@ public class QueryTestIdTests : IDisposable
         [nameof(ScenarioEntry.Id)] = "id",
         [nameof(ScenarioEntry.StableId)] = "stableId",
         [nameof(ScenarioEntry.FeatureName)] = "feature",
+        [nameof(ScenarioEntry.Suite)] = "suite",
         [nameof(ScenarioEntry.FeatureSourceFile)] = "featureSourceFile",
         [nameof(ScenarioEntry.Name)] = "scenario",
         [nameof(ScenarioEntry.Rule)] = "rule",
@@ -485,6 +486,8 @@ public class QueryTestIdTests : IDisposable
         [nameof(ScenarioEntry.FeatureTags)] = "the feature's tags, merged into tags with the scenario's own",
         [nameof(ScenarioEntry.RowTags)] = "tags plus Happy Path, which isHappyPath says",
         [nameof(ScenarioEntry.Ordinal)] = "the N of address",
+        [nameof(ScenarioEntry.SuiteShown)] = "suite, as a line of text says it where the report holds several",
+        [nameof(ScenarioEntry.InSuite)] = "suite, as a line of text says it where the report holds several",
         [nameof(ScenarioEntry.LegacyLabels)] = "labels as a report before 5.0.0 wrote them, merged into tags",
         [nameof(ScenarioEntry.LegacyCategories)] = "categories as a report before 5.0.0 wrote them, merged into tags"
     };

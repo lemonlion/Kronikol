@@ -1,0 +1,72 @@
+The files of five merges by the release's code and by the main it lies on (5.39.0), each tool built from its source. What differs in a merge of one suite is
+where the two were written (CiSummary.md, stdout.txt, query.cs), the version string of the build, the page's scripts, and what the schema says of the new keys.
+
+== one-suite: two runs of a real project with a suite
+  same bytes        AGENTS.md
+  same bytes        CLAUDE.md
+  differs, 8 lines CiSummary.md
+  differs, 85 lines Combined.html
+  same bytes        Combined.krkl
+  differs, 2 lines Combined.labs.html
+  differs, 118 lines Combined.schema.json
+  same bytes        Directory.Build.props
+  same bytes        Failures.jsonl
+  same bytes        Failures.md
+  differs, 2 lines query.cs
+  same bytes        service.json
+  differs, 12 lines stdout.txt
+== one-shard: one report given twice
+  same bytes        AGENTS.md
+  same bytes        CLAUDE.md
+  differs, 8 lines CiSummary.md
+  differs, 85 lines Combined.html
+  same bytes        Combined.krkl
+  differs, 2 lines Combined.labs.html
+  differs, 118 lines Combined.schema.json
+  same bytes        Directory.Build.props
+  same bytes        Failures.jsonl
+  same bytes        Failures.md
+  differs, 2 lines query.cs
+  same bytes        service.json
+  differs, 12 lines stdout.txt
+== no-suite: two real projects that name no suite
+  same bytes        AGENTS.md
+  same bytes        CLAUDE.md
+  differs, 8 lines CiSummary.md
+  differs, 87 lines Combined.html
+  differs, 2 lines Combined.krkl
+  differs, 4 lines Combined.labs.html
+  differs, 118 lines Combined.schema.json
+  same bytes        Directory.Build.props
+  same bytes        Failures.jsonl
+  same bytes        Failures.md
+  differs, 2 lines query.cs
+  differs, 2 lines service.json
+  differs, 12 lines stdout.txt
+== test-data: two shards with calls, steps and failures
+  same bytes        AGENTS.md
+  same bytes        CLAUDE.md
+  differs, 12 lines CiSummary.md
+  differs, 85 lines Combined.html
+  same bytes        Combined.json
+  differs, 118 lines Combined.schema.json
+  same bytes        Directory.Build.props
+  same bytes        Failures.jsonl
+  same bytes        Failures.md
+  differs, 2 lines query.cs
+  same bytes        service.json
+  differs, 12 lines stdout.txt
+== two suites: two real projects with a suite each
+  same bytes        AGENTS.md
+  same bytes        CLAUDE.md
+  differs, 12 lines CiSummary.md
+  differs, 151 lines Combined.html
+  differs, 48 lines Combined.krkl
+  differs, 47 lines Combined.labs.html
+  differs, 118 lines Combined.schema.json
+  same bytes        Directory.Build.props
+  differs, 17 lines Failures.jsonl
+  differs, 8 lines Failures.md
+  differs, 2 lines query.cs
+  differs, 48 lines service.json
+  differs, 17 lines stdout.txt

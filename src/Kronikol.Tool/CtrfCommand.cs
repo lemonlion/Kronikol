@@ -143,7 +143,7 @@ internal static class CtrfCommand
             Name = scenario.Name,
             Status = CtrfReportGenerator.MapStatus(result),
             Duration = (long)Math.Round(scenario.DurationSeconds * 1000),
-            Suite = scenario.FeatureName,
+            Suite = scenario.SuiteShown is { } suite ? $"{scenario.FeatureName} ({suite})" : scenario.FeatureName,
             Message = Trimmed(scenario.ErrorMessage),
             Trace = Trimmed(scenario.ErrorStackTrace),
             FilePath = filePath,

@@ -1,6 +1,7 @@
 using System.Text.Json.Nodes;
 using Kronikol.History;
 using Kronikol.Reports;
+using Kronikol.Reports.Merge;
 using static Kronikol.Tests.History.RunIdentityWorld;
 
 namespace Kronikol.Tests.History;
@@ -30,6 +31,29 @@ public class RunIdentityReviewTests : IDisposable
     private static void KeepsRuns(ReportConfigurationOptions options) => options.KeepRuns = 5;
 
     private void EmptyLedger() { if (File.Exists(_world.Ledger)) File.Delete(_world.Ledger); }
+
+    /// <summary>
+    /// A merge of two suites as Kronikol wrote it before #152: nothing in it says whose a feature is, and each scenario has the id it would have
+    /// in no suite, which is another than in its run.
+    /// </summary>
+    private static string AsMergedBeforeAFeatureNamedItsSuite(string merged, params string[] without)
+    {
+        var features = MergeableReportReader.ReadFile(merged).Features;
+        var root = JsonNode.Parse(ReportFile.Read(merged))!.AsObject();
+        foreach (var key in (string[])["suites", .. without])
+            root.Remove(key);
+        foreach (var (written, feature) in root["features"]!.AsArray().Zip(features))
+        {
+            written!.AsObject().Remove("suite");
+            foreach (var (scenario, read) in written["scenarios"]!.AsArray().Zip(feature.Scenarios))
+                scenario!["stableId"] = ScenarioStableId.For(null, ScenarioStableId.FeatureKey(feature), read);
+        }
+        File.Delete(merged);
+        // Uncompressed, so under the one name a sweep of a folder knows such a file by.
+        var older = Path.Combine(Path.GetDirectoryName(merged)!, "TestRunReport.json");
+        File.WriteAllText(older, root.ToJsonString());
+        return older;
+    }
 
     /// <summary>A duration is read back to the tick: cut, 0.143 s came back as 0.1429999, and a merge was no longer what its shards hold.</summary>
     [Theory]
@@ -119,7 +143,10 @@ public class RunIdentityReviewTests : IDisposable
         Assert.Contains("1 run(s) imported, 0 already there, 1 failed", said.Out, StringComparison.Ordinal);
     }
 
-    /// <summary>Two projects' runs and the merge of them: the merge is of neither suite, and each of its runs is in under its own.</summary>
+    /// <summary>
+    /// Two projects' runs and the merge of them. The merge was of neither suite, so it was refused as a merge of several runs; since #152 it says
+    /// which run is whose, and each is in under its own suite, by the merge as by its own report.
+    /// </summary>
     [Fact]
     public void A_merge_of_two_suites_runs_is_there_once_they_are()
     {
@@ -127,11 +154,13 @@ public class RunIdentityReviewTests : IDisposable
         var two = _world.Run("local", 7, "all/two", [Refund], second: 9, configure: o => o.SuiteName = "Stock.Tests");
         var merged = _world.Merge(_ => null, "merged", one, two).Data;
 
-        Assert.Equal(1, Import(merged).Exit);
+        var first = Import(merged);
+        Assert.True(first.Exit == 0, first.ToString());
+        Assert.Contains("2 run(s) imported, 0 already there, 0 failed →", first.Out, StringComparison.Ordinal);
         var said = Import(one, two, merged);
 
         Assert.True(said.Exit == 0, said.ToString());
-        Assert.Contains("2 run(s) imported, 0 already there, 0 failed, 1 not imported", said.Out, StringComparison.Ordinal);
+        Assert.Contains("0 run(s) imported, 2 already there, 0 failed →", said.Out, StringComparison.Ordinal);
     }
 
     /// <summary>The window ended after the report, and the ledger holds runs from before it further back: those are its past.</summary>
@@ -255,7 +284,8 @@ public class RunIdentityReviewTests : IDisposable
         var fragment = Path.Combine(cut, HistoryFormat.FragmentFileName);
         File.WriteAllText(fragment, File.ReadAllText(fragment)[..300]);
 
-        Assert.Contains("the History.run.json beside the report is of another suite than --suite names", _world.History("gate", shard, "--suite", "Other").Out, StringComparison.Ordinal);
+        // Until #152 a suite the report does not name was looked up all the same, and its fragment was said to be of another.
+        Assert.Equal(2, _world.History("gate", shard, "--suite", "Other").Exit);
         foreach (var (report, says) in new[] { (reports, "is not this report's"), (shard, "is not this report's"), (cut, "cannot be read") })
         {
             Assert.Contains($"the History.run.json beside the report {says}, behaviour verdicts off", _world.History("gate", report).Out, StringComparison.Ordinal);
@@ -735,20 +765,25 @@ public class RunIdentityReviewTests : IDisposable
 
     /// <summary>
     /// A title can change while its scenario's id does not, and a scenario of a ledger's smaller lines is called what its newest run calls it.
-    /// The scenarios of a merge of two suites have other ids than in the runs, and those of one suite the same.
+    /// The scenarios of a merge have the ids they have in the runs, but for those of a merge of two suites from before #152, which said of
+    /// neither which scenarios are its own.
     /// </summary>
     [Theory]
-    [InlineData(false)]
-    [InlineData(true)]
-    public void A_folder_with_a_merge_is_imported_again_after_a_title_in_it_changed(bool twoSuites)
+    [InlineData(false, false)]
+    [InlineData(true, false)]
+    [InlineData(true, true)]
+    public void A_folder_with_a_merge_is_imported_again_after_a_title_in_it_changed(bool twoSuites, bool olderMerge)
     {
         var place = new Ran("Place an Order") { Key = "place" };
         var one = _world.Run("local", 7, "all/one", [place, Refund], second: 1);
         var two = _world.Run("local", 7, "all/two", [new Ran("List"), new Ran("Cancel")], second: 9, configure: options => options.SuiteName = twoSuites ? "Shop.Other" : options.SuiteName);
-        _world.Merge(_ => null, "all/merged", one, two);
+        var merged = _world.Merge(_ => null, "all/merged", one, two).Data;
+        if (olderMerge) merged = AsMergedBeforeAFeatureNamedItsSuite(merged);
         Record(one, two);
         var first = Import(_world.In("all"));
         Assert.True(first.Exit == 0, first.ToString());
+        // Refused as one line of either: a merge of one suite's two runs, and one that does not say whose its runs are.
+        Assert.True(first.Out.Contains($"not imported  {merged}: a merge of 2 runs (", StringComparison.Ordinal) == (!twoSuites || olderMerge), first.ToString());
 
         Record(_world.Run("local", 8, "later", [place with { Name = "Place an order" }, Refund, new Ran("Export")]));
         var ledger = HistoryLedgerReader.Read(_world.Ledger, 0).Ledger!;
@@ -766,13 +801,7 @@ public class RunIdentityReviewTests : IDisposable
         var place = new Ran("Place an Order") { Key = "place" };
         var one = _world.Run("local", 7, "one", [place, Refund], second: 1);
         var two = _world.Run("local", 7, "two", [new Ran("List"), new Ran("Cancel")], second: 9, configure: options => options.SuiteName = "Shop.Other");
-        var merged = _world.Merge(_ => null, "merged", one, two).Data;
-        var root = JsonNode.Parse(ReportFile.Read(merged))!.AsObject();
-        root.Remove("mergeableFormatVersion");
-        root.Remove("componentRelationships");
-        File.Delete(merged);
-        merged = Path.ChangeExtension(merged, ".json");
-        File.WriteAllText(merged, root.ToJsonString());
+        var merged = AsMergedBeforeAFeatureNamedItsSuite(_world.Merge(_ => null, "merged", one, two).Data, "mergeableFormatVersion", "componentRelationships");
         Record(one, two);
         Record(_world.Run("local", 8, "later", [place with { Name = "Place an order" }, Refund]));
 

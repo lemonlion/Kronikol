@@ -553,7 +553,7 @@ internal sealed class QueryOptions
     public static string Shell(IReadOnlyList<string> args) =>
         string.Join(" ", args.Select(Quote));
 
-    private static string Quote(string arg) =>
+    internal static string Quote(string arg) =>
         arg.Length > 0 && !arg.AsSpan().ContainsAny(" \t\"'")
             ? arg
             : "\"" + arg.Replace("\\", "\\\\").Replace("\"", "\\\"") + "\"";

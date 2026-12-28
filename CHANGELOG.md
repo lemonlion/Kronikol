@@ -4,6 +4,88 @@ All notable changes to this project will be documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/), and this project adheres to [Semantic Versioning](https://semver.org/).
 
+## [5.40.1] - 2026-12-28
+
+A patch (5.40.0 to 5.40.1): bug fixes, with nothing new to call. Fixes #152 (`plans/MERGED_SUITES_PLAN.md` R1). A reader of a merged data
+file of several test projects may meet two new keys, a feature's `suite` and the root's `suites`, and several answers over such a merge change, named
+under Changed behaviour. A merge of one project's shards is written as before.
+
+### Fixed
+
+- **A merged report of several test projects says which project each feature is from** (#152). `kronikol merge` kept no suite when its inputs came
+  from different projects. Two features of one name became one, so nine services' tests of one name were drawn as the nine rows of one test, and
+  the other projects' descriptions, endpoints and source files were lost. Every `stableId` was computed without a suite, so it matched no
+  project's own report, and all of them changed when a merge went from one project to several, or back. Each feature now carries the suite of the
+  report it came from, features are grouped by suite and name, and each scenario has the id its project's own report gives it: the `#sid-…` end of a
+  link from a project's `Failures.md`, added to the merged page's address, opens the same test there.
+- **Each project is read against its own runs.** `merge --history`, `history gate`, `query history` and `query failures` looked for one run,
+  under no suite, and where the projects have suites they found none. Over a test that had just broken the merged report said `nothing changed (0
+  runs recorded in the main stream; …)`. Its gate failed on a failure the project's own gate had known for days, and on a quarantined one. The merge
+  now adds up what each project's own report says, `1 broke (2 suites, each against 6 earlier runs on main)`, and the History tab has a row for each. The
+  gate and `query history` print a line for each, and the gate trips on what is new to the project it is in. A project with fewer than five
+  recorded runs cannot trip it on a flaky, slower or changed test yet; the others can. `history import` records a run for each project, where it
+  recorded one that no later run of either was read against.
+- **The reports need not be of one run.** The merged file says which runs each project's part is from (`suites`), so a pipeline that tests
+  what a change affects can merge the other projects' last reports, and each project is still read against its own past, on its own branch.
+- **The project is named wherever a feature is**, in a report of several: the page's headings, Summary table, failure clusters, timeline tooltips,
+  search results, search suggestions and History tab, the labs page, `Failures.md`, `Failures.jsonl`, `CiSummary.md`, the pointer in the job log,
+  `service.json`, `kronikol ctrf` and the rows of `kronikol query` that name a feature or a test. "Search in this feature" searches the one project's.
+- **`--suite` with a suite the report does not hold is refused** by `query history` and `history gate` (exit 2) and by `history import` (exit 1), and
+  the message lists those it does hold. It was taken without a word: the runs were that suite's, the scenarios another's, and everything read
+  as new.
+- **Runs recorded with no suite can be asked for.** Where a ledger held some beside named ones, `query history` listed them as `(unnamed)` and
+  refused that name. Every list says `(no suite)` now, and `--suite "(no suite)"` reads them.
+- **What `query history --run` says to ask next is answered.** Over a ledger of several suites its hints left out the suite, without which the
+  command is refused.
+- **`query diff` of two merges says which project is missing from one of them**, above the scenarios listed as gone or new, and where that may be one
+  project whose `SuiteName` changed. Against a merge that an older version made of several projects it is refused, naming the projects whose ids it cannot
+  match, until the baseline is a merge made by this version or later.
+- **A merged file that 3.6.0 or later made of several projects, given beside its own shards, is counted once.** Its scenarios were counted twice.
+- **A merge says which of its inputs name no suite**, among others that do. It cannot tell two such projects apart, and where two unnamed reports hold
+  one scenario the diagnostic says that they may be different projects.
+- **A double quote in a feature's name** no longer hides it from the search the query builder writes.
+
+### Changed behaviour
+
+The first five are about a merged report of several test projects, the last about every report.
+
+- Its ids change once, to those of each project's own report. A `diff` against a merge from before the upgrade exits 2 until that baseline is replaced:
+  merge the old shards again, or keep a new one. An id quarantined from such a report has to be quarantined again, by the project's own id. The
+  `behaviourHash` of its `service.json` changes once.
+- `history gate` over it can change its answer. It passes a failure that is not new, and with `--fail-on` it can trip on a flaky or a slower test,
+  which it never could.
+- It can have more features than before, since two projects' features of one name are two. So are the halves of a feature split over shards that
+  were each given a `SuiteName` of their own.
+- Its CSV has a `Suite` column after the others, and the `suite` of a test in its CTRF document is `Messages (Orders.Tests)`, where it was the feature's
+  name alone.
+- `history import` of a merge made off CI records a run for each project, where it was refused as a merge of several runs. A project whose part is itself of
+  several runs is still refused, by name.
+- Every row of `kronikol query --json` that names a feature or a test carries `suite`, and `query history --json` has a list `history.suites`.
+
+### Known limits
+
+- A project for which Kronikol finds no suite is not told from another such project, in a merge or in a ledger. Under `dotnet test` that is
+  a project on xUnit v2, NUnit or MSTest, or on LightBDD or Reqnroll over xUnit v2, that references another project (#194). Until that is fixed, set
+  `SuiteName` in each project's own options. Naming a suite changes every `stableId` of that project once: its history starts again, its quarantines, links
+  and baseline have to be made again, and until runs are recorded under the name the gate counts its every failure as new.
+- Over a merged file, the gate and `query history` see changed calls only once the run is recorded. `merge --history` sees them at once.
+- A merged file written by this version and given to an older `kronikol merge` beside its shards is counted twice, as any merge of several projects was.
+
+### Compatibility
+
+The data file keeps its format version: an older reader ignores the keys. The merge is done by `Kronikol.Tool`, and the test projects can stay on the packages
+they have. Kronikol4J's own `merge` still folds two projects' features of one name into one, since its fragments name no suite; its list of differences says
+what to port.
+
+### Tests
+
+- 197 cases in six new classes of core facts. Of the 150 there were before the reviews, 130 fail on 5.37.0's code. 22 cases of the search's own tests, and 13 facts in the browser.
+- 121 deliberate breaks of the code and the page's scripts, each caught.
+- Projects, runs, re-runs and merges made at random. What the merge, its gate and its queries say of each project is held against what the last release says of
+  that project's own report: 90 worlds and 120 merges against 5.38.1, and 160 and 320 against 5.37.0 on the way, without a difference.
+- An independent review of the code, repeated on what it led to, and one of the texts. The code's found that the gate over a merge could pass a test that
+  had just broken, where the projects' reports were of two runs or one of them held no test. That and what else they found is fixed, each fault with its fact.
+
 ## [5.40.0] - 2026-12-28
 
 A minor (5.39.1 to 5.40.0): a path of `kronikol query` can name a field wherever it is in a body, `$..CurrentAmount` (#168,

@@ -1,0 +1,93 @@
+################ mode=default
+recorded   gh:9001:1  (no suite)  4 scenarios from 2 shards
+1 run(s) recorded, 0 already there, 0 failed, from 2 fragment(s) → <work>\ledgers\default.jsonl
+recorded   gh:9002:1  (no suite)  4 scenarios from 2 shards
+1 run(s) recorded, 0 already there, 0 failed, from 2 fragment(s) → <work>\ledgers\default.jsonl
+skipped 6 files Kronikol writes beside a report (History.run.json, Run.json, service.json) — name one explicitly to have it read
+Merging 2 report file(s):
+  <work>\out\default\3\Orders\TestRunReport.krkl
+  <work>\out\default\3\Payments\TestRunReport.krkl
+Wrote combined report to <work>\merged\default\Combined.html
+Wrote merged data to <work>\merged\default\Combined.krkl
+## Debug this run
+
+**People:** open `Combined.html` in a browser to read the whole run, diagrams included, or `Failures.md` for every failure in context. This job wrote them to `<work>\merged\default`; they are in this run's [artifacts](https://github.example/x/y/actions/runs/9003#artifacts) when the job uploads that folder.
+
+**AI agents:** do not open `Combined.krkl` or `Combined.html` — the data file is compressed: use `kronikol query`, and a real report reaches megabytes, a single embedded diagram larger than a context window. Download the run's artifacts and query them instead:
+
+```bash
+test -d kronikol-9003 || gh run download 9003 --repo github.example/x/y --dir kronikol-9003
+dotnet tool install -g Kronikol.Tool
+kronikol query summary "$(find kronikol-9003 -name Combined.krkl -not -path '*/runs/*' -not -path '*/baseline/*' -print -quit)"
+kronikol query failures "$(find kronikol-9003 -name Combined.krkl -not -path '*/runs/*' -not -path '*/baseline/*' -print -quit)"
+```
+
+Read `Failures.md` in the download first. The `find` takes the first `Combined.krkl` in the download: if the run uploaded several (a matrix, or shards), `find kronikol-9003 -name Combined.krkl` lists them, and a query takes the path of the one you mean. With nothing installed, `dotnet run --file query.cs -- failures Combined.krkl` in the folder that holds the report runs the same engine, given the .NET 10 SDK and Kronikol 5.35.2 in the NuGet cache. A later step of this job finds the folder at `<work>\merged\default`.
+
+history: 1 broke (2 runs recorded in the main stream; flakiness and duration verdicts need 5)
+
+
+Kronikol: reports written to <work>\merged\default  (Combined.html · Combined.krkl · Failures.md · Combined.labs.html)
+  history: 1 broke (2 runs recorded in the main stream; flakiness and duration verdicts need 5)
+  1 failed — kronikol query failures <work>\merged\default\Combined.krkl
+    73c0340d1133f653  Message Handler Tests › Handles the message
+  agents: read <work>\merged\default\CLAUDE.md first; never open Combined.krkl
+  no tool: dotnet run --file <work>\merged\default\query.cs -- failures <work>\merged\default\Combined.krkl
+::notice title=Kronikol::1 failed of 4 scenarios. Reports in <work>\merged\default (people: Combined.html or Failures.md; agents: gh run download 9003 --repo github.example/x/y --dir kronikol-9003, then kronikol query failures "$(find kronikol-9003 -name Combined.krkl -not -path '*/runs/*' -not -path '*/baseline/*' -print -quit)")
+--- scenarios of the merge
+! 1 scenario(s) ran in more than one shard with different results or timings; every run of them is kept, so the merged report holds more scenarios than the suite.…
+! mergeable-format report
+s0    FAIL   1.29s     1 calls  Handles the message  ×2
+        Assert.Equal() Failure: Values differ Expected: OK Actual: BadRequest
+s1    pass   0.18s     1 calls  Rejects a bad message
+s2    pass    1.4s     1 calls  Handles the message  ×2  0.48s warm-up
+s3    pass   0.24s     1 calls  Retries twice
+4 scenarios
+--- features
+run: main @abc3  x/y  GitHubActions #3
+4 scenarios · 1 failed · 8 interactions · 6 distinct bodies
+
+Message Handler Tests  3 passed, 1 FAILED
+
+Failed:
+  s0  Handles the message  — Assert.Equal() Failure: Values differ Expected: OK Actual: BadRequest
+  → failures
+
+Slowest, first-call warm-up left out:
+  s0  1.29s  Handles the message
+  s2  0.92s  Handles the message
+  s3  0.24s  Retries twice
+First-call warm-up: 0.48s in 1 scenario; the most in s2, 0.48s of its 1.4s (flow s2)
+
+Diagnostics (3):
+  HistoryUnavailable ×2  no history ledger: no .git or .kronikol directory above <temp>\cl…  (summary --json lists all 2)
+  Other ×1  1 scenario(s) ran in more than one shard with different results or timings; every run of t…
+next: failures
+--- each project's own reading
+! mergeable-format report
+history: 1 broke (2 runs recorded in the main stream; flakiness and duration verdicts need 5)
+ledger: <work>\ledgers\default.jsonl · stream main · run gh:9003:1
+this run is partial: 2 scenarios, the last full run had 4 — a filter answers for these 2 only
+2 runs recorded in the main stream; flakiness and duration verdicts need 5
+
+s0  Message Handler Tests › Handles the message
+  broke              PPF        passed in gh:9002:1 (abc2), failing now
+! mergeable-format report
+history: 1 behaviour changed (2 runs recorded in the main stream; flakiness and duration verdicts need 5)
+ledger: <work>\ledgers\default.jsonl · stream main · run gh:9003:1
+this run is partial: 2 scenarios, the last full run had 4 — a filter answers for these 2 only
+2 runs recorded in the main stream; flakiness and duration verdicts need 5
+
+s0  Message Handler Tests › Handles the message
+  behaviour-changed  PPP        same status, different calls: the same number of calls as gh:9002:1 (1), a different set; new: Caller>Payments API POST /messages 200; gone: Caller>Orders API POST /messages 200
+--- the merged reading
+! 1 scenario(s) ran in more than one shard with different results or timings; every run of them is kept, so the merged report holds more scenarios than the suite.…
+! mergeable-format report
+! no History.run.json beside the report — behaviour verdicts are off; results, attempts and durations still compare
+history: 1 broke (2 runs recorded in the main stream; flakiness and duration verdicts need 5)
+ledger: <work>\ledgers\default.jsonl · stream main · run gh:9003:1
+2 runs recorded in the main stream; flakiness and duration verdicts need 5
+
+s0  Message Handler Tests › Handles the message
+  broke              PPF        passed in gh:9002:1 (abc2), failing now
+1 scenario(s) with a verdict · history s3 for one in full

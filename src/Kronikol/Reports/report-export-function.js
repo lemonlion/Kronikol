@@ -229,9 +229,13 @@ function export_summary_name(summary) {
         if (n.nodeType === 3) text += n.nodeValue;
     return text.trim();
 }
+// A merged report of several test projects says whose each feature is (data-suite, #152), and so does its CSV: in a column
+// after the others, which stay where whoever reads them by place finds them, and empty where a feature's own report named
+// no suite.
 function export_csv() {
     var c = fc();
-    var lines = ['Feature,Scenario,Status,Duration'];
+    var suites = Array.prototype.some.call(c.features, function (f) { return f.hasAttribute('data-suite'); });
+    var lines = ['Feature,Scenario,Status,Duration' + (suites ? ',Suite' : '')];
     for (var i = 0; i < c.items.length; i++) {
         var d = c.items[i];
         // a scenario that is not a test (data-not-a-test) is no test result, as the CTRF report leaves it out
@@ -244,7 +248,8 @@ function export_csv() {
         var copy = ssum ? ssum.querySelector('.copy-scenario-name') : null;
         var sname = copy ? copy.getAttribute('data-scenario-name') : export_summary_name(ssum);
         var dur = d.el.getAttribute('data-duration-ms') || '';
-        lines.push('"' + fname.replace(/"/g,'""') + '","' + sname.replace(/"/g,'""') + '","' + d.status + '","' + dur + '"');
+        lines.push('"' + fname.replace(/"/g,'""') + '","' + sname.replace(/"/g,'""') + '","' + d.status + '","' + dur + '"'
+            + (suites ? ',"' + (f.getAttribute('data-suite') || '').replace(/"/g,'""') + '"' : ''));
     }
     var blob = new Blob([lines.join('\n')], { type: 'text/csv' });
     var a = document.createElement('a');

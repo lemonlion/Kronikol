@@ -135,6 +135,7 @@ public static class RunSummaryConsoleWriter
         }
 
         var failures = new List<RunSummaryFailure>();
+        var severalSuites = FeatureSuites.Several(features);
         var scenarioCount = 0;
         foreach (var feature in features)
         {
@@ -148,7 +149,7 @@ public static class RunSummaryConsoleWriter
                     continue;
                 failures.Add(new RunSummaryFailure(
                     ScenarioStableId.For(suite, feature, scenario),
-                    feature.DisplayName,
+                    FeatureSuites.NameOf(feature, severalSuites),
                     scenario.DisplayName));
             }
         }

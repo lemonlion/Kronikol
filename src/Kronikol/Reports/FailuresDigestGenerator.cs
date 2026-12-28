@@ -166,8 +166,9 @@ public static class FailuresDigestGenerator
         var attributed = stepPaths ?? ReportGenerator.AttributeInteractionsToStepPaths(trackedLogs, features);
         var interactions = IndexInteractions(trackedLogs);
 
+        var severalSuites = FeatureSuites.Several(features);
         var entries = failures
-            .Select(f => Build(f, attributed, interactions, htmlFileName, suite, history))
+            .Select(f => Build(f, attributed, interactions, htmlFileName, suite, history, severalSuites))
             .ToArray();
 
         // With history known, what broke is worked through before what was already failing and before
@@ -202,11 +203,14 @@ public static class FailuresDigestGenerator
     // Step: the address of the step that holds the attachment (s0/2), or null for one of the scenario's own.
     private sealed record AttachmentLine(FileAttachment Attachment, string? Step);
 
+    // Suite: the failure's own, in a report that holds several suites', and SuiteShown what a reader is told of it; both null in any other.
     private sealed record Entry(
         string Address,
         string Id,
         string StableId,
         string Feature,
+        string? Suite,
+        string? SuiteShown,
         string Scenario,
         Dictionary<string, string>? ExampleValues,
         double DurationSeconds,
@@ -264,7 +268,7 @@ public static class FailuresDigestGenerator
     }
 
     private static Entry Build(Located located, IReadOnlyDictionary<string, List<string?>> stepPaths,
-        IReadOnlyDictionary<string, List<RequestResponseLog>> interactions, string? htmlFileName, string? suite, HistoryVerdicts? history)
+        IReadOnlyDictionary<string, List<RequestResponseLog>> interactions, string? htmlFileName, string? suite, HistoryVerdicts? history, bool severalSuites)
     {
         var scenario = located.Scenario;
         var address = "s" + located.Ordinal;
@@ -299,7 +303,7 @@ public static class FailuresDigestGenerator
         var (calls, callsScope, callsTotal) = BuildCalls(located, failing, stepPaths, interactions, address);
 
         return new Entry(
-            address, scenario.Id, stableId, located.Feature.DisplayName, scenario.DisplayName,
+            address, scenario.Id, stableId, located.Feature.DisplayName, located.Feature.Suite, FeatureSuites.Shown(located.Feature, severalSuites), scenario.DisplayName,
             scenario.ExampleValues is { Count: > 0 } ? new Dictionary<string, string>(scenario.ExampleValues) : null,
             scenario.Duration?.TotalSeconds ?? 0,
             scenario.ErrorMessage,
@@ -667,7 +671,7 @@ public static class FailuresDigestGenerator
                 markdown.Append($"### {Escape(Truncate(cluster.Key, 160))} — {cluster.Count()} scenarios\n\n");
                 markdown.Append("| Address | stableId | Scenario |\n|---|---|---|\n");
                 foreach (var member in cluster.Take(MaxClusterMembersListed))
-                    markdown.Append($"| `{member.Address}` | `{member.StableId}` | {Escape(member.Scenario)} |\n");
+                    markdown.Append($"| `{member.Address}` | `{member.StableId}` | {Escape(member.Scenario)}{InSuite(member)} |\n");
                 AppendElision(markdown, cluster.Count() - MaxClusterMembersListed, here);
                 markdown.Append('\n');
             }
@@ -701,7 +705,7 @@ public static class FailuresDigestGenerator
                 // repeating the heading above and says nothing about this failure in particular.
                 // `kronikol query failures` has always flattened instead, which is why the two surfaces
                 // could show the same run as one cause and as four.
-                markdown.Append($"| `{entry.Address}` | `{entry.StableId}` | {Escape(entry.Scenario)} | {Escape(Truncate(FailureText.CollapseWhitespace(entry.ErrorMessage ?? ""), 80))} | "
+                markdown.Append($"| `{entry.Address}` | `{entry.StableId}` | {Escape(entry.Scenario)}{InSuite(entry)} | {Escape(Truncate(FailureText.CollapseWhitespace(entry.ErrorMessage ?? ""), 80))} | "
                                 + (entry.Attachments.Count > 0 ? entry.Attachments.Count.ToString(CultureInfo.InvariantCulture) : "") + " |\n");
             AppendElision(markdown, further.Length - MaxFurtherFailuresListed, here);
             markdown.Append('\n');
@@ -710,9 +714,12 @@ public static class FailuresDigestGenerator
         return markdown.ToString();
     }
 
+    /// <summary>The suite after a scenario's name, in a report that holds several suites' (#152); nothing in any other.</summary>
+    private static string InSuite(Entry entry) => entry.SuiteShown is { } suite ? $" ({Escape(suite)})" : "";
+
     private static void AppendEntry(StringBuilder markdown, Entry entry, int number, string here)
     {
-        markdown.Append($"### {number}. {Escape(entry.Feature)} › {Escape(entry.Scenario)}\n\n");
+        markdown.Append($"### {number}. {Escape(entry.Feature)} › {Escape(entry.Scenario)}{InSuite(entry)}\n\n");
         markdown.Append($"`{entry.Address}` · stableId `{entry.StableId}`");
         // Only when there is a report to open. The digest used to bake this link whatever the configuration
         // said, so `GenerateTestRunReport = false` persisted a path to a file that was never written — and
@@ -1043,6 +1050,9 @@ public static class FailuresDigestGenerator
 
             // Last, so that it is written after every Capped call that could set it.
             record["truncated"] = truncated;
+            // Whose the failure is, only where the report holds several suites: the header names the suite of any other.
+            if (entry.SuiteShown is not null)
+                record = ReportGenerator.InsertAfter(record, "feature", "suite", entry.Suite);
             lines.Append(JsonSerializer.Serialize(record, options)).Append('\n');
         }
 

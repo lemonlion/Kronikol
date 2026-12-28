@@ -85,6 +85,10 @@
         return copy ? copy.getAttribute('data-scenario-name') || '' : text($(':scope > summary', s));
     }
     function featureName(f) { return text($(':scope > summary', f)); }
+    // in a merged report of several test projects two features can have one name (#152): with its suite after it, as
+    // feature: reads it
+    function suiteOf(f) { return typeof feature_suite === 'function' ? feature_suite(f) : ''; }
+    function featureWhole(f) { var suite = suiteOf(f); return suite ? featureName(f) + ' (' + suite + ')' : featureName(f); }
     // a scenario skipped after a failure is skipped, as the Status buttons count it since 5.9.1 (B4, E3)
     function statusOf(s) {
         var st = s.getAttribute('data-status') || '';
@@ -150,13 +154,14 @@
         }
         return { start: start, word: value.substring(start, caret) };
     }
-    // matched by a word's start first, then anywhere (G16): the rank, or -1
-    function rank(name, typed) {
+    // matched by a word's start first, then anywhere (G16): the rank, or -1; where within is given, a match begins before it
+    function rank(name, typed, within) {
         if (!typed) return 0;
-        var n = name.toLowerCase(), t = typed.toLowerCase();
-        if (n.indexOf(t) === 0) return 0;
-        if (new RegExp('(^|[^\\p{L}\\p{N}])' + t.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'u').test(n)) return 1;
-        return n.indexOf(t) >= 0 ? 2 : -1;
+        var n = name.toLowerCase(), t = typed.toLowerCase(), at = n.indexOf(t), end = within === undefined ? n.length : within;
+        if (at < 0 || at >= end) return -1;
+        if (at === 0) return 0;
+        var word = new RegExp('(^|[^\\p{L}\\p{N}])' + t.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'u').exec(n);
+        return word && word.index < end ? 1 : 2;
     }
     function quoteValue(v) { return /[\s,()"]/.test(v) ? '"' + v.replace(/"/g, '') + '"' : v; }
 
@@ -206,7 +211,7 @@
         var top = [optionFor('search', draft, '', 'Search', 'Search', function () { runSearch(draft); })];
         var feature = catalogNow().feature;
         if (feature) {
-            var scoped = 'feature:' + quoteValue(featureName(feature)) + ' ' + draft;
+            var scoped = 'feature:' + quoteValue(featureWhole(feature)) + ' ' + draft;
             top.push(optionFor('scope', scoped, '', 'Search in this feature', 'Search', function () { runSearch(scoped); }));
         }
         groups.push({ name: '', rows: top });
@@ -233,8 +238,8 @@
                 .filter(function (f) { return words.every(function (w) { return f.low.indexOf(w) >= 0; }); })
                 .slice(0, 3);
             features.forEach(function (f) {
-                var n = $$('details.scenario', f.f).length;
-                rows.push(optionFor('feature', f.name, count(n), 'Jump to', 'Jump to', function () { jumpToFeature(f.f); }));
+                var n = $$('details.scenario', f.f).length, suite = suiteOf(f.f);
+                rows.push(optionFor('feature', f.name, (suite ? suite + ' · ' : '') + count(n), 'Jump to', 'Jump to', function () { jumpToFeature(f.f); }));
             });
             if (rows.length) groups.push({ name: 'Jump to', rows: rows });
         }
@@ -268,7 +273,7 @@
         if (at < text.length) target.appendChild(doc.createTextNode(text.substring(at)));
     }
     function scenarioRow(s) {
-        var f = s.closest('details.feature'), detail = f ? featureName(f) : '';
+        var f = s.closest('details.feature'), detail = f ? featureWhole(f) : '';
         return optionFor('scenario', scenarioName(s), detail, 'Jump to', 'Jump to', function () { jump(s); },
             { status: statusOf(s), hiddenNote: hidden(s) });
     }
@@ -281,9 +286,10 @@
     // the values of a key, with how many scenarios carry each (4.3.3)
     function values(key, typed, minus, at) {
         var rows = [], heading = HEADINGS[key] || 'Values', all = scenarios();
-        function add(label, n, value) {
-            if (rank(label, typed) < 0) return;
-            rows.push({ r: rank(label, typed), o: optionFor('value', minus + key + ':' + value, count(n), heading, 'Autocomplete', function () {
+        function add(label, n, value, within) {
+            var r = rank(label, typed, within);
+            if (r < 0) return;
+            rows.push({ r: r, o: optionFor('value', minus + key + ':' + value, count(n), heading, 'Autocomplete', function () {
                 complete(minus + key + ':' + value + ' ');
             }, { completes: true }) });
         }
@@ -306,9 +312,10 @@
                 add(name, chipCount(chip), quoteValue(name));
             });
         } else if (key === 'feature') {
+            // each offered by its name, as the key finds it: what only its suite's name holds is no part of it
             $$('details.feature').forEach(function (f) {
-                var name = featureName(f);
-                add(name, $$('details.scenario', f).length, quoteValue(name));
+                var whole = featureWhole(f);
+                add(whole, $$('details.scenario', f).length, quoteValue(whole), featureName(f).toLowerCase().length);
             });
         } else if (key === 'duration') {
             var p = percentiles();

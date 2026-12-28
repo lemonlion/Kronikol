@@ -313,6 +313,8 @@ public static partial class MergeableReportRenderer
             shapeTemplates: report.ShapeTemplates,
             // Every run the report was merged from, so that whoever reads the file alone knows its own lines of the ledger (#230).
             runIds: report.RunIds,
+            // And which of them are whose, where it holds several suites (#152).
+            suites: report.Suites,
             // The server the shards agree on, so that a merge of this merge asks it too.
             plantUmlServer: report.PlantUmlServer);
     }

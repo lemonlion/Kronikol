@@ -75,7 +75,7 @@ belongs to both and means different things — a scenario name on `scenarios`, a
 | `--count-runs N` | how many runs a changed call count must hold before it is behaviour, the report's HistoryCountRuns (default 2). `history` only |
 | `--degraded-by X` | the pace at or above which a run is degraded, its passing scenarios having taken this many times their usual, the report's HistoryDegradedBy (default 2.0; 0 switches it off). `history` only |
 | `--calls` | with a scenario: print its distinct calls as the templater wrote them (`/assets/app.{id}.js`), so a wrong `{id}` or a missing `HistoryShapeTemplates` rule can be seen. `history` only |
-| `--suite NAME` | the suite `history` looks the run up under, when the report does not carry one - or, with no report, which of the ledger's suites to read. `history` only |
+| `--suite NAME` | one test project of a merged report that holds several, read against its own runs; one the report does not hold is exit 2 naming those it does. A report that names no suite is looked up under this one, which finds the runs recorded under it from reports without one - and, with no report, which of the ledger's suites to read. `history` only |
 | `--run ID` | **every verb** (3.27.0): read a run kept under `<reports-dir>/runs/` instead of the newest - a run id, a substring only one id has, the folder name, `last-failed` (the newest run with a failure) or `previous`. The kept run's fragment, attachments and HTML are beside its report, so the whole ladder works on it. A run that is not kept is exit 2 naming the ones that are, and `history --run` - which falls back to the ledger, and needs no report at all (3.26.0). A directory with no report on top yet (a run in progress has moved the previous one to `runs/`) still opens its kept runs (3.27.2) |
 | `--sid ID` | one scenario by its stable id - what a row is addressed by when no report numbers it. `history` only (3.26.0) |
 | `--baseline-run ID` | on `diff` (3.28.0): compare the report against a run kept under `<reports-dir>/runs/`, named as `--run` names one (a run id, a substring only one id has, the folder name, `last-failed`, `previous`) and resolved against the same directory, so `--run previous --baseline-run last-failed` diffs two kept runs. Pass one of `--baseline` and `--baseline-run`. A run that is not kept is exit 2 naming the ones that are, and the run the report already is cannot be its own old side. `diff` only |
@@ -96,6 +96,9 @@ belongs to both and means different things — a scenario name on `scenarios`, a
   size, the new offset - or `null` when there is no next page. Run its elements verbatim: never split or
   unquote it, because a filter value can hold a space (`--service "Dessert Provider"`). It is never the
   offset you already asked for: past the end and too-big-to-fit both give `null`, the second with a note.
+- A row that names a feature or a test carries `suite`: the project it is from in a merged report of several test
+  projects, and in any other the report's own suite. Null where that run named none. A row about a call names its test
+  by address alone.
 - `--count` replaces `items`/`total` with `count`. `summary` and `diff` add verb-specific members
   (`run`, `failed`, `failedTotal`, `slowest`, `diagnostics`, and `warmUp` when the run paid a first-call warm-up;
   `left`, `right`, `tracking`).
@@ -111,6 +114,9 @@ belongs to both and means different things — a scenario name on `scenarios`, a
 ### `summary <report>`
 Run header, per-feature counts (passed, then skipped, bypassed and FAILED where a feature has any), the
 failures, the slowest scenarios, diagnostics. ~1–2 KB. Always the first command.
+
+A merged report of several test projects lists a feature once per project, `Messages  [Orders.Tests]  3 passed`, since
+two can have a feature of one name. Every verb names the project like that after a feature's or a scenario's name.
 
 When the run paid a first-call warm-up (the first request down a path costing ten times and more what later
 ones do: JIT, a schema build, a first connection), Slowest ranks each scenario by its own time, the warm-up
@@ -594,7 +600,9 @@ $.total: 4173 → 3902
 `stableId`, so one row of a scenario outline is distinguished from another. Slower compares each scenario's
 own time, the first-call warm-up left out, when both runs carry warm-up marks, and wall time otherwise. A pair
 that cannot be matched — only one side has `stableId`s, or none agree while the scenario names do — is refused
-with exit 2 naming the side or the two suites, never "matched by position" into a page of new-and-gone. Sections
+with exit 2 naming the side or the suites, never "matched by position" into a page of new-and-gone. Two merges of
+several test projects are matched project by project, and one that is in one of them alone is named in a `!` line
+above the sections, since all of it is listed as `Gone` or `New`. Sections
 are cut for the terminal (15 rows, `Gone` 10) with `… N more (--json lists every row)`; `--json` is the
 uncut list, `--count` the number of rows it holds, and `--offset`/`--limit` are refused here.
 
@@ -700,6 +708,13 @@ its last runs one per line with commit and duration. `--json` carries the same r
 member with the run-level summary, the counts per verdict, the absent scenarios and any new
 `caller>service` dependency pairs.
 
+**A merged report of several test projects.** Each project's scenarios are read against that project's own runs, as its
+own report was, and a row names the project after the scenario: `s3  Messages › Handles the message  [Orders.Tests]`. The
+first line adds them up, `1 broke, 1 still failing (2 suites, each against 6 earlier runs on main)`, and the lines below it
+say each project's own. `--suite Orders.Tests` reads one of them alone, and `--run` over such a report needs it, since a
+recorded run is one project's. `--json`: `history.suites` lists each project's own reading (a list of one over any other
+report).
+
 **The report is not the run you want (3.26.0).** A re-run overwrites the report; the ledger still has the
 run it replaced. `history` is the one verb that answers with **no report**: the ledger is found the usual
 way (`--history`, `$KRONIKOL_HISTORY`, the `.kronikol/history.jsonl` above the working directory), the
@@ -790,7 +805,9 @@ what it says is *new* - a failure carrying the broke, new or unknown verdict tha
 quarantined - and reads the rest out without tripping. Its fail-on list (new-failures, flaky,
 duration-regression, behaviour-change) widens it; below the minimum number of recorded runs the flaky,
 duration and behaviour categories are advisory, and its min-runs flag gives it the bar the suite reports
-with. On a pull request build it reads against the branch the pull request targets, as the run did.
+with. On a pull request build it reads against the branch the pull request targets, as the run did. Over a merged report
+of several test projects each is judged by its own runs: one with fewer than five recorded runs cannot trip the gate on a
+flaky, slower or changed test yet, and the others can. `--suite NAME` judges one.
 Exit 0 clean, 1 tripped, 2 usage. When a build is red
 and the gate said `gate: passed`, the failure is one the ledger already knew about, and `history
 <report>` shows which verdict it carries. `kronikol history quarantine` parks one with a reason on

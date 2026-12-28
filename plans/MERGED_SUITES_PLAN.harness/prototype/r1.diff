@@ -1,0 +1,1468 @@
+diff --git a/src/Kronikol.Tool/CtrfCommand.cs b/src/Kronikol.Tool/CtrfCommand.cs
+index 764ca3f..ed2e985 100644
+--- a/src/Kronikol.Tool/CtrfCommand.cs
++++ b/src/Kronikol.Tool/CtrfCommand.cs
+@@ -143,7 +143,7 @@ internal static class CtrfCommand
+             Name = scenario.Name,
+             Status = CtrfReportGenerator.MapStatus(result),
+             Duration = (long)Math.Round(scenario.DurationSeconds * 1000),
+-            Suite = scenario.FeatureName,
++            Suite = scenario.Suite is { } suite ? $"{scenario.FeatureName} ({suite})" : scenario.FeatureName,
+             Message = Trimmed(scenario.ErrorMessage),
+             Trace = Trimmed(scenario.ErrorStackTrace),
+             FilePath = filePath,
+diff --git a/src/Kronikol.Tool/HistoryCommand.Maintenance.cs b/src/Kronikol.Tool/HistoryCommand.Maintenance.cs
+index 2a2d759..5043684 100644
+--- a/src/Kronikol.Tool/HistoryCommand.Maintenance.cs
++++ b/src/Kronikol.Tool/HistoryCommand.Maintenance.cs
+@@ -83,14 +83,15 @@ internal static partial class HistoryCommand
+             return 1;
+         }
+ 
+-        if (!ReportHistory.TryBuild(index, args.Suite, error, out var roster, out var run, out var fromFragment, out var shapes, out var rawCalls))
++        if (!ReportHistory.TryBuildEach(index, args.Suite, error, out var runs))
+             return 2;
+-        run = ReportHistory.BridgedToWindow(run, rawCalls, ledger, [args.Branch ?? CiMetadataDetector.PullRequestTarget(getEnv)], args.Window ?? DefaultWindow);
++        runs = runs.Select(r => r with { Run = ReportHistory.BridgedToWindow(r.Run, r.RawCalls, ledger, [args.Branch ?? CiMetadataDetector.PullRequestTarget(getEnv)], args.Window ?? DefaultWindow) }).ToArray();
++        var fromFragment = runs.All(r => r.FromFragment);
+ 
+         var quarantine = LoadQuarantineOrNull(ledgerPath);
+         var aliases = LoadAliasesOrNull(ledgerPath);
+         var defaults = new HistoryAnalysisOptions();
+-        var verdicts = HistoryAnalyzer.Analyse(ledger, roster, run, new HistoryAnalysisOptions
++        var verdicts = HistorySuites.Analyse(ledger, runs, new HistoryAnalysisOptions
+         {
+             Window = args.Window ?? DefaultWindow,
+             MinRuns = args.MinRuns ?? defaults.MinRuns,
+@@ -102,7 +103,7 @@ internal static partial class HistoryCommand
+             DegradedBy = args.DegradedBy ?? defaults.DegradedBy,
+             // A pull request build reads against the branch it targets, as the run itself did.
+             Branch = args.Branch ?? CiMetadataDetector.PullRequestTarget(getEnv)
+-        }, quarantine, aliases, shapes: shapes);
++        }, quarantine, aliases);
+ 
+         var rows = index.Scenarios.Select(s => (Scenario: s, Entry: verdicts.At(s.Ordinal, s.StableId))).Where(p => p.Entry is not null).ToList();
+         bool Free(ScenarioHistory e) => !e.Has(HistoryVerdictKind.Quarantined);
+@@ -113,15 +114,24 @@ internal static partial class HistoryCommand
+         var changed = rows.Where(r => Free(r.Entry!) && r.Entry!.Has(HistoryVerdictKind.BehaviourChanged)).ToList();
+         var quarantined = rows.Where(r => !Free(r.Entry!)).ToList();
+         // The tests' pass rate: a scenario that is not a test (an ingest's fold) passed nothing (plans/RUN_WINDOW_PLAN.md R1).
+-        var passed = index.Scenarios.Count(s => !s.NotATest && s.Result.Equals("Passed", StringComparison.OrdinalIgnoreCase));
+-        var failed = index.Scenarios.Count(s => !s.NotATest && s.Failed);
++        var judged = index.SeveralSuites && args.Suite is not null ? rows.Select(r => r.Scenario).ToList() : index.Scenarios;
++        var passed = judged.Count(s => !s.NotATest && s.Result.Equals("Passed", StringComparison.OrdinalIgnoreCase));
++        var failed = judged.Count(s => !s.NotATest && s.Failed);
+         var passRate = passed + failed == 0 ? 1.0 : (double)passed / (passed + failed);
+ 
+         @out.WriteLine($"history: {HistorySummary.Line(verdicts)}");
++        foreach (var suite in verdicts.BySuite)
++            @out.WriteLine($"  {HistorySuites.Name(suite.Suite)}: {HistorySummary.Line(suite)}");
+         @out.WriteLine($"ledger: {ledgerPath} · stream {verdicts.Stream} · run {verdicts.RunId}" + (fromFragment ? "" : " · no History.run.json beside the report, behaviour verdicts off"));
+-        if (verdicts.ColdStart)
++        // A suite with too few runs holds its own statistical verdicts back, and no other suite's.
++        var cold = verdicts.BySuite.Where(s => s.ColdStart).Select(s => HistorySuites.Name(s.Suite)).ToHashSet(StringComparer.Ordinal);
++        bool Settled((ScenarioEntry Scenario, ScenarioHistory? Entry) row) => row.Entry!.Suite is not { } suite || !cold.Contains(suite);
++        if (verdicts.ColdStartMessage is not null)
+             @out.WriteLine($"advisory: {verdicts.ColdStartMessage}; flaky, duration-regression and behaviour-change do not trip the gate yet");
+         // A build must not fail for the machine's bad day, and must be told that the gate looked.
++        foreach (var suite in verdicts.BySuite)
++            if (HistorySummary.Degraded(suite.Runs[^1]) is { } slow)
++                @out.WriteLine($"advisory: {HistorySuites.Name(suite.Suite)}'s run is {slow}; no duration-regression is read in it (--degraded-by 0 switches that off)");
+         if (HistorySummary.Degraded(verdicts.Runs[^1]) is { } degraded)
+             @out.WriteLine($"advisory: this run is {degraded}; no duration-regression is read in a degraded run (--degraded-by 0 switches that off)");
+ 
+@@ -129,7 +139,7 @@ internal static partial class HistoryCommand
+         {
+             @out.WriteLine($"{name}: {list.Count}");
+             foreach (var (scenario, entry) in list.Take(50))
+-                @out.WriteLine($"  {scenario.Address}  {scenario.FeatureName} › {scenario.Name}  {HistoryVerdictNames.Name(entry!.Primary)} — {QueryWriter.OneLine(entry.Evidence, 160)}");
++                @out.WriteLine($"  {scenario.Address}  {scenario.FeatureName} › {scenario.Name}{(entry!.Suite is { } of ? $"  [{of}]" : "")}  {HistoryVerdictNames.Name(entry.Primary)} — {QueryWriter.OneLine(entry.Evidence, 160)}");
+             if (list.Count > 50)
+                 @out.WriteLine($"  … and {list.Count - 50} more");
+         }
+@@ -151,9 +161,9 @@ internal static partial class HistoryCommand
+             tripped.Add($"pass rate {passRate.ToString("0.00", CultureInfo.InvariantCulture)} < {minimum.ToString("0.00", CultureInfo.InvariantCulture)}");
+         if (!verdicts.ColdStart)
+         {
+-            if (categories.Contains("flaky") && flaky.Count > 0) tripped.Add($"flaky {flaky.Count}");
+-            if (categories.Contains("duration-regression") && slower.Count > 0) tripped.Add($"duration-regression {slower.Count}");
+-            if (categories.Contains("behaviour-change") && changed.Count > 0) tripped.Add($"behaviour-change {changed.Count}");
++            if (categories.Contains("flaky") && flaky.Count(Settled) is > 0 and var f) tripped.Add($"flaky {f}");
++            if (categories.Contains("duration-regression") && slower.Count(Settled) is > 0 and var d) tripped.Add($"duration-regression {d}");
++            if (categories.Contains("behaviour-change") && changed.Count(Settled) is > 0 and var b) tripped.Add($"behaviour-change {b}");
+         }
+ 
+         if (tripped.Count == 0)
+@@ -517,9 +527,11 @@ internal static partial class HistoryCommand
+             if (LoadReport(file, error) is not { } index)
+                 continue;
+             using var loaded = index;
+-            if (!ReportHistory.TryBuild(index, args.Suite, error, out var roster, out var run, out _, out var shapes, out var rawCalls))
++            // A merged report of several projects is a run of each.
++            if (!ReportHistory.TryBuildEach(index, args.Suite, error, out var suites))
+                 continue;
+-            yield return (roster, run with { Branch = args.Branch ?? run.Branch, Id = args.RunId ?? run.Id }, shapes, rawCalls);
++            foreach (var (roster, run, shapes, _, rawCalls, _) in suites)
++                yield return (roster, run with { Branch = args.Branch ?? run.Branch, Id = args.RunId ?? run.Id }, shapes, rawCalls);
+         }
+     }
+ 
+diff --git a/src/Kronikol.Tool/MergeCommand.cs b/src/Kronikol.Tool/MergeCommand.cs
+index 9355c78..e4d9d1c 100644
+--- a/src/Kronikol.Tool/MergeCommand.cs
++++ b/src/Kronikol.Tool/MergeCommand.cs
+@@ -124,6 +124,10 @@ internal static class MergeCommand
+                 error.WriteLine("Could not read a report: " + ex.Message);
+                 return 1;
+             }
++            // Whose the scenarios are, where there is more than one suite: a project whose suite was not found shows here.
++            if (merged.Features.Select(f => f.Suite).Distinct(StringComparer.Ordinal).Count() is > 1 and var suites)
++                @out.WriteLine($"{suites} suites: " + string.Join(", ", merged.Features.GroupBy(f => f.Suite ?? "").OrderBy(g => g.Key, StringComparer.Ordinal)
++                    .Select(g => $"{(g.Key.Length == 0 ? "(no suite)" : g.Key)} ({g.Sum(f => f.Scenarios.Length)} scenario{(g.Sum(f => f.Scenarios.Length) == 1 ? "" : "s")})")));
+             // The shards' files are carried beside the merged report before anything is written, so the entry saying which
+             // could not be (#148) is on the report itself: its HTML, its data file, its digest, its labs page and kronikol
+             // query all read the one list. Render alone could only add it to the HTML it draws.
+@@ -243,7 +247,7 @@ internal static class MergeCommand
+         }
+ 
+         var branch = CiMetadataDetector.PullRequestTarget(getEnvironmentVariable);
+-        var (roster, run) = HistoryRunOf(merged, ledger, [branch], window);
++        var runs = HistoryRunsOf(merged, ledger, [branch], window);
+         History.HistoryQuarantineList? quarantine = null;
+         History.HistoryAliases? aliases = null;
+         try
+@@ -258,7 +262,7 @@ internal static class MergeCommand
+ 
+         exit = 0;
+         // A pull request build reads against the branch it targets, as the shards' own runs did.
+-        return History.HistoryAnalyzer.Analyse(ledger, roster, run, new History.HistoryAnalysisOptions
++        return History.HistorySuites.Analyse(ledger, runs, new History.HistoryAnalysisOptions
+         {
+             Branch = branch
+         }, quarantine, aliases);
+@@ -272,11 +276,33 @@ internal static class MergeCommand
+     internal static (History.HistoryRoster Roster, History.HistoryRun Run) HistoryRunOf(MergeableReport merged, History.HistoryLedger? ledger = null,
+         IEnumerable<string?>? streams = null, int window = 0)
+     {
+-        var built = History.HistoryRunBuilder.Build(merged.Features, merged.Interactions, merged.Suite, merged.CiMetadata,
+-            new DateTimeOffset(merged.EndTime.ToUniversalTime()),
+-            new History.HistoryBuildOptions { ServiceId = merged.ServiceId, ShapeRules = History.HistoryShapeRules.Create(merged.ShapeTemplates) });
+-        var run = ledger is null ? built.Run : Kronikol.Query.ReportHistory.BridgedToWindow(built.Run, built.RawCalls, ledger, streams ?? [], window);
+-        return (built.Roster, run);
++        var first = HistoryRunsOf(merged, ledger, streams, window)[0];
++        return (first.Roster, first.Run);
++    }
++
++    /// <summary>
++    /// <see cref="HistoryRunOf"/> for each suite the merged report holds, in the order they are first met: a suite's scenarios
++    /// and their calls, as that suite's own run was built, so each is read against its own runs. The calls of no scenario are
++    /// in none, since a merge does not know whose they were.
++    /// </summary>
++    internal static IReadOnlyList<History.SuiteRun> HistoryRunsOf(MergeableReport merged, History.HistoryLedger? ledger = null,
++        IEnumerable<string?>? streams = null, int window = 0)
++    {
++        var several = merged.Features.Select(f => f.Suite).Distinct(StringComparer.Ordinal).Count() > 1;
++        var row = 0;
++        // The order the run builder puts a report's features in, so a row is the scenario's sN.
++        var placed = merged.Features.OrderBy(f => f.DisplayName).Select(f => (Feature: f, First: (row += f.Scenarios.Length) - f.Scenarios.Length)).ToArray();
++        return placed.GroupBy(p => several ? p.Feature.Suite ?? "" : "", StringComparer.Ordinal).Select(group =>
++        {
++            var features = group.Select(p => p.Feature).ToArray();
++            var ids = several ? features.SelectMany(f => f.Scenarios).Select(s => s.Id).ToHashSet(StringComparer.Ordinal) : null;
++            var suite = several ? features[0].Suite : merged.Suite;
++            var built = History.HistoryRunBuilder.Build(features, ids is null ? merged.Interactions : merged.Interactions.Where(i => ids.Contains(i.TestId)).ToArray(),
++                suite, merged.CiMetadata, new DateTimeOffset(merged.EndTime.ToUniversalTime()),
++                new History.HistoryBuildOptions { ServiceId = merged.ServiceId, ShapeRules = History.HistoryShapeRules.Create(merged.ShapeTemplates) });
++            var run = ledger is null ? built.Run : Kronikol.Query.ReportHistory.BridgedToWindow(built.Run, built.RawCalls, ledger, streams ?? [], window);
++            return new History.SuiteRun(built.Roster, run, built.Shapes, group.SelectMany(p => Enumerable.Range(p.First, p.Feature.Scenarios.Length)).ToArray());
++        }).ToArray();
+     }
+ 
+     /// <summary>
+diff --git a/src/Kronikol/Constants/Stylesheets.cs b/src/Kronikol/Constants/Stylesheets.cs
+index fbd978e..a818de3 100644
+--- a/src/Kronikol/Constants/Stylesheets.cs
++++ b/src/Kronikol/Constants/Stylesheets.cs
+@@ -13,6 +13,10 @@ public class Stylesheets
+     private static readonly Lazy<string> ReportDiagnosticsStyleSheetLazy = new(() => Load("report-diagnostics-styles.css"));
+     private static readonly Lazy<string> LabsStyleSheetLazy = new(() => Load("labs-styles.css"));
+     private static readonly Lazy<string> WarmUpStyleSheetLazy = new(() => Load("warm-up-styles.css"));
++    private static readonly Lazy<string> SuitesStyleSheetLazy = new(() => Load("suites-styles.css"));
++
++    /// <summary>The rules of a report that holds several suites' features: sent with such a report alone.</summary>
++    internal static string SuitesStyleSheet => SuitesStyleSheetLazy.Value;
+     private static readonly Lazy<string> SearchStyleSheetLazy = new(() => Load("search-styles.css"));
+ 
+     private static string Load(string fileName)
+diff --git a/src/Kronikol/History/HistoryHtml.cs b/src/Kronikol/History/HistoryHtml.cs
+index ab036a3..86aa1d9 100644
+--- a/src/Kronikol/History/HistoryHtml.cs
++++ b/src/Kronikol/History/HistoryHtml.cs
+@@ -161,14 +161,18 @@ internal static class HistoryHtml
+         sb.Append($"<details id=\"history-section\" class=\"history-section\"{(open ? " open" : "")}>");
+         sb.Append($"<summary class=\"h2\"{(inTab ? " tabindex=\"-1\"" : "")} title=\"{(inTab ? Description : DisclosureTitle)}\">History <span class=\"history-summary-line\">{HtmlEncode(HistorySummary.Line(history))}</span></summary>");
+         sb.Append("<div class=\"history-body\">");
+-        sb.Append($"<p class=\"history-meta\">stream <code>{HtmlEncode(history.Stream)}</code> · run <code>{HtmlEncode(history.RunId)}</code> · {history.RunsRecorded.ToString(CultureInfo.InvariantCulture)} earlier run{(history.RunsRecorded == 1 ? "" : "s")} in the window");
+-        if (history.Partial)
++        sb.Append($"<p class=\"history-meta\">stream <code>{HtmlEncode(history.Stream)}</code> · run <code>{HtmlEncode(history.RunId)}</code> · {(history.BySuite.Count > 1 ? "each suite against its own earlier runs" : $"{history.RunsRecorded.ToString(CultureInfo.InvariantCulture)} earlier run{(history.RunsRecorded == 1 ? "" : "s")} in the window")}");
++        if (history.Partial && history.BySuite.Count > 1)
++            sb.Append(HtmlEncode($" · partial for {string.Join(", ", history.BySuite.Where(s => s.Partial).Select(s => HistorySuites.Name(s.Suite)))}, so nothing is reported absent there"));
++        else if (history.Partial)
+             sb.Append(" · this run is partial, so nothing is reported absent from it");
+         // Said once, here, and not on every scenario: measured in a contended run, a third of the rows
+         // cleared any test a per-row note could be given.
+         if (history.Runs.Count > 0 && history.Runs[^1] is { Degraded: true, Pace: { } pace })
+             sb.Append(HtmlEncode($" · this run is degraded: its passing scenarios took {HistorySummary.Times(pace)} their usual, so no scenario is read slower in it"));
+         sb.Append("</p>");
++        if (history.BySuite.Count > 1)
++            sb.Append(SuitesTable(history.BySuite));
+         if (history.ColdStart && history.ColdStartMessage is { } cold)
+             sb.Append($"<p class=\"history-note\">{HtmlEncode(cold)}</p>");
+         if (history.Compare is { } compare)
+@@ -198,7 +202,7 @@ internal static class HistoryHtml
+         {
+             sb.Append($"<div class=\"history-list\"><h4>Absent since the previous run <span class=\"history-count\">{history.Absent.Count.ToString(CultureInfo.InvariantCulture)}</span></h4><ul>");
+             foreach (var absent in history.Absent.Take(ListCap))
+-                sb.Append($"<li>{HtmlEncode(absent.Feature)} &rsaquo; {HtmlEncode(absent.Name)} <span class=\"history-evidence\">last seen in {HtmlEncode(absent.LastRunId)}</span></li>");
++                sb.Append($"<li>{HtmlEncode(absent.Feature)} &rsaquo; {HtmlEncode(absent.Name)}{InSuite(absent.Suite)} <span class=\"history-evidence\">last seen in {HtmlEncode(absent.LastRunId)}</span></li>");
+             More(sb, history.Absent.Count);
+             sb.Append("</ul></div>");
+         }
+@@ -216,6 +220,20 @@ internal static class HistoryHtml
+         return sb.ToString();
+     }
+ 
++    private static string InSuite(string? suite) => suite is null ? "" : $" <span class=\"feature-suite\">{HtmlEncode(suite)}</span>";
++
++    /// <summary>What each suite's own runs say of it, where the report holds several: the line its own report leads with.</summary>
++    private static string SuitesTable(IReadOnlyList<HistoryVerdicts> suites)
++    {
++        var sb = new StringBuilder("<div class=\"labs-table-wrap\"><table class=\"history-suites\"><thead><tr><th>Suite</th><th>This run</th><th>Against its earlier runs</th></tr></thead><tbody>");
++        foreach (var suite in suites)
++        {
++            var run = suite.Runs[^1];
++            sb.Append(CultureInfo.InvariantCulture, $"<tr><td>{HtmlEncode(HistorySuites.Name(suite.Suite))}</td><td>{run.Passed} passed{(run.Failed > 0 ? $", {run.Failed} failed" : "")}</td><td>{HtmlEncode(HistorySummary.Line(suite))}</td></tr>");
++        }
++        return sb.Append("</tbody></table></div>").ToString();
++    }
++
+     private static bool IsNewFailure(ScenarioHistory s) =>
+         s.Current == HistoryFormat.Failed && !s.Has(HistoryVerdictKind.Flaky) && !s.Has(HistoryVerdictKind.Quarantined)
+         && (s.Has(HistoryVerdictKind.Broke) || s.Has(HistoryVerdictKind.New) || s.Has(HistoryVerdictKind.Unknown));
+@@ -229,7 +247,7 @@ internal static class HistoryHtml
+         sb.Append($"<div class=\"history-list\"><h4>{heading} <span class=\"history-count\">{list.Count.ToString(CultureInfo.InvariantCulture)}</span></h4><ul>");
+         foreach (var entry in list.Take(ListCap))
+         {
+-            sb.Append("<li>").Append(link(entry));
++            sb.Append("<li>").Append(link(entry)).Append(InSuite(entry.Suite));
+             sb.Append(PillHtml(entry.Primary, entry.Evidence));
+             sb.Append($" <span class=\"history-evidence\">{HtmlEncode(entry.Evidence)}</span> <code class=\"history-series\" title=\"the last runs, oldest first\">{entry.Series}</code></li>");
+         }
+diff --git a/src/Kronikol/History/HistoryRunContext.cs b/src/Kronikol/History/HistoryRunContext.cs
+index cb2a0fa..771a61f 100644
+--- a/src/Kronikol/History/HistoryRunContext.cs
++++ b/src/Kronikol/History/HistoryRunContext.cs
+@@ -340,7 +340,9 @@ public static class HistorySummary
+         if (verdicts.Absent.Count > 0) parts.Add($"{verdicts.Absent.Count} absent");
+ 
+         var head = parts.Count == 0 ? "nothing changed" : string.Join(", ", parts);
+-        var tail = verdicts.ColdStart
++        var tail = verdicts.BySuite.Count > 1
++            ? HistorySuites.Tail(verdicts)
++            : verdicts.ColdStart
+             ? $" ({verdicts.ColdStartMessage})"
+             : $" (against {verdicts.RunsRecorded} earlier run{(verdicts.RunsRecorded == 1 ? "" : "s")} on {verdicts.Stream})";
+         return head + tail;
+diff --git a/src/Kronikol/History/HistorySuites.cs b/src/Kronikol/History/HistorySuites.cs
+new file mode 100644
+index 0000000..cb7e3db
+--- /dev/null
++++ b/src/Kronikol/History/HistorySuites.cs
+@@ -0,0 +1,97 @@
++using System.Globalization;
++
++namespace Kronikol.History;
++
++/// <summary>One suite's run out of a report: its line, and which of the report's scenarios each position is.</summary>
++internal sealed record SuiteRun(HistoryRoster Roster, HistoryRun Run, HistoryShapes? Shapes, IReadOnlyList<int> Rows, HistoryRawCalls? RawCalls = null, bool FromFragment = false);
++
++/// <summary>
++/// The history of a report that holds several suites (a merge of several projects' reports, #152). A ledger is kept suite by
++/// suite, so each suite's run is analysed against that suite's runs, as its own report was, and the readings are put together
++/// in the report's order. A report of one suite is analysed as it always was.
++/// </summary>
++internal static class HistorySuites
++{
++    public static HistoryVerdicts Analyse(HistoryLedger ledger, IReadOnlyList<SuiteRun> runs, HistoryAnalysisOptions options,
++        HistoryQuarantineList? quarantine = null, HistoryAliases? aliases = null)
++    {
++        var parts = runs.Select(r => HistoryAnalyzer.Analyse(ledger, r.Roster, r.Run, options, quarantine, aliases, shapes: r.Shapes)).ToArray();
++        if (parts.Length > 1)
++            return Together(runs, parts);
++        // One suite of several keeps the report's rows, so an address means the same with and without --suite.
++        return runs[0].Rows.Select((row, i) => (row, i)).All(p => p.row == p.i) ? parts[0]
++            : parts[0] with { RowsRead = runs[0].Rows.Select((row, i) => (row, i)).ToDictionary(p => p.row, p => p.i) };
++    }
++
++    /// <summary>What a suite is called where one has to be named.</summary>
++    public static string Name(string? suite) => suite ?? "(no suite)";
++
++    private static HistoryVerdicts Together(IReadOnlyList<SuiteRun> runs, IReadOnlyList<HistoryVerdicts> parts)
++    {
++        var scenarios = new ScenarioHistory[runs.Sum(r => r.Rows.Count)];
++        for (var p = 0; p < parts.Count; p++)
++            for (var i = 0; i < parts[p].Scenarios.Count; i++)
++                scenarios[runs[p].Rows[i]] = parts[p].Scenarios[i] with { Suite = Name(parts[p].Suite), Source = (runs[p].Run, runs[p].Shapes, i) };
++
++        var cold = parts.Where(p => p.ColdStart).ToArray();
++        var minRuns = parts[0].MinRuns;
++        return new HistoryVerdicts
++        {
++            Suite = null,
++            Stream = string.Join(", ", parts.Select(p => p.Stream).Distinct(StringComparer.Ordinal)),
++            RunId = parts[0].RunId,
++            RunsRecorded = parts.Min(p => p.RunsRecorded),
++            MinRuns = minRuns,
++            // Of the whole only when it is so of every suite: a new project beside nine old ones hushes none of them.
++            ColdStart = cold.Length == parts.Count,
++            ColdStartMessage = cold.Length == 0 ? null
++                : $"{(cold.Length == parts.Count ? "every suite has" : $"{cold.Length} of {parts.Count} suites have")} fewer than {minRuns.ToString(CultureInfo.InvariantCulture)} runs recorded in the {cold[0].Stream} stream "
++                  + $"({string.Join(", ", cold.Take(5).Select(p => $"{Name(p.Suite)} {p.RunsRecorded.ToString(CultureInfo.InvariantCulture)}"))}{(cold.Length > 5 ? ", …" : "")}); flakiness and duration verdicts need {minRuns.ToString(CultureInfo.InvariantCulture)}",
++            Partial = parts.Any(p => p.Partial),
++            PreviousFullCount = parts.All(p => p.PreviousFullCount is not null) ? parts.Sum(p => p.PreviousFullCount) : null,
++            FailingOutside = parts.SelectMany(p => p.FailingOutside).ToArray(),
++            Scenarios = scenarios,
++            Absent = parts.SelectMany(p => p.Absent.Select(a => a with { Suite = Name(p.Suite) })).ToArray(),
++            Counts = parts.SelectMany(p => p.Counts).GroupBy(c => c.Key).ToDictionary(g => g.Key, g => g.Sum(c => c.Value)),
++            Runs = Trend(parts),
++            NewDependencies = parts.SelectMany(p => p.NewDependencies).Distinct(StringComparer.Ordinal).Order(StringComparer.Ordinal).ToArray(),
++            FirstSeen = parts.Sum(p => p.FirstSeen),
++            Compare = parts.All(p => p.Compare is not null) ? Together(runs, parts.Select(p => p.Compare!).ToArray()) : null,
++            BySuite = parts
++        };
++    }
++
++    /// <summary>
++    /// The runs of the whole: those the suites recorded under one id, as the jobs of a CI run do, each summed over the suites,
++    /// and marked partial where a suite that had been recorded before it is missing: a new project does not dim the runs from
++    /// before it existed. Where no two suites share one (off CI) there is no run of the whole but this one.
++    /// </summary>
++    private static IReadOnlyList<RunPoint> Trend(IReadOnlyList<HistoryVerdicts> parts)
++    {
++        // One point a suite and run id: a ledger merged by git can hold a line twice, and the later one stands.
++        RunPoint Sum(IEnumerable<(int Suite, RunPoint Run)> of)
++        {
++            var points = of.GroupBy(p => p.Suite).ToDictionary(g => g.Key, g => g.Last().Run);
++            var at = points.Values.Max(p => p.At);
++            var missing = Enumerable.Range(0, parts.Count).Any(s => !points.ContainsKey(s) && parts[s].Runs[0].At <= at);
++            return new RunPoint(points.Values.First().RunId, at, points.Values.Select(p => p.Commit).FirstOrDefault(c => c is not null),
++                points.Values.Sum(p => p.Passed), points.Values.Sum(p => p.Failed), points.Values.Sum(p => p.Total),
++                points.Values.Any(p => p.DurationMs is not null) ? points.Values.Sum(p => p.DurationMs ?? 0) : null, missing || points.Values.Any(p => p.Partial));
++        }
++
++        var earlier = parts.SelectMany((p, s) => p.Runs.Take(p.Runs.Count - 1).Select(r => (Suite: s, Run: r))).GroupBy(r => r.Run.RunId, StringComparer.Ordinal).ToArray();
++        var runs = earlier.Any(g => g.Select(r => r.Suite).Distinct().Count() > 1) ? earlier.Select(Sum).OrderBy(r => r.At).ToList() : [];
++        runs.Add(Sum(parts.Select((p, s) => (s, p.Runs[^1]))));
++        return runs;
++    }
++
++    /// <summary>What a one-line reading says the suites were read against.</summary>
++    public static string Tail(HistoryVerdicts verdicts)
++    {
++        var (least, most) = (verdicts.BySuite.Min(p => p.RunsRecorded), verdicts.BySuite.Max(p => p.RunsRecorded));
++        var against = least == most
++            ? $"each against {most.ToString(CultureInfo.InvariantCulture)} earlier run{(most == 1 ? "" : "s")}"
++            : $"against {least.ToString(CultureInfo.InvariantCulture)} to {most.ToString(CultureInfo.InvariantCulture)} earlier runs each";
++        return $" ({verdicts.BySuite.Count.ToString(CultureInfo.InvariantCulture)} suites, {against} on {verdicts.Stream})";
++    }
++}
+diff --git a/src/Kronikol/History/HistoryVerdicts.cs b/src/Kronikol/History/HistoryVerdicts.cs
+index 9535b45..b07417f 100644
+--- a/src/Kronikol/History/HistoryVerdicts.cs
++++ b/src/Kronikol/History/HistoryVerdicts.cs
+@@ -217,6 +217,12 @@ public sealed record ScenarioHistory
+     /// <summary>The feature in the current run.</summary>
+     public required string Feature { get; init; }
+ 
++    /// <summary>The suite it belongs to, where the report read holds several (<see cref="HistoryVerdicts.BySuite"/>); else null.</summary>
++    internal string? Suite { get; init; }
++
++    /// <summary>The run it was read from and its position there, where the report read holds several suites; else null.</summary>
++    internal (HistoryRun Run, HistoryShapes? Shapes, int Position)? Source { get; init; }
++
+     /// <summary>The result in the current run.</summary>
+     public required char Current { get; init; }
+ 
+@@ -329,7 +335,11 @@ public sealed record ScenarioHistory
+ /// <param name="Name">Its name, as the previous run knew it.</param>
+ /// <param name="Feature">Its feature, as the previous run knew it.</param>
+ /// <param name="LastRunId">The run that last had it.</param>
+-public sealed record AbsentScenario(string StableId, string Name, string Feature, string LastRunId);
++public sealed record AbsentScenario(string StableId, string Name, string Feature, string LastRunId)
++{
++    /// <summary>The suite it belonged to, where the report read holds several; else null.</summary>
++    internal string? Suite { get; init; }
++}
+ 
+ /// <summary>A scenario this run did not include whose latest verdict in the window was a failure.</summary>
+ /// <param name="StableId">Its id.</param>
+@@ -415,6 +425,12 @@ public sealed record HistoryVerdicts
+     /// <summary>The same run read against <see cref="HistoryAnalysisOptions.CompareBranch"/>, when asked for.</summary>
+     public required HistoryVerdicts? Compare { get; init; }
+ 
++    /// <summary>Each suite's own reading, where the report holds several suites' scenarios (a merge of several projects' reports); else empty.</summary>
++    internal IReadOnlyList<HistoryVerdicts> BySuite { get; init; } = [];
++
++    /// <summary>Which entry each row of the report has, where one suite of several was read; null where the entries are the rows.</summary>
++    internal IReadOnlyDictionary<int, int>? RowsRead { get; init; }
++
+     /// <summary>The entry for a scenario, or null.</summary>
+     public ScenarioHistory? Find(string stableId, int slot = 0) =>
+         Scenarios.FirstOrDefault(s => s.Slot == slot && string.Equals(s.StableId, stableId, StringComparison.Ordinal));
+@@ -425,7 +441,8 @@ public sealed record HistoryVerdicts
+     /// finds its entry in constant time and is never misled when it does not.
+     /// </summary>
+     public ScenarioHistory? At(int position, string stableId) =>
+-        position >= 0 && position < Scenarios.Count && string.Equals(Scenarios[position].StableId, stableId, StringComparison.Ordinal)
++        RowsRead is { } rows ? rows.TryGetValue(position, out var read) ? Scenarios[read] : null
++        : position >= 0 && position < Scenarios.Count && string.Equals(Scenarios[position].StableId, stableId, StringComparison.Ordinal)
+             ? Scenarios[position]
+             : Find(stableId);
+ 
+diff --git a/src/Kronikol/Kronikol.csproj b/src/Kronikol/Kronikol.csproj
+index 0915e80..3a8371a 100644
+--- a/src/Kronikol/Kronikol.csproj
++++ b/src/Kronikol/Kronikol.csproj
+@@ -132,6 +132,7 @@
+ 		<EmbeddedResource Include="Reports\stylesheets.css" />
+ 		<EmbeddedResource Include="Reports\history-styles.css" />
+ 		<EmbeddedResource Include="Reports\warm-up-styles.css" />
++		<EmbeddedResource Include="Reports\suites-styles.css" />
+ 		<EmbeddedResource Include="Reports\search-styles.css" />
+ 		<EmbeddedResource Include="Reports\report-diagnostics-styles.css" />
+ 		<EmbeddedResource Include="Reports\labs-styles.css" />
+diff --git a/src/Kronikol/Query/QueryCommand.History.cs b/src/Kronikol/Query/QueryCommand.History.cs
+index 9c59bfa..5b5575d 100644
+--- a/src/Kronikol/Query/QueryCommand.History.cs
++++ b/src/Kronikol/Query/QueryCommand.History.cs
+@@ -37,13 +37,12 @@ public static partial class QueryCommand
+             return 1;
+         }
+ 
+-        if (!ReportHistory.TryBuild(index, options.SuiteOverride, error, out var roster, out var run, out var fromFragment, out var shapes, out var rawCalls))
++        if (!ReportHistory.TryBuildEach(index, options.SuiteOverride, error, out var runs))
+             return 2;
+ 
+-        if (!fromFragment)
+-            ReportHistory.AdoptOwnLine(ref ledger, ledgerPath, options.HistoryReadWindow, roster, ref run, ref shapes, ref fromFragment);
+         var bridgeAnalysis = ReportHistory.AnalysisOptions(options, getEnv);
+-        run = ReportHistory.BridgedToWindow(run, rawCalls, ledger, [bridgeAnalysis.Branch, bridgeAnalysis.CompareBranch], bridgeAnalysis.Window);
++        runs = ReportHistory.AsRecorded(runs, ref ledger, ledgerPath, options.HistoryReadWindow, [bridgeAnalysis.Branch, bridgeAnalysis.CompareBranch], bridgeAnalysis.Window);
++        var (run, shapes, fromFragment) = (runs[0].Run, runs[0].Shapes, runs.All(r => r.FromFragment));
+ 
+         // Under --count the text answer is one bare number, so the caveats go to stderr - the same rule
+         // WriteProvenance applies to the provenance notes.
+@@ -51,6 +50,11 @@ public static partial class QueryCommand
+ 
+         // --run with a report: the report names the ledger and the suite, the flag names the run. Its own
+         // run is the ordinary reading; any other is read from the ledger, which is all that is left of it.
++        if (options.Run is not null && runs.Count > 1)
++        {
++            Refuse(error, RefusalKinds.Ambiguous, $"{Path.GetFileName(index.Path)} holds {runs.Count} suites — --run reads one suite's runs: name it with --suite: {string.Join(", ", runs.Select(r => HistorySuites.Name(r.Run.Suite)))}.");
++            return 2;
++        }
+         if (options.Run is { } wanted && !options.RunIsResolved && !ReportHistory.Names(run, wanted))
+         {
+             if (ReportHistory.ResolveRun(ledger, run.Suite, options.Branch, wanted, error) is not { } other)
+@@ -66,7 +70,7 @@ public static partial class QueryCommand
+         var quarantine = ReportHistory.LoadQuarantine(ledgerPath, writer);
+         var aliases = ReportHistory.LoadAliases(ledgerPath, writer);
+         var analysis = ReportHistory.AnalysisOptions(options, getEnv);
+-        var verdicts = HistoryAnalyzer.Analyse(ledger, roster, run, analysis, quarantine, aliases, shapes: shapes);
++        var verdicts = HistorySuites.Analyse(ledger, runs, analysis, quarantine, aliases);
+ 
+         if (read.Outcome == HistoryReadOutcome.Missing)
+             note($"! no ledger at {ledgerPath} yet — every scenario reads as its first run; the next recorded run starts the history");
+@@ -285,10 +289,19 @@ public static partial class QueryCommand
+         // The run's tests, as the partial check counts them: a scenario that is not a test is none a filter answers for.
+         var scenarioCount = verdicts.Scenarios.Count(s => s.Current != HistoryFormat.NotATest);
+         writer.Line($"history: {HistorySummary.Line(verdicts)}");
++        foreach (var suite in verdicts.BySuite)
++            writer.Line($"  {HistorySuites.Name(suite.Suite)}: {HistorySummary.Line(suite)}");
+         writer.Line($"ledger: {reading.LedgerPath} · stream {verdicts.Stream} · run {verdicts.RunId}");
+         // Its own line: `· partial` at the end of the line above had the weight of the stream name, and
+         // what it means - every filter below answers for this roster only - is the thing #84 missed.
+-        if (verdicts.Partial)
++        foreach (var suite in verdicts.BySuite)
++        {
++            if (suite.Partial)
++                writer.Line($"{HistorySuites.Name(suite.Suite)}'s run is partial: {suite.Scenarios.Count(s => s.Current != HistoryFormat.NotATest)} scenarios{(suite.PreviousFullCount is { } whole ? $", its last full run had {whole}" : "")}");
++            if (HistorySummary.Degraded(suite.Runs[^1]) is { } slow)
++                writer.Line($"{HistorySuites.Name(suite.Suite)}: {slow}, so none of its scenarios is read slower in this run");
++        }
++        if (verdicts.Partial && verdicts.BySuite.Count <= 1)
+         {
+             var these = scenarioCount == 1 ? "this one" : $"these {scenarioCount}";
+             writer.Line(verdicts.PreviousFullCount is { } full
+@@ -317,7 +330,7 @@ public static partial class QueryCommand
+         writer.Page(filtered, options.Offset, options.PageSize(50, writer, "scenarios"), "scenarios", pair =>
+         {
+             var (scenario, entry) = pair;
+-            writer.Line($"{scenario.Address}  {scenario.FeatureName} › {scenario.Name}");
++            writer.Line($"{scenario.Address}  {scenario.FeatureName} › {scenario.Name}{(entry.Suite is { } suite ? $"  [{suite}]" : "")}");
+             // A list cuts, and says so: the footer names the view that prints this row's evidence whole.
+             var cutBefore = writer.HasCut;
+             writer.Line($"  {HistoryVerdictNames.Name(entry.Primary),-18} {entry.Series,-10} {writer.Cut(entry.Evidence, 180)}");
+@@ -469,16 +482,14 @@ internal static class ReportHistory
+             var read = HistoryLedgerReader.Read(path, 50, new HistoryLockBudget(Attempts: 20, MaxDelayMilliseconds: 10));
+             if (read.Outcome != HistoryReadOutcome.Read || read.Ledger is not { } ledger || ledger.IsEmpty)
+                 return null;
+-            if (!TryBuild(index, null, TextWriter.Null, out var roster, out var run, out var fromFragment, out var shapes, out var rawCalls))
++            if (!TryBuildEach(index, null, TextWriter.Null, out var runs))
+                 return null;
+-            if (!fromFragment)
+-                AdoptOwnLine(ref ledger, path, 50, roster, ref run, ref shapes, ref fromFragment);
+-            run = BridgedToWindow(run, rawCalls, ledger, [], new HistoryAnalysisOptions().Window);
++            runs = AsRecorded(runs, ref ledger, path, 50, [], new HistoryAnalysisOptions().Window);
+             HistoryQuarantineList? quarantine = null;
+             HistoryAliases? aliases = null;
+             try { quarantine = HistoryQuarantineList.Load(HistoryQuarantineList.PathBeside(path)); } catch (Exception e) when (IsBenign(e)) { }
+             try { aliases = HistoryAliases.Load(HistoryAliases.PathBeside(path)); } catch (Exception e) when (IsBenign(e)) { }
+-            return HistoryAnalyzer.Analyse(ledger, roster, run, new HistoryAnalysisOptions(), quarantine, aliases);
++            return HistorySuites.Analyse(ledger, runs, new HistoryAnalysisOptions(), quarantine, aliases);
+         }
+         catch (Exception exception) when (IsBenign(exception))
+         {
+@@ -515,6 +526,55 @@ internal static class ReportHistory
+         }
+     }
+ 
++    /// <summary>
++    /// The run of each suite the report holds (<see cref="TryBuild(ReportIndex, string?, TextWriter, out HistoryRoster, out HistoryRun, out bool)"/>
++    /// for a report of one): a merged report of several projects is several runs, each kept under its own suite in the ledger.
++    /// <paramref name="suiteOverride"/> then names the one to read, in place of saying what the report's one suite is.
++    /// </summary>
++    public static bool TryBuildEach(ReportIndex index, string? suiteOverride, TextWriter error, out IReadOnlyList<SuiteRun> runs)
++    {
++        runs = [];
++        if (!index.SeveralSuites)
++        {
++            if (suiteOverride is not null && index.Suite is { Length: > 0 } its && !string.Equals(its, suiteOverride, StringComparison.Ordinal))
++            {
++                QueryCommand.Refuse(error, RefusalKinds.NotFound, $"No suite {suiteOverride} in {Path.GetFileName(index.Path)}. It is {its}'s report.");
++                return false;
++            }
++            if (!TryBuild(index, suiteOverride, error, out var roster, out var run, out var fromFragment, out var shapes, out var rawCalls))
++                return false;
++            runs = [new SuiteRun(roster, run, shapes, Enumerable.Range(0, roster.Count).ToArray(), rawCalls, fromFragment)];
++            return true;
++        }
++
++        var suites = index.Scenarios.GroupBy(s => s.Suite ?? "", StringComparer.Ordinal).ToArray();
++        if (suiteOverride is not null)
++        {
++            suites = suites.Where(g => string.Equals(g.Key, suiteOverride, StringComparison.Ordinal)).ToArray();
++            if (suites.Length == 0)
++            {
++                QueryCommand.Refuse(error, RefusalKinds.NotFound, $"No suite {suiteOverride} in {Path.GetFileName(index.Path)}. It holds: {string.Join(", ", index.Scenarios.Select(s => HistorySuites.Name(s.Suite)).Distinct(StringComparer.Ordinal))}.");
++                return false;
++            }
++        }
++        runs = suites.Select(g => Rebuilt(index, g.ToArray(), g.Key.Length == 0 ? null : g.Key)).ToArray();
++        return true;
++    }
++
++    /// <summary>Each run as the ledger recorded it where it did (<see cref="AdoptOwnLine"/>), and bridged to the window it is read against.</summary>
++    public static IReadOnlyList<SuiteRun> AsRecorded(IReadOnlyList<SuiteRun> runs, ref HistoryLedger ledger, string ledgerPath, int readWindow, IEnumerable<string?> streams, int window)
++    {
++        var read = new List<SuiteRun>(runs.Count);
++        foreach (var each in runs)
++        {
++            var (run, shapes, fromFragment) = (each.Run, each.Shapes, each.FromFragment);
++            if (!fromFragment)
++                AdoptOwnLine(ref ledger, ledgerPath, readWindow, each.Roster, ref run, ref shapes, ref fromFragment);
++            read.Add(each with { Run = BridgedToWindow(run, each.RawCalls, ledger, streams, window), Shapes = shapes, FromFragment = fromFragment });
++        }
++        return read;
++    }
++
+     /// <summary>
+     /// The run a report describes, as a roster and a run line. The <c>History.run.json</c> beside the
+     /// report is preferred when it lists the same scenarios — it is the run's own line, fingerprints
+@@ -578,9 +638,17 @@ internal static class ReportHistory
+             }
+         }
+ 
+-        var entries = index.Scenarios.Select(s => new HistoryRosterEntry(s.StableId, s.Name, s.FeatureName,
++        var rebuilt = Rebuilt(index, index.Scenarios, suite);
++        (roster, run) = (rebuilt.Roster, rebuilt.Run);
++        return true;
++    }
++
++    /// <summary>The run of <paramref name="scenarios"/>, one suite's of the report, worked out from the report itself.</summary>
++    private static SuiteRun Rebuilt(ReportIndex index, IReadOnlyList<ScenarioEntry> scenarios, string? suite)
++    {
++        var entries = scenarios.Select(s => new HistoryRosterEntry(s.StableId, s.Name, s.FeatureName,
+             string.IsNullOrEmpty(s.SourceFile) ? null : s.SourceLine is { } line ? $"{s.SourceFile}:{line.ToString(CultureInfo.InvariantCulture)}" : s.SourceFile)).ToArray();
+-        roster = HistoryRoster.Create(suite, entries);
++        var roster = HistoryRoster.Create(suite, entries);
+ 
+         var results = new char[entries.Length];
+         var attempts = new char[entries.Length];
+@@ -590,9 +658,9 @@ internal static class ReportHistory
+         var errorKeys = new Dictionary<string, string>(StringComparer.Ordinal);
+         var deps = new SortedSet<string>(StringComparer.Ordinal);
+ 
+-        for (var i = 0; i < index.Scenarios.Count; i++)
++        for (var i = 0; i < scenarios.Count; i++)
+         {
+-            var scenario = index.Scenarios[i];
++            var scenario = scenarios[i];
+             // A scenario that is not a test is N, as the run's own fragment records it: rebuilt from a file without the
+             // flag, an ingest's fold scenario was imported as a pass (plans/RUN_WINDOW_PLAN.md R1).
+             results[i] = scenario.NotATest ? HistoryFormat.NotATest
+@@ -619,7 +687,7 @@ internal static class ReportHistory
+         var at = DateTimeOffset.TryParse(index.EndTime, CultureInfo.InvariantCulture, DateTimeStyles.AssumeUniversal | DateTimeStyles.AdjustToUniversal, out var end)
+             ? end
+             : DateTimeOffset.UtcNow;
+-        run = new HistoryRun
++        return new SuiteRun(roster, new HistoryRun
+         {
+             Id = HistoryRunBuilder.RunId(ci, at),
+             Suite = suite,
+@@ -641,8 +709,7 @@ internal static class ReportHistory
+             ErrorText = errorText,
+             Deps = deps.ToArray(),
+             ServiceId = index.ServiceId
+-        };
+-        return true;
++        }, null, scenarios.Select(s => s.Ordinal).ToArray());
+     }
+ 
+     /// <summary>
+@@ -791,6 +858,10 @@ internal static class ReportHistory
+     /// </summary>
+     public static IReadOnlyList<string>? CallsOf(HistoryVerdicts verdicts, ScenarioHistory entry, HistoryRun run, HistoryShapes? shapes)
+     {
++        if (entry.Source is { } source)
++            return source.Run.CallSetAt(source.Position) is { } own && source.Shapes is { } its
++                ? own.Select(its.At).Where(line => line is not null).Select(line => line!).ToArray()
++                : null;
+         // The entry's place in the analysis is its place in the roster, and so in the run's columns.
+         var position = -1;
+         for (var i = 0; i < verdicts.Scenarios.Count && position < 0; i++)
+@@ -809,6 +880,7 @@ internal static class ReportHistory
+             ["address"] = scenario.Address,
+             ["stableId"] = scenario.StableId,
+             ["feature"] = scenario.FeatureName,
++            ["suite"] = entry.Suite,
+             ["scenario"] = scenario.Name,
+             ["result"] = scenario.Result,
+             ["primary"] = HistoryVerdictNames.Name(entry.Primary),
+@@ -842,6 +914,7 @@ internal static class ReportHistory
+         var verdicts = reading.Verdicts;
+         return new
+         {
++            suites = verdicts.BySuite.Count > 1 ? verdicts.BySuite.Select(s => new { suite = s.Suite, summary = HistorySummary.Line(s), runsRecorded = s.RunsRecorded, coldStart = s.ColdStart, partial = s.Partial }).ToArray() : null,
+             summary = HistorySummary.Line(verdicts),
+             // Where the run being read came from: a report, or - with no report, or with --run naming
+             // another run - its own line of the ledger.
+diff --git a/src/Kronikol/Query/QueryCommand.Narrative.cs b/src/Kronikol/Query/QueryCommand.Narrative.cs
+index eecc555..52b0be7 100644
+--- a/src/Kronikol/Query/QueryCommand.Narrative.cs
++++ b/src/Kronikol/Query/QueryCommand.Narrative.cs
+@@ -107,7 +107,7 @@ public static partial class QueryCommand
+         // and then said "3 failed" with no resume - the one shape the footer contract exists to prevent.
+         writer.Page(failed, options.Offset, options.PageSize(25, writer, "failures"), "failures", scenario =>
+         {
+-            writer.Line($"{scenario.Address}  {scenario.FeatureName} › {scenario.Name}");
++            writer.Line($"{scenario.Address}  {scenario.FeatureName} › {scenario.Name}{scenario.InSuite()}");
+             if (scenario.ExampleValues.Count > 0)
+                 writer.Line("  example: " + string.Join(", ", scenario.ExampleValues.Select(e => $"{e.Key}={e.Value}")));
+             if (scenario.SourceFile is { } source)
+@@ -360,7 +360,7 @@ public static partial class QueryCommand
+         writer.Page(scope, options.Offset, options.PageSize(25, writer, "repro"), "failures", scenario =>
+         {
+             var thrown = FailureText.ThrownAt(scenario.ErrorStackTrace, scenario.SourceFile);
+-            writer.Line($"{scenario.Address}  {scenario.FeatureName} › {QueryWriter.OneLine(scenario.Name, 80)}  [{scenario.Result}]");
++            writer.Line($"{scenario.Address}  {scenario.FeatureName} › {QueryWriter.OneLine(scenario.Name, 80)}{scenario.InSuite()}  [{scenario.Result}]");
+             if (thrown is { } frame)
+                 writer.Line($"  thrown at {frame.Method} — {frame.File}:{frame.Line}");
+             if (FailureText.RerunCommand(thrown?.Method) is { } rerun)
+@@ -398,7 +398,7 @@ public static partial class QueryCommand
+         if (!TryScenario(index, options, error, out var scenario, out var scope))
+             return 2;
+ 
+-        writer.Line($"{scenario.Address}  {scenario.FeatureName} › {scenario.Name}  [{scenario.Result}]  {scenario.DurationSeconds:0.##}s");
++        writer.Line($"{scenario.Address}  {scenario.FeatureName} › {scenario.Name}{scenario.InSuite()}  [{scenario.Result}]  {scenario.DurationSeconds:0.##}s");
+         writer.Line($"stableId {scenario.StableId}");
+         if (scenario.SourceFile is { } scenarioSource)
+             writer.Line($"at {scenarioSource}" + (scenario.SourceLine is { } scenarioLine ? $":{scenarioLine}" : ""));
+diff --git a/src/Kronikol/Query/QueryCommand.Overview.cs b/src/Kronikol/Query/QueryCommand.Overview.cs
+index 9436b60..70b42d7 100644
+--- a/src/Kronikol/Query/QueryCommand.Overview.cs
++++ b/src/Kronikol/Query/QueryCommand.Overview.cs
+@@ -97,8 +97,10 @@ public static partial class QueryCommand
+         writer.Line($"{tests.Count} scenarios{(notATest > 0 ? $" · {notATest} not a test" : "")} · {failed} failed · {interactions} interactions · {index.Bodies.Count} distinct bodies");
+         writer.Line();
+ 
+-        foreach (var feature in scenarios.GroupBy(s => s.FeatureName))
++        foreach (var ofOne in scenarios.GroupBy(s => (s.FeatureName, s.Suite)))
+         {
++            var feature = ofOne.GroupBy(s => s.FeatureName).Single();
++            var inSuite = ofOne.Key.Suite is { } suite ? $"  [{suite}]" : "";
+             var featureTests = feature.Where(s => !s.NotATest).ToList();
+             var featureNotATest = feature.Count() - featureTests.Count;
+             // Counted, not inferred from the failures: a scenario that was skipped or bypassed did not pass.
+@@ -109,8 +111,8 @@ public static partial class QueryCommand
+             var featureBypassed = featureTests.Count(s => s.Result.Equals("Bypassed", StringComparison.OrdinalIgnoreCase));
+             // A feature of no test (a stack's start-up) says only that; one with tests says it after their counts.
+             writer.Line(featureTests.Count == 0 && featureNotATest > 0
+-                ? $"{QueryWriter.OneLine(feature.Key, 80)}  {featureNotATest} not a test"
+-                : $"{QueryWriter.OneLine(feature.Key, 80)}  {featurePassed} passed"
++                ? $"{QueryWriter.OneLine(feature.Key, 80)}{inSuite}  {featureNotATest} not a test"
++                : $"{QueryWriter.OneLine(feature.Key, 80)}{inSuite}  {featurePassed} passed"
+                   + (featureSkipped > 0 ? $", {featureSkipped} skipped" : "")
+                   + (featureBypassed > 0 ? $", {featureBypassed} bypassed" : "")
+                   + (featureFailed > 0 ? $", {featureFailed} FAILED" : "")
+@@ -124,7 +126,8 @@ public static partial class QueryCommand
+                 skipped = featureSkipped,
+                 bypassed = featureBypassed
+             };
+-            writer.Item(featureNotATest > 0 ? QueryWriter.WithMember(item, "notATest", featureNotATest) : item);
++            object row = featureNotATest > 0 ? QueryWriter.WithMember(item, "notATest", featureNotATest) : item;
++            writer.Item(ofOne.Key.Suite is { } named ? QueryWriter.WithMember(row, "suite", named) : row);
+         }
+ 
+         if (failed > 0)
+@@ -132,7 +135,7 @@ public static partial class QueryCommand
+             writer.Line();
+             writer.Line("Failed:");
+             foreach (var scenario in tests.Where(s => s.Failed).Take(10))
+-                writer.Line($"  {scenario.Address}  {scenario.Name}"
++                writer.Line($"  {scenario.Address}  {scenario.Name}{scenario.InSuite()}"
+                             + (scenario.ErrorMessage is { } e ? $"  — {QueryWriter.OneLine(e, 90)}" : ""));
+             if (failed > 10)
+                 writer.Line($"  … {failed - 10} more · scenarios --result Failed");
+@@ -165,7 +168,7 @@ public static partial class QueryCommand
+             writer.Line();
+             writer.Line(warmed.Length > 0 ? "Slowest, first-call warm-up left out:" : "Slowest:");
+             foreach (var scenario in slowest)
+-                writer.Line($"  {scenario.Address}  {scenario.TimeLeftSeconds:0.##}s  {QueryWriter.OneLine(scenario.Name, 70)}");
++                writer.Line($"  {scenario.Address}  {scenario.TimeLeftSeconds:0.##}s  {QueryWriter.OneLine(scenario.Name, 70)}{scenario.InSuite()}");
+ 
+             writer.Data("slowest", slowest.Select(s => s.WarmUpSeconds is { } warmUp
+                 ? (object)new
+@@ -300,7 +303,7 @@ public static partial class QueryCommand
+             // The row's time is wall time; what of it was the run's first-call warm-up follows, as --slower-than leaves it out.
+             var warmUp = scenario.WarmUpSeconds is > 0 and var seconds ? $"  {seconds:0.##}s warm-up" : "";
+             writer.Line($"{scenario.Address,-5} {flags,-4} {scenario.DurationSeconds,6:0.##}s  {calls,4} calls  "
+-                        + QueryWriter.OneLine(scenario.Name, 80) + notATest + repeats + attempt + warmUp);
++                        + QueryWriter.OneLine(scenario.Name, 80) + scenario.InSuite() + notATest + repeats + attempt + warmUp);
+             if (scenario.Failed && scenario.ErrorMessage is { } message)
+                 writer.Line($"        {QueryWriter.OneLine(message, 100)}");
+         }, options.RerunArgs(), scenario => WithNotATest(scenario, WithWarmUp(scenario, new
+@@ -310,6 +313,7 @@ public static partial class QueryCommand
+             id = NullIfEmpty(scenario.Id),
+             stableId = scenario.StableId,
+             feature = scenario.FeatureName,
++            suite = scenario.Suite ?? index.Suite,
+             scenario = scenario.Name,
+             result = scenario.Result,
+             failed = scenario.Failed,
+diff --git a/src/Kronikol/Query/QueryCommand.Search.cs b/src/Kronikol/Query/QueryCommand.Search.cs
+index 10d2e19..e2bfe6c 100644
+--- a/src/Kronikol/Query/QueryCommand.Search.cs
++++ b/src/Kronikol/Query/QueryCommand.Search.cs
+@@ -91,7 +91,7 @@ public static partial class QueryCommand
+             if (targets.Contains("names")
+                 && (scenario.Name.Contains(needle, StringComparison.OrdinalIgnoreCase)
+                     || scenario.FeatureName.Contains(needle, StringComparison.OrdinalIgnoreCase)))
+-                hits.Add($"{scenario.Address,-9} name       {QueryWriter.OneLine($"{scenario.FeatureName} › {scenario.Name}", 110)}");
++                hits.Add($"{scenario.Address,-9} name       {QueryWriter.OneLine($"{scenario.FeatureName} › {scenario.Name}", 110)}{scenario.InSuite()}");
+ 
+             if (targets.Contains("errors"))
+             {
+@@ -457,6 +457,9 @@ public static partial class QueryCommand
+     /// A side with no scenarios at all takes part in neither check: it has nothing to match, and an empty
+     /// old run against a full new one is a true answer, not a mismatch.
+     /// </remarks>
++    private static string SuitesOf(ReportIndex index) =>
++        index.SeveralSuites ? string.Join(", ", index.Scenarios.Select(s => s.Suite ?? "(no suite)").Distinct(StringComparer.Ordinal)) : index.Suite ?? "(none recorded)";
++
+     private static int? RefuseUnmatchable(ReportIndex left, ReportIndex right,
+         Dictionary<string, List<ScenarioEntry>> before, Dictionary<string, List<ScenarioEntry>> after, TextWriter error)
+     {
+@@ -484,12 +487,23 @@ public static partial class QueryCommand
+             if (names > 0)
+             {
+                 Refuse(error, RefusalKinds.Unsupported, $"Cannot match scenarios: no stableId is shared by the two reports, yet {names} scenario name(s) are. "
+-                    + $"The ids were computed under different suites — old: {left.Suite ?? "(none recorded)"}, new: {right.Suite ?? "(none recorded)"}.");
++                    + $"The ids were computed under different suites — old: {SuitesOf(left)}, new: {SuitesOf(right)}.");
+                 error.WriteLine("Matched by stableId, every scenario would read as new and gone. Give both runs the same SuiteName, or compare two reports of one suite.");
+                 return 2;
+             }
+         }
+ 
++        foreach (var suite in right.Scenarios.Where(s => s.Suite is not null).GroupBy(s => s.Suite!, StringComparer.Ordinal).Where(g => !g.Any(s => before.ContainsKey(s.StableId))))
++        {
++            var unnamed = left.Scenarios.Where(s => (s.Suite ?? left.Suite) is null && !after.ContainsKey(s.StableId)).Select(s => s.Name);
++            if (suite.Select(s => s.Name).Intersect(unnamed, StringComparer.Ordinal).Any())
++            {
++                Refuse(error, RefusalKinds.Unsupported, $"Cannot match the scenarios of {suite.Key}: the old report holds scenarios of their names whose ids were computed without a suite, as a merge before this release wrote them.");
++                error.WriteLine("Matched by stableId, they would read as new and gone. Compare against a merge made since, or against that project's own report.");
++                return 2;
++            }
++        }
++
+         return null;
+     }
+ 
+@@ -753,6 +767,15 @@ public static partial class QueryCommand
+         if (unidentified > 0)
+             note("! this report has no stableIds (written before 3.0.47) — scenarios matched by position");
+ 
++        // A project that did not run is one fact, and the list of its scenarios under Gone is not.
++        if (right.SeveralSuites || left.SeveralSuites)
++        {
++            var now = right.Scenarios.Select(s => s.Suite ?? right.Suite).ToHashSet(StringComparer.Ordinal);
++            var missing = left.Scenarios.GroupBy(s => s.Suite ?? left.Suite, StringComparer.Ordinal).Where(g => !now.Contains(g.Key)).ToList();
++            if (missing.Count > 0)
++                note($"! {missing.Count} suite(s) of the old report are not in the new one, so their scenarios read as gone: {string.Join(", ", missing.Select(g => $"{g.Key ?? "(no suite)"} ({g.Count()})"))}");
++        }
++
+         var repeated = before.Values.Concat(after.Values)
+             .Where(group => group.Count > 1 && group[0].StableId.Length > 0)
+             .Sum(group => group.Count);
+diff --git a/src/Kronikol/Query/QueryCommand.Sizes.cs b/src/Kronikol/Query/QueryCommand.Sizes.cs
+index 4c6adf2..331d4fc 100644
+--- a/src/Kronikol/Query/QueryCommand.Sizes.cs
++++ b/src/Kronikol/Query/QueryCommand.Sizes.cs
+@@ -133,7 +133,7 @@ public static partial class QueryCommand
+             {
+                 var scenario = index.Scenario(ordinal);
+                 writer.Line($"{"s" + ordinal.ToString(CultureInfo.InvariantCulture),-6} {Bytes(decoded),13} {Share(decoded),6}  "
+-                            + QueryWriter.OneLine($"{scenario?.FeatureName} / {scenario?.Name}", 90));
++                            + QueryWriter.OneLine($"{scenario?.FeatureName} / {scenario?.Name}", 90) + scenario?.InSuite());
+             }
+         }
+ 
+diff --git a/src/Kronikol/Query/ReportIndex.cs b/src/Kronikol/Query/ReportIndex.cs
+index 0042c24..9aa6c30 100644
+--- a/src/Kronikol/Query/ReportIndex.cs
++++ b/src/Kronikol/Query/ReportIndex.cs
+@@ -165,6 +165,9 @@ internal sealed class ReportIndex : IDisposable
+     /// </remarks>
+     public bool HasFeatures { get; set; }
+ 
++    /// <summary>Whether the report holds several suites' scenarios, so that a feature's name does not say whose it is.</summary>
++    internal bool SeveralSuites => Scenarios.Any(s => s.Suite is not null);
++
+     public string Directory => System.IO.Path.GetDirectoryName(System.IO.Path.GetFullPath(Path)) ?? ".";
+ 
+     public ScenarioEntry? Scenario(int ordinal) =>
+@@ -175,6 +178,9 @@ internal sealed class ScenarioEntry
+ {
+     public int Ordinal { get; init; }
+     public string FeatureName { get; set; } = "";
++
++    /// <summary>The suite the scenario's feature names, in a merged report of several suites; null in a report of one, whose suite is <see cref="ReportIndex.Suite"/>.</summary>
++    internal string? Suite { get; set; }
+     /// <summary>The feature's tags: <c>tags</c>, or its <c>labels</c> in a file written before 5.0.0.</summary>
+     public string[] FeatureTags { get; set; } = [];
+ 
+@@ -263,6 +269,9 @@ internal sealed class ScenarioEntry
+     public List<Slice> Diagrams { get; } = [];
+ 
+     public string Address => "s" + Ordinal;
++
++    /// <summary>What follows a scenario's name in a row: its suite, in a report that holds several; else nothing.</summary>
++    internal string InSuite() => Suite is { } suite ? $"  [{suite}]" : "";
+     public bool Failed => Result.Equals("Failed", StringComparison.OrdinalIgnoreCase);
+ 
+     /// <summary>Background steps then scenario steps, addressed the way <c>stepPath</c> addresses them.</summary>
+diff --git a/src/Kronikol/Query/ReportScanner.cs b/src/Kronikol/Query/ReportScanner.cs
+index a2f481e..2102a93 100644
+--- a/src/Kronikol/Query/ReportScanner.cs
++++ b/src/Kronikol/Query/ReportScanner.cs
+@@ -217,6 +217,7 @@ internal static class ReportScanner
+         private ReportPartyEntry? _party;
+         private (string? Pattern, string? Placeholder)? _template;
+         private string _featureName = "";
++        private string? _featureSuite;
+         private string[] _featureTags = [];
+         private readonly List<string> _pendingFeatureTags = [];
+         private string? _featureSourceFile;
+@@ -445,13 +446,14 @@ internal static class ReportScanner
+             if (At("features", "#"))
+             {
+                 _featureName = "";
++                _featureSuite = null;
+                 _featureSourceFile = null;
+                 _featureTags = [];
+                 _pendingFeatureTags.Clear();
+             }
+             else if (At("scenarios", "#"))
+             {
+-                _scenario = new ScenarioEntry { Ordinal = _scenarioOrdinal++, FeatureName = _featureName, FeatureTags = _featureTags, FeatureSourceFile = _featureSourceFile };
++                _scenario = new ScenarioEntry { Ordinal = _scenarioOrdinal++, FeatureName = _featureName, Suite = _featureSuite, FeatureTags = _featureTags, FeatureSourceFile = _featureSourceFile };
+                 _interactionOrdinal = 0;
+                 _stepStack.Clear();
+             }
+@@ -811,6 +813,13 @@ internal static class ReportScanner
+                 return;
+             }
+ 
++            // Whose the feature is, in a merged report of several suites.
++            if (At("features", "#") && key == "suite")
++            {
++                _featureSuite = reader.TokenType == JsonTokenType.String && reader.GetString() is { Length: > 0 } suite ? suite : null;
++                return;
++            }
++
+             // Read before the scenarios array, so every scenario of the feature is built with it.
+             if (At("features", "#") && key == "sourceFile")
+             {
+diff --git a/src/Kronikol/Reports/CiSummaryGenerator.cs b/src/Kronikol/Reports/CiSummaryGenerator.cs
+index f9ada9e..1afd27f 100644
+--- a/src/Kronikol/Reports/CiSummaryGenerator.cs
++++ b/src/Kronikol/Reports/CiSummaryGenerator.cs
+@@ -89,7 +89,7 @@ public static partial class CiSummaryGenerator
+             {
+                 if (shown >= maxDiagrams) break;
+ 
+-                sb.AppendLine($"<details><summary>❌ <strong>{EscapeHtml(feature.DisplayName)} — {EscapeHtml(scenario.DisplayName)}</strong></summary>");
++                sb.AppendLine($"<details><summary>❌ <strong>{EscapeHtml(ReportGenerator.NameWithSuite(feature))} — {EscapeHtml(scenario.DisplayName)}</strong></summary>");
+                 sb.AppendLine();
+ 
+                 if (!string.IsNullOrEmpty(scenario.ErrorMessage))
+@@ -155,7 +155,7 @@ public static partial class CiSummaryGenerator
+         {
+             if (shown >= maxDiagrams) break;
+ 
+-            sb.AppendLine($"<details><summary>✅ <strong>{EscapeHtml(feature.DisplayName)} — {EscapeHtml(scenario.DisplayName)}</strong></summary>");
++            sb.AppendLine($"<details><summary>✅ <strong>{EscapeHtml(ReportGenerator.NameWithSuite(feature))} — {EscapeHtml(scenario.DisplayName)}</strong></summary>");
+             sb.AppendLine();
+             AppendDiagramImages(sb, truncatedByTestId[scenario.Id], fullByTestId[scenario.Id], diagramFormat, plantUmlServerBaseUrl);
+ 
+diff --git a/src/Kronikol/Reports/FailuresDigestGenerator.cs b/src/Kronikol/Reports/FailuresDigestGenerator.cs
+index 0f278f8..0b918ec 100644
+--- a/src/Kronikol/Reports/FailuresDigestGenerator.cs
++++ b/src/Kronikol/Reports/FailuresDigestGenerator.cs
+@@ -207,6 +207,7 @@ public static class FailuresDigestGenerator
+         string Id,
+         string StableId,
+         string Feature,
++        string? Suite,
+         string Scenario,
+         Dictionary<string, string>? ExampleValues,
+         double DurationSeconds,
+@@ -299,7 +300,7 @@ public static class FailuresDigestGenerator
+         var (calls, callsScope, callsTotal) = BuildCalls(located, failing, stepPaths, interactions, address);
+ 
+         return new Entry(
+-            address, scenario.Id, stableId, located.Feature.DisplayName, scenario.DisplayName,
++            address, scenario.Id, stableId, located.Feature.DisplayName, located.Feature.Suite, scenario.DisplayName,
+             scenario.ExampleValues is { Count: > 0 } ? new Dictionary<string, string>(scenario.ExampleValues) : null,
+             scenario.Duration?.TotalSeconds ?? 0,
+             scenario.ErrorMessage,
+@@ -712,7 +713,7 @@ public static class FailuresDigestGenerator
+ 
+     private static void AppendEntry(StringBuilder markdown, Entry entry, int number, string here)
+     {
+-        markdown.Append($"### {number}. {Escape(entry.Feature)} › {Escape(entry.Scenario)}\n\n");
++        markdown.Append($"### {number}. {Escape(entry.Feature)} › {Escape(entry.Scenario)}{(entry.Suite is { } suite ? $" ({Escape(suite)})" : "")}\n\n");
+         markdown.Append($"`{entry.Address}` · stableId `{entry.StableId}`");
+         // Only when there is a report to open. The digest used to bake this link whatever the configuration
+         // said, so `GenerateTestRunReport = false` persisted a path to a file that was never written — and
+@@ -962,6 +963,7 @@ public static class FailuresDigestGenerator
+                 return FailureText.Truncate(text, JsonlFieldLimit);
+             }
+ 
++            // Whose the failure is, only where the report holds several suites.
+             var record = new Dictionary<string, object?>
+             {
+                 ["kind"] = "failure",
+@@ -1043,6 +1045,8 @@ public static class FailuresDigestGenerator
+ 
+             // Last, so that it is written after every Capped call that could set it.
+             record["truncated"] = truncated;
++            if (entry.Suite is not null)
++                record["suite"] = entry.Suite;
+             lines.Append(JsonSerializer.Serialize(record, options)).Append('\n');
+         }
+ 
+diff --git a/src/Kronikol/Reports/Feature.cs b/src/Kronikol/Reports/Feature.cs
+index 4b4c3d7..34df2cd 100644
+--- a/src/Kronikol/Reports/Feature.cs
++++ b/src/Kronikol/Reports/Feature.cs
+@@ -28,6 +28,13 @@ public record Feature
+     /// </summary>
+     public string? SourceFile { get; set; }
+ 
++    /// <summary>
++    /// The suite the feature's scenarios belong to, on a feature of a report that holds several suites' features:
++    /// <c>kronikol merge</c> sets it, and the merged data file writes it as the feature's <c>suite</c>. Null on every feature
++    /// of a report of one suite, whose suite is the report's, and on one whose report named none.
++    /// </summary>
++    internal string? Suite { get; set; }
++
+     /// <summary>
+     /// The name the feature's scenarios' stable ids are computed from, where a lane records one: 5.9.0's titleized name
+     /// (<c>StringCasing.TitleizeAsOf590</c>) on a lane that titleizes a feature's name, so a feature 5.9.1 shows
+diff --git a/src/Kronikol/Reports/LabsReportGenerator.cs b/src/Kronikol/Reports/LabsReportGenerator.cs
+index 86d7463..0998e09 100644
+--- a/src/Kronikol/Reports/LabsReportGenerator.cs
++++ b/src/Kronikol/Reports/LabsReportGenerator.cs
+@@ -50,6 +50,7 @@ internal static class LabsReportGenerator
+             .Append(Stylesheets.HistoryStyleSheet).Append('\n')
+             .Append(Stylesheets.ReportDiagnosticsStyleSheet).Append('\n')
+             .Append(Stylesheets.LabsStyleSheet)
++            .Append(page.Features.Any(f => f.Suite is not null) ? Stylesheets.SuitesStyleSheet : "")
+             .Append("</style>\n");
+         if (page.CustomCss is not null)
+             html.Append("<style>").Append(page.CustomCss).Append("</style>\n");
+@@ -106,7 +107,7 @@ internal static class LabsReportGenerator
+             var scenarios = feature.Scenarios ?? [];
+             if (scenarios.Length == 0)
+                 continue;
+-            rows.Append("<tr class=\"labs-feature\"><th colspan=\"4\">").Append(HtmlEncode(feature.DisplayName)).Append("</th></tr>");
++            rows.Append("<tr class=\"labs-feature\"><th colspan=\"4\">").Append(HtmlEncode(ReportGenerator.NameWithSuite(feature))).Append("</th></tr>");
+             foreach (var scenario in scenarios)
+             {
+                 count++;
+diff --git a/src/Kronikol/Reports/Merge/MergeableReportMerger.cs b/src/Kronikol/Reports/Merge/MergeableReportMerger.cs
+index f500a92..f4ef754 100644
+--- a/src/Kronikol/Reports/Merge/MergeableReportMerger.cs
++++ b/src/Kronikol/Reports/Merge/MergeableReportMerger.cs
+@@ -17,6 +17,11 @@ public static class MergeableReportMerger
+         if (reports is null || reports.Count == 0)
+             throw new ArgumentException("At least one report is required to merge.", nameof(reports));
+ 
++        // Whose each scenario is, said on the scenario's feature before anything is compared, grouped or dropped.
++        reports = reports.Select(WithSuitesOnFeatures).ToArray();
++        // By their place among those given: a report supplied twice is dropped below. A merge of an older version names none for
++        // another reason, which its own diagnostic says.
++        var unnamed = reports.Select((r, i) => (Number: i + 1, Report: r)).Where(x => x.Report.Features.Any(f => f.Suite is null) && !LostItsSuites(x.Report)).Select(x => x.Number).ToArray();
+         reports = DisambiguateRuntimeIds(reports);
+         var (kept, duplicateDiagnostics) = DropWhatWasAlreadySupplied(reports);
+         reports = kept;
+@@ -27,23 +32,19 @@ public static class MergeableReportMerger
+         var parties = MergeParties(reports, interactions, serviceId, partyDiagnostics);
+         var templateDiagnostics = new List<DiagnosticEntry>();
+         var shapeTemplates = MergeShapeTemplates(reports, templateDiagnostics);
++        var (suite, features) = SuiteOfAll(MergeFeatures(reports), reports);
+ 
+         return new MergeableReport
+         {
+             KronikolVersion = reports[0].KronikolVersion,
+ 
+-            // Only when every shard agrees. Shards of one run share a suite, and that is the case this
+-            // carries; shards of DIFFERENT suites have no single answer, and inventing one would re-key
+-            // every scenario in the merged file to a suite half of them never belonged to. Null there is
+-            // the honest answer and reproduces the pre-3.1.0 ids, which is also the only id scheme two
+-            // different suites ever shared.
+-            Suite = reports.Select(r => r.Suite).Distinct(StringComparer.Ordinal).Count() == 1
+-                ? reports[0].Suite
+-                : null,
++            // The report's own only where every feature is of one suite, as the shards of one run are; with several, each
++            // feature names its own (Feature.Suite) and the report names none.
++            Suite = suite,
+ 
+             StartTime = reports.Min(r => r.StartTime),
+             EndTime = reports.Max(r => r.EndTime),
+-            Features = MergeFeatures(reports),
++            Features = features,
+             Diagrams = MergeDiagrams(reports),
+             ComponentRelationships = MergeRelationships(reports),
+             InternalFlowSegments = MergeMap(reports.Select(r => r.InternalFlowSegments)),
+@@ -74,7 +75,7 @@ public static class MergeableReportMerger
+             // Each shard's own marks, carried: never recomputed over the merged calls (plans/WARM_UP_PLAN.md 4.3).
+             WarmUp = MergeWarmUp(reports.Select(r => r.WarmUp)),
+             Annotations = MergeByScenario(reports.Select(r => r.Annotations)),
+-            Diagnostics = [.. reports.SelectMany(r => r.Diagnostics), .. duplicateDiagnostics, .. DisagreementDiagnostics(reports), .. partyDiagnostics, .. templateDiagnostics]
++            Diagnostics = [.. reports.SelectMany(r => r.Diagnostics), .. duplicateDiagnostics, .. DisagreementDiagnostics(reports, unnamed), .. partyDiagnostics, .. templateDiagnostics]
+         };
+     }
+ 
+@@ -217,14 +218,40 @@ public static class MergeableReportMerger
+     /// deduplicated here: <see cref="DropWhatWasAlreadySupplied"/> has already removed every scenario the
+     /// merge was given twice, together with everything hung off it.
+     /// </summary>
+-    private static Feature[] MergeFeatures(IReadOnlyList<MergeableReport> reports)
++    private static Feature[] MergeFeatures(IReadOnlyList<MergeableReport> reports) =>
++        // Suite by suite: two suites' features of one name are two features. By name first, as every writer orders them.
++        reports.SelectMany(r => r.Features).GroupBy(f => f.Suite ?? "", StringComparer.Ordinal)
++            .SelectMany(MergeFeaturesOfOneSuite)
++            .OrderBy(f => f.DisplayName, StringComparer.CurrentCulture).ThenBy(f => f.Suite ?? "", StringComparer.Ordinal)
++            .ToArray();
++
++    /// <summary>A shard's features, each naming the shard's suite where it names none itself (a merged file's name their own).</summary>
++    private static MergeableReport WithSuitesOnFeatures(MergeableReport report) =>
++        string.IsNullOrEmpty(report.Suite) || report.Features.All(f => f.Suite is not null)
++            ? report
++            : report with { Features = report.Features.Select(f => f.Suite is null ? f with { Suite = report.Suite } : f).ToArray() };
++
++    /// <summary>
++    /// The one suite every feature is of, taken off the features and given to the report, so a merge of one suite's shards is
++    /// written as a run is; or none, and the features as they are.
++    /// </summary>
++    private static (string? Suite, Feature[] Features) SuiteOfAll(Feature[] features, IReadOnlyList<MergeableReport> reports)
++    {
++        var suites = features.Select(f => f.Suite).Distinct(StringComparer.Ordinal).ToArray();
++        if (suites.Length > 1)
++            return (null, features);
++        var only = suites.Length == 1 ? suites[0] : reports.Select(r => r.Suite).Distinct(StringComparer.Ordinal).Count() == 1 ? reports[0].Suite : null;
++        return (only, features.Select(f => f with { Suite = null }).ToArray());
++    }
++
++    private static IEnumerable<Feature> MergeFeaturesOfOneSuite(IEnumerable<Feature> features)
+     {
+         var byName = new Dictionary<string, Feature>(StringComparer.Ordinal);
+         // Only names a lane made (plans/TITLES_AS_WRITTEN_PLAN.md 4.5): two Gherkin titles that differ only in case are
+         // two features with one key.
+         var byKey = new Dictionary<string, string>(StringComparer.Ordinal);
+ 
+-        foreach (var feature in reports.SelectMany(r => r.Features))
++        foreach (var feature in features)
+         {
+             var name = byName.ContainsKey(feature.DisplayName) || !feature.NameGenerated
+                 || !byKey.TryGetValue(ScenarioStableId.FeatureKey(feature), out var paired)
+@@ -253,9 +280,7 @@ public static class MergeableReportMerger
+             };
+         }
+ 
+-        // in the order a single report puts its features (ReportGenerator orders them by name with the same comparer), so a
+-        // merged report hands out anchors and addresses as each shard's own did
+-        return byName.Keys.OrderBy(n => n, StringComparer.CurrentCulture).Select(n => byName[n]).ToArray();
++        return byName.Values;
+     }
+ 
+     /// <summary>
+@@ -304,6 +329,28 @@ public static class MergeableReportMerger
+         var kept = new List<MergeableReport>(reports.Count);
+         var dropped = 0;
+         var skippedShards = 0;
++        // What the named suites' scenarios are without their suite: what a file an older version merged from several suites,
++        // which kept none, has of its own shards.
++        // The clock a file loses a tick on each read (#154), so the time is matched within two.
++        var elsewhere = new Dictionary<string, List<long?>>(StringComparer.Ordinal);
++        var lostTheirs = reports.Where(LostItsSuites).ToHashSet(ReferenceEqualityComparer.Instance);
++        if (lostTheirs.Count > 0)
++            foreach (var (feature, scenario) in reports.Where(r => !lostTheirs.Contains(r)).SelectMany(r => r.Features).SelectMany(f => f.Scenarios.Select(s => (f with { Suite = null }, s))))
++            {
++                var bare = Identity(null, feature, scenario with { Duration = null });
++                if (!elsewhere.TryGetValue(bare, out var times))
++                    elsewhere[bare] = times = [];
++                times.Add(scenario.Duration?.Ticks);
++            }
++        bool HeldElsewhere(Feature feature, Scenario scenario)
++        {
++            if (!elsewhere.TryGetValue(Identity(null, feature, scenario with { Duration = null }), out var times))
++                return false;
++            var at = times.FindIndex(t => t is { } theirs ? scenario.Duration is { } mine && Math.Abs(theirs - mine.Ticks) <= 2 : scenario.Duration is null);
++            if (at >= 0)
++                times.RemoveAt(at);
++            return at >= 0;
++        }
+ 
+         for (var index = 0; index < reports.Count; index++)
+         {
+@@ -322,7 +369,7 @@ public static class MergeableReportMerger
+                     var identity = Identity(report.Suite, feature, scenario);
+                     // As many as the fullest report held, whichever comes first: a copy adds none, and a report's own look-alike rows stay.
+                     var held = heldHere[identity] = heldHere.GetValueOrDefault(identity) + 1;
+-                    if (held <= keptOf.GetValueOrDefault(identity))
++                    if (held <= keptOf.GetValueOrDefault(identity) || (lostTheirs.Contains(report) && HeldElsewhere(feature, scenario)))
+                     {
+                         duplicateIds.Add(scenario.Id);
+                         continue;
+@@ -391,11 +438,13 @@ public static class MergeableReportMerger
+                 + (skippedShards > 0 ? $"; {skippedShards} shard(s) contained nothing else and were skipped." : ".")));
+ 
+         var overlapping = shardsThatRan.Count(entry => entry.Value.Count > 1);
++        var unnamedOverlap = overlapping > 0 && kept.Any(r => r.Suite is null && r.Features.Any(f => f.Suite is null));
+         if (overlapping > 0)
+             diagnostics.Add(new DiagnosticEntry(
+                 DiagnosticKind.Other,
+                 $"{overlapping} scenario(s) ran in more than one shard with different results or timings; every run of them is kept, "
+-                + "so the merged report holds more scenarios than the suite. Shards of one run should partition it."));
++                + "so the merged report holds more scenarios than the suite. Shards of one run should partition it."
++                + (unnamedOverlap ? " Or they are tests of different projects that name no suite, which the merge cannot tell apart: set ReportConfigurationOptions.SuiteName in each." : "")));
+ 
+         return (kept, diagnostics);
+     }
+@@ -490,6 +539,13 @@ public static class MergeableReportMerger
+         };
+     }
+ 
++    /// <summary>
++    /// Whether the report is one an older version merged from several suites: it said so in a diagnostic, wrote no suite and
++    /// computed every id without one, so its scenarios are matched to its shards' without one.
++    /// </summary>
++    private static bool LostItsSuites(MergeableReport report) =>
++        report.Suite is null && report.Diagnostics.Any(d => d.Message.StartsWith("Merged ", StringComparison.Ordinal) && d.Message.Contains(" different suites, so the merged report records none", StringComparison.Ordinal));
++
+     /// <summary>
+     /// What a scenario IS: the value <see cref="ScenarioStableId"/> hashes, under the suite the shard
+     /// recorded. The suite is part of it because two suites can each hold an "Orders / Place order" and
+@@ -587,7 +643,7 @@ public static class MergeableReportMerger
+     /// runtime - and so needs no format version bump. A shard that recorded none is listed as such,
+     /// because "one shard did not say" is the reason as often as "they ran on different machines".
+     /// </remarks>
+-    private static IEnumerable<DiagnosticEntry> DisagreementDiagnostics(IReadOnlyList<MergeableReport> reports)
++    private static IEnumerable<DiagnosticEntry> DisagreementDiagnostics(IReadOnlyList<MergeableReport> reports, int[] unnamed)
+     {
+         var environments = reports.Select(r => r.Environment).Distinct().ToArray();
+         if (environments.Length > 1)
+@@ -600,17 +656,13 @@ public static class MergeableReportMerger
+                 + "Seen: " + string.Join("; ", described) + ".");
+         }
+ 
+-        // Dropping the suite is not a cosmetic loss. ScenarioStableId folds it into the hash, so a
+-        // merged report with no suite re-keys EVERY scenario in it - the ids match neither the shards
+-        // it came from nor a baseline promoted from an earlier run of the same suite, and `diff` then
+-        // reports every scenario as both new and gone. That happened in silence.
+-        var suites = reports.Select(r => r.Suite).Distinct(StringComparer.Ordinal).ToArray();
+-        if (suites.Length > 1)
++        // Since a feature names its suite, only an input that names none is worth saying: its ids are unscoped, so they can
++        // meet another unnamed project's, and its history is whatever was recorded without a suite.
++        if (unnamed.Length > 0 && reports.Any(r => r.Features.Any(f => f.Suite is not null)))
+             yield return new DiagnosticEntry(
+                 DiagnosticKind.Other,
+-                $"Merged {reports.Count} reports from {suites.Length} different suites, so the merged report records none "
+-                + "and every stableId in it is computed without one — they will not match either the shards or a baseline. "
+-                + "Seen: " + string.Join("; ", suites.Select(x => x is null ? "(not recorded)" : x)) + ".");
++                $"{(unnamed.Length == 1 ? $"Report {unnamed[0]} names" : $"Reports {string.Join(", ", unnamed)} name")} no suite, so the ids of their scenarios are computed without one and "
++                + "their history is read from the runs recorded without one. Set ReportConfigurationOptions.SuiteName there.");
+ 
+         // Run identity, same argument. The first shard's commit and branch were taken for the whole
+         // merge with nothing said, so a merge of artifacts from two builds looked like one build.
+diff --git a/src/Kronikol/Reports/Merge/MergeableReportReader.Streaming.cs b/src/Kronikol/Reports/Merge/MergeableReportReader.Streaming.cs
+index bb85417..d41ac0c 100644
+--- a/src/Kronikol/Reports/Merge/MergeableReportReader.Streaming.cs
++++ b/src/Kronikol/Reports/Merge/MergeableReportReader.Streaming.cs
+@@ -52,7 +52,7 @@ public static partial class MergeableReportReader
+     /// <summary>A feature's own keys the model reads; <c>scenarios</c> is walked.</summary>
+     private static readonly HashSet<string> FeatureFields = new(StringComparer.Ordinal)
+     {
+-        "name", "stableIdName", "nameGenerated", "endpoint", "description", "sourceFile", "tags", "labels", "categories"
++        "name", "suite", "stableIdName", "nameGenerated", "endpoint", "description", "sourceFile", "tags", "labels", "categories"
+     };
+ 
+     /// <summary>
+@@ -462,6 +462,8 @@ public static partial class MergeableReportReader
+     private static Feature BuildFeature(JsonElement fe, List<Scenario> scenarios) => new()
+     {
+         DisplayName = GetString(fe, "name") ?? "",
++        // whose feature it is, in a merged file of several suites
++        Suite = GetString(fe, "suite") is { Length: > 0 } suite ? suite : null,
+         // the name the run's ids were computed from, where it was not the name (plans/REPORT_UI_FIXES_PLAN.md N3)
+         StableIdName = GetString(fe, "stableIdName"),
+         // a name its lane made, which the merge pairs by the name its ids key on (plans/TITLES_AS_WRITTEN_PLAN.md 4.5)
+diff --git a/src/Kronikol/Reports/ReportGenerator.cs b/src/Kronikol/Reports/ReportGenerator.cs
+index c9bde8e..17230f1 100644
+--- a/src/Kronikol/Reports/ReportGenerator.cs
++++ b/src/Kronikol/Reports/ReportGenerator.cs
+@@ -1647,6 +1647,7 @@ public static class ReportGenerator
+                                  + (history is not null && (showHistorySection || drawsVerdicts) ? Stylesheets.HistoryStyleSheet : "")
+                                  + (includeTestRunData && showReportDiagnostics && diagnostics is { Count: > 0 } ? Stylesheets.ReportDiagnosticsStyleSheet : "")
+                                  + (warmUp.ScenarioMs.Count > 0 ? Stylesheets.WarmUpStyleSheet : "")
++                                 + (features.Any(f => f.Suite is not null) ? Stylesheets.SuitesStyleSheet : "")
+                                  + "\n";
+         var themeStyles = string.IsNullOrEmpty(stylesheet) ? "" : "\n" + stylesheet;
+ 
+@@ -1901,7 +1902,7 @@ public static class ReportGenerator
+             {
+                 var tests = feature.Scenarios.Where(s => !s.NotATest).ToArray();
+                 // the name is a button: a row opens its feature in the Full view, from the keyboard as well
+-                var nameCell = $"<td><button type=\"button\" class=\"feature-open\" title=\"Open this feature's card in the Full view\">{System.Net.WebUtility.HtmlEncode(feature.DisplayName)}</button></td>";
++                var nameCell = $"<td><button type=\"button\" class=\"feature-open\" title=\"Open this feature's card in the Full view\">{System.Net.WebUtility.HtmlEncode(feature.DisplayName)}</button>{SuiteLabel(feature)}</td>";
+ 
+                 // A feature that holds no test, only scenarios that are not tests (a stack's start-up): its counts say so,
+                 // and its time cells are empty, so the Features tab's time sorts put it last rather than its minutes first.
+@@ -2252,7 +2253,7 @@ public static class ReportGenerator
+             var scenarioFeatureLookup = new Dictionary<string, string>();
+             foreach (var feature in features)
+             foreach (var scenario in feature.Scenarios)
+-                scenarioFeatureLookup[scenario.Id] = feature.DisplayName;
++                scenarioFeatureLookup[scenario.Id] = NameWithSuite(feature);
+ 
+             // they go with the cards: the Summary view is the features table alone (5.1.0)
+             body.Append($"<details class=\"failure-clusters\"{(toggles.FailureClustersOpen ? " open" : "")}{(summaryStart ? " hidden" : "")}>");
+@@ -2300,7 +2301,7 @@ public static class ReportGenerator
+         {
+             // the tests' times: a scenario that is not a test spans no test's time (plans/RUN_WINDOW_PLAN.md R1)
+             var timelineScenarios = features
+-                .SelectMany(f => f.Scenarios.Select(s => (Feature: f.DisplayName, Scenario: s, Key: ScenarioStableId.FeatureKey(f))))
++                .SelectMany(f => f.Scenarios.Select(s => (Feature: f, Scenario: s)))
+                 .Where(x => x.Scenario.Duration.HasValue && !x.Scenario.NotATest)
+                 .OrderByDescending(x => x.Scenario.Duration!.Value)
+                 .ToArray();
+@@ -2318,7 +2319,7 @@ public static class ReportGenerator
+                     + (warmUp.ScenarioMs.Count > 0 ? " A striped start is the first-call warm-up the scenario paid; hover over the bar for its calls." : "")
+                     + "\">&#x1F6C8;</span>" + TimelineControls(timelineWarmUp) + "</div>");
+                 timelineHtml.Append(FilteredNote);
+-                foreach (var (featureName, scenario, featureKey) in timelineScenarios)
++                foreach (var (timelineFeature, scenario) in timelineScenarios)
+                 {
+                     var durationMs = scenario.Duration!.Value.TotalMilliseconds;
+                     var widthPercent = maxDuration > 0 ? (durationMs / maxDuration * 100) : 0;
+@@ -2334,14 +2335,14 @@ public static class ReportGenerator
+                     // milliseconds as that element writes them (D27), so the page reads nothing back from a title or a
+                     // name. Under data-sid: data-stable-id is the scenario element's own address, which a #sid- link
+                     // resolves through. A failed scenario's row is marked, and the stylesheet opens its name with a cross.
+-                    var timelineStableId = ScenarioStableId.For(suite, featureKey, scenario);
++                    var timelineStableId = ScenarioStableId.For(suite, timelineFeature, scenario);
+                     var timelineWarmUpAttr = timelineWarmUpMs > 0 ? string.Create(CultureInfo.InvariantCulture, $" data-warmup-ms=\"{timelineWarmUpMs:F0}\"") : "";
+                     timelineHtml.Append(CultureInfo.InvariantCulture, $"<div class=\"timeline-row{(scenario.Result == ExecutionResult.Failed ? " timeline-row-failed" : "")}\" data-sid=\"{timelineStableId}\" data-duration-ms=\"{durationMs:F0}\"{timelineWarmUpAttr}>");
+                     // The name links to the scenario by the same stable id (5.5.0, plans/BACK_BUTTON_NAVIGATION_PLAN.md Q7): the
+                     // navigation script takes the link as it takes the History tab's, so Back returns to the timeline where
+                     // the reader was, and a click with Ctrl or Shift opens the scenario in a new tab. The title keeps the
+                     // whole name where the label cuts it short.
+-                    timelineHtml.Append($"<a class=\"timeline-label\" href=\"#sid-{timelineStableId}\" title=\"{System.Net.WebUtility.HtmlEncode(scenario.DisplayName)}\">{System.Net.WebUtility.HtmlEncode(scenario.DisplayName)}</a>");
++                    timelineHtml.Append($"<a class=\"timeline-label\" href=\"#sid-{timelineStableId}\" title=\"{System.Net.WebUtility.HtmlEncode(timelineFeature.Suite is { } of ? $"{scenario.DisplayName} ({timelineFeature.DisplayName}, {of})" : scenario.DisplayName)}\">{System.Net.WebUtility.HtmlEncode(scenario.DisplayName)}</a>");
+                     if (timelineWarmUpMs > 0)
+                     {
+                         // The warm-up's share of the bar, shaded from its start: the bar is elapsed time, the share is what
+@@ -2400,7 +2401,7 @@ public static class ReportGenerator
+             var featureAllSkipped = !featureHasFailures && feature.Scenarios.All(s => s.Result == ExecutionResult.Skipped);
+             body.Append($"""
+                      <details class="feature"{(toggles.FeaturesExpanded ? " open" : "")}>
+-                        <summary class="h2{(featureHasFailures ? " failed" : featureAllSkipped ? " skipped" : "")}">{System.Net.WebUtility.HtmlEncode(feature.DisplayName)}{(feature.Endpoint is null ? "" : $" <div class=\"endpoint\">{System.Net.WebUtility.HtmlEncode(feature.Endpoint)}</div>")}{(feature.Tags is { Length: > 0 } fl ? string.Concat(fl.Select(l => $" <span class=\"label\">{System.Net.WebUtility.HtmlEncode(l)}</span>")) : "")}</summary>
++                        <summary class="h2{(featureHasFailures ? " failed" : featureAllSkipped ? " skipped" : "")}">{System.Net.WebUtility.HtmlEncode(feature.DisplayName)}{SuiteLabel(feature)}{(feature.Endpoint is null ? "" : $" <div class=\"endpoint\">{System.Net.WebUtility.HtmlEncode(feature.Endpoint)}</div>")}{(feature.Tags is { Length: > 0 } fl ? string.Concat(fl.Select(l => $" <span class=\"label\">{System.Net.WebUtility.HtmlEncode(l)}</span>")) : "")}</summary>
+                      """);
+ 
+             if (feature.Description is not null)
+@@ -2496,7 +2497,7 @@ public static class ReportGenerator
+                         // Without this the flat outline rows compute their ids with no suite while the
+                         // scenario <details> around them computes with one, so one report carries two
+                         // identity schemes and the deep link from a flat row resolves to nothing.
+-                        suite: suite,
++                        suite: ScenarioStableId.SuiteOf(suite, feature),
+                         history: scenarioHistory,
+                         historySlots: historySlots,
+                         warmUp: warmUp,
+@@ -3100,6 +3101,13 @@ public static class ReportGenerator
+         return html.Append("</div></div>").ToString();
+     }
+ 
++    /// <summary>A feature's suite beside its name, in a report that holds several suites' features; nothing in any other.</summary>
++    private static string SuiteLabel(Feature feature) =>
++        feature.Suite is { } suite ? $" <span class=\"feature-suite\" title=\"The test suite this feature ran in\">{System.Net.WebUtility.HtmlEncode(suite)}</span>" : "";
++
++    /// <summary>A feature's name as a line of text tells it from another suite's of the same name.</summary>
++    internal static string NameWithSuite(Feature feature) => feature.Suite is { } suite ? $"{feature.DisplayName} ({suite})" : feature.DisplayName;
++
+     /// <summary>
+     /// Which scenarios on the page made the calls each of <paramref name="diagram"/>'s connections draws, for the Components
+     /// tab's Filtered (5.0.0, plans/OPTION_C_PLAN.md S11, D28): their stable ids in the page's order, and for each
+@@ -5878,6 +5886,9 @@ public static class ReportGenerator
+     // pairs two such features by the name their ids key on, however each shard spelled it.
+     private static Dictionary<string, object?> WithStableIdName(Feature f, Dictionary<string, object?> feature)
+     {
++        // Whose feature it is, only in a merged report of several suites: every other report's bytes stay as they were.
++        if (f.Suite is { } suite)
++            feature = InsertAfter(feature, "name", "suite", suite);
+         if (f.NameGenerated)
+             feature = InsertAfter(feature, "name", "nameGenerated", true);
+         return f.StableIdName is { } key && key != f.DisplayName
+@@ -7970,6 +7981,7 @@ public static class ReportGenerator
+                         ["properties"] = new Dictionary<string, object?>
+                         {
+                             ["name"] = new Dictionary<string, object?> { ["type"] = "string", ["description"] = "Feature display name: the test class, or the title after Feature: in Gherkin" },
++                            ["suite"] = new Dictionary<string, object?> { ["type"] = "string", ["description"] = "Present only in a merged report that holds several suites' features: the suite this feature's scenarios belong to, which their stableIds are scoped to in place of the root's. A feature without one there comes from a report that named no suite" },
+                             ["nameGenerated"] = new Dictionary<string, object?> { ["type"] = "boolean", ["description"] = "Present, and true, only on a feature whose name its lane made from a class's or a library's name, not one a person wrote: the titles TitleWords rewrites. A merge pairs two such features by stableIdName or name, so two shards that spell one differently are one feature" },
+                             ["stableIdName"] = new Dictionary<string, object?> { ["type"] = "string", ["description"] = "Present only where the feature's scenarios' stableIds are computed from another name than name: the name 5.9.0 showed and hashed, for a feature 5.9.1 shows as written or with its apostrophe kept, or the name before TitleWords spelled its words, so its scenarios keep their ids. A merge computes ids from it" },
+                             ["endpoint"] = new Dictionary<string, object?> { ["type"] = new[] { "string", "null" }, ["description"] = "The endpoint or component the feature covers, when declared (an @endpoint: tag, or the adapter's attribute)" },
+diff --git a/src/Kronikol/Reports/RunSummaryConsoleWriter.cs b/src/Kronikol/Reports/RunSummaryConsoleWriter.cs
+index fff7741..ff0d4c0 100644
+--- a/src/Kronikol/Reports/RunSummaryConsoleWriter.cs
++++ b/src/Kronikol/Reports/RunSummaryConsoleWriter.cs
+@@ -146,7 +146,7 @@ public static class RunSummaryConsoleWriter
+                     continue;
+                 failures.Add(new RunSummaryFailure(
+                     ScenarioStableId.For(suite, feature, scenario),
+-                    feature.DisplayName,
++                    ReportGenerator.NameWithSuite(feature),
+                     scenario.DisplayName));
+             }
+         }
+diff --git a/src/Kronikol/Reports/ScenarioStableId.cs b/src/Kronikol/Reports/ScenarioStableId.cs
+index 9662973..1ac2b95 100644
+--- a/src/Kronikol/Reports/ScenarioStableId.cs
++++ b/src/Kronikol/Reports/ScenarioStableId.cs
+@@ -99,9 +99,15 @@ public static class ScenarioStableId
+     /// </summary>
+     internal static string FeatureKey(Feature feature) => feature.StableIdName ?? feature.DisplayName;
+ 
+-    /// <summary>The stable id of a scenario of <paramref name="feature"/>, keyed by <see cref="FeatureKey"/>.</summary>
++    /// <summary>
++    /// The stable id of a scenario of <paramref name="feature"/>, keyed by <see cref="FeatureKey"/>, under the suite the
++    /// feature names (<see cref="Feature.Suite"/>, in a report of several suites), else the report's.
++    /// </summary>
+     internal static string For(string? suite, Feature feature, Scenario scenario) =>
+-        For(suite, FeatureKey(feature), scenario);
++        For(SuiteOf(suite, feature), FeatureKey(feature), scenario);
++
++    /// <summary>The suite a feature's scenarios belong to: its own where the report holds several suites' features, else the report's.</summary>
++    internal static string? SuiteOf(string? reportSuite, Feature feature) => feature.Suite ?? reportSuite;
+ 
+     /// <summary>
+     /// The ways earlier releases computed an id that this one no longer does, each kept while a run made by it can still be
+diff --git a/src/Kronikol/Reports/report-export-function.js b/src/Kronikol/Reports/report-export-function.js
+index aa87c11..89ef47a 100644
+--- a/src/Kronikol/Reports/report-export-function.js
++++ b/src/Kronikol/Reports/report-export-function.js
+@@ -231,7 +231,9 @@ function export_summary_name(summary) {
+ }
+ function export_csv() {
+     var c = fc();
+-    var lines = ['Feature,Scenario,Status,Duration'];
++    // A report of several suites says whose each scenario is; any other keeps its four columns.
++    var suites = !!document.querySelector('details.feature > summary > .feature-suite');
++    var lines = [(suites ? 'Suite,' : '') + 'Feature,Scenario,Status,Duration'];
+     for (var i = 0; i < c.items.length; i++) {
+         var d = c.items[i];
+         // a scenario that is not a test (data-not-a-test) is no test result, as the CTRF report leaves it out
+@@ -244,7 +246,8 @@ function export_csv() {
+         var copy = ssum ? ssum.querySelector('.copy-scenario-name') : null;
+         var sname = copy ? copy.getAttribute('data-scenario-name') : export_summary_name(ssum);
+         var dur = d.el.getAttribute('data-duration-ms') || '';
+-        lines.push('"' + fname.replace(/"/g,'""') + '","' + sname.replace(/"/g,'""') + '","' + d.status + '","' + dur + '"');
++        var suite = suites ? f.querySelector(':scope > summary > .feature-suite') : null;
++        lines.push((suites ? '"' + (suite ? suite.textContent : '').replace(/"/g,'""') + '",' : '') + '"' + fname.replace(/"/g,'""') + '","' + sname.replace(/"/g,'""') + '","' + d.status + '","' + dur + '"');
+     }
+     var blob = new Blob([lines.join('\n')], { type: 'text/csv' });
+     var a = document.createElement('a');
+diff --git a/src/Kronikol/Reports/report-search-results-script.js b/src/Kronikol/Reports/report-search-results-script.js
+index c31ed9c..a1f67bc 100644
+--- a/src/Kronikol/Reports/report-search-results-script.js
++++ b/src/Kronikol/Reports/report-search-results-script.js
+@@ -139,6 +139,9 @@
+     function featureOf(i) {
+         var f = i.f, s = f && $(':scope > summary', f), t = '';
+         if (s) for (var n = s.firstChild; n; n = n.nextSibling) if (n.nodeType === 3) t += n.nodeValue;
++        // whose feature it is, in a report of several suites
++        var suite = s && $(':scope > .feature-suite', s);
++        if (suite) t += ' (' + suite.textContent + ')';
+         return t.replace(/\s+/g, ' ').trim();
+     }
+     function msOf(i) {
+diff --git a/src/Kronikol/Reports/suites-styles.css b/src/Kronikol/Reports/suites-styles.css
+new file mode 100644
+index 0000000..fc153a7
+--- /dev/null
++++ b/src/Kronikol/Reports/suites-styles.css
+@@ -0,0 +1,11 @@
++        /* whose feature it is, in a merged report of several suites: beside the name, quieter than it */
++        .feature-suite {
++            margin-left: 8px;
++            font-size: var(--kron-fs-label);
++            font-weight: normal;
++            color: var(--kron-muted);
++            overflow-wrap: anywhere;
++        }
++        .history-suites { border-collapse: collapse; margin: 8px 0 12px; }
++        .history-suites th, .history-suites td { text-align: left; padding: 4px 16px 4px 0; border-bottom: 1px solid var(--kron-hairline); overflow-wrap: anywhere; }
++        .history-suites th { color: var(--kron-muted); font-weight: normal; font-size: var(--kron-fs-label); }

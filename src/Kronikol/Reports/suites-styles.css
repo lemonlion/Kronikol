@@ -1,0 +1,15 @@
+        /* whose feature it is, in a merged report of several test projects: beside the name, quieter than it */
+        .feature-suite {
+            margin-left: 8px;
+            font-size: var(--kron-fs-label);
+            font-weight: normal;
+            color: var(--kron-muted);
+            overflow-wrap: anywhere;
+        }
+        /* a column gets as narrow as its words allow, and a word that may break anywhere allows everything */
+        .feature-summary-table .feature-suite { overflow-wrap: break-word; }
+        .history-suites-wrap { overflow-x: auto; }
+        .history-suites { border-collapse: collapse; margin: 8px 0 12px; }
+        .history-suites th, .history-suites td { text-align: left; padding: 4px 16px 4px 0; border-bottom: 1px solid var(--kron-hairline); overflow-wrap: break-word; }
+        .history-suites td:nth-child(2) { min-width: 6em; }
+        .history-suites th { color: var(--kron-muted); font-weight: normal; font-size: var(--kron-fs-label); }

@@ -46,13 +46,13 @@ public static partial class MergeableReportReader
     private static readonly HashSet<string> RootFields = new(StringComparer.Ordinal)
     {
         "kronikolVersion", "suite", "startTime", "endTime", "componentRelationships", "wholeTestVisualization", "ciMetadata",
-        "environment", "runIds", "serviceId", "parties", "shapeTemplates", "reportOptions", "diagnostics"
+        "environment", "runIds", "suites", "serviceId", "parties", "shapeTemplates", "reportOptions", "diagnostics"
     };
 
     /// <summary>A feature's own keys the model reads; <c>scenarios</c> is walked.</summary>
     private static readonly HashSet<string> FeatureFields = new(StringComparer.Ordinal)
     {
-        "name", "stableIdName", "nameGenerated", "endpoint", "description", "sourceFile", "tags", "labels", "categories"
+        "name", "suite", "stableIdName", "nameGenerated", "endpoint", "description", "sourceFile", "tags", "labels", "categories"
     };
 
     /// <summary>
@@ -462,6 +462,8 @@ public static partial class MergeableReportReader
     private static Feature BuildFeature(JsonElement fe, List<Scenario> scenarios) => new()
     {
         DisplayName = GetString(fe, "name") ?? "",
+        // whose feature it is, in a merged file of several suites (#152)
+        Suite = GetString(fe, "suite") is { Length: > 0 } suite ? suite : null,
         // the name the run's ids were computed from, where it was not the name (plans/REPORT_UI_FIXES_PLAN.md N3)
         StableIdName = GetString(fe, "stableIdName"),
         // a name its lane made, which the merge pairs by the name its ids key on (plans/TITLES_AS_WRITTEN_PLAN.md 4.5)
@@ -508,7 +510,9 @@ public static partial class MergeableReportReader
             PlantUmlServer = root.TryGetProperty("reportOptions", out var reportOptions) && reportOptions.ValueKind == JsonValueKind.Object
                 ? GetString(reportOptions, "plantUmlServerBaseUrl")
                 : null,
-            RunIds = [.. EnumerateArray(root, "runIds").Where(id => id.ValueKind == JsonValueKind.String).Select(id => id.GetString()!).Where(id => id.Length > 0)],
+            RunIds = ReadRunIds(root),
+            Suites = [.. EnumerateArray(root, "suites").Where(part => part.ValueKind == JsonValueKind.Object)
+                .Select(part => new SuitePart(GetString(part, "suite") is { Length: > 0 } suite ? suite : null, ReadDate(part, "startTime"), ReadDate(part, "endTime"), ReadCiMetadata(part), ReadRunIds(part)))],
             Interactions = all.Interactions.ToArray(),
             StepPaths = all.StepPaths,
             WarmUp = all.WarmUpCalls.Count == 0 && all.WarmUpScenarios.Count == 0
@@ -519,6 +523,9 @@ public static partial class MergeableReportReader
             Diagnostics = [.. ReadDiagnostics(root), .. DefaultedResultDiagnostics(all.DefaultedResults), .. all.Notes.Diagnostics()]
         };
     }
+
+    private static string[] ReadRunIds(JsonElement of) =>
+        [.. EnumerateArray(of, "runIds").Where(id => id.ValueKind == JsonValueKind.String).Select(id => id.GetString()!).Where(id => id.Length > 0)];
 
     /// <summary>
     /// What one feature's scenarios, or the background's calls, add to the report, kept apart until the key that gave them is

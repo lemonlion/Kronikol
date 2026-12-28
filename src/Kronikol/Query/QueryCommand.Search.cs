@@ -1,3 +1,5 @@
+using Kronikol.History;
+using Kronikol.Reports.Merge;
 using Kronikol.Tracking;
 
 namespace Kronikol.Query;
@@ -92,7 +94,7 @@ public static partial class QueryCommand
             if (targets.Contains("names")
                 && (scenario.Name.Contains(needle, StringComparison.OrdinalIgnoreCase)
                     || scenario.FeatureName.Contains(needle, StringComparison.OrdinalIgnoreCase)))
-                hits.Add($"{scenario.Address,-9} name       {QueryWriter.OneLine($"{scenario.FeatureName} › {scenario.Name}", 110)}");
+                hits.Add($"{scenario.Address,-9} name       {QueryWriter.OneLine($"{scenario.FeatureName} › {scenario.Name}", 110)}{scenario.InSuite}");
 
             if (targets.Contains("errors"))
             {
@@ -246,8 +248,8 @@ public static partial class QueryCommand
         if (!TryWholeScenario(index, options.Positional[0], error, out var left) || !TryWholeScenario(index, options.Positional[1], error, out var right))
             return 2;
 
-        writer.Line($"{left.Address} {QueryWriter.OneLine(left.Name, 60)}  [{left.Result}]  {left.DurationSeconds:0.##}s");
-        writer.Line($"{right.Address} {QueryWriter.OneLine(right.Name, 60)}  [{right.Result}]  {right.DurationSeconds:0.##}s");
+        writer.Line($"{left.Address} {QueryWriter.OneLine(left.Name, 60)}{left.InSuite}  [{left.Result}]  {left.DurationSeconds:0.##}s");
+        writer.Line($"{right.Address} {QueryWriter.OneLine(right.Name, 60)}{right.InSuite}  [{right.Result}]  {right.DurationSeconds:0.##}s");
         writer.Line();
 
         if (left.ExampleValues.Count > 0 || right.ExampleValues.Count > 0)
@@ -311,7 +313,7 @@ public static partial class QueryCommand
     /// is carried alongside so the five sections render exactly as they did when they were built as
     /// lists of strings, while <c>--json</c> gets one flat list keyed by <c>kind</c>.
     /// </summary>
-    private sealed record RunChange(string Kind, string Address, string StableId, string Name, string Result,
+    private sealed record RunChange(string Kind, string Address, string StableId, string? Suite, string Name, string Result,
         string? ErrorMessage, double? BeforeSeconds, double? AfterSeconds, string Text);
 
     /// <summary>
@@ -429,7 +431,7 @@ public static partial class QueryCommand
                 var elsewhere = after.TryGetValue(service, out var still) ? still : 0;
                 if (elsewhere < before[service])
                     continue;
-                rows.Add($"{QueryWriter.OneLine(service, 40)}  {count} → 0 calls in {now.Address} {QueryWriter.OneLine(now.Name, 40)}  — still {elsewhere} elsewhere");
+                rows.Add($"{QueryWriter.OneLine(service, 40)}  {count} → 0 calls in {now.Address} {QueryWriter.OneLine(now.Name, 40)}{now.InSuite}  — still {elsewhere} elsewhere");
             }
         }
 
@@ -474,6 +476,22 @@ public static partial class QueryCommand
             return 2;
         }
 
+        // An older Kronikol's merge of several suites computed every id without one, so what a suite of the other report has in it is
+        // there under other ids (#152). A project that names no suite has the ids it had, so the pair as a whole can share some.
+        foreach (var (merge, side, other, itsIds) in new[] { (left, "old", right, before), (right, "new", left, after) })
+        {
+            if (merge.SeveralSuites || merge.Suite is not null || !merge.Diagnostics.Exists(d => MergeableReportMerger.SaysItKeptNoSuite(d.Message)))
+                continue;
+            var held = merge.Scenarios.Select(s => s.Name).ToHashSet(StringComparer.Ordinal);
+            var unmatched = other.Scenarios.Where(s => s.Suite is not null).GroupBy(s => s.Suite!, StringComparer.Ordinal)
+                .Where(suite => suite.Any(s => held.Contains(s.Name)) && !suite.Any(s => itsIds.ContainsKey(s.StableId))).Select(suite => suite.Key).ToList();
+            if (unmatched.Count == 0)
+                continue;
+            Refuse(error, RefusalKinds.Unsupported, $"Cannot match the scenarios of {string.Join(", ", unmatched)}: the {side} report was merged from several suites by an older Kronikol, which computed their ids without a suite.");
+            error.WriteLine("Matched by stableId, they would read as new and gone. Compare with a merge made since, or with that project's own report.");
+            return 2;
+        }
+
         // Both sides have ids and none agrees, while the scenario NAMES do: the ids were computed under
         // different suites. Since 3.1.0 the suite is folded into the hash, so a run whose SuiteName
         // changed, a merge across suites, or a Kronikol4J run (which scopes its ids to no suite) beside a
@@ -485,7 +503,7 @@ public static partial class QueryCommand
             if (names > 0)
             {
                 Refuse(error, RefusalKinds.Unsupported, $"Cannot match scenarios: no stableId is shared by the two reports, yet {names} scenario name(s) are. "
-                    + $"The ids were computed under different suites — old: {left.Suite ?? "(none recorded)"}, new: {right.Suite ?? "(none recorded)"}.");
+                    + $"The ids were computed under different suites — old: {SuitesOf(left)}, new: {SuitesOf(right)}.");
                 error.WriteLine("Matched by stableId, every scenario would read as new and gone. Give both runs the same SuiteName, or compare two reports of one suite.");
                 return 2;
             }
@@ -493,6 +511,45 @@ public static partial class QueryCommand
 
         return null;
     }
+
+    /// <summary>
+    /// The suites one side of a diff holds and the other does not (#152): a project that did not run is one fact, which the list of its
+    /// scenarios as gone, or as new, does not say.
+    /// </summary>
+    private static void NoteLackingSuites(ReportIndex holds, string side, ReportIndex lacks, string otherSide, string readAs, Action<string> note)
+    {
+        var suites = Lacking(holds, lacks);
+        if (suites.Count == 0)
+            return;
+        var (one, named) = (suites.Count == 1, string.Join(", ", suites.Select(suite => $"{HistorySuites.Name(suite.Suite)} ({suite.Tests.Count})")));
+        note($"! {suites.Count} suite{(one ? "" : "s")} of the {side} report {(one ? "is" : "are")} not in the {otherSide} one, so {(one ? "its" : "their")} scenarios read as {readAs}: {named}");
+    }
+
+    /// <summary>
+    /// A project whose SuiteName was set or changed between two merges is one that each of them lacks: its tests have other ids, and one that
+    /// broke is listed as new. It cannot be told from two projects whose tests share their names, so it is said and not refused.
+    /// </summary>
+    private static void NoteRenamedSuites(ReportIndex left, ReportIndex right, Action<string> note)
+    {
+        var gone = Lacking(left, right);
+        foreach (var now in Lacking(right, left))
+        {
+            var names = now.Tests.Select(NameOf).ToHashSet();
+            var (then, shared) = gone.Select(suite => (suite.Suite, Shared: suite.Tests.Select(NameOf).Distinct().Count(names.Contains))).OrderByDescending(suite => suite.Shared).FirstOrDefault();
+            if (shared > 0)
+                note($"! {HistorySuites.Name(then)} of the old report and {HistorySuites.Name(now.Suite)} of the new one have {shared} test name{(shared == 1 ? "" : "s")} in common: if that is one project whose SuiteName changed, "
+                     + "a test of it that broke is listed under New as [Failed], not as BROKE");
+        }
+
+        static (string, string) NameOf(ScenarioEntry test) => (test.FeatureName, test.Name);
+    }
+
+    /// <summary>The suites one side of a diff holds and the other does not, each with its tests.</summary>
+    private static List<(string? Suite, List<ScenarioEntry> Tests)> Lacking(ReportIndex holds, ReportIndex lacks) =>
+        [.. holds.Scenarios.Where(s => !s.NotATest && !lacks.Suites.Contains(s.Suite)).GroupBy(s => s.Suite ?? "", StringComparer.Ordinal).Select(suite => (suite.First().Suite, suite.ToList()))];
+
+    private static string SuitesOf(ReportIndex index) =>
+        index.SeveralSuites ? string.Join(", ", index.Suites.Select(HistorySuites.Name)) : index.Suite ?? "(none recorded)";
 
     /// <summary>
     /// The second report of a diff, resolved and gated exactly as the first one is.
@@ -754,6 +811,13 @@ public static partial class QueryCommand
         if (unidentified > 0)
             note("! this report has no stableIds (written before 3.0.47) — scenarios matched by position");
 
+        if (left.SeveralSuites || right.SeveralSuites)
+        {
+            NoteLackingSuites(left, "old", right, "new", "gone", note);
+            NoteLackingSuites(right, "new", left, "old", "new", note);
+            NoteRenamedSuites(left, right, note);
+        }
+
         var repeated = before.Values.Concat(after.Values)
             .Where(group => group.Count > 1 && group[0].StableId.Length > 0)
             .Sum(group => group.Count);
@@ -787,8 +851,8 @@ public static partial class QueryCommand
                 {
                     // Its own section. These rendered under "Broken", so a new scenario that PASSED was
                     // listed as broken - the JSON always said `new`, and the text now agrees with it.
-                    fresh.Add(new RunChange("new", now.Address, now.StableId, now.Name, now.Result, null, null, null,
-                        $"  {now.Address} {QueryWriter.OneLine(now.Name, 70)} [{now.Result}]"));
+                    fresh.Add(new RunChange("new", now.Address, now.StableId, now.Suite, now.Name, now.Result, null, null, null,
+                        $"  {now.Address} {QueryWriter.OneLine(now.Name, 70)}{now.InSuite} [{now.Result}]"));
                     freshScenarios.Add(now);
                     continue;
                 }
@@ -796,18 +860,18 @@ public static partial class QueryCommand
                 var then = thenGroup[position];
                 matched.Add((then, now));
                 if (then.Failed && !now.Failed)
-                    fixedUp.Add(new RunChange("fixed", now.Address, now.StableId, now.Name, now.Result, null, null, null,
-                        $"  fixed {now.Address} {QueryWriter.OneLine(now.Name, 70)}"));
+                    fixedUp.Add(new RunChange("fixed", now.Address, now.StableId, now.Suite, now.Name, now.Result, null, null, null,
+                        $"  fixed {now.Address} {QueryWriter.OneLine(now.Name, 70)}{now.InSuite}"));
                 else if (!then.Failed && now.Failed)
-                    broke.Add(new RunChange("broke", now.Address, now.StableId, now.Name, now.Result,
+                    broke.Add(new RunChange("broke", now.Address, now.StableId, now.Suite, now.Name, now.Result,
                         now.ErrorMessage, null, null,
-                        $"  BROKE {now.Address} {QueryWriter.OneLine(now.Name, 70)}"
+                        $"  BROKE {now.Address} {QueryWriter.OneLine(now.Name, 70)}{now.InSuite}"
                         + (now.ErrorMessage is { } e ? $"\n          {QueryWriter.OneLine(e, 100)}" : "")));
 
                 if (Seconds(then) > 0.1 && Seconds(now) > Seconds(then) * 1.5)
-                    slower.Add(new RunChange("slower", now.Address, now.StableId, now.Name, now.Result, null,
+                    slower.Add(new RunChange("slower", now.Address, now.StableId, now.Suite, now.Name, now.Result, null,
                         Seconds(then), Seconds(now),
-                        $"  {now.Address} {Seconds(then):0.##}s → {Seconds(now):0.##}s  {QueryWriter.OneLine(now.Name, 60)}"));
+                        $"  {now.Address} {Seconds(then):0.##}s → {Seconds(now):0.##}s  {QueryWriter.OneLine(now.Name, 60)}{now.InSuite}"));
             }
         }
 
@@ -818,9 +882,9 @@ public static partial class QueryCommand
             .ToArray();
 
         var goneRows = gone
-            .Select(scenario => new RunChange("gone", scenario.Address, scenario.StableId, scenario.Name,
+            .Select(scenario => new RunChange("gone", scenario.Address, scenario.StableId, scenario.Suite, scenario.Name,
                 scenario.Result, scenario.ErrorMessage, null, null,
-                $"  {QueryWriter.OneLine(scenario.Name, 80)}"))
+                $"  {QueryWriter.OneLine(scenario.Name, 80)}{scenario.InSuite}"))
             .ToList();
 
         var leftCarries = ReportScanner.CarriesInteractions(left);
@@ -890,6 +954,7 @@ public static partial class QueryCommand
                 kind = change.Kind,
                 address = change.Address,
                 stableId = change.StableId,
+                suite = change.Suite,
                 scenario = change.Name,
                 result = change.Result,
                 errorMessage = change.ErrorMessage,

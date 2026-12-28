@@ -99,9 +99,15 @@ public static class ScenarioStableId
     /// </summary>
     internal static string FeatureKey(Feature feature) => feature.StableIdName ?? feature.DisplayName;
 
-    /// <summary>The stable id of a scenario of <paramref name="feature"/>, keyed by <see cref="FeatureKey"/>.</summary>
+    /// <summary>
+    /// The stable id of a scenario of <paramref name="feature"/>, keyed by <see cref="FeatureKey"/> and scoped to the suite the
+    /// feature is of (<see cref="SuiteOf"/>): <paramref name="suite"/> is the report's.
+    /// </summary>
     internal static string For(string? suite, Feature feature, Scenario scenario) =>
-        For(suite, FeatureKey(feature), scenario);
+        For(SuiteOf(suite, feature), FeatureKey(feature), scenario);
+
+    /// <summary>The suite a feature's scenarios are of: its own, in a report that holds several suites' features (<see cref="Feature.Suite"/>), else the report's.</summary>
+    internal static string? SuiteOf(string? reportSuite, Feature feature) => feature.Suite ?? reportSuite;
 
     /// <summary>
     /// The ways earlier releases computed an id that this one no longer does, each kept while a run made by it can still be

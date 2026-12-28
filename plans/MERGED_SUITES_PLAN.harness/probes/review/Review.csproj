@@ -1,0 +1,20 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net10.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <LangVersion>preview</LangVersion>
+    <AssemblyName>Kronikol.Tests</AssemblyName>
+    <RootNamespace>Probe</RootNamespace>
+    <NoWarn>$(NoWarn);CS1591;NU1903;CS8602;CS8604</NoWarn>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+  </PropertyGroup>
+  <ItemGroup>
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+    <Compile Include="*.cs" />
+    <Reference Include="Kronikol"><HintPath>..\libs\base\Kronikol.dll</HintPath></Reference>
+    <Reference Include="Kronikol.Tool"><HintPath>..\libs\base\Kronikol.Tool.dll</HintPath></Reference>
+    <Reference Include="Kronikol.Extensions.Otlp"><HintPath>..\libs\base\Kronikol.Extensions.Otlp.dll</HintPath></Reference>
+  </ItemGroup>
+</Project>

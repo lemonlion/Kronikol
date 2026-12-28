@@ -106,7 +106,7 @@ internal static class VerbTable
         new("--count-runs", "N", "On history: how many runs a changed call count must hold before it is behaviour - the report's HistoryCountRuns (default 2)."),
         new("--degraded-by", "X", "On history: the pace at or above which a run is degraded, its passing scenarios having taken this many times their usual - the report's HistoryDegradedBy (default 2.0; 0 switches it off)."),
         new("--calls", null, "On history, with a scenario: print the scenario's distinct calls as the templater wrote them, so a wrong {id} or a missing rule can be seen."),
-        new("--suite", "NAME", "On history: the suite to look the run up under, when the report does not say - or, with no report, which of the ledger's suites to read."),
+        new("--suite", "NAME", "On history: one suite of a merged report that holds several, read against its own runs; one the report does not hold is refused. A report that names no suite is looked up under this one, among runs that were recorded under it from reports without a suite too - and, with no report, which of the ledger's suites to read."),
         new("--run", "ID", "Read this run instead of the newest: a run id, a substring only one id has, its folder name, last-failed or previous. On every verb it opens the run retained under <reports>/runs/; on history a run that is not retained is read from the ledger, which needs no report."),
         new("--sid", "ID", "On history: one scenario by its stable id - what a row is addressed by when there is no report to number it."),
         new("--window", "N", "On history: how many runs back the run is read against - the report's HistoryWindow (default 50).")

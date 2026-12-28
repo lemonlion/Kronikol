@@ -140,7 +140,7 @@ public static partial class QueryCommand
         }
         else if (candidates.Count == 0)
         {
-            Refuse(error, RefusalKinds.NotFound, $"No scenario in {rightLabel} with stableId sid:{oldScenario.StableId} ({QueryWriter.OneLine(oldScenario.Name, 60)}).");
+            Refuse(error, RefusalKinds.NotFound, $"No scenario in {rightLabel} with stableId sid:{oldScenario.StableId} ({QueryWriter.OneLine(oldScenario.Name, 60)}{oldScenario.InSuite}).");
             return 2;
         }
         else if (unidentified)

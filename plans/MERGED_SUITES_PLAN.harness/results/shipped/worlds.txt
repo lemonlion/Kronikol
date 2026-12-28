@@ -1,0 +1,39 @@
+Projects, runs, re-runs and merges made at random (probes/worlds). What the merged file, its gate and its queries say of each project is held against
+what the tool named last says of that project's own report. `diffs` counts answers that differ, `bad` the merges that hold a scenario twice or not at all.
+"unrecorded" is read before the run is in the ledger, "recorded-1" after its first attempt is, "recorded-2" after all of it is.
+
+== the release's code on 5.38.3, against 5.38.1
+-- history.py 700 730
+before worlds 30 diffs 0
+after worlds 30 diffs 0
+-- reruns.py 700 730
+unrecorded worlds 30 diffs 0
+recorded-1 worlds 30 diffs 0
+recorded-2 worlds 30 diffs 0
+-- stale.py 700 730
+unrecorded worlds 30 diffs 0
+recorded-1 worlds 30 diffs 0
+recorded-2 worlds 30 diffs 0
+-- merge.py 7000 7120
+worlds 120 bad {}
+
+== the same rules on 5.37.3, against 5.37.0
+-- history.py 300 340
+before worlds 40 diffs 0
+after worlds 40 diffs 0
+-- reruns.py 0 40
+unrecorded worlds 40 diffs 0
+recorded-1 worlds 40 diffs 0
+recorded-2 worlds 40 diffs 0
+-- reruns.py 300 340
+unrecorded worlds 40 diffs 0
+recorded-1 worlds 40 diffs 0
+recorded-2 worlds 40 diffs 0
+-- stale.py 100 140
+unrecorded worlds 40 diffs 0
+recorded-1 worlds 40 diffs 0
+recorded-2 worlds 40 diffs 0
+-- merge.py 3000 3160
+worlds 160 bad {}
+-- merge.py 0 160
+worlds 160 bad {}

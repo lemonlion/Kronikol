@@ -212,7 +212,9 @@ matters.
     the one view that answers a negative question — a service absent from the table was never called —
     and is exactly the answer a degraded capture makes false.
   - `! mergeable-format report` — the superset format written for `kronikol merge`. Every shard of a
-    sharded build produces one, so this does not mean you are looking at a merged run.
+    sharded build produces one, so this does not mean you are looking at a merged run. A merge of several
+    test projects is known by the project after its names, `[Orders.Tests]`: two projects can have a feature and
+    a test of one name, so say whose it is when you report one. `history --suite Orders.Tests` reads that project alone.
 
   On `diff` these are **prefixed with the side they belong to** — `! new: 1 scenario(s) recorded no
   result…` — because which run was degraded decides how to read the verdict: a defaulted scenario in the
@@ -257,12 +259,20 @@ matters.
     History action's folder still names an older tool in its `VERSION` file. The run is recorded and every member
     the tool does not know is kept as it was, but its fingerprints are folded by the older tool's rules. Install
     the newer tool before reading anything into the next run's behaviour verdicts.
+  - `! 1 suite of the old report is not in the new one, so its scenarios read as gone: Payments.Tests (48)`, and the
+    same with `read as new` the other way round (`diff`) — one report holds a test project the other does not, under that
+    name. With one such line that project did not run in the other report, and what is listed under `Gone` or `New` with
+    that name says nothing about its tests. With both, it may be one project whose `SuiteName` was set or changed in
+    between: `! (no suite) of the old report and Payments.Tests of the new one have 48 test names
+    in common: if that is one project whose SuiteName changed, a test of it that broke is listed under New as [Failed],
+    not as BROKE`. Read those rows as regressions then, and compare the names yourself.
   - `! this report has no stableIds` (`diff`) — both runs were written before 3.0.47, so they are
     **matched by position**. A scenario added or removed anywhere shifts everything after it and the
     diff is noise. When only ONE side lacks ids, or both have ids and none agree while the scenario
-    names do (the ids were computed under different suites — a renamed `SuiteName`, a merge across
-    suites, a Kronikol4J run beside a .NET one), `diff` refuses with exit 2 and names the side or the
-    suites, rather than reporting every scenario as both new and gone.
+    names do (the ids were computed under different suites — a renamed `SuiteName`, a merge of several test
+    projects that an older Kronikol made and gave no suite, a Kronikol4J run beside a .NET one), `diff` refuses with
+    exit 2 and names the side or the suites, rather than reporting every scenario as both new and gone. Merge the
+    old shards again with a current Kronikol, or start a new baseline.
   - `! old: a mergeable file written before 3.1.0 carries no interactions — tracked calls not compared`
     and `! new: a mergeable file written before 3.1.0 carries no interactions — tracked calls not compared`
     (`diff`) — that side cannot hold traffic at all, so its emptiness is not a run that lost every call.

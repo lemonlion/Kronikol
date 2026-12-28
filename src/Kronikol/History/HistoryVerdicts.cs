@@ -217,6 +217,9 @@ public sealed record ScenarioHistory
     /// <summary>The feature in the current run.</summary>
     public required string Feature { get; init; }
 
+    /// <summary>The suite as a reader is told of it, where the report that was read holds several (<see cref="HistoryVerdicts.BySuite"/>); else null.</summary>
+    internal string? SuiteShown { get; init; }
+
     /// <summary>The result in the current run.</summary>
     public required char Current { get; init; }
 
@@ -329,7 +332,11 @@ public sealed record ScenarioHistory
 /// <param name="Name">Its name, as the previous run knew it.</param>
 /// <param name="Feature">Its feature, as the previous run knew it.</param>
 /// <param name="LastRunId">The run that last had it.</param>
-public sealed record AbsentScenario(string StableId, string Name, string Feature, string LastRunId);
+public sealed record AbsentScenario(string StableId, string Name, string Feature, string LastRunId)
+{
+    /// <summary>The suite that had it, where the report that was read holds several; else null.</summary>
+    internal string? SuiteShown { get; init; }
+}
 
 /// <summary>A scenario this run did not include whose latest verdict in the window was a failure.</summary>
 /// <param name="StableId">Its id.</param>
@@ -338,7 +345,11 @@ public sealed record AbsentScenario(string StableId, string Name, string Feature
 /// <param name="Feature">Its feature, likewise.</param>
 /// <param name="RunId">The run that failed it - the last one it was in.</param>
 /// <param name="RunsAgo">How many runs of the stream back that was, the current run being 0.</param>
-public sealed record FailingOutside(string StableId, int Slot, string Name, string Feature, string RunId, int RunsAgo);
+public sealed record FailingOutside(string StableId, int Slot, string Name, string Feature, string RunId, int RunsAgo)
+{
+    /// <summary>The suite it is of, where the report that was read holds several; else null.</summary>
+    internal string? SuiteShown { get; init; }
+}
 
 /// <summary>One run's totals, for the run-level trend.</summary>
 /// <param name="RunId">The run.</param>
@@ -415,6 +426,15 @@ public sealed record HistoryVerdicts
     /// <summary>The same run read against <see cref="HistoryAnalysisOptions.CompareBranch"/>, when asked for.</summary>
     public required HistoryVerdicts? Compare { get; init; }
 
+    /// <summary>
+    /// Each suite's own reading, where the report holds several suites' scenarios (<see cref="HistorySuites"/>), and this is them put
+    /// together: the counts added up, and what is true of one suite's run alone said by its own. Empty for a report of one suite.
+    /// </summary>
+    internal IReadOnlyList<HistoryVerdicts> BySuite { get; init; } = [];
+
+    /// <summary>Which entry each of the report's scenarios has, by its <c>sN</c>, where one suite of several was read; null where the entries stand as the scenarios do.</summary>
+    internal IReadOnlyDictionary<int, int>? Rows { get; init; }
+
     /// <summary>The entry for a scenario, or null.</summary>
     public ScenarioHistory? Find(string stableId, int slot = 0) =>
         Scenarios.FirstOrDefault(s => s.Slot == slot && string.Equals(s.StableId, stableId, StringComparison.Ordinal));
@@ -422,10 +442,12 @@ public sealed record HistoryVerdicts
     /// <summary>
     /// The entry at a roster position when it is the scenario expected there, otherwise the first entry
     /// with that id. Positions are <c>sN</c> ordinals, so a surface that numbers scenarios the same way
-    /// finds its entry in constant time and is never misled when it does not.
+    /// finds its entry in constant time and is never misled when it does not. Of one suite out of several the row alone
+    /// says which: two rows can share an id, and the first that holds it is then another row's.
     /// </summary>
     public ScenarioHistory? At(int position, string stableId) =>
-        position >= 0 && position < Scenarios.Count && string.Equals(Scenarios[position].StableId, stableId, StringComparison.Ordinal)
+        Rows is not null ? Rows.TryGetValue(position, out var entry) ? Scenarios[entry] : null
+        : position >= 0 && position < Scenarios.Count && string.Equals(Scenarios[position].StableId, stableId, StringComparison.Ordinal)
             ? Scenarios[position]
             : Find(stableId);
 

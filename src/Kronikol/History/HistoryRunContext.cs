@@ -349,7 +349,9 @@ public static class HistorySummary
         if (verdicts.Absent.Count > 0) parts.Add($"{verdicts.Absent.Count} absent");
 
         var head = parts.Count == 0 ? "nothing changed" : string.Join(", ", parts);
-        var tail = verdicts.ColdStart
+        var tail = verdicts.BySuite.Count > 1
+            ? HistorySuites.Tail(verdicts)
+            : verdicts.ColdStart
             ? $" ({verdicts.ColdStartMessage})"
             : $" (against {verdicts.RunsRecorded} earlier run{(verdicts.RunsRecorded == 1 ? "" : "s")} on {verdicts.Stream})";
         return head + tail;

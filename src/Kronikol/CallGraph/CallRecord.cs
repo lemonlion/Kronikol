@@ -9,6 +9,10 @@ internal sealed record CallScenario
     public int Ordinal { get; init; }
     public string StableId { get; init; } = "";
     public string Feature { get; init; } = "";
+
+    /// <summary>Whose the feature is, in a merged report of several suites (#152); null in every other report, whose card says it once, of the run.</summary>
+    public string? Suite { get; init; }
+
     public string Name { get; init; } = "";
 
     /// <summary>The effective tags: the feature's, then the scenario's own, each once.</summary>

@@ -1,0 +1,124 @@
+The deliberate breaks of R1 (probes/breaks), each run against the facts of its group: number, whether one failed, the group, the first that did, what is broken.
+101 is seen by the search's own facts and not by the page's; 231 and 232 are in the import of a merge an older version wrote.
+
+1	caught	merge	An_older_merge_whose_results_differ_from_its_shards_is_kept_beside_them	no suite is put on the features
+2	caught	merge	Two_projects_features_of_one_name_stay_two_and_each_says_whose_it_is	the root names a suite as well
+3	caught	merge	A_merge_of_a_merge_and_a_shard_is_the_merge_of_them_all	the reader drops the key
+4	caught	merge	Two_projects_features_of_one_name_stay_two_and_each_says_whose_it_is	features are grouped by name alone
+5	caught	merge	Every_writer_puts_the_features_in_one_order	features are sorted by suite first
+6	caught	merge	Every_writer_puts_the_features_in_one_order	features of one name stand as they were given
+7	caught	merge	A_project_with_no_scenario_does_not_make_it_a_report_of_several	one suite's merge keeps it on the features
+8	caught	merge	Every_file_of_the_merge_knows_a_scenario_by_the_id_its_own_report_has	the timeline's ids are the root's
+9	caught	merge	An_outline_each_project_has_is_a_table_each	the tables' ids are the root's
+10	caught	merge	A_name_a_lane_made_pairs_the_shards_of_one_project_and_never_two_projects	every id is the root's
+11	caught	history	The_answer_says_whose_each_line_is	one run for all the suites
+12	caught	history	A_call_that_came_late_is_of_the_project_whose_test_made_it	every suite has all the calls
+13	caught	history	A_call_that_came_late_is_of_the_project_whose_test_made_it	a call that expired is in no run
+14	caught	history	The_answer_says_whose_each_line_is	the unnamed part is read under a named suite
+15	caught	history	A_new_project_does_not_make_the_whole_new	one cold suite holds back the whole
+16	caught	gate	A_project_with_few_runs_holds_back_its_own_verdicts_alone	the gate holds back every suite for one
+19	caught	merge	An_older_merge_whose_results_differ_from_its_shards_is_kept_beside_them	an old merge's leftovers keep the suites' order
+20	caught	merge	A_skipped_test_dropped_as_a_copy_may_be_another_projects	every unnamed report is taken for an old merge
+21	caught	merge	An_older_merge_whose_results_differ_from_its_shards_is_kept_beside_them	an old merge is looked at where it was given
+22	caught	gate	The_gate_of_one_project_gives_each_row_the_verdict_the_whole_gate_gives_it	one suite's rows are numbered from its own first
+27	caught	gate	A_project_with_few_runs_holds_back_its_own_verdicts_alone	a suite with few runs reads the unnamed ones
+28	caught	gate	Where_no_two_projects_share_a_run_there_is_no_trend_of_the_whole	runs that share no id are added up
+29	caught	gate	The_trend_goes_back_no_further_than_every_projects_window	the trend goes back past a suite's window
+30	caught	gate	The_trend_adds_up_the_projects_runs_of_one_CI_run	a run that lacks a suite is whole
+31	caught	gate	The_trend_adds_up_the_projects_runs_of_one_CI_run	a run from before a suite existed lacks it
+33	caught	history	A_merged_file_reads_as_each_projects_own_file_does	the whole is never partial
+34	caught	history	A_merged_file_reads_as_each_projects_own_file_does	the whole says no last full run
+36	caught	gate	The_gate_of_one_project_gives_each_row_the_verdict_the_whole_gate_gives_it	the pass rate is the whole report's
+37	caught	history	A_suite_the_report_does_not_hold_is_refused_and_those_it_holds_are_named	a suite the report does not hold is taken
+38	caught	history	A_report_that_names_no_suite_is_looked_up_under_the_one_given	the unnamed suite cannot be asked for
+39	caught	history	One_scenario_is_read_in_its_own_project	one scenario is read in the whole
+44	caught	gate	A_project_whose_part_is_of_several_runs_is_not_imported	an import has a file's first suite alone
+47	caught	gate	What_an_import_leaves_out_is_not_found_in_another_projects_line	what is lost is looked for among every suite's lines
+48	caught	query	A_diff_against_a_merge_of_more_projects_matches_those_that_ran	diff does not say what the new one lacks
+49	caught	query	A_diff_against_a_merge_of_more_projects_matches_those_that_ran	diff does not say what the old one lacks
+50	caught	query	A_merged_baseline_from_before_the_upgrade_is_refused_once_naming_the_suites	an old baseline is compared
+51	caught	query	A_diff_against_a_project_that_names_no_suite_is_not_refused	an unnamed report is refused as an old merge
+52	caught	query	A_row_that_names_a_scenario_says_whose_it_is	an unnamed scenario among named ones has no label
+53	caught	query	A_row_that_names_a_scenario_says_whose_it_is	summary lists a feature once
+54	caught	query	A_row_that_names_a_scenario_says_whose_it_is	no row names a suite
+55	caught	labels	The_digest_and_its_records_say_whose_a_failure_is	the digest names no suite
+56	caught	labels	The_digest_and_its_records_say_whose_a_failure_is	a failure's record has no suite
+57	caught	merge	A_merge_of_one_projects_shards_names_no_suite_on_a_feature	a failure's record has a suite in a report of one
+58	caught	labels	The_CI_summary_says_whose_a_failure_is	the CI summary names no suite
+59	caught	labels	The_CI_summary_of_a_green_merge_says_whose_a_test_is	the CI summary of a green run names no suite
+60	caught	labels	The_pointer_in_the_job_log_says_whose_a_failure_is	the pointer names no suite
+61	caught	history	The_answer_says_whose_each_line_is	the labs page's table names no suite
+63	caught	labels	A_CTRF_document_of_the_merge_keeps_two_projects_tests_apart	kronikol ctrf names no suite
+64	caught	labels	The_page_says_whose_each_feature_is	a failure cluster names no suite
+65	caught	labels	The_page_says_whose_each_feature_is	the timeline's titles name no suite
+66	caught	labels	The_page_says_whose_each_feature_is	the headings name no suite
+67	caught	labels	The_page_says_whose_each_feature_is	the Summary table names no suite
+68	caught	labels	The_page_says_whose_each_feature_is	the cards carry no data-suite
+69	caught	labels	The_page_says_whose_each_feature_is	the styles are not sent
+70	caught	labels	The_page_of_one_project_says_nothing_of_suites	the styles are sent with every page
+71	caught	history	The_answer_says_whose_each_line_is	the History tab's lists name no suite
+72	caught	history	The_merge_says_of_each_project_what_its_own_report_says	the History tab has no table of the suites
+73	caught	history	A_call_that_came_late_is_of_the_project_whose_test_made_it	a new dependency is nobody's
+74	caught	history	The_answer_says_whose_each_line_is	the first line says one ledger
+75	caught	history	Every_next_question_is_answered_as_it_is_printed	a next: command names no suite
+76	caught	history	A_merged_file_reads_as_each_projects_own_file_does	history.suites is empty over one suite
+78	caught	merge	A_report_that_names_no_suite_among_some_that_do_is_named	the merge does not print the suites
+79	caught	merge	A_report_that_names_no_suite_among_some_that_do_is_named	nothing is said of a report that names no suite
+80	caught	merge	A_report_that_names_no_suite_among_some_that_do_is_named	the reports are numbered from nought
+81	caught	merge	Two_reports_without_a_suite_that_hold_one_scenario_may_be_two_projects	overlapping unnamed reports get one reading
+82	caught	merge	A_skipped_test_dropped_as_a_copy_may_be_another_projects	dropped untimed copies get one reading
+83	caught	labels	The_files_beside_a_report_of_one_project_say_nothing_of_suites	the card's tests have a suite in a report of one
+84	caught	labels	The_service_card_says_whose_each_test_is	the card's tests have no suite
+85	caught	history	Projects_whose_features_take_turns_keep_their_readings	the readings stand in the suites' order
+86	caught	labels	The_page_says_whose_each_feature_is	the CSV's title says nothing of the suite
+87	caught	merge	Two_projects_features_of_one_name_stay_two_and_each_says_whose_it_is	the key is written under another place than name
+88	caught	history	A_merge_names_the_calls_that_changed	a changed call is counted, not named
+92	caught	history	An_earlier_run_of_the_report_is_an_earlier_run_of_one_project	--run over several suites takes the first's
+93	caught	gate	A_project_with_few_runs_holds_back_its_own_verdicts_alone	an advisory does not say whose it is
+101	caught	search	A_name_alone_is_every_projects_and_a_suite_alone_is_nobodys	feature: matches a suite alone
+102	caught	page	Search_in_this_feature_searches_the_one_projects	feature: does not read the suite
+103	caught	page	A_search_result_says_whose_it_is_and_a_suites_name_is_nothing_to_find	an unnamed feature has no label in the scripts
+104	caught	page	Search_in_this_feature_searches_the_one_projects	Search in this feature names no suite
+105	caught	page	The_search_box_tells_the_projects_features_apart	the feature: suggestions name no suite
+106	caught	page	The_search_box_tells_the_projects_features_apart	the feature: suggestions match a suite
+107	caught	page	The_search_box_tells_the_projects_features_apart	the features to jump to name no suite
+108	caught	page	The_search_box_tells_the_projects_features_apart	the scenarios to jump to name no suite
+109	caught	page	A_search_result_says_whose_it_is_and_a_suites_name_is_nothing_to_find	a result names no suite
+110	caught	page	A_search_result_says_whose_it_is_and_a_suites_name_is_nothing_to_find	a feature's card names no suite
+111	caught	page	The_rest_of_what_matched_in_a_feature_is_shown_for_one_projects_alone	two features of one name share a card key
+112	caught	page	The_CSV_has_whose_each_test_is_in_a_column_after_the_others	the CSV has no suite
+113	caught	page	The_CSV_has_whose_each_test_is_in_a_column_after_the_others	the CSV says no suite
+114	caught	page	A_suggestion_is_ranked_by_the_features_name_and_not_by_its_projects	a suggestion is ranked by its suite
+200	caught	recorded	A_report_of_two_runs_reads_each_project_where_its_own_run_was	a merge reads each project by all the runs' ids
+201	caught	recorded	The_run_another_projects_report_is_from_is_a_projects_past	a query reads each project by all the runs' ids
+202	caught	recorded	Each_project_is_read_on_the_branch_its_own_run_was_on	a project's part has the ids alone, and the first report's branch
+203	caught	recorded	A_report_of_two_runs_reads_each_project_where_its_own_run_was	each project's part has every project's ids
+204	caught	merge	The_file_says_of_each_project_which_runs_its_part_is_from	a merge of a merge takes its parts' runs from the root
+205	caught	merge	The_file_says_of_each_project_which_runs_its_part_is_from	the file of one project lists its suites too
+206	caught	merge	The_file_says_of_each_project_which_runs_its_part_is_from	the file does not say whose the runs are
+207	caught	merge	The_file_says_of_each_project_which_runs_its_part_is_from	a part ends when the report does
+208	caught	merge	An_older_merge_given_with_some_of_its_shards_holds_each_test_once	one of the others' scenarios answers for two of an older merge's
+209	caught	merge	What_only_an_older_merge_holds_is_kept	an older merge's scenario is a copy of one that is already matched
+210	caught	history	Every_next_question_is_answered_as_it_is_printed	a hint names an earlier run and not whose
+211	caught	history	A_new_project_does_not_make_the_whole_new	the number of runs is the fewest
+212	caught	history	A_new_project_does_not_make_the_whole_new	nothing is said of too few runs
+213	caught	history	A_row_about_a_scenario_that_did_not_run_says_whose_it_is	a scenario that is gone is nobody's
+214	caught	history	A_row_about_a_scenario_that_did_not_run_says_whose_it_is	one that failed where it last ran is nobody's
+215	caught	labels	The_page_says_whose_each_feature_is	the Summary table is sorted by the suite as well
+216	caught	labels	The_page_of_one_project_says_nothing_of_suites	the sort key is in every page
+217	caught	query	A_diff_says_where_a_project_may_have_changed_its_name	a diff does not say that a project may have changed its name
+218	caught	query	A_diff_says_where_a_project_may_have_changed_its_name	every project new to a diff may have changed its name
+219	caught	merge	A_merged_file_with_its_keys_sorted_reads_the_same	the suite of a file with sorted keys is lost
+220	caught	gate	An_import_for_a_suite_the_report_does_not_hold_is_refused	an import says there was no report where it refused one
+221	caught	recorded	A_report_of_two_runs_reads_each_project_where_its_own_run_was	the whole goes by its first project's run
+222	caught	gate	A_merge_of_two_projects_runs_off_CI_is_imported_a_run_a_project	an import's run ends when the report does
+223	caught	gate	A_project_whose_part_is_of_several_runs_is_not_imported	an import does not say whose runs it left
+224	caught	labels	The_page_says_whose_each_feature_is	a suite's name may not go on after a dot
+225	caught	recorded	A_report_with_no_test_in_it_says_nothing_of_another_projects_run	a report with no test in it gives its run to the others'
+226	caught	recorded	A_report_of_two_runs_reads_each_project_where_its_own_run_was	a run that is one project's own is the whole report's
+227	caught	recorded	A_report_of_two_runs_reads_each_project_where_its_own_run_was	the last of the trend is the first project's run
+228	caught	recorded	A_project_whose_runs_the_file_does_not_say_is_never_passed_by_anothers	a part the file does not say is read by the root's ids, in a query
+229	caught	recorded	A_project_whose_runs_the_file_does_not_say_is_never_passed_by_anothers	a part the file does not say is read by the root's ids, in a merge
+230	caught	merge	The_file_says_of_each_project_which_runs_its_part_is_from	an empty report's suite is a part of the merge
+231	caught	import	A_folder_with_a_merge_is_imported_again_after_a_title_in_it_changed	an older merge of two suites is not known by its suites' ids
+232	caught	import	A_merge_that_cannot_be_read_again_does_not_end_the_import	an older merge that no merge can read ends the import
