@@ -1,0 +1,80 @@
+## values --service loans --path $[*].CurrentAmount  [exit 0]
+$[*].CurrentAmount across 6 response bodies (6 distinct bodies)
+  (absent)     ×2    s0/i9, s0/i11
+  { "$numberDecimal" : "1000.50" } ×1    s0/i3
+  { "$numberDecimal" : "1200.00" } ×1    s0/i7
+  { "$numberDecimal" : "250.00" } ×1    s0/i1
+  { "$numberDecimal" : "75000.25" } ×1    s0/i5
+5 values
+
+## values --service loans --path $[*].CurrentAmount --stats  [exit 0]
+$[*].CurrentAmount across 6 response bodies (6 distinct bodies)
+  count 4 · absent 2 · non-numeric 0 · distinct 4
+  min 250 (s0/i1) · median 1200 · max 75000.25 (s0/i5) · sum 77450.75 · mean 19362.6875
+
+## values --service loans --path $[*].CurrentAmount.$numberDecimal --stats  [exit 0]
+$[*].CurrentAmount.$numberDecimal across 6 response bodies (6 distinct bodies)
+  count 4 · absent 2 · non-numeric 0 · distinct 4
+  min 250 (s0/i1) · median 1200 · max 75000.25 (s0/i5) · sum 77450.75 · mean 19362.6875
+4 of the numbers were written as text
+
+## values --service strs --path $.q --stats  [exit 0]
+$.q across 2 response bodies (2 distinct bodies)
+  count 2 · absent 0 · non-numeric 0 · distinct 2
+  min 0.1 (s0/i25) · median 0.2 · max 0.2 (s0/i27) · sum 0.3 · mean 0.15
+2 of the numbers were written as text
+
+## values --service loans --path $..CurrentAmount --both  [exit 0]
+$..CurrentAmount across 12 request+response bodies (10 distinct bodies)
+  (absent)     ×4    req  e.g. s0/i0
+  (absent)     ×2    resp s0/i9, s0/i11
+  { "$numberDecimal" : "1000.50" } ×1    resp s0/i3
+  { "$numberDecimal" : "1200.00" } ×1    resp s0/i7
+  { "$numberDecimal" : "19.99" } ×1    req  s0/i10
+  { "$numberDecimal" : "250.00" } ×1    resp s0/i1
+  { "$numberDecimal" : "75000.25" } ×1    resp s0/i5
+  { "$numberDecimal" : "9.99" } ×1    req  s0/i8
+8 values
+
+## grep 1000.5 --number  [exit 0]
+s0/i3            body       $[0].CurrentAmount.$numberDecimal = "1000.50" (≈ 1000.5)
+1 hits
+
+## grep 1200 --number  [exit 0]
+s0/i7            body       $.value.CurrentAmount.$numberDecimal = "1200.00" (≈ 1200)
+1 hits
+
+## body s0/i1 --keys  [exit 0]
+b:ab3cbc0f  153 B  at 1 address(es)
+  s0/i1  (the response to s0/i0)
+
+$[]  array (1)
+$[0]._id  objectId = 65a1b2c3d4e5f60718293a4b
+$[0].CurrentAmount  decimal = 250.00
+$[0].At  date = 2026-12-27T09:41:43.138Z
+--path $.<one of these> for a value · --body for all 153 B
+
+## body s0/i1 --path $[0].CurrentAmount  [exit 0]
+b:ab3cbc0f  153 B  at 1 address(es)
+  s0/i1  (the response to s0/i0)
+
+{
+  "$numberDecimal": "250.00"
+}
+
+## values --service errs --path $.message  [exit 0]
+$.message across 2 response bodies (2 distinct bodies)
+  "E11000 duplicate key error collection: BreakfastDb.recipes … ×1    s0/i13
+  "E11000 duplicate key error collection: BreakfastDb.recipes … ×1    s0/i15
+2 values
+
+## values --service rates --path $.rate --stats  [exit 0]
+$.rate across 2 response bodies (2 distinct bodies)
+  count 2 · absent 0 · non-numeric 0 · distinct 2
+  min 0.00001234 (s0/i17) · median 0.00005678 · max 0.00005678 (s0/i19) · sum 0.00006912 · mean 0.00003456
+
+## values --service ids --path $.id --stats  [exit 0]
+$.id across 2 response bodies (2 distinct bodies)
+  count 2 · absent 0 · non-numeric 0 · distinct 2
+  min 1234567890123456789 (s0/i21) · median 1234567890123456790 · max 1234567890123456790 (s0/i23) · sum 2469135780246913579 · mean 1234567890123456789.5
+

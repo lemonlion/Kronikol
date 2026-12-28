@@ -1,0 +1,26 @@
+# nunit-docker (BreakfastProvider CI run 405, 2026-12-27, Kronikol 5.14.0)
+- Breakfast Provider: 438 bodies, 6 not JSON; string 5033, bool/null 1490, number 781, date string 407, wrapped $ref 228, numeric string 14
+      numeric string e.g. $[*].dataVersion = "1.0"; $.contactPhone = "07700900000"
+      wrapped $ref e.g. $.channels.breakfast_orders_served.messages.orderServedMessage = {"$ref": "#/components/messages/orderServedMessage"}; $.channels.breakfast_recipe_costs.messages.recipeCostCalculatedMessage = {"$ref": "#/components/messages/recipeCostCalculatedMessage"}; $.channels.breakfast_recipe_logs.messages.recipeLog
+- Cow Service: 3 bodies, 0 not JSON; string 2, bool/null 1
+- Goat Service: 3 bodies, 0 not JSON; string 2, bool/null 1
+- Kitchen Service: 38 bodies, 0 not JSON; string 80, number 35
+- Supplier Service: 4 bodies, 0 not JSON; string 7, number 1, bool/null 1
+BigQuery BigQuery: 16 bodies, 0 not JSON; string 124, bool/null 12, date string 9, numeric string 8, number 7
+      numeric string e.g. $.rows[*].f[*].v = "0.5"; $.totalRows = "1"
+ClickHouse ClickHouse: 15 bodies, 11 not JSON; string 9, number 6, date string 2
+CosmosDB CosmosDB: 328 bodies, 8 not JSON; string 3394, number 525, date string 374, bool/null 185
+MessageQueue Azure Event Hub: 39 bodies, 0 not JSON; string 156, date string 39
+MessageQueue Event Grid: 33 bodies, 0 not JSON; string 66, number 66, date string 33
+MessageQueue Google Cloud Pub/Sub: 68 bodies, 0 not JSON; string 238, date string 73, number 38, bool/null 6
+MessageQueue Kafka Broker: 40 bodies, 0 not JSON; string 216, date string 40
+MongoDB MongoDB: 24 bodies, 0 not JSON; string 73, wrapped $date 15, number 14, bool/null 11, wrapped $set 2
+      wrapped $date e.g. $.documents[*].CreatedAt = {"$date": "2026-12-27T09:44:09.197Z"}; $[*].CreatedAt = {"$date": "2026-12-27T09:44:09.197Z"}; $.value.CreatedAt = {"$date": "2026-12-27T09:41:43.771Z"}; $.value.UpdatedAt = {"$date": "2026-12-27T09:41:43.774Z"}
+      wrapped $set e.g. $.update = {"$set": {"NoteText": "Updated: Use unsalted butter for better flavour
+SQL Breakfast Database (SQL Server): 30 bodies, 13 not JSON; number 38, string 31, date string 24, numeric string 5, bool/null 2
+      numeric string e.g. $[*].ContactPhone = "07700900000"
+SQL Reporting Database (SQL Server): 52 bodies, 11 not JSON; string 225, number 87, date string 61
+Spanner Spanner: 17 bodies, 10 not JSON; date string 7
+gRPC Breakfast Provider: 14 bodies, 3 not JSON; string 20, date string 4, number 3
+gRPC Notification Service (gRPC): 82 bodies, 0 not JSON; string 195, number 41, bool/null 41, numeric string 5, date string 5
+      numeric string e.g. $.reservationId = "5"

@@ -110,7 +110,7 @@ public static partial class DynamoDbOperationClassifier
                     return string.Join(", ", tables);
             }
         }
-        catch (JsonException)
+        catch (Exception unread) when (unread is JsonException or InvalidOperationException)
         {
             // Fall through to regex fallback
         }

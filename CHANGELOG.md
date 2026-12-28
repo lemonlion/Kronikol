@@ -4,13 +4,88 @@ All notable changes to this project will be documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/), and this project adheres to [Semantic Versioning](https://semver.org/).
 
-## [Unreleased]
+## [5.39.1] - 2026-12-28
 
-A change to a CI template, which no package carries (`plans/HISTORY_ACTION_MACHINE_PLAN.md`, #185). It fixes bugs and adds nothing to
-call, so it counts as a patch towards the next release. Copy the folder `templates/github-actions/kronikol-history` again, or
-reference the next release tag, to get it.
+A patch (5.39.0 to 5.39.1): `kronikol query` compared everything that was not a JSON number as text, so a clause over a decimal, a
+date or an id that a store writes in a type of its own was answered wrongly, and mostly with nothing said (#168,
+`plans/TYPED_VALUES_PLAN.md` R1). It reads what a value says now, in a report any version wrote. Nothing new can be called. Of what
+a report records, only text that holds half of an emoji reads otherwise (below).
+
+It also carries a change to a CI template, the history action, that was on `main` before it (#185, at the end).
+
+### Changed
+
+Some answers of `--where` and `values --stats` differ from the last release's, and each is meant to:
+
+- **A bare number reads a string that writes one.** `$.amount > 500` holds for `"1000.50"`, which 4.20.1 left out and
+  counted. BigQuery writes every number so, gRPC a 64-bit integer, and MongoDB.Driver 2.x a `decimal`. A version is written
+  like an amount, so `"1.10"` equals a bare `1.1`, and a line after the answer counts the strings read so. Quote the literal to
+  compare text: `$.dataVersion = "1.1"`.
+- **A bare date compares moments.** `2026-12-27T09:41:43Z` and `2026-12-27T11:41:43+02:00` are equal, and `09:41:43.138Z` comes
+  after `09:41:43Z`. A time with no zone is read as UTC, and a day as the midnight it begins with there; a line says so where the
+  zone could decide, or where the whole day would answer otherwise (`= 2026-12-27` was 0 for everything made that day, in silence).
+- **An ordering compares two of a kind.** A `null`, a flag or a word is not ordered against a date, nor a number against text. An
+  ordering against `null`, `true` or `false` is refused, and so is one against a number written with a separator or a currency, with the
+  number to write: `$.total > 1,000` held for a total of 200, whose text comes after it. Under `=` and `~` such a literal is still
+  text, and a line says to write `1000` where that would answer otherwise.
+- **`~` on a typed value looks in what it holds.** `$._id ~ oid` matched every ObjectId, for the name of its wrapper.
+- **A clause that holds a second comparison is refused** (`$.status = OK AND $.total > 5`), and so is one with anything after its `exists`.
+  All of it was the first one's literal, or the name of its key. Without the `$`, a literal with an `AND` or an `OR` in it may be text,
+  SQL for one, so it is still compared, and a line says so where no value was that text.
+- **An object or an array fails every comparison with a single value but `!=`**, and is counted, with the path into the first
+  one: `1 value was not a number for --where "$.v > 500", and failed it ($.v is an object: name a member, such as
+  $.v.integerValue)`. As text it came after every number and date. An ordering against one (`$.v > {}`) is refused.
+- **`values --stats` prints the digits the bodies hold**, and counts the numbers `--where` reads.
+
+The twelve `dotnet new kronikol-*` templates pin 5.38.3, where they pinned 5.37.0.
 
 ### Fixed
+
+- **MongoDB's and DynamoDB's typed values are read as the values they hold** by `--where`, `values --stats` and `--keys`:
+  `{ "$numberDecimal" : "1000.50" }`, `$numberLong`, `$numberInt`, `$numberDouble`, `$date`, `$oid`, `$uuid` and `$symbol`, and
+  `{"N":"1000.50"}`, `S`, `B`, `BOOL` and `NULL` in a call recorded as DynamoDB's. In the report of a real suite,
+  `--where '$[*].CreatedAt > 2099-01-01'` matched every MongoDB call that returned the field; `= …` matched none.
+- **Two ids past 2^53 are two ids.** Numbers compare by their digits: `$.id = 1234567890123456780` matched a call whose id was
+  `1234567890123456789`. `grep --number` compares two whole numbers exactly as well, and leaves one part in a billion to
+  fractions; of a 19-digit id that part is a billion other ids. One written as a double (`1.2345678901234568E18`) is still found.
+- **`= {}` and `= []` compare as JSON**, whatever the spacing. Kronikol writes MongoDB's empty filter `{ }`, so
+  `req:$.filter = {}` found none of the finds that had no filter.
+- **A literal that ends in `exists` is a literal.** `$.error ~ already exists` was read as the operator `exists` and answered 0.
+  A quoted empty text (`$.name = ""`) can be asked for, and a key may hold an operator (`$['a = b'] = 5`).
+- **`values` counts whole values.** Two that agree in their first 60 characters, such as two duplicate-key messages, were one row.
+- **`values --stats` of small and of long numbers.** Rates of `0.00001234` and `0.00005678` read `min 0 · max 0.0001 · mean 0`, and
+  two different 19-digit ids `distinct 1`.
+- **`--keys`** shows a value in a type wrapper as one line with its type (`$.CreatedAt  date = 2026-12-27T09:41:43.138Z`), where it
+  was a level, and `object (1 keys)` at the third; and it shows an object that holds nothing, which it left out.
+- **A path the tool prints reads back** in every command: for a key that holds a quote, or an operator or ` exists` (`$['file exists']`), and one that
+  ends in a space or in `()`.
+- **Half an emoji in a body no longer ends the command.** A JavaScript service that cuts text with `slice` or `substring` can leave half
+  of one, which JSON writes as `"abc\ud83d"`. .NET parses that and then refuses to read it, so `--where`, `--path`, `--keys`,
+  `grep --values`, `grep --number`, a `diff` of it and the print of the body itself ended in an exception. They show the escape that
+  the body holds. The skill's `query.py` crashed on it as well.
+- **The same half on its way into a report** reads as U+FFFD. In a span's attribute it lost the OTLP tap every span of that export, and
+  ended `kronikol ingest --spans` (OpenTelemetry JS cuts at `attributeValueLengthLimit` with `substring`); in a GraphQL request's
+  variables it failed the scenario's diagram; and a line of an ingest file, or of Cucumber messages, that held one was skipped as malformed.
+  Kronikol cut some itself: `BodyCapBytes` of the two taps, and the caps of the OTLP tap and exporter, could fall inside an emoji, and
+  the scenario of such a call had no diagram. They stop before it.
+- **A body a tracker cannot read no longer fails the application's own call.** The EventBridge, Atlas Data API and DynamoDB trackers read
+  the request for the name to draw, and let through what .NET throws for half an emoji there, for a number where a name belongs, or for
+  a body that is no object.
+- **The skill's `query.py`** shows typed values in `--keys` as the tool does, reads a key that begins with `$` (`--path '$.$type'`), and
+  refuses a path only the tool reads, such as `$[*].id`, where it said there was nothing there.
+
+Measured: 66 clauses over the ways real services write a number, a date, an id or a flag: 5.35.2 answers 46 wrongly and says
+nothing of 39, and none is wrong now. Over every body of three lanes of a real suite, 144,912 clauses made from their own
+values: 3,896 answer otherwise than on 5.37.0, each for one of the reasons above. 2,204 of those order something against a flag, `null`
+or an object, and are refused; the others come with a line that says why. On DynamoDB Local, through the AWS SDK, eight questions about
+three orders: 5.37.0 answers all eight wrongly, six of them with nothing said, and all eight are right now.
+
+### The history action (#185)
+
+A change to a CI template, which no package carries (`plans/HISTORY_ACTION_MACHINE_PLAN.md`, #185). It fixes bugs and adds nothing
+to call. Copy the folder `templates/github-actions/kronikol-history` again, or reference this release's tag, to get it.
+
+#### Fixed
 
 - **The history action works on a git older than 2.31 (#185).** Its scripts give git the job's token and three settings in
   variables that git reads from 2.31 on, and an older one ignored them without a word. A private repository could then be neither
@@ -38,7 +113,7 @@ reference the next release tag, to get it.
   branch's name was not one git takes. It quotes git now. `gate` without a ledger said there was none yet, also when there
   was one that `read` could not reach. It now says why it has none.
 
-### Changed
+#### Changed
 
 - **A machine whose git, header or credential helper made the action run as another identity runs it with `token` now.** If that
   token is empty or cannot write, `record` fails and says which, where the job was green before.

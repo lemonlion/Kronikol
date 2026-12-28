@@ -1,0 +1,32 @@
+===== v2
+Insert (×3) → Funding
+   sent: { "documents" : [{ "_id" : 1, "LoanId" : { "$oid" : "65a1b2c3d4e5f60718293a4b" }, "CurrentAmount" : { "$numberDecimal" : "250.00" }, "At" : { "$date" : "2026-01-02T03:04:05.006Z" }, "Seq" : 9007199254740993, "Text" : "250.00" }, { "_id" : 2, "LoanId" : { "$oid" : "65a1b2c3d4e5f60718293a4b" }, "CurrentAmount" : { "$numberDecimal"
+   back: { "n" : 3 }
+Update → Funding
+   sent: { "updates" : [{ "q" : { "_id" : 1 }, "u" : { "$set" : { "CurrentAmount" : { "$numberDecimal" : "250.00" } } } }] }
+   back: { "n" : 1, "nModified" : 0 }
+Insert → LoanDetails
+   sent: { "documents" : [{ "_id" : 7, "LoanId" : { "$oid" : "65a1b2c3d4e5f60718293a4b" }, "CurrentAmount" : { "$numberDecimal" : "1200.00" }, "At" : { "$date" : "2026-01-02T03:04:05.006Z" }, "Seq" : 9007199254740993, "Text" : "1200.00" }] }
+   back: { "n" : 1 }
+FindAndModify ↔ LoanDetails
+   sent: { "query" : { "_id" : 7 }, "update" : { "$set" : { "CurrentAmount" : { "$numberDecimal" : "400.00" } } } }
+   back: { "lastErrorObject" : { "n" : 1, "updatedExisting" : true }, "value" : { "_id" : 7, "LoanId" : { "$oid" : "65a1b2c3d4e5f60718293a4b" }, "CurrentAmount" : { "$numberDecimal" : "1200.00" }, "At" : { "$date" : "2026-01-02T03:04:05.006Z" }, "Seq" : 9007199254740993, "Text" : "1200.00" } }
+Find ← LoanDetails
+   sent: { "filter" : { "CurrentAmount" : { "$gt" : { "$numberDecimal" : "1" } } } }
+   back: [{ "_id" : 7, "LoanId" : { "$oid" : "65a1b2c3d4e5f60718293a4b" }, "CurrentAmount" : { "$numberDecimal" : "400.00" }, "At" : { "$date" : "2026-01-02T03:04:05.006Z" }, "Seq" : 9007199254740993, "Text" : "1200.00" }]
+===== v3
+Insert (×3) → Funding
+   sent: { "documents" : [{ "_id" : 1, "LoanId" : { "$oid" : "65a1b2c3d4e5f60718293a4b" }, "CurrentAmount" : { "$numberDecimal" : "250.00" }, "At" : { "$date" : "2026-01-02T03:04:05.006Z" }, "Seq" : 9007199254740993, "Text" : "250.00" }, { "_id" : 2, "LoanId" : { "$oid" : "65a1b2c3d4e5f60718293a4b" }, "CurrentAmount" : { "$numberDecimal"
+   back: { "n" : 3 }
+Update → Funding
+   sent: { "updates" : [{ "q" : { "_id" : 1 }, "u" : { "$set" : { "CurrentAmount" : { "$numberDecimal" : "250.00" } } } }] }
+   back: { "n" : 1, "nModified" : 0 }
+Insert → LoanDetails
+   sent: { "documents" : [{ "_id" : 7, "LoanId" : { "$oid" : "65a1b2c3d4e5f60718293a4b" }, "CurrentAmount" : { "$numberDecimal" : "1200.00" }, "At" : { "$date" : "2026-01-02T03:04:05.006Z" }, "Seq" : 9007199254740993, "Text" : "1200.00" }] }
+   back: { "n" : 1 }
+FindAndModify ↔ LoanDetails
+   sent: { "query" : { "_id" : 7 }, "update" : { "$set" : { "CurrentAmount" : { "$numberDecimal" : "400.00" } } } }
+   back: { "lastErrorObject" : { "n" : 1, "updatedExisting" : true }, "value" : { "_id" : 7, "LoanId" : { "$oid" : "65a1b2c3d4e5f60718293a4b" }, "CurrentAmount" : { "$numberDecimal" : "1200.00" }, "At" : { "$date" : "2026-01-02T03:04:05.006Z" }, "Seq" : 9007199254740993, "Text" : "1200.00" } }
+Find ← LoanDetails
+   sent: { "filter" : { "CurrentAmount" : { "$gt" : { "$numberDecimal" : "1" } } } }
+   back: [{ "_id" : 7, "LoanId" : { "$oid" : "65a1b2c3d4e5f60718293a4b" }, "CurrentAmount" : { "$numberDecimal" : "400.00" }, "At" : { "$date" : "2026-01-02T03:04:05.006Z" }, "Seq" : 9007199254740993, "Text" : "1200.00" }]

@@ -1,0 +1,80 @@
+######## 5.35.2
+## interactions --service fire --where $.v = 5 --count  [exit 0]
+0
+## interactions --service fire --where $.v != 5 --count  [exit 0]
+1
+## interactions --service fire --where $.v < 2026-01-01 --count  [exit 0]
+0
+## grep 1234567890123456789 --number  [exit 0]
+s0/i3            body       $.id = 1234567890999999999 (≈ 1234567890123456789)
+1 hits
+## interactions --where req:$.filter = {} --count  [exit 0]
+0
+## interactions --where req:$.filter = { } --count  [exit 0]
+1
+## body s0/i2 --keys  [exit 0]
+b:f8438e0b  133 B  at 1 address(es)
+  s0/i2
+$.updates[]  array (1)
+$.updates[0].q  object (1 keys)
+$.updates[0].u  object (1 keys)
+--path $.<one of these> for a value · --body for all 133 B
+## body b:42b8c3be --keys  [exit 0]
+b:42b8c3be  354 B  at 1 address(es)
+  s15/i1
+$.documents[]  array (1)
+$.documents[0]._id  string = 442c1415-2729-4de0-bc90-e21a9c1d368c
+$.documents[0].RecipeName  string = Recipe-3155207a9a9c4ddb8b492a8180d95703
+$.documents[0].ChefName  string = Chef-4acbb72d28714a158eed4dc06c62f7d9
+$.documents[0].NoteText  string = Remember to fold the batter gently to keep it fluffy.
+$.documents[0].Category  string = Technique
+$.documents[0].CreatedAt  object (1 keys)
+$.documents[0].UpdatedAt  null = 
+--path $.<one of these> for a value · --body for all 354 B
+## interactions --where $.dataVersion = 1.1 --count  [exit 0]
+0
+## grep 19.99 --number  [exit 0]
+s0/i2            body       $.updates[0].u.$set.CurrentAmount.$numberDecimal = "19.99"
+1 hits
+######## prototype
+## interactions --service fire --where $.v = 5 --count  [exit 0]
+0
+(stderr) 1 value was not a number for --where "$.v = 5", and failed it ($.v is an object: name a member, such as $.v.integerValue)
+## interactions --service fire --where $.v != 5 --count  [exit 0]
+1
+(stderr) 1 value was not a number for --where "$.v != 5", and passed it ($.v is an object: name a member, such as $.v.integerValue)
+## interactions --service fire --where $.v < 2026-01-01 --count  [exit 0]
+0
+(stderr) 1 value was not a date for --where "$.v < 2026-01-01", and failed it ($.v is an object: name a member, such as $.v.integerValue)
+## grep 1234567890123456789 --number  [exit 0]
+s0/i3            body       $.id = 1234567890999999999 (≈ 1234567890123456789)
+1 hits
+## interactions --where req:$.filter = {} --count  [exit 0]
+1
+## interactions --where req:$.filter = { } --count  [exit 0]
+1
+## body s0/i2 --keys  [exit 0]
+b:f8438e0b  133 B  at 1 address(es)
+  s0/i2
+$.updates[]  array (1)
+$.updates[0].q  object (1 keys)
+$.updates[0].u  object (1 keys)
+--path $.<one of these> for a value · --body for all 133 B
+## body b:42b8c3be --keys  [exit 0]
+b:42b8c3be  354 B  at 1 address(es)
+  s15/i1
+$.documents[]  array (1)
+$.documents[0]._id  string = 442c1415-2729-4de0-bc90-e21a9c1d368c
+$.documents[0].RecipeName  string = Recipe-3155207a9a9c4ddb8b492a8180d95703
+$.documents[0].ChefName  string = Chef-4acbb72d28714a158eed4dc06c62f7d9
+$.documents[0].NoteText  string = Remember to fold the batter gently to keep it fluffy.
+$.documents[0].Category  string = Technique
+$.documents[0].CreatedAt  date = 2026-12-27T09:41:43.138Z
+$.documents[0].UpdatedAt  null = 
+--path $.<one of these> for a value · --body for all 354 B
+## interactions --where $.dataVersion = 1.1 --count  [exit 0]
+1
+(stderr) 1 string was read as the number it writes for --where "$.dataVersion = 1.1"; quote the literal to compare text
+## grep 19.99 --number  [exit 0]
+s0/i2            body       $.updates[0].u.$set.CurrentAmount.$numberDecimal = "19.99"
+1 hits

@@ -66,6 +66,19 @@ public class EventBridgeOperationClassifierTests
 
     // ─── PutEvents body parsing ──────────────────────────────
 
+    [Theory]
+    [InlineData("AWSEvents.PutEvents", """{"Entries":[{"DetailType":"Placed \ud83d"}]}""")] // half an emoji: JSON that .NET parses and will not read
+    [InlineData("AWSEvents.PutEvents", """{"Entries":[{"DetailType":5}]}""")]
+    [InlineData("AWSEvents.PutRule", """{"Name":"rule \ud83d"}""")]
+    [InlineData("AWSEvents.PutRule", "[]")]
+    public void A_body_that_cannot_be_read_does_not_fail_the_call(string target, string body)
+    {
+        // The classifier runs inside the application's own request, so what it threw was thrown at the application.
+        var request = MakeEventBridgeRequest(target);
+
+        Assert.NotEqual(EventBridgeOperation.Other, EventBridgeOperationClassifier.Classify(request, body).Operation);
+    }
+
     [Fact]
     public void Classify_PutEvents_ExtractsEventBusNameFromBody()
     {

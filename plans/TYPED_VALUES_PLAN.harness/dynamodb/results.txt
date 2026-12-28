@@ -1,0 +1,14 @@
+DynamoDB Local (docker.io/amazon/dynamodb-local:latest, 2026-12-28), AWS SDK as Kronikol.Extensions.DynamoDB 5.37.0 brings it, tracked by it.
+Three orders: Total N "250.00", "1000.50", "75000.25"; At S "2026-12-27T09:41:43.138Z", "2026-12-27T11:41:44+02:00", "2027-01-02T00:00:00Z".
+A GetItem's reply, as recorded: {"Item":{"Status":{"S":"Ready"},"Big":{"N":"12345678901234567890123456789012345678"},"At":{"S":"2027-01-02T00:00:00Z"},"Address":{"M":{"City":{"S":"Leeds"}}},"Total":{"N":"75000.25"},"Live":{"BOOL":false},"Id":{"S":"c"},"Gone":{"NULL":true},"Lines":{"L":[{"N":"1"},{"N":"2"}]}}}
+
+interactions --where '…' --count              right   5.37.0   this release
+$.Item.Total > 500                                2   0 (said)      2
+$.Item.Total != 1000.5                            2   3             2
+$.Item.Status = Ready                             2   0             2
+$.Item.At < 2026-12-27T10:00:00Z                  2   0             2
+$.Item.Live = true                                2   0             2
+$.Item.Gone = null                                3   0             3
+$.Item.Address.M.City = Leeds                     3   0             3
+$.Items[*].Total > 500                            1   0 (said)      1
+values --path $.Item.Total --stats: 5.37.0 count 0, non-numeric 3; this release count 3, min 250, median 1000.5, max 75000.25

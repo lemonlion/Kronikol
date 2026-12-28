@@ -156,7 +156,7 @@ public static class CucumberMessagesReader
             JsonDocument document;
             try
             {
-                document = JsonDocument.Parse(line);
+                document = JsonDocument.Parse(JsonText.Readable(line));
             }
             catch (JsonException ex)
             {

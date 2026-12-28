@@ -94,6 +94,17 @@ public class StatementNoteNullTests
         Assert.Contains("ud800", plantUml);
     }
 
+    [Theory]
+    [InlineData("{\"say\":\"Great ½\n\n…truncated (500 chars total)")] // a cap that fell inside an emoji
+    [InlineData("{\"say\":\"Great ½\",\"n\":1}")] // a message whose sender cut one, in this process
+    public void A_body_that_holds_the_half_itself_is_drawn_and_does_not_fail_the_diagram(string content)
+    {
+        // Not the escape of a half, as above, but the half: .NET does not begin to read such text as JSON, and throws ArgumentException.
+        var request = Request(null, content.Replace('½', '\ud83d'), "POST") with { Uri = new Uri("http://example.com/api/reviews") };
+
+        Assert.Contains("Great", Drawn(request, Response(request, null)));
+    }
+
     [Fact]
     public void An_http_body_still_drops_its_nulls()
     {

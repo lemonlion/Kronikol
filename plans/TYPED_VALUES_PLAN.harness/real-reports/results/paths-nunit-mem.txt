@@ -1,0 +1,12 @@
+BigQuery        71 fields,    6 (8%) at more than one path; most: ETag at 6; rows at 2; location at 2; fields at 2
+ClickHouse      14 fields,    0 (0%) at more than one path; most: 
+CosmosDB        89 fields,   38 (42%) at more than one path; most: id at 5; partitionKey at 5; OrderId at 5; _etag at 5
+HTTP           475 fields,  170 (35%) at more than one path; most: type at 462; description at 280; schema at 184; content at 137
+MessageQueue    37 fields,    0 (0%) at more than one path; most: 
+MongoDB         19 fields,   11 (57%) at more than one path; most: _id at 4; RecipeName at 3; ChefName at 2; NoteText at 2
+SQL             35 fields,    0 (0%) at more than one path; most: 
+Spanner          1 fields,    0 (0%) at more than one path; most: 
+gRPC            16 fields,    4 (25%) at more than one path; most: orderId at 2; customerName at 2; itemCount at 2; recipeType at 2
+   MongoDB RecipeName: requ $.documents[*].RecipeName
+   MongoDB RecipeName: requ $.filter.RecipeName
+   MongoDB RecipeName: resp $[*].RecipeName

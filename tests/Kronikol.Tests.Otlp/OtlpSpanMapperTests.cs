@@ -870,6 +870,17 @@ public class OtlpSpanMapperTests
         Assert.Contains("…truncated (50 chars total)", body);
     }
 
+    [Fact]
+    public void A_body_is_not_cut_inside_a_character()
+    {
+        var options = Options();
+        options.IncludeBodies = true;
+        options.BodyAttributeCapBytes = 3;
+        var (request, response) = Pair(requestContent: "ab😀cd", responseContent: null);
+
+        Assert.Equal("ab\n\n…truncated (6 chars total)", OtlpSpanMapper.Map(request, response, options, ExportTime).Attribute("kronikol.request.body"));
+    }
+
     // ------------------------------------------------------------------ timestamps
 
     [Fact]

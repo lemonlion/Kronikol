@@ -1,0 +1,1250 @@
+diff --git a/src/Kronikol/Query/PathEngine.cs b/src/Kronikol/Query/PathEngine.cs
+index ad81f71f..9da2aea3 100644
+--- a/src/Kronikol/Query/PathEngine.cs
++++ b/src/Kronikol/Query/PathEngine.cs
+@@ -12,34 +12,39 @@ namespace Kronikol.Query;
+ /// <para>Grammar (a superset of the original <c>$.a.b[2].c</c>):
+ /// <c>.name</c> object property · <c>[2]</c> array index · <c>[*]</c> every element (fans the traversal
+ /// out; on an object, every property value) · <c>['a.b']</c> bracket-quoted property, for keys containing
+-/// dots · <c>.length()</c> terminal only — array element count, object property count, string char
++/// dots · <c>..name</c> every property of that name at any depth · <c>.length()</c> terminal only — array element count, object property count, string char
+ /// count.</para>
+ /// </summary>
+ internal static class PathEngine
+ {
+-    internal readonly record struct Segment(string? Name, int? Index, bool Wildcard = false, bool Length = false);
++    internal readonly record struct Segment(string? Name, int? Index, bool Wildcard = false, bool Length = false, bool Descend = false);
+ 
+     public static bool TryParse(string path, out List<Segment> segments, out string? error)
+     {
+-        segments = [];
++        var parsed = segments = [];
+         error = null;
+         var text = path.Trim();
+         if (text.StartsWith('$'))
+             text = text[1..];
+ 
+         var i = 0;
++        var descend = false; // set by `..`, for the segment after it
+         while (i < text.Length)
+         {
+             if (text[i] == '.')
+             {
+                 if (i + 1 < text.Length && text[i + 1] == '.')
+                 {
+-                    // JSONPath's recursive descent. Read as `.`, `$..x` quietly meant `$.x` and never matched an
+-                    // array body (#168 F7); `[*]` is the walk this grammar has.
+-                    error = WithoutRecursiveDescent(path.Trim()) is { } suggestion
+-                        ? $"recursive descent (`..`) is not supported; `[*]` walks an array: `{suggestion}`"
+-                        : "recursive descent (`..`) is not supported; name each level, with `[*]` to walk an array";
+-                    return false;
++                    // One field sits at a different path in each command: a find's `$[*].x`, a findAndModify's
++                    // `$.value.x`, an insert's `$.documents[*].x`. `..x` is all of them (#168).
++                    i += 2;
++                    descend = true;
++                    if (i == text.Length || text[i] == '.')
++                    {
++                        error = $"`..` needs a name after it, such as $..id, in {path}";
++                        return false;
++                    }
++                    continue;
+                 }
+                 i++;
+                 continue;
+@@ -55,7 +60,7 @@ public static bool TryParse(string path, out List<Segment> segments, out string?
+                         error = $"unclosed ['…'] at position {i} of {path}";
+                         return false;
+                     }
+-                    segments.Add(new Segment(text[(i + 2)..closeQuote], null));
++                    Add(new Segment(text[(i + 2)..closeQuote], null));
+                     i = closeQuote + 2;
+                     continue;
+                 }
+@@ -69,11 +74,11 @@ public static bool TryParse(string path, out List<Segment> segments, out string?
+                 var inside = text[(i + 1)..close];
+                 if (inside == "*")
+                 {
+-                    segments.Add(new Segment(null, null, Wildcard: true));
++                    Add(new Segment(null, null, Wildcard: true));
+                 }
+                 else if (int.TryParse(inside, out var index) && index >= 0)
+                 {
+-                    segments.Add(new Segment(null, index));
++                    Add(new Segment(null, index));
+                 }
+                 else
+                 {
+@@ -92,7 +97,12 @@ public static bool TryParse(string path, out List<Segment> segments, out string?
+ 
+             if (name == "length()")
+             {
+-                segments.Add(new Segment(null, null, Length: true));
++                if (descend)
++                {
++                    error = "`..length()` counts nothing — name what to count, such as $..items.length()";
++                    return false;
++                }
++                Add(new Segment(null, null, Length: true));
+                 continue;
+             }
+             if (name.EndsWith("()", StringComparison.Ordinal))
+@@ -101,7 +111,7 @@ public static bool TryParse(string path, out List<Segment> segments, out string?
+                 return false;
+             }
+             if (name.Length > 0)
+-                segments.Add(new Segment(name, null));
++                Add(new Segment(name, null));
+         }
+ 
+         for (var s = 0; s < segments.Count - 1; s++)
+@@ -112,6 +122,12 @@ public static bool TryParse(string path, out List<Segment> segments, out string?
+             }
+ 
+         return true;
++
++        void Add(Segment segment)
++        {
++            parsed.Add(segment with { Descend = descend });
++            descend = false;
++        }
+     }
+ 
+     /// <summary>
+@@ -119,10 +135,28 @@ public static bool TryParse(string path, out List<Segment> segments, out string?
+     /// fans the traversal out; a miss on any branch simply yields nothing for that branch — absence is
+     /// reported by the caller, which knows whether it is an answer or an error.
+     /// </summary>
+-    public static IEnumerable<(string Path, PathValue Value)> SelectAll(JsonElement root, IReadOnlyList<Segment> segments) =>
+-        Walk(root, "$", segments, 0);
++    public static IEnumerable<(string Path, PathValue Value)> SelectAll(JsonElement root, IReadOnlyList<Segment> segments)
++    {
++        var found = Walk(root, "$", segments, 0);
++        // `$..a..b` reaches one b through each a above it, and `values` counts what it is given.
++        return segments.Count(s => s.Descend) > 1 ? found.DistinctBy(f => f.Item1) : found;
++    }
+ 
+-    private static IEnumerable<(string, PathValue)> Walk(JsonElement element, string path, IReadOnlyList<Segment> segments, int at)
++    // Not an iterator: `..` in Step's would make every step of every other path carry its state.
++    private static IEnumerable<(string, PathValue)> Walk(JsonElement element, string path, IReadOnlyList<Segment> segments, int at) =>
++        at < segments.Count && segments[at].Descend ? Descend(element, path, segments, at) : Step(element, path, segments, at);
++
++    /// <summary>The path with this one segment read as an ordinary one, from each element it can be applied to.</summary>
++    private static IEnumerable<(string, PathValue)> Descend(JsonElement element, string path, IReadOnlyList<Segment> segments, int at)
++    {
++        var once = segments.ToArray();
++        once[at] = segments[at] with { Descend = false };
++        foreach (var (holderPath, holder) in Holders(element, path, segments[at]))
++            foreach (var found in Step(holder, holderPath, once, at))
++                yield return found;
++    }
++
++    private static IEnumerable<(string, PathValue)> Step(JsonElement element, string path, IReadOnlyList<Segment> segments, int at)
+     {
+         if (at == segments.Count)
+         {
+@@ -180,6 +214,48 @@ public static bool TryParse(string path, out List<Segment> segments, out string?
+                 yield return found;
+     }
+ 
++    private sealed record Crumb(Crumb? Above, JsonProperty? Property, int Index);
++
++    /// <summary>
++    /// The element and everything under it that <paramref name="segment"/> can be applied to, each before what it holds, as
++    /// RFC 9535 orders a descendant segment. A path is written only for those: writing one for every value in a body cost
++    /// more than parsing it.
++    /// </summary>
++    private static List<(string Path, JsonElement Element)> Holders(JsonElement root, string path, Segment segment)
++    {
++        var found = new List<(string, JsonElement)>();
++        Visit(root, null);
++        return found;
++
++        void Visit(JsonElement element, Crumb? crumb)
++        {
++            if (element.ValueKind == JsonValueKind.Object)
++            {
++                if (segment.Wildcard || (segment.Name is { } name && element.TryGetProperty(name, out _)))
++                    found.Add((Written(crumb), element));
++                foreach (var property in element.EnumerateObject())
++                    if (property.Value.ValueKind is JsonValueKind.Object or JsonValueKind.Array)
++                        Visit(property.Value, new Crumb(crumb, property, 0));
++            }
++            else if (element.ValueKind == JsonValueKind.Array)
++            {
++                if (segment.Wildcard || segment.Index < element.GetArrayLength())
++                    found.Add((Written(crumb), element));
++                var index = 0;
++                foreach (var item in element.EnumerateArray())
++                {
++                    if (item.ValueKind is JsonValueKind.Object or JsonValueKind.Array)
++                        Visit(item, new Crumb(crumb, null, index));
++                    index++;
++                }
++            }
++        }
++
++        string Written(Crumb? crumb) => crumb is null ? path
++            : crumb.Property is { } property ? Append(Written(crumb.Above), property.Name)
++            : $"{Written(crumb.Above)}[{crumb.Index}]";
++    }
++
+     /// <summary>
+     /// Why a path missed, told against this body: the nearest key when a property is a near-miss, the
+     /// actual kind when <c>length()</c> or an index hit the wrong kind, the array length when an index
+@@ -192,6 +268,17 @@ public static bool TryParse(string path, out List<Segment> segments, out string?
+ 
+         foreach (var segment in segments)
+         {
++            if (segment.Descend)
++            {
++                if (segment.Name is not { } wanted)
++                    return null;
++                var holders = Holders(current, path, new Segment(null, null, Wildcard: true)).Where(h => h.Element.ValueKind == JsonValueKind.Object).ToList();
++                if (holders.Any(h => h.Element.TryGetProperty(wanted, out _)))
++                    return null; // it is there, and what follows it missed
++                var close = holders.Select(h => (h.Path, Name: Nearest(h.Element, wanted))).FirstOrDefault(h => h.Name is not null);
++                return $"{path}..{wanted} is nowhere in this body" + (close.Name is null ? "" : $" — nearest: {Append(close.Path, close.Name)}");
++            }
++
+             if (segment.Length)
+                 return current.ValueKind is JsonValueKind.Array or JsonValueKind.Object or JsonValueKind.String
+                     ? null
+@@ -251,6 +338,13 @@ public static List<string> Keys(string body, int maxDepth = 3)
+ 
+         void Walk(JsonElement element, string path, int depth)
+         {
++            // A type wrapper is one value, not a level: { "$date" : … } at the depth limit read "object (1 keys)".
++            if (element.ValueKind == JsonValueKind.Object && ScalarValue.TryRead(element, category: null, out var wrapped))
++            {
++                lines.Add($"{path}  {wrapped.Type} = {QueryWriter.OneLine(wrapped.Text, 60)}");
++                return;
++            }
++
+             switch (element.ValueKind)
+             {
+                 case JsonValueKind.Object:
+@@ -321,38 +415,6 @@ public static string Append(string path, string name) =>
+             ? $"{path}['{name}']"
+             : $"{path}.{name}";
+ 
+-    /// <summary>
+-    /// The path with each run of dots read as one level, walking an array with <c>[*]</c> unless it follows a bracket,
+-    /// which already names the level; a bracket-quoted key keeps its dots. Null when the result does not parse either.
+-    /// </summary>
+-    private static string? WithoutRecursiveDescent(string path)
+-    {
+-        var text = new System.Text.StringBuilder();
+-        for (var i = 0; i < path.Length; i++)
+-        {
+-            if (path[i] == '[' && i + 1 < path.Length && path[i + 1] == '\'')
+-            {
+-                var end = path.IndexOf("']", i + 2, StringComparison.Ordinal);
+-                if (end < 0)
+-                    return null;
+-                text.Append(path, i, end + 2 - i);
+-                i = end + 1;
+-                continue;
+-            }
+-            if (path[i] == '.' && i + 1 < path.Length && path[i + 1] == '.')
+-            {
+-                while (i + 1 < path.Length && path[i + 1] == '.')
+-                    i++;
+-                text.Append(text.Length > 0 && text[^1] == ']' ? "." : "[*].");
+-                continue;
+-            }
+-            text.Append(path[i]);
+-        }
+-
+-        var suggestion = text.ToString();
+-        return !suggestion.EndsWith('.') && TryParse(suggestion, out _, out _) ? suggestion : null;
+-    }
+-
+     private static string KindName(JsonElement element) => element.ValueKind switch
+     {
+         JsonValueKind.String => "string",
+@@ -449,21 +511,22 @@ public string Text() => _isCount
+             _ => _element.ToString()
+         };
+ 
++    /// <summary>The value as the body writes it, whole: what makes two values one value.</summary>
++    public string Raw() => _isCount ? _count.ToString() : _element.GetRawText();
++
+     /// <summary>The value the way a listing row prints it: JSON-shaped (strings quoted), one-lined.</summary>
+     public string Row(int max = 60) => _isCount
+         ? _count.ToString()
+         : QueryWriter.OneLine(_element.GetRawText(), max);
+ 
+-    public bool TryNumber(out double value)
++    /// <summary>The value as one scalar, a wrapper read as what it wraps; false for any other object or array.</summary>
++    /// <param name="category">The dependency category of the call it was captured in.</param>
++    /// <param name="scalar">The scalar.</param>
++    public bool TryScalar(string? category, out ScalarValue scalar)
+     {
+-        if (_isCount)
+-        {
+-            value = _count;
+-            return true;
+-        }
+-        if (!_isCount && _element.ValueKind == JsonValueKind.Number && _element.TryGetDouble(out value))
+-            return true;
+-        value = 0;
+-        return false;
++        if (!_isCount)
++            return ScalarValue.TryRead(_element, category, out scalar);
++        scalar = ScalarValue.OfCount(_count);
++        return true;
+     }
+ }
+diff --git a/src/Kronikol/Query/QueryCommand.Payloads.cs b/src/Kronikol/Query/QueryCommand.Payloads.cs
+index 65ec6d27..664907da 100644
+--- a/src/Kronikol/Query/QueryCommand.Payloads.cs
++++ b/src/Kronikol/Query/QueryCommand.Payloads.cs
+@@ -539,7 +539,7 @@ private static int EmitPath(QueryOptions options, QueryWriter writer, TextWriter
+         if (!PathEngine.TryParse(jsonPath, out var segments, out var parseError))
+         {
+             Refuse(error, RefusalKinds.Usage, $"Bad path: {parseError}");
+-            error.WriteLine("Grammar: $.name · [2] · [*] · ['key.with.dots'] · .length() (last segment only). Quote the whole path — [*] is shell-active.");
++            error.WriteLine("Grammar: $.name · $..name (at any depth) · [2] · [*] · ['key.with.dots'] · .length() (last segment only). Quote the whole path — [*] is shell-active.");
+             return 2;
+         }
+ 
+@@ -553,7 +553,7 @@ private static int EmitPath(QueryOptions options, QueryWriter writer, TextWriter
+         using (document)
+         {
+             var matches = PathEngine.SelectAll(document.RootElement, segments).ToList();
+-            var fansOut = segments.Any(s => s.Wildcard);
++            var fansOut = segments.Any(s => s.Wildcard || s.Descend);
+ 
+             if (matches.Count == 0)
+             {
+diff --git a/src/Kronikol/Query/QueryCommand.Shared.cs b/src/Kronikol/Query/QueryCommand.Shared.cs
+index 841e9361..43c3e921 100644
+--- a/src/Kronikol/Query/QueryCommand.Shared.cs
++++ b/src/Kronikol/Query/QueryCommand.Shared.cs
+@@ -165,23 +165,20 @@ private static bool SatisfiesWheres(IReadOnlyList<WhereClause> clauses, Interact
+                 unevaluable = true;
+                 return false;
+             }
+-            if (!clause.Evaluate(document.RootElement))
++            if (!clause.Evaluate(document.RootElement, target.DependencyCategory))
+                 return false;
+         }
+         return true;
+     }
+ 
+     /// <summary>
+-    /// Says how many values an ordering clause against a number met that were not numbers, so a call that dropped out
+-    /// for it is not dropped unseen (#168 F7).
++    /// Says what each clause made of the values it met: how many it could not compare with its literal, so a call that
++    /// dropped out for it, or stayed in for it, is not dropped or kept unseen, and how many strings it read as numbers (#168).
+     /// </summary>
+-    private static void NoteNotNumbers(Action<string> note, IReadOnlyList<WhereClause>? clauses)
++    private static void NoteReadings(Action<string> note, IReadOnlyList<WhereClause>? clauses)
+     {
+-        foreach (var clause in clauses ?? [])
+-        {
+-            if (clause.NotNumbers > 0)
+-                note($"{clause.NotNumbers} {(clause.NotNumbers == 1 ? "value was not a number" : "values were not numbers")} for --where \"{clause.Raw}\", and failed it");
+-        }
++        foreach (var line in (clauses ?? []).SelectMany(clause => clause.Notes))
++            note(line);
+     }
+ 
+     /// <summary>
+@@ -195,7 +192,7 @@ private static void NoteWhereExclusions(QueryOptions options, QueryWriter writer
+         Action<string> note = options.Count && !options.Json ? error.WriteLine : writer.Note;
+         if (unevaluable > 0)
+             note($"{unevaluable} call{(unevaluable == 1 ? "" : "s")} had no evaluable body — excluded by --where");
+-        NoteNotNumbers(note, clauses);
++        NoteReadings(note, clauses);
+         if (capped > 0)
+             note($"! {capped} {(capped == 1 ? "body was" : "bodies were")} capped at capture time — --where read only what was recorded");
+     }
+diff --git a/src/Kronikol/Query/QueryCommand.Values.cs b/src/Kronikol/Query/QueryCommand.Values.cs
+index 6dbc5428..80f6701e 100644
+--- a/src/Kronikol/Query/QueryCommand.Values.cs
++++ b/src/Kronikol/Query/QueryCommand.Values.cs
+@@ -21,7 +21,7 @@ private static int Values(ReportIndex index, QueryOptions options, QueryWriter w
+         if (!PathEngine.TryParse(options.Path, out var segments, out var parseError))
+         {
+             Refuse(error, RefusalKinds.Usage, $"Bad path: {parseError}");
+-            error.WriteLine("Grammar: $.name · [2] · [*] · ['key.with.dots'] · .length() (last segment only). Quote the whole path — [*] is shell-active.");
++            error.WriteLine("Grammar: $.name · $..name (at any depth) · [2] · [*] · ['key.with.dots'] · .length() (last segment only). Quote the whole path — [*] is shell-active.");
+             return 2;
+         }
+         if (!PhaseIsValid(options, error))
+@@ -44,10 +44,10 @@ private static int Values(ReportIndex index, QueryOptions options, QueryWriter w
+ 
+         using var cache = new BodyCache(index);
+         var buckets = new Dictionary<string, ValueBucket>(StringComparer.Ordinal);
+-        var numbers = new List<(double Value, string Address)>();
++        var numbers = new List<(ExactNumber Value, string Address)>();
+         var evaluated = 0;
+         var distinctBodies = new HashSet<string>(StringComparer.Ordinal);
+-        int absent = 0, nonNumeric = 0, bodiless = 0, unpaired = 0, nonJson = 0, unevaluable = 0, truncated = 0;
++        int absent = 0, nonNumeric = 0, writtenAsText = 0, bodiless = 0, unpaired = 0, nonJson = 0, unevaluable = 0, truncated = 0;
+ 
+         foreach (var (scenario, request, response) in AllInteractions(index, only))
+         {
+@@ -85,7 +85,7 @@ private static int Values(ReportIndex index, QueryOptions options, QueryWriter w
+             Action<string> note = options.Json ? writer.Note : error.WriteLine;
+             if (unevaluable > 0)
+                 note($"{unevaluable} call{(unevaluable == 1 ? "" : "s")} had no evaluable body — excluded by --where");
+-            NoteNotNumbers(note, clauses);
++            NoteReadings(note, clauses);
+             if (truncated > 0)
+                 note($"! {truncated} {(truncated == 1 ? "body was" : "bodies were")} capped at capture time — the rest was never recorded");
+             return 0;
+@@ -100,10 +100,12 @@ private static int Values(ReportIndex index, QueryOptions options, QueryWriter w
+             if (numbers.Count > 0)
+             {
+                 var sorted = numbers.OrderBy(n => n.Value).ToList();
+-                var sum = numbers.Sum(n => n.Value);
+-                writer.Line($"  min {N(sorted[0].Value)} ({sorted[0].Address}) · median {N(sorted[numbers.Count / 2].Value)}"
+-                            + $" · max {N(sorted[^1].Value)} ({sorted[^1].Address}) · sum {N(sum)} · mean {N(sum / numbers.Count)}");
++                var (sum, mean) = SumAndMean(numbers);
++                writer.Line($"  min {sorted[0].Value} ({sorted[0].Address}) · median {sorted[numbers.Count / 2].Value}"
++                            + $" · max {sorted[^1].Value} ({sorted[^1].Address}) · sum {sum} · mean {mean}");
+             }
++            if (writtenAsText > 0)
++                writer.Line($"{writtenAsText} of the numbers {(writtenAsText == 1 ? "was" : "were")} written as text");
+             Footnotes();
+             writer.Footer("");
+             return 0;
+@@ -120,7 +122,8 @@ private static int Values(ReportIndex index, QueryOptions options, QueryWriter w
+                 ? "e.g. " + bucket.Addresses[0]
+                 : string.Join(", ", bucket.Addresses);
+             var tag = bucket.Direction is { } d ? $"{d,-5}" : "";
+-            writer.Line($"  {bucket.Value,-12} ×{bucket.Count,-4} {tag}{addresses}");
++            // Cut here and not in the key: two values alike in their first sixty characters were counted as one (#168).
++            writer.Line($"  {QueryWriter.OneLine(bucket.Value, 60),-12} ×{bucket.Count,-4} {tag}{addresses}");
+         }, [.. options.RerunArgs(), "--path", options.Path!]);
+ 
+         Footnotes();
+@@ -149,18 +152,18 @@ void Evaluate(ScenarioEntry scenario, InteractionEntry target, string tag)
+             foreach (var (_, value) in PathEngine.SelectAll(document.RootElement, segments))
+             {
+                 any = true;
+-                Record(value.Row(), address, tag, value);
++                Record(value.Raw(), address, tag, value, target.DependencyCategory);
+             }
+             if (!any)
+             {
+                 // A body the path misses is an answer — "one response was missing the field" is exactly
+                 // the bug this command exists to find.
+                 absent++;
+-                Record("(absent)", address, tag, null);
++                Record("(absent)", address, tag, null, null);
+             }
+         }
+ 
+-        void Record(string key, string address, string tag, PathValue? value)
++        void Record(string key, string address, string tag, PathValue? value, string? category)
+         {
+             var bucketKey = options.Both ? tag + " " + key : key;
+             if (!buckets.TryGetValue(bucketKey, out var bucket))
+@@ -170,10 +173,16 @@ void Record(string key, string address, string tag, PathValue? value)
+                 bucket.Addresses.Add(address);
+             if (value is { } v)
+             {
+-                if (v.TryNumber(out var number))
++                if (v.TryScalar(category, out var scalar) && scalar.TryNumber(out var number))
++                {
+                     numbers.Add((number, address));
++                    if (scalar.Kind == System.Text.Json.JsonValueKind.String)
++                        writtenAsText++;
++                }
+                 else
++                {
+                     nonNumeric++;
++                }
+             }
+         }
+ 
+@@ -187,12 +196,48 @@ void Footnotes()
+                 writer.Line($"{nonJson} {(nonJson == 1 ? "body was" : "bodies were")} not JSON — counted, not evaluated");
+             if (unevaluable > 0)
+                 writer.Line($"{unevaluable} call{(unevaluable == 1 ? "" : "s")} had no evaluable body — excluded by --where");
+-            NoteNotNumbers(writer.Note, clauses);
++            NoteReadings(writer.Note, clauses);
+             if (truncated > 0)
+                 writer.Note($"! {truncated} {(truncated == 1 ? "body was" : "bodies were")} capped at capture time — the rest was never recorded");
+         }
+ 
+-        static string N(double value) => value.ToString("0.####", CultureInfo.InvariantCulture);
++    }
++
++    /// <summary>
++    /// The sum, exact where a decimal holds every value, and the mean to four decimals, or to four significant digits
++    /// when it is smaller than one: at four decimals a rate of 0.00001234 read 0.
++    /// </summary>
++    private static (string Sum, string Mean) SumAndMean(List<(ExactNumber Value, string Address)> numbers)
++    {
++        try
++        {
++            var sum = 0m;
++            var exact = true;
++            foreach (var (value, _) in numbers)
++            {
++                exact = value.TryDecimal(out var one);
++                if (!exact)
++                    break;
++                sum += one;
++            }
++            if (exact)
++            {
++                var mean = sum / numbers.Count;
++                var decimals = 4;
++                for (var size = Math.Abs(mean); size is > 0 and < 0.1m && decimals < 28; size *= 10)
++                    decimals++;
++                return (Plain(sum), Plain(Math.Round(mean, decimals)));
++            }
++        }
++        catch (OverflowException)
++        {
++            // Past what a decimal holds: approximate, below.
++        }
++
++        var total = numbers.Sum(n => n.Value.ToDouble());
++        return (total.ToString("G15", CultureInfo.InvariantCulture), (total / numbers.Count).ToString("G15", CultureInfo.InvariantCulture));
++
++        static string Plain(decimal value) => ExactNumber.TryParse(value.ToString(CultureInfo.InvariantCulture), out var number) ? number.ToString() : "0";
+     }
+ 
+     private sealed class ValueBucket(string value, string? direction)
+diff --git a/src/Kronikol/Query/ScalarValue.cs b/src/Kronikol/Query/ScalarValue.cs
+new file mode 100644
+index 00000000..483d883f
+--- /dev/null
++++ b/src/Kronikol/Query/ScalarValue.cs
+@@ -0,0 +1,405 @@
++using System.Globalization;
++using System.Text.Json;
++
++namespace Kronikol.Query;
++
++/// <summary>
++/// What one JSON value says, whatever it is written in. A report holds the bodies of the systems it watched, in their
++/// types: MongoDB writes a decimal as <c>{ "$numberDecimal" : "1000.50" }</c>, DynamoDB as <c>{"N":"1000.50"}</c>, and
++/// Protocol Buffers, Spanner and Firestore write a 64-bit integer as a string. JSON has none of those types, so reading
++/// only JSON's own numbers answered every question about an amount with "not a number", or with nothing said (#168).
++///
++/// <para>A wrapper is read only where it cannot be anything else: an object with exactly the wrapper's one key, and under
++/// it a value of the wrapper's own kind, which is the rule MongoDB's Extended JSON specification gives a parser.
++/// DynamoDB's keys are ordinary names, so they are read only in a call recorded as DynamoDB's.</para>
++/// </summary>
++internal readonly struct ScalarValue
++{
++    private ScalarValue(JsonValueKind kind, string text, string? type)
++    {
++        Kind = kind;
++        Text = text;
++        Type = type;
++    }
++
++    /// <summary>The kind of the scalar itself: String, Number, True, False or Null.</summary>
++    public JsonValueKind Kind { get; }
++
++    /// <summary>The scalar's own text: a string unescaped and without quotes, anything else as JSON writes it.</summary>
++    public string Text { get; }
++
++    /// <summary>The type a wrapper named (<c>decimal</c>, <c>date</c>, <c>objectId</c>); null for a plain JSON scalar.</summary>
++    public string? Type { get; }
++
++    /// <summary>The count <c>.length()</c> makes, which no element of the body holds.</summary>
++    public static ScalarValue OfCount(int count) => new(JsonValueKind.Number, count.ToString(CultureInfo.InvariantCulture), null);
++
++    /// <summary>Reads the scalar a value is or wraps. False for an object or an array that wraps none.</summary>
++    /// <param name="element">The value.</param>
++    /// <param name="category">The dependency category of the call it was captured in, which decides whether DynamoDB's wrappers are read.</param>
++    /// <param name="scalar">The scalar.</param>
++    public static bool TryRead(JsonElement element, string? category, out ScalarValue scalar)
++    {
++        switch (element.ValueKind)
++        {
++            case JsonValueKind.String:
++                scalar = new ScalarValue(JsonValueKind.String, element.GetString() ?? "", null);
++                return true;
++            case JsonValueKind.Number or JsonValueKind.True or JsonValueKind.False or JsonValueKind.Null:
++                scalar = new ScalarValue(element.ValueKind, element.GetRawText(), null);
++                return true;
++            case JsonValueKind.Object:
++                return TryUnwrap(element, category, out scalar);
++            default:
++                scalar = default;
++                return false;
++        }
++    }
++
++    private static bool TryUnwrap(JsonElement element, string? category, out ScalarValue scalar)
++    {
++        scalar = default;
++        using var members = element.EnumerateObject();
++        if (!members.MoveNext())
++            return false;
++        var member = members.Current;
++        if (members.MoveNext())
++            return false;
++
++        var value = member.Value;
++        var text = value.ValueKind == JsonValueKind.String ? value.GetString() ?? "" : null;
++        if (member.Name.StartsWith('$'))
++        {
++            var type = member.Name switch
++            {
++                "$numberDecimal" => "decimal",
++                "$numberDouble" => "double",
++                "$numberLong" => "long",
++                "$numberInt" => "int",
++                "$oid" => "objectId",
++                "$uuid" => "uuid",
++                "$symbol" => "symbol",
++                "$date" => "date",
++                _ => null
++            };
++            if (type is null)
++                return false;
++            if (type == "date" && text is null)
++            {
++                // The canonical form is milliseconds in a $numberLong; the older one is the number itself.
++                if (value.ValueKind == JsonValueKind.Object && TryUnwrap(value, null, out var inner) && inner.Type == "long")
++                    text = inner.Text;
++                else if (value.ValueKind == JsonValueKind.Number)
++                    text = value.GetRawText();
++                if (text is null || !long.TryParse(text, NumberStyles.AllowLeadingSign, CultureInfo.InvariantCulture, out var milliseconds))
++                    return false;
++                text = Instant.OfMilliseconds(milliseconds).ToString();
++            }
++            if (text is null)
++                return false;
++            var number = type is "decimal" or "double" or "long" or "int";
++            scalar = new ScalarValue(number ? JsonValueKind.Number : JsonValueKind.String, text, type);
++            return true;
++        }
++
++        if (!string.Equals(category, Constants.DependencyCategories.DynamoDB, StringComparison.OrdinalIgnoreCase))
++            return false;
++        switch (member.Name)
++        {
++            case "N" when text is not null:
++                scalar = new ScalarValue(JsonValueKind.Number, text, "number");
++                return true;
++            case "S" or "B" when text is not null:
++                scalar = new ScalarValue(JsonValueKind.String, text, member.Name == "S" ? "string" : "binary");
++                return true;
++            case "BOOL" when value.ValueKind is JsonValueKind.True or JsonValueKind.False:
++                scalar = new ScalarValue(value.ValueKind, value.GetRawText(), "boolean");
++                return true;
++            case "NULL" when value.ValueKind == JsonValueKind.True:
++                scalar = new ScalarValue(JsonValueKind.Null, "null", "null");
++                return true;
++            default:
++                return false;
++        }
++    }
++
++    /// <summary>
++    /// The number the scalar writes. A plain string counts when it is a number the way a person writes an amount: digits
++    /// with no leading zero, and a fraction. So <c>"1000.50"</c> is one, and a phone number (<c>"07700900000"</c>) and a
++    /// hash that happens to hold one letter (<c>"1234e567"</c>) are not.
++    /// </summary>
++    public bool TryNumber(out ExactNumber number)
++    {
++        number = default;
++        return Kind switch
++        {
++            JsonValueKind.Number => ExactNumber.TryParse(Text, out number),
++            JsonValueKind.String when Type is null => ExactNumber.IsPlainAmount(Text) && ExactNumber.TryParse(Text, out number),
++            _ => false
++        };
++    }
++
++    /// <summary>The instant the scalar writes: a date wrapper's, or a string's that is an ISO 8601 date or date and time.</summary>
++    public bool TryInstant(out Instant instant)
++    {
++        instant = default;
++        return Kind == JsonValueKind.String && Type is null or "date" && Instant.TryParse(Text, out instant);
++    }
++}
++
++/// <summary>
++/// A decimal number of any size, compared by its digits. As doubles, two 19-digit ids that differ in their last digits
++/// are one number, so <c>--where '$.id = …'</c> matched a call that carried another id.
++/// </summary>
++internal readonly struct ExactNumber : IComparable<ExactNumber>, IEquatable<ExactNumber>
++{
++    private const int MostPlainDigits = 40;
++
++    private readonly int _sign;
++    private readonly string? _digits; // no zero at either end; the value is 0.digits × 10^_point
++    private readonly long _point;
++
++    private ExactNumber(int sign, string digits, long point)
++    {
++        _sign = sign;
++        _digits = digits;
++        _point = point;
++    }
++
++    private string Digits => _digits ?? "";
++
++    /// <summary>Whether text is digits with no leading zero, an optional minus and an optional fraction.</summary>
++    public static bool IsPlainAmount(string text)
++    {
++        var i = text.StartsWith('-') ? 1 : 0;
++        var whole = i;
++        while (i < text.Length && char.IsAsciiDigit(text[i]))
++            i++;
++        if (i == whole || (text[whole] == '0' && i - whole > 1))
++            return false;
++        if (i == text.Length)
++            return true;
++        if (text[i++] != '.' || i == text.Length)
++            return false;
++        while (i < text.Length && char.IsAsciiDigit(text[i]))
++            i++;
++        return i == text.Length;
++    }
++
++    /// <summary>Reads a sign, digits with an optional point, and an optional exponent. Not NaN and not an infinity.</summary>
++    public static bool TryParse(string text, out ExactNumber number)
++    {
++        number = default;
++        var i = 0;
++        var sign = 1;
++        if (i < text.Length && text[i] is '+' or '-')
++            sign = text[i++] == '-' ? -1 : 1;
++
++        // The digits as they stand in the text, with the point between two runs of them.
++        var from = i;
++        while (i < text.Length && char.IsAsciiDigit(text[i]))
++            i++;
++        var whole = text.AsSpan(from, i - from);
++        ReadOnlySpan<char> fraction = default;
++        if (i < text.Length && text[i] == '.')
++        {
++            var after = ++i;
++            while (i < text.Length && char.IsAsciiDigit(text[i]))
++                i++;
++            fraction = text.AsSpan(after, i - after);
++        }
++        if (whole.Length + fraction.Length == 0)
++            return false;
++
++        long shift = 0;
++        if (i < text.Length && text[i] is 'e' or 'E')
++        {
++            i++;
++            var down = false;
++            if (i < text.Length && text[i] is '+' or '-')
++                down = text[i++] == '-';
++            var start = i;
++            while (i < text.Length && char.IsAsciiDigit(text[i]))
++                shift = Math.Min(shift * 10 + (text[i++] - '0'), long.MaxValue / 100);
++            if (i == start)
++                return false;
++            if (down)
++                shift = -shift;
++        }
++        if (i != text.Length)
++            return false;
++
++        fraction = fraction.TrimEnd('0');
++        whole = whole.TrimStart('0');
++        long point = whole.Length;
++        if (whole.Length == 0)
++        {
++            var leading = fraction.Length - fraction.TrimStart('0').Length;
++            fraction = fraction[leading..];
++            point = -leading;
++        }
++        if (fraction.Length == 0)
++            whole = whole.TrimEnd('0');
++        if (whole.Length + fraction.Length == 0)
++            return true;
++        number = new ExactNumber(sign, string.Concat(whole, fraction), point + shift);
++        return true;
++    }
++
++    public int CompareTo(ExactNumber other)
++    {
++        if (_sign != other._sign)
++            return _sign.CompareTo(other._sign);
++        if (_sign == 0)
++            return 0;
++        // No zero at either end, so the point ranks two numbers first, and then their digits as text do.
++        var magnitude = _point != other._point ? _point.CompareTo(other._point) : string.CompareOrdinal(Digits, other.Digits);
++        return _sign * Math.Sign(magnitude);
++    }
++
++    public bool Equals(ExactNumber other) => CompareTo(other) == 0;
++    public override bool Equals(object? obj) => obj is ExactNumber other && Equals(other);
++    public override int GetHashCode() => HashCode.Combine(_sign, Digits, _point);
++
++    /// <summary>The value as a <see cref="decimal"/>, when a decimal holds every digit of it.</summary>
++    public bool TryDecimal(out decimal value)
++    {
++        value = 0;
++        return _sign == 0 || (Digits.Length <= 28 && _point is >= -20 and <= 28 && Digits.Length - _point <= 28
++                              && decimal.TryParse(ToString(), NumberStyles.Float, CultureInfo.InvariantCulture, out value));
++    }
++
++    public double ToDouble() => double.Parse(ToString(), NumberStyles.Float, CultureInfo.InvariantCulture);
++
++    /// <summary>Every digit, in plain notation while that is at most forty characters, else with an exponent.</summary>
++    public override string ToString()
++    {
++        if (_sign == 0)
++            return "0";
++        var minus = _sign < 0 ? "-" : "";
++        if (_point > 0 && Math.Max(_point, Digits.Length) <= MostPlainDigits)
++            return minus + (_point >= Digits.Length ? Digits.PadRight((int)_point, '0') : Digits[..(int)_point] + "." + Digits[(int)_point..]);
++        if (_point <= 0 && Digits.Length - _point <= MostPlainDigits)
++            return minus + "0." + new string('0', (int)-_point) + Digits;
++        return minus + Digits[0] + (Digits.Length > 1 ? "." + Digits[1..] : "") + "E" + (_point - 1).ToString(CultureInfo.InvariantCulture);
++    }
++}
++
++/// <summary>
++/// A moment, compared as one. As text, <c>09:41:43.138Z</c> comes before <c>09:41:43Z</c>, and one moment written with
++/// <c>Z</c>, with an offset or with no zone is three different values; a real report writes 13% of its moments in more
++/// than one of those ways (#168). A time with no zone is read as UTC.
++/// </summary>
++internal readonly struct Instant : IComparable<Instant>
++{
++    private readonly long _seconds; // since 0001-01-01T00:00:00Z
++    private readonly string? _fraction; // its digits, with no zero at the end
++
++    private Instant(long seconds, string fraction)
++    {
++        _seconds = seconds;
++        _fraction = fraction;
++    }
++
++    public static Instant OfMilliseconds(long milliseconds)
++    {
++        var seconds = Math.DivRem(milliseconds, 1000, out var rest);
++        if (rest < 0)
++        {
++            seconds--;
++            rest += 1000;
++        }
++        return new Instant(seconds + DateTime.UnixEpoch.Ticks / TimeSpan.TicksPerSecond, rest.ToString("000", CultureInfo.InvariantCulture).TrimEnd('0'));
++    }
++
++    /// <summary>
++    /// Reads <c>2026-12-27</c>, or that with <c>T</c> or a space and <c>09:41</c>, <c>09:41:43</c> or
++    /// <c>09:41:43.138</c>, and then <c>Z</c>, an offset or nothing. Any number of fraction digits is kept.
++    /// </summary>
++    public static bool TryParse(string text, out Instant instant)
++    {
++        instant = default;
++        if (text.Length < 10 || text[4] != '-' || text[7] != '-'
++            || !Digits(text, 0, 4, out var year) || !Digits(text, 5, 2, out var month) || !Digits(text, 8, 2, out var day)
++            || year < 1 || month is < 1 or > 12 || day < 1 || day > DateTime.DaysInMonth(year, month))
++            return false;
++
++        int hour = 0, minute = 0, second = 0, offset = 0;
++        var fraction = "";
++        var i = 10;
++        if (i < text.Length)
++        {
++            if (text[i] is not ('T' or 't' or ' ') || text.Length < 16 || text[13] != ':'
++                || !Digits(text, 11, 2, out hour) || !Digits(text, 14, 2, out minute) || hour > 23 || minute > 59)
++                return false;
++            i = 16;
++            if (i < text.Length && text[i] == ':')
++            {
++                if (!Digits(text, 17, 2, out second) || second > 59)
++                    return false;
++                i = 19;
++                if (i < text.Length && text[i] == '.')
++                {
++                    var from = ++i;
++                    while (i < text.Length && char.IsAsciiDigit(text[i]))
++                        i++;
++                    if (i == from)
++                        return false;
++                    fraction = text[from..i].TrimEnd('0');
++                }
++            }
++            if (i < text.Length && text[i] is 'Z' or 'z')
++            {
++                i++;
++            }
++            else if (i < text.Length && text[i] is '+' or '-')
++            {
++                var west = text[i++] == '-';
++                if (!Digits(text, i, 2, out var hours) || hours > 23)
++                    return false;
++                i += 2;
++                var minutes = 0;
++                if (i < text.Length)
++                {
++                    if (text[i] == ':')
++                        i++;
++                    if (!Digits(text, i, 2, out minutes) || minutes > 59)
++                        return false;
++                    i += 2;
++                }
++                offset = (west ? -1 : 1) * (hours * 60 + minutes);
++            }
++            if (i != text.Length)
++                return false;
++        }
++
++        instant = new Instant(new DateTime(year, month, day, hour, minute, second, DateTimeKind.Utc).Ticks / TimeSpan.TicksPerSecond - offset * 60L, fraction);
++        return true;
++    }
++
++    private static bool Digits(string text, int at, int count, out int value)
++    {
++        value = 0;
++        if (at + count > text.Length)
++            return false;
++        for (var i = at; i < at + count; i++)
++        {
++            if (!char.IsAsciiDigit(text[i]))
++                return false;
++            value = value * 10 + (text[i] - '0');
++        }
++        return true;
++    }
++
++    public int CompareTo(Instant other) =>
++        _seconds != other._seconds ? _seconds.CompareTo(other._seconds) : Math.Sign(string.CompareOrdinal(_fraction ?? "", other._fraction ?? ""));
++
++    /// <summary>ISO 8601 in UTC; outside the years a <see cref="DateTime"/> holds, the seconds since 1970.</summary>
++    public override string ToString()
++    {
++        var fraction = string.IsNullOrEmpty(_fraction) ? "" : "." + _fraction.PadRight(3, '0');
++        if (_seconds < 0 || _seconds > DateTime.MaxValue.Ticks / TimeSpan.TicksPerSecond)
++            return (_seconds - DateTime.UnixEpoch.Ticks / TimeSpan.TicksPerSecond).ToString(CultureInfo.InvariantCulture) + fraction + " s since 1970";
++        return new DateTime(_seconds * TimeSpan.TicksPerSecond, DateTimeKind.Utc).ToString("yyyy-MM-dd'T'HH:mm:ss", CultureInfo.InvariantCulture) + fraction + "Z";
++    }
++}
+diff --git a/src/Kronikol/Query/WhereClause.cs b/src/Kronikol/Query/WhereClause.cs
+index b8ffd720..c0a07d95 100644
+--- a/src/Kronikol/Query/WhereClause.cs
++++ b/src/Kronikol/Query/WhereClause.cs
+@@ -13,7 +13,7 @@ internal sealed class WhereClause
+ {
+     public const string Grammar =
+         "--where \"[req:]PATH OP LITERAL\" — ops: = != < > <= >= ~ !~ exists !exists (exists takes no literal); " +
+-        "literals: null, true, false, numbers, quoted or bare strings";
++        "literals: null, true, false, numbers, dates (2026-12-27, 2026-12-27T09:41:43Z), quoted or bare strings";
+ 
+     public required string Raw { get; init; }
+ 
+@@ -27,8 +27,54 @@ internal sealed class WhereClause
+     /// <summary>Whether the literal was quoted, which makes it a string even when it reads as a number.</summary>
+     public bool LiteralQuoted { get; init; }
+ 
+-    /// <summary>How many values an ordering against a number met that were not numbers; each failed the clause.</summary>
+-    public int NotNumbers { get; private set; }
++    /// <summary>What a bare literal is, which decides how every value the clause meets is read.</summary>
++    private enum LiteralKind { Text, Null, Number, Instant, Json }
++
++    private LiteralKind _kind;
++    private ExactNumber _number;
++    private Instant _instant;
++    private JsonElement _json;
++
++    /// <summary>How many values the clause could not compare with its literal, for <see cref="NotComparedNote"/>.</summary>
++    public int NotCompared { get; private set; }
++
++    // The first object or array among them, as a path to what it holds: what to write in place of the clause's own.
++    private string? _hint;
++
++    /// <summary>
++    /// How many strings were read as the number they write where their text alone would have answered otherwise. Right for
++    /// an amount (<c>"1000.50"</c> is 1000.5) and wrong for a version (<c>"1.10"</c> is not 1.1), so it is said.
++    /// </summary>
++    public int ReadAsNumbers { get; private set; }
++
++    /// <summary>What the clause has to say about the values it met: what it could not compare, and what it read as a number.</summary>
++    public IEnumerable<string> Notes
++    {
++        get
++        {
++            if (NotComparedNote is { } line)
++                yield return line;
++            if (ReadAsNumbers > 0)
++                yield return $"{ReadAsNumbers} {(ReadAsNumbers == 1 ? "string was read as the number it writes" : "strings were read as the numbers they write")} for --where \"{Raw}\"; quote the literal to compare text";
++        }
++    }
++
++    private string? NotComparedNote
++    {
++        get
++        {
++            if (NotCompared == 0)
++                return null;
++            var one = NotCompared == 1;
++            var what = _kind switch
++            {
++                LiteralKind.Number => one ? "value was not a number" : "values were not numbers",
++                LiteralKind.Instant => one ? "value was not a date" : "values were not dates",
++                _ => one ? "value was not a single value" : "values were not single values"
++            };
++            return $"{NotCompared} {what} for --where \"{Raw}\", and {(Operator == "!=" ? "passed" : "failed")} it" + (_hint is null ? "" : $" ({_hint})");
++        }
++    }
+ 
+     public static bool TryParse(string expression, out WhereClause? clause, out string? error)
+     {
+@@ -114,11 +160,32 @@ public static bool TryParse(string expression, out WhereClause? clause, out stri
+             Literal = literal,
+             LiteralQuoted = quoted
+         };
++        clause.ReadLiteral();
+         return true;
+     }
+ 
++    private void ReadLiteral()
++    {
++        if (Literal is not { } literal || LiteralQuoted)
++            return;
++        if (literal == "null")
++            _kind = LiteralKind.Null;
++        else if (ExactNumber.TryParse(literal, out _number))
++            _kind = LiteralKind.Number;
++        else if (Instant.TryParse(literal, out _instant))
++            _kind = LiteralKind.Instant;
++        else if (literal[0] is '[' or '{' && BodyCache.ParseJson(literal) is { } document)
++        {
++            using (document)
++                _json = document.RootElement.Clone();
++            _kind = LiteralKind.Json;
++        }
++    }
++
+     /// <summary>Whether the body satisfies this clause. Any selected value passing is a pass.</summary>
+-    public bool Evaluate(JsonElement root)
++    /// <param name="root">The body.</param>
++    /// <param name="category">The dependency category of the call that carried it, which decides the type wrappers read in it.</param>
++    public bool Evaluate(JsonElement root, string? category)
+     {
+         switch (Operator)
+         {
+@@ -129,45 +196,84 @@ public bool Evaluate(JsonElement root)
+         }
+ 
+         foreach (var (_, value) in PathEngine.SelectAll(root, Segments))
+-            if (Compare(value))
++            if (Compare(value, category))
+                 return true;
+         return false;
+     }
+ 
+-    private bool Compare(PathValue value)
++    private bool Compare(PathValue value, string? category)
+     {
+-        // Strings compare on their unescaped text so `= APPROVED` matches "APPROVED"; everything else on
+-        // its raw JSON text so `= null` and `= true` mean the JSON values, not lookalike strings.
+-        var text = value.IsCount ? value.Row()
+-            : value.Element.ValueKind == JsonValueKind.String ? value.Element.GetString() ?? ""
+-            : value.Element.GetRawText();
+-
+-        var isNumber = value.TryNumber(out var number);
+-        var literalIsNumber = double.TryParse(Literal, NumberStyles.Float, CultureInfo.InvariantCulture, out var literalNumber);
+-        // A quoted literal is a string (`> "500"` orders string codes as text, as it did before 4.20.1); a bare one that
+-        // reads as a number compares numbers only.
+-        if (literalIsNumber && !LiteralQuoted && !isNumber && Operator is "<" or ">" or "<=" or ">=")
++        // An object or an array that is no wrapper has no one value to compare: read as text, "{" and "[" come after every
++        // digit and every date, so `> 2099-01-01` held for each of them and `= …` for none, with nothing said (#168).
++        if (!value.TryScalar(category, out var scalar))
++            return CompareContainer(value);
++
++        if (Operator is "~" or "!~")
++            return scalar.Text.Contains(Literal!, StringComparison.OrdinalIgnoreCase) == (Operator == "~");
++
++        var asText = string.Compare(scalar.Text, Literal, StringComparison.OrdinalIgnoreCase);
++        if (_kind == LiteralKind.Number && scalar.TryNumber(out var number))
+         {
+-            // An ordering against a number compares numbers only (#168 F7). Ordered as text, an array or an object
+-            // ({ "$numberDecimal" : "1000.50" }) came after every number, so `> 500` held for every one of them.
+-            NotNumbers++;
++            var compared = number.CompareTo(_number);
++            if (scalar.Kind == JsonValueKind.String && (Operator is not ("=" or "!=") || compared == 0 != (asText == 0)))
++                ReadAsNumbers++;
++            return Holds(compared);
++        }
++        if (_kind == LiteralKind.Instant && scalar.TryInstant(out var instant))
++            return Holds(instant.CompareTo(_instant));
++        if (_kind is LiteralKind.Number or LiteralKind.Instant && Operator is not ("=" or "!="))
++        {
++            NotCompared++;
+             return false;
+         }
+-        var comparison = isNumber && literalIsNumber
+-            ? number.CompareTo(literalNumber)
+-            : string.Compare(text, Literal, StringComparison.OrdinalIgnoreCase);
+ 
+-        return Operator switch
++        return Holds(asText);
++    }
++
++    private bool CompareContainer(PathValue value)
++    {
++        var raw = value.Element.GetRawText();
++        switch (Operator)
+         {
+-            "=" => comparison == 0,
+-            "!=" => comparison != 0,
+-            "<" => comparison < 0,
+-            ">" => comparison > 0,
+-            "<=" => comparison <= 0,
+-            ">=" => comparison >= 0,
+-            "~" => text.Contains(Literal!, StringComparison.OrdinalIgnoreCase),
+-            "!~" => !text.Contains(Literal!, StringComparison.OrdinalIgnoreCase),
+-            _ => false
+-        };
++            case "~":
++                return raw.Contains(Literal!, StringComparison.OrdinalIgnoreCase);
++            case "!~":
++                return !raw.Contains(Literal!, StringComparison.OrdinalIgnoreCase);
++            // `$.error != null` asks whether there is one, and an object is.
++            case "=" or "!=" when _kind == LiteralKind.Null:
++                return Operator == "!=";
++            case "=" or "!=" when _kind == LiteralKind.Json:
++                return JsonElement.DeepEquals(value.Element, _json) == (Operator == "=");
++        }
++
++        NotCompared++;
++        _hint ??= Hint(value.Element);
++        return Operator == "!=";
+     }
++
++    private string? Hint(JsonElement container)
++    {
++        var path = Raw.Trim();
++        path = path[..path.IndexOf(" " + Operator + " ", StringComparison.Ordinal)].Trim();
++        if (TargetsRequest)
++            path = path[4..].Trim();
++        if (container.ValueKind == JsonValueKind.Array)
++            return $"{path} is an array: {path}[*] reads each element";
++        foreach (var member in container.EnumerateObject())
++            return member.Value.ValueKind is JsonValueKind.Object or JsonValueKind.Array
++                ? $"{path} is an object: name one of its members"
++                : $"{path} is an object: name a member, such as {PathEngine.Append(path, member.Name)}";
++        return $"{path} is an empty object";
++    }
++
++    private bool Holds(int comparison) => Operator switch
++    {
++        "=" => comparison == 0,
++        "!=" => comparison != 0,
++        "<" => comparison < 0,
++        ">" => comparison > 0,
++        "<=" => comparison <= 0,
++        ">=" => comparison >= 0,
++        _ => false
++    };
+ }
+diff --git a/tests/Kronikol.Tests/Tool/QueryCommandTests.cs b/tests/Kronikol.Tests/Tool/QueryCommandTests.cs
+index 2fddbf2f..2c4c91cc 100644
+--- a/tests/Kronikol.Tests/Tool/QueryCommandTests.cs
++++ b/tests/Kronikol.Tests/Tool/QueryCommandTests.cs
+@@ -906,26 +906,6 @@ public void Where_comparison_is_numeric_not_lexical()
+         Assert.Equal("4", output.Trim());
+     }
+ 
+-    [Fact]
+-    public void Path_recursive_descent_is_refused_with_the_wildcard_to_use()
+-    {
+-        // #168 F7: the parser skipped every dot, so `$..price` was read as `$.price` and quietly matched nothing.
+-        var (_, error, exit) = RunFull("http", Report(), "s3/i11", "--path", "$..price");
+-
+-        Assert.Equal(2, exit);
+-        Assert.Contains("recursive descent (`..`) is not supported", error);
+-        Assert.Contains("`$[*].price`", error);
+-    }
+-
+-    [Fact]
+-    public void Path_recursive_descent_inside_a_path_names_the_wildcard_there()
+-    {
+-        var (_, error, exit) = RunFull("http", Report(), "s3/i11", "--path", "$.items..price");
+-
+-        Assert.Equal(2, exit);
+-        Assert.Contains("`$.items[*].price`", error);
+-    }
+-
+     [Fact]
+     public void Where_never_orders_a_non_number_against_a_number_and_counts_it()
+     {
+@@ -939,10 +919,10 @@ public void Where_never_orders_a_non_number_against_a_number_and_counts_it()
+     }
+ 
+     [Fact]
+-    public void Where_does_not_order_an_extended_json_decimal_against_a_number_as_text()
++    public void Where_orders_an_extended_json_decimal_as_the_number_it_holds()
+     {
+         // The issue's own question: relaxed extended JSON writes a decimal as { "$numberDecimal" : "…" }, and as text
+-        // "{" comes after every digit, so `> 500` held for a decimal of 12. It is not a number, so it fails the clause.
++        // "{" comes after every digit, so `> 500` held for a decimal of 12. It is read as the number it holds.
+         var start = new DateTimeOffset(2026, 1, 1, 10, 0, 0, TimeSpan.Zero);
+         var logs = new List<RequestResponseLog>();
+         logs.AddRange(Pair("t0", "mongo", "Find ← loans", "mongodb:///app/loans", "{}", HttpStatusCode.OK, start,
+@@ -952,8 +932,8 @@ public void Where_does_not_order_an_extended_json_decimal_against_a_number_as_te
+         var report = Write("Decimals.json", BuildFeatures(false), logs.ToArray());
+ 
+         Assert.Equal("1", Run("interactions", report, "s0", "--where", "$.CurrentAmount > 500", "--count").Trim());
+-        Assert.Contains("1 value was not a number for --where \"$.CurrentAmount > 500\", and failed it",
+-            Run("interactions", report, "s0", "--where", "$.CurrentAmount > 500"));
++        Assert.Equal("1", Run("interactions", report, "s0", "--where", "$.CurrentAmount < 500", "--count").Trim());
++        Assert.DoesNotContain("not a number", Run("interactions", report, "s0", "--where", "$.CurrentAmount > 500"));
+     }
+ 
+     [Fact]
+@@ -1060,7 +1040,7 @@ public void Diff_bodies_reads_two_capped_batches_as_json_and_names_both_footnote
+ 
+     // ─── The #168 audit (after 4.20.2) ──────────────
+ 
+-    /// <summary>Thirty totals of 600 and one decimal, which an ordering against a number cannot compare.</summary>
++    /// <summary>Thirty totals of 600 and one that is a word, which an ordering against a number cannot compare.</summary>
+     /// <summary>One service named two ways by its callers (F7), calling one path written two ways.</summary>
+     private string CaseReport()
+     {
+@@ -1107,7 +1087,7 @@ private string ManyTotalsReport()
+             logs.AddRange(Pair("t0", "mongo", "Find ← loans", "mongodb:///app/loans", "{}", HttpStatusCode.OK, start.AddSeconds(i),
+                 responseBody: "{ \"total\" : 600 }"));
+         logs.AddRange(Pair("t0", "mongo", "Find ← loans", "mongodb:///app/loans", "{}", HttpStatusCode.OK, start.AddSeconds(31),
+-            responseBody: "{ \"total\" : { \"$numberDecimal\" : \"700\" } }"));
++            responseBody: "{ \"total\" : \"n/a\" }"));
+         return Write("ManyTotals.json", BuildFeatures(false), logs.ToArray());
+     }
+ 
+@@ -1180,30 +1160,8 @@ public void Where_orders_a_quoted_literal_as_text_as_it_did()
+ 
+         Assert.Equal("1", Run("interactions", report, "s0", "--where", "$.code > \"500\"", "--count").Trim());
+         var (bare, bareError, _) = RunFull("interactions", report, "s0", "--where", "$.code > 500", "--count");
+-        Assert.Equal("0", bare.Trim());
+-        Assert.Contains("1 value was not a number", bareError);
+-    }
+-
+-    [Theory]
+-    [InlineData("$.a..b..c", "`$.a[*].b[*].c`")]
+-    [InlineData("$.items[*]..price", "`$.items[*].price`")]
+-    [InlineData("$...price", "`$[*].price`")]
+-    public void Path_recursive_descent_suggests_a_path_that_parses(string path, string suggestion)
+-    {
+-        var (_, error, exit) = RunFull("http", Report(), "s3/i11", "--path", path);
+-
+-        Assert.Equal(2, exit);
+-        Assert.Contains(suggestion, error);
+-    }
+-
+-    [Fact]
+-    public void Path_recursive_descent_with_nothing_after_it_suggests_no_path()
+-    {
+-        var (_, error, exit) = RunFull("http", Report(), "s3/i11", "--path", "$..");
+-
+-        Assert.Equal(2, exit);
+-        Assert.Contains("recursive descent (`..`) is not supported", error);
+-        Assert.DoesNotContain("`$[*].`", error);
++        Assert.Equal("1", bare.Trim());
++        Assert.Contains("1 string was read as the number it writes", bareError);
+     }
+ 
+     [Fact]

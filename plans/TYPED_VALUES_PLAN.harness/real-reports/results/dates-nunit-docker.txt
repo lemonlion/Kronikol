@@ -1,0 +1,13 @@
+1158 date strings; 581 distinct texts; 515 distinct instants
+     743 T frac=7 zone=Z
+     237 T frac=3 zone=Z
+     105 T frac=7 zone=none
+      51 T frac=6 zone=Z
+       9 space frac=0 zone=none
+       5 T frac=6 zone=none
+       4 T frac=0 zone=none
+       2 T frac=0 zone=Z
+       1 T frac=2 zone=Z
+       1 T frac=5 zone=Z
+66 instants written in more than one form, e.g. [['2026-12-27T09:41:41.4215013', '2026-12-27T09:41:41.4215013Z'], ['2026-12-27T09:41:41.4690669', '2026-12-27T09:41:41.4690669Z'], ['2026-12-27T09:41:40.5232502', '2026-12-27T09:41:40.5232502Z']]
+1072 of 168424 pairs of different instants order one way as text and the other way as instants

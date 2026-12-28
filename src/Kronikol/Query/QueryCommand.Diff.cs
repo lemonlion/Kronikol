@@ -473,7 +473,7 @@ public static partial class QueryCommand
     }
 
     private static ILookup<string, JsonElement> ByName(JsonElement element) =>
-        element.EnumerateObject().ToLookup(p => p.Name, p => p.Value, StringComparer.Ordinal);
+        element.EnumerateObject().ToLookup(JsonText.NameOf, p => p.Value, StringComparer.Ordinal);
 
     /// <summary>What an object holds under one name on each side: a value and a value, nearly always, or none, or several.</summary>
     private static void DiffProperty(List<DiffRow> rows, JsonElement[] before, JsonElement[] after, string path)
@@ -484,7 +484,7 @@ public static partial class QueryCommand
             rows.Add(Removed(path, All(before)));
         else if (before.Length == 0)
             rows.Add(Added(path, All(after)));
-        else if (before.Length != after.Length || before.Zip(after).Any(pair => !JsonElement.DeepEquals(pair.First, pair.Second)))
+        else if (before.Length != after.Length || before.Zip(after).Any(pair => !JsonText.Same(pair.First, pair.Second)))
             rows.Add(Changed(path, All(before), All(after)));
 
         static string All(JsonElement[] values) => string.Join(", ", values.Select(RenderOrShape));
@@ -503,7 +503,7 @@ public static partial class QueryCommand
         {
             var differing = 0;
             for (var i = 0; i < compared; i++)
-                if (!JsonElement.DeepEquals(a[i], b[i]))
+                if (!JsonText.Same(a[i], b[i]))
                     differing++;
 
             if (differing > 0.6 * compared)
@@ -600,10 +600,10 @@ public static partial class QueryCommand
             // Two numbers compare by their value, exactly, in whatever form they were written: as doubles,
             // 9007199254740993 and 9007199254740992 were one value (#168 F25), and so were 1e400 and 2e400; 1, 1.0 and
             // 1E0 are one value, and so are -0 and 0. MongoDB's relaxed JSON writes every Int64 as a plain number.
-            return b.ValueKind == JsonValueKind.Number && JsonElement.DeepEquals(a, b);
+            return b.ValueKind == JsonValueKind.Number && JsonText.Same(a, b);
         }
         if (a.ValueKind == JsonValueKind.String)
-            return a.GetString() == b.GetString();
+            return JsonText.Of(a) == JsonText.Of(b);
         return a.GetRawText() == b.GetRawText();
     }
 
@@ -621,7 +621,7 @@ public static partial class QueryCommand
     /// <summary>An added or removed subtree is one row with a shape summary, never a dump.</summary>
     private static string Shape(JsonElement element)
     {
-        var keys = element.EnumerateObject().Select(p => p.Name).ToList();
+        var keys = element.EnumerateObject().Select(JsonText.NameOf).ToList();
         var listed = string.Join(", ", keys.Take(6));
         return keys.Count > 6 ? $"{{{listed}, …}}" : $"{{{listed}}}";
     }

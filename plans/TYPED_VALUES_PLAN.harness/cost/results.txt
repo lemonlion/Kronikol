@@ -1,0 +1,18 @@
+interactions --where $[*].n > 999990 --count
+    old    1698 ms (best 1698)     40 MB  -> 0
+    new    1357 ms (best 1357)     41 MB  -> 0
+values --path $[*].n --stats
+    old    1568 ms (best 1568)     49 MB  -> min 71 (s0/i159) · median 499890 · max 999945 (s0/i331) · sum 15024971146 · mean 500832.3715
+    new    2098 ms (best 2098)     55 MB  -> min 71 (s0/i159) · median 499890 · max 999945 (s0/i331) · sum 15024971146 · mean 500832.3715
+values --path $[*].Name --count
+    old    1298 ms (best 1298)     40 MB  -> 30000
+    new     688 ms (best 688)     43 MB  -> 30000
+interactions --where $[*].CurrentAmount > 99999 --count
+    old     566 ms (best 566)     41 MB  -> 0
+    new    1188 ms (best 1188)     45 MB  -> 0
+values --path $..CurrentAmount --stats
+    old      59 ms (best 59)      1 MB  -> exit 2
+    new    1034 ms (best 1034)     74 MB  -> min 0.93 (s0/i337) · median 49848.37 · max 99998.11 (s0/i33) · sum 1496448211.56 · mean 49881.6071
+interactions --where $..CurrentAmount > 99999 --count
+    old     412 ms (best 412)      1 MB  -> exit 2
+    new    1449 ms (best 1449)     56 MB  -> 0

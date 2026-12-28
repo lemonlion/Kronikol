@@ -1,0 +1,10 @@
+1496 questions answered by both; 4 differ
+== where 4
+where CosmosDB $.partitionKey != AppleCinnamonMuffins
+     +  21 values were not single values for --where "$.partitionKey != AppleCinnamonMuffins", and passed it ($.partitionKey is an object: name a member, such
+where ClickHouse $ != 1
+     +  3 values were not numbers for --where "$ != 1", and passed it ($ is an array: $[*] reads each element)
+where Breakfast Provider req:$.toppings[*] != Topping_0
+     +  10 values were not single values for --where "req:$.toppings[*] != Topping_0", and passed it ($.toppings[*] is an object: name a member, such as $.top
+where Breakfast Provider $.tags[*] != fluffy
+     +  1 value was not a single value for --where "$.tags[*] != fluffy", and passed it ($.tags[*] is an object: name a member, such as $.tags[*].name)

@@ -272,7 +272,7 @@ $.status across 44 response bodies (7 distinct bodies)
 | `--path '$.x'` | required; the full path grammar applies (`[*]` fans out over every element) |
 | `--service X` / `--phase setup` / `--status 5xx` / `--method M` / `--step 2` / `--grep URI` | the same filters `interactions` takes |
 | `--where '$.status = APPROVED'` | body-content predicate, same grammar as `interactions --where` |
-| `--stats` | numeric summary: count/absent/non-numeric/distinct, min/median/max/sum/mean — min and max carry the address of the extreme |
+| `--stats` | numeric summary: count/absent/non-numeric/distinct, min/median/max/sum/mean — min and max carry the address of the extreme. It counts the numbers `--where` reads, in whatever type a body writes them, and says how many were written as text |
 | `--request` / `--both` | target request bodies, or both (rows tagged `req`/`resp`); default is the response body |
 
 - Scope is the whole run, or one scenario with `s3`.
@@ -280,6 +280,7 @@ $.status across 44 response bodies (7 distinct bodies)
   nothing on the response), so query it with `--request`: `values . --service Kafka --request --path '$.Status'`.
 - **Counting is per occurrence, not per distinct body** — the same body arriving 41 times counts 41
   times (each distinct body is still parsed only once).
+- A row is one whole value, cut only as it is printed: two that differ past their first 60 characters are two rows.
 - A body the path misses is counted as `(absent)` — silence would hide exactly the bug this finds.
 - Bodiless calls, unpaired calls (no response to evaluate) and non-JSON bodies are footnoted, never
   silently dropped.
@@ -317,16 +318,47 @@ kronikol query interactions <report> --where '$.items[*].price < 0' --where 'req
 ```
 
 Grammar: `[req:]PATH OP LITERAL` · ops `= != < > <= >= ~ !~ exists !exists` (`exists` takes no
-literal) · literals: `null`/`true`/`false`, numbers, quoted or bare strings. Both sides numeric →
-numeric comparison; otherwise case-insensitive string comparison; `~` is substring. `<`, `>`, `<=` and
-`>=` against a bare number compare numbers only: a value that is not a number (an object such as
-`{ "$numberDecimal": "1000.50" }`, an array, a string) does not satisfy it, and a note after the answer
-counts every such value (on stderr under `--count`). A quoted literal is a string: `$.code > "500"` orders
-as text.
+literal). The first operator ends the path, and all that follows it is the literal, which decides what is compared:
+
+| Literal | Compared |
+|---|---|
+| a bare number: `500`, `-1.5` | numbers, by their digits at any size, so two 19-digit ids are never one |
+| a bare date, or date and time: `2026-12-27`, `2026-12-27T09:41:43Z` | moments: `Z`, `+02:00` and the number of fraction digits do not matter, a time with no zone is read as UTC, and a day is the midnight it begins with |
+| an object or an array: `{}`, `[]` | JSON, whatever its spacing and the order of its members; `=` and `!=` only |
+| anything else: `null`, `true`, `APPROVED`, `"500"` | text, ignoring case; `~` is substring |
+
+A value is read as what it says, whatever the body writes it in. MongoDB's wrappers count as the value they hold
+(`{ "$numberDecimal" : "1000.50" }`, `$numberLong`, `$numberInt`, `$numberDouble`, `$date`, `$oid`, `$uuid`), and so do
+DynamoDB's in a call recorded as DynamoDB's (`{"N":"1000.50"}`, `S`, `BOOL`, `NULL`). A string has no type of its own, so
+the literal decides: `$.amount > 500` reads `"1000.50"` as the number it writes, and `$.code > "500"` orders text. Only a
+plain number is read out of a string (`"1000.50"`, `"-3"`), and not `"007"`, `"1,000"` or `"1e3"`. A JSON number and a wrapper
+keep their type whatever the quotes, and a JSON number with a fraction is the double it was written from, so
+`19.989999999999998` is `19.99`.
+
+Lines after the answer (on stderr under `--count`) say what a comparison could not do, or had to decide:
+
+- `N values were not numbers for --where "…", and failed it` (or `not dates`, or `objects or arrays`). They fail every
+  comparison but `!=`, which they pass. Where one is an object or an array, the line names the path into it:
+  `($.v is an object: name a member, such as $.v.integerValue)`. Where they were strings, it says to quote the literal.
+- `N values were not text, as the literal is, for --where "…", and failed it`: a number, a date, a flag and null are not
+  ordered against a word.
+- `N values are numbers, and the literal of --where "$.total = 1,000" is text: write it 1000 to compare them`: a number in a
+  clause takes no separator and no currency, unlike the needle of `grep --number`. For `€1.000` it names both, `1000 or 1`. An
+  ordering against one (`$.total > 1,000`) is refused, with what to write.
+- `N strings were read as the numbers they write for --where "…"; quote the literal to compare text`. An amount and a
+  version are written alike: `"1.10"` equals a bare `1.1`, and does not equal `"1.1"`.
+- `N times had no zone and were read as UTC for --where "…"`, or `the time of --where "…" has no zone …`: only one of the two
+  sides had one, and they are close enough for the zone to decide. For a day: UTC and the time's own clock put it on two
+  sides of that midnight.
+- `N times fell on the day of --where "$.createdAt > 2026-12-27", which was read as the midnight it begins with`: `>` takes in
+  the day it names, `>= 2026-12-28` does not, and `=` is that midnight alone, where `~ 2026-12-27` finds the whole day.
 
 - Wildcards use **any**-semantics: `$.items[*].price < 0` passes when any element satisfies (an element
   that is not a number is still counted in the note).
-- Repeated `--where` is AND. OR is deliberately absent — run the command twice.
+- Repeated `--where` is AND. OR is deliberately absent — run the command twice. A clause that holds a second comparison
+  (`$.a = 1 AND $.b = 2`) is refused, and so is an ordering against `null`, `true`, `false`, `{}` or `[]`. Without the `$` what
+  follows an `AND` or an `OR` may be text (`a = 1 AND b = 2`), so all of it is compared, and a line says so where no value was
+  that text.
 - Default target is the **response** body; a `req:` prefix targets the request per-expression;
   `--request` shifts the default.
 - A call whose targeted body is missing or not JSON fails the predicate; a note reports how many
@@ -383,7 +415,7 @@ lists the cheap ways to look at it.
 | Flag | Effect |
 |---|---|
 | `--headers` | the header block |
-| `--keys` | the body's shape: one line per path, with type and a sample |
+| `--keys` | the body's shape: one line per path, with type and a sample. A value in a type wrapper is one line: `$.CreatedAt  date = 2026-12-27T09:41:43.138Z` |
 | `--path '$.a.b[2].c'` | one value — see the path grammar below |
 | `--lines 20-60` | a window of the pretty-printed body |
 | `--body` | all of it, subject to the budget |
@@ -463,8 +495,10 @@ body's `"4.173,00"` (European decimal comma) finds the needle `4173` — every t
 separator conventions. Currency symbols and `_` separators are stripped. On JSON bodies a numeric match
 is always a value match, so `--number` always emits paths (`s3/i47  body  $.data.total = 4173`), and
 when the matched text differed from the needle it says so (`$.display = "4,173.00" (≈ 4173)`).
-`--tolerance 0.5` (absolute) or `--tolerance 1%` (relative) widens the match; the default is exact with
-a 1e-9 relative epsilon so `4173.0` matches `4173`. A non-numeric needle with `--number` exits 2 —
+`--tolerance 0.5` (absolute) or `--tolerance 1%` (relative) widens the match. Without one, two whole numbers match only
+when they are equal, so `4173.0` is `4173` and no long id matches another, and a fraction gets one part in a billion, so
+`0.30000000000000004` matches `0.3`. A long id written with a point or an exponent is a double, and matches every id it may
+stand for (`1.2345678901234568E18`), here and in `--where`. A non-numeric needle with `--number` exits 2 —
 drop the flag for text search.
 
 `--in` picks the targets, as a comma list: `bodies`, `uris`, `steps`, `assertions`, `names` and `errors`

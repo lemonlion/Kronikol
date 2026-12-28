@@ -1,0 +1,25 @@
+# nunit-mem (BreakfastProvider CI run 405, 2026-12-27, Kronikol 5.14.0)
+- Breakfast Provider: 552 bodies, 6 not JSON; string 5395, bool/null 1487, number 749, date string 483, wrapped $ref 228, numeric string 14
+      numeric string e.g. $[*].dataVersion = "1.0"; $.contactPhone = "07700900000"
+      wrapped $ref e.g. $.channels.breakfast_orders_served.messages.orderServedMessage = {"$ref": "#/components/messages/orderServedMessage"}; $.channels.breakfast_recipe_costs.messages.recipeCostCalculatedMessage = {"$ref": "#/components/messages/recipeCostCalculatedMessage"}; $.channels.breakfast_recipe_logs.messages.recipeLog
+- Cow Service: 3 bodies, 0 not JSON; string 2, bool/null 1
+- Goat Service: 3 bodies, 0 not JSON; string 2, bool/null 1
+- Kitchen Service: 38 bodies, 0 not JSON; string 80, number 35
+- Supplier Service: 4 bodies, 0 not JSON; string 7, number 1, bool/null 1
+BigQuery BigQuery: 16 bodies, 0 not JSON; bool/null 418, string 114, number 15, date string 9, numeric string 5
+      numeric string e.g. $.rows[*].f[*].v = "0.5"
+ClickHouse ClickHouse: 12 bodies, 9 not JSON; string 9, number 5, date string 2
+CosmosDB CosmosDB: 389 bodies, 6 not JSON; string 4800, number 762, date string 480, bool/null 272
+MessageQueue Event Grid: 33 bodies, 0 not JSON; string 66, number 66, date string 33
+MessageQueue Google Cloud Pub/Sub: 68 bodies, 0 not JSON; string 238, date string 73, number 38, bool/null 6
+MessageQueue Kafka Broker: 40 bodies, 0 not JSON; string 216, date string 40
+MongoDB MongoDB: 23 bodies, 0 not JSON; string 68, wrapped $date 13, bool/null 8, number 8
+      wrapped $date e.g. $.documents[*].CreatedAt = {"$date": "2026-12-27T09:39:50.198Z"}; $[*].CreatedAt = {"$date": "2026-12-27T09:39:50.198Z"}; $.documents[*].ReceivedAt = {"$date": "2026-12-27T09:39:41.738Z"}; $.documents[*].ProcessedAt = {"$date": "2026-12-27T09:39:41.747Z"}
+SQL Breakfast Database (SQL Server): 30 bodies, 13 not JSON; string 31, number 30, date string 24, numeric string 15
+      numeric string e.g. $[*].Quantity = "50.5"; $[*].ReorderLevel = "10.0"; $[*].ContactPhone = "07700900000"
+SQL Reporting Database (SQL Server): 62 bodies, 14 not JSON; string 185, number 84, date string 51, numeric string 1
+      numeric string e.g. $[*].Quantity = "50.0"
+Spanner Spanner: 17 bodies, 10 not JSON; date string 7
+gRPC Breakfast Provider: 14 bodies, 3 not JSON; string 20, date string 4, number 3
+gRPC Notification Service (gRPC): 82 bodies, 0 not JSON; string 195, number 41, bool/null 41, numeric string 5, date string 5
+      numeric string e.g. $.reservationId = "5"

@@ -50,6 +50,18 @@ public class SpanToInteractionMapperTests
         Assert.Equal(12, mapped.DurationMs);
     }
 
+    [Fact]
+    public void A_statement_is_not_cut_inside_a_character()
+    {
+        // Half an emoji is no text, and the note of a call that held one could not be drawn.
+        var options = Options();
+        options.ContentCapBytes = 3;
+
+        var mapped = SpanToInteractionMapper.Map(Single(OtlpGoldens.RedisGetIoredis.Replace("get insights:trials:2026-08-22", "ab😀cd")), options);
+
+        Assert.Equal("ab\n\n…truncated (6 chars total)", mapped!.RequestContent);
+    }
+
     /// <summary>The ioredis golden span with its db attributes replaced by <paramref name="attributes"/>.</summary>
     private static OtlpSpan WithAttributes(string attributes) => Single(OtlpGoldens.RedisGetIoredis
         .Replace("""{ "key": "db.system", "value": { "stringValue": "redis" } },""", attributes)

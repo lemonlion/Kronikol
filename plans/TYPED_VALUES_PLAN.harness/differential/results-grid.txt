@@ -1,0 +1,1264 @@
+744 clauses x 85 values = 63240 answers, 5410 differ, 984 of them with nothing said, in 328 kinds
+
+   3  refused now · != · two comparisons
+          $.v != 5 AND $.w = 6 → Bad --where: one comparison to a --where, and "$.v != 5 AND $.w = 6" holds two: repeat it for AND, run the command again for OR, or quote the literal if all of it is text
+          $.v != 5 AND($.w = 6) → Bad --where: one comparison to a --where, and "$.v != 5 AND($.w = 6)" holds two: repeat it for AND, run the command again for OR, or quote the literal if all of it is text
+          $.v != Ready || $.w exists → Bad --where: one comparison to a --where, and "$.v != Ready || $.w exists" holds two: repeat it for AND, run the command again for OR, or quote the literal if all of it is text
+   3  refused now · !~ · two comparisons
+          $.v !~ 5 AND $.w = 6 → Bad --where: one comparison to a --where, and "$.v !~ 5 AND $.w = 6" holds two: repeat it for AND, run the command again for OR, or quote the literal if all of it is text
+          $.v !~ 5 AND($.w = 6) → Bad --where: one comparison to a --where, and "$.v !~ 5 AND($.w = 6)" holds two: repeat it for AND, run the command again for OR, or quote the literal if all of it is text
+          $.v !~ Ready || $.w exists → Bad --where: one comparison to a --where, and "$.v !~ Ready || $.w exists" holds two: repeat it for AND, run the command again for OR, or quote the literal if all of it is text
+   9  refused now · < · dressed number
+          $.v < 1,000 → Bad --where: < cannot order anything against 1,000, which is text here; write it 1000 to compare numbers, or quote it to compare text, in "$.v < 1,000"
+          $.v < $500 → Bad --where: < cannot order anything against $500, which is text here; write it 500 to compare numbers, or quote it to compare text, in "$.v < $500"
+          $.v < 4,173.00 → Bad --where: < cannot order anything against 4,173.00, which is text here; write it 4173 to compare numbers, or quote it to compare text, in "$.v < 4,173.00"
+  11  refused now · < · json
+          $.v < {} → Bad --where: < cannot order anything against an object or an array; compare one value of it, in "$.v < {}"
+          $.v < { } → Bad --where: < cannot order anything against an object or an array; compare one value of it, in "$.v < { }"
+          $.v < [] → Bad --where: < cannot order anything against an object or an array; compare one value of it, in "$.v < []"
+   2  refused now · < · null
+          $.v < null → Bad --where: < cannot order anything against null; = and != compare with it, in "$.v < null"
+          $.v < NULL → Bad --where: < cannot order anything against NULL; = and != compare with it, in "$.v < NULL"
+   3  refused now · < · two comparisons
+          $.v < 5 AND $.w = 6 → Bad --where: one comparison to a --where, and "$.v < 5 AND $.w = 6" holds two: repeat it for AND, run the command again for OR, or quote the literal if all of it is text
+          $.v < 5 AND($.w = 6) → Bad --where: one comparison to a --where, and "$.v < 5 AND($.w = 6)" holds two: repeat it for AND, run the command again for OR, or quote the literal if all of it is text
+          $.v < Ready || $.w exists → Bad --where: one comparison to a --where, and "$.v < Ready || $.w exists" holds two: repeat it for AND, run the command again for OR, or quote the literal if all of it is text
+   2  refused now · < · word
+          $.v < true → Bad --where: < cannot order anything against true; = and != compare with it, in "$.v < true"
+          $.v < false → Bad --where: < cannot order anything against false; = and != compare with it, in "$.v < false"
+   9  refused now · <= · dressed number
+          $.v <= 1,000 → Bad --where: <= cannot order anything against 1,000, which is text here; write it 1000 to compare numbers, or quote it to compare text, in "$.v <= 1,000"
+          $.v <= $500 → Bad --where: <= cannot order anything against $500, which is text here; write it 500 to compare numbers, or quote it to compare text, in "$.v <= $500"
+          $.v <= 4,173.00 → Bad --where: <= cannot order anything against 4,173.00, which is text here; write it 4173 to compare numbers, or quote it to compare text, in "$.v <= 4,173.00"
+  11  refused now · <= · json
+          $.v <= {} → Bad --where: <= cannot order anything against an object or an array; compare one value of it, in "$.v <= {}"
+          $.v <= { } → Bad --where: <= cannot order anything against an object or an array; compare one value of it, in "$.v <= { }"
+          $.v <= [] → Bad --where: <= cannot order anything against an object or an array; compare one value of it, in "$.v <= []"
+   2  refused now · <= · null
+          $.v <= null → Bad --where: <= cannot order anything against null; = and != compare with it, in "$.v <= null"
+          $.v <= NULL → Bad --where: <= cannot order anything against NULL; = and != compare with it, in "$.v <= NULL"
+   3  refused now · <= · two comparisons
+          $.v <= 5 AND $.w = 6 → Bad --where: one comparison to a --where, and "$.v <= 5 AND $.w = 6" holds two: repeat it for AND, run the command again for OR, or quote the literal if all of it is text
+          $.v <= 5 AND($.w = 6) → Bad --where: one comparison to a --where, and "$.v <= 5 AND($.w = 6)" holds two: repeat it for AND, run the command again for OR, or quote the literal if all of it is text
+          $.v <= Ready || $.w exists → Bad --where: one comparison to a --where, and "$.v <= Ready || $.w exists" holds two: repeat it for AND, run the command again for OR, or quote the literal if all of it is text
+   2  refused now · <= · word
+          $.v <= true → Bad --where: <= cannot order anything against true; = and != compare with it, in "$.v <= true"
+          $.v <= false → Bad --where: <= cannot order anything against false; = and != compare with it, in "$.v <= false"
+   3  refused now · = · two comparisons
+          $.v = 5 AND $.w = 6 → Bad --where: one comparison to a --where, and "$.v = 5 AND $.w = 6" holds two: repeat it for AND, run the command again for OR, or quote the literal if all of it is text
+          $.v = 5 AND($.w = 6) → Bad --where: one comparison to a --where, and "$.v = 5 AND($.w = 6)" holds two: repeat it for AND, run the command again for OR, or quote the literal if all of it is text
+          $.v = Ready || $.w exists → Bad --where: one comparison to a --where, and "$.v = Ready || $.w exists" holds two: repeat it for AND, run the command again for OR, or quote the literal if all of it is text
+   9  refused now · > · dressed number
+          $.v > 1,000 → Bad --where: > cannot order anything against 1,000, which is text here; write it 1000 to compare numbers, or quote it to compare text, in "$.v > 1,000"
+          $.v > $500 → Bad --where: > cannot order anything against $500, which is text here; write it 500 to compare numbers, or quote it to compare text, in "$.v > $500"
+          $.v > 4,173.00 → Bad --where: > cannot order anything against 4,173.00, which is text here; write it 4173 to compare numbers, or quote it to compare text, in "$.v > 4,173.00"
+  11  refused now · > · json
+          $.v > {} → Bad --where: > cannot order anything against an object or an array; compare one value of it, in "$.v > {}"
+          $.v > { } → Bad --where: > cannot order anything against an object or an array; compare one value of it, in "$.v > { }"
+          $.v > [] → Bad --where: > cannot order anything against an object or an array; compare one value of it, in "$.v > []"
+   2  refused now · > · null
+          $.v > null → Bad --where: > cannot order anything against null; = and != compare with it, in "$.v > null"
+          $.v > NULL → Bad --where: > cannot order anything against NULL; = and != compare with it, in "$.v > NULL"
+   3  refused now · > · two comparisons
+          $.v > 5 AND $.w = 6 → Bad --where: one comparison to a --where, and "$.v > 5 AND $.w = 6" holds two: repeat it for AND, run the command again for OR, or quote the literal if all of it is text
+          $.v > 5 AND($.w = 6) → Bad --where: one comparison to a --where, and "$.v > 5 AND($.w = 6)" holds two: repeat it for AND, run the command again for OR, or quote the literal if all of it is text
+          $.v > Ready || $.w exists → Bad --where: one comparison to a --where, and "$.v > Ready || $.w exists" holds two: repeat it for AND, run the command again for OR, or quote the literal if all of it is text
+   2  refused now · > · word
+          $.v > true → Bad --where: > cannot order anything against true; = and != compare with it, in "$.v > true"
+          $.v > false → Bad --where: > cannot order anything against false; = and != compare with it, in "$.v > false"
+   9  refused now · >= · dressed number
+          $.v >= 1,000 → Bad --where: >= cannot order anything against 1,000, which is text here; write it 1000 to compare numbers, or quote it to compare text, in "$.v >= 1,000"
+          $.v >= $500 → Bad --where: >= cannot order anything against $500, which is text here; write it 500 to compare numbers, or quote it to compare text, in "$.v >= $500"
+          $.v >= 4,173.00 → Bad --where: >= cannot order anything against 4,173.00, which is text here; write it 4173 to compare numbers, or quote it to compare text, in "$.v >= 4,173.00"
+  11  refused now · >= · json
+          $.v >= {} → Bad --where: >= cannot order anything against an object or an array; compare one value of it, in "$.v >= {}"
+          $.v >= { } → Bad --where: >= cannot order anything against an object or an array; compare one value of it, in "$.v >= { }"
+          $.v >= [] → Bad --where: >= cannot order anything against an object or an array; compare one value of it, in "$.v >= []"
+   2  refused now · >= · null
+          $.v >= null → Bad --where: >= cannot order anything against null; = and != compare with it, in "$.v >= null"
+          $.v >= NULL → Bad --where: >= cannot order anything against NULL; = and != compare with it, in "$.v >= NULL"
+   3  refused now · >= · two comparisons
+          $.v >= 5 AND $.w = 6 → Bad --where: one comparison to a --where, and "$.v >= 5 AND $.w = 6" holds two: repeat it for AND, run the command again for OR, or quote the literal if all of it is text
+          $.v >= 5 AND($.w = 6) → Bad --where: one comparison to a --where, and "$.v >= 5 AND($.w = 6)" holds two: repeat it for AND, run the command again for OR, or quote the literal if all of it is text
+          $.v >= Ready || $.w exists → Bad --where: one comparison to a --where, and "$.v >= Ready || $.w exists" holds two: repeat it for AND, run the command again for OR, or quote the literal if all of it is text
+   2  refused now · >= · word
+          $.v >= true → Bad --where: >= cannot order anything against true; = and != compare with it, in "$.v >= true"
+          $.v >= false → Bad --where: >= cannot order anything against false; = and != compare with it, in "$.v >= false"
+   3  refused now · ~ · two comparisons
+          $.v ~ 5 AND $.w = 6 → Bad --where: one comparison to a --where, and "$.v ~ 5 AND $.w = 6" holds two: repeat it for AND, run the command again for OR, or quote the literal if all of it is text
+          $.v ~ 5 AND($.w = 6) → Bad --where: one comparison to a --where, and "$.v ~ 5 AND($.w = 6)" holds two: repeat it for AND, run the command again for OR, or quote the literal if all of it is text
+          $.v ~ Ready || $.w exists → Bad --where: one comparison to a --where, and "$.v ~ Ready || $.w exists" holds two: repeat it for AND, run the command again for OR, or quote the literal if all of it is text
+  20  said    N elsewhere            order  date
+          {"N":"1000.50"}  >  2026-12-27: True → False   1 value was not a date for --where "$.v > 2026-12-27", and failed it ($.v is an object: name a member, such as $.v.N)
+          {"N":"1000.50"}  >  2026-12-27T09:41:43.138Z: True → False   1 value was not a date for --where "$.v > 2026-12-27T09:41:43.138Z", and failed it ($.v is an object: name a member, such as $.v.N)
+          {"N":"1000.50"}  >  2026-12-27T09:41:43Z: True → False   1 value was not a date for --where "$.v > 2026-12-27T09:41:43Z", and failed it ($.v is an object: name a member, such as $.v.N)
+   4  said    N elsewhere            order  dressed number
+          {"N":"1000.50"}  >  5%: True → False   1 value was an object or an array for --where "$.v > 5%", and failed it ($.v is an object: name a member, such as $.v.N)
+          {"N":"1000.50"}  >  1.2.3: True → False   1 value was an object or an array for --where "$.v > 1.2.3", and failed it ($.v is an object: name a member, such as $.v.N)
+          {"N":"1000.50"}  >=  5%: True → False   1 value was an object or an array for --where "$.v >= 5%", and failed it ($.v is an object: name a member, such as $.v.N)
+   4  said    N elsewhere            order  no ISO date
+          {"N":"1000.50"}  >  27/12/2026: True → False   1 value was an object or an array for --where "$.v > 27/12/2026", and failed it ($.v is an object: name a member, such as $.v.N)
+          {"N":"1000.50"}  >  2026-W52: True → False   1 value was an object or an array for --where "$.v > 2026-W52", and failed it ($.v is an object: name a member, such as $.v.N)
+          {"N":"1000.50"}  >=  27/12/2026: True → False   1 value was an object or an array for --where "$.v >= 27/12/2026", and failed it ($.v is an object: name a member, such as $.v.N)
+   6  said    N elsewhere            order  quoted date
+          {"N":"1000.50"}  >  "2026-12-27": True → False   1 value was an object or an array for --where "$.v > "2026-12-27"", and failed it ($.v is an object: name a member, such as $.v.N)
+          {"N":"1000.50"}  >  "2026-12-27T09:41:43.138Z": True → False   1 value was an object or an array for --where "$.v > "2026-12-27T09:41:43.138Z"", and failed it ($.v is an object: name a member, such as $.v.N)
+          {"N":"1000.50"}  >  "2099-01-01": True → False   1 value was an object or an array for --where "$.v > "2099-01-01"", and failed it ($.v is an object: name a member, such as $.v.N)
+   2  said    N elsewhere            order  quoted dressed number
+          {"N":"1000.50"}  >  "1,234.50": True → False   1 value was an object or an array for --where "$.v > "1,234.50"", and failed it ($.v is an object: name a member, such as $.v.N)
+          {"N":"1000.50"}  >=  "1,234.50": True → False   1 value was an object or an array for --where "$.v >= "1,234.50"", and failed it ($.v is an object: name a member, such as $.v.N)
+   6  said    N elsewhere            order  quoted json
+          {"N":"1000.50"}  >  "{ }": True → False   1 value was an object or an array for --where "$.v > "{ }"", and failed it ($.v is an object: name a member, such as $.v.N)
+          {"N":"1000.50"}  >  "[]": True → False   1 value was an object or an array for --where "$.v > "[]"", and failed it ($.v is an object: name a member, such as $.v.N)
+          {"N":"1000.50"}  >  '{ "$numberDecimal" : "1000.50" }': True → False   1 value was an object or an array for --where "$.v > '{ "$numberDecimal" : "1000.50" }'", and failed it ($.v is an object: name a member, such as $.v.N)
+  12  said    N elsewhere            order  quoted number
+          {"N":"1000.50"}  >  "500": True → False   1 value was an object or an array for --where "$.v > "500"", and failed it ($.v is an object: name a member, such as $.v.N)
+          {"N":"1000.50"}  >  "1000.5": True → False   1 value was an object or an array for --where "$.v > "1000.5"", and failed it ($.v is an object: name a member, such as $.v.N)
+          {"N":"1000.50"}  >  "1000.50": True → False   1 value was an object or an array for --where "$.v > "1000.50"", and failed it ($.v is an object: name a member, such as $.v.N)
+   8  said    N elsewhere            order  quoted word
+          {"N":"1000.50"}  >  "Ready": True → False   1 value was an object or an array for --where "$.v > "Ready"", and failed it ($.v is an object: name a member, such as $.v.N)
+          {"N":"1000.50"}  >  "null": True → False   1 value was an object or an array for --where "$.v > "null"", and failed it ($.v is an object: name a member, such as $.v.N)
+          {"N":"1000.50"}  >  "true": True → False   1 value was an object or an array for --where "$.v > "true"", and failed it ($.v is an object: name a member, such as $.v.N)
+  22  said    N elsewhere            order  word
+          {"N":"1000.50"}  >  Ready: True → False   1 value was an object or an array for --where "$.v > Ready", and failed it ($.v is an object: name a member, such as $.v.N)
+          {"N":"1000.50"}  >  ready: True → False   1 value was an object or an array for --where "$.v > ready", and failed it ($.v is an object: name a member, such as $.v.N)
+          {"N":"1000.50"}  >  apple: True → False   1 value was an object or an array for --where "$.v > apple", and failed it ($.v is an object: name a member, such as $.v.N)
+  40  said    array                  order  date
+          [1,2]  >  2026-12-27: True → False   1 value was not a date for --where "$.v > 2026-12-27", and failed it ($.v is an array: $.v[*] reads each element)
+          ["EUR"]  >  2026-12-27: True → False   1 value was not a date for --where "$.v > 2026-12-27", and failed it ($.v is an array: $.v[*] reads each element)
+          [1,2]  >  2026-12-27T09:41:43.138Z: True → False   1 value was not a date for --where "$.v > 2026-12-27T09:41:43.138Z", and failed it ($.v is an array: $.v[*] reads each element)
+   8  said    array                  order  dressed number
+          [1,2]  >  5%: True → False   1 value was an object or an array for --where "$.v > 5%", and failed it ($.v is an array: $.v[*] reads each element)
+          ["EUR"]  >  5%: True → False   1 value was an object or an array for --where "$.v > 5%", and failed it ($.v is an array: $.v[*] reads each element)
+          [1,2]  >  1.2.3: True → False   1 value was an object or an array for --where "$.v > 1.2.3", and failed it ($.v is an array: $.v[*] reads each element)
+   8  said    array                  order  no ISO date
+          [1,2]  >  27/12/2026: True → False   1 value was an object or an array for --where "$.v > 27/12/2026", and failed it ($.v is an array: $.v[*] reads each element)
+          ["EUR"]  >  27/12/2026: True → False   1 value was an object or an array for --where "$.v > 27/12/2026", and failed it ($.v is an array: $.v[*] reads each element)
+          [1,2]  >  2026-W52: True → False   1 value was an object or an array for --where "$.v > 2026-W52", and failed it ($.v is an array: $.v[*] reads each element)
+  12  said    array                  order  quoted date
+          [1,2]  >  "2026-12-27": True → False   1 value was an object or an array for --where "$.v > "2026-12-27"", and failed it ($.v is an array: $.v[*] reads each element)
+          ["EUR"]  >  "2026-12-27": True → False   1 value was an object or an array for --where "$.v > "2026-12-27"", and failed it ($.v is an array: $.v[*] reads each element)
+          [1,2]  >  "2026-12-27T09:41:43.138Z": True → False   1 value was an object or an array for --where "$.v > "2026-12-27T09:41:43.138Z"", and failed it ($.v is an array: $.v[*] reads each element)
+   4  said    array                  order  quoted dressed number
+          [1,2]  >  "1,234.50": True → False   1 value was an object or an array for --where "$.v > "1,234.50"", and failed it ($.v is an array: $.v[*] reads each element)
+          ["EUR"]  >  "1,234.50": True → False   1 value was an object or an array for --where "$.v > "1,234.50"", and failed it ($.v is an array: $.v[*] reads each element)
+          [1,2]  >=  "1,234.50": True → False   1 value was an object or an array for --where "$.v >= "1,234.50"", and failed it ($.v is an array: $.v[*] reads each element)
+  12  said    array                  order  quoted json
+          [1,2]  <  "{ }": True → False   1 value was an object or an array for --where "$.v < "{ }"", and failed it ($.v is an array: $.v[*] reads each element)
+          ["EUR"]  <  "{ }": True → False   1 value was an object or an array for --where "$.v < "{ }"", and failed it ($.v is an array: $.v[*] reads each element)
+          [1,2]  <  "[]": True → False   1 value was an object or an array for --where "$.v < "[]"", and failed it ($.v is an array: $.v[*] reads each element)
+  24  said    array                  order  quoted number
+          [1,2]  >  "500": True → False   1 value was an object or an array for --where "$.v > "500"", and failed it ($.v is an array: $.v[*] reads each element)
+          ["EUR"]  >  "500": True → False   1 value was an object or an array for --where "$.v > "500"", and failed it ($.v is an array: $.v[*] reads each element)
+          [1,2]  >  "1000.5": True → False   1 value was an object or an array for --where "$.v > "1000.5"", and failed it ($.v is an array: $.v[*] reads each element)
+  16  said    array                  order  quoted word
+          [1,2]  >  "Ready": True → False   1 value was an object or an array for --where "$.v > "Ready"", and failed it ($.v is an array: $.v[*] reads each element)
+          ["EUR"]  >  "Ready": True → False   1 value was an object or an array for --where "$.v > "Ready"", and failed it ($.v is an array: $.v[*] reads each element)
+          [1,2]  >  "null": True → False   1 value was an object or an array for --where "$.v > "null"", and failed it ($.v is an array: $.v[*] reads each element)
+  44  said    array                  order  word
+          [1,2]  <  {: True → False   1 value was an object or an array for --where "$.v < {", and failed it ($.v is an array: $.v[*] reads each element)
+          ["EUR"]  <  {: True → False   1 value was an object or an array for --where "$.v < {", and failed it ($.v is an array: $.v[*] reads each element)
+          [1,2]  >  Ready: True → False   1 value was an object or an array for --where "$.v > Ready", and failed it ($.v is an array: $.v[*] reads each element)
+   8  said    date wrapper           order  date
+          { "$date" : "2026-12-27T00:00:00Z" }  <  2026-12-27T09:41:43: False → True   the time of --where "$.v < 2026-12-27T09:41:43" has no zone and was read as UTC
+          { "$date" : "2026-12-27T00:00:00Z" }  <  2026-12-27 09:41:43: False → True   the time of --where "$.v < 2026-12-27 09:41:43" has no zone and was read as UTC
+          { "$date" : "2026-12-27T00:00:00Z" }  >  2026-12-27T09:41:43: True → False   the time of --where "$.v > 2026-12-27T09:41:43" has no zone and was read as UTC
+   8  said    date wrapper           order  dressed number
+          { "$date" : "2026-12-27T09:41:43.138Z" }  >  5%: True → False   1 value was not text, as the literal is, for --where "$.v > 5%", and failed it
+          { "$date" : "2026-12-27T00:00:00Z" }  >  5%: True → False   1 value was not text, as the literal is, for --where "$.v > 5%", and failed it
+          { "$date" : "2026-12-27T09:41:43.138Z" }  >  1.2.3: True → False   1 value was not text, as the literal is, for --where "$.v > 1.2.3", and failed it
+   8  said    date wrapper           order  no ISO date
+          { "$date" : "2026-12-27T09:41:43.138Z" }  >  27/12/2026: True → False   1 value was not text, as the literal is, for --where "$.v > 27/12/2026", and failed it
+          { "$date" : "2026-12-27T00:00:00Z" }  >  27/12/2026: True → False   1 value was not text, as the literal is, for --where "$.v > 27/12/2026", and failed it
+          { "$date" : "2026-12-27T09:41:43.138Z" }  >  2026-W52: True → False   1 value was not text, as the literal is, for --where "$.v > 2026-W52", and failed it
+   4  said    date wrapper           order  quoted dressed number
+          { "$date" : "2026-12-27T09:41:43.138Z" }  >  "1,234.50": True → False   1 value was not text, as the literal is, for --where "$.v > "1,234.50"", and failed it
+          { "$date" : "2026-12-27T00:00:00Z" }  >  "1,234.50": True → False   1 value was not text, as the literal is, for --where "$.v > "1,234.50"", and failed it
+          { "$date" : "2026-12-27T09:41:43.138Z" }  >=  "1,234.50": True → False   1 value was not text, as the literal is, for --where "$.v >= "1,234.50"", and failed it
+  12  said    date wrapper           order  quoted json
+          { "$date" : "2026-12-27T09:41:43.138Z" }  <  "{ }": True → False   1 value was not text, as the literal is, for --where "$.v < "{ }"", and failed it
+          { "$date" : "2026-12-27T00:00:00Z" }  <  "{ }": True → False   1 value was not text, as the literal is, for --where "$.v < "{ }"", and failed it
+          { "$date" : "2026-12-27T09:41:43.138Z" }  <  '{ "$numberDecimal" : "1000.50" }': True → False   1 value was not text, as the literal is, for --where "$.v < '{ "$numberDecimal" : "1000.50" }'", and failed it
+  24  said    date wrapper           order  quoted number
+          { "$date" : "2026-12-27T09:41:43.138Z" }  >  "500": True → False   1 value was not text, as the literal is, for --where "$.v > "500"", and failed it
+          { "$date" : "2026-12-27T00:00:00Z" }  >  "500": True → False   1 value was not text, as the literal is, for --where "$.v > "500"", and failed it
+          { "$date" : "2026-12-27T09:41:43.138Z" }  >  "1000.5": True → False   1 value was not text, as the literal is, for --where "$.v > "1000.5"", and failed it
+  16  said    date wrapper           order  quoted word
+          { "$date" : "2026-12-27T09:41:43.138Z" }  >  "Ready": True → False   1 value was not text, as the literal is, for --where "$.v > "Ready"", and failed it
+          { "$date" : "2026-12-27T00:00:00Z" }  >  "Ready": True → False   1 value was not text, as the literal is, for --where "$.v > "Ready"", and failed it
+          { "$date" : "2026-12-27T09:41:43.138Z" }  >  "null": True → False   1 value was not text, as the literal is, for --where "$.v > "null"", and failed it
+  44  said    date wrapper           order  word
+          { "$date" : "2026-12-27T09:41:43.138Z" }  >  Ready: True → False   1 value was not text, as the literal is, for --where "$.v > Ready", and failed it
+          { "$date" : "2026-12-27T00:00:00Z" }  >  Ready: True → False   1 value was not text, as the literal is, for --where "$.v > Ready", and failed it
+          { "$date" : "2026-12-27T09:41:43.138Z" }  >  ready: True → False   1 value was not text, as the literal is, for --where "$.v > ready", and failed it
+   8  said    date wrapper, far      order  dressed number
+          { "$date" : { "$numberLong" : "8640000000000000" } }  >  5%: True → False   1 value was not text, as the literal is, for --where "$.v > 5%", and failed it
+          { "$date" : { "$numberLong" : "-62135596800000" } }  >  5%: True → False   1 value was not text, as the literal is, for --where "$.v > 5%", and failed it
+          { "$date" : { "$numberLong" : "8640000000000000" } }  >  1.2.3: True → False   1 value was not text, as the literal is, for --where "$.v > 1.2.3", and failed it
+   8  said    date wrapper, far      order  no ISO date
+          { "$date" : { "$numberLong" : "8640000000000000" } }  >  27/12/2026: True → False   1 value was not text, as the literal is, for --where "$.v > 27/12/2026", and failed it
+          { "$date" : { "$numberLong" : "-62135596800000" } }  >  27/12/2026: True → False   1 value was not text, as the literal is, for --where "$.v > 27/12/2026", and failed it
+          { "$date" : { "$numberLong" : "8640000000000000" } }  >  2026-W52: True → False   1 value was not text, as the literal is, for --where "$.v > 2026-W52", and failed it
+   4  said    date wrapper, far      order  quoted dressed number
+          { "$date" : { "$numberLong" : "8640000000000000" } }  >  "1,234.50": True → False   1 value was not text, as the literal is, for --where "$.v > "1,234.50"", and failed it
+          { "$date" : { "$numberLong" : "-62135596800000" } }  >  "1,234.50": True → False   1 value was not text, as the literal is, for --where "$.v > "1,234.50"", and failed it
+          { "$date" : { "$numberLong" : "8640000000000000" } }  >=  "1,234.50": True → False   1 value was not text, as the literal is, for --where "$.v >= "1,234.50"", and failed it
+  12  said    date wrapper, far      order  quoted json
+          { "$date" : { "$numberLong" : "8640000000000000" } }  <  "{ }": True → False   1 value was not text, as the literal is, for --where "$.v < "{ }"", and failed it
+          { "$date" : { "$numberLong" : "-62135596800000" } }  <  "{ }": True → False   1 value was not text, as the literal is, for --where "$.v < "{ }"", and failed it
+          { "$date" : { "$numberLong" : "8640000000000000" } }  <  '{ "$numberDecimal" : "1000.50" }': True → False   1 value was not text, as the literal is, for --where "$.v < '{ "$numberDecimal" : "1000.50" }'", and failed it
+  24  said    date wrapper, far      order  quoted number
+          { "$date" : { "$numberLong" : "8640000000000000" } }  >  "500": True → False   1 value was not text, as the literal is, for --where "$.v > "500"", and failed it
+          { "$date" : { "$numberLong" : "-62135596800000" } }  >  "500": True → False   1 value was not text, as the literal is, for --where "$.v > "500"", and failed it
+          { "$date" : { "$numberLong" : "8640000000000000" } }  >  "1000.5": True → False   1 value was not text, as the literal is, for --where "$.v > "1000.5"", and failed it
+  16  said    date wrapper, far      order  quoted word
+          { "$date" : { "$numberLong" : "8640000000000000" } }  >  "Ready": True → False   1 value was not text, as the literal is, for --where "$.v > "Ready"", and failed it
+          { "$date" : { "$numberLong" : "-62135596800000" } }  >  "Ready": True → False   1 value was not text, as the literal is, for --where "$.v > "Ready"", and failed it
+          { "$date" : { "$numberLong" : "8640000000000000" } }  >  "null": True → False   1 value was not text, as the literal is, for --where "$.v > "null"", and failed it
+  44  said    date wrapper, far      order  word
+          { "$date" : { "$numberLong" : "8640000000000000" } }  >  Ready: True → False   1 value was not text, as the literal is, for --where "$.v > Ready", and failed it
+          { "$date" : { "$numberLong" : "-62135596800000" } }  >  Ready: True → False   1 value was not text, as the literal is, for --where "$.v > Ready", and failed it
+          { "$date" : { "$numberLong" : "8640000000000000" } }  >  ready: True → False   1 value was not text, as the literal is, for --where "$.v > ready", and failed it
+  14  said    date, other spelling   =/!=  date
+          "2026-12-27 09:41:43,138"  =  2026-12-27T09:41:43.138Z: False → True   1 time had no zone and was read as UTC for --where "$.v = 2026-12-27T09:41:43.138Z"
+          "2026-12-27 11:41:43 +0200 SAST"  =  2026-12-27T09:41:43: False → True   the time of --where "$.v = 2026-12-27T09:41:43" has no zone and was read as UTC
+          "2026-12-27T11:41:43+02:00[Europe/Paris]"  =  2026-12-27T09:41:43: False → True   the time of --where "$.v = 2026-12-27T09:41:43" has no zone and was read as UTC
+  22  said    date, other spelling   order  date
+          "2026-12-27 09:41:43,138"  <  2026-12-27T09:41:43.138Z: True → False   1 time had no zone and was read as UTC for --where "$.v < 2026-12-27T09:41:43.138Z"
+          "2026-12-27 09:41:43,138"  <  2026-12-27T09:41:43Z: True → False   1 time had no zone and was read as UTC for --where "$.v < 2026-12-27T09:41:43Z"
+          "2026-12-27 11:41:43 +0200 SAST"  <  2026-12-27T09:41:43: True → False   the time of --where "$.v < 2026-12-27T09:41:43" has no zone and was read as UTC
+  20  said    day at an offset       order  date
+          "2026-12-27T01:00:00+02:00"  <  2026-12-27: False → True   the day of --where "$.v < 2026-12-27" has no zone and was read as UTC · 1 time fell on the day of --where "$.v < 2026-12-27", which was read as the midnight it begins with
+          "2026-12-26T20:00:00-05:00"  <  2026-12-27: True → False   the day of --where "$.v < 2026-12-27" has no zone and was read as UTC
+          "2026-12-27T00:00:00+02:00"  <  2026-12-27: False → True   the day of --where "$.v < 2026-12-27" has no zone and was read as UTC · 1 time fell on the day of --where "$.v < 2026-12-27", which was read as the midnight it begins with
+  40  said    decimal wrapper        order  date
+          { "$numberDecimal" : "1000.50" }  >  2026-12-27: True → False   1 value was not a date for --where "$.v > 2026-12-27", and failed it
+          { "$numberDecimal" : "5" }  >  2026-12-27: True → False   1 value was not a date for --where "$.v > 2026-12-27", and failed it
+          { "$numberDecimal" : "1000.50" }  >  2026-12-27T09:41:43.138Z: True → False   1 value was not a date for --where "$.v > 2026-12-27T09:41:43.138Z", and failed it
+   8  said    decimal wrapper        order  dressed number
+          { "$numberDecimal" : "1000.50" }  >  5%: True → False   1 value was not text, as the literal is, for --where "$.v > 5%", and failed it
+          { "$numberDecimal" : "5" }  >  5%: True → False   1 value was not text, as the literal is, for --where "$.v > 5%", and failed it
+          { "$numberDecimal" : "1000.50" }  >  1.2.3: True → False   1 value was not text, as the literal is, for --where "$.v > 1.2.3", and failed it
+   8  said    decimal wrapper        order  no ISO date
+          { "$numberDecimal" : "1000.50" }  >  27/12/2026: True → False   1 value was not text, as the literal is, for --where "$.v > 27/12/2026", and failed it
+          { "$numberDecimal" : "5" }  >  27/12/2026: True → False   1 value was not text, as the literal is, for --where "$.v > 27/12/2026", and failed it
+          { "$numberDecimal" : "1000.50" }  >  2026-W52: True → False   1 value was not text, as the literal is, for --where "$.v > 2026-W52", and failed it
+  12  said    decimal wrapper        order  quoted date
+          { "$numberDecimal" : "1000.50" }  >  "2026-12-27": True → False   1 value was not text, as the literal is, for --where "$.v > "2026-12-27"", and failed it
+          { "$numberDecimal" : "5" }  >  "2026-12-27": True → False   1 value was not text, as the literal is, for --where "$.v > "2026-12-27"", and failed it
+          { "$numberDecimal" : "1000.50" }  >  "2026-12-27T09:41:43.138Z": True → False   1 value was not text, as the literal is, for --where "$.v > "2026-12-27T09:41:43.138Z"", and failed it
+   4  said    decimal wrapper        order  quoted dressed number
+          { "$numberDecimal" : "1000.50" }  >  "1,234.50": True → False   1 value was not text, as the literal is, for --where "$.v > "1,234.50"", and failed it
+          { "$numberDecimal" : "5" }  >  "1,234.50": True → False   1 value was not text, as the literal is, for --where "$.v > "1,234.50"", and failed it
+          { "$numberDecimal" : "1000.50" }  >=  "1,234.50": True → False   1 value was not text, as the literal is, for --where "$.v >= "1,234.50"", and failed it
+  12  said    decimal wrapper        order  quoted json
+          { "$numberDecimal" : "1000.50" }  <  "{ }": True → False   1 value was not text, as the literal is, for --where "$.v < "{ }"", and failed it
+          { "$numberDecimal" : "5" }  <  "{ }": True → False   1 value was not text, as the literal is, for --where "$.v < "{ }"", and failed it
+          { "$numberDecimal" : "1000.50" }  >  "[]": True → False   1 value was not text, as the literal is, for --where "$.v > "[]"", and failed it
+  16  said    decimal wrapper        order  quoted word
+          { "$numberDecimal" : "1000.50" }  >  "Ready": True → False   1 value was not text, as the literal is, for --where "$.v > "Ready"", and failed it
+          { "$numberDecimal" : "5" }  >  "Ready": True → False   1 value was not text, as the literal is, for --where "$.v > "Ready"", and failed it
+          { "$numberDecimal" : "1000.50" }  >  "null": True → False   1 value was not text, as the literal is, for --where "$.v > "null"", and failed it
+  44  said    decimal wrapper        order  word
+          { "$numberDecimal" : "1000.50" }  >  Ready: True → False   1 value was not text, as the literal is, for --where "$.v > Ready", and failed it
+          { "$numberDecimal" : "5" }  >  Ready: True → False   1 value was not text, as the literal is, for --where "$.v > Ready", and failed it
+          { "$numberDecimal" : "1000.50" }  >  ready: True → False   1 value was not text, as the literal is, for --where "$.v > ready", and failed it
+  20  said    double wrapper NaN     order  date
+          { "$numberDouble" : "NaN" }  >  2026-12-27: True → False   1 value was not a date for --where "$.v > 2026-12-27", and failed it
+          { "$numberDouble" : "NaN" }  >  2026-12-27T09:41:43.138Z: True → False   1 value was not a date for --where "$.v > 2026-12-27T09:41:43.138Z", and failed it
+          { "$numberDouble" : "NaN" }  >  2026-12-27T09:41:43Z: True → False   1 value was not a date for --where "$.v > 2026-12-27T09:41:43Z", and failed it
+   4  said    double wrapper NaN     order  dressed number
+          { "$numberDouble" : "NaN" }  >  5%: True → False   1 value was not text, as the literal is, for --where "$.v > 5%", and failed it
+          { "$numberDouble" : "NaN" }  >  1.2.3: True → False   1 value was not text, as the literal is, for --where "$.v > 1.2.3", and failed it
+          { "$numberDouble" : "NaN" }  >=  5%: True → False   1 value was not text, as the literal is, for --where "$.v >= 5%", and failed it
+   4  said    double wrapper NaN     order  no ISO date
+          { "$numberDouble" : "NaN" }  >  27/12/2026: True → False   1 value was not text, as the literal is, for --where "$.v > 27/12/2026", and failed it
+          { "$numberDouble" : "NaN" }  >  2026-W52: True → False   1 value was not text, as the literal is, for --where "$.v > 2026-W52", and failed it
+          { "$numberDouble" : "NaN" }  >=  27/12/2026: True → False   1 value was not text, as the literal is, for --where "$.v >= 27/12/2026", and failed it
+   6  said    double wrapper NaN     order  quoted date
+          { "$numberDouble" : "NaN" }  >  "2026-12-27": True → False   1 value was not text, as the literal is, for --where "$.v > "2026-12-27"", and failed it
+          { "$numberDouble" : "NaN" }  >  "2026-12-27T09:41:43.138Z": True → False   1 value was not text, as the literal is, for --where "$.v > "2026-12-27T09:41:43.138Z"", and failed it
+          { "$numberDouble" : "NaN" }  >  "2099-01-01": True → False   1 value was not text, as the literal is, for --where "$.v > "2099-01-01"", and failed it
+   2  said    double wrapper NaN     order  quoted dressed number
+          { "$numberDouble" : "NaN" }  >  "1,234.50": True → False   1 value was not text, as the literal is, for --where "$.v > "1,234.50"", and failed it
+          { "$numberDouble" : "NaN" }  >=  "1,234.50": True → False   1 value was not text, as the literal is, for --where "$.v >= "1,234.50"", and failed it
+   6  said    double wrapper NaN     order  quoted json
+          { "$numberDouble" : "NaN" }  <  "{ }": True → False   1 value was not text, as the literal is, for --where "$.v < "{ }"", and failed it
+          { "$numberDouble" : "NaN" }  >  "[]": True → False   1 value was not text, as the literal is, for --where "$.v > "[]"", and failed it
+          { "$numberDouble" : "NaN" }  >  '{ "$numberDecimal" : "1000.50" }': True → False   1 value was not text, as the literal is, for --where "$.v > '{ "$numberDecimal" : "1000.50" }'", and failed it
+  12  said    double wrapper NaN     order  quoted number
+          { "$numberDouble" : "NaN" }  >  "500": True → False   1 value was not text, as the literal is, for --where "$.v > "500"", and failed it
+          { "$numberDouble" : "NaN" }  >  "1000.5": True → False   1 value was not text, as the literal is, for --where "$.v > "1000.5"", and failed it
+          { "$numberDouble" : "NaN" }  >  "1000.50": True → False   1 value was not text, as the literal is, for --where "$.v > "1000.50"", and failed it
+   8  said    double wrapper NaN     order  quoted word
+          { "$numberDouble" : "NaN" }  >  "Ready": True → False   1 value was not text, as the literal is, for --where "$.v > "Ready"", and failed it
+          { "$numberDouble" : "NaN" }  >  "null": True → False   1 value was not text, as the literal is, for --where "$.v > "null"", and failed it
+          { "$numberDouble" : "NaN" }  >  "true": True → False   1 value was not text, as the literal is, for --where "$.v > "true"", and failed it
+  22  said    double wrapper NaN     order  word
+          { "$numberDouble" : "NaN" }  >  Ready: True → False   1 value was not text, as the literal is, for --where "$.v > Ready", and failed it
+          { "$numberDouble" : "NaN" }  >  ready: True → False   1 value was not text, as the literal is, for --where "$.v > ready", and failed it
+          { "$numberDouble" : "NaN" }  >  apple: True → False   1 value was not text, as the literal is, for --where "$.v > apple", and failed it
+  60  said    double, 17 digits      order  date
+          19.989999999999998  <  2026-12-27: True → False   1 value was not a date for --where "$.v < 2026-12-27", and failed it
+          1.0000000000000001E+300  <  2026-12-27: True → False   1 value was not a date for --where "$.v < 2026-12-27", and failed it
+          19.989999999999998  <  2026-12-27T09:41:43.138Z: True → False   1 value was not a date for --where "$.v < 2026-12-27T09:41:43.138Z", and failed it
+  12  said    double, 17 digits      order  dressed number
+          19.989999999999998  <  5%: True → False   1 value was not text, as the literal is, for --where "$.v < 5%", and failed it
+          1.0000000000000001E+300  <  5%: True → False   1 value was not text, as the literal is, for --where "$.v < 5%", and failed it
+          1.0000000000000001E+300  <  1.2.3: True → False   1 value was not text, as the literal is, for --where "$.v < 1.2.3", and failed it
+  12  said    double, 17 digits      order  no ISO date
+          19.989999999999998  <  27/12/2026: True → False   1 value was not text, as the literal is, for --where "$.v < 27/12/2026", and failed it
+          1.0000000000000001E+300  <  27/12/2026: True → False   1 value was not text, as the literal is, for --where "$.v < 27/12/2026", and failed it
+          19.989999999999998  <  2026-W52: True → False   1 value was not text, as the literal is, for --where "$.v < 2026-W52", and failed it
+  18  said    double, 17 digits      order  quoted date
+          19.989999999999998  <  "2026-12-27": True → False   1 value was not text, as the literal is, for --where "$.v < "2026-12-27"", and failed it
+          1.0000000000000001E+300  <  "2026-12-27": True → False   1 value was not text, as the literal is, for --where "$.v < "2026-12-27"", and failed it
+          19.989999999999998  <  "2026-12-27T09:41:43.138Z": True → False   1 value was not text, as the literal is, for --where "$.v < "2026-12-27T09:41:43.138Z"", and failed it
+   6  said    double, 17 digits      order  quoted dressed number
+          19.989999999999998  >  "1,234.50": True → False   1 value was not text, as the literal is, for --where "$.v > "1,234.50"", and failed it
+          { "$numberDouble" : "19.989999999999998" }  >  "1,234.50": True → False   1 value was not text, as the literal is, for --where "$.v > "1,234.50"", and failed it
+          1.0000000000000001E+300  >  "1,234.50": True → False   1 value is a number, and the literal of --where "$.v > "1,234.50"" is text: write it 1234.5 to compare them
+  18  said    double, 17 digits      order  quoted json
+          19.989999999999998  <  "{ }": True → False   1 value was not text, as the literal is, for --where "$.v < "{ }"", and failed it
+          { "$numberDouble" : "19.989999999999998" }  <  "{ }": True → False   1 value was not text, as the literal is, for --where "$.v < "{ }"", and failed it
+          1.0000000000000001E+300  <  "{ }": True → False   1 value was not text, as the literal is, for --where "$.v < "{ }"", and failed it
+  24  said    double, 17 digits      order  quoted word
+          19.989999999999998  <  "Ready": True → False   1 value was not text, as the literal is, for --where "$.v < "Ready"", and failed it
+          1.0000000000000001E+300  <  "Ready": True → False   1 value was not text, as the literal is, for --where "$.v < "Ready"", and failed it
+          19.989999999999998  <  "null": True → False   1 value was not text, as the literal is, for --where "$.v < "null"", and failed it
+  74  said    double, 17 digits      order  word
+          19.989999999999998  <  Ready: True → False   1 value was not text, as the literal is, for --where "$.v < Ready", and failed it
+          1.0000000000000001E+300  <  Ready: True → False   1 value was not text, as the literal is, for --where "$.v < Ready", and failed it
+          19.989999999999998  <  ready: True → False   1 value was not text, as the literal is, for --where "$.v < ready", and failed it
+  20  said    dynamo bool            order  date
+          {"BOOL":true}  >  2026-12-27: True → False   1 value was not a date for --where "$.v > 2026-12-27", and failed it
+          {"BOOL":true}  >  2026-12-27T09:41:43.138Z: True → False   1 value was not a date for --where "$.v > 2026-12-27T09:41:43.138Z", and failed it
+          {"BOOL":true}  >  2026-12-27T09:41:43Z: True → False   1 value was not a date for --where "$.v > 2026-12-27T09:41:43Z", and failed it
+   4  said    dynamo bool            order  dressed number
+          {"BOOL":true}  >  5%: True → False   1 value was not text, as the literal is, for --where "$.v > 5%", and failed it
+          {"BOOL":true}  >  1.2.3: True → False   1 value was not text, as the literal is, for --where "$.v > 1.2.3", and failed it
+          {"BOOL":true}  >=  5%: True → False   1 value was not text, as the literal is, for --where "$.v >= 5%", and failed it
+   4  said    dynamo bool            order  no ISO date
+          {"BOOL":true}  >  27/12/2026: True → False   1 value was not text, as the literal is, for --where "$.v > 27/12/2026", and failed it
+          {"BOOL":true}  >  2026-W52: True → False   1 value was not text, as the literal is, for --where "$.v > 2026-W52", and failed it
+          {"BOOL":true}  >=  27/12/2026: True → False   1 value was not text, as the literal is, for --where "$.v >= 27/12/2026", and failed it
+   6  said    dynamo bool            order  quoted date
+          {"BOOL":true}  >  "2026-12-27": True → False   1 value was not text, as the literal is, for --where "$.v > "2026-12-27"", and failed it
+          {"BOOL":true}  >  "2026-12-27T09:41:43.138Z": True → False   1 value was not text, as the literal is, for --where "$.v > "2026-12-27T09:41:43.138Z"", and failed it
+          {"BOOL":true}  >  "2099-01-01": True → False   1 value was not text, as the literal is, for --where "$.v > "2099-01-01"", and failed it
+   2  said    dynamo bool            order  quoted dressed number
+          {"BOOL":true}  >  "1,234.50": True → False   1 value was not text, as the literal is, for --where "$.v > "1,234.50"", and failed it
+          {"BOOL":true}  >=  "1,234.50": True → False   1 value was not text, as the literal is, for --where "$.v >= "1,234.50"", and failed it
+   6  said    dynamo bool            order  quoted json
+          {"BOOL":true}  >  "{ }": True → False   1 value was not text, as the literal is, for --where "$.v > "{ }"", and failed it
+          {"BOOL":true}  >  "[]": True → False   1 value was not text, as the literal is, for --where "$.v > "[]"", and failed it
+          {"BOOL":true}  >  '{ "$numberDecimal" : "1000.50" }': True → False   1 value was not text, as the literal is, for --where "$.v > '{ "$numberDecimal" : "1000.50" }'", and failed it
+  12  said    dynamo bool            order  quoted number
+          {"BOOL":true}  >  "500": True → False   1 value was not text, as the literal is, for --where "$.v > "500"", and failed it
+          {"BOOL":true}  >  "1000.5": True → False   1 value was not text, as the literal is, for --where "$.v > "1000.5"", and failed it
+          {"BOOL":true}  >  "1000.50": True → False   1 value was not text, as the literal is, for --where "$.v > "1000.50"", and failed it
+   8  said    dynamo bool            order  quoted word
+          {"BOOL":true}  >  "Ready": True → False   1 value was not text, as the literal is, for --where "$.v > "Ready"", and failed it
+          {"BOOL":true}  >  "null": True → False   1 value was not text, as the literal is, for --where "$.v > "null"", and failed it
+          {"BOOL":true}  >  "true": True → False   1 value was not text, as the literal is, for --where "$.v > "true"", and failed it
+  22  said    dynamo bool            order  word
+          {"BOOL":true}  >  Ready: True → False   1 value was not text, as the literal is, for --where "$.v > Ready", and failed it
+          {"BOOL":true}  >  ready: True → False   1 value was not text, as the literal is, for --where "$.v > ready", and failed it
+          {"BOOL":true}  >  apple: True → False   1 value was not text, as the literal is, for --where "$.v > apple", and failed it
+  20  said    dynamo null            order  date
+          {"NULL":true}  >  2026-12-27: True → False   1 value was not a date for --where "$.v > 2026-12-27", and failed it
+          {"NULL":true}  >  2026-12-27T09:41:43.138Z: True → False   1 value was not a date for --where "$.v > 2026-12-27T09:41:43.138Z", and failed it
+          {"NULL":true}  >  2026-12-27T09:41:43Z: True → False   1 value was not a date for --where "$.v > 2026-12-27T09:41:43Z", and failed it
+   4  said    dynamo null            order  dressed number
+          {"NULL":true}  >  5%: True → False   1 value was not text, as the literal is, for --where "$.v > 5%", and failed it
+          {"NULL":true}  >  1.2.3: True → False   1 value was not text, as the literal is, for --where "$.v > 1.2.3", and failed it
+          {"NULL":true}  >=  5%: True → False   1 value was not text, as the literal is, for --where "$.v >= 5%", and failed it
+   4  said    dynamo null            order  no ISO date
+          {"NULL":true}  >  27/12/2026: True → False   1 value was not text, as the literal is, for --where "$.v > 27/12/2026", and failed it
+          {"NULL":true}  >  2026-W52: True → False   1 value was not text, as the literal is, for --where "$.v > 2026-W52", and failed it
+          {"NULL":true}  >=  27/12/2026: True → False   1 value was not text, as the literal is, for --where "$.v >= 27/12/2026", and failed it
+   6  said    dynamo null            order  quoted date
+          {"NULL":true}  >  "2026-12-27": True → False   1 value was not text, as the literal is, for --where "$.v > "2026-12-27"", and failed it
+          {"NULL":true}  >  "2026-12-27T09:41:43.138Z": True → False   1 value was not text, as the literal is, for --where "$.v > "2026-12-27T09:41:43.138Z"", and failed it
+          {"NULL":true}  >  "2099-01-01": True → False   1 value was not text, as the literal is, for --where "$.v > "2099-01-01"", and failed it
+   2  said    dynamo null            order  quoted dressed number
+          {"NULL":true}  >  "1,234.50": True → False   1 value was not text, as the literal is, for --where "$.v > "1,234.50"", and failed it
+          {"NULL":true}  >=  "1,234.50": True → False   1 value was not text, as the literal is, for --where "$.v >= "1,234.50"", and failed it
+   6  said    dynamo null            order  quoted json
+          {"NULL":true}  >  "{ }": True → False   1 value was not text, as the literal is, for --where "$.v > "{ }"", and failed it
+          {"NULL":true}  >  "[]": True → False   1 value was not text, as the literal is, for --where "$.v > "[]"", and failed it
+          {"NULL":true}  >  '{ "$numberDecimal" : "1000.50" }': True → False   1 value was not text, as the literal is, for --where "$.v > '{ "$numberDecimal" : "1000.50" }'", and failed it
+  12  said    dynamo null            order  quoted number
+          {"NULL":true}  >  "500": True → False   1 value was not text, as the literal is, for --where "$.v > "500"", and failed it
+          {"NULL":true}  >  "1000.5": True → False   1 value was not text, as the literal is, for --where "$.v > "1000.5"", and failed it
+          {"NULL":true}  >  "1000.50": True → False   1 value was not text, as the literal is, for --where "$.v > "1000.50"", and failed it
+   8  said    dynamo null            order  quoted word
+          {"NULL":true}  >  "Ready": True → False   1 value was not text, as the literal is, for --where "$.v > "Ready"", and failed it
+          {"NULL":true}  >  "null": True → False   1 value was not text, as the literal is, for --where "$.v > "null"", and failed it
+          {"NULL":true}  >  "true": True → False   1 value was not text, as the literal is, for --where "$.v > "true"", and failed it
+  22  said    dynamo null            order  word
+          {"NULL":true}  >  Ready: True → False   1 value was not text, as the literal is, for --where "$.v > Ready", and failed it
+          {"NULL":true}  >  ready: True → False   1 value was not text, as the literal is, for --where "$.v > ready", and failed it
+          {"NULL":true}  >  apple: True → False   1 value was not text, as the literal is, for --where "$.v > apple", and failed it
+  20  said    dynamo number          order  date
+          {"N":"1000.50"}  >  2026-12-27: True → False   1 value was not a date for --where "$.v > 2026-12-27", and failed it
+          {"N":"1000.50"}  >  2026-12-27T09:41:43.138Z: True → False   1 value was not a date for --where "$.v > 2026-12-27T09:41:43.138Z", and failed it
+          {"N":"1000.50"}  >  2026-12-27T09:41:43Z: True → False   1 value was not a date for --where "$.v > 2026-12-27T09:41:43Z", and failed it
+   4  said    dynamo number          order  dressed number
+          {"N":"1000.50"}  >  5%: True → False   1 value was not text, as the literal is, for --where "$.v > 5%", and failed it
+          {"N":"1000.50"}  >  1.2.3: True → False   1 value was not text, as the literal is, for --where "$.v > 1.2.3", and failed it
+          {"N":"1000.50"}  >=  5%: True → False   1 value was not text, as the literal is, for --where "$.v >= 5%", and failed it
+   4  said    dynamo number          order  no ISO date
+          {"N":"1000.50"}  >  27/12/2026: True → False   1 value was not text, as the literal is, for --where "$.v > 27/12/2026", and failed it
+          {"N":"1000.50"}  >  2026-W52: True → False   1 value was not text, as the literal is, for --where "$.v > 2026-W52", and failed it
+          {"N":"1000.50"}  >=  27/12/2026: True → False   1 value was not text, as the literal is, for --where "$.v >= 27/12/2026", and failed it
+   6  said    dynamo number          order  quoted date
+          {"N":"1000.50"}  >  "2026-12-27": True → False   1 value was not text, as the literal is, for --where "$.v > "2026-12-27"", and failed it
+          {"N":"1000.50"}  >  "2026-12-27T09:41:43.138Z": True → False   1 value was not text, as the literal is, for --where "$.v > "2026-12-27T09:41:43.138Z"", and failed it
+          {"N":"1000.50"}  >  "2099-01-01": True → False   1 value was not text, as the literal is, for --where "$.v > "2099-01-01"", and failed it
+   2  said    dynamo number          order  quoted dressed number
+          {"N":"1000.50"}  >  "1,234.50": True → False   1 value was not text, as the literal is, for --where "$.v > "1,234.50"", and failed it
+          {"N":"1000.50"}  >=  "1,234.50": True → False   1 value was not text, as the literal is, for --where "$.v >= "1,234.50"", and failed it
+   6  said    dynamo number          order  quoted json
+          {"N":"1000.50"}  >  "{ }": True → False   1 value was not text, as the literal is, for --where "$.v > "{ }"", and failed it
+          {"N":"1000.50"}  >  "[]": True → False   1 value was not text, as the literal is, for --where "$.v > "[]"", and failed it
+          {"N":"1000.50"}  >  '{ "$numberDecimal" : "1000.50" }': True → False   1 value was not text, as the literal is, for --where "$.v > '{ "$numberDecimal" : "1000.50" }'", and failed it
+   8  said    dynamo number          order  quoted word
+          {"N":"1000.50"}  >  "Ready": True → False   1 value was not text, as the literal is, for --where "$.v > "Ready"", and failed it
+          {"N":"1000.50"}  >  "null": True → False   1 value was not text, as the literal is, for --where "$.v > "null"", and failed it
+          {"N":"1000.50"}  >  "true": True → False   1 value was not text, as the literal is, for --where "$.v > "true"", and failed it
+  22  said    dynamo number          order  word
+          {"N":"1000.50"}  >  Ready: True → False   1 value was not text, as the literal is, for --where "$.v > Ready", and failed it
+          {"N":"1000.50"}  >  ready: True → False   1 value was not text, as the literal is, for --where "$.v > ready", and failed it
+          {"N":"1000.50"}  >  apple: True → False   1 value was not text, as the literal is, for --where "$.v > apple", and failed it
+  20  said    dynamo string          order  date
+          {"S":"Ready"}  >  2026-12-27: True → False   1 value was not a date for --where "$.v > 2026-12-27", and failed it; quote the literal to compare text
+          {"S":"Ready"}  >  2026-12-27T09:41:43.138Z: True → False   1 value was not a date for --where "$.v > 2026-12-27T09:41:43.138Z", and failed it; quote the literal to compare text
+          {"S":"Ready"}  >  2026-12-27T09:41:43Z: True → False   1 value was not a date for --where "$.v > 2026-12-27T09:41:43Z", and failed it; quote the literal to compare text
+  20  said    empty array            order  date
+          []  >  2026-12-27: True → False   1 value was not a date for --where "$.v > 2026-12-27", and failed it ($.v is an empty array)
+          []  >  2026-12-27T09:41:43.138Z: True → False   1 value was not a date for --where "$.v > 2026-12-27T09:41:43.138Z", and failed it ($.v is an empty array)
+          []  >  2026-12-27T09:41:43Z: True → False   1 value was not a date for --where "$.v > 2026-12-27T09:41:43Z", and failed it ($.v is an empty array)
+   4  said    empty array            order  dressed number
+          []  >  5%: True → False   1 value was an object or an array for --where "$.v > 5%", and failed it ($.v is an empty array)
+          []  >  1.2.3: True → False   1 value was an object or an array for --where "$.v > 1.2.3", and failed it ($.v is an empty array)
+          []  >=  5%: True → False   1 value was an object or an array for --where "$.v >= 5%", and failed it ($.v is an empty array)
+   4  said    empty array            order  no ISO date
+          []  >  27/12/2026: True → False   1 value was an object or an array for --where "$.v > 27/12/2026", and failed it ($.v is an empty array)
+          []  >  2026-W52: True → False   1 value was an object or an array for --where "$.v > 2026-W52", and failed it ($.v is an empty array)
+          []  >=  27/12/2026: True → False   1 value was an object or an array for --where "$.v >= 27/12/2026", and failed it ($.v is an empty array)
+   6  said    empty array            order  quoted date
+          []  >  "2026-12-27": True → False   1 value was an object or an array for --where "$.v > "2026-12-27"", and failed it ($.v is an empty array)
+          []  >  "2026-12-27T09:41:43.138Z": True → False   1 value was an object or an array for --where "$.v > "2026-12-27T09:41:43.138Z"", and failed it ($.v is an empty array)
+          []  >  "2099-01-01": True → False   1 value was an object or an array for --where "$.v > "2099-01-01"", and failed it ($.v is an empty array)
+   2  said    empty array            order  quoted dressed number
+          []  >  "1,234.50": True → False   1 value was an object or an array for --where "$.v > "1,234.50"", and failed it ($.v is an empty array)
+          []  >=  "1,234.50": True → False   1 value was an object or an array for --where "$.v >= "1,234.50"", and failed it ($.v is an empty array)
+   6  said    empty array            order  quoted json
+          []  <  "{ }": True → False   1 value was an object or an array for --where "$.v < "{ }"", and failed it ($.v is an empty array)
+          []  <  '{ "$numberDecimal" : "1000.50" }': True → False   1 value was an object or an array for --where "$.v < '{ "$numberDecimal" : "1000.50" }'", and failed it ($.v is an empty array)
+          []  <=  "{ }": True → False   1 value was an object or an array for --where "$.v <= "{ }"", and failed it ($.v is an empty array)
+  12  said    empty array            order  quoted number
+          []  >  "500": True → False   1 value was an object or an array for --where "$.v > "500"", and failed it ($.v is an empty array)
+          []  >  "1000.5": True → False   1 value was an object or an array for --where "$.v > "1000.5"", and failed it ($.v is an empty array)
+          []  >  "1000.50": True → False   1 value was an object or an array for --where "$.v > "1000.50"", and failed it ($.v is an empty array)
+   8  said    empty array            order  quoted word
+          []  >  "Ready": True → False   1 value was an object or an array for --where "$.v > "Ready"", and failed it ($.v is an empty array)
+          []  >  "null": True → False   1 value was an object or an array for --where "$.v > "null"", and failed it ($.v is an empty array)
+          []  >  "true": True → False   1 value was an object or an array for --where "$.v > "true"", and failed it ($.v is an empty array)
+  22  said    empty array            order  word
+          []  <  {: True → False   1 value was an object or an array for --where "$.v < {", and failed it ($.v is an empty array)
+          []  >  Ready: True → False   1 value was an object or an array for --where "$.v > Ready", and failed it ($.v is an empty array)
+          []  >  ready: True → False   1 value was an object or an array for --where "$.v > ready", and failed it ($.v is an empty array)
+  20  said    empty object           order  date
+          { }  >  2026-12-27: True → False   1 value was not a date for --where "$.v > 2026-12-27", and failed it ($.v is an empty object)
+          { }  >  2026-12-27T09:41:43.138Z: True → False   1 value was not a date for --where "$.v > 2026-12-27T09:41:43.138Z", and failed it ($.v is an empty object)
+          { }  >  2026-12-27T09:41:43Z: True → False   1 value was not a date for --where "$.v > 2026-12-27T09:41:43Z", and failed it ($.v is an empty object)
+   4  said    empty object           order  dressed number
+          { }  >  5%: True → False   1 value was an object or an array for --where "$.v > 5%", and failed it ($.v is an empty object)
+          { }  >  1.2.3: True → False   1 value was an object or an array for --where "$.v > 1.2.3", and failed it ($.v is an empty object)
+          { }  >=  5%: True → False   1 value was an object or an array for --where "$.v >= 5%", and failed it ($.v is an empty object)
+   4  said    empty object           order  no ISO date
+          { }  >  27/12/2026: True → False   1 value was an object or an array for --where "$.v > 27/12/2026", and failed it ($.v is an empty object)
+          { }  >  2026-W52: True → False   1 value was an object or an array for --where "$.v > 2026-W52", and failed it ($.v is an empty object)
+          { }  >=  27/12/2026: True → False   1 value was an object or an array for --where "$.v >= 27/12/2026", and failed it ($.v is an empty object)
+   6  said    empty object           order  quoted date
+          { }  >  "2026-12-27": True → False   1 value was an object or an array for --where "$.v > "2026-12-27"", and failed it ($.v is an empty object)
+          { }  >  "2026-12-27T09:41:43.138Z": True → False   1 value was an object or an array for --where "$.v > "2026-12-27T09:41:43.138Z"", and failed it ($.v is an empty object)
+          { }  >  "2099-01-01": True → False   1 value was an object or an array for --where "$.v > "2099-01-01"", and failed it ($.v is an empty object)
+   2  said    empty object           order  quoted dressed number
+          { }  >  "1,234.50": True → False   1 value was an object or an array for --where "$.v > "1,234.50"", and failed it ($.v is an empty object)
+          { }  >=  "1,234.50": True → False   1 value was an object or an array for --where "$.v >= "1,234.50"", and failed it ($.v is an empty object)
+   6  said    empty object           order  quoted json
+          { }  >  "[]": True → False   1 value was an object or an array for --where "$.v > "[]"", and failed it ($.v is an empty object)
+          { }  >  '{ "$numberDecimal" : "1000.50" }': True → False   1 value was an object or an array for --where "$.v > '{ "$numberDecimal" : "1000.50" }'", and failed it ($.v is an empty object)
+          { }  <=  "{ }": True → False   1 value was an object or an array for --where "$.v <= "{ }"", and failed it ($.v is an empty object)
+  12  said    empty object           order  quoted number
+          { }  >  "500": True → False   1 value was an object or an array for --where "$.v > "500"", and failed it ($.v is an empty object)
+          { }  >  "1000.5": True → False   1 value was an object or an array for --where "$.v > "1000.5"", and failed it ($.v is an empty object)
+          { }  >  "1000.50": True → False   1 value was an object or an array for --where "$.v > "1000.50"", and failed it ($.v is an empty object)
+   8  said    empty object           order  quoted word
+          { }  >  "Ready": True → False   1 value was an object or an array for --where "$.v > "Ready"", and failed it ($.v is an empty object)
+          { }  >  "null": True → False   1 value was an object or an array for --where "$.v > "null"", and failed it ($.v is an empty object)
+          { }  >  "true": True → False   1 value was an object or an array for --where "$.v > "true"", and failed it ($.v is an empty object)
+  22  said    empty object           order  word
+          { }  >  Ready: True → False   1 value was an object or an array for --where "$.v > Ready", and failed it ($.v is an empty object)
+          { }  >  ready: True → False   1 value was an object or an array for --where "$.v > ready", and failed it ($.v is an empty object)
+          { }  >  apple: True → False   1 value was an object or an array for --where "$.v > apple", and failed it ($.v is an empty object)
+  40  said    epoch                  order  date
+          1798364503  <  2026-12-27: True → False   1 value was not a date for --where "$.v < 2026-12-27", and failed it
+          1798364503138  <  2026-12-27: True → False   1 value was not a date for --where "$.v < 2026-12-27", and failed it
+          1798364503  <  2026-12-27T09:41:43.138Z: True → False   1 value was not a date for --where "$.v < 2026-12-27T09:41:43.138Z", and failed it
+   8  said    epoch                  order  dressed number
+          1798364503  <  5%: True → False   1 value was not text, as the literal is, for --where "$.v < 5%", and failed it
+          1798364503138  <  5%: True → False   1 value was not text, as the literal is, for --where "$.v < 5%", and failed it
+          1798364503  >  1.2.3: True → False   1 value was not text, as the literal is, for --where "$.v > 1.2.3", and failed it
+   8  said    epoch                  order  no ISO date
+          1798364503  <  27/12/2026: True → False   1 value was not text, as the literal is, for --where "$.v < 27/12/2026", and failed it
+          1798364503138  <  27/12/2026: True → False   1 value was not text, as the literal is, for --where "$.v < 27/12/2026", and failed it
+          1798364503  <  2026-W52: True → False   1 value was not text, as the literal is, for --where "$.v < 2026-W52", and failed it
+  12  said    epoch                  order  quoted date
+          1798364503  <  "2026-12-27": True → False   1 value was not text, as the literal is, for --where "$.v < "2026-12-27"", and failed it
+          1798364503138  <  "2026-12-27": True → False   1 value was not text, as the literal is, for --where "$.v < "2026-12-27"", and failed it
+          1798364503  <  "2026-12-27T09:41:43.138Z": True → False   1 value was not text, as the literal is, for --where "$.v < "2026-12-27T09:41:43.138Z"", and failed it
+   4  said    epoch                  order  quoted dressed number
+          1798364503  >  "1,234.50": True → False   1 value is a number, and the literal of --where "$.v > "1,234.50"" is text: write it 1234.5 to compare them
+          1798364503138  >  "1,234.50": True → False   1 value is a number, and the literal of --where "$.v > "1,234.50"" is text: write it 1234.5 to compare them
+          1798364503  >=  "1,234.50": True → False   1 value is a number, and the literal of --where "$.v >= "1,234.50"" is text: write it 1234.5 to compare them
+  12  said    epoch                  order  quoted json
+          1798364503  <  "{ }": True → False   1 value was not text, as the literal is, for --where "$.v < "{ }"", and failed it
+          1798364503138  <  "{ }": True → False   1 value was not text, as the literal is, for --where "$.v < "{ }"", and failed it
+          1798364503  <  "[]": True → False   1 value was not text, as the literal is, for --where "$.v < "[]"", and failed it
+  16  said    epoch                  order  quoted word
+          1798364503  <  "Ready": True → False   1 value was not text, as the literal is, for --where "$.v < "Ready"", and failed it
+          1798364503138  <  "Ready": True → False   1 value was not text, as the literal is, for --where "$.v < "Ready"", and failed it
+          1798364503  <  "null": True → False   1 value was not text, as the literal is, for --where "$.v < "null"", and failed it
+  52  said    epoch                  order  word
+          1798364503  <  Ready: True → False   1 value was not text, as the literal is, for --where "$.v < Ready", and failed it
+          1798364503138  <  Ready: True → False   1 value was not text, as the literal is, for --where "$.v < Ready", and failed it
+          1798364503  <  ready: True → False   1 value was not text, as the literal is, for --where "$.v < ready", and failed it
+  20  said    false                  order  date
+          false  >  2026-12-27: True → False   1 value was not a date for --where "$.v > 2026-12-27", and failed it
+          false  >  2026-12-27T09:41:43.138Z: True → False   1 value was not a date for --where "$.v > 2026-12-27T09:41:43.138Z", and failed it
+          false  >  2026-12-27T09:41:43Z: True → False   1 value was not a date for --where "$.v > 2026-12-27T09:41:43Z", and failed it
+   4  said    false                  order  dressed number
+          false  >  5%: True → False   1 value was not text, as the literal is, for --where "$.v > 5%", and failed it
+          false  >  1.2.3: True → False   1 value was not text, as the literal is, for --where "$.v > 1.2.3", and failed it
+          false  >=  5%: True → False   1 value was not text, as the literal is, for --where "$.v >= 5%", and failed it
+   4  said    false                  order  no ISO date
+          false  >  27/12/2026: True → False   1 value was not text, as the literal is, for --where "$.v > 27/12/2026", and failed it
+          false  >  2026-W52: True → False   1 value was not text, as the literal is, for --where "$.v > 2026-W52", and failed it
+          false  >=  27/12/2026: True → False   1 value was not text, as the literal is, for --where "$.v >= 27/12/2026", and failed it
+   6  said    false                  order  quoted date
+          false  >  "2026-12-27": True → False   1 value was not text, as the literal is, for --where "$.v > "2026-12-27"", and failed it
+          false  >  "2026-12-27T09:41:43.138Z": True → False   1 value was not text, as the literal is, for --where "$.v > "2026-12-27T09:41:43.138Z"", and failed it
+          false  >  "2099-01-01": True → False   1 value was not text, as the literal is, for --where "$.v > "2099-01-01"", and failed it
+   2  said    false                  order  quoted dressed number
+          false  >  "1,234.50": True → False   1 value was not text, as the literal is, for --where "$.v > "1,234.50"", and failed it
+          false  >=  "1,234.50": True → False   1 value was not text, as the literal is, for --where "$.v >= "1,234.50"", and failed it
+   6  said    false                  order  quoted json
+          false  <  "{ }": True → False   1 value was not text, as the literal is, for --where "$.v < "{ }"", and failed it
+          false  <  "[]": True → False   1 value was not text, as the literal is, for --where "$.v < "[]"", and failed it
+          false  <  '{ "$numberDecimal" : "1000.50" }': True → False   1 value was not text, as the literal is, for --where "$.v < '{ "$numberDecimal" : "1000.50" }'", and failed it
+  12  said    false                  order  quoted number
+          false  >  "500": True → False   1 value was not text, as the literal is, for --where "$.v > "500"", and failed it
+          false  >  "1000.5": True → False   1 value was not text, as the literal is, for --where "$.v > "1000.5"", and failed it
+          false  >  "1000.50": True → False   1 value was not text, as the literal is, for --where "$.v > "1000.50"", and failed it
+   8  said    false                  order  quoted word
+          false  <  "Ready": True → False   1 value was not text, as the literal is, for --where "$.v < "Ready"", and failed it
+          false  <  "null": True → False   1 value was not text, as the literal is, for --where "$.v < "null"", and failed it
+          false  <  "true": True → False   1 value was not text, as the literal is, for --where "$.v < "true"", and failed it
+  22  said    false                  order  word
+          false  <  Ready: True → False   1 value was not text, as the literal is, for --where "$.v < Ready", and failed it
+          false  <  ready: True → False   1 value was not text, as the literal is, for --where "$.v < ready", and failed it
+          false  <  oid: True → False   1 value was not text, as the literal is, for --where "$.v < oid", and failed it
+  40  said    id wrapper             order  date
+          { "$oid" : "65a1b2c3d4e5f60718293a4b" }  >  2026-12-27: True → False   1 value was not a date for --where "$.v > 2026-12-27", and failed it
+          { "$uuid" : "0f8fad5b-d9cb-469f-a165-70867728950e" }  >  2026-12-27: True → False   1 value was not a date for --where "$.v > 2026-12-27", and failed it
+          { "$oid" : "65a1b2c3d4e5f60718293a4b" }  >  2026-12-27T09:41:43.138Z: True → False   1 value was not a date for --where "$.v > 2026-12-27T09:41:43.138Z", and failed it
+  20  said    long decimal           order  date
+          3.3333333333333333333333333333  >  2026-12-27: True → False   1 value was not a date for --where "$.v > 2026-12-27", and failed it
+          3.3333333333333333333333333333  >  2026-12-27T09:41:43.138Z: True → False   1 value was not a date for --where "$.v > 2026-12-27T09:41:43.138Z", and failed it
+          3.3333333333333333333333333333  >  2026-12-27T09:41:43Z: True → False   1 value was not a date for --where "$.v > 2026-12-27T09:41:43Z", and failed it
+   4  said    long decimal           order  dressed number
+          3.3333333333333333333333333333  <  5%: True → False   1 value was not text, as the literal is, for --where "$.v < 5%", and failed it
+          3.3333333333333333333333333333  >  1.2.3: True → False   1 value was not text, as the literal is, for --where "$.v > 1.2.3", and failed it
+          3.3333333333333333333333333333  <=  5%: True → False   1 value was not text, as the literal is, for --where "$.v <= 5%", and failed it
+   4  said    long decimal           order  no ISO date
+          3.3333333333333333333333333333  >  27/12/2026: True → False   1 value was not text, as the literal is, for --where "$.v > 27/12/2026", and failed it
+          3.3333333333333333333333333333  >  2026-W52: True → False   1 value was not text, as the literal is, for --where "$.v > 2026-W52", and failed it
+          3.3333333333333333333333333333  >=  27/12/2026: True → False   1 value was not text, as the literal is, for --where "$.v >= 27/12/2026", and failed it
+   6  said    long decimal           order  quoted date
+          3.3333333333333333333333333333  >  "2026-12-27": True → False   1 value was not text, as the literal is, for --where "$.v > "2026-12-27"", and failed it
+          3.3333333333333333333333333333  >  "2026-12-27T09:41:43.138Z": True → False   1 value was not text, as the literal is, for --where "$.v > "2026-12-27T09:41:43.138Z"", and failed it
+          3.3333333333333333333333333333  >  "2099-01-01": True → False   1 value was not text, as the literal is, for --where "$.v > "2099-01-01"", and failed it
+   2  said    long decimal           order  quoted dressed number
+          3.3333333333333333333333333333  >  "1,234.50": True → False   1 value was not text, as the literal is, for --where "$.v > "1,234.50"", and failed it
+          3.3333333333333333333333333333  >=  "1,234.50": True → False   1 value was not text, as the literal is, for --where "$.v >= "1,234.50"", and failed it
+   6  said    long decimal           order  quoted json
+          3.3333333333333333333333333333  <  "{ }": True → False   1 value was not text, as the literal is, for --where "$.v < "{ }"", and failed it
+          3.3333333333333333333333333333  <  "[]": True → False   1 value was not text, as the literal is, for --where "$.v < "[]"", and failed it
+          3.3333333333333333333333333333  <  '{ "$numberDecimal" : "1000.50" }': True → False   1 value was not text, as the literal is, for --where "$.v < '{ "$numberDecimal" : "1000.50" }'", and failed it
+   8  said    long decimal           order  quoted word
+          3.3333333333333333333333333333  <  "Ready": True → False   1 value was not text, as the literal is, for --where "$.v < "Ready"", and failed it
+          3.3333333333333333333333333333  <  "null": True → False   1 value was not text, as the literal is, for --where "$.v < "null"", and failed it
+          3.3333333333333333333333333333  <  "true": True → False   1 value was not text, as the literal is, for --where "$.v < "true"", and failed it
+  26  said    long decimal           order  word
+          3.3333333333333333333333333333  <  Ready: True → False   1 value was not text, as the literal is, for --where "$.v < Ready", and failed it
+          3.3333333333333333333333333333  <  ready: True → False   1 value was not text, as the literal is, for --where "$.v < ready", and failed it
+          3.3333333333333333333333333333  <  apple: True → False   1 value was not text, as the literal is, for --where "$.v < apple", and failed it
+   4  said    long id                =/!=  long id as a double
+          "1234567890123456789"  =  1.2345678901234568E18: False → True   1 string was read as the number it writes for --where "$.v = 1.2345678901234568E18"; quote the literal to compare text
+          "1234567890123456789"  =  1234567890123456780.0: False → True   1 string was read as the number it writes for --where "$.v = 1234567890123456780.0"; quote the literal to compare text
+          "1234567890123456789"  !=  1.2345678901234568E18: True → False   1 string was read as the number it writes for --where "$.v != 1.2345678901234568E18"; quote the literal to compare text
+  80  said    long id                order  date
+          1234567890123456789  <  2026-12-27: True → False   1 value was not a date for --where "$.v < 2026-12-27", and failed it
+          1.2345678901234568E18  <  2026-12-27: True → False   1 value was not a date for --where "$.v < 2026-12-27", and failed it
+          "1234567890123456789"  <  2026-12-27: True → False   1 value was not a date for --where "$.v < 2026-12-27", and failed it; quote the literal to compare text
+  12  said    long id                order  dressed number
+          1234567890123456789  <  5%: True → False   1 value was not text, as the literal is, for --where "$.v < 5%", and failed it
+          1.2345678901234568E18  <  5%: True → False   1 value was not text, as the literal is, for --where "$.v < 5%", and failed it
+          { "$numberLong" : "1234567890123456789" }  >  5%: True → False   1 value was not text, as the literal is, for --where "$.v > 5%", and failed it
+   4  said    long id                order  long id
+          "1234567890123456789"  >  1234567890123456780: False → True   1 string was read as the number it writes for --where "$.v > 1234567890123456780"; quote the literal to compare text
+          "1234567890123456789"  <=  1234567890123456789: False → True   1 string was read as the number it writes for --where "$.v <= 1234567890123456789"; quote the literal to compare text
+          "1234567890123456789"  >=  1234567890123456789: False → True   1 string was read as the number it writes for --where "$.v >= 1234567890123456789"; quote the literal to compare text
+   4  said    long id                order  long id as a double
+          "1234567890123456789"  <=  1.2345678901234568E18: False → True   1 string was read as the number it writes for --where "$.v <= 1.2345678901234568E18"; quote the literal to compare text
+          "1234567890123456789"  <=  1234567890123456780.0: False → True   1 string was read as the number it writes for --where "$.v <= 1234567890123456780.0"; quote the literal to compare text
+          "1234567890123456789"  >=  1.2345678901234568E18: False → True   1 string was read as the number it writes for --where "$.v >= 1.2345678901234568E18"; quote the literal to compare text
+  14  said    long id                order  no ISO date
+          1234567890123456789  <  27/12/2026: True → False   1 value was not text, as the literal is, for --where "$.v < 27/12/2026", and failed it
+          1.2345678901234568E18  <  27/12/2026: True → False   1 value was not text, as the literal is, for --where "$.v < 27/12/2026", and failed it
+          1234567890123456789  <  2026-W52: True → False   1 value was not text, as the literal is, for --where "$.v < 2026-W52", and failed it
+  34  said    long id                order  number
+          "1234567890123456789"  <  1234e567: False → True   1 string was read as the number it writes for --where "$.v < 1234e567"; quote the literal to compare text
+          "1234567890123456789"  >  500: False → True   1 string was read as the number it writes for --where "$.v > 500"; quote the literal to compare text
+          "1234567890123456789"  >  1000.5: False → True   1 string was read as the number it writes for --where "$.v > 1000.5"; quote the literal to compare text
+  18  said    long id                order  quoted date
+          1234567890123456789  <  "2026-12-27": True → False   1 value was not text, as the literal is, for --where "$.v < "2026-12-27"", and failed it
+          1.2345678901234568E18  <  "2026-12-27": True → False   1 value was not text, as the literal is, for --where "$.v < "2026-12-27"", and failed it
+          1234567890123456789  <  "2026-12-27T09:41:43.138Z": True → False   1 value was not text, as the literal is, for --where "$.v < "2026-12-27T09:41:43.138Z"", and failed it
+   6  said    long id                order  quoted dressed number
+          1234567890123456789  >  "1,234.50": True → False   1 value is a number, and the literal of --where "$.v > "1,234.50"" is text: write it 1234.5 to compare them
+          { "$numberLong" : "1234567890123456789" }  >  "1,234.50": True → False   1 value is a number, and the literal of --where "$.v > "1,234.50"" is text: write it 1234.5 to compare them
+          1.2345678901234568E18  >  "1,234.50": True → False   1 value is a number, and the literal of --where "$.v > "1,234.50"" is text: write it 1234.5 to compare them
+  18  said    long id                order  quoted json
+          1234567890123456789  <  "{ }": True → False   1 value was not text, as the literal is, for --where "$.v < "{ }"", and failed it
+          { "$numberLong" : "1234567890123456789" }  <  "{ }": True → False   1 value was not text, as the literal is, for --where "$.v < "{ }"", and failed it
+          1.2345678901234568E18  <  "{ }": True → False   1 value was not text, as the literal is, for --where "$.v < "{ }"", and failed it
+  24  said    long id                order  quoted word
+          1234567890123456789  <  "Ready": True → False   1 value was not text, as the literal is, for --where "$.v < "Ready"", and failed it
+          1.2345678901234568E18  <  "Ready": True → False   1 value was not text, as the literal is, for --where "$.v < "Ready"", and failed it
+          1234567890123456789  <  "null": True → False   1 value was not text, as the literal is, for --where "$.v < "null"", and failed it
+  74  said    long id                order  word
+          1234567890123456789  <  Ready: True → False   1 value was not text, as the literal is, for --where "$.v < Ready", and failed it
+          1.2345678901234568E18  <  Ready: True → False   1 value was not text, as the literal is, for --where "$.v < Ready", and failed it
+          1234567890123456789  <  ready: True → False   1 value was not text, as the literal is, for --where "$.v < ready", and failed it
+  20  said    long wrapper           order  date
+          { "$numberLong" : "1000" }  >  2026-12-27: True → False   1 value was not a date for --where "$.v > 2026-12-27", and failed it
+          { "$numberLong" : "1000" }  >  2026-12-27T09:41:43.138Z: True → False   1 value was not a date for --where "$.v > 2026-12-27T09:41:43.138Z", and failed it
+          { "$numberLong" : "1000" }  >  2026-12-27T09:41:43Z: True → False   1 value was not a date for --where "$.v > 2026-12-27T09:41:43Z", and failed it
+   4  said    long wrapper           order  dressed number
+          { "$numberLong" : "1000" }  >  5%: True → False   1 value was not text, as the literal is, for --where "$.v > 5%", and failed it
+          { "$numberLong" : "1000" }  >  1.2.3: True → False   1 value was not text, as the literal is, for --where "$.v > 1.2.3", and failed it
+          { "$numberLong" : "1000" }  >=  5%: True → False   1 value was not text, as the literal is, for --where "$.v >= 5%", and failed it
+   4  said    long wrapper           order  no ISO date
+          { "$numberLong" : "1000" }  >  27/12/2026: True → False   1 value was not text, as the literal is, for --where "$.v > 27/12/2026", and failed it
+          { "$numberLong" : "1000" }  >  2026-W52: True → False   1 value was not text, as the literal is, for --where "$.v > 2026-W52", and failed it
+          { "$numberLong" : "1000" }  >=  27/12/2026: True → False   1 value was not text, as the literal is, for --where "$.v >= 27/12/2026", and failed it
+   6  said    long wrapper           order  quoted date
+          { "$numberLong" : "1000" }  >  "2026-12-27": True → False   1 value was not text, as the literal is, for --where "$.v > "2026-12-27"", and failed it
+          { "$numberLong" : "1000" }  >  "2026-12-27T09:41:43.138Z": True → False   1 value was not text, as the literal is, for --where "$.v > "2026-12-27T09:41:43.138Z"", and failed it
+          { "$numberLong" : "1000" }  >  "2099-01-01": True → False   1 value was not text, as the literal is, for --where "$.v > "2099-01-01"", and failed it
+   2  said    long wrapper           order  quoted dressed number
+          { "$numberLong" : "1000" }  >  "1,234.50": True → False   1 value was not text, as the literal is, for --where "$.v > "1,234.50"", and failed it
+          { "$numberLong" : "1000" }  >=  "1,234.50": True → False   1 value was not text, as the literal is, for --where "$.v >= "1,234.50"", and failed it
+   6  said    long wrapper           order  quoted json
+          { "$numberLong" : "1000" }  <  "{ }": True → False   1 value was not text, as the literal is, for --where "$.v < "{ }"", and failed it
+          { "$numberLong" : "1000" }  >  "[]": True → False   1 value was not text, as the literal is, for --where "$.v > "[]"", and failed it
+          { "$numberLong" : "1000" }  >  '{ "$numberDecimal" : "1000.50" }': True → False   1 value was not text, as the literal is, for --where "$.v > '{ "$numberDecimal" : "1000.50" }'", and failed it
+   8  said    long wrapper           order  quoted word
+          { "$numberLong" : "1000" }  >  "Ready": True → False   1 value was not text, as the literal is, for --where "$.v > "Ready"", and failed it
+          { "$numberLong" : "1000" }  >  "null": True → False   1 value was not text, as the literal is, for --where "$.v > "null"", and failed it
+          { "$numberLong" : "1000" }  >  "true": True → False   1 value was not text, as the literal is, for --where "$.v > "true"", and failed it
+  22  said    long wrapper           order  word
+          { "$numberLong" : "1000" }  >  Ready: True → False   1 value was not text, as the literal is, for --where "$.v > Ready", and failed it
+          { "$numberLong" : "1000" }  >  ready: True → False   1 value was not text, as the literal is, for --where "$.v > ready", and failed it
+          { "$numberLong" : "1000" }  >  apple: True → False   1 value was not text, as the literal is, for --where "$.v > apple", and failed it
+  80  said    no ISO date            order  date
+          "20261227T094143Z"  <  2099-01-01: True → False   1 value was not a date for --where "$.v < 2099-01-01", and failed it; quote the literal to compare text
+          "2026-W52-7"  <  2099-01-01: True → False   1 value was not a date for --where "$.v < 2099-01-01", and failed it; quote the literal to compare text
+          "20261227T094143Z"  >  2026-12-27: True → False   1 value was not a date for --where "$.v > 2026-12-27", and failed it; quote the literal to compare text
+  20  said    null                   order  date
+          null  >  2026-12-27: True → False   1 value was not a date for --where "$.v > 2026-12-27", and failed it
+          null  >  2026-12-27T09:41:43.138Z: True → False   1 value was not a date for --where "$.v > 2026-12-27T09:41:43.138Z", and failed it
+          null  >  2026-12-27T09:41:43Z: True → False   1 value was not a date for --where "$.v > 2026-12-27T09:41:43Z", and failed it
+   4  said    null                   order  dressed number
+          null  >  5%: True → False   1 value was not text, as the literal is, for --where "$.v > 5%", and failed it
+          null  >  1.2.3: True → False   1 value was not text, as the literal is, for --where "$.v > 1.2.3", and failed it
+          null  >=  5%: True → False   1 value was not text, as the literal is, for --where "$.v >= 5%", and failed it
+   4  said    null                   order  no ISO date
+          null  >  27/12/2026: True → False   1 value was not text, as the literal is, for --where "$.v > 27/12/2026", and failed it
+          null  >  2026-W52: True → False   1 value was not text, as the literal is, for --where "$.v > 2026-W52", and failed it
+          null  >=  27/12/2026: True → False   1 value was not text, as the literal is, for --where "$.v >= 27/12/2026", and failed it
+   6  said    null                   order  quoted date
+          null  >  "2026-12-27": True → False   1 value was not text, as the literal is, for --where "$.v > "2026-12-27"", and failed it
+          null  >  "2026-12-27T09:41:43.138Z": True → False   1 value was not text, as the literal is, for --where "$.v > "2026-12-27T09:41:43.138Z"", and failed it
+          null  >  "2099-01-01": True → False   1 value was not text, as the literal is, for --where "$.v > "2099-01-01"", and failed it
+   2  said    null                   order  quoted dressed number
+          null  >  "1,234.50": True → False   1 value was not text, as the literal is, for --where "$.v > "1,234.50"", and failed it
+          null  >=  "1,234.50": True → False   1 value was not text, as the literal is, for --where "$.v >= "1,234.50"", and failed it
+   6  said    null                   order  quoted json
+          null  <  "{ }": True → False   1 value was not text, as the literal is, for --where "$.v < "{ }"", and failed it
+          null  <  "[]": True → False   1 value was not text, as the literal is, for --where "$.v < "[]"", and failed it
+          null  <  '{ "$numberDecimal" : "1000.50" }': True → False   1 value was not text, as the literal is, for --where "$.v < '{ "$numberDecimal" : "1000.50" }'", and failed it
+  12  said    null                   order  quoted number
+          null  >  "500": True → False   1 value was not text, as the literal is, for --where "$.v > "500"", and failed it
+          null  >  "1000.5": True → False   1 value was not text, as the literal is, for --where "$.v > "1000.5"", and failed it
+          null  >  "1000.50": True → False   1 value was not text, as the literal is, for --where "$.v > "1000.50"", and failed it
+   8  said    null                   order  quoted word
+          null  <  "Ready": True → False   1 value was not text, as the literal is, for --where "$.v < "Ready"", and failed it
+          null  <  "true": True → False   1 value was not text, as the literal is, for --where "$.v < "true"", and failed it
+          null  >  "1,000": True → False   1 value was not text, as the literal is, for --where "$.v > "1,000"", and failed it
+  22  said    null                   order  word
+          null  <  Ready: True → False   1 value was not text, as the literal is, for --where "$.v < Ready", and failed it
+          null  <  ready: True → False   1 value was not text, as the literal is, for --where "$.v < ready", and failed it
+          null  <  oid: True → False   1 value was not text, as the literal is, for --where "$.v < oid", and failed it
+ 260  said    number                 order  date
+          1000  <  2026-12-27: True → False   1 value was not a date for --where "$.v < 2026-12-27", and failed it
+          1000.50  <  2026-12-27: True → False   1 value was not a date for --where "$.v < 2026-12-27", and failed it
+          -3  <  2026-12-27: True → False   1 value was not a date for --where "$.v < 2026-12-27", and failed it
+  52  said    number                 order  dressed number
+          1000  <  5%: True → False   1 value was not text, as the literal is, for --where "$.v < 5%", and failed it
+          1000.50  <  5%: True → False   1 value was not text, as the literal is, for --where "$.v < 5%", and failed it
+          5  <  5%: True → False   1 value was not text, as the literal is, for --where "$.v < 5%", and failed it
+  52  said    number                 order  no ISO date
+          1000  <  27/12/2026: True → False   1 value was not text, as the literal is, for --where "$.v < 27/12/2026", and failed it
+          1000.50  <  27/12/2026: True → False   1 value was not text, as the literal is, for --where "$.v < 27/12/2026", and failed it
+          -3  <  27/12/2026: True → False   1 value was not text, as the literal is, for --where "$.v < 27/12/2026", and failed it
+  78  said    number                 order  quoted date
+          1000  <  "2026-12-27": True → False   1 value was not text, as the literal is, for --where "$.v < "2026-12-27"", and failed it
+          1000.50  <  "2026-12-27": True → False   1 value was not text, as the literal is, for --where "$.v < "2026-12-27"", and failed it
+          -3  <  "2026-12-27": True → False   1 value was not text, as the literal is, for --where "$.v < "2026-12-27"", and failed it
+  26  said    number                 order  quoted dressed number
+          -3  <  "1,234.50": True → False   1 value is a number, and the literal of --where "$.v < "1,234.50"" is text: write it 1234.5 to compare them
+          0  <  "1,234.50": True → False   1 value is a number, and the literal of --where "$.v < "1,234.50"" is text: write it 1234.5 to compare them
+          -1234.5  <  "1,234.50": True → False   1 value is a number, and the literal of --where "$.v < "1,234.50"" is text: write it 1234.5 to compare them
+  78  said    number                 order  quoted json
+          1000  <  "{ }": True → False   1 value was not text, as the literal is, for --where "$.v < "{ }"", and failed it
+          1000.50  <  "{ }": True → False   1 value was not text, as the literal is, for --where "$.v < "{ }"", and failed it
+          5  <  "{ }": True → False   1 value was not text, as the literal is, for --where "$.v < "{ }"", and failed it
+ 104  said    number                 order  quoted word
+          1000  <  "Ready": True → False   1 value was not text, as the literal is, for --where "$.v < "Ready"", and failed it
+          1000.50  <  "Ready": True → False   1 value was not text, as the literal is, for --where "$.v < "Ready"", and failed it
+          5  <  "Ready": True → False   1 value was not text, as the literal is, for --where "$.v < "Ready"", and failed it
+ 338  said    number                 order  word
+          1000  <  Ready: True → False   1 value was not text, as the literal is, for --where "$.v < Ready", and failed it
+          1000.50  <  Ready: True → False   1 value was not text, as the literal is, for --where "$.v < Ready", and failed it
+          5  <  Ready: True → False   1 value was not text, as the literal is, for --where "$.v < Ready", and failed it
+  40  said    object                 order  date
+          {"a":1,"b":"x"}  >  2026-12-27: True → False   1 value was not a date for --where "$.v > 2026-12-27", and failed it ($.v is an object: name a member, such as $.v.a)
+          {"integerValue":"5"}  >  2026-12-27: True → False   1 value was not a date for --where "$.v > 2026-12-27", and failed it ($.v is an object: name a member, such as $.v.integerValue)
+          {"a":1,"b":"x"}  >  2026-12-27T09:41:43.138Z: True → False   1 value was not a date for --where "$.v > 2026-12-27T09:41:43.138Z", and failed it ($.v is an object: name a member, such as $.v.a)
+   8  said    object                 order  dressed number
+          {"a":1,"b":"x"}  >  5%: True → False   1 value was an object or an array for --where "$.v > 5%", and failed it ($.v is an object: name a member, such as $.v.a)
+          {"integerValue":"5"}  >  5%: True → False   1 value was an object or an array for --where "$.v > 5%", and failed it ($.v is an object: name a member, such as $.v.integerValue)
+          {"a":1,"b":"x"}  >  1.2.3: True → False   1 value was an object or an array for --where "$.v > 1.2.3", and failed it ($.v is an object: name a member, such as $.v.a)
+   8  said    object                 order  no ISO date
+          {"a":1,"b":"x"}  >  27/12/2026: True → False   1 value was an object or an array for --where "$.v > 27/12/2026", and failed it ($.v is an object: name a member, such as $.v.a)
+          {"integerValue":"5"}  >  27/12/2026: True → False   1 value was an object or an array for --where "$.v > 27/12/2026", and failed it ($.v is an object: name a member, such as $.v.integerValue)
+          {"a":1,"b":"x"}  >  2026-W52: True → False   1 value was an object or an array for --where "$.v > 2026-W52", and failed it ($.v is an object: name a member, such as $.v.a)
+  12  said    object                 order  quoted date
+          {"a":1,"b":"x"}  >  "2026-12-27": True → False   1 value was an object or an array for --where "$.v > "2026-12-27"", and failed it ($.v is an object: name a member, such as $.v.a)
+          {"integerValue":"5"}  >  "2026-12-27": True → False   1 value was an object or an array for --where "$.v > "2026-12-27"", and failed it ($.v is an object: name a member, such as $.v.integerValue)
+          {"a":1,"b":"x"}  >  "2026-12-27T09:41:43.138Z": True → False   1 value was an object or an array for --where "$.v > "2026-12-27T09:41:43.138Z"", and failed it ($.v is an object: name a member, such as $.v.a)
+   4  said    object                 order  quoted dressed number
+          {"a":1,"b":"x"}  >  "1,234.50": True → False   1 value was an object or an array for --where "$.v > "1,234.50"", and failed it ($.v is an object: name a member, such as $.v.a)
+          {"integerValue":"5"}  >  "1,234.50": True → False   1 value was an object or an array for --where "$.v > "1,234.50"", and failed it ($.v is an object: name a member, such as $.v.integerValue)
+          {"a":1,"b":"x"}  >=  "1,234.50": True → False   1 value was an object or an array for --where "$.v >= "1,234.50"", and failed it ($.v is an object: name a member, such as $.v.a)
+  12  said    object                 order  quoted json
+          {"a":1,"b":"x"}  >  "{ }": True → False   1 value was an object or an array for --where "$.v > "{ }"", and failed it ($.v is an object: name a member, such as $.v.a)
+          {"integerValue":"5"}  >  "{ }": True → False   1 value was an object or an array for --where "$.v > "{ }"", and failed it ($.v is an object: name a member, such as $.v.integerValue)
+          {"a":1,"b":"x"}  >  "[]": True → False   1 value was an object or an array for --where "$.v > "[]"", and failed it ($.v is an object: name a member, such as $.v.a)
+  24  said    object                 order  quoted number
+          {"a":1,"b":"x"}  >  "500": True → False   1 value was an object or an array for --where "$.v > "500"", and failed it ($.v is an object: name a member, such as $.v.a)
+          {"integerValue":"5"}  >  "500": True → False   1 value was an object or an array for --where "$.v > "500"", and failed it ($.v is an object: name a member, such as $.v.integerValue)
+          {"a":1,"b":"x"}  >  "1000.5": True → False   1 value was an object or an array for --where "$.v > "1000.5"", and failed it ($.v is an object: name a member, such as $.v.a)
+  16  said    object                 order  quoted word
+          {"a":1,"b":"x"}  >  "Ready": True → False   1 value was an object or an array for --where "$.v > "Ready"", and failed it ($.v is an object: name a member, such as $.v.a)
+          {"integerValue":"5"}  >  "Ready": True → False   1 value was an object or an array for --where "$.v > "Ready"", and failed it ($.v is an object: name a member, such as $.v.integerValue)
+          {"a":1,"b":"x"}  >  "null": True → False   1 value was an object or an array for --where "$.v > "null"", and failed it ($.v is an object: name a member, such as $.v.a)
+  44  said    object                 order  word
+          {"a":1,"b":"x"}  >  Ready: True → False   1 value was an object or an array for --where "$.v > Ready", and failed it ($.v is an object: name a member, such as $.v.a)
+          {"integerValue":"5"}  >  Ready: True → False   1 value was an object or an array for --where "$.v > Ready", and failed it ($.v is an object: name a member, such as $.v.integerValue)
+          {"a":1,"b":"x"}  >  ready: True → False   1 value was an object or an array for --where "$.v > ready", and failed it ($.v is an object: name a member, such as $.v.a)
+   6  said    string amount          =/!=  number
+          "1000.50"  =  1000.5: False → True   1 string was read as the number it writes for --where "$.v = 1000.5"; quote the literal to compare text
+          "1.10"  =  1.1: False → True   1 string was read as the number it writes for --where "$.v = 1.1"; quote the literal to compare text
+          "5"  =  +5: False → True   1 string was read as the number it writes for --where "$.v = +5"; quote the literal to compare text
+ 100  said    string amount          order  date
+          "1000.50"  <  2026-12-27: True → False   1 value was not a date for --where "$.v < 2026-12-27", and failed it; quote the literal to compare text
+          "1.10"  <  2026-12-27: True → False   1 value was not a date for --where "$.v < 2026-12-27", and failed it; quote the literal to compare text
+          "-3"  <  2026-12-27: True → False   1 value was not a date for --where "$.v < 2026-12-27", and failed it; quote the literal to compare text
+  20  said    string amount          order  long id
+          "1000.50"  <  1234567890123456789: False → True   1 string was read as the number it writes for --where "$.v < 1234567890123456789"; quote the literal to compare text
+          "5"  <  1234567890123456789: False → True   1 string was read as the number it writes for --where "$.v < 1234567890123456789"; quote the literal to compare text
+          "600"  <  1234567890123456789: False → True   1 string was read as the number it writes for --where "$.v < 1234567890123456789"; quote the literal to compare text
+  20  said    string amount          order  long id as a double
+          "1000.50"  <  1.2345678901234568E18: False → True   1 string was read as the number it writes for --where "$.v < 1.2345678901234568E18"; quote the literal to compare text
+          "5"  <  1.2345678901234568E18: False → True   1 string was read as the number it writes for --where "$.v < 1.2345678901234568E18"; quote the literal to compare text
+          "600"  <  1.2345678901234568E18: False → True   1 string was read as the number it writes for --where "$.v < 1.2345678901234568E18"; quote the literal to compare text
+  10  said    string amount          order  no ISO date
+          "1000.50"  <  20261227: False → True   1 string was read as the number it writes for --where "$.v < 20261227"; quote the literal to compare text
+          "5"  <  20261227: False → True   1 string was read as the number it writes for --where "$.v < 20261227"; quote the literal to compare text
+          "600"  <  20261227: False → True   1 string was read as the number it writes for --where "$.v < 20261227"; quote the literal to compare text
+ 170  said    string amount          order  number
+          "5"  <  500: False → True   1 string was read as the number it writes for --where "$.v < 500"; quote the literal to compare text
+          "1.10"  <  500: False → True   1 string was read as the number it writes for --where "$.v < 500"; quote the literal to compare text
+          "-3"  <  500: False → True   1 string was read as the number it writes for --where "$.v < 500"; quote the literal to compare text
+   2  said    string date            =/!=  date
+          "2026-12-27T09:41:43"  =  2026-12-27T09:41:43Z: False → True   1 time had no zone and was read as UTC for --where "$.v = 2026-12-27T09:41:43Z"
+          "2026-12-27T09:41:43"  !=  2026-12-27T09:41:43Z: True → False   1 time had no zone and was read as UTC for --where "$.v != 2026-12-27T09:41:43Z"
+   6  said    string date            order  date
+          "2026-12-27T09:41:43"  <  2026-12-27T09:41:43Z: True → False   1 time had no zone and was read as UTC for --where "$.v < 2026-12-27T09:41:43Z"
+          "2026-12-27"  <  2026-12-27T01:00:00+02:00: True → False   1 time had no zone and was read as UTC for --where "$.v < 2026-12-27T01:00:00+02:00"
+          "2026-12-27"  >  2026-12-27T01:00:00+02:00: False → True   1 time had no zone and was read as UTC for --where "$.v > 2026-12-27T01:00:00+02:00"
+ 180  said    string word            order  date
+          ""  <  2026-12-27: True → False   1 value was not a date for --where "$.v < 2026-12-27", and failed it; quote the literal to compare text
+          "07700900000"  <  2026-12-27: True → False   1 value was not a date for --where "$.v < 2026-12-27", and failed it; quote the literal to compare text
+          "1234e567"  <  2026-12-27: True → False   1 value was not a date for --where "$.v < 2026-12-27", and failed it; quote the literal to compare text
+ 160  said    string, dressed number order  date
+          "$500"  <  2026-12-27: True → False   1 value was not a date for --where "$.v < 2026-12-27", and failed it; quote the literal to compare text
+          "1.2.3"  <  2026-12-27: True → False   1 value was not a date for --where "$.v < 2026-12-27", and failed it; quote the literal to compare text
+          "0x10"  <  2026-12-27: True → False   1 value was not a date for --where "$.v < 2026-12-27", and failed it; quote the literal to compare text
+  20  said    timestamp wrapper      order  date
+          { "$timestamp" : { "t" : 1798364503, "i" : 1 } }  >  2026-12-27: True → False   1 value was not a date for --where "$.v > 2026-12-27", and failed it ($.v is an object: name one of its members)
+          { "$timestamp" : { "t" : 1798364503, "i" : 1 } }  >  2026-12-27T09:41:43.138Z: True → False   1 value was not a date for --where "$.v > 2026-12-27T09:41:43.138Z", and failed it ($.v is an object: name one of its members)
+          { "$timestamp" : { "t" : 1798364503, "i" : 1 } }  >  2026-12-27T09:41:43Z: True → False   1 value was not a date for --where "$.v > 2026-12-27T09:41:43Z", and failed it ($.v is an object: name one of its members)
+   4  said    timestamp wrapper      order  dressed number
+          { "$timestamp" : { "t" : 1798364503, "i" : 1 } }  >  5%: True → False   1 value was an object or an array for --where "$.v > 5%", and failed it ($.v is an object: name one of its members)
+          { "$timestamp" : { "t" : 1798364503, "i" : 1 } }  >  1.2.3: True → False   1 value was an object or an array for --where "$.v > 1.2.3", and failed it ($.v is an object: name one of its members)
+          { "$timestamp" : { "t" : 1798364503, "i" : 1 } }  >=  5%: True → False   1 value was an object or an array for --where "$.v >= 5%", and failed it ($.v is an object: name one of its members)
+   4  said    timestamp wrapper      order  no ISO date
+          { "$timestamp" : { "t" : 1798364503, "i" : 1 } }  >  27/12/2026: True → False   1 value was an object or an array for --where "$.v > 27/12/2026", and failed it ($.v is an object: name one of its members)
+          { "$timestamp" : { "t" : 1798364503, "i" : 1 } }  >  2026-W52: True → False   1 value was an object or an array for --where "$.v > 2026-W52", and failed it ($.v is an object: name one of its members)
+          { "$timestamp" : { "t" : 1798364503, "i" : 1 } }  >=  27/12/2026: True → False   1 value was an object or an array for --where "$.v >= 27/12/2026", and failed it ($.v is an object: name one of its members)
+   6  said    timestamp wrapper      order  quoted date
+          { "$timestamp" : { "t" : 1798364503, "i" : 1 } }  >  "2026-12-27": True → False   1 value was an object or an array for --where "$.v > "2026-12-27"", and failed it ($.v is an object: name one of its members)
+          { "$timestamp" : { "t" : 1798364503, "i" : 1 } }  >  "2026-12-27T09:41:43.138Z": True → False   1 value was an object or an array for --where "$.v > "2026-12-27T09:41:43.138Z"", and failed it ($.v is an object: name one of its members)
+          { "$timestamp" : { "t" : 1798364503, "i" : 1 } }  >  "2099-01-01": True → False   1 value was an object or an array for --where "$.v > "2099-01-01"", and failed it ($.v is an object: name one of its members)
+   2  said    timestamp wrapper      order  quoted dressed number
+          { "$timestamp" : { "t" : 1798364503, "i" : 1 } }  >  "1,234.50": True → False   1 value was an object or an array for --where "$.v > "1,234.50"", and failed it ($.v is an object: name one of its members)
+          { "$timestamp" : { "t" : 1798364503, "i" : 1 } }  >=  "1,234.50": True → False   1 value was an object or an array for --where "$.v >= "1,234.50"", and failed it ($.v is an object: name one of its members)
+   6  said    timestamp wrapper      order  quoted json
+          { "$timestamp" : { "t" : 1798364503, "i" : 1 } }  <  "{ }": True → False   1 value was an object or an array for --where "$.v < "{ }"", and failed it ($.v is an object: name one of its members)
+          { "$timestamp" : { "t" : 1798364503, "i" : 1 } }  >  "[]": True → False   1 value was an object or an array for --where "$.v > "[]"", and failed it ($.v is an object: name one of its members)
+          { "$timestamp" : { "t" : 1798364503, "i" : 1 } }  >  '{ "$numberDecimal" : "1000.50" }': True → False   1 value was an object or an array for --where "$.v > '{ "$numberDecimal" : "1000.50" }'", and failed it ($.v is an object: name one of its members)
+  12  said    timestamp wrapper      order  quoted number
+          { "$timestamp" : { "t" : 1798364503, "i" : 1 } }  >  "500": True → False   1 value was an object or an array for --where "$.v > "500"", and failed it ($.v is an object: name one of its members)
+          { "$timestamp" : { "t" : 1798364503, "i" : 1 } }  >  "1000.5": True → False   1 value was an object or an array for --where "$.v > "1000.5"", and failed it ($.v is an object: name one of its members)
+          { "$timestamp" : { "t" : 1798364503, "i" : 1 } }  >  "1000.50": True → False   1 value was an object or an array for --where "$.v > "1000.50"", and failed it ($.v is an object: name one of its members)
+   8  said    timestamp wrapper      order  quoted word
+          { "$timestamp" : { "t" : 1798364503, "i" : 1 } }  >  "Ready": True → False   1 value was an object or an array for --where "$.v > "Ready"", and failed it ($.v is an object: name one of its members)
+          { "$timestamp" : { "t" : 1798364503, "i" : 1 } }  >  "null": True → False   1 value was an object or an array for --where "$.v > "null"", and failed it ($.v is an object: name one of its members)
+          { "$timestamp" : { "t" : 1798364503, "i" : 1 } }  >  "true": True → False   1 value was an object or an array for --where "$.v > "true"", and failed it ($.v is an object: name one of its members)
+  22  said    timestamp wrapper      order  word
+          { "$timestamp" : { "t" : 1798364503, "i" : 1 } }  >  Ready: True → False   1 value was an object or an array for --where "$.v > Ready", and failed it ($.v is an object: name one of its members)
+          { "$timestamp" : { "t" : 1798364503, "i" : 1 } }  >  ready: True → False   1 value was an object or an array for --where "$.v > ready", and failed it ($.v is an object: name one of its members)
+          { "$timestamp" : { "t" : 1798364503, "i" : 1 } }  >  apple: True → False   1 value was an object or an array for --where "$.v > apple", and failed it ($.v is an object: name one of its members)
+  20  said    true                   order  date
+          true  >  2026-12-27: True → False   1 value was not a date for --where "$.v > 2026-12-27", and failed it
+          true  >  2026-12-27T09:41:43.138Z: True → False   1 value was not a date for --where "$.v > 2026-12-27T09:41:43.138Z", and failed it
+          true  >  2026-12-27T09:41:43Z: True → False   1 value was not a date for --where "$.v > 2026-12-27T09:41:43Z", and failed it
+   4  said    true                   order  dressed number
+          true  >  5%: True → False   1 value was not text, as the literal is, for --where "$.v > 5%", and failed it
+          true  >  1.2.3: True → False   1 value was not text, as the literal is, for --where "$.v > 1.2.3", and failed it
+          true  >=  5%: True → False   1 value was not text, as the literal is, for --where "$.v >= 5%", and failed it
+   4  said    true                   order  no ISO date
+          true  >  27/12/2026: True → False   1 value was not text, as the literal is, for --where "$.v > 27/12/2026", and failed it
+          true  >  2026-W52: True → False   1 value was not text, as the literal is, for --where "$.v > 2026-W52", and failed it
+          true  >=  27/12/2026: True → False   1 value was not text, as the literal is, for --where "$.v >= 27/12/2026", and failed it
+   6  said    true                   order  quoted date
+          true  >  "2026-12-27": True → False   1 value was not text, as the literal is, for --where "$.v > "2026-12-27"", and failed it
+          true  >  "2026-12-27T09:41:43.138Z": True → False   1 value was not text, as the literal is, for --where "$.v > "2026-12-27T09:41:43.138Z"", and failed it
+          true  >  "2099-01-01": True → False   1 value was not text, as the literal is, for --where "$.v > "2099-01-01"", and failed it
+   2  said    true                   order  quoted dressed number
+          true  >  "1,234.50": True → False   1 value was not text, as the literal is, for --where "$.v > "1,234.50"", and failed it
+          true  >=  "1,234.50": True → False   1 value was not text, as the literal is, for --where "$.v >= "1,234.50"", and failed it
+   6  said    true                   order  quoted json
+          true  <  "{ }": True → False   1 value was not text, as the literal is, for --where "$.v < "{ }"", and failed it
+          true  <  "[]": True → False   1 value was not text, as the literal is, for --where "$.v < "[]"", and failed it
+          true  <  '{ "$numberDecimal" : "1000.50" }': True → False   1 value was not text, as the literal is, for --where "$.v < '{ "$numberDecimal" : "1000.50" }'", and failed it
+  12  said    true                   order  quoted number
+          true  >  "500": True → False   1 value was not text, as the literal is, for --where "$.v > "500"", and failed it
+          true  >  "1000.5": True → False   1 value was not text, as the literal is, for --where "$.v > "1000.5"", and failed it
+          true  >  "1000.50": True → False   1 value was not text, as the literal is, for --where "$.v > "1000.50"", and failed it
+   8  said    true                   order  quoted word
+          true  >  "Ready": True → False   1 value was not text, as the literal is, for --where "$.v > "Ready"", and failed it
+          true  >  "null": True → False   1 value was not text, as the literal is, for --where "$.v > "null"", and failed it
+          true  >  "1,000": True → False   1 value was not text, as the literal is, for --where "$.v > "1,000"", and failed it
+  22  said    true                   order  word
+          true  <  {: True → False   1 value was not text, as the literal is, for --where "$.v < {", and failed it
+          true  <  z: True → False   1 value was not text, as the literal is, for --where "$.v < z", and failed it
+          true  >  Ready: True → False   1 value was not text, as the literal is, for --where "$.v > Ready", and failed it
+   2  silent  array                  =/!=  json
+          [1,2]  =  [1, 2]: False → True
+          [1,2]  !=  [1, 2]: True → False
+   4  silent  date wrapper           =/!=  date
+          { "$date" : "2026-12-27T00:00:00Z" }  =  2026-12-27: False → True
+          { "$date" : "2026-12-27T09:41:43.138Z" }  =  2026-12-27T09:41:43.138Z: False → True
+          { "$date" : "2026-12-27T00:00:00Z" }  !=  2026-12-27: True → False
+   4  silent  date wrapper           =/!=  quoted date
+          { "$date" : "2026-12-27T00:00:00Z" }  =  "2026-12-27": False → True
+          { "$date" : "2026-12-27T09:41:43.138Z" }  =  "2026-12-27T09:41:43.138Z": False → True
+          { "$date" : "2026-12-27T00:00:00Z" }  !=  "2026-12-27": True → False
+  28  silent  date wrapper           order  date
+          { "$date" : "2026-12-27T00:00:00Z" }  <  2026-12-27T09:41:43.138Z: False → True
+          { "$date" : "2026-12-27T00:00:00Z" }  <  2026-12-27T09:41:43Z: False → True
+          { "$date" : "2026-12-27T09:41:43.138Z" }  <  2099-01-01: False → True
+  16  silent  date wrapper           order  quoted date
+          { "$date" : "2026-12-27T00:00:00Z" }  <  "2026-12-27T09:41:43.138Z": False → True
+          { "$date" : "2026-12-27T09:41:43.138Z" }  <  "2099-01-01": False → True
+          { "$date" : "2026-12-27T00:00:00Z" }  <  "2099-01-01": False → True
+   2  silent  date wrapper           ~/!~  json
+          { "$date" : "2026-12-27T09:41:43.138Z" }  ~  { "$date" : "2026-12-27T09:41:43.138Z" }: True → False
+          { "$date" : "2026-12-27T09:41:43.138Z" }  !~  { "$date" : "2026-12-27T09:41:43.138Z" }: False → True
+   8  silent  date wrapper           ~/!~  word
+          { "$date" : "2026-12-27T09:41:43.138Z" }  ~  a: True → False
+          { "$date" : "2026-12-27T00:00:00Z" }  ~  a: True → False
+          { "$date" : "2026-12-27T09:41:43.138Z" }  ~  {: True → False
+   2  silent  date wrapper, far      =/!=  date
+          { "$date" : { "$numberLong" : "-62135596800000" } }  =  0001-01-01: False → True
+          { "$date" : { "$numberLong" : "-62135596800000" } }  !=  0001-01-01: True → False
+  38  silent  date wrapper, far      order  date
+          { "$date" : { "$numberLong" : "-62135596800000" } }  <  2026-12-27: False → True
+          { "$date" : { "$numberLong" : "-62135596800000" } }  <  2026-12-27T09:41:43.138Z: False → True
+          { "$date" : { "$numberLong" : "-62135596800000" } }  <  2026-12-27T09:41:43Z: False → True
+  12  silent  date wrapper, far      order  quoted date
+          { "$date" : { "$numberLong" : "-62135596800000" } }  <  "2026-12-27": False → True
+          { "$date" : { "$numberLong" : "-62135596800000" } }  <  "2026-12-27T09:41:43.138Z": False → True
+          { "$date" : { "$numberLong" : "-62135596800000" } }  <  "2099-01-01": False → True
+   2  silent  date wrapper, far      ~/!~  date
+          { "$date" : { "$numberLong" : "-62135596800000" } }  ~  0001-01-01: False → True
+          { "$date" : { "$numberLong" : "-62135596800000" } }  !~  0001-01-01: True → False
+   2  silent  date wrapper, far      ~/!~  number
+          { "$date" : { "$numberLong" : "-62135596800000" } }  ~  5: True → False
+          { "$date" : { "$numberLong" : "-62135596800000" } }  !~  5: False → True
+   2  silent  date wrapper, far      ~/!~  quoted number
+          { "$date" : { "$numberLong" : "-62135596800000" } }  ~  "5": True → False
+          { "$date" : { "$numberLong" : "-62135596800000" } }  !~  "5": False → True
+  14  silent  date wrapper, far      ~/!~  word
+          { "$date" : { "$numberLong" : "8640000000000000" } }  ~  a: True → False
+          { "$date" : { "$numberLong" : "-62135596800000" } }  ~  a: True → False
+          { "$date" : { "$numberLong" : "8640000000000000" } }  ~  {: True → False
+   6  silent  date, other spelling   =/!=  date
+          "2026-12-27 11:41:43 +0200 SAST"  =  2026-12-27T09:41:43Z: False → True
+          "2026-12-27T11:41:43+02:00[Europe/Paris]"  =  2026-12-27T09:41:43Z: False → True
+          "2026-12-27 09:41:43 UTC"  =  2026-12-27T09:41:43Z: False → True
+  22  silent  date, other spelling   order  date
+          "2026-12-27T11:41:43+02:00[Europe/Paris]"  <  2026-12-27T09:41:43.138Z: False → True
+          "2026-12-27 11:41:43 +0200 SAST"  <  2026-12-27T09:41:43Z: True → False
+          "2026-12-27 09:41:43 UTC"  <  2026-12-27T09:41:43Z: True → False
+  16  silent  date, other spelling   order  word
+          "2026-12-27 11:41:43 +0200 SAST"  <  NaN: False → True
+          "2026-12-27T11:41:43+02:00[Europe/Paris]"  <  NaN: False → True
+          "2026-12-27 09:41:43,138"  <  NaN: False → True
+   4  silent  day at an offset       order  date
+          "2026-12-26T20:00:00-05:00"  <  2026-12-27T01:00:00+02:00: True → False
+          "2026-12-26T20:00:00-05:00"  >  2026-12-27T01:00:00+02:00: False → True
+          "2026-12-26T20:00:00-05:00"  <=  2026-12-27T01:00:00+02:00: True → False
+  12  silent  day at an offset       order  word
+          "2026-12-27T01:00:00+02:00"  <  NaN: False → True
+          "2026-12-26T20:00:00-05:00"  <  NaN: False → True
+          "2026-12-27T00:00:00+02:00"  <  NaN: False → True
+   8  silent  decimal wrapper        =/!=  number
+          { "$numberDecimal" : "1000.50" }  =  1000.5: False → True
+          { "$numberDecimal" : "1000.50" }  =  1000.50: False → True
+          { "$numberDecimal" : "5" }  =  5: False → True
+   6  silent  decimal wrapper        =/!=  quoted number
+          { "$numberDecimal" : "1000.50" }  =  "1000.5": False → True
+          { "$numberDecimal" : "1000.50" }  =  "1000.50": False → True
+          { "$numberDecimal" : "5" }  =  "5": False → True
+   8  silent  decimal wrapper        order  long id
+          { "$numberDecimal" : "1000.50" }  <  1234567890123456789: False → True
+          { "$numberDecimal" : "5" }  <  1234567890123456789: False → True
+          { "$numberDecimal" : "1000.50" }  <  1234567890123456780: False → True
+   8  silent  decimal wrapper        order  long id as a double
+          { "$numberDecimal" : "1000.50" }  <  1.2345678901234568E18: False → True
+          { "$numberDecimal" : "5" }  <  1.2345678901234568E18: False → True
+          { "$numberDecimal" : "1000.50" }  <  1234567890123456780.0: False → True
+   4  silent  decimal wrapper        order  no ISO date
+          { "$numberDecimal" : "1000.50" }  <  20261227: False → True
+          { "$numberDecimal" : "5" }  <  20261227: False → True
+          { "$numberDecimal" : "1000.50" }  <=  20261227: False → True
+  68  silent  decimal wrapper        order  number
+          { "$numberDecimal" : "5" }  <  500: False → True
+          { "$numberDecimal" : "5" }  <  1000.5: False → True
+          { "$numberDecimal" : "5" }  <  1000.50: False → True
+  22  silent  decimal wrapper        order  quoted number
+          { "$numberDecimal" : "5" }  <  "500": False → True
+          { "$numberDecimal" : "5" }  <  "1000.5": False → True
+          { "$numberDecimal" : "5" }  <  "1000.50": False → True
+   2  silent  decimal wrapper        ~/!~  json
+          { "$numberDecimal" : "1000.50" }  ~  { "$numberDecimal" : "1000.50" }: True → False
+          { "$numberDecimal" : "1000.50" }  !~  { "$numberDecimal" : "1000.50" }: False → True
+   2  silent  decimal wrapper        ~/!~  quoted json
+          { "$numberDecimal" : "1000.50" }  ~  '{ "$numberDecimal" : "1000.50" }': True → False
+          { "$numberDecimal" : "1000.50" }  !~  '{ "$numberDecimal" : "1000.50" }': False → True
+  12  silent  decimal wrapper        ~/!~  word
+          { "$numberDecimal" : "1000.50" }  ~  a: True → False
+          { "$numberDecimal" : "5" }  ~  a: True → False
+          { "$numberDecimal" : "1000.50" }  ~  {: True → False
+   2  silent  double wrapper NaN     =/!=  word
+          { "$numberDouble" : "NaN" }  =  NaN: False → True
+          { "$numberDouble" : "NaN" }  !=  NaN: True → False
+   4  silent  double wrapper NaN     ~/!~  word
+          { "$numberDouble" : "NaN" }  ~  {: True → False
+          { "$numberDouble" : "NaN" }  ~  M: True → False
+          { "$numberDouble" : "NaN" }  !~  {: False → True
+   4  silent  double, 17 digits      =/!=  number
+          { "$numberDouble" : "19.989999999999998" }  =  19.99: False → True
+          { "$numberDouble" : "19.989999999999998" }  =  19.989999999999998: False → True
+          { "$numberDouble" : "19.989999999999998" }  !=  19.99: True → False
+   2  silent  double, 17 digits      =/!=  quoted number
+          { "$numberDouble" : "19.989999999999998" }  =  "19.99": False → True
+          { "$numberDouble" : "19.989999999999998" }  !=  "19.99": True → False
+   4  silent  double, 17 digits      order  long id
+          { "$numberDouble" : "19.989999999999998" }  <  1234567890123456789: False → True
+          { "$numberDouble" : "19.989999999999998" }  <  1234567890123456780: False → True
+          { "$numberDouble" : "19.989999999999998" }  <=  1234567890123456789: False → True
+   4  silent  double, 17 digits      order  long id as a double
+          { "$numberDouble" : "19.989999999999998" }  <  1.2345678901234568E18: False → True
+          { "$numberDouble" : "19.989999999999998" }  <  1234567890123456780.0: False → True
+          { "$numberDouble" : "19.989999999999998" }  <=  1.2345678901234568E18: False → True
+   2  silent  double, 17 digits      order  no ISO date
+          { "$numberDouble" : "19.989999999999998" }  <  20261227: False → True
+          { "$numberDouble" : "19.989999999999998" }  <=  20261227: False → True
+  34  silent  double, 17 digits      order  number
+          { "$numberDouble" : "19.989999999999998" }  <  500: False → True
+          { "$numberDouble" : "19.989999999999998" }  <  1000.5: False → True
+          { "$numberDouble" : "19.989999999999998" }  <  1000.50: False → True
+  14  silent  double, 17 digits      order  quoted number
+          { "$numberDouble" : "19.989999999999998" }  <  "500": False → True
+          { "$numberDouble" : "19.989999999999998" }  <  "1000.5": False → True
+          { "$numberDouble" : "19.989999999999998" }  <  "1000.50": False → True
+   4  silent  double, 17 digits      ~/!~  word
+          { "$numberDouble" : "19.989999999999998" }  ~  {: True → False
+          { "$numberDouble" : "19.989999999999998" }  ~  M: True → False
+          { "$numberDouble" : "19.989999999999998" }  !~  {: False → True
+   2  silent  dynamo bool            =/!=  quoted word
+          {"BOOL":true}  =  "true": False → True
+          {"BOOL":true}  !=  "true": True → False
+   2  silent  dynamo bool            =/!=  word
+          {"BOOL":true}  =  true: False → True
+          {"BOOL":true}  !=  true: True → False
+   2  silent  dynamo bool            ~/!~  word
+          {"BOOL":true}  ~  {: True → False
+          {"BOOL":true}  !~  {: False → True
+   4  silent  dynamo null            =/!=  null
+          {"NULL":true}  =  null: False → True
+          {"NULL":true}  =  NULL: False → True
+          {"NULL":true}  !=  null: True → False
+   2  silent  dynamo null            =/!=  quoted word
+          {"NULL":true}  =  "null": False → True
+          {"NULL":true}  !=  "null": True → False
+   2  silent  dynamo null            ~/!~  quoted word
+          {"NULL":true}  ~  "true": True → False
+          {"NULL":true}  !~  "true": False → True
+   4  silent  dynamo null            ~/!~  word
+          {"NULL":true}  ~  true: True → False
+          {"NULL":true}  ~  {: True → False
+          {"NULL":true}  !~  true: False → True
+   4  silent  dynamo number          =/!=  number
+          {"N":"1000.50"}  =  1000.5: False → True
+          {"N":"1000.50"}  =  1000.50: False → True
+          {"N":"1000.50"}  !=  1000.5: True → False
+   4  silent  dynamo number          =/!=  quoted number
+          {"N":"1000.50"}  =  "1000.5": False → True
+          {"N":"1000.50"}  =  "1000.50": False → True
+          {"N":"1000.50"}  !=  "1000.5": True → False
+   4  silent  dynamo number          order  long id
+          {"N":"1000.50"}  <  1234567890123456789: False → True
+          {"N":"1000.50"}  <  1234567890123456780: False → True
+          {"N":"1000.50"}  <=  1234567890123456789: False → True
+   4  silent  dynamo number          order  long id as a double
+          {"N":"1000.50"}  <  1.2345678901234568E18: False → True
+          {"N":"1000.50"}  <  1234567890123456780.0: False → True
+          {"N":"1000.50"}  <=  1.2345678901234568E18: False → True
+   2  silent  dynamo number          order  no ISO date
+          {"N":"1000.50"}  <  20261227: False → True
+          {"N":"1000.50"}  <=  20261227: False → True
+  34  silent  dynamo number          order  number
+          {"N":"1000.50"}  <  9007199254740992: False → True
+          {"N":"1000.50"}  <  07700900000: False → True
+          {"N":"1000.50"}  <  1234e567: False → True
+   4  silent  dynamo number          order  quoted number
+          {"N":"1000.50"}  >  "1000.5": True → False
+          {"N":"1000.50"}  >  "1000.50": True → False
+          {"N":"1000.50"}  <=  "1000.5": False → True
+   2  silent  dynamo number          ~/!~  json
+          {"N":"1000.50"}  ~  {"N":"1000.50"}: True → False
+          {"N":"1000.50"}  !~  {"N":"1000.50"}: False → True
+   2  silent  dynamo number          ~/!~  word
+          {"N":"1000.50"}  ~  {: True → False
+          {"N":"1000.50"}  !~  {: False → True
+   2  silent  dynamo string          =/!=  quoted word
+          {"S":"Ready"}  =  "Ready": False → True
+          {"S":"Ready"}  !=  "Ready": True → False
+   4  silent  dynamo string          =/!=  word
+          {"S":"Ready"}  =  Ready: False → True
+          {"S":"Ready"}  =  ready: False → True
+          {"S":"Ready"}  !=  Ready: True → False
+  12  silent  dynamo string          order  quoted json
+          {"S":"Ready"}  <  "{ }": False → True
+          {"S":"Ready"}  <  "[]": False → True
+          {"S":"Ready"}  <  '{ "$numberDecimal" : "1000.50" }': False → True
+   6  silent  dynamo string          order  quoted word
+          {"S":"Ready"}  <  "true": False → True
+          {"S":"Ready"}  >  "Ready": True → False
+          {"S":"Ready"}  >  "true": True → False
+  16  silent  dynamo string          order  word
+          {"S":"Ready"}  <  {: False → True
+          {"S":"Ready"}  <  z: False → True
+          {"S":"Ready"}  >  Ready: True → False
+   2  silent  dynamo string          ~/!~  word
+          {"S":"Ready"}  ~  {: True → False
+          {"S":"Ready"}  !~  {: False → True
+   2  silent  empty object           =/!=  json
+          { }  =  {}: False → True
+          { }  !=  {}: True → False
+   4  silent  id wrapper             =/!=  word
+          { "$oid" : "65a1b2c3d4e5f60718293a4b" }  =  65a1b2c3d4e5f60718293a4b: False → True
+          { "$oid" : "65a1b2c3d4e5f60718293a4b" }  =  65A1B2C3D4E5F60718293A4B: False → True
+          { "$oid" : "65a1b2c3d4e5f60718293a4b" }  !=  65a1b2c3d4e5f60718293a4b: True → False
+   8  silent  id wrapper             order  dressed number
+          { "$uuid" : "0f8fad5b-d9cb-469f-a165-70867728950e" }  <  5%: False → True
+          { "$uuid" : "0f8fad5b-d9cb-469f-a165-70867728950e" }  <  1.2.3: False → True
+          { "$uuid" : "0f8fad5b-d9cb-469f-a165-70867728950e" }  >  5%: True → False
+   8  silent  id wrapper             order  no ISO date
+          { "$uuid" : "0f8fad5b-d9cb-469f-a165-70867728950e" }  <  27/12/2026: False → True
+          { "$uuid" : "0f8fad5b-d9cb-469f-a165-70867728950e" }  <  2026-W52: False → True
+          { "$uuid" : "0f8fad5b-d9cb-469f-a165-70867728950e" }  >  27/12/2026: True → False
+  12  silent  id wrapper             order  quoted date
+          { "$uuid" : "0f8fad5b-d9cb-469f-a165-70867728950e" }  <  "2026-12-27": False → True
+          { "$uuid" : "0f8fad5b-d9cb-469f-a165-70867728950e" }  <  "2026-12-27T09:41:43.138Z": False → True
+          { "$uuid" : "0f8fad5b-d9cb-469f-a165-70867728950e" }  <  "2099-01-01": False → True
+   4  silent  id wrapper             order  quoted dressed number
+          { "$uuid" : "0f8fad5b-d9cb-469f-a165-70867728950e" }  <  "1,234.50": False → True
+          { "$uuid" : "0f8fad5b-d9cb-469f-a165-70867728950e" }  >  "1,234.50": True → False
+          { "$uuid" : "0f8fad5b-d9cb-469f-a165-70867728950e" }  <=  "1,234.50": False → True
+  16  silent  id wrapper             order  quoted json
+          { "$oid" : "65a1b2c3d4e5f60718293a4b" }  <  "[]": False → True
+          { "$uuid" : "0f8fad5b-d9cb-469f-a165-70867728950e" }  <  "[]": False → True
+          { "$oid" : "65a1b2c3d4e5f60718293a4b" }  <  '{ "$numberDecimal" : "1000.50" }': False → True
+  20  silent  id wrapper             order  quoted number
+          { "$uuid" : "0f8fad5b-d9cb-469f-a165-70867728950e" }  <  "500": False → True
+          { "$uuid" : "0f8fad5b-d9cb-469f-a165-70867728950e" }  <  "1000.5": False → True
+          { "$uuid" : "0f8fad5b-d9cb-469f-a165-70867728950e" }  <  "1000.50": False → True
+  28  silent  id wrapper             order  quoted word
+          { "$oid" : "65a1b2c3d4e5f60718293a4b" }  <  "Ready": False → True
+          { "$uuid" : "0f8fad5b-d9cb-469f-a165-70867728950e" }  <  "Ready": False → True
+          { "$oid" : "65a1b2c3d4e5f60718293a4b" }  <  "null": False → True
+  88  silent  id wrapper             order  word
+          { "$oid" : "65a1b2c3d4e5f60718293a4b" }  <  Ready: False → True
+          { "$uuid" : "0f8fad5b-d9cb-469f-a165-70867728950e" }  <  Ready: False → True
+          { "$oid" : "65a1b2c3d4e5f60718293a4b" }  <  ready: False → True
+   6  silent  id wrapper             ~/!~  word
+          { "$oid" : "65a1b2c3d4e5f60718293a4b" }  ~  oid: True → False
+          { "$oid" : "65a1b2c3d4e5f60718293a4b" }  ~  {: True → False
+          { "$uuid" : "0f8fad5b-d9cb-469f-a165-70867728950e" }  ~  {: True → False
+   4  silent  long id                =/!=  long id
+          { "$numberLong" : "1234567890123456789" }  =  1234567890123456789: False → True
+          1234567890123456789  =  1234567890123456780: True → False
+          { "$numberLong" : "1234567890123456789" }  !=  1234567890123456789: True → False
+   4  silent  long id                =/!=  long id as a double
+          { "$numberLong" : "1234567890123456789" }  =  1.2345678901234568E18: False → True
+          { "$numberLong" : "1234567890123456789" }  =  1234567890123456780.0: False → True
+          { "$numberLong" : "1234567890123456789" }  !=  1.2345678901234568E18: True → False
+   6  silent  long id                order  long id
+          1234567890123456789  >  1234567890123456780: False → True
+          { "$numberLong" : "1234567890123456789" }  >  1234567890123456780: False → True
+          { "$numberLong" : "1234567890123456789" }  <=  1234567890123456789: False → True
+   4  silent  long id                order  long id as a double
+          { "$numberLong" : "1234567890123456789" }  <=  1.2345678901234568E18: False → True
+          { "$numberLong" : "1234567890123456789" }  <=  1234567890123456780.0: False → True
+          { "$numberLong" : "1234567890123456789" }  >=  1.2345678901234568E18: False → True
+   2  silent  long id                order  no ISO date
+          { "$numberLong" : "1234567890123456789" }  >  20261227: False → True
+          { "$numberLong" : "1234567890123456789" }  >=  20261227: False → True
+  34  silent  long id                order  number
+          { "$numberLong" : "1234567890123456789" }  <  1234e567: False → True
+          { "$numberLong" : "1234567890123456789" }  >  500: False → True
+          { "$numberLong" : "1234567890123456789" }  >  1000.5: False → True
+   4  silent  long id                order  word
+          "1234567890123456789"  <  NaN: False → True
+          "1234567890123456789"  <  Infinity: False → True
+          "1234567890123456789"  <=  NaN: False → True
+   4  silent  long id                ~/!~  word
+          { "$numberLong" : "1234567890123456789" }  ~  {: True → False
+          { "$numberLong" : "1234567890123456789" }  ~  M: True → False
+          { "$numberLong" : "1234567890123456789" }  !~  {: False → True
+   2  silent  long wrapper           =/!=  number
+          { "$numberLong" : "1000" }  =  1e3: False → True
+          { "$numberLong" : "1000" }  !=  1e3: True → False
+   4  silent  long wrapper           order  long id
+          { "$numberLong" : "1000" }  <  1234567890123456789: False → True
+          { "$numberLong" : "1000" }  <  1234567890123456780: False → True
+          { "$numberLong" : "1000" }  <=  1234567890123456789: False → True
+   4  silent  long wrapper           order  long id as a double
+          { "$numberLong" : "1000" }  <  1.2345678901234568E18: False → True
+          { "$numberLong" : "1000" }  <  1234567890123456780.0: False → True
+          { "$numberLong" : "1000" }  <=  1.2345678901234568E18: False → True
+   2  silent  long wrapper           order  no ISO date
+          { "$numberLong" : "1000" }  <  20261227: False → True
+          { "$numberLong" : "1000" }  <=  20261227: False → True
+  34  silent  long wrapper           order  number
+          { "$numberLong" : "1000" }  <  1000.5: False → True
+          { "$numberLong" : "1000" }  <  1000.50: False → True
+          { "$numberLong" : "1000" }  <  9007199254740992: False → True
+   8  silent  long wrapper           order  quoted number
+          { "$numberLong" : "1000" }  <  "1000.5": False → True
+          { "$numberLong" : "1000" }  <  "1000.50": False → True
+          { "$numberLong" : "1000" }  >  "1000.5": True → False
+   4  silent  long wrapper           ~/!~  word
+          { "$numberLong" : "1000" }  ~  {: True → False
+          { "$numberLong" : "1000" }  ~  M: True → False
+          { "$numberLong" : "1000" }  !~  {: False → True
+  16  silent  no ISO date            order  word
+          "20261227T094143Z"  <  NaN: False → True
+          "27/12/2026"  <  NaN: False → True
+          "2026-W52-7"  <  NaN: False → True
+   2  silent  number                 =/!=  number
+          9007199254740993  =  9007199254740992: True → False
+          9007199254740993  !=  9007199254740992: False → True
+   2  silent  number                 order  number
+          9007199254740993  >  9007199254740992: False → True
+          9007199254740993  <=  9007199254740992: True → False
+   2  silent  object                 =/!=  json
+          {"a":1,"b":"x"}  =  {"b":"x","a":1}: False → True
+          {"a":1,"b":"x"}  !=  {"b":"x","a":1}: True → False
+  20  silent  string amount          order  word
+          "1000.50"  <  NaN: False → True
+          "5"  <  NaN: False → True
+          "600"  <  NaN: False → True
+   4  silent  string date            =/!=  date
+          "2026-12-27T11:41:43.138+02:00"  =  2026-12-27T09:41:43.138Z: False → True
+          "2026-12-27T09:41:43"  =  2026-12-27 09:41:43: False → True
+          "2026-12-27T11:41:43.138+02:00"  !=  2026-12-27T09:41:43.138Z: True → False
+   8  silent  string date            order  date
+          "2026-12-27T09:41:43.138Z"  <  2026-12-27T09:41:43Z: True → False
+          "2026-12-27T11:41:43.138+02:00"  >  2026-12-27T09:41:43.138Z: True → False
+          "2026-12-27T09:41:43.138Z"  >  2026-12-27T09:41:43Z: False → True
+  16  silent  string date            order  word
+          "2026-12-27T09:41:43.138Z"  <  NaN: False → True
+          "2026-12-27T11:41:43.138+02:00"  <  NaN: False → True
+          "2026-12-27T09:41:43"  <  NaN: False → True
+  36  silent  string word            order  word
+          ""  <  NaN: False → True
+          "07700900000"  <  NaN: False → True
+          "1234e567"  <  NaN: False → True
+  32  silent  string, dressed number order  word
+          "4,173.00"  <  NaN: False → True
+          "$500"  <  NaN: False → True
+          "5%"  <  NaN: False → True

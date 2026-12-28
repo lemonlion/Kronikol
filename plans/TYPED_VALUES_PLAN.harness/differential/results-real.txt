@@ -1,0 +1,209 @@
+nunit-docker: 1697 bodies, 48016 clauses, 16083584 comparisons; 1294 clauses answered otherwise, 1422 with something said
+    744  parsed True → False
+        e.g. $.likesExtraToppings < True
+      3  said    date != bare
+        e.g. Breakfast Provider $.reservedAt != 2026-12-27T11:44:12.3588686Z: 7 → 6 of 418
+        3 times had no zone and were read as UTC for --where "$.reservedAt != 2026-12-27T11:44:12.3588686Z"
+      2  said    date < bare
+        e.g. Breakfast Provider $.reservedAt < 2026-12-27T11:44:12.3588686Z: 1 → 0 of 418
+        3 times had no zone and were read as UTC for --where "$.reservedAt < 2026-12-27T11:44:12.3588686Z"
+      1  said    date <= bare
+        e.g. Breakfast Provider $.reservedAt <= 2026-12-27T11:44:12.3588686: 1 → 2 of 418
+        the time of --where "$.reservedAt <= 2026-12-27T11:44:12.3588686" has no zone and was read as UTC
+      3  said    date = bare
+        e.g. Breakfast Provider $.reservedAt = 2026-12-27T11:44:12.3588686Z: 1 → 2 of 418
+        3 times had no zone and were read as UTC for --where "$.reservedAt = 2026-12-27T11:44:12.3588686Z"
+      7  said    date > bare
+        e.g. Breakfast Provider $.updatedAt > 2026-12-27T09:41:43.774Z: 10 → 5 of 418
+        5 values were not dates for --where "$.updatedAt > 2026-12-27T09:41:43.774Z", and failed it
+      6  said    date > quoted
+        e.g. Breakfast Provider $.updatedAt > "2026-12-27T09:41:43.774Z": 10 → 5 of 418
+        5 values were not text, as the literal is, for --where "$.updatedAt > "2026-12-27T09:41:43.774Z"", and failed it
+      8  said    date >= bare
+        e.g. Breakfast Provider $.updatedAt >= 2026-12-27T09:41:43.774Z: 11 → 6 of 418
+        5 values were not dates for --where "$.updatedAt >= 2026-12-27T09:41:43.774Z", and failed it
+      6  said    date >= quoted
+        e.g. Breakfast Provider $.updatedAt >= "2026-12-27T09:41:43.774Z": 11 → 6 of 418
+        5 values were not text, as the literal is, for --where "$.updatedAt >= "2026-12-27T09:41:43.774Z"", and failed it
+      3  said    number < bare
+        e.g. Notification Service (gRPC) $.reservationId < 3: 0 → 2 of 41
+        5 strings were read as the numbers they write for --where "$.reservationId < 3"; quote the literal to compare text
+      7  said    number <= bare
+        e.g. Breakfast Provider $[*].dataVersion <= 1.0: 0 → 1 of 238
+        1 string was read as the number it writes for --where "$[*].dataVersion <= 1.0"; quote the literal to compare text
+      5  said    number > bare
+        e.g. Notification Service (gRPC) $.reservationId > 3: 0 → 2 of 41
+        5 strings were read as the numbers they write for --where "$.reservationId > 3"; quote the literal to compare text
+      2  said    number > quoted
+        e.g. Breakfast Provider $.items[*].tableNumber > "3": 3 → 0 of 418
+        10 values were not text, as the literal is, for --where "$.items[*].tableNumber > "3"", and failed it
+      7  said    number >= bare
+        e.g. Breakfast Provider $[*].dataVersion >= 1.0: 0 → 1 of 238
+        1 string was read as the number it writes for --where "$[*].dataVersion >= 1.0"; quote the literal to compare text
+      2  said    number >= quoted
+        e.g. Breakfast Provider $.items[*].tableNumber >= "3": 3 → 1 of 418
+        9 values were not text, as the literal is, for --where "$.items[*].tableNumber >= "3"", and failed it
+     24  said    text < bare
+        e.g. Breakfast Provider $.status < Created: 99 → 15 of 418
+        84 values were not text, as the literal is, for --where "$.status < Created", and failed it
+     30  said    text < quoted
+        e.g. Breakfast Provider $.status < "Created": 99 → 15 of 418
+        84 values were not text, as the literal is, for --where "$.status < "Created"", and failed it
+     21  said    text <= bare
+        e.g. Breakfast Provider $.status <= Created: 135 → 51 of 418
+        84 values were not text, as the literal is, for --where "$.status <= Created", and failed it
+    130  said    text <= quoted
+        e.g. Breakfast Provider $.status <= "Created": 135 → 51 of 418
+        84 values were not text, as the literal is, for --where "$.status <= "Created"", and failed it
+     43  said    text > bare
+        e.g. Breakfast Provider $.tags[*] > fluffy: 1 → 0 of 418
+        25 values were objects or arrays for --where "$.tags[*] > fluffy", and failed it ($.tags[*] is an object: name a member, such as $.tags[*].name)
+     50  said    text > quoted
+        e.g. Breakfast Provider $.likesExtraToppings > "False": 4 → 0 of 418
+        5 values were not text, as the literal is, for --where "$.likesExtraToppings > "False"", and failed it
+     41  said    text >= bare
+        e.g. Breakfast Provider $.tags[*] >= fluffy: 2 → 1 of 418
+        25 values were objects or arrays for --where "$.tags[*] >= fluffy", and failed it ($.tags[*] is an object: name a member, such as $.tags[*].name)
+    149  said    text >= quoted
+        e.g. Breakfast Provider $.likesExtraToppings >= "True": 4 → 0 of 418
+        5 values were not text, as the literal is, for --where "$.likesExtraToppings >= "True"", and failed it
+
+lightbdd-docker: 1684 bodies, 47888 clauses, 16006020 comparisons; 1317 clauses answered otherwise, 1454 with something said
+    744  parsed True → False
+        e.g. $.likesExtraToppings < True
+      4  said    date != bare
+        e.g. Breakfast Provider $.reservedAt != 2026-12-27T11:42:00.452171Z: 7 → 6 of 418
+        3 times had no zone and were read as UTC for --where "$.reservedAt != 2026-12-27T11:42:00.452171Z"
+      3  said    date < bare
+        e.g. Breakfast Provider $.reservedAt < 2026-12-27T11:42:00.452171Z: 5 → 4 of 418
+        3 times had no zone and were read as UTC for --where "$.reservedAt < 2026-12-27T11:42:00.452171Z"
+      1  said    date <= bare
+        e.g. Breakfast Provider $.reservedAt <= 2026-12-27T11:42:00.452171: 5 → 6 of 418
+        the time of --where "$.reservedAt <= 2026-12-27T11:42:00.452171" has no zone and was read as UTC
+      4  said    date = bare
+        e.g. Breakfast Provider $.reservedAt = 2026-12-27T11:42:00.452171Z: 1 → 2 of 418
+        3 times had no zone and were read as UTC for --where "$.reservedAt = 2026-12-27T11:42:00.452171Z"
+      7  said    date > bare
+        e.g. Breakfast Provider $.updatedAt > 2026-12-27T09:42:02.121Z: 8 → 3 of 418
+        5 values were not dates for --where "$.updatedAt > 2026-12-27T09:42:02.121Z", and failed it
+      6  said    date > quoted
+        e.g. Breakfast Provider $.updatedAt > "2026-12-27T09:42:02.121Z": 8 → 3 of 418
+        5 values were not text, as the literal is, for --where "$.updatedAt > "2026-12-27T09:42:02.121Z"", and failed it
+      9  said    date >= bare
+        e.g. Breakfast Provider $.updatedAt >= 2026-12-27T09:42:02.121Z: 9 → 4 of 418
+        5 values were not dates for --where "$.updatedAt >= 2026-12-27T09:42:02.121Z", and failed it
+      6  said    date >= quoted
+        e.g. Breakfast Provider $.updatedAt >= "2026-12-27T09:42:02.121Z": 9 → 4 of 418
+        5 values were not text, as the literal is, for --where "$.updatedAt >= "2026-12-27T09:42:02.121Z"", and failed it
+      5  said    number < bare
+        e.g. Notification Service (gRPC) $.reservationId < 4: 0 → 3 of 41
+        5 strings were read as the numbers they write for --where "$.reservationId < 4"; quote the literal to compare text
+      8  said    number <= bare
+        e.g. Breakfast Provider $[*].dataVersion <= 1.0: 0 → 1 of 238
+        1 string was read as the number it writes for --where "$[*].dataVersion <= 1.0"; quote the literal to compare text
+      4  said    number > bare
+        e.g. Notification Service (gRPC) $.reservationId > 4: 0 → 1 of 41
+        5 strings were read as the numbers they write for --where "$.reservationId > 4"; quote the literal to compare text
+      2  said    number > quoted
+        e.g. Breakfast Provider $.items[*].tableNumber > "5": 3 → 0 of 418
+        11 values were not text, as the literal is, for --where "$.items[*].tableNumber > "5"", and failed it
+      8  said    number >= bare
+        e.g. Breakfast Provider $[*].dataVersion >= 1.0: 0 → 1 of 238
+        1 string was read as the number it writes for --where "$[*].dataVersion >= 1.0"; quote the literal to compare text
+      2  said    number >= quoted
+        e.g. Breakfast Provider $.items[*].tableNumber >= "5": 3 → 1 of 418
+        11 values were not text, as the literal is, for --where "$.items[*].tableNumber >= "5"", and failed it
+     25  said    text < bare
+        e.g. Breakfast Provider $.status < Created: 99 → 15 of 418
+        84 values were not text, as the literal is, for --where "$.status < Created", and failed it
+     31  said    text < quoted
+        e.g. Breakfast Provider $.status < "Created": 99 → 15 of 418
+        84 values were not text, as the literal is, for --where "$.status < "Created"", and failed it
+     22  said    text <= bare
+        e.g. Breakfast Provider $.status <= Created: 135 → 51 of 418
+        84 values were not text, as the literal is, for --where "$.status <= Created", and failed it
+    131  said    text <= quoted
+        e.g. Breakfast Provider $.status <= "Created": 135 → 51 of 418
+        84 values were not text, as the literal is, for --where "$.status <= "Created"", and failed it
+     46  said    text > bare
+        e.g. Breakfast Provider $.tags[*] > fluffy: 1 → 0 of 418
+        25 values were objects or arrays for --where "$.tags[*] > fluffy", and failed it ($.tags[*] is an object: name a member, such as $.tags[*].name)
+     53  said    text > quoted
+        e.g. Breakfast Provider $.likesExtraToppings > "False": 4 → 0 of 418
+        5 values were not text, as the literal is, for --where "$.likesExtraToppings > "False"", and failed it
+     44  said    text >= bare
+        e.g. Breakfast Provider $.tags[*] >= fluffy: 5 → 4 of 418
+        25 values were objects or arrays for --where "$.tags[*] >= fluffy", and failed it ($.tags[*] is an object: name a member, such as $.tags[*].name)
+    152  said    text >= quoted
+        e.g. Breakfast Provider $.likesExtraToppings >= "True": 4 → 0 of 418
+        5 values were not text, as the literal is, for --where "$.likesExtraToppings >= "True"", and failed it
+
+nunit-mem: 1824 bodies, 49008 clauses, 16828600 comparisons; 1285 clauses answered otherwise, 1462 with something said
+    716  parsed True → False
+        e.g. $.likesExtraToppings < True
+      3  said    date != bare
+        e.g. Breakfast Provider $.reservedAt != 2026-12-27T11:39:51.1177318Z: 7 → 6 of 418
+        3 times had no zone and were read as UTC for --where "$.reservedAt != 2026-12-27T11:39:51.1177318Z"
+      2  said    date < bare
+        e.g. Breakfast Provider $.reservedAt < 2026-12-27T11:39:51.1177318Z: 1 → 0 of 418
+        3 times had no zone and were read as UTC for --where "$.reservedAt < 2026-12-27T11:39:51.1177318Z"
+      1  said    date <= bare
+        e.g. Breakfast Provider $.reservedAt <= 2026-12-27T11:39:51.1177318: 1 → 2 of 418
+        the time of --where "$.reservedAt <= 2026-12-27T11:39:51.1177318" has no zone and was read as UTC
+      3  said    date = bare
+        e.g. Breakfast Provider $.reservedAt = 2026-12-27T11:39:51.1177318Z: 1 → 2 of 418
+        3 times had no zone and were read as UTC for --where "$.reservedAt = 2026-12-27T11:39:51.1177318Z"
+     10  said    date > bare
+        e.g. Breakfast Provider $.updatedAt > 2026-12-27T09:39:41.723Z: 10 → 5 of 418
+        5 values were not dates for --where "$.updatedAt > 2026-12-27T09:39:41.723Z", and failed it
+      9  said    date > quoted
+        e.g. Breakfast Provider $.updatedAt > "2026-12-27T09:39:41.723Z": 10 → 5 of 418
+        5 values were not text, as the literal is, for --where "$.updatedAt > "2026-12-27T09:39:41.723Z"", and failed it
+     11  said    date >= bare
+        e.g. Breakfast Provider $.updatedAt >= 2026-12-27T09:39:41.723Z: 11 → 6 of 418
+        5 values were not dates for --where "$.updatedAt >= 2026-12-27T09:39:41.723Z", and failed it
+      9  said    date >= quoted
+        e.g. Breakfast Provider $.updatedAt >= "2026-12-27T09:39:41.723Z": 11 → 6 of 418
+        5 values were not text, as the literal is, for --where "$.updatedAt >= "2026-12-27T09:39:41.723Z"", and failed it
+      3  said    number < bare
+        e.g. Notification Service (gRPC) $.reservationId < 3: 0 → 2 of 41
+        5 strings were read as the numbers they write for --where "$.reservationId < 3"; quote the literal to compare text
+      8  said    number <= bare
+        e.g. Breakfast Provider $[*].dataVersion <= 1.0: 0 → 1 of 351
+        1 string was read as the number it writes for --where "$[*].dataVersion <= 1.0"; quote the literal to compare text
+      4  said    number > bare
+        e.g. Notification Service (gRPC) $.reservationId > 3: 0 → 2 of 41
+        5 strings were read as the numbers they write for --where "$.reservationId > 3"; quote the literal to compare text
+      2  said    number > quoted
+        e.g. Breakfast Provider $.items[*].tableNumber > "2": 3 → 0 of 418
+        7 values were not text, as the literal is, for --where "$.items[*].tableNumber > "2"", and failed it
+      8  said    number >= bare
+        e.g. Breakfast Provider $[*].dataVersion >= 1.0: 0 → 1 of 351
+        1 string was read as the number it writes for --where "$[*].dataVersion >= 1.0"; quote the literal to compare text
+      2  said    number >= quoted
+        e.g. Breakfast Provider $.items[*].tableNumber >= "2": 3 → 1 of 418
+        6 values were not text, as the literal is, for --where "$.items[*].tableNumber >= "2"", and failed it
+     27  said    text < bare
+        e.g. Breakfast Provider $.status < Created: 99 → 15 of 418
+        84 values were not text, as the literal is, for --where "$.status < Created", and failed it
+     32  said    text < quoted
+        e.g. Breakfast Provider $.status < "Created": 99 → 15 of 418
+        84 values were not text, as the literal is, for --where "$.status < "Created"", and failed it
+     24  said    text <= bare
+        e.g. Breakfast Provider $.status <= Created: 135 → 51 of 418
+        84 values were not text, as the literal is, for --where "$.status <= Created", and failed it
+    125  said    text <= quoted
+        e.g. Breakfast Provider $.status <= "Created": 135 → 51 of 418
+        84 values were not text, as the literal is, for --where "$.status <= "Created"", and failed it
+     46  said    text > bare
+        e.g. Breakfast Provider $.tags[*] > fluffy: 1 → 0 of 418
+        25 values were objects or arrays for --where "$.tags[*] > fluffy", and failed it ($.tags[*] is an object: name a member, such as $.tags[*].name)
+     52  said    text > quoted
+        e.g. Breakfast Provider $.likesExtraToppings > "False": 4 → 0 of 418
+        5 values were not text, as the literal is, for --where "$.likesExtraToppings > "False"", and failed it
+     44  said    text >= bare
+        e.g. Breakfast Provider $.tags[*] >= fluffy: 2 → 1 of 418
+        25 values were objects or arrays for --where "$.tags[*] >= fluffy", and failed it ($.tags[*] is an object: name a member, such as $.tags[*].name)
+    144  said    text >= quoted
+        e.g. Breakfast Provider $.likesExtraToppings >= "True": 4 → 0 of 418
+        5 values were not text, as the literal is, for --where "$.likesExtraToppings >= "True"", and failed it

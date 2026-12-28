@@ -228,7 +228,7 @@ internal static partial class PayloadReader
         if (document is null)
             return body;
         // The serializer writes the platform's line ending; the answer is written with \n, and so is the footnote.
-        var pretty = JsonSerializer.Serialize(document.RootElement, PrettyJson).ReplaceLineEndings("\n");
+        var pretty = JsonText.Write(document.RootElement, PrettyJson).ReplaceLineEndings("\n");
         return Tracking.CaptureFootnote.Split(body) is { } capped ? pretty + "\n" + capped.Footnote : pretty;
     }
 

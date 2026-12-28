@@ -1,0 +1,67 @@
+## values --service loans --path $[*].CurrentAmount  [exit 0]
+$[*].CurrentAmount across 6 response bodies (6 distinct bodies)
+  (absent)     ×2    s0/i9, s0/i11
+  { "$numberDecimal" : "1000.50" } ×1    s0/i3
+  { "$numberDecimal" : "1200.00" } ×1    s0/i7
+  { "$numberDecimal" : "250.00" } ×1    s0/i1
+  { "$numberDecimal" : "75000.25" } ×1    s0/i5
+5 values
+
+## values --service loans --path $[*].CurrentAmount --stats  [exit 0]
+$[*].CurrentAmount across 6 response bodies (6 distinct bodies)
+  count 0 · absent 2 · non-numeric 4 · distinct 0
+
+## values --service loans --path $[*].CurrentAmount.$numberDecimal --stats  [exit 0]
+$[*].CurrentAmount.$numberDecimal across 6 response bodies (6 distinct bodies)
+  count 0 · absent 2 · non-numeric 4 · distinct 0
+
+## values --service strs --path $.q --stats  [exit 0]
+$.q across 2 response bodies (2 distinct bodies)
+  count 0 · absent 0 · non-numeric 2 · distinct 0
+
+## values --service loans --path $..CurrentAmount --both  [exit 2]
+
+(stderr) Bad path: recursive descent (`..`) is not supported; `[*]` walks an array: `$[*].CurrentAmount`
+Grammar: $.name · [2] · [*] · ['key.with.dots'] · .length() (last segment only). Quote the whole path — [*] is shell-active.
+
+## grep 1000.5 --number  [exit 0]
+s0/i3            body       $[0].CurrentAmount.$numberDecimal = "1000.50" (≈ 1000.5)
+1 hits
+
+## grep 1200 --number  [exit 0]
+s0/i7            body       $.value.CurrentAmount.$numberDecimal = "1200.00" (≈ 1200)
+1 hits
+
+## body s0/i1 --keys  [exit 0]
+b:ab3cbc0f  153 B  at 1 address(es)
+  s0/i1  (the response to s0/i0)
+
+$[]  array (1)
+$[0]._id.$oid  string = 65a1b2c3d4e5f60718293a4b
+$[0].CurrentAmount.$numberDecimal  string = 250.00
+$[0].At.$date  string = 2026-12-27T09:41:43.138Z
+--path $.<one of these> for a value · --body for all 153 B
+
+## body s0/i1 --path $[0].CurrentAmount  [exit 0]
+b:ab3cbc0f  153 B  at 1 address(es)
+  s0/i1  (the response to s0/i0)
+
+{
+  "$numberDecimal": "250.00"
+}
+
+## values --service errs --path $.message  [exit 0]
+$.message across 2 response bodies (2 distinct bodies)
+  "E11000 duplicate key error collection: BreakfastDb.recipes … ×2    s0/i13, s0/i15
+1 values
+
+## values --service rates --path $.rate --stats  [exit 0]
+$.rate across 2 response bodies (2 distinct bodies)
+  count 2 · absent 0 · non-numeric 0 · distinct 2
+  min 0 (s0/i17) · median 0.0001 · max 0.0001 (s0/i19) · sum 0.0001 · mean 0
+
+## values --service ids --path $.id --stats  [exit 0]
+$.id across 2 response bodies (2 distinct bodies)
+  count 2 · absent 0 · non-numeric 0 · distinct 1
+  min 1234567890123460000 (s0/i21) · median 1234567890123460000 · max 1234567890123460000 (s0/i23) · sum 2469135780246910000 · mean 1234567890123460000
+

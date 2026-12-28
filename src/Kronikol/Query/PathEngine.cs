@@ -49,13 +49,20 @@ internal static class PathEngine
             {
                 if (i + 1 < text.Length && text[i + 1] == '\'')
                 {
-                    var closeQuote = text.IndexOf('\'', i + 2);
-                    if (closeQuote < 0 || closeQuote + 1 >= text.Length || text[closeQuote + 1] != ']')
+                    // To the quote and bracket together: a key may hold a quote, and Append writes it as it is.
+                    var closeQuote = text.IndexOf("']", i + 2, StringComparison.Ordinal);
+                    if (closeQuote < 0)
                     {
                         error = $"unclosed ['…'] at position {i} of {path}";
                         return false;
                     }
-                    segments.Add(new Segment(text[(i + 2)..closeQuote], null));
+                    var key = text[(i + 2)..closeQuote];
+                    if (key.Replace(" ", "").Contains("','", StringComparison.Ordinal))
+                    {
+                        error = $"['{key}'] names several keys — a path takes one";
+                        return false;
+                    }
+                    segments.Add(new Segment(key, null));
                     i = closeQuote + 2;
                     continue;
                 }
@@ -138,7 +145,7 @@ internal static class PathEngine
             {
                 JsonValueKind.Array => element.GetArrayLength(),
                 JsonValueKind.Object => element.EnumerateObject().Count(),
-                JsonValueKind.String => element.GetString()!.Length,
+                JsonValueKind.String => JsonText.Length(element),
                 _ => null
             };
             if (count is { } c)
@@ -161,7 +168,7 @@ internal static class PathEngine
             else if (element.ValueKind == JsonValueKind.Object)
             {
                 foreach (var property in element.EnumerateObject())
-                    foreach (var found in Walk(property.Value, Append(path, property.Name), segments, at + 1))
+                    foreach (var found in Walk(property.Value, Append(path, JsonText.NameOf(property)), segments, at + 1))
                         yield return found;
             }
             yield break;
@@ -175,7 +182,7 @@ internal static class PathEngine
             yield break;
         }
 
-        if (element.ValueKind == JsonValueKind.Object && element.TryGetProperty(segment.Name!, out var next))
+        if (element.ValueKind == JsonValueKind.Object && JsonText.TryGetMember(element, segment.Name!, out var next))
             foreach (var found in Walk(next, Append(path, segment.Name!), segments, at + 1))
                 yield return found;
     }
@@ -218,7 +225,7 @@ internal static class PathEngine
             var missed = Append(path, segment.Name!);
             if (current.ValueKind != JsonValueKind.Object)
                 return $"{missed} is not in this body — {path} is a {KindName(current)}";
-            if (!current.TryGetProperty(segment.Name!, out var next))
+            if (!JsonText.TryGetMember(current, segment.Name!, out var next))
             {
                 var nearest = Nearest(current, segment.Name!);
                 return nearest is null
@@ -235,8 +242,12 @@ internal static class PathEngine
     /// <summary>
     /// The keys of a JSON body, one line per path, with each leaf's type and a short sample. The cheapest
     /// useful view of a payload: it answers "what is in here" for a fraction of the bytes the payload costs.
+    /// A value in a type wrapper is one leaf, with the type the wrapper names (<see cref="ScalarValue"/>).
     /// </summary>
-    public static List<string> Keys(string body, int maxDepth = 3)
+    /// <param name="body">The body.</param>
+    /// <param name="category">The dependency category of the call that carried it, which decides the wrappers read in it.</param>
+    /// <param name="maxDepth">How many levels are opened.</param>
+    public static List<string> Keys(string body, string? category, int maxDepth = 3)
     {
         var lines = new List<string>();
         using (var document = BodyCache.ParseJson(body))
@@ -253,14 +264,19 @@ internal static class PathEngine
         {
             switch (element.ValueKind)
             {
+                case JsonValueKind.Object when ScalarValue.TryRead(element, category, out var wrapped):
+                    lines.Add($"{path}  {wrapped.Type} = {QueryWriter.OneLine(wrapped.Text, 60)}");
+                    break;
+
                 case JsonValueKind.Object:
-                    if (depth >= maxDepth)
+                    // An empty one is said too: `{ "filter" : { } }` read as a body with nothing in it.
+                    if (depth >= maxDepth || element.GetPropertyCount() == 0)
                     {
-                        lines.Add($"{path}  object ({element.EnumerateObject().Count()} keys)");
+                        lines.Add($"{path}  object ({element.GetPropertyCount()} keys)");
                         return;
                     }
                     foreach (var property in element.EnumerateObject())
-                        Walk(property.Value, Append(path, property.Name), depth + 1);
+                        Walk(property.Value, Append(path, JsonText.NameOf(property)), depth + 1);
                     break;
 
                 case JsonValueKind.Array:
@@ -271,7 +287,7 @@ internal static class PathEngine
                     break;
 
                 default:
-                    lines.Add($"{path}  {element.ValueKind.ToString().ToLowerInvariant()} = {QueryWriter.OneLine(element.ToString(), 60)}");
+                    lines.Add($"{path}  {element.ValueKind.ToString().ToLowerInvariant()} = {QueryWriter.OneLine(JsonText.Of(element), 60)}");
                     break;
             }
         }
@@ -295,7 +311,7 @@ internal static class PathEngine
             {
                 case JsonValueKind.Object:
                     foreach (var property in element.EnumerateObject())
-                        Walk(property.Value, Append(path, property.Name));
+                        Walk(property.Value, Append(path, JsonText.NameOf(property)));
                     break;
                 case JsonValueKind.Array:
                     var i = 0;
@@ -303,7 +319,7 @@ internal static class PathEngine
                         Walk(item, $"{path}[{i++}]");
                     break;
                 default:
-                    var text = element.ToString();
+                    var text = JsonText.Of(element);
                     if (text.Contains(needle, StringComparison.OrdinalIgnoreCase))
                         found.Add($"{path} = {QueryWriter.OneLine(text, 60)}");
                     break;
@@ -316,8 +332,9 @@ internal static class PathEngine
     /// so an emitted path always parses back to the same place.
     /// </summary>
     public static string Append(string path, string name) =>
-        // An empty key written `.x` read back as `..x`, recursive descent, which the parser refuses.
-        name.Length == 0 || name.Contains('.') || name.Contains('[') || name.Contains(']') || name.Contains('\'')
+        // An empty key written `.x` read back as `..x`, recursive descent, which the parser refuses. A path is trimmed as it
+        // is read, a name that ends in `()` is a function, and one that holds ` = ` ends the path in a --where.
+        name.Length == 0 || name.AsSpan().ContainsAny('.', '[', ']') || name.Contains('\'') || char.IsWhiteSpace(name[^1]) || name.EndsWith("()", StringComparison.Ordinal) || WhereClause.EndsAPath(name)
             ? $"{path}['{name}']"
             : $"{path}.{name}";
 
@@ -371,13 +388,14 @@ internal static class PathEngine
         var bestDistance = int.MaxValue;
         foreach (var property in obj.EnumerateObject())
         {
-            if (string.Equals(property.Name, name, StringComparison.OrdinalIgnoreCase))
-                return property.Name;
-            var distance = Levenshtein(property.Name.ToLowerInvariant(), name.ToLowerInvariant(), 2);
+            var present = JsonText.NameOf(property);
+            if (string.Equals(present, name, StringComparison.OrdinalIgnoreCase))
+                return present;
+            var distance = Levenshtein(present.ToLowerInvariant(), name.ToLowerInvariant(), 2);
             if (distance >= 0 && distance < bestDistance)
             {
                 bestDistance = distance;
-                best = property.Name;
+                best = present;
             }
         }
         return best;
@@ -444,26 +462,32 @@ internal readonly struct PathValue
         : _element.ValueKind switch
         {
             JsonValueKind.Object or JsonValueKind.Array =>
-                JsonSerializer.Serialize(_element, PayloadReader.PrettyJson),
+                JsonText.Write(_element, PayloadReader.PrettyJson),
             JsonValueKind.True or JsonValueKind.False or JsonValueKind.Null => _element.GetRawText(),
-            _ => _element.ToString()
+            _ => JsonText.Of(_element)
         };
+
+    /// <summary>
+    /// The value whole, as JSON with no spacing between its parts: what makes two values one, however long they are and
+    /// however their writers spaced them.
+    /// </summary>
+    public string Compact() => IsContainer ? JsonText.Write(_element, CompactJson) : _isCount ? Row() : _element.GetRawText();
+
+    private static readonly JsonSerializerOptions CompactJson = new(PayloadReader.PrettyJson) { WriteIndented = false };
 
     /// <summary>The value the way a listing row prints it: JSON-shaped (strings quoted), one-lined.</summary>
     public string Row(int max = 60) => _isCount
         ? _count.ToString()
         : QueryWriter.OneLine(_element.GetRawText(), max);
 
-    public bool TryNumber(out double value)
+    /// <summary>The value as one scalar, a wrapper read as what it wraps; false for any other object or array.</summary>
+    /// <param name="category">The dependency category of the call it was captured in.</param>
+    /// <param name="scalar">The scalar.</param>
+    public bool TryScalar(string? category, out ScalarValue scalar)
     {
-        if (_isCount)
-        {
-            value = _count;
-            return true;
-        }
-        if (!_isCount && _element.ValueKind == JsonValueKind.Number && _element.TryGetDouble(out value))
-            return true;
-        value = 0;
-        return false;
+        if (!_isCount)
+            return ScalarValue.TryRead(_element, category, out scalar);
+        scalar = ScalarValue.OfCount(_count);
+        return true;
     }
 }

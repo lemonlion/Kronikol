@@ -1,0 +1,14 @@
+Two Release engines in one process, turn and turn about, 11 rounds a query (turns.cs), over 30,000 documents (mid.json of big.py).
+before = the published Kronikol.Tool 5.37.0, after = this release. 2026-12-28, on a machine busy with a dozen other builds:
+the times are each engine's fastest round, the ratio is the middle one of the rounds' own ratios.
+
+                                                             before ms    after ms   ratio   before MB   after MB
+interactions --where $[*].n > 999990 --count                     374.7       272.0    1.03        41.5       42.6
+interactions --where $[*].Name = nobody --count                  363.3       356.3    0.92        42.4       42.4
+interactions --where $[*].Name ~ nobody --count                  332.6       342.4    1.03        42.4       42.4
+values --path $[*].n --stats                                     717.6       627.3    1.07        51.3       58.5
+values --path $[*].Name                                          353.1       308.2    1.03        42.7       42.7
+values --path $[*]                                               457.8       712.3    1.27        65.4       79.3
+interactions --where $[*].CurrentAmount > 99999 --count          473.1       468.7    1.02        43.6       45.1
+interactions --where $[*].CreatedAt > 2099-01-01 --count         454.1       623.3    1.15        33.3       33.3
+grep 4173 --number --in bodies --count                           847.9       708.7    1.15       333.1      343.1

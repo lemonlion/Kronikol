@@ -138,6 +138,16 @@ public class DynamoDbOperationClassifierTests
     // ─── Batch operations with multiple tables ────────────────
 
     [Fact]
+    public void Classify_BatchBodyThatIsNoObject_DoesNotFailTheCall()
+    {
+        // The classifier runs inside the application's own request, so what it threw was thrown at the application.
+        var result = DynamoDbOperationClassifier.Classify(MakeDynamoRequest("BatchWriteItem", "[]"), "[]");
+
+        Assert.Equal(DynamoDbOperation.BatchWriteItem, result.Operation);
+        Assert.Null(result.TableName);
+    }
+
+    [Fact]
     public void Classify_BatchWriteItem_ExtractsMultipleTableNames()
     {
         var body = """{"RequestItems": {"Users": [{"PutRequest": {}}], "Orders": [{"PutRequest": {}}]}}""";

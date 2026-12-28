@@ -80,7 +80,7 @@ public static class EventBridgeOperationClassifier
                     }
                 }
             }
-            catch (JsonException)
+            catch (Exception unread) when (unread is JsonException or InvalidOperationException)
             {
                 // Body parsing is best-effort
             }
@@ -99,7 +99,7 @@ public static class EventBridgeOperationClassifier
                 if (root.TryGetProperty("EventBusName", out var busEl))
                     eventBusName = busEl.GetString();
             }
-            catch (JsonException) { }
+            catch (Exception unread) when (unread is JsonException or InvalidOperationException) { }
         }
 
         return new(operation, eventBusName, ruleName, detailType, source, entryCount);

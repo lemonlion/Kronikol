@@ -50,6 +50,21 @@ public class GraphQlArrowLabelTests
     }
 
     [Fact]
+    public void Half_a_character_in_a_requests_metadata_does_not_fail_the_diagram()
+    {
+        // Half an emoji, as JavaScript's slice leaves one: JSON that .NET parses and then refuses to write.
+        var get = Drawn(Request("GET", "http://example.com/graphql?query=%7B%20user%20%7B%20name%20%7D%20%7D&extensions=%7B%22a%22%3A%22%5Cud83d%22%7D", null));
+        Assert.Contains("(query { user })", get);
+
+        var post = Drawn(Request("POST", "http://example.com/graphql", """{"query":"mutation Say($text: String) { say(text: $text) { id } }","variables":{"text":"Great \ud83d"}}"""));
+        Assert.Contains("(mutation Say)", post);
+        Assert.Contains("variables:", post);
+
+        // A batch that holds the half itself, where it was cut in this process.
+        Assert.Contains("Great", Drawn(Request("POST", "http://example.com/graphql", """[{"query":"{ user { name } }","variables":{"text":"Great ½"}}]""".Replace('½', '\ud83d'))));
+    }
+
+    [Fact]
     public void A_search_apis_get_is_not_labelled_an_operation()
     {
         var text = Drawn(Request("GET", "http://example.com/search?query=mutation%20testing", null));

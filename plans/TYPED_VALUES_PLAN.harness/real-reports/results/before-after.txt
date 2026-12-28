@@ -1,0 +1,51 @@
+######## 5.35.2
+## interactions --service MongoDB --where $..CreatedAt > 2099-01-01 --count  [exit 2]
+(stderr) Bad --where: recursive descent (`..`) is not supported; `[*]` walks an array: `$[*].CreatedAt`
+--where "[req:]PATH OP LITERAL" — ops: = != < > <= >= ~ !~ exists !exists (exists takes no literal); literals: null, true, false, numbers, quoted or bare strings
+## interactions --service MongoDB --where $[*].CreatedAt > 2099-01-01 --count  [exit 0]
+5
+## interactions --service MongoDB --where $[*].CreatedAt < 2099-01-01 --count  [exit 0]
+0
+## interactions --service MongoDB --where $[*].CreatedAt > 2026-12-27T09:42:00Z --count  [exit 0]
+5
+## values --service MongoDB --path $..RecipeName --both --count  [exit 2]
+(stderr) Bad path: recursive descent (`..`) is not supported; `[*]` walks an array: `$[*].RecipeName`
+Grammar: $.name · [2] · [*] · ['key.with.dots'] · .length() (last segment only). Quote the whole path — [*] is shell-active.
+## values --service BigQuery --path $.rows[*].f[*].v --stats  [exit 0]
+$.rows[*].f[*].v across 11 response bodies (5 distinct bodies)
+  count 0 · absent 8 · non-numeric 17 · distinct 0
+## values --service SQL Server --path $[*].Quantity --stats  [exit 0]
+$[*].Quantity across 73 response bodies (53 distinct bodies)
+  count 6 · absent 68 · non-numeric 0 · distinct 2
+  min 50 (s153/i6) · median 50.5 · max 50.5 (s91/i8) · sum 302.5 · mean 50.4167
+34 bodies were not JSON — counted, not evaluated
+! 7 bodies were capped at capture time — the rest was never recorded
+## interactions --where $..customerName != null --count  [exit 2]
+(stderr) Bad --where: recursive descent (`..`) is not supported; `[*]` walks an array: `$[*].customerName`
+--where "[req:]PATH OP LITERAL" — ops: = != < > <= >= ~ !~ exists !exists (exists takes no literal); literals: null, true, false, numbers, quoted or bare strings
+######## prototype
+## interactions --service MongoDB --where $..CreatedAt > 2099-01-01 --count  [exit 0]
+0
+## interactions --service MongoDB --where $[*].CreatedAt > 2099-01-01 --count  [exit 0]
+0
+## interactions --service MongoDB --where $[*].CreatedAt < 2099-01-01 --count  [exit 0]
+5
+## interactions --service MongoDB --where $[*].CreatedAt > 2026-12-27T09:42:00Z --count  [exit 0]
+2
+## values --service MongoDB --path $..RecipeName --both --count  [exit 0]
+15
+## values --service BigQuery --path $.rows[*].f[*].v --stats  [exit 0]
+$.rows[*].f[*].v across 11 response bodies (5 distinct bodies)
+  count 4 · absent 8 · non-numeric 13 · distinct 2
+  min 0.5 (s68/i6) · median 1 · max 1 (s69/i6) · sum 3 · mean 0.75
+4 of the numbers were written as text
+## values --service SQL Server --path $[*].Quantity --stats  [exit 0]
+$[*].Quantity across 73 response bodies (53 distinct bodies)
+  count 6 · absent 68 · non-numeric 0 · distinct 2
+  min 50 (s153/i6) · median 50.5 · max 50.5 (s91/i8) · sum 302.5 · mean 50.4167
+34 bodies were not JSON — counted, not evaluated
+! 7 bodies were capped at capture time — the rest was never recorded
+## interactions --where $..customerName != null --count  [exit 0]
+161
+(stderr) 327 calls had no evaluable body — excluded by --where
+! 6 bodies were capped at capture time — --where read only what was recorded

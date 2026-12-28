@@ -62,7 +62,7 @@ public static partial class AtlasDataApiOperationClassifier
                 if (root.TryGetProperty("filter", out var filter))
                     filterText = filter.ToString();
             }
-            catch (JsonException)
+            catch (Exception unread) when (unread is JsonException or InvalidOperationException)
             {
                 // Malformed JSON — skip extraction
             }

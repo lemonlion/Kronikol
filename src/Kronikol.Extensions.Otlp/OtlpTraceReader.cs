@@ -58,13 +58,17 @@ public static class OtlpTraceReader
     // ------------------------------------------------------------------ JSON
 
     /// <summary>Decodes the OTLP/JSON encoding.</summary>
-    public static IReadOnlyList<OtlpSpan> ReadJson(ReadOnlySpan<byte> payload)
+    public static IReadOnlyList<OtlpSpan> ReadJson(ReadOnlySpan<byte> payload) => ReadJson(Encoding.UTF8.GetString(payload));
+
+    // From text, so that bytes that are no UTF-8, and half of a character an SDK cut, read as U+FFFD: what the protobuf
+    // encoding gives for both. .NET refuses to read a string that holds either, and the whole export was lost with it.
+    private static List<OtlpSpan> ReadJson(string json)
     {
         var spans = new List<OtlpSpan>();
         JsonDocument document;
         try
         {
-            document = JsonDocument.Parse(payload.ToArray());
+            document = JsonDocument.Parse(JsonText.Readable(json));
         }
         catch (JsonException)
         {
@@ -73,8 +77,9 @@ public static class OtlpTraceReader
 
         using (document)
         {
-            if (!document.RootElement.TryGetProperty("resourceSpans", out var resourceSpans)
-                && !document.RootElement.TryGetProperty("resource_spans", out resourceSpans))
+            if (document.RootElement.ValueKind != JsonValueKind.Object
+                || (!document.RootElement.TryGetProperty("resourceSpans", out var resourceSpans)
+                    && !document.RootElement.TryGetProperty("resource_spans", out resourceSpans)))
                 return spans;
             if (resourceSpans.ValueKind != JsonValueKind.Array)
                 return spans;
@@ -193,7 +198,7 @@ public static class OtlpTraceReader
     private static string? TakeSpans(string json, List<OtlpSpan> into)
     {
         var withoutIds = 0;
-        foreach (var span in ReadJson(Encoding.UTF8.GetBytes(json)))
+        foreach (var span in ReadJson(json))
         {
             if (span.TraceId.Length == 0 || span.SpanId.Length == 0)
                 withoutIds++;
