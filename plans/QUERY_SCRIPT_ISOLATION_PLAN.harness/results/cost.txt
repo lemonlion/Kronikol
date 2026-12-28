@@ -1,0 +1,8 @@
+cost.py: a folder tree with no build file anywhere above the script (Windows, SDK 10.0.405)
+SDK 10.0.405, 3 rounds, seconds (fastest / median)
+  first query                              alone:   2.0 /   2.2   beside:   1.8 /   2.1
+  the next query                           alone:   0.4 /   0.9   beside:   0.4 /   0.9
+  after a test run wrote query.cs again    alone:   0.6 /   0.9   beside:   0.6 /   0.9
+  the next query after that                alone:   0.3 /   0.4   beside:   0.3 /   0.4
+  alone: first: Building because cache file does not exist | query.cs written again: Compiling because entry point file is modified | then: No need to build
+  beside: first: Building because cache file does not exist | query.cs written again: Compiling because entry point file is modified | then: No need to build

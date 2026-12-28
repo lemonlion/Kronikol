@@ -117,6 +117,8 @@ public static class MergedRunOutputs
             else
                 Attempt(QueryScriptGenerator.FileName, () => QueryScriptGenerator.Write(directory, QueryScriptGenerator.Build(directory),
                     text => File.WriteAllText(Path.Combine(directory, QueryScriptGenerator.FileName), text)));
+            if (queryScriptPlanned && QueryScriptGenerator.TakesSettings(directory))
+                Attempt(QueryScriptGenerator.SettingsFileName, () => QueryScriptGenerator.WriteSettings(directory));
         }
 
         // The card of the merged data file, as `kronikol card` writes it from that file: one card for all the shards.

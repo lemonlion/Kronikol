@@ -1,0 +1,32 @@
+226 repositories that hand a script a build file, 38 of them decided on a clone
+  now      226: 196 answers, 4 prints into it, 15 stops, 11 stops, perhaps not in a full checkout; 37 write files into the repository
+  beside   226: 226 answers; 0 write files into the repository
+102 of them with central versions
+  now      102: 82 answers, 1 prints into it, 12 stops, 7 stops, perhaps not in a full checkout; 18 write files into the repository
+  issue    102: 60 answers, 35 stops, 7 stops, perhaps not in a full checkout; 17 write files into the repository
+  beside   102: 102 answers; 0 write files into the repository
+  #114's line stops 23 that answer today, 22 with NU1015, and mends 0
+  stops: App-vNext/Polly, AvaloniaUI/Avalonia, BEagle1984/silverback, KeveenMenezes/DuckStore.AWS, Olszewskidev/lens-up, OrchardCMS/OrchardCore, PrismLibrary/Prism, amasen02/freshcart-backend, dapr/dotnet-sdk, dorssel/usbipd-win, dotnet/machinelearning, dotnet/roslyn, fullstackhero/dotnet-starter-kit, jellyfin/jellyfin, kurrent-io/KurrentDB, leonardochaia/dotnet-affected, lepoco/wpfui, microsoft/semantic-kernel, reactiveui/refit, restsharp/RestSharp, spectreconsole/spectre.console, temporalio/sdk-dotnet, unoplatform/uno
+every run on a clone with the file beside the script: {'clean': 38}
+Today it stops, for certain:
+    DapperLib/Dapper | error MSB4025 x3, warning MSB4181 x1 | project file could not be loaded. Could not find a part of the path '/work/clone/DapperLib__Dapper/tests/Dapper.Tests/bin/Debug/Dapper/Dapper.csproj'.
+    JustArchiNET/ArchiSteamFarm | error CS7064 x1 | Debug/net10.0/Reports/../resources/ASF.ico -- Could not find a part of the path '/work/clone/JustArchiNET__ArchiSteamFarm/ArchiSteamFarm.Tests/bin/Deb
+    LuckyPennySoftware/AutoMapper | error CS0246 x2 | ebug/query.cs.GlobalUsings.g.cs(2,14): error CS0246: The type or namespace name 'AutoMapper' could not be found (are you missing a using directive or 
+    MapsterMapper/Mapster | error CS8102 x1, error CS7027 x1 | CSC : error CS7027: Error signing output with public key from file '/Mapster/Mapster.snk' -- Could not find a part of the path '/Mapster/Mapster.snk'.
+    MaterialDesignInXAML/MaterialDesignInXamlToolkit | error CS0234 x2, error CS7027 x1 | CSC : error CS7027: Error signing output with public key from file '../../build/key.snk' -- File not found.
+    RicoSuter/NSwag | error CS7027 x1 | CSC : error CS7027: Error signing output with public key from file '../NSwag.snk' -- File not found.
+    evangelosvlachos96-dotcom/booking-microservices | error CS0246 x1 | ebug/query.cs.GlobalUsings.g.cs(2,14): error CS0246: The type or namespace name 'MassTransit' could not be found (are you missing a using directive or
+    gitextensions/gitextensions | error NETSDK1136 x1 | rror NETSDK1136: The target platform must be set to Windows (usually by including '-windows' in the TargetFramework property) when using Windows Forms
+    greenshot/greenshot | error NETSDK1083 x2 | n.targets(120,5): error NETSDK1083: The specified RuntimeIdentifier 'win10-x64' is not recognized. See https://aka.ms/netsdk1083 for more information.
+    iplaylf2/lf2-taiwu-mods | warning NETSDK1138 x1, error NETSDK1005 x1 |  warning NETSDK1138: The target framework 'net6.0' is out of support and will not receive security updates in the future. Please refer to https://aka.
+    openiddict/openiddict-core | error CS0246 x8, error CS0234 x1 | .cs(17,17): error CS0234: The type or namespace name 'Extensions' does not exist in the namespace 'Microsoft' (are you missing an assembly reference?)
+    quartznet/quartznet | error CS7027 x1 | CSC : error CS7027: Error signing output with public key from file '../../quartz.net.snk' -- File not found.
+    reactiveui/ReactiveUI | error CS0246 x10 | ebug/query.cs.GlobalUsings.g.cs(24,23): error CS0246: The type or namespace name 'ReactiveUI' could not be found (are you missing a using directive or
+    seredis/StackExchange.Redis | error MSB4025 x3, warning MSB4181 x1 | .Redis.Build.csproj : error MSB4025: The project file could not be loaded. Could not find a part of the path '/work/clone/seredis__StackExchange.Redis
+    sitkoru/Sitko.Core | error MSB4025 x3, warning MSB4181 x1 | nit.csproj : error MSB4025: The project file could not be loaded. Could not find a part of the path '/work/clone/sitkoru__Sitko.Core/tests/Sitko.Core.
+Today it prints into the answer:
+    Olszewskidev/lens-up | warning MSB3884 x1 | r/share/dotnet/sdk/10.0.401/Microsoft.CSharp.CurrentVersion.targets(130,9): warning MSB3884: Could not find rule set file "../../../StyleCop.ruleset".
+    PixiEditor/PixiEditor | warning MSB3884 x1 | /usr/share/dotnet/sdk/10.0.401/Microsoft.CSharp.CurrentVersion.targets(130,9): warning MSB3884: Could not find rule set file "../Custom.ruleset".
+    danielgerlag/workflow-core | warning NETSDK1138 x1 |  warning NETSDK1138: The target framework 'net6.0' is out of support and will not receive security updates in the future. Please refer to https://aka.
+    masastack/MASA.Framework | warning NETSDK1138 x2 |  warning NETSDK1138: The target framework 'net6.0' is out of support and will not receive security updates in the future. Please refer to https://aka.
+Today it stops, perhaps not in a full checkout: BeyondDimension/SteamTools (a submodule); SixLabors/ImageSharp (a submodule); CommunityToolkit/WindowsCommunityToolkit (a version from the git history); Facepunch/sbox-public (files its setup fetches); aspnet/Mvc (a feed that no longer exists); dotnet/BenchmarkDotNet (C# 15, so the .NET 11 SDK); ChilliCream/graphql-platform (net11.0, so the .NET 11 SDK); dotnet/aspnetcore (a file its restore generates); srwi/EverythingToolbar (a private signing key); mehdihadeli/food-delivery-microservices (an import missing from the repository); microsoft/VFSForGit (cause not established)

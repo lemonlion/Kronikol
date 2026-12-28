@@ -182,7 +182,7 @@ public class RunRotationTests : IDisposable
         Assert.Equal("local:second:1", Manifest().Run);
         Assert.Equal(0, Manifest().Failed);
         Assert.Equal(
-            ["AGENTS.md", "CLAUDE.md", "Failures.jsonl", "Failures.md", "History.run.json", "Run.json", "TestRunReport.html", "TestRunReport.krkl", "TestRunReport.labs.html", "query.cs", "service.json"],
+            ["AGENTS.md", "CLAUDE.md", "Directory.Build.props", "Failures.jsonl", "Failures.md", "History.run.json", "Run.json", "TestRunReport.html", "TestRunReport.krkl", "TestRunReport.labs.html", "query.cs", "service.json"],
             TopLevel(Reports));
     }
 
@@ -406,7 +406,7 @@ public class RunRotationTests : IDisposable
 
         Assert.False(Directory.Exists(Runs), "nothing is rotated at KeepRuns = 0");
         Assert.Equal(
-            ["AGENTS.md", "CLAUDE.md", "Failures.jsonl", "Failures.md", "Run.json", "TestRunReport.html", "TestRunReport.krkl", "query.cs", "service.json"],
+            ["AGENTS.md", "CLAUDE.md", "Directory.Build.props", "Failures.jsonl", "Failures.md", "Run.json", "TestRunReport.html", "TestRunReport.krkl", "query.cs", "service.json"],
             TopLevel(Reports));
         Assert.Equal(LocalId(2), Manifest().Run);
     }
@@ -834,7 +834,7 @@ public class RunRotationTests : IDisposable
         var onDisk = Directory.GetFiles(Reports, "*", SearchOption.AllDirectories)
             .Select(f => Path.GetRelativePath(Reports, f).Replace('\\', '/'))
             // The files that describe the directory rather than the run, which are never in its manifest.
-            .Where(f => f is not ("CLAUDE.md" or "AGENTS.md" or "Run.json" or "query.cs"))
+            .Where(f => f is not ("CLAUDE.md" or "AGENTS.md" or "Run.json" or "query.cs" or "Directory.Build.props"))
             .Order(StringComparer.Ordinal).ToArray();
 
         Assert.Equal(onDisk, manifest.Files.Concat(manifest.Attachments).Order(StringComparer.Ordinal).ToArray());

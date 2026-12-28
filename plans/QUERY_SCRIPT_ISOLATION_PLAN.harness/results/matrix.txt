@@ -1,0 +1,55 @@
+analyzer	beside	10.0.405	clean	0	17s		0 files written into the repository
+analyzer	issue	10.0.405	clean	0	30s		0 files written into the repository
+analyzer	now	10.0.405	clean	0	75s		0 files written into the repository
+artifacts-output	beside	10.0.405	clean	0	38s		0 files written into the repository
+artifacts-output	issue	10.0.405	clean	0	26s		25 files written into the repository: artifacts\bin\debug\query.deps.json
+artifacts-output	now	10.0.405	clean	0	61s		25 files written into the repository: artifacts\bin\debug\query.deps.json
+cpm-analyzer	beside	10.0.405	clean	0	127s		0 files written into the repository
+cpm-global-reference	beside	10.0.405	clean	0	63s		0 files written into the repository
+cpm-in-build-props	beside	10.0.405	clean	0	30s		0 files written into the repository
+cpm-in-build-props	issue	10.0.405	clean	0	19s		0 files written into the repository
+cpm-in-build-props	now	10.0.405	polluted	0	21s	warning NU1507 x2	0 files written into the repository
+cpm-minver	beside	10.0.405	clean	0	21s		0 files written into the repository
+cpm-minver	issue	10.0.405	clean	0	59s		0 files written into the repository
+cpm-minver	now	10.0.405	polluted	0	68s	warning MINVER1001 x1	0 files written into the repository
+cpm-msbuild-errors	beside	10.0.405	clean	0	64s		0 files written into the repository
+cpm-msbuild-errors	issue	10.0.405	clean	0	26s		0 files written into the repository
+cpm-msbuild-errors	now	10.0.405	failed	1	12s	error NU1507 x1	0 files written into the repository
+cpm-nbgv	beside	10.0.405	clean	0	52s		0 files written into the repository
+cpm-nbgv	issue	10.0.405	clean	0	33s		0 files written into the repository
+cpm-nbgv	now	10.0.405	clean	0	74s		0 files written into the repository
+cpm-one-feed	beside	10.0.405	clean	0	107s		0 files written into the repository
+cpm-one-feed	beside	10.0.405	failed	143	128s		0 files written into the repository
+cpm-test-props	beside	10.0.405	clean	0	18s		0 files written into the repository
+cpm-test-props	issue	10.0.405	failed	1	13s	error NU1015 x1	0 files written into the repository
+cpm-test-props	now	10.0.405	clean	0	80s		0 files written into the repository
+cpm-two-feeds	beside	10.0.405	clean	0	133s		0 files written into the repository
+cpm-two-feeds-analyzer	beside	10.0.405	clean	0	29s		0 files written into the repository
+lock-file	beside	10.0.405	clean	0	26s		0 files written into the repository
+lock-file	issue	10.0.405	clean	0	30s		1 files written into the repository: tests\Shop.Tests\bin\Debug\net10.0\Reports\packages.lock.json
+lock-file	now	10.0.405	clean	0	22s		1 files written into the repository: tests\Shop.Tests\bin\Debug\net10.0\Reports\packages.lock.json
+locked-mode	beside	10.0.405	clean	0	41s		0 files written into the repository
+locked-mode	issue	10.0.405	clean	0	35s		1 files written into the repository: tests\Shop.Tests\bin\Debug\net10.0\Reports\packages.lock.json
+locked-mode	now	10.0.405	clean	0	21s		1 files written into the repository: tests\Shop.Tests\bin\Debug\net10.0\Reports\packages.lock.json
+multi-target	beside	10.0.405	clean	0	60s		0 files written into the repository
+multi-target	issue	10.0.405	failed	1	53s	error NETSDK1005 x1	0 files written into the repository
+multi-target	now	10.0.405	failed	1	29s	error NETSDK1005 x1	0 files written into the repository
+nothing	beside	10.0.405	clean	0	134s		0 files written into the repository
+output-paths	beside	10.0.405	clean	0	20s		0 files written into the repository
+output-paths	issue	10.0.405	clean	0	76s		25 files written into the repository: out\bin\query.cs\debug\query.deps.json
+output-paths	now	10.0.405	clean	0	118s		25 files written into the repository: out\bin\query.cs\debug\query.deps.json
+policy-target	beside	10.0.405	clean	0	16s		0 files written into the repository
+policy-target	issue	10.0.405	polluted	0	141s	warning SHOP001 x1	0 files written into the repository
+policy-target	now	10.0.405	polluted	0	141s	warning SHOP001 x1	0 files written into the repository
+runtime-identifier	beside	10.0.405	clean	0	29s		0 files written into the repository
+runtime-identifier	issue	10.0.405	failed	1	127s		0 files written into the repository
+runtime-identifier	now	10.0.405	failed	1	141s		0 files written into the repository
+shared-source	beside	10.0.405	clean	0	38s		0 files written into the repository
+shared-source	issue	10.0.405	failed	1	63s	error CS0579 x1	0 files written into the repository
+shared-source	now	10.0.405	failed	1	26s	error CS0579 x1	0 files written into the repository
+test-props	beside	10.0.405	clean	0	22s		0 files written into the repository
+test-props	issue	10.0.405	clean	0	54s		0 files written into the repository
+test-props	now	10.0.405	clean	0	45s		0 files written into the repository
+using	beside	10.0.405	clean	0	26s		0 files written into the repository
+using	issue	10.0.405	failed	1	49s	error CS0246 x1	0 files written into the repository
+using	now	10.0.405	failed	1	30s	error CS0246 x1	0 files written into the repository

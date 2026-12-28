@@ -47,6 +47,22 @@ public class QueryScriptEndToEndTests : IClassFixture<QueryScriptEndToEndTests.R
         /// <summary>A run's reports under a repository whose Directory.Build.props and .targets would break any ordinary build of the file.</summary>
         public string Strict => Path.Combine(Root, "strict", "tests", "Shop.Tests", "bin", "Debug", "net8.0", "Reports");
 
+        public string StrictRoot => Path.Combine(Root, "strict");
+
+        /// <summary>
+        /// A repository's own root, with reports in it, as a merge can leave them: a build file is not Kronikol's to add
+        /// there, so the script has nothing but its own lines. Central versions and two feeds: #114.
+        /// </summary>
+        public string Rooted => Path.Combine(Root, "rooted");
+
+        /// <summary>
+        /// A repository each of whose three build files gives its projects a property, with one output folder for all of them
+        /// at its root, and a run's reports in it.
+        /// </summary>
+        public string Shared => Path.Combine(SharedRoot, ".logs", "kronikol");
+
+        public string SharedRoot => Path.Combine(Root, "shared");
+
         /// <summary>A test project whose run writes its reports into a dot-folder of the project's own folder.</summary>
         public string DottedProject => Path.Combine(Root, "dotted", "Shop.Tests");
 
@@ -75,8 +91,15 @@ public class QueryScriptEndToEndTests : IClassFixture<QueryScriptEndToEndTests.R
             try
             {
                 Write(Run);
-                WriteStrictRepository(Path.Combine(Root, "strict"));
+                WriteStrictRepository(StrictRoot);
                 Write(Strict);
+                WriteCentralVersions(Rooted);
+                Write(Rooted);
+                Directory.CreateDirectory(SharedRoot);
+                WriteProperty(SharedRoot, "Directory.Build.props", "Shop", "<UseArtifactsOutput>true</UseArtifactsOutput>");
+                WriteProperty(SharedRoot, "Directory.Packages.props", "Shop");
+                WriteProperty(SharedRoot, "Directory.Build.targets", "Shop");
+                Write(Shared);
                 Write(Dotted);
             }
             finally
@@ -178,15 +201,19 @@ public class QueryScriptEndToEndTests : IClassFixture<QueryScriptEndToEndTests.R
         }
 
         /// <summary>
-        /// Settings a real repository has, every one of which broke or polluted a probe of the file before its
-        /// properties were added: a net8.0 target, warnings and nullable warnings as errors, every analyzer, an
-        /// old language version, no implicit usings, a library output type, and central package management.
-        /// And a <c>Directory.Build.targets</c> that comes after the file's properties and fails any project
-        /// that does not pass the repository's policy.
+        /// Settings a real repository has, every one of which broke or polluted a probe of the file: a net8.0 target,
+        /// warnings and nullable warnings as errors, every analyzer, an old language version, no implicit usings, a library
+        /// output type, central package management. A <c>Directory.Build.targets</c> that comes after the file's
+        /// properties and fails any project that does not pass the repository's policy. And what a property cannot
+        /// undo (plans/QUERY_SCRIPT_ISOLATION_PLAN.md 2.2): a second feed under central versions, packages, a using and
+        /// a source file for every project, frameworks that are not the script's, lock files, output folders and
+        /// a check in the props themselves. Each of those alone stopped 5.35.2's script, printed into its answer or
+        /// had it write into the repository. And a feed over <c>http://</c>, for which NuGet stops any restore (NU1302).
         /// </summary>
         private static void WriteStrictRepository(string root)
         {
-            Directory.CreateDirectory(root);
+            WriteCentralVersions(root, """<GlobalPackageReference Include="MinVer" Version="6.0.0" />""", """<add key="old" value="http://nuget.shop.example/v3/index.json" />""");
+            File.WriteAllText(Path.Combine(root, "SharedAssemblyInfo.cs"), "[assembly: System.Reflection.AssemblyCompany(\"Shop\")]\n");
             File.WriteAllText(Path.Combine(root, "Directory.Build.props"), """
                 <Project>
                   <PropertyGroup>
@@ -203,14 +230,20 @@ public class QueryScriptEndToEndTests : IClassFixture<QueryScriptEndToEndTests.R
                     <ImplicitUsings>disable</ImplicitUsings>
                     <Nullable>disable</Nullable>
                     <ContinuousIntegrationBuild>true</ContinuousIntegrationBuild>
+                    <TargetFrameworks>net8.0;net9.0</TargetFrameworks>
+                    <MSBuildTreatWarningsAsErrors>true</MSBuildTreatWarningsAsErrors>
+                    <RestorePackagesWithLockFile>true</RestorePackagesWithLockFile>
+                    <UseArtifactsOutput>true</UseArtifactsOutput>
+                    <ArtifactsPath>$(MSBuildThisFileDirectory)artifacts</ArtifactsPath>
                   </PropertyGroup>
-                </Project>
-                """);
-            File.WriteAllText(Path.Combine(root, "Directory.Packages.props"), """
-                <Project>
-                  <PropertyGroup>
-                    <ManagePackageVersionsCentrally>true</ManagePackageVersionsCentrally>
-                  </PropertyGroup>
+                  <ItemGroup>
+                    <PackageReference Include="StyleCop.Analyzers" PrivateAssets="all" />
+                    <Using Include="Xunit" />
+                    <Compile Include="$(MSBuildThisFileDirectory)SharedAssemblyInfo.cs" />
+                  </ItemGroup>
+                  <Target Name="RepositoryOwner" BeforeTargets="CoreCompile">
+                    <Warning Code="SHOP001" Text="Every project in this repository names an Owner." Condition="'$(Owner)' == ''" />
+                  </Target>
                 </Project>
                 """);
 
@@ -228,6 +261,50 @@ public class QueryScriptEndToEndTests : IClassFixture<QueryScriptEndToEndTests.R
                 </Project>
                 """);
         }
+
+        /// <summary>
+        /// Central package versions, and nuget.org beside a second feed with no source mapping: NuGet warns (NU1507) in every
+        /// restore. Both feeds are named here, and the machine's own feeds, disabled feeds and mappings are cleared, since any
+        /// of them can decide whether it does. With <paramref name="everywhere"/>, a package for every project from this
+        /// file alone; with <paramref name="feed"/>, a third feed.
+        /// </summary>
+        private static void WriteCentralVersions(string root, string everywhere = "", string feed = "")
+        {
+            Directory.CreateDirectory(root);
+            File.WriteAllText(Path.Combine(root, "Directory.Packages.props"), $"""
+                <Project>
+                  <PropertyGroup>
+                    <ManagePackageVersionsCentrally>true</ManagePackageVersionsCentrally>
+                  </PropertyGroup>
+                  <ItemGroup>
+                    <PackageVersion Include="StyleCop.Analyzers" Version="1.1.118" />
+                    {everywhere}
+                  </ItemGroup>
+                </Project>
+                """);
+            File.WriteAllText(Path.Combine(root, "NuGet.config"), $"""
+                <?xml version="1.0" encoding="utf-8"?>
+                <configuration>
+                  <packageSources>
+                    <clear />
+                    <add key="nuget.org" value="https://api.nuget.org/v3/index.json" />
+                    <add key="shop" value="https://nuget.shop.example/v3/index.json" />
+                    {feed}
+                  </packageSources>
+                  <disabledPackageSources>
+                    <clear />
+                  </disabledPackageSources>
+                  <packageSourceMapping>
+                    <clear />
+                  </packageSourceMapping>
+                </configuration>
+                """);
+        }
+
+        /// <summary>A build file that gives a property named after itself, to say which one of its name was read.</summary>
+        internal static void WriteProperty(string folder, string file, string value, string more = "") =>
+            File.WriteAllText(Path.Combine(folder, file),
+                $"<Project><PropertyGroup><From_{file.Replace('.', '_')}>{value}</From_{file.Replace('.', '_')}>{more}</PropertyGroup></Project>\n");
 
         /// <summary>A test project's file, as small as one gets: what the directory rule is about is its folder.</summary>
         private static void WriteProject(string folder)
@@ -379,8 +456,86 @@ public class QueryScriptEndToEndTests : IClassFixture<QueryScriptEndToEndTests.R
     {
         RequireSdk10();
 
+        var before = Files(_reports.StrictRoot);
+
         AssertSame(Tool(_reports.Strict, ["summary", "."]), Script(_reports.Strict, ["summary", "."]),
             "query summary under a strict Directory.Build.props and Directory.Build.targets");
+
+        Assert.Equal(before, Files(_reports.StrictRoot));
+    }
+
+    /// <summary>Every file below a folder, by its path and what it holds.</summary>
+    private static string[] Files(string directory) =>
+        Directory.GetFiles(directory, "*", SearchOption.AllDirectories).Order(StringComparer.Ordinal)
+            .Select(file => $"{file} {Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(File.ReadAllBytes(file)))}").ToArray();
+
+    /// <summary>
+    /// #114: with central versions and two feeds NuGet warned on stdout, twice, ahead of a first run's answer. In a
+    /// repository's own root nothing is put beside the script, so here it answers with its lines alone.
+    /// </summary>
+    [Fact]
+    public void Two_feeds_under_central_versions_do_not_print_into_a_first_runs_answer()
+    {
+        RequireSdk10();
+        Assert.False(File.Exists(Path.Combine(_reports.Rooted, "Directory.Build.props")), "nothing is put beside the script in a repository's root");
+
+        AssertSame(Tool(_reports.Rooted, ["summary", ".", "--json"]), Script(_reports.Rooted, ["summary", ".", "--json"]),
+            "query summary --json in a repository's root with central versions and two feeds");
+    }
+
+    /// <summary>
+    /// The file beside the script is for that script alone. A project there is built with the repository's settings, even one
+    /// that is called query too, and its output goes to the repository's folder for it, though the SDK puts that beside the
+    /// nearest <c>Directory.Build.props</c>. So is a script of somebody else's: right beside <c>query.cs</c>, or a
+    /// <c>query.cs</c> in a folder below it, with package versions of its own.
+    /// </summary>
+    [Fact]
+    public void Whatever_else_is_built_there_gets_what_the_repository_gives_it()
+    {
+        RequireSdk10();
+        Assert.True(File.Exists(Path.Combine(_reports.Shared, "Directory.Build.props")), "the run writes the file beside query.cs");
+        File.WriteAllText(Path.Combine(_reports.Shared, "query.csproj"), "<Project Sdk=\"Microsoft.NET.Sdk\"><PropertyGroup><TargetFramework>net10.0</TargetFramework></PropertyGroup></Project>");
+        var tools = Directory.CreateDirectory(Path.Combine(_reports.Shared, "tools")).FullName;
+        Reports.WriteProperty(tools, "Directory.Packages.props", "Own");
+        const string script = "#:property PublishAot=false\nSystem.Console.WriteLine(1);\n";
+        File.WriteAllText(Path.Combine(tools, "query.cs"), script);
+        File.WriteAllText(Path.Combine(_reports.Shared, "seed.cs"), script);
+
+        var project = Given(_reports.Shared, "msbuild", "query.csproj");
+        Assert.Equal(["Shop", "Shop", "Shop"], project.Settings);
+        Assert.Equal(Path.Combine(_reports.SharedRoot, "artifacts"), Path.GetFullPath(project.Artifacts.Replace('\\', Path.DirectorySeparatorChar)));
+        Assert.Equal(["Shop", "Own", "Shop"], Given(tools, "build", "query.cs").Settings);
+        Assert.Equal(["Shop", "Shop", "Shop"], Given(_reports.Shared, "build", "seed.cs").Settings);
+    }
+
+    /// <summary>
+    /// A clone of an Azure DevOps repository with a space in its name lies in a folder named <c>My%20Shop</c>. MSBuild hands a
+    /// build file its own path unescaped, so there a lookup that starts from that path finds nothing, and says nothing.
+    /// </summary>
+    [Fact]
+    public void In_a_folder_named_with_an_escaped_space_a_project_there_gets_it_too()
+    {
+        RequireSdk10();
+        var repository = Directory.CreateDirectory(Path.Combine(_reports.Root, "My%20Shop")).FullName;
+        Reports.WriteProperty(repository, "Directory.Build.props", "Shop", "<UseArtifactsOutput>true</UseArtifactsOutput>");
+        var project = Directory.CreateDirectory(Path.Combine(repository, "tests", "Inner")).FullName;
+        File.WriteAllText(Path.Combine(project, "Inner.csproj"), "<Project Sdk=\"Microsoft.NET.Sdk\"><PropertyGroup><TargetFramework>net10.0</TargetFramework></PropertyGroup></Project>");
+        QueryScriptGenerator.WriteSettings(Path.Combine(repository, "tests"));
+
+        var given = Given(project, "msbuild", "Inner.csproj");
+
+        Assert.Equal("Shop", given.Settings[0]);
+        Assert.Equal(Path.Combine(repository, "artifacts"), Path.GetFullPath(given.Artifacts.Replace('\\', Path.DirectorySeparatorChar)));
+    }
+
+    /// <summary>Which of the repository's three build files a project or a script is given, and where its artifacts go.</summary>
+    private static (string?[] Settings, string Artifacts) Given(string directory, string command, string what)
+    {
+        var asked = BuiltTool.Dotnet(directory, [command, what, "-getProperty:From_Directory_Build_props,From_Directory_Packages_props,From_Directory_Build_targets,ArtifactsPath"]);
+        Assert.True(asked.ExitCode == 0, $"{command} {what}: {Encoding.UTF8.GetString(asked.Stdout)}{asked.Stderr}");
+        using var answer = System.Text.Json.JsonDocument.Parse(asked.Stdout);
+        var values = answer.RootElement.GetProperty("Properties").EnumerateObject().Select(property => property.Value.GetString()).ToArray();
+        return (values[..3], values[3]!);
     }
 
     /// <summary>

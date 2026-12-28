@@ -1,0 +1,2 @@
+every setting at once, with the two switches, run 1: exit 0, clean, 0 files written into the repository
+every setting at once, with the two switches, run 2: exit 0, clean, 0 files written into the repository

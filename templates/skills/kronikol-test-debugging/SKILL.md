@@ -36,7 +36,8 @@ dnx Kronikol.Tool query summary .logs/kronikol/TestRunReport.krkl   # no install
 the same engine as `kronikol query` (the Kronikol that wrote the report, from the test run's output or the
 NuGet cache), so it takes every verb and flag and prints the same answer, with nothing installed, restored
 or downloaded. It needs the .NET 10 SDK. The first run compiles it in a few seconds; later runs start at
-once. Keep `--file`: from a folder holding a project, a bare `dotnet run` runs that project instead. Where a
+once. Let that first run finish before you start others beside it: two that compile it together can fail.
+Keep `--file`: from a folder holding a project, a bare `dotnet run` runs that project instead. Where a
 `global.json` pins an older SDK, run it from outside that folder with full paths. A reports directory inside
 a C# project's folder, outside its `bin`, `obj` and dot-folders, has no `query.cs`, because the project
 would compile it, and the report's diagnostics say so.
@@ -67,7 +68,9 @@ A run writes more than the report, and two of the files are meant to be read who
   `formatVersion`.
 - `CLAUDE.md` and `AGENTS.md` — byte-identical instructions generated beside that particular run.
 - `query.cs` — `kronikol query` with nothing installed: `dotnet run --file query.cs -- summary .` from the
-  directory, as above.
+  directory, as above. A `Directory.Build.props` beside it that begins "Written by Kronikol" belongs to
+  `query.cs` and keeps the repository's build settings out of it (5.37.2): copy the two together. Any other is
+  the repository's own.
 
 Everything below is for the questions the digest does not answer.
 

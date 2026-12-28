@@ -1,0 +1,114 @@
+BEagle1984__silverback	beside	clean	0			0	
+BEagle1984__silverback	issue	failed	1		error NU1015 x1, 	0	/work/clone/BEagle1984__silverback/tests/Silverback.Core.Model.Tests/bin/Debug/net10.0/Reports/query.cs.csproj : error NU1015: The following PackageReference item(s) do not have a version specified: Microsoft.CodeAnalysis.BannedApiAnalyzers, Microsoft.CodeAnal
+BEagle1984__silverback	now	clean	0			0	
+BeyondDimension__SteamTools	beside	clean	0			0	
+BeyondDimension__SteamTools	issue	failed	1			0	The imported project "/work/clone/BeyondDimension__SteamTools/ref/DirectoryPackages/Directory.Packages.props" was not found. Confirm that the expression in the Import declaration "../ref/DirectoryPackages/Directory.Packages.props", which evaluated to "../ref/D
+BeyondDimension__SteamTools	now	failed	1			0	The imported project "/work/clone/BeyondDimension__SteamTools/ref/DirectoryPackages/Directory.Packages.props" was not found. Confirm that the expression in the Import declaration "../ref/DirectoryPackages/Directory.Packages.props", which evaluated to "../ref/D
+CommunityToolkit__WindowsCommunityToolkit	beside	clean	0			0	
+CommunityToolkit__WindowsCommunityToolkit	issue	failed	1		error MSB4018 x20, 	0	/root/.nuget/packages/nerdbank.gitversioning/3.3.37/build/Nerdbank.GitVersioning.Inner.targets(17,5): error MSB4018: The "Nerdbank.GitVersioning.Tasks.GetBuildVersion" task failed unexpectedly.
+CommunityToolkit__WindowsCommunityToolkit	now	failed	1		error MSB4018 x20, 	0	/root/.nuget/packages/nerdbank.gitversioning/3.3.37/build/Nerdbank.GitVersioning.Inner.targets(17,5): error MSB4018: The "Nerdbank.GitVersioning.Tasks.GetBuildVersion" task failed unexpectedly.
+DapperLib__Dapper	beside	clean	0			0	
+DapperLib__Dapper	issue	failed	1		error MSB4025 x2, warning MSB4181 x1, error NU1015 x1, 	0	/work/clone/DapperLib__Dapper/tests/Dapper.Tests/bin/Debug/Dapper/Dapper.csproj : error MSB4025: The project file could not be loaded. Could not find a part of the path '/work/clone/DapperLib__Dapper/tests/Dapper.Tests/bin/Debug/Dapper/Dapper.csproj'.
+DapperLib__Dapper	now	failed	1		error MSB4025 x3, warning MSB4181 x1, 	0	/work/clone/DapperLib__Dapper/tests/Dapper.Tests/bin/Debug/Dapper/Dapper.csproj : error MSB4025: The project file could not be loaded. Could not find a part of the path '/work/clone/DapperLib__Dapper/tests/Dapper.Tests/bin/Debug/Dapper/Dapper.csproj'.
+Facepunch__sbox-public	beside	clean	0			0	
+Facepunch__sbox-public	issue	failed	1		error NU1015 x1, 	0	/work/clone/Facepunch__sbox-public/engine/Tests/Borealis.Test/bin/Debug/net10.0/Reports/query.cs.csproj : error NU1015: The following PackageReference item(s) do not have a version specified: coverlet.collector, Microsoft.NET.Test.Sdk, MSTest.TestAdapter, MSTe
+Facepunch__sbox-public	now	failed	1		error MSB3030 x2, 	0	/usr/share/dotnet/sdk/10.0.401/Microsoft.Common.CurrentVersion.targets(5455,5): error MSB3030: Could not copy the file "/work/clone/Facepunch__sbox-public/game/bin/linuxsteamrt64/libSkiaSharp.so" because it was not found.
+JustArchiNET__ArchiSteamFarm	beside	clean	0			0	
+JustArchiNET__ArchiSteamFarm	issue	failed	1		error CS7064 x1, 	0	CSC : error CS7064: Error opening icon file /work/clone/JustArchiNET__ArchiSteamFarm/ArchiSteamFarm.Tests/bin/Debug/net10.0/Reports/../resources/ASF.ico -- Could not find a part of the path '/work/clone/JustArchiNET__ArchiSteamFarm/ArchiSteamFarm.Tests/bin/Deb
+JustArchiNET__ArchiSteamFarm	now	failed	1		error CS7064 x1, 	0	CSC : error CS7064: Error opening icon file /work/clone/JustArchiNET__ArchiSteamFarm/ArchiSteamFarm.Tests/bin/Debug/net10.0/Reports/../resources/ASF.ico -- Could not find a part of the path '/work/clone/JustArchiNET__ArchiSteamFarm/ArchiSteamFarm.Tests/bin/Deb
+LuckyPennySoftware__AutoMapper	beside	clean	0			0	
+LuckyPennySoftware__AutoMapper	issue	failed	1		error CS0246 x2, 	0	/root/.local/share/dotnet/runfile/query-515124a4216f8c19447457a074b7eb0ef4484a893fb429b9511c02ce89e39199/obj/debug/query.cs.GlobalUsings.g.cs(2,14): error CS0246: The type or namespace name 'AutoMapper' could not be found (are you missing a using directive or 
+LuckyPennySoftware__AutoMapper	now	failed	1		error CS0246 x2, 	0	/root/.local/share/dotnet/runfile/query-515124a4216f8c19447457a074b7eb0ef4484a893fb429b9511c02ce89e39199/obj/debug/query.cs.GlobalUsings.g.cs(2,14): error CS0246: The type or namespace name 'AutoMapper' could not be found (are you missing a using directive or 
+MaterialDesignInXAML__MaterialDesignInXamlToolkit	beside	clean	0			0	
+MaterialDesignInXAML__MaterialDesignInXamlToolkit	issue	failed	1		error CS0234 x2, error CS7027 x1, 	0	CSC : error CS7027: Error signing output with public key from file '../../build/key.snk' -- File not found.
+MaterialDesignInXAML__MaterialDesignInXamlToolkit	now	failed	1		error CS0234 x2, error CS7027 x1, 	0	CSC : error CS7027: Error signing output with public key from file '../../build/key.snk' -- File not found.
+Olszewskidev__lens-up	beside	clean	0			0	
+Olszewskidev__lens-up	issue	failed	1		error NU1015 x1, 	0	/work/clone/Olszewskidev__lens-up/backend-services/back-office-service/tests/LensUp.BackOfficeService.UnitTests/bin/Debug/net10.0/Reports/query.cs.csproj : error NU1015: The following PackageReference item(s) do not have a version specified: StyleCop.Analyzers
+Olszewskidev__lens-up	now	polluted	0		warning MSB3884 x1, 	0	/usr/share/dotnet/sdk/10.0.401/Microsoft.CSharp.CurrentVersion.targets(130,9): warning MSB3884: Could not find rule set file "../../../StyleCop.ruleset".
+PixiEditor__PixiEditor	beside	clean	0			0	
+PixiEditor__PixiEditor	issue	polluted	0		warning MSB3884 x1, 	0	/usr/share/dotnet/sdk/10.0.401/Microsoft.CSharp.CurrentVersion.targets(130,9): warning MSB3884: Could not find rule set file "../Custom.ruleset".
+PixiEditor__PixiEditor	now	polluted	0		warning MSB3884 x1, 	0	/usr/share/dotnet/sdk/10.0.401/Microsoft.CSharp.CurrentVersion.targets(130,9): warning MSB3884: Could not find rule set file "../Custom.ruleset".
+RicoSuter__NSwag	beside	clean	0			0	
+RicoSuter__NSwag	issue	failed	1		error CS7027 x1, 	0	CSC : error CS7027: Error signing output with public key from file '../NSwag.snk' -- File not found.
+RicoSuter__NSwag	now	failed	1		error CS7027 x1, 	0	CSC : error CS7027: Error signing output with public key from file '../NSwag.snk' -- File not found.
+SixLabors__ImageSharp	beside	clean	0			0	
+SixLabors__ImageSharp	issue	failed	1			0	The imported project "/work/clone/SixLabors__ImageSharp/shared-infrastructure/msbuild/props/SixLabors.Tests.props" was not found. Confirm that the expression in the Import declaration "$(MSBuildThisFileDirectory)../shared-infrastructure/msbuild/props/SixLabors
+SixLabors__ImageSharp	now	failed	1			0	The imported project "/work/clone/SixLabors__ImageSharp/shared-infrastructure/msbuild/props/SixLabors.Tests.props" was not found. Confirm that the expression in the Import declaration "$(MSBuildThisFileDirectory)../shared-infrastructure/msbuild/props/SixLabors
+aspnet__Mvc	beside	clean	0			0	
+aspnet__Mvc	issue	failed	1		error NU1301 x3, 	0	/work/clone/aspnet__Mvc/test/Microsoft.AspNetCore.Mvc.Abstractions.Test/bin/Debug/net10.0/Reports/query.cs.csproj : error NU1301: Unable to load the service index for source https://dotnet.myget.org/F/dotnet-core/api/v3/index.json.
+aspnet__Mvc	now	failed	1		error NU1301 x3, 	0	/work/clone/aspnet__Mvc/test/Microsoft.AspNetCore.Mvc.Abstractions.Test/bin/Debug/net10.0/Reports/query.cs.csproj : error NU1301: Unable to load the service index for source https://dotnet.myget.org/F/dotnet-core/api/v3/index.json.
+danielgerlag__workflow-core	beside	clean	0			0	
+danielgerlag__workflow-core	issue	polluted	0		warning NETSDK1138 x1, 	0	/usr/share/dotnet/sdk/10.0.401/Sdks/Microsoft.NET.Sdk/targets/Microsoft.NET.EolTargetFrameworks.targets(32,5): warning NETSDK1138: The target framework 'net6.0' is out of support and will not receive security updates in the future. Please refer to https://aka.
+danielgerlag__workflow-core	now	polluted	0		warning NETSDK1138 x1, 	0	/usr/share/dotnet/sdk/10.0.401/Sdks/Microsoft.NET.Sdk/targets/Microsoft.NET.EolTargetFrameworks.targets(32,5): warning NETSDK1138: The target framework 'net6.0' is out of support and will not receive security updates in the future. Please refer to https://aka.
+dotnet__BenchmarkDotNet	beside	clean	0			0	
+dotnet__BenchmarkDotNet	issue	failed	1		error CS1617 x1, 	25	CSC : error CS1617: Invalid option '15.0' for /langversion. Use '/langversion:?' to list supported values.
+dotnet__BenchmarkDotNet	now	failed	1		error CS1617 x1, 	25	CSC : error CS1617: Invalid option '15.0' for /langversion. Use '/langversion:?' to list supported values.
+dotnet__aspnetcore	beside	clean	0			0	
+dotnet__aspnetcore	issue	failed	1			0	The imported project "/work/clone/dotnet__aspnetcore/artifacts/bin/GenerateFiles/Directory.Build.props" was not found. Confirm that the expression in the Import declaration "artifacts/bin/GenerateFiles/Directory.Build.props", which evaluated to "artifacts/bin/
+dotnet__aspnetcore	now	failed	1			0	The imported project "/work/clone/dotnet__aspnetcore/artifacts/bin/GenerateFiles/Directory.Build.props" was not found. Confirm that the expression in the Import declaration "artifacts/bin/GenerateFiles/Directory.Build.props", which evaluated to "artifacts/bin/
+dotnet__machinelearning	beside	clean	0			0	
+dotnet__machinelearning	issue	failed	1		error NU1015 x1, 	10	/work/clone/dotnet__machinelearning/test/Microsoft.Data.Analysis.PerformanceTests/bin/Debug/net10.0/Reports/query.cs.csproj : error NU1015: The following PackageReference item(s) do not have a version specified: coverlet.collector, Microsoft.DotNet.XUnitExtens
+dotnet__machinelearning	now	clean	0			197	
+evangelosvlachos96-dotcom__booking-microservices	beside	clean	0			0	
+evangelosvlachos96-dotcom__booking-microservices	issue	failed	1		error CS0246 x1, 	0	/root/.local/share/dotnet/runfile/query-80a6ab86a26fc91bbdc40f430993cfdafa657a4b8febc5960501b14f52f305d4/obj/debug/query.cs.GlobalUsings.g.cs(2,14): error CS0246: The type or namespace name 'MassTransit' could not be found (are you missing a using directive or
+evangelosvlachos96-dotcom__booking-microservices	now	failed	1		error CS0246 x1, 	0	/root/.local/share/dotnet/runfile/query-80a6ab86a26fc91bbdc40f430993cfdafa657a4b8febc5960501b14f52f305d4/obj/debug/query.cs.GlobalUsings.g.cs(2,14): error CS0246: The type or namespace name 'MassTransit' could not be found (are you missing a using directive or
+gitextensions__gitextensions	beside	clean	0			0	
+gitextensions__gitextensions	issue	failed	1		error NETSDK1136 x1, 	5	/usr/share/dotnet/sdk/10.0.401/Sdks/Microsoft.NET.Sdk/targets/Microsoft.NET.Sdk.DefaultItems.targets(156,5): error NETSDK1136: The target platform must be set to Windows (usually by including '-windows' in the TargetFramework property) when using Windows Forms
+gitextensions__gitextensions	now	failed	1		error NETSDK1136 x1, 	5	/usr/share/dotnet/sdk/10.0.401/Sdks/Microsoft.NET.Sdk/targets/Microsoft.NET.Sdk.DefaultItems.targets(156,5): error NETSDK1136: The target platform must be set to Windows (usually by including '-windows' in the TargetFramework property) when using Windows Forms
+greenshot__greenshot	beside	clean	0			0	
+greenshot__greenshot	issue	failed	1		error NETSDK1083 x2, 	0	/usr/share/dotnet/sdk/10.0.401/Sdks/Microsoft.NET.Sdk/targets/Microsoft.NET.Sdk.FrameworkReferenceResolution.targets(120,5): error NETSDK1083: The specified RuntimeIdentifier 'win10-x64' is not recognized. See https://aka.ms/netsdk1083 for more information.
+greenshot__greenshot	now	failed	1		error NETSDK1083 x2, 	0	/usr/share/dotnet/sdk/10.0.401/Sdks/Microsoft.NET.Sdk/targets/Microsoft.NET.Sdk.FrameworkReferenceResolution.targets(120,5): error NETSDK1083: The specified RuntimeIdentifier 'win10-x64' is not recognized. See https://aka.ms/netsdk1083 for more information.
+iplaylf2__lf2-taiwu-mods	beside	clean	0			0	
+iplaylf2__lf2-taiwu-mods	issue	failed	1		warning NETSDK1138 x1, error NU1015 x1, 	0	/usr/share/dotnet/sdk/10.0.401/Sdks/Microsoft.NET.Sdk/targets/Microsoft.NET.EolTargetFrameworks.targets(32,5): warning NETSDK1138: The target framework 'net6.0' is out of support and will not receive security updates in the future. Please refer to https://aka.
+iplaylf2__lf2-taiwu-mods	now	failed	1		warning NETSDK1138 x1, error NETSDK1005 x1, 	0	/usr/share/dotnet/sdk/10.0.401/Sdks/Microsoft.NET.Sdk/targets/Microsoft.NET.EolTargetFrameworks.targets(32,5): warning NETSDK1138: The target framework 'net6.0' is out of support and will not receive security updates in the future. Please refer to https://aka.
+jellyfin__jellyfin	beside	clean	0			0	
+jellyfin__jellyfin	issue	failed	1		error NU1015 x1, 	5	/work/clone/jellyfin__jellyfin/tests/Jellyfin.Api.Tests/bin/Debug/net10.0/Reports/query.cs.csproj : error NU1015: The following PackageReference item(s) do not have a version specified: Microsoft.CodeAnalysis.BannedApiAnalyzers, SerilogAnalyzer, SmartAnalyzers
+jellyfin__jellyfin	now	clean	0			21	
+litedb-org__LiteDB	beside	clean	0			0	
+litedb-org__LiteDB	issue	clean	0			0	
+litedb-org__LiteDB	now	clean	0			0	
+masastack__MASA.Framework	beside	clean	0			0	
+masastack__MASA.Framework	issue	polluted	0		warning NETSDK1138 x2, 	0	/usr/share/dotnet/sdk/10.0.401/Sdks/Microsoft.NET.Sdk/targets/Microsoft.NET.EolTargetFrameworks.targets(32,5): warning NETSDK1138: The target framework 'net6.0' is out of support and will not receive security updates in the future. Please refer to https://aka.
+masastack__MASA.Framework	now	polluted	0		warning NETSDK1138 x2, 	0	/usr/share/dotnet/sdk/10.0.401/Sdks/Microsoft.NET.Sdk/targets/Microsoft.NET.EolTargetFrameworks.targets(32,5): warning NETSDK1138: The target framework 'net6.0' is out of support and will not receive security updates in the future. Please refer to https://aka.
+mehdihadeli__food-delivery-microservices	beside	clean	0			0	
+mehdihadeli__food-delivery-microservices	issue	failed	1			0	The imported project "/work/clone/mehdihadeli__food-delivery-microservices/src/BuildingBlocks/Directory.Packages.props" was not found. Confirm that the expression in the Import declaration "src/BuildingBlocks/Directory.Packages.props", which evaluated to "src/
+mehdihadeli__food-delivery-microservices	now	failed	1			0	The imported project "/work/clone/mehdihadeli__food-delivery-microservices/src/BuildingBlocks/Directory.Packages.props" was not found. Confirm that the expression in the Import declaration "src/BuildingBlocks/Directory.Packages.props", which evaluated to "src/
+microsoft__VFSForGit	beside	clean	0			0	
+microsoft__VFSForGit	issue	failed	1			0	
+microsoft__VFSForGit	now	failed	1			0	
+openiddict__openiddict-core	beside	clean	0			0	
+openiddict__openiddict-core	issue	failed	1		error CS0246 x8, error CS0234 x1, 	0	/work/clone/openiddict__openiddict-core/shared/OpenIddict.Extensions/OpenIddictHelpers.cs(17,17): error CS0234: The type or namespace name 'Extensions' does not exist in the namespace 'Microsoft' (are you missing an assembly reference?)
+openiddict__openiddict-core	now	failed	1		error CS0246 x8, error CS0234 x1, 	0	/work/clone/openiddict__openiddict-core/shared/OpenIddict.Extensions/OpenIddictHelpers.cs(17,17): error CS0234: The type or namespace name 'Extensions' does not exist in the namespace 'Microsoft' (are you missing an assembly reference?)
+ppy__osu	beside	clean	0			0	
+ppy__osu	issue	clean	0			0	
+ppy__osu	now	clean	0			0	
+quartznet__quartznet	beside	clean	0			0	
+quartznet__quartznet	issue	failed	1		error CS7027 x1, 	0	CSC : error CS7027: Error signing output with public key from file '../../quartz.net.snk' -- File not found.
+quartznet__quartznet	now	failed	1		error CS7027 x1, 	0	CSC : error CS7027: Error signing output with public key from file '../../quartz.net.snk' -- File not found.
+reactiveui__ReactiveUI	beside	clean	0			0	
+reactiveui__ReactiveUI	issue	failed	1		error NU1015 x1, 	0	/work/clone/reactiveui__ReactiveUI/src/tests/ReactiveUI.AOTTests/bin/Debug/net10.0/Reports/query.cs.csproj : error NU1015: The following PackageReference item(s) do not have a version specified: Microsoft.NET.Test.Sdk, Microsoft.Testing.Extensions.CodeCoverage
+reactiveui__ReactiveUI	now	failed	1		error CS0246 x10, 	0	/root/.local/share/dotnet/runfile/query-bf6bdf2663cba3f9e162c23953d205e2e81702e115c5a04d11a3c3c375afa621/obj/debug/query.cs.GlobalUsings.g.cs(24,23): error CS0246: The type or namespace name 'ReactiveUI' could not be found (are you missing a using directive or
+restsharp__RestSharp	beside	clean	0			0	
+restsharp__RestSharp	issue	failed	1		error NU1015 x1, 	0	/work/clone/restsharp__RestSharp/test/RestSharp.InteractiveTests/bin/Debug/net10.0/Reports/query.cs.csproj : error NU1015: The following PackageReference item(s) do not have a version specified: AutoFixture, coverlet.collector, FluentAssertions, Microsoft.NET.
+restsharp__RestSharp	now	clean	0			0	
+seredis__StackExchange.Redis	beside	clean	0			0	
+seredis__StackExchange.Redis	issue	failed	1		error MSB4025 x2, warning MSB4181 x1, error NU1015 x1, 	0	/work/clone/seredis__StackExchange.Redis/tests/BasicTest/bin/Debug/eng/StackExchange.Redis.Build/StackExchange.Redis.Build.csproj : error MSB4025: The project file could not be loaded. Could not find a part of the path '/work/clone/seredis__StackExchange.Redis
+seredis__StackExchange.Redis	now	failed	1		error MSB4025 x3, warning MSB4181 x1, 	0	/work/clone/seredis__StackExchange.Redis/tests/BasicTest/bin/Debug/eng/StackExchange.Redis.Build/StackExchange.Redis.Build.csproj : error MSB4025: The project file could not be loaded. Could not find a part of the path '/work/clone/seredis__StackExchange.Redis
+sitkoru__Sitko.Core	beside	clean	0			0	
+sitkoru__Sitko.Core	issue	failed	1		error MSB4025 x2, warning MSB4181 x1, error NU1015 x1, 	0	/work/clone/sitkoru__Sitko.Core/tests/Sitko.Core.App.Blazor.Tests/bin/Debug/src/Sitko.Core.Xunit/Sitko.Core.Xunit.csproj : error MSB4025: The project file could not be loaded. Could not find a part of the path '/work/clone/sitkoru__Sitko.Core/tests/Sitko.Core.
+sitkoru__Sitko.Core	now	failed	1		error MSB4025 x3, warning MSB4181 x1, 	0	/work/clone/sitkoru__Sitko.Core/tests/Sitko.Core.App.Blazor.Tests/bin/Debug/src/Sitko.Core.Xunit/Sitko.Core.Xunit.csproj : error MSB4025: The project file could not be loaded. Could not find a part of the path '/work/clone/sitkoru__Sitko.Core/tests/Sitko.Core.
+srwi__EverythingToolbar	beside	clean	0			0	
+srwi__EverythingToolbar	issue	failed	1		error CS7027 x1, 	0	CSC : error CS7027: Error signing output with public key from file '/work/clone/srwi__EverythingToolbar/EverythingToolbar.snk' -- Could not find file '/work/clone/srwi__EverythingToolbar/EverythingToolbar.snk'.
+srwi__EverythingToolbar	now	failed	1		error CS7027 x1, 	0	CSC : error CS7027: Error signing output with public key from file '/work/clone/srwi__EverythingToolbar/EverythingToolbar.snk' -- Could not find file '/work/clone/srwi__EverythingToolbar/EverythingToolbar.snk'.
+unoplatform__uno	beside	clean	0			0	
+unoplatform__uno	issue	failed	1		error NU1015 x1, 	0	/work/clone/unoplatform__uno/src/Uno.Analyzers.Tests/bin/Debug/net10.0/Reports/query.cs.csproj : error NU1015: The following PackageReference item(s) do not have a version specified: Microsoft.CodeAnalysis.NetAnalyzers
+unoplatform__uno	now	clean	0			0	
+Cysharp__UniTask	beside	clean	0			0	
+Cysharp__UniTask	issue	clean	0			0	
+Cysharp__UniTask	now	clean	0			0	
+Cysharp__ZLinq	beside	clean	0			0	
+Cysharp__ZLinq	issue	clean	0			0	
+Cysharp__ZLinq	now	clean	0			0	
+MapsterMapper__Mapster	beside	clean	0			0	
+MapsterMapper__Mapster	issue	failed	1		error CS8102 x1, error CS7027 x1, 	0	CSC : error CS7027: Error signing output with public key from file '/Mapster/Mapster.snk' -- Could not find a part of the path '/Mapster/Mapster.snk'.
+MapsterMapper__Mapster	now	failed	1		error CS8102 x1, error CS7027 x1, 	0	CSC : error CS7027: Error signing output with public key from file '/Mapster/Mapster.snk' -- Could not find a part of the path '/Mapster/Mapster.snk'.

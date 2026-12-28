@@ -1,0 +1,226 @@
+2dust__v2rayN	level	clean	0	11s		0	
+Affy657__Movie-Picker	level	clean	0	11s		0	
+AngleSharp__AngleSharp	level	clean	0	9s		0	
+AntonioFalcaoJr__EventualShop	level	clean	0	12s		0	
+App-vNext__Polly	level	clean	0	13s		0	
+AssetRipper__AssetRipper	level	clean	0	10s		0	
+AvaloniaUI__Avalonia	level	clean	0	20s		0	
+Azure__azure-sdk-for-net	level	clean	0	12s		26	
+BEagle1984__silverback	level	failed	1	6s	error NU1301 x3, 	0	/work/level/BEagle1984__silverback/tests/Silverback.Core.Model.Tests/bin/Debug/net10.0/Reports/query.cs.csproj : error NU1301: The local source '/work/level/BEagle1984__silverback/nuget/' doesn't exist.
+BepInEx__BepInEx	level	clean	0	7s		0	
+BeyondDimension__SteamTools	level	failed	1	3s		0	The imported project "/work/level/BeyondDimension__SteamTools/ref/DirectoryPackages/Directory.Packages.props" was not found. Confirm that the expression in the Import declaration "../ref/DirectoryPackages/Directory.Packages.props"
+BlueHeisenberg__SCSKiller	level	clean	0	13s		0	
+BornToBeRoot__NETworkManager	level	clean	0	10s		0	
+BrighterCommand__Brighter	level	clean	0	10s		0	
+ChilliCream__graphql-platform	level	failed	1	4s	error NETSDK1045 x1, 	0	/usr/share/dotnet/sdk/10.0.401/Sdks/Microsoft.NET.Sdk/targets/Microsoft.NET.TargetFrameworkInference.targets(184,5): error NETSDK1045: The current .NET SDK does not support targeting .NET 11.0.  Either target .NET 10.0 or lower, o
+ClosedXML__ClosedXML	level	clean	0	9s		0	
+CommunityToolkit__WindowsCommunityToolkit	level	failed	1	15s	error MSB4018 x20, 	0	/root/.nuget/packages/nerdbank.gitversioning/3.3.37/build/Nerdbank.GitVersioning.Inner.targets(17,5): error MSB4018: The "Nerdbank.GitVersioning.Tasks.GetBuildVersion" task failed unexpectedly.
+Cysharp__MessagePack-CSharp	level	clean	0	7s		0	
+Cysharp__UniTask	level	failed	1	7s	error CS1566 x1, 	0	CSC : error CS1566: Error reading resource 'query.LICENSE' -- 'Could not find file '/work/level/Cysharp__UniTask/LICENSE'.'
+Cysharp__ZLinq	level	failed	1	9s	error CS1566 x1, 	0	CSC : error CS1566: Error reading resource 'query.LICENSE' -- 'Could not find file '/work/level/Cysharp__ZLinq/LICENSE'.'
+DapperLib__Dapper	level	failed	1	35s	error MSB4025 x3, warning MSB4181 x1, 	0	/work/level/DapperLib__Dapper/tests/Dapper.Tests/bin/Debug/Dapper/Dapper.csproj : error MSB4025: The project file could not be loaded. Could not find a part of the path '/work/level/DapperLib__Dapper/tests/Dapper.Tests/bin/Debug/D
+DevToys-app__DevToys	level	clean	0	12s		0	
+Devolutions__UniGetUI	level	clean	0	9s		0	
+EdwinVW__pitstop	level	clean	0	9s		0	
+Elders__Cronus	level	clean	0	13s		0	
+ElectronNET__Electron.NET	level	clean	0	13s		0	
+Elrorro334__aws-hack-corte-limpio-back	level	clean	0	10s		0	
+Facepunch__sbox-public	level	failed	1	17s	error MSB3030 x2, 	0	/usr/share/dotnet/sdk/10.0.401/Microsoft.Common.CurrentVersion.targets(5455,5): error MSB3030: Could not copy the file "/work/level/Facepunch__sbox-public/game/bin/linuxsteamrt64/libSkiaSharp.so" because it was not found.
+FastEndpoints__FastEndpoints	level	clean	0	12s		0	
+Flow-Launcher__Flow.Launcher	level	clean	0	9s		0	
+FluentValidation__FluentValidation	level	clean	0	11s		0	
+Fubar83__fubar	level	clean	0	14s		0	
+HangfireIO__Hangfire	level	clean	0	27s		2351	
+Humanizr__Humanizer	level	clean	0	21s		0	
+Ivan53040__seq-transit-reliability	level	clean	0	10s		0	
+Jackett__Jackett	level	clean	0	8s		0	
+JamesNK__Newtonsoft.Json	level	clean	0	13s		0	
+JeffreySu__WeiXinMPSDK	level	clean	0	15s		0	
+Jeric-X__SyncClipboard	level	clean	0	18s		0	
+JiaFeiMiao-K-Cat__DiscImageStudio	level	clean	0	10s		0	
+JosefNemec__Playnite	level	clean	0	11s		0	
+JoshClose__CsvHelper	level	clean	0	9s		0	
+JustArchiNET__ArchiSteamFarm	level	failed	1	43s	error CS7064 x1, 	0	CSC : error CS7064: Error opening icon file /work/level/JustArchiNET__ArchiSteamFarm/ArchiSteamFarm.Tests/bin/Debug/net10.0/Reports/../resources/ASF.ico -- Could not find a part of the path '/work/level/JustArchiNET__ArchiSteamFar
+KeveenMenezes__DuckStore.AWS	level	clean	0	12s		0	
+KnifeLemon__Filee	level	clean	0	20s		0	
+Konithir__FullfilLab	level	clean	0	20s		0	
+LibationOrg__Libation	level	clean	0	13s		0	
+LibreHardwareMonitor__LibreHardwareMonitor	level	clean	0	9s		0	
+Lidarr__Lidarr	level	clean	0	11s		28	
+Live-Charts__LiveCharts2	level	clean	0	6s		0	
+LuckyPennySoftware__AutoMapper	level	failed	1	11s	error CS0246 x2, 	0	/root/.local/share/dotnet/runfile/query-ac51a1f66956e90ddae4b0b7d434d6940fa1795917c0bfa99bce02df28febca7/obj/debug/query.cs.GlobalUsings.g.cs(2,14): error CS0246: The type or namespace name 'AutoMapper' could not be found (are you
+LuckyPennySoftware__MediatR	level	clean	0	11s		0	
+LykosAI__StabilityMatrix	level	clean	0	34s		0	
+MahApps__MahApps.Metro	level	clean	0	11s		0	
+MapsterMapper__Mapster	level	failed	1	9s	error CS8102 x1, error CS7027 x1, 	0	CSC : error CS7027: Error signing output with public key from file '/Mapster/Mapster.snk' -- Could not find a part of the path '/Mapster/Mapster.snk'.
+MassTransit__MassTransit	level	clean	0	19s		0	
+MaterialDesignInXAML__MaterialDesignInXamlToolkit	level	failed	1	6s	error CS0234 x2, error CS7027 x1, 	0	CSC : error CS7027: Error signing output with public key from file '../../build/key.snk' -- File not found.
+MathewSachin__Captura	level	clean	0	12s		0	
+MicaForEveryone__MicaForEveryone	level	clean	0	11s		0	
+MonoGame__MonoGame	level	clean	0	8s		0	
+MudBlazor__MudBlazor	level	clean	0	7s		0	
+NLog__NLog	level	clean	0	19s		0	
+Nano-Core__Nano.Library	level	clean	0	10s		0	
+NickeManarin__ScreenToGif	level	clean	0	15s		0	
+Olszewskidev__lens-up	level	polluted	0	15s	warning MSB3884 x1, 	0	
+OpenRA__OpenRA	level	clean	0	35s		5	
+OrchardCMS__OrchardCore	level	clean	0	13s		0	
+PCL-Community__PCL-CE	level	clean	0	8s		0	
+Parthian-Cataphracts__BojanStore	level	clean	0	17s		0	
+PixiEditor__PixiEditor	level	polluted	0	35s	warning MSB3884 x1, 	0	
+PrasadBiswal__aegisflow-microservices-monorepo	level	clean	0	20s		0	
+PrismLibrary__Prism	level	clean	0	14s		0	
+Prowlarr__Prowlarr	level	clean	0	12s		28	
+Radarr__Radarr	level	clean	0	37s		28	
+Raiffeisen-DGTL__ViennaNET	level	clean	0	17s		0	
+RayWangQvQ__BiliBiliToolPro	level	clean	0	14s		0	
+Richasy__Bili.Uwp	level	clean	0	19s		0	
+RicoSuter__NSwag	level	failed	1	6s	error CS7027 x1, 	0	CSC : error CS7027: Error signing output with public key from file '../NSwag.snk' -- File not found.
+RobWiersma__GridSafety	level	clean	0	8s		0	
+STranslate__STranslate	level	clean	0	14s		25	
+ServiceStack__ServiceStack	level	clean	0	9s		0	
+Shane32__QRCoder	level	clean	0	14s		0	
+ShareX__ShareX	level	clean	0	8s		0	
+SignalR__SignalR	level	clean	0	12s		26	
+SixLabors__ImageSharp	level	failed	1	2s		0	The imported project "/work/level/SixLabors__ImageSharp/shared-infrastructure/msbuild/props/SixLabors.Tests.props" was not found. Confirm that the expression in the Import declaration "$(MSBuildThisFileDirectory)../shared-infrastr
+Sonarr__Sonarr	level	clean	0	32s		28	
+SubtitleEdit__subtitleedit	level	clean	0	8s		0	
+Sylinko__Everywhere	level	clean	0	10s		0	
+TelegramMessenger__Unigram	level	clean	0	8s		0	
+TheJoeFin__Text-Grab	level	clean	0	9s		0	
+ThembisileNGQ__Akkatecture	level	clean	0	7s		0	
+Tianyu199509__DeskBox	level	clean	0	11s		1	
+Tyrrrz__DiscordChatExporter	level	clean	0	17s		0	
+Tyrrrz__YoutubeDownloader	level	clean	0	9s		0	
+Urvans6127__VoiceLab	level	clean	0	9s		0	
+Vanderhell__IronFamily.FileEngine	level	clean	0	12s		0	
+ZoneTree__ZoneTree	level	clean	0	10s		0	
+abpframework__abp	level	clean	0	10s		0	
+actions__runner	level	clean	0	8s		0	
+amasen02__freshcart-backend	level	clean	0	14s		0	
+anjoy8__Blog.Core	level	clean	0	8s		0	
+ant-design-blazor__ant-design-blazor	level	clean	0	7s		0	
+ardalis__CleanArchitecture	level	clean	0	20s		0	
+ardalis__VerticalCleanModularMicroservices	level	clean	0	10s		0	
+aspnet__Mvc	level	failed	1	19s	error NU1301 x3, 	0	/work/level/aspnet__Mvc/test/Microsoft.AspNetCore.Mvc.Abstractions.Test/bin/Debug/net10.0/Reports/query.cs.csproj : error NU1301: Unable to load the service index for source https://dotnet.myget.org/F/dotnet-core/api/v3/index.json
+aspnetboilerplate__aspnetboilerplate	level	clean	0	23s		0	
+azist__azos	level	clean	0	7s		0	
+bchavez__Bogus	level	clean	0	9s		0	
+bitwarden__server	level	clean	0	10s		1	
+christopherread__Obvs	level	clean	0	11s		0	
+coding-horror__basic-computer-games	level	clean	0	7s		0	
+cuihairu__doggo	level	clean	0	7s		0	
+d1zzyyyuki__vibecoding	level	clean	0	10s		0	
+d2phap__ImageGlass	level	clean	0	11s		0	
+danielgerlag__workflow-core	level	polluted	0	61s	warning NETSDK1138 x1, 	0	
+dapr__dotnet-sdk	level	clean	0	18s		6	
+davidfowl__Micronetes	level	clean	0	8s		0	
+devlooped__moq	level	clean	0	25s		0	
+dnSpy__dnSpy	level	clean	0	9s		0	
+domaindrivendev__Swashbuckle.AspNetCore	level	clean	0	11s		0	
+dorssel__usbipd-win	level	clean	0	17s		1	
+dotnet-architecture__eShopOnWeb	level	clean	0	17s		0	
+dotnet__BenchmarkDotNet	level	failed	1	10s	error MSB4025 x4, warning MSB4181 x1, error NU1301 x1, 	0	/work/level/dotnet__BenchmarkDotNet/src/BenchmarkDotNet.Analyzers/BenchmarkDotNet.Analyzers.csproj : error MSB4025: The project file could not be loaded. Could not find a part of the path '/work/level/dotnet__BenchmarkDotNet/src/B
+dotnet__Silk.NET	level	clean	0	9s		0	
+dotnet__SkiaSharp	level	clean	0	9s		0	
+dotnet__aspnetcore	level	failed	1	32s		0	The imported project "/work/level/dotnet__aspnetcore/eng/tools/RepoTasks/RepoTasks.tasks" was not found. Confirm that the expression in the Import declaration "eng/tools/RepoTasks/RepoTasks.tasks", which evaluated to "eng/tools/Re
+dotnet__dotnet	level	clean	0	12s		0	
+dotnet__eShop	level	clean	0	14s		0	
+dotnet__efcore	level	clean	0	45s		26	
+dotnet__machinelearning	level	failed	1	106s	error MSB4025 x3, warning MSB4181 x1, 	8	/work/level/dotnet__machinelearning/tools-local/Microsoft.ML.InternalCodeAnalyzer/Microsoft.ML.InternalCodeAnalyzer.csproj : error MSB4025: The project file could not be loaded. Could not find a part of the path '/work/level/dotne
+dotnet__maui	level	clean	0	44s		26	
+dotnet__msbuild	level	clean	0	56s		24	
+dotnet__orleans	level	clean	0	12s		0	
+dotnet__reactive	level	clean	0	22s		0	
+dotnet__roslyn	level	clean	0	77s		26	
+dotnet__runtime	level	clean	0	131s		24	
+dotnet__skills	level	clean	0	14s		26	
+dotnet__tye	level	clean	0	38s		24	
+dotnet__wpf	level	clean	0	12s		24	
+dotnet__yarp	level	clean	0	36s		101	
+egametang__ET	level	clean	0	10s		0	
+elsa-workflows__elsa-core	level	clean	0	14s		26	
+evangelosvlachos96-dotcom__booking-microservices	level	failed	1	14s	error CS0246 x1, 	0	/root/.local/share/dotnet/runfile/query-6dc935d170c74737ff4ef0b3ae0d383fccd8705268200cbc13142641a46966a7/obj/debug/query.cs.GlobalUsings.g.cs(2,14): error CS0246: The type or namespace name 'MassTransit' could not be found (are yo
+evolutionary-architecture__evolutionary-architecture-by-example	level	clean	0	15s		0	
+files-community__Files	level	clean	0	8s		0	
+fullstackhero__dotnet-starter-kit	level	clean	0	15s		0	
+git-ecosystem__git-credential-manager	level	clean	0	9s		26	
+gitextensions__gitextensions	level	failed	1	11s	error NETSDK1136 x1, 	5	/usr/share/dotnet/sdk/10.0.401/Sdks/Microsoft.NET.Sdk/targets/Microsoft.NET.Sdk.DefaultItems.targets(156,5): error NETSDK1136: The target platform must be set to Windows (usually by including '-windows' in the TargetFramework prop
+graphql-dotnet__graphql-dotnet	level	clean	0	18s		0	
+greenshot__greenshot	level	failed	1	6s	error NETSDK1083 x2, 	0	/usr/share/dotnet/sdk/10.0.401/Sdks/Microsoft.NET.Sdk/targets/Microsoft.NET.Sdk.FrameworkReferenceResolution.targets(120,5): error NETSDK1083: The specified RuntimeIdentifier 'win10-x64' is not recognized. See https://aka.ms/netsd
+hamed-shirbandi__TaskoMask	level	clean	0	8s		0	
+hcoona__three	level	clean	0	30s		1	
+https-richardy__httpsrichardy.comanda	level	clean	0	9s		0	
+huaotem-bot__GeZi-downloader	level	clean	0	8s		1	
+icsharpcode__ILSpy	level	clean	0	17s		1	
+iplaylf2__lf2-taiwu-mods	level	failed	1	18s	warning NETSDK1138 x1, error NETSDK1005 x1, 	0	/usr/share/dotnet/sdk/10.0.401/Sdks/Microsoft.NET.Sdk/targets/Microsoft.PackageDependencyResolution.targets(266,5): error NETSDK1005: Assets file '/root/.local/share/dotnet/runfile/query-d8e822e48090235d4ad45d80ac40682c9f282ac9f63
+itworx__WorxForge	level	clean	0	8s		0	
+ivanpaulovich__clean-architecture-manga	level	clean	0	8s		0	
+jasontaylordev__CleanArchitecture	level	clean	0	16s		26	
+jellyfin__jellyfin	level	failed	1	13s	error MSB4025 x3, warning MSB4181 x1, 	0	/work/level/jellyfin__jellyfin/src/Jellyfin.CodeAnalysis/Jellyfin.CodeAnalysis.csproj : error MSB4025: The project file could not be loaded. Could not find a part of the path '/work/level/jellyfin__jellyfin/src/Jellyfin.CodeAnalys
+jhaizhou-ops__S2Arm	level	clean	0	9s		0	
+kevin-esq__binexus-platform	level	clean	0	8s		0	
+kgrzybek__modular-monolith-with-ddd	level	clean	0	20s		0	
+kurrent-io__KurrentDB	level	clean	0	19s		0	
+kwsch__PKHeX	level	clean	0	8s		0	
+kzxl__ZeroPlatform	level	clean	0	10s		0	
+ldqk__Masuit.Tools	level	clean	0	10s		0	
+leonardochaia__dotnet-affected	level	clean	0	23s		0	
+lepoco__wpfui	level	clean	0	19s		0	
+litedb-org__LiteDB	level	failed	1	81s	error MSB3073 x1, 	0	/root/.nuget/packages/gitversion.msbuild/6.4.0/tools/GitVersion.MsBuild.targets(26,9): error MSB3073: The command "dotnet --roll-forward Major "/root/.nuget/packages/gitversion.msbuild/6.4.0/tools/net8.0/gitversion.dll" "/work/lev
+liuhll__silky	level	clean	0	8s		0	
+mRemoteNG__mRemoteNG	level	clean	0	13s		0	
+masastack__MASA.Framework	level	polluted	0	9s	warning NETSDK1138 x2, 	0	
+matjaz-bravc-ctg__Consul.ServiceDiscovery.Demo	level	clean	0	9s		0	
+mehdihadeli__food-delivery-microservices	level	failed	1	1s		0	The imported project "/work/level/mehdihadeli__food-delivery-microservices/src/BuildingBlocks/Directory.Packages.props" was not found. Confirm that the expression in the Import declaration "src/BuildingBlocks/Directory.Packages.pr
+memstechtips__Winhance	level	clean	0	56s		0	
+meysamhadeli__booking-microservices	level	clean	0	74s		0	
+mgth__LittleBigMouse	level	clean	0	8s		0	
+microsoft__VFSForGit	level	failed	1	16s		0	<3>WSL (3721 - ) ERROR: UtilGetPpid:1368: Failed to parse: /proc/1/stat, content: 1 (bash) S 0 1 1 0 -1 4194560 298 46698 5 153 0 5 2869 485 20 0 1 0 1037475 4440064 837 18446744073709551615 101173359198208 101173360173869 1407265
+microsoft__WPF-Samples	level	clean	0	8s		0	
+microsoft__aspire	level	clean	0	28s		26	
+microsoft__aspire-samples	level	clean	0	9s		0	
+microsoft__calculator	level	clean	0	9s		0	
+microsoft__garnet	level	clean	0	9s		0	
+microsoft__semantic-kernel	level	clean	0	22s		0	
+mpvnet-player__mpv.net	level	clean	0	19s		0	
+naudio__NAudio	level	clean	0	21s		0	
+netchx__netch	level	clean	0	10s		0	
+nissl-lab__npoi	level	clean	0	12s		0	
+nopSolutions__nopCommerce	level	clean	0	9s		0	
+ntdevlabs__tiny11builder	level	clean	0	8s		0	
+openhardwaremonitor__openhardwaremonitor	level	clean	0	7s		0	
+openiddict__openiddict-core	level	failed	1	27s	error CS0246 x1, 	0	/root/.local/share/dotnet/runfile/query-a18c209aca198925197fef00b79d109723865f33e069dec900e08ff53bf65c6f/obj/debug/query.cs.GlobalUsings.g.cs(2,14): error CS0246: The type or namespace name 'OpenIddict' could not be found (are you
+osstotalsoft__nbb	level	clean	0	22s		0	
+pardeike__Harmony	level	clean	0	78s		0	
+phongnguyend__Practical.CleanArchitecture	level	clean	0	8s		0	
+ppy__osu	level	failed	1	13s	error CS1926 x1, 	0	CSC : error CS1926: Error opening Win32 manifest file /work/level/ppy__osu/app.manifest -- Could not find file '/work/level/ppy__osu/app.manifest'.
+puwapi__weft	level	clean	0	11s		0	
+quartznet__quartznet	level	failed	1	17s	error CS7027 x1, 	0	CSC : error CS7027: Error signing output with public key from file '../../quartz.net.snk' -- File not found.
+rafaelfgx__Architecture	level	clean	0	12s		0	
+reactiveui__ReactiveUI	level	failed	1	63s	error CS0246 x10, 	0	/root/.local/share/dotnet/runfile/query-2c10f48ead33974f1cfe878d9c6c317f30ecdd3021b1eda924ba1c7257055444/obj/debug/query.cs.GlobalUsings.g.cs(21,38): error CS0246: The type or namespace name 'ReactiveUI' could not be found (are yo
+reactiveui__refit	level	clean	0	18s		0	
+restsharp__RestSharp	level	failed	1	4s		0	The imported project "/props/Common.props" was not found. Confirm that the expression in the Import declaration "$([MSBuild]::GetDirectoryNameOfFileAbove($(MSBuildProjectDirectory), 'RestSharp.slnx'))/props/Common.props", which ev
+seredis__StackExchange.Redis	level	failed	1	15s	error MSB4025 x3, warning MSB4181 x1, 	0	/work/level/seredis__StackExchange.Redis/tests/BasicTest/bin/Debug/eng/StackExchange.Redis.Build/StackExchange.Redis.Build.csproj : error MSB4025: The project file could not be loaded. Could not find a part of the path '/work/leve
+serilog__serilog	level	clean	0	9s		0	
+sharpemu__sharpemu	level	clean	0	16s		28	
+sitkoru__Sitko.Core	level	failed	1	14s	error MSB4025 x3, warning MSB4181 x1, 	0	/work/level/sitkoru__Sitko.Core/tests/Sitko.Core.App.Blazor.Tests/bin/Debug/src/Sitko.Core.Xunit/Sitko.Core.Xunit.csproj : error MSB4025: The project file could not be loaded. Could not find a part of the path '/work/level/sitkoru
+spectreconsole__spectre.console	level	clean	0	15s		0	
+srwi__EverythingToolbar	level	failed	1	17s	error CS7027 x1, 	0	CSC : error CS7027: Error signing output with public key from file '/work/level/srwi__EverythingToolbar/EverythingToolbar.snk' -- Could not find file '/work/level/srwi__EverythingToolbar/EverythingToolbar.snk'.
+sschmid__Entitas	level	clean	0	8s		26	
+stride3d__stride	level	clean	0	52s		0	
+studyzy__imewlconverter	level	clean	0	15s		0	
+tamp-build__tamp-turbo	level	clean	0	47s		0	
+tamp-build__tamp-yarn	level	clean	0	12s		0	
+temporalio__sdk-dotnet	level	clean	0	13s		1	
+thangchung__coffeeshop-on-nomad	level	clean	0	10s		0	
+tixl3d__tixl	level	clean	0	9s		0	
+tui-cs__Terminal.Gui	level	clean	0	52s		0	
+umbraco__Umbraco-CMS	level	clean	0	21s		0	
+unoplatform__uno	level	failed	1	9s	error NU1301 x1, 	0	/work/level/unoplatform__uno/src/Uno.Analyzers.Tests/bin/Debug/net10.0/Reports/query.cs.csproj : error NU1301: The local source '/work/level/unoplatform__uno/src/PackageCache' doesn't exist.
+usausa__template-aws-api-tenant	level	clean	0	12s		0	
+usausa__template-aws-line-miniapp	level	clean	0	12s		0	
+usausa__template-aws-s3-wasm	level	clean	0	17s		0	
+winsw__winsw	level	clean	0	11s		26	
+xamarin__Xamarin.Forms	level	clean	0	14s		0	
+xoofx__markdig	level	clean	0	13s		0	

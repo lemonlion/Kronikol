@@ -1,0 +1,412 @@
+2dust__v2rayN	beside	clean	0	11s		0	
+2dust__v2rayN	issue	clean	0	7s		0	
+2dust__v2rayN	now	clean	0	8s		0	
+AngleSharp__AngleSharp	beside	clean	0	7s		0	
+AngleSharp__AngleSharp	issue	clean	0	6s		0	
+AngleSharp__AngleSharp	now	clean	0	10s		0	
+App-vNext__Polly	beside	clean	0	15s		0	
+App-vNext__Polly	issue	failed	1	7s	error NU1015 x1, 	0	/work/issue/App-vNext__Polly/test/Polly.AotTest/bin/Debug/net10.0/Reports/query.cs.csproj : error NU1015: The following PackageReference item(s) do not have a version specified: MinVer
+App-vNext__Polly	now	clean	0	12s		0	
+AssetRipper__AssetRipper	beside	clean	0	8s		0	
+AssetRipper__AssetRipper	now	clean	0	9s		0	
+AvaloniaUI__Avalonia	beside	clean	0	15s		0	
+AvaloniaUI__Avalonia	issue	failed	1	7s	error NU1015 x1, 	0	/work/issue/AvaloniaUI__Avalonia/tests/Avalonia.Analyzers.Tests/bin/Debug/net10.0/Reports/query.cs.csproj : error NU1015: The following PackageReference item(s) do not have a version specified: Microsoft.Testing.Extensions.TrxRepo
+AvaloniaUI__Avalonia	now	clean	0	14s		0	
+Azure__azure-sdk-for-net	beside	clean	0	8s		0	
+Azure__azure-sdk-for-net	issue	clean	0	8s		26	
+Azure__azure-sdk-for-net	now	clean	0	9s		26	
+BEagle1984__silverback	beside	clean	0	14s		0	
+BEagle1984__silverback	issue	failed	1	7s	error NU1015 x1, 	0	/work/issue/BEagle1984__silverback/tests/Silverback.Core.Model.Tests/bin/Debug/net10.0/Reports/query.cs.csproj : error NU1015: The following PackageReference item(s) do not have a version specified: Microsoft.CodeAnalysis.BannedAp
+BEagle1984__silverback	now	failed	1	12s	error NU1301 x3, 	0	/work/now/BEagle1984__silverback/tests/Silverback.Core.Model.Tests/bin/Debug/net10.0/Reports/query.cs.csproj : error NU1301: The local source '/work/now/BEagle1984__silverback/nuget/' doesn't exist.
+BeyondDimension__SteamTools	beside	clean	0	7s		0	
+BeyondDimension__SteamTools	issue	failed	1	2s		0	The imported project "/work/issue/BeyondDimension__SteamTools/ref/DirectoryPackages/Directory.Packages.props" was not found. Confirm that the expression in the Import declaration "../ref/DirectoryPackages/Directory.Packages.props"
+BeyondDimension__SteamTools	now	failed	1	2s		0	The imported project "/work/now/BeyondDimension__SteamTools/ref/DirectoryPackages/Directory.Packages.props" was not found. Confirm that the expression in the Import declaration "../ref/DirectoryPackages/Directory.Packages.props", 
+BrighterCommand__Brighter	beside	clean	0	16s		0	
+BrighterCommand__Brighter	issue	clean	0	10s		0	
+BrighterCommand__Brighter	now	clean	0	23s		0	
+ChilliCream__graphql-platform	beside	clean	0	10s		0	
+ChilliCream__graphql-platform	issue	failed	1	5s	error NETSDK1045 x1, 	0	/usr/share/dotnet/sdk/10.0.401/Sdks/Microsoft.NET.Sdk/targets/Microsoft.NET.TargetFrameworkInference.targets(184,5): error NETSDK1045: The current .NET SDK does not support targeting .NET 11.0.  Either target .NET 10.0 or lower, o
+ChilliCream__graphql-platform	now	failed	1	7s	error NETSDK1045 x1, 	0	/usr/share/dotnet/sdk/10.0.401/Sdks/Microsoft.NET.Sdk/targets/Microsoft.NET.TargetFrameworkInference.targets(184,5): error NETSDK1045: The current .NET SDK does not support targeting .NET 11.0.  Either target .NET 10.0 or lower, o
+CommunityToolkit__WindowsCommunityToolkit	beside	clean	0	8s		0	
+CommunityToolkit__WindowsCommunityToolkit	now	failed	1	14s	error MSB4018 x20, 	0	/root/.nuget/packages/nerdbank.gitversioning/3.3.37/build/Nerdbank.GitVersioning.Inner.targets(17,5): error MSB4018: The "Nerdbank.GitVersioning.Tasks.GetBuildVersion" task failed unexpectedly.
+DapperLib__Dapper	beside	clean	0	21s		0	
+DapperLib__Dapper	issue	failed	1	5s	error MSB4025 x2, warning MSB4181 x1, error NU1015 x1, 	0	/work/issue/DapperLib__Dapper/tests/Dapper.Tests/bin/Debug/Dapper/Dapper.csproj : error MSB4025: The project file could not be loaded. Could not find a part of the path '/work/issue/DapperLib__Dapper/tests/Dapper.Tests/bin/Debug/D
+DapperLib__Dapper	now	failed	1	17s	error MSB4025 x3, warning MSB4181 x1, 	0	/work/now/DapperLib__Dapper/tests/Dapper.Tests/bin/Debug/Dapper/Dapper.csproj : error MSB4025: The project file could not be loaded. Could not find a part of the path '/work/now/DapperLib__Dapper/tests/Dapper.Tests/bin/Debug/Dappe
+DevToys-app__DevToys	beside	clean	0	10s		0	
+DevToys-app__DevToys	issue	clean	0	11s		0	
+DevToys-app__DevToys	now	clean	0	13s		0	
+Elders__Cronus	beside	clean	0	11s		0	
+Elders__Cronus	now	clean	0	7s		0	
+Elrorro334__aws-hack-corte-limpio-back	beside	clean	0	7s		0	
+Elrorro334__aws-hack-corte-limpio-back	issue	clean	0	8s		0	
+Elrorro334__aws-hack-corte-limpio-back	now	clean	0	7s		0	
+Facepunch__sbox-public	beside	clean	0	8s		0	
+Facepunch__sbox-public	issue	failed	1	8s	error NU1015 x1, 	0	/work/issue/Facepunch__sbox-public/engine/Tests/Borealis.Test/bin/Debug/net10.0/Reports/query.cs.csproj : error NU1015: The following PackageReference item(s) do not have a version specified: coverlet.collector, Microsoft.NET.Test
+Facepunch__sbox-public	now	failed	1	15s	error MSB3030 x2, 	0	/usr/share/dotnet/sdk/10.0.401/Microsoft.Common.CurrentVersion.targets(5455,5): error MSB3030: Could not copy the file "/work/now/Facepunch__sbox-public/game/bin/linuxsteamrt64/libHarfBuzzSharp.so" because it was not found.
+FastEndpoints__FastEndpoints	beside	clean	0	15s		0	
+FastEndpoints__FastEndpoints	issue	clean	0	12s		0	
+FastEndpoints__FastEndpoints	now	clean	0	11s		0	
+Fubar83__fubar	beside	clean	0	23s		0	
+Fubar83__fubar	issue	clean	0	19s		0	
+Fubar83__fubar	now	clean	0	20s		0	
+HangfireIO__Hangfire	beside	clean	0	9s		0	
+HangfireIO__Hangfire	now	clean	0	21s		378	
+Humanizr__Humanizer	beside	clean	0	12s		0	
+Humanizr__Humanizer	issue	clean	0	9s		0	
+Humanizr__Humanizer	now	clean	0	13s		0	
+Ivan53040__seq-transit-reliability	beside	clean	0	10s		0	
+Ivan53040__seq-transit-reliability	issue	clean	0	15s		0	
+Ivan53040__seq-transit-reliability	now	clean	0	15s		0	
+JeffreySu__WeiXinMPSDK	beside	clean	0	14s		0	
+JeffreySu__WeiXinMPSDK	now	clean	0	8s		0	
+Jeric-X__SyncClipboard	beside	clean	0	10s		0	
+Jeric-X__SyncClipboard	issue	clean	0	10s		0	
+Jeric-X__SyncClipboard	now	clean	0	9s		0	
+JosefNemec__Playnite	beside	clean	0	9s		0	
+JosefNemec__Playnite	now	clean	0	12s		0	
+JustArchiNET__ArchiSteamFarm	beside	clean	0	22s		0	
+JustArchiNET__ArchiSteamFarm	issue	failed	1	51s	error CS7064 x1, 	0	CSC : error CS7064: Error opening icon file /work/issue/JustArchiNET__ArchiSteamFarm/ArchiSteamFarm.Tests/bin/Debug/net10.0/Reports/../resources/ASF.ico -- Could not find a part of the path '/work/issue/JustArchiNET__ArchiSteamFar
+JustArchiNET__ArchiSteamFarm	now	failed	1	58s	error CS7064 x1, 	0	CSC : error CS7064: Error opening icon file /work/now/JustArchiNET__ArchiSteamFarm/ArchiSteamFarm.Tests/bin/Debug/net10.0/Reports/../resources/ASF.ico -- Could not find a part of the path '/work/now/JustArchiNET__ArchiSteamFarm/Ar
+KeveenMenezes__DuckStore.AWS	beside	clean	0	25s		0	
+KeveenMenezes__DuckStore.AWS	issue	failed	1	48s	warning NU1903 x2, error CS5001 x1, 	0	CSC : error CS5001: Program does not contain a static 'Main' method suitable for an entry point
+KeveenMenezes__DuckStore.AWS	now	clean	0	28s		0	
+KnifeLemon__Filee	beside	clean	0	14s		0	
+KnifeLemon__Filee	issue	clean	0	11s		0	
+KnifeLemon__Filee	now	clean	0	12s		0	
+Konithir__FullfilLab	beside	clean	0	11s		0	
+Konithir__FullfilLab	issue	clean	0	13s		0	
+Konithir__FullfilLab	now	clean	0	21s		0	
+LibationOrg__Libation	beside	clean	0	11s		0	
+LibationOrg__Libation	now	clean	0	12s		0	
+Lidarr__Lidarr	beside	clean	0	9s		0	
+Lidarr__Lidarr	now	clean	0	11s		28	
+LuckyPennySoftware__AutoMapper	beside	clean	0	9s		0	
+LuckyPennySoftware__AutoMapper	issue	failed	1	10s	error CS0246 x2, 	0	/root/.local/share/dotnet/runfile/query-68c0861f4ee765b8d13508add04d381236be6e8fc16c81a10e099b22c3be7ff2/obj/debug/query.cs.GlobalUsings.g.cs(2,14): error CS0246: The type or namespace name 'AutoMapper' could not be found (are you
+LuckyPennySoftware__AutoMapper	now	failed	1	6s	error CS0246 x2, 	0	/root/.local/share/dotnet/runfile/query-c92fd2787ae491d06b90c2d460cc224736b3ad52d366f08158b43604008a312f/obj/debug/query.cs.GlobalUsings.g.cs(2,14): error CS0246: The type or namespace name 'AutoMapper' could not be found (are you
+LuckyPennySoftware__MediatR	beside	clean	0	11s		0	
+LuckyPennySoftware__MediatR	issue	clean	0	10s		0	
+LuckyPennySoftware__MediatR	now	clean	0	9s		0	
+LykosAI__StabilityMatrix	beside	clean	0	11s		0	
+LykosAI__StabilityMatrix	issue	clean	0	7s		0	
+LykosAI__StabilityMatrix	now	clean	0	10s		0	
+MahApps__MahApps.Metro	beside	clean	0	20s		0	
+MahApps__MahApps.Metro	issue	clean	0	12s		0	
+MahApps__MahApps.Metro	now	clean	0	9s		0	
+MassTransit__MassTransit	beside	clean	0	17s		0	
+MassTransit__MassTransit	issue	clean	0	8s		0	
+MassTransit__MassTransit	now	clean	0	21s		0	
+MaterialDesignInXAML__MaterialDesignInXamlToolkit	beside	clean	0	11s		0	
+MaterialDesignInXAML__MaterialDesignInXamlToolkit	issue	failed	1	8s	error CS0234 x2, error CS7027 x1, 	0	CSC : error CS7027: Error signing output with public key from file '../../build/key.snk' -- File not found.
+MaterialDesignInXAML__MaterialDesignInXamlToolkit	now	failed	1	7s	error CS0234 x2, error CS7027 x1, 	0	CSC : error CS7027: Error signing output with public key from file '../../build/key.snk' -- File not found.
+NLog__NLog	beside	clean	0	13s		0	
+NLog__NLog	now	clean	0	20s		0	
+NickeManarin__ScreenToGif	beside	clean	0	8s		0	
+NickeManarin__ScreenToGif	issue	clean	0	8s		0	
+NickeManarin__ScreenToGif	now	clean	0	10s		0	
+Olszewskidev__lens-up	beside	clean	0	13s		0	
+Olszewskidev__lens-up	issue	failed	1	5s	error NU1015 x1, 	0	/work/issue/Olszewskidev__lens-up/backend-services/back-office-service/tests/LensUp.BackOfficeService.UnitTests/bin/Debug/net10.0/Reports/query.cs.csproj : error NU1015: The following PackageReference item(s) do not have a version
+Olszewskidev__lens-up	now	polluted	0	8s	warning MSB3884 x1, 	0	
+OpenRA__OpenRA	beside	clean	0	13s		0	
+OpenRA__OpenRA	now	clean	0	14s		5	
+OrchardCMS__OrchardCore	beside	clean	0	12s		0	
+OrchardCMS__OrchardCore	issue	failed	1	6s	error NU1015 x1, 	0	/work/issue/OrchardCMS__OrchardCore/test/OrchardCore.Abstractions.Tests/bin/Debug/net10.0/Reports/query.cs.csproj : error NU1015: The following PackageReference item(s) do not have a version specified: StyleCop.Analyzers
+OrchardCMS__OrchardCore	now	clean	0	14s		0	
+Parthian-Cataphracts__BojanStore	beside	clean	0	8s		0	
+Parthian-Cataphracts__BojanStore	issue	clean	0	7s		0	
+Parthian-Cataphracts__BojanStore	now	clean	0	8s		0	
+PixiEditor__PixiEditor	beside	clean	0	11s		0	
+PixiEditor__PixiEditor	now	polluted	0	30s	warning MSB3884 x1, 	0	
+PrasadBiswal__aegisflow-microservices-monorepo	beside	clean	0	12s		0	
+PrasadBiswal__aegisflow-microservices-monorepo	issue	clean	0	11s		0	
+PrasadBiswal__aegisflow-microservices-monorepo	now	clean	0	12s		0	
+PrismLibrary__Prism	beside	clean	0	7s		0	
+PrismLibrary__Prism	issue	failed	1	5s	error NU1015 x1, 	0	/work/issue/PrismLibrary__Prism/tests/Prism.Core.Tests/bin/Debug/net10.0/Reports/query.cs.csproj : error NU1015: The following PackageReference item(s) do not have a version specified: Microsoft.NETFramework.ReferenceAssemblies, N
+PrismLibrary__Prism	now	clean	0	12s		0	
+Prowlarr__Prowlarr	beside	clean	0	11s		0	
+Prowlarr__Prowlarr	now	clean	0	14s		28	
+Radarr__Radarr	beside	clean	0	22s		0	
+Radarr__Radarr	now	clean	0	30s		28	
+Raiffeisen-DGTL__ViennaNET	beside	clean	0	10s		0	
+Raiffeisen-DGTL__ViennaNET	now	clean	0	13s		0	
+RayWangQvQ__BiliBiliToolPro	beside	clean	0	19s		0	
+RayWangQvQ__BiliBiliToolPro	issue	clean	0	19s		0	
+RayWangQvQ__BiliBiliToolPro	now	clean	0	19s		0	
+Richasy__Bili.Uwp	beside	clean	0	8s		0	
+Richasy__Bili.Uwp	now	clean	0	12s		0	
+RicoSuter__NSwag	beside	clean	0	7s		0	
+RicoSuter__NSwag	issue	failed	1	8s	error CS7027 x1, 	0	CSC : error CS7027: Error signing output with public key from file '../NSwag.snk' -- File not found.
+RicoSuter__NSwag	now	failed	1	8s	error CS7027 x1, 	0	CSC : error CS7027: Error signing output with public key from file '../NSwag.snk' -- File not found.
+STranslate__STranslate	beside	clean	0	8s		0	
+STranslate__STranslate	issue	clean	0	7s		25	
+STranslate__STranslate	now	clean	0	9s		25	
+Shane32__QRCoder	beside	clean	0	7s		0	
+Shane32__QRCoder	now	clean	0	9s		0	
+ShareX__ShareX	beside	clean	0	7s		0	
+ShareX__ShareX	issue	clean	0	7s		0	
+ShareX__ShareX	now	clean	0	7s		0	
+SignalR__SignalR	beside	clean	0	9s		0	
+SignalR__SignalR	now	clean	0	16s		26	
+SixLabors__ImageSharp	beside	clean	0	11s		0	
+SixLabors__ImageSharp	now	failed	1	2s		0	The imported project "/work/now/SixLabors__ImageSharp/shared-infrastructure/msbuild/props/SixLabors.Tests.props" was not found. Confirm that the expression in the Import declaration "$(MSBuildThisFileDirectory)../shared-infrastruc
+Sonarr__Sonarr	beside	clean	0	14s		0	
+Sonarr__Sonarr	now	clean	0	14s		28	
+Tianyu199509__DeskBox	beside	clean	0	10s		0	
+Tianyu199509__DeskBox	now	clean	0	11s		1	
+Tyrrrz__DiscordChatExporter	beside	clean	0	8s		0	
+Tyrrrz__DiscordChatExporter	issue	clean	0	11s		0	
+Tyrrrz__DiscordChatExporter	now	clean	0	13s		0	
+Tyrrrz__YoutubeDownloader	beside	clean	0	14s		0	
+Tyrrrz__YoutubeDownloader	issue	clean	0	8s		0	
+Tyrrrz__YoutubeDownloader	now	clean	0	11s		0	
+ZoneTree__ZoneTree	beside	clean	0	8s		0	
+ZoneTree__ZoneTree	issue	clean	0	7s		0	
+ZoneTree__ZoneTree	now	clean	0	10s		0	
+abpframework__abp	beside	clean	0	8s		0	
+abpframework__abp	issue	clean	0	9s		0	
+abpframework__abp	now	clean	0	9s		0	
+amasen02__freshcart-backend	beside	clean	0	16s		0	
+amasen02__freshcart-backend	issue	failed	1	6s	error NU1015 x1, 	0	/work/issue/amasen02__freshcart-backend/src/ApiGateways/FreshCart.Gateway.Tests/bin/Debug/net10.0/Reports/query.cs.csproj : error NU1015: The following PackageReference item(s) do not have a version specified: AsyncFixer, Mezianto
+amasen02__freshcart-backend	now	clean	0	17s		0	
+ardalis__CleanArchitecture	beside	clean	0	10s		0	
+ardalis__CleanArchitecture	issue	clean	0	10s		0	
+ardalis__CleanArchitecture	now	clean	0	9s		0	
+ardalis__VerticalCleanModularMicroservices	beside	clean	0	9s		0	
+ardalis__VerticalCleanModularMicroservices	issue	clean	0	11s		0	
+ardalis__VerticalCleanModularMicroservices	now	clean	0	11s		0	
+aspnet__Mvc	beside	clean	0	7s		0	
+aspnet__Mvc	now	failed	1	17s	error NU1301 x3, 	0	/work/now/aspnet__Mvc/test/Microsoft.AspNetCore.Mvc.Abstractions.Test/bin/Debug/net10.0/Reports/query.cs.csproj : error NU1301: Unable to load the service index for source https://dotnet.myget.org/F/dotnet-core/api/v3/index.json.
+aspnetboilerplate__aspnetboilerplate	beside	clean	0	11s		0	
+aspnetboilerplate__aspnetboilerplate	now	clean	0	10s		0	
+bitwarden__server	beside	clean	0	12s		0	
+bitwarden__server	now	clean	0	8s		1	
+christopherread__Obvs	beside	clean	0	12s		0	
+christopherread__Obvs	issue	clean	0	8s		0	
+christopherread__Obvs	now	clean	0	11s		0	
+d2phap__ImageGlass	beside	clean	0	7s		0	
+d2phap__ImageGlass	issue	clean	0	7s		0	
+d2phap__ImageGlass	now	clean	0	11s		0	
+danielgerlag__workflow-core	beside	clean	0	20s		0	
+danielgerlag__workflow-core	now	polluted	0	30s	warning NETSDK1138 x1, 	0	
+dapr__dotnet-sdk	beside	clean	0	9s		0	
+dapr__dotnet-sdk	issue	failed	1	4s	error NU1015 x1, 	0	/work/issue/dapr__dotnet-sdk/test/Dapr.AI.Microsoft.Extensions.Test/bin/Debug/net10.0/Reports/query.cs.csproj : error NU1015: The following PackageReference item(s) do not have a version specified: GitHubActionsTestLogger, MinVer
+dapr__dotnet-sdk	now	clean	0	14s		6	
+devlooped__moq	beside	clean	0	9s		0	
+devlooped__moq	issue	clean	0	9s		0	
+devlooped__moq	now	clean	0	17s		0	
+domaindrivendev__Swashbuckle.AspNetCore	beside	clean	0	8s		0	
+domaindrivendev__Swashbuckle.AspNetCore	issue	clean	0	9s		0	
+domaindrivendev__Swashbuckle.AspNetCore	now	clean	0	8s		0	
+dorssel__usbipd-win	beside	clean	0	17s		0	
+dorssel__usbipd-win	issue	failed	1	14s	error NU1015 x1, 	1	/work/issue/dorssel__usbipd-win/UnitTests/bin/Debug/net10.0/Reports/query.cs.csproj : error NU1015: The following PackageReference item(s) do not have a version specified: Nerdbank.GitVersioning
+dorssel__usbipd-win	now	clean	0	27s		1	
+dotnet-architecture__eShopOnWeb	beside	clean	0	8s		0	
+dotnet-architecture__eShopOnWeb	issue	clean	0	10s		0	
+dotnet-architecture__eShopOnWeb	now	clean	0	9s		0	
+dotnet__BenchmarkDotNet	beside	clean	0	8s		0	
+dotnet__BenchmarkDotNet	now	failed	1	7s	error MSB4025 x4, warning MSB4181 x1, error NU1301 x1, 	0	/work/now/dotnet__BenchmarkDotNet/src/BenchmarkDotNet.Analyzers/BenchmarkDotNet.Analyzers.csproj : error MSB4025: The project file could not be loaded. Could not find a part of the path '/work/now/dotnet__BenchmarkDotNet/src/Bench
+dotnet__SkiaSharp	beside	clean	0	8s		0	
+dotnet__SkiaSharp	now	clean	0	9s		0	
+dotnet__aspnetcore	beside	clean	0	8s		0	
+dotnet__aspnetcore	issue	failed	1	17s		0	The imported project "/work/issue/dotnet__aspnetcore/eng/tools/RepoTasks/RepoTasks.tasks" was not found. Confirm that the expression in the Import declaration "eng/tools/RepoTasks/RepoTasks.tasks", which evaluated to "eng/tools/Re
+dotnet__aspnetcore	now	failed	1	20s		0	The imported project "/work/now/dotnet__aspnetcore/eng/tools/RepoTasks/RepoTasks.tasks" was not found. Confirm that the expression in the Import declaration "eng/tools/RepoTasks/RepoTasks.tasks", which evaluated to "eng/tools/Repo
+dotnet__eShop	beside	clean	0	9s		0	
+dotnet__eShop	issue	clean	0	11s		0	
+dotnet__eShop	now	clean	0	11s		0	
+dotnet__efcore	beside	clean	0	16s		0	
+dotnet__efcore	issue	clean	0	26s		26	
+dotnet__efcore	now	clean	0	32s		26	
+dotnet__machinelearning	beside	clean	0	10s		0	
+dotnet__machinelearning	issue	failed	1	7s	error MSB4025 x2, warning MSB4181 x1, error NU1015 x1, 	5	/work/issue/dotnet__machinelearning/tools-local/Microsoft.ML.InternalCodeAnalyzer/Microsoft.ML.InternalCodeAnalyzer.csproj : error MSB4025: The project file could not be loaded. Could not find a part of the path '/work/issue/dotne
+dotnet__machinelearning	now	failed	1	47s	error MSB4025 x3, warning MSB4181 x1, 	8	/work/now/dotnet__machinelearning/tools-local/Microsoft.ML.InternalCodeAnalyzer/Microsoft.ML.InternalCodeAnalyzer.csproj : error MSB4025: The project file could not be loaded. Could not find a part of the path '/work/now/dotnet__m
+dotnet__maui	beside	clean	0	9s		0	
+dotnet__maui	now	clean	0	28s		26	
+dotnet__msbuild	beside	clean	0	19s		0	
+dotnet__msbuild	issue	clean	0	26s		24	
+dotnet__msbuild	now	clean	0	31s		24	
+dotnet__orleans	beside	clean	0	9s		0	
+dotnet__orleans	issue	clean	0	10s		0	
+dotnet__orleans	now	clean	0	7s		0	
+dotnet__reactive	beside	clean	0	9s		0	
+dotnet__reactive	now	clean	0	16s		0	
+dotnet__roslyn	beside	clean	0	9s		0	
+dotnet__roslyn	issue	failed	1	21s	error NU1015 x1, 	5	/work/issue/dotnet__roslyn/src/EditorFeatures/CSharpTest/bin/Debug/net10.0/Reports/query.cs.csproj : error NU1015: The following PackageReference item(s) do not have a version specified: Microsoft.CodeAnalysis.PerformanceSensitive
+dotnet__roslyn	now	clean	0	49s		26	
+dotnet__runtime	beside	clean	0	8s		0	
+dotnet__runtime	now	clean	0	56s		24	
+dotnet__skills	beside	clean	0	10s		0	
+dotnet__skills	now	clean	0	13s		26	
+dotnet__tye	beside	clean	0	14s		0	
+dotnet__tye	now	clean	0	25s		24	
+dotnet__wpf	beside	clean	0	7s		0	
+dotnet__wpf	now	clean	0	11s		24	
+dotnet__yarp	beside	clean	0	10s		0	
+dotnet__yarp	now	clean	0	35s		101	
+elsa-workflows__elsa-core	beside	clean	0	15s		0	
+elsa-workflows__elsa-core	issue	clean	0	9s		26	
+elsa-workflows__elsa-core	now	clean	0	15s		26	
+evangelosvlachos96-dotcom__booking-microservices	beside	clean	0	11s		0	
+evangelosvlachos96-dotcom__booking-microservices	now	failed	1	25s	error CS0246 x1, 	0	/root/.local/share/dotnet/runfile/query-7716bb56284c768e53791085a17436f69cf67e098e7f1334013e9d12f56152ab/obj/debug/query.cs.GlobalUsings.g.cs(2,14): error CS0246: The type or namespace name 'MassTransit' could not be found (are yo
+evolutionary-architecture__evolutionary-architecture-by-example	beside	clean	0	13s		0	
+evolutionary-architecture__evolutionary-architecture-by-example	now	clean	0	24s		0	
+files-community__Files	beside	clean	0	17s		0	
+files-community__Files	issue	clean	0	8s		0	
+files-community__Files	now	clean	0	11s		0	
+fullstackhero__dotnet-starter-kit	beside	clean	0	12s		0	
+fullstackhero__dotnet-starter-kit	issue	failed	1	8s	error NU1015 x1, 	0	/work/issue/fullstackhero__dotnet-starter-kit/src/Tests/Architecture.Tests/bin/Debug/net10.0/Reports/query.cs.csproj : error NU1015: The following PackageReference item(s) do not have a version specified: SonarAnalyzer.CSharp
+fullstackhero__dotnet-starter-kit	now	clean	0	17s		0	
+git-ecosystem__git-credential-manager	beside	clean	0	9s		0	
+git-ecosystem__git-credential-manager	issue	clean	0	12s		26	
+git-ecosystem__git-credential-manager	now	clean	0	13s		26	
+gitextensions__gitextensions	beside	clean	0	8s		0	
+gitextensions__gitextensions	issue	failed	1	13s	error NETSDK1136 x1, 	5	/usr/share/dotnet/sdk/10.0.401/Sdks/Microsoft.NET.Sdk/targets/Microsoft.NET.Sdk.DefaultItems.targets(156,5): error NETSDK1136: The target platform must be set to Windows (usually by including '-windows' in the TargetFramework prop
+gitextensions__gitextensions	now	failed	1	14s	error NETSDK1136 x1, 	5	/usr/share/dotnet/sdk/10.0.401/Sdks/Microsoft.NET.Sdk/targets/Microsoft.NET.Sdk.DefaultItems.targets(156,5): error NETSDK1136: The target platform must be set to Windows (usually by including '-windows' in the TargetFramework prop
+graphql-dotnet__graphql-dotnet	beside	clean	0	10s		0	
+graphql-dotnet__graphql-dotnet	now	clean	0	14s		0	
+greenshot__greenshot	beside	clean	0	16s		0	
+greenshot__greenshot	now	failed	1	3s	error NETSDK1083 x2, 	0	/usr/share/dotnet/sdk/10.0.401/Sdks/Microsoft.NET.Sdk/targets/Microsoft.NET.Sdk.FrameworkReferenceResolution.targets(120,5): error NETSDK1083: The specified RuntimeIdentifier 'win10-x64' is not recognized. See https://aka.ms/netsd
+hcoona__three	beside	clean	0	9s		0	
+hcoona__three	issue	clean	0	16s		1	
+hcoona__three	now	clean	0	21s		1	
+huaotem-bot__GeZi-downloader	beside	clean	0	8s		0	
+huaotem-bot__GeZi-downloader	now	clean	0	10s		1	
+icsharpcode__ILSpy	beside	clean	0	15s		0	
+icsharpcode__ILSpy	issue	clean	0	11s		1	
+icsharpcode__ILSpy	now	clean	0	13s		1	
+iplaylf2__lf2-taiwu-mods	beside	clean	0	11s		0	
+iplaylf2__lf2-taiwu-mods	issue	failed	1	10s	warning NETSDK1138 x1, error NU1015 x1, 	0	/work/issue/iplaylf2__lf2-taiwu-mods/projects/common/LF2.Backend.Helper/bin/Debug/net10.0/Reports/query.cs.csproj : error NU1015: The following PackageReference item(s) do not have a version specified: PolySharp, Roslynator.Analyz
+iplaylf2__lf2-taiwu-mods	now	failed	1	18s	warning NETSDK1138 x1, error NETSDK1005 x1, 	0	/usr/share/dotnet/sdk/10.0.401/Sdks/Microsoft.NET.Sdk/targets/Microsoft.PackageDependencyResolution.targets(266,5): error NETSDK1005: Assets file '/root/.local/share/dotnet/runfile/query-1d849d53b88c2f40243eea313607bf87f94ca53a7eb
+itworx__WorxForge	beside	clean	0	11s		0	
+itworx__WorxForge	issue	clean	0	8s		0	
+itworx__WorxForge	now	clean	0	9s		0	
+jasontaylordev__CleanArchitecture	beside	clean	0	8s		0	
+jasontaylordev__CleanArchitecture	issue	clean	0	14s		26	
+jasontaylordev__CleanArchitecture	now	clean	0	10s		26	
+jellyfin__jellyfin	beside	clean	0	9s		0	
+jellyfin__jellyfin	issue	failed	1	11s	error MSB4025 x2, warning MSB4181 x1, error NU1015 x1, 	0	/work/issue/jellyfin__jellyfin/src/Jellyfin.CodeAnalysis/Jellyfin.CodeAnalysis.csproj : error MSB4025: The project file could not be loaded. Could not find a part of the path '/work/issue/jellyfin__jellyfin/src/Jellyfin.CodeAnalys
+jellyfin__jellyfin	now	failed	1	14s	error MSB4025 x3, warning MSB4181 x1, 	0	/work/now/jellyfin__jellyfin/src/Jellyfin.CodeAnalysis/Jellyfin.CodeAnalysis.csproj : error MSB4025: The project file could not be loaded. Could not find a part of the path '/work/now/jellyfin__jellyfin/src/Jellyfin.CodeAnalysis/J
+kgrzybek__modular-monolith-with-ddd	beside	clean	0	10s		0	
+kgrzybek__modular-monolith-with-ddd	now	clean	0	17s		0	
+kurrent-io__KurrentDB	beside	clean	0	7s		0	
+kurrent-io__KurrentDB	issue	failed	1	8s	error NU1015 x1, 	0	/work/issue/kurrent-io__KurrentDB/src/KurrentDB.Api.V2.Tests/bin/Debug/net10.0/Reports/query.cs.csproj : error NU1015: The following PackageReference item(s) do not have a version specified: JetBrains.Annotations
+kurrent-io__KurrentDB	now	clean	0	17s		0	
+leonardochaia__dotnet-affected	beside	clean	0	10s		0	
+leonardochaia__dotnet-affected	issue	failed	1	8s	error NU1015 x1, 	0	/work/issue/leonardochaia__dotnet-affected/test/DotnetAffected.Core.Tests/bin/Debug/net10.0/Reports/query.cs.csproj : error NU1015: The following PackageReference item(s) do not have a version specified: coverlet.collector, Micros
+leonardochaia__dotnet-affected	now	clean	0	21s		0	
+lepoco__wpfui	beside	clean	0	8s		0	
+lepoco__wpfui	issue	failed	1	8s	error NU1015 x1, 	0	/work/issue/lepoco__wpfui/tests/Wpf.Ui.Gallery.IntegrationTests/bin/Debug/net10.0/Reports/query.cs.csproj : error NU1015: The following PackageReference item(s) do not have a version specified: Microsoft.SourceLink.GitHub
+lepoco__wpfui	now	clean	0	11s		0	
+litedb-org__LiteDB	beside	clean	0	11s		0	
+litedb-org__LiteDB	now	failed	1	25s	error MSB3073 x1, 	0	/root/.nuget/packages/gitversion.msbuild/6.4.0/tools/GitVersion.MsBuild.targets(26,9): error MSB3073: The command "dotnet --roll-forward Major "/root/.nuget/packages/gitversion.msbuild/6.4.0/tools/net8.0/gitversion.dll" "/work/now
+mRemoteNG__mRemoteNG	beside	clean	0	8s		0	
+mRemoteNG__mRemoteNG	issue	clean	0	11s		0	
+mRemoteNG__mRemoteNG	now	clean	0	12s		0	
+masastack__MASA.Framework	beside	clean	0	14s		0	
+masastack__MASA.Framework	now	polluted	0	11s	warning NETSDK1138 x2, 	0	
+matjaz-bravc-ctg__Consul.ServiceDiscovery.Demo	beside	clean	0	8s		0	
+matjaz-bravc-ctg__Consul.ServiceDiscovery.Demo	issue	clean	0	7s		0	
+matjaz-bravc-ctg__Consul.ServiceDiscovery.Demo	now	clean	0	7s		0	
+mehdihadeli__food-delivery-microservices	beside	clean	0	9s		0	
+mehdihadeli__food-delivery-microservices	issue	failed	1	1s		0	The imported project "/work/issue/mehdihadeli__food-delivery-microservices/src/BuildingBlocks/Directory.Packages.props" was not found. Confirm that the expression in the Import declaration "src/BuildingBlocks/Directory.Packages.pr
+mehdihadeli__food-delivery-microservices	now	failed	1	3s		0	The imported project "/work/now/mehdihadeli__food-delivery-microservices/src/BuildingBlocks/Directory.Packages.props" was not found. Confirm that the expression in the Import declaration "src/BuildingBlocks/Directory.Packages.prop
+memstechtips__Winhance	beside	clean	0	9s		0	
+memstechtips__Winhance	now	clean	0	33s		0	
+meysamhadeli__booking-microservices	beside	clean	0	8s		0	
+meysamhadeli__booking-microservices	now	clean	0	53s		0	
+microsoft__VFSForGit	beside	clean	0	10s		0	
+microsoft__VFSForGit	issue	failed	1	13s		0	<3>WSL (7922 - ) ERROR: UtilGetPpid:1368: Failed to parse: /proc/1/stat, content: 1 (bash) S 0 1 1 0 -1 4194560 295 45568 5 151 0 1 1688 368 20 0 1 0 224922 4440064 812 18446744073709551615 101251846033408 101251847009069 14072396
+microsoft__VFSForGit	now	failed	1	6s		0	<3>WSL (7735 - ) ERROR: UtilGetPpid:1368: Failed to parse: /proc/1/stat, content: 1 (bash) S 0 1 1 0 -1 4194560 295 45568 5 151 0 1 1688 368 20 0 1 0 224922 4440064 812 18446744073709551615 101251846033408 101251847009069 14072396
+microsoft__aspire	beside	clean	0	14s		0	
+microsoft__aspire	issue	clean	0	26s		26	
+microsoft__aspire	now	clean	0	28s		26	
+microsoft__garnet	beside	clean	0	10s		0	
+microsoft__garnet	issue	clean	0	13s		0	
+microsoft__garnet	now	clean	0	15s		0	
+microsoft__semantic-kernel	beside	clean	0	16s		0	
+microsoft__semantic-kernel	issue	failed	1	5s	error NU1015 x1, 	0	/work/issue/microsoft__semantic-kernel/dotnet/src/IntegrationTests/bin/Debug/net10.0/Reports/query.cs.csproj : error NU1015: The following PackageReference item(s) do not have a version specified: Microsoft.CodeAnalysis.NetAnalyze
+microsoft__semantic-kernel	now	clean	0	36s		0	
+mpvnet-player__mpv.net	beside	clean	0	13s		0	
+mpvnet-player__mpv.net	issue	clean	0	14s		0	
+mpvnet-player__mpv.net	now	clean	0	13s		0	
+naudio__NAudio	beside	clean	0	12s		0	
+naudio__NAudio	now	clean	0	14s		0	
+nissl-lab__npoi	beside	clean	0	14s		0	
+nissl-lab__npoi	issue	clean	0	16s		0	
+nissl-lab__npoi	now	clean	0	16s		0	
+openiddict__openiddict-core	beside	clean	0	18s		0	
+openiddict__openiddict-core	issue	failed	1	14s	error CS0246 x1, 	0	/root/.local/share/dotnet/runfile/query-2727fd46b11ca06fb622f70a571802c74a452a71d001781051b355517313b75b/obj/debug/query.cs.GlobalUsings.g.cs(2,14): error CS0246: The type or namespace name 'OpenIddict' could not be found (are you
+openiddict__openiddict-core	now	failed	1	28s	error CS0246 x1, 	0	/root/.local/share/dotnet/runfile/query-0b4865ca71f55ffeb3af68c8774fcf986b8d15d5968214653d30483d8fd9731e/obj/debug/query.cs.GlobalUsings.g.cs(2,14): error CS0246: The type or namespace name 'OpenIddict' could not be found (are you
+osstotalsoft__nbb	beside	clean	0	17s		0	
+osstotalsoft__nbb	now	clean	0	26s		0	
+pardeike__Harmony	beside	clean	0	17s		0	
+pardeike__Harmony	now	clean	0	62s		0	
+ppy__osu	beside	clean	0	18s		0	
+ppy__osu	now	failed	1	28s	error CS1926 x1, 	0	CSC : error CS1926: Error opening Win32 manifest file /work/now/ppy__osu/app.manifest -- Could not find file '/work/now/ppy__osu/app.manifest'.
+quartznet__quartznet	beside	clean	0	14s		0	
+quartznet__quartznet	issue	failed	1	15s	error CS7027 x1, 	0	CSC : error CS7027: Error signing output with public key from file '../../quartz.net.snk' -- File not found.
+quartznet__quartznet	now	failed	1	19s	error CS7027 x1, 	0	CSC : error CS7027: Error signing output with public key from file '../../quartz.net.snk' -- File not found.
+rafaelfgx__Architecture	beside	clean	0	8s		0	
+rafaelfgx__Architecture	issue	clean	0	7s		0	
+rafaelfgx__Architecture	now	clean	0	8s		0	
+reactiveui__ReactiveUI	beside	clean	0	22s		0	
+reactiveui__ReactiveUI	issue	failed	1	12s	error NU1015 x1, 	0	/work/issue/reactiveui__ReactiveUI/src/tests/ReactiveUI.AOTTests/bin/Debug/net10.0/Reports/query.cs.csproj : error NU1015: The following PackageReference item(s) do not have a version specified: Microsoft.NET.Test.Sdk, Microsoft.T
+reactiveui__ReactiveUI	now	failed	1	40s	error CS0246 x10, 	0	/root/.local/share/dotnet/runfile/query-f104bf124eca164521f559f8cfa5d4538c6a8a1f96c5a28cd3a3178fa07fdf6f/obj/debug/query.cs.GlobalUsings.g.cs(21,38): error CS0246: The type or namespace name 'ReactiveUI' could not be found (are yo
+reactiveui__refit	beside	clean	0	13s		0	
+reactiveui__refit	issue	failed	1	11s	error NU1015 x1, 	0	/work/issue/reactiveui__refit/src/tests/Refit.Analyzers.Internals.Tests/bin/Debug/net10.0/Reports/query.cs.csproj : error NU1015: The following PackageReference item(s) do not have a version specified: Microsoft.SourceLink.GitHub,
+reactiveui__refit	now	clean	0	19s		0	
+restsharp__RestSharp	beside	clean	0	15s		0	
+restsharp__RestSharp	issue	failed	1	3s		0	The imported project "/props/Common.props" was not found. Confirm that the expression in the Import declaration "$([MSBuild]::GetDirectoryNameOfFileAbove($(MSBuildProjectDirectory), 'RestSharp.slnx'))/props/Common.props", which ev
+restsharp__RestSharp	now	failed	1	3s		0	The imported project "/props/Common.props" was not found. Confirm that the expression in the Import declaration "$([MSBuild]::GetDirectoryNameOfFileAbove($(MSBuildProjectDirectory), 'RestSharp.slnx'))/props/Common.props", which ev
+seredis__StackExchange.Redis	beside	clean	0	6s		0	
+seredis__StackExchange.Redis	issue	failed	1	9s	error MSB4025 x2, warning MSB4181 x1, error NU1015 x1, 	0	/work/issue/seredis__StackExchange.Redis/tests/BasicTest/bin/Debug/eng/StackExchange.Redis.Build/StackExchange.Redis.Build.csproj : error MSB4025: The project file could not be loaded. Could not find a part of the path '/work/issu
+seredis__StackExchange.Redis	now	failed	1	10s	error MSB4025 x3, warning MSB4181 x1, 	0	/work/now/seredis__StackExchange.Redis/tests/BasicTest/bin/Debug/eng/StackExchange.Redis.Build/StackExchange.Redis.Build.csproj : error MSB4025: The project file could not be loaded. Could not find a part of the path '/work/now/se
+sharpemu__sharpemu	beside	clean	0	10s		0	
+sharpemu__sharpemu	issue	clean	0	10s		28	
+sharpemu__sharpemu	now	clean	0	12s		28	
+sitkoru__Sitko.Core	beside	clean	0	11s		0	
+sitkoru__Sitko.Core	issue	failed	1	5s	error MSB4025 x2, warning MSB4181 x1, error NU1015 x1, 	0	/work/issue/sitkoru__Sitko.Core/tests/Sitko.Core.App.Blazor.Tests/bin/Debug/src/Sitko.Core.Xunit/Sitko.Core.Xunit.csproj : error MSB4025: The project file could not be loaded. Could not find a part of the path '/work/issue/sitkoru
+sitkoru__Sitko.Core	now	failed	1	10s	error MSB4025 x3, warning MSB4181 x1, 	0	/work/now/sitkoru__Sitko.Core/tests/Sitko.Core.App.Blazor.Tests/bin/Debug/src/Sitko.Core.Xunit/Sitko.Core.Xunit.csproj : error MSB4025: The project file could not be loaded. Could not find a part of the path '/work/now/sitkoru__Si
+spectreconsole__spectre.console	beside	clean	0	10s		0	
+spectreconsole__spectre.console	issue	failed	1	6s	error NU1015 x1, 	0	/work/issue/spectreconsole__spectre.console/src/Spectre.Console.Ansi.Tests/bin/Debug/net10.0/Reports/query.cs.csproj : error NU1015: The following PackageReference item(s) do not have a version specified: Microsoft.SourceLink.GitH
+spectreconsole__spectre.console	now	clean	0	12s		0	
+srwi__EverythingToolbar	beside	clean	0	8s		0	
+srwi__EverythingToolbar	issue	failed	1	9s	error CS7027 x1, 	0	CSC : error CS7027: Error signing output with public key from file '/work/issue/srwi__EverythingToolbar/EverythingToolbar.snk' -- Could not find file '/work/issue/srwi__EverythingToolbar/EverythingToolbar.snk'.
+srwi__EverythingToolbar	now	failed	1	8s	error CS7027 x1, 	0	CSC : error CS7027: Error signing output with public key from file '/work/now/srwi__EverythingToolbar/EverythingToolbar.snk' -- Could not find file '/work/now/srwi__EverythingToolbar/EverythingToolbar.snk'.
+stride3d__stride	beside	clean	0	12s		0	
+stride3d__stride	issue	clean	0	11s		0	
+stride3d__stride	now	clean	0	16s		0	
+studyzy__imewlconverter	beside	clean	0	10s		0	
+studyzy__imewlconverter	now	clean	0	13s		0	
+tamp-build__tamp-turbo	beside	clean	0	8s		0	
+tamp-build__tamp-turbo	issue	clean	0	10s		0	
+tamp-build__tamp-turbo	now	clean	0	8s		0	
+tamp-build__tamp-yarn	beside	clean	0	11s		0	
+tamp-build__tamp-yarn	issue	clean	0	9s		0	
+tamp-build__tamp-yarn	now	clean	0	10s		0	
+temporalio__sdk-dotnet	beside	clean	0	17s		0	
+temporalio__sdk-dotnet	issue	failed	1	6s	error NU1015 x1, 	1	/work/issue/temporalio__sdk-dotnet/tests/Temporalio.SmokeTest/bin/Debug/net10.0/Reports/query.cs.csproj : error NU1015: The following PackageReference item(s) do not have a version specified: Microsoft.VisualStudio.Threading.Analy
+temporalio__sdk-dotnet	now	clean	0	9s		1	
+thangchung__coffeeshop-on-nomad	beside	clean	0	12s		0	
+thangchung__coffeeshop-on-nomad	issue	clean	0	12s		0	
+thangchung__coffeeshop-on-nomad	now	clean	0	13s		0	
+tui-cs__Terminal.Gui	beside	clean	0	7s		0	
+tui-cs__Terminal.Gui	issue	clean	0	8s		0	
+tui-cs__Terminal.Gui	now	clean	0	7s		0	
+umbraco__Umbraco-CMS	beside	clean	0	11s		0	
+umbraco__Umbraco-CMS	issue	clean	0	9s		0	
+umbraco__Umbraco-CMS	now	clean	0	20s		0	
+unoplatform__uno	beside	clean	0	11s		0	
+unoplatform__uno	issue	failed	1	5s	error NU1015 x1, 	0	/work/issue/unoplatform__uno/src/Uno.Analyzers.Tests/bin/Debug/net10.0/Reports/query.cs.csproj : error NU1015: The following PackageReference item(s) do not have a version specified: Microsoft.CodeAnalysis.NetAnalyzers
+unoplatform__uno	now	failed	1	9s	error NU1301 x1, 	0	/work/now/unoplatform__uno/src/Uno.Analyzers.Tests/bin/Debug/net10.0/Reports/query.cs.csproj : error NU1301: The local source '/work/now/unoplatform__uno/src/PackageCache' doesn't exist.
+usausa__template-aws-api-tenant	beside	clean	0	7s		0	
+usausa__template-aws-api-tenant	now	clean	0	11s		0	
+usausa__template-aws-line-miniapp	beside	clean	0	10s		0	
+usausa__template-aws-line-miniapp	now	clean	0	8s		0	
+usausa__template-aws-s3-wasm	beside	clean	0	11s		0	
+usausa__template-aws-s3-wasm	now	clean	0	14s		0	
+winsw__winsw	beside	clean	0	9s		0	
+winsw__winsw	now	clean	0	10s		26	
+xamarin__Xamarin.Forms	beside	clean	0	9s		0	
+xamarin__Xamarin.Forms	now	clean	0	8s		0	
+xoofx__markdig	beside	clean	0	8s		0	
+xoofx__markdig	issue	clean	0	7s		0	
+xoofx__markdig	now	clean	0	11s		0	

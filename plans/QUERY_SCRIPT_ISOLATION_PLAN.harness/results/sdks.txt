@@ -1,0 +1,12 @@
+10.0.100  now     exit 1  failed    0 files written into the repository  error NU1507 x1, error NU5037 x1
+10.0.100  beside  exit 0  clean     0 files written into the repository  
+10.0.116  now     exit 1  failed    0 files written into the repository  error NU1507 x1, error NU5037 x1
+10.0.116  beside  exit 0  clean     0 files written into the repository  
+10.0.204  now     exit 1  failed    0 files written into the repository  error NU1507 x1, error NU5037 x1
+10.0.204  beside  exit 0  clean     0 files written into the repository  
+10.0.300  now     exit 1  failed    0 files written into the repository  error NU1507 x1, error NU5037 x1
+10.0.300  beside  exit 0  clean     0 files written into the repository  
+10.0.405  now     exit 1  failed    0 files written into the repository  error NU1507 x1, error NU5037 x1
+10.0.405  beside  exit 0  clean     0 files written into the repository  
+11.0.101  now     exit 1  failed    0 files written into the repository  error NU1507 x1, error NU5037 x1
+11.0.101  beside  exit 0  clean     0 files written into the repository  

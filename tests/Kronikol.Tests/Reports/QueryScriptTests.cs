@@ -167,9 +167,207 @@ public class QueryScriptTests : IDisposable
                  {
                      "PublishAot=false", "TargetFramework=net$(BundledNETCoreAppTargetFrameworkVersion)", "OutputType=Exe",
                      "LangVersion=latest", "TreatWarningsAsErrors=false", "WarningsAsErrors=", "WarningLevel=0",
-                     "RunAnalyzers=false", "NuGetAudit=false", "ImportDirectoryBuildTargets=false", "TieredCompilationQuickJitForLoops=false"
+                     "RunAnalyzers=false", "NuGetAudit=false", "ImportDirectoryBuildTargets=false",
+                     "NoWarn=$(NoWarn);NU1507;NU1803", "SdkAnalysisLevel=8.0.400", "DisableTransitiveFrameworkReferenceDownloads=true",
+                     "TieredCompilationQuickJitForLoops=false"
                  })
             Assert.Contains($"\n#:property {property}\n", script, StringComparison.Ordinal);
+    }
+
+    // ─── The file beside it ────────────────────────────────────
+
+    private static string Settings(string dir) => Path.Combine(dir, "Directory.Build.props");
+
+    /// <summary>
+    /// The SDK builds <c>query.cs</c> as a project of the repository it lies in, and a <c>#:property</c> line can change
+    /// what a repository set but not take away what it added (plans/QUERY_SCRIPT_ISOLATION_PLAN.md). MSBuild reads the
+    /// nearest <c>Directory.Build.props</c> and no other, so the one written beside the script keeps the rest out.
+    /// <c>QueryScriptEndToEndTests</c> runs the script under both.
+    /// </summary>
+    [Fact]
+    public void Beside_it_a_run_writes_the_file_that_keeps_the_repository_out()
+    {
+        var dir = Dir("Reports");
+        Run(Options(dir));
+
+        var text = ReportHtml.Read(Settings(dir));
+        Assert.StartsWith("<!-- Written by Kronikol beside query.cs", text, StringComparison.Ordinal);
+        var project = System.Xml.Linq.XDocument.Parse(text).Root!;
+        Assert.Equal("Project", project.Name.LocalName);
+        Assert.Equal("false", project.Descendants("ImportDirectoryPackagesProps").Single().Value);
+        Assert.Equal("false", project.Descendants("ImportDirectoryBuildTargets").Single().Value);
+    }
+
+    /// <summary>
+    /// The folder above a filesystem's root, a container's <c>/</c>, is the root again. A lookup that began there found this
+    /// very file, and every project built below said so six times (MSB4011). No test may write into a root, so this one holds
+    /// the condition; <c>root.sh</c> in the plan's harness builds in one.
+    /// </summary>
+    [Fact]
+    public void In_a_filesystems_root_it_looks_for_nothing_above_itself()
+    {
+        var dir = Directory.CreateDirectory(Dir("Reports")).FullName;
+        QueryScriptGenerator.WriteSettings(dir);
+
+        var above = System.Xml.Linq.XDocument.Parse(ReportHtml.Read(Settings(dir))).Descendants("_KronikolAbove").Single();
+
+        Assert.Equal("'$(_KronikolFolder)' != ''", above.Attribute("Condition")?.Value);
+    }
+
+    /// <summary>
+    /// The SDK builds the script from the start when a build file above it is newer than the compiled one, so a file
+    /// written again by every run would cost the first query after each of them a whole build.
+    /// </summary>
+    [Fact]
+    public void The_next_run_does_not_touch_it()
+    {
+        var dir = Dir("Reports");
+        Run(Options(dir));
+        var then = new DateTime(2026, 1, 2, 3, 4, 5, DateTimeKind.Utc);
+        File.SetLastWriteTimeUtc(Settings(dir), then);
+
+        Run(Options(dir));
+
+        Assert.Equal(then, File.GetLastWriteTimeUtc(Settings(dir)));
+    }
+
+    /// <summary>
+    /// Projects are built with a <c>Directory.Build.props</c>, so one that is there is never written over: the repository's
+    /// own, or this one with somebody's lines added. <c>query.cs</c> is written all the same, with its own lines.
+    /// </summary>
+    [Theory]
+    [InlineData("<Project><PropertyGroup><Company>Shop</Company></PropertyGroup></Project>\n")]
+    [InlineData("<!-- Written by Kronikol beside query.cs, for query.cs. -->\n<Project><PropertyGroup><Company>Shop</Company></PropertyGroup></Project>\n")]
+    public void A_Directory_Build_props_that_is_there_is_left_as_it_is(string theirs)
+    {
+        var dir = Dir("Reports");
+        Directory.CreateDirectory(dir);
+        File.WriteAllText(Settings(dir), theirs);
+
+        Run(Options(dir));
+
+        Assert.Equal(theirs, ReportHtml.Read(Settings(dir)));
+        Assert.StartsWith("// Written by Kronikol ", Script(dir), StringComparison.Ordinal);
+    }
+
+    /// <summary>
+    /// <c>kronikol merge</c> writes into the folder it is run in unless told otherwise, which can be a repository's root. A
+    /// build file is not Kronikol's to add there: every project of the repository would be built with it.
+    /// </summary>
+    [Theory]
+    [InlineData(".git/", "")]
+    [InlineData(".git", "gitdir: ../.git/worktrees/shop")]
+    [InlineData("Shop.sln", "")]
+    [InlineData("Shop.slnx", "<Solution />")]
+    [InlineData("global.json", "{}")]
+    [InlineData("NuGet.config", "<configuration />")]
+    [InlineData("Directory.Packages.props", "<Project />")]
+    [InlineData("Directory.Build.targets", "<Project />")]
+    [InlineData("Directory.Build.rsp", "-nologo")]
+    [InlineData("Directory.Solution.props", "<Project />")]
+    [InlineData("Directory.Solution.targets", "<Project />")]
+    [InlineData("Shop.Tests.csproj", "<Project><PropertyGroup><EnableDefaultCompileItems>false</EnableDefaultCompileItems></PropertyGroup></Project>")]
+    public void In_a_folder_where_a_repository_keeps_build_files_it_is_not_written(string file, string text)
+    {
+        var dir = Dir("Root");
+        Directory.CreateDirectory(dir);
+        if (file.EndsWith('/'))
+            Directory.CreateDirectory(Path.Combine(dir, file));
+        else
+            File.WriteAllText(Path.Combine(dir, file), text);
+
+        Run(Options(dir));
+
+        Assert.False(File.Exists(Settings(dir)));
+        Assert.StartsWith("// Written by Kronikol ", Script(dir), StringComparison.Ordinal);
+    }
+
+    /// <summary>Asked before the outputs, outside what keeps one failed output from stopping the rest, as whose the <c>query.cs</c> is.</summary>
+    [Fact]
+    public void A_folder_that_cannot_be_listed_takes_none_and_stops_nothing()
+    {
+        Assert.False(QueryScriptGenerator.TakesSettings(Dir("no-such-folder")));
+        Assert.True(QueryScriptGenerator.TakesSettings(_root));
+    }
+
+    /// <summary>
+    /// Nothing writes over it, so half of one would stay: it gets its name once it is whole, as another file renamed, and
+    /// nothing is left beside it.
+    /// </summary>
+    [Fact]
+    public async Task It_is_written_whole_or_not_at_all()
+    {
+        var dir = Directory.CreateDirectory(Dir("Reports")).FullName;
+        var first = new TaskCompletionSource<WatcherChangeTypes>(TaskCreationOptions.RunContinuationsAsynchronously);
+        using var watcher = new FileSystemWatcher(dir, "Directory.Build.props") { NotifyFilter = NotifyFilters.FileName };
+        watcher.Created += (_, change) => first.TrySetResult(change.ChangeType);
+        watcher.Renamed += (_, change) => first.TrySetResult(change.ChangeType);
+        watcher.EnableRaisingEvents = true;
+
+        QueryScriptGenerator.WriteSettings(dir);
+
+        Assert.Equal(WatcherChangeTypes.Renamed, await first.Task.WaitAsync(TimeSpan.FromSeconds(60)));
+        Assert.Equal(QueryScriptGenerator.Settings, ReportHtml.Read(Settings(dir)));
+        Assert.Equal([Settings(dir)], Directory.GetFileSystemEntries(dir));
+    }
+
+    /// <summary>
+    /// Two test projects can write into one folder at the same time. Whichever comes second finds the file there: that is no
+    /// failed output, and it takes its own temporary file away.
+    /// </summary>
+    [Fact]
+    public void Runs_that_write_it_at_the_same_time_leave_one_and_fail_none()
+    {
+        var dir = Directory.CreateDirectory(Dir("Reports")).FullName;
+
+        Parallel.For(0, 16, _ => QueryScriptGenerator.WriteSettings(dir));
+
+        Assert.Equal([Settings(dir)], Directory.GetFileSystemEntries(dir));
+        Assert.Equal(QueryScriptGenerator.Settings, ReportHtml.Read(Settings(dir)));
+    }
+
+    /// <summary>A run stopped before the rename leaves its temporary file, which is no build file: the next run writes the file.</summary>
+    [Fact]
+    public void What_a_stopped_run_left_does_not_keep_the_next_one_from_writing_it()
+    {
+        var dir = Directory.CreateDirectory(Dir("Reports")).FullName;
+        File.WriteAllText(Settings(dir) + ".0123456789abcdef0123456789abcdef.tmp", "<!-- Written by Kron");
+
+        Run(Options(dir));
+
+        Assert.Equal(QueryScriptGenerator.Settings, ReportHtml.Read(Settings(dir)));
+    }
+
+    /// <summary>A folder that refuses the rename, here because something else has the name, keeps no temporary file either.</summary>
+    [Fact]
+    public void A_write_that_fails_leaves_nothing_behind()
+    {
+        var dir = Directory.CreateDirectory(Dir("Reports")).FullName;
+        Directory.CreateDirectory(Settings(dir));
+
+        Assert.ThrowsAny<Exception>(() => QueryScriptGenerator.WriteSettings(dir));
+
+        Assert.Equal([Settings(dir)], Directory.GetFileSystemEntries(dir));
+    }
+
+    [Fact]
+    public void It_is_written_only_with_a_query_cs()
+    {
+        var off = Dir("Off");
+        var options = Options(off);
+        options.WriteQueryScript = false;
+        Run(options);
+        Assert.False(File.Exists(Settings(off)), "WriteQueryScript = false");
+
+        var theirs = Dir("Theirs");
+        Directory.CreateDirectory(theirs);
+        File.WriteAllText(Path.Combine(theirs, "query.cs"), "// my own scratch file\n");
+        Run(Options(theirs));
+        Assert.False(File.Exists(Settings(theirs)), "beside somebody else's query.cs");
+
+        File.WriteAllText(Dir("Checkout.Tests.csproj"), "<Project Sdk=\"Microsoft.NET.Sdk\" />");
+        Run(Options(Dir("Compiled")));
+        Assert.False(File.Exists(Settings(Dir("Compiled"))), "inside a C# project's folder");
     }
 
     [Fact]
@@ -250,6 +448,29 @@ public class QueryScriptTests : IDisposable
         Assert.Contains(Library.GetName().Version!.ToString(), Script(dir), StringComparison.Ordinal);
     }
 
+    /// <summary>
+    /// Written again, even with the same bytes, the script is compiled again by the next query, and of two queries started
+    /// together then one can fail on the other's files (plans/QUERY_SCRIPT_ISOLATION_PLAN.md 2.5). So a run leaves the one it
+    /// would write as it is, and one that differs anywhere is put right.
+    /// </summary>
+    [Fact]
+    public void The_next_run_writes_query_cs_again_only_where_its_text_would_change()
+    {
+        var dir = Dir("Reports");
+        var path = Path.Combine(dir, "query.cs");
+        var then = new DateTime(2026, 1, 2, 3, 4, 5, DateTimeKind.Utc);
+        Run(Options(dir));
+        var whole = Script(dir);
+        File.SetLastWriteTimeUtc(path, then);
+
+        Run(Options(dir));
+        Assert.Equal(then, File.GetLastWriteTimeUtc(path));
+
+        File.AppendAllText(path, "// a line of somebody's\n");
+        Run(Options(dir));
+        Assert.Equal(whole, Script(dir));
+    }
+
     [Fact]
     public void It_belongs_to_the_directory_and_not_to_the_run()
     {
@@ -260,6 +481,7 @@ public class QueryScriptTests : IDisposable
         var files = manifest.RootElement.GetProperty("files").EnumerateArray().Select(f => f.GetString()).ToArray();
         Assert.Contains("TestRunReport.krkl", files);
         Assert.DoesNotContain("query.cs", files);
+        Assert.DoesNotContain("Directory.Build.props", files);
     }
 
     [Fact]

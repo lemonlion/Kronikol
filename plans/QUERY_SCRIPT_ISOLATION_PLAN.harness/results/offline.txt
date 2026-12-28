@@ -1,0 +1,6 @@
+no settings                                    now     exit 0  the answer alone: yes  
+no settings                                    beside  exit 0  the answer alone: yes  
+an analyzer for every project                  now     exit 1  the answer alone: no   3 error NU1301 
+an analyzer for every project                  beside  exit 0  the answer alone: yes  
+a GlobalPackageReference                       now     exit 1  the answer alone: no   3 error NU1301 
+a GlobalPackageReference                       beside  exit 0  the answer alone: yes  

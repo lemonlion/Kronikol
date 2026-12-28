@@ -1,0 +1,12 @@
+10.0.100  run 1: exit 0, polluted, 2 lines of NU1507 on stdout, 0 bytes on stderr, 41.0 s
+10.0.100  run 2: exit 0, clean, 0 lines of NU1507 on stdout, 0 bytes on stderr, 2.3 s
+10.0.116  run 1: exit 0, polluted, 2 lines of NU1507 on stdout, 0 bytes on stderr, 41.3 s
+10.0.116  run 2: exit 0, clean, 0 lines of NU1507 on stdout, 0 bytes on stderr, 2.2 s
+10.0.204  run 1: exit 0, polluted, 2 lines of NU1507 on stdout, 0 bytes on stderr, 41.2 s
+10.0.204  run 2: exit 0, clean, 0 lines of NU1507 on stdout, 0 bytes on stderr, 2.4 s
+10.0.300  run 1: exit 0, polluted, 2 lines of NU1507 on stdout, 0 bytes on stderr, 34.2 s
+10.0.300  run 2: exit 0, clean, 0 lines of NU1507 on stdout, 0 bytes on stderr, 3.5 s
+10.0.405  run 1: exit 0, polluted, 2 lines of NU1507 on stdout, 0 bytes on stderr, 15.2 s
+10.0.405  run 2: exit 0, clean, 0 lines of NU1507 on stdout, 0 bytes on stderr, 6.5 s
+11.0.101  run 1: exit 0, polluted, 2 lines of NU1507 on stdout, 0 bytes on stderr, 34.2 s
+11.0.101  run 2: exit 0, clean, 0 lines of NU1507 on stdout, 0 bytes on stderr, 2.2 s

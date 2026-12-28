@@ -1,0 +1,12 @@
+SDK 10.0.401
+first query                                           9053 ms  Building because cache file does not exist
+the next query                                        2592 ms  No need to build, the output is up to date. Cache
+query.cs written again, the same bytes                2320 ms  Compiling because entry point file is modified, compiler only
+Directory.Build.props written again, the same bytes   6787 ms  Building because implicit build file is missing or modified
+neither written again                                 1737 ms  No need to build, the output is up to date. Cache
+two at once, no repository settings, try 1 query 1: exit 0, the answer alone: yes  
+two at once, no repository settings, try 1 query 2: exit 0, the answer alone: yes  
+two at once, no repository settings, try 2 query 1: exit 0, the answer alone: yes  
+two at once, no repository settings, try 2 query 2: exit 0, the answer alone: yes  
+two at once, no repository settings, try 3 query 1: exit 1, the answer alone: no  
+two at once, no repository settings, try 3 query 2: exit 0, the answer alone: yes  

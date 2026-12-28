@@ -1,0 +1,21 @@
+feeds.py, 2026-12-28, Windows, SDK 10.0.405: the real script under six kinds of NuGet.config, all under central package versions, network cut
+NoWarn: the script with #:property NoWarn=$(NoWarn);NU1507, as the plan first had it. clear: with #:property RestoreSources=clear in its place.
+
+two feeds                       NoWarn  the file beside it  clean
+two feeds                       NoWarn  the script alone    clean
+two feeds                       clear   the file beside it  clean
+two feeds                       clear   the script alone    clean
+an http feed                    NoWarn  the file beside it  failed    error NU1302
+an http feed                    NoWarn  the script alone    failed    error NU1302
+an http feed                    clear   the file beside it  clean
+an http feed                    clear   the script alone    clean
+an http feed, sources mapped    NoWarn  the file beside it  failed    error NU1302
+an http feed, sources mapped    NoWarn  the script alone    failed    error NU1302
+an http feed, sources mapped    clear   the file beside it  clean
+an http feed, sources mapped    clear   the script alone    clean
+a folder that is not there      NoWarn  the file beside it  clean
+a folder that is not there      clear   the file beside it  clean
+no feed                         NoWarn  the file beside it  clean
+no feed                         clear   the file beside it  clean
+an http feed that is disabled   NoWarn  the file beside it  clean
+an http feed that is disabled   clear   the file beside it  clean

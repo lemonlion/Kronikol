@@ -1,0 +1,25 @@
+The facts on 5.37.0's product code, 2026-12-28 (TakesSettings stubbed, so that they compile)
+  Kronikol.Tests.Reports.QueryScriptTests.It_keeps_a_repositorys_build_settings_out
+  Kronikol.Tests.Reports.QueryScriptTests.The_next_run_writes_query_cs_again_only_where_its_text_would_change
+  Kronikol.Tests.Reports.QueryScriptTests.The_next_run_does_not_touch_it
+  Kronikol.Tests.Reports.QueryScriptTests.It_is_written_whole_or_not_at_all
+  Kronikol.Tests.Reports.QueryScriptTests.Beside_it_a_run_writes_the_file_that_keeps_the_repository_out
+  Kronikol.Tests.Reports.QueryScriptTests.A_folder_that_cannot_be_listed_takes_none_and_stops_nothing
+  Kronikol.Tests.Reports.CiArtifactPublisherTests.ReportFiles_takes_the_file_beside_query_cs_only_when_Kronikol_wrote_it(text: "<!-- Written by Kronikol beside query.cs, for quer"···, taken: True)
+  Kronikol.Tests.Tool.QueryScriptAdviceTests.It_says_to_let_the_first_query_finish_before_starting_others(surface: "the instructions beside every report")
+  Kronikol.Tests.Tool.QueryScriptAdviceTests.It_says_to_let_the_first_query_finish_before_starting_others(surface: "the skill")
+  Kronikol.Tests.Tool.QueryScriptAdviceTests.It_says_what_the_build_file_beside_query_cs_is_for(surface: "the instructions beside every report")
+  Kronikol.Tests.Tool.QueryScriptAdviceTests.It_says_what_the_build_file_beside_query_cs_is_for(surface: "the skill")
+  Kronikol.Tests.Reports.Merge.MergeWritesTheRunOutputsTests.Publish_artifacts_on_azure_devops_uploads_every_output_query_cs_included
+  Kronikol.Tests.Reports.Merge.MergeWritesTheRunOutputsTests.Merge_writes_query_cs_beside_the_merged_report
+  Kronikol.Tests.Reports.RunRotationTests.A_failing_run_is_still_on_disk_after_the_green_run_that_followed_it
+  Kronikol.Tests.Reports.RunRotationTests.With_keep_runs_at_zero_the_directory_is_what_it_always_was_plus_the_manifest
+  Kronikol.Tests.Tool.QueryScriptEndToEndTests.A_repositorys_strict_build_settings_do_not_reach_it
+  Kronikol.Tests.Tool.QueryScriptEndToEndTests.A_project_there_still_gets_the_repositorys_settings
+  Kronikol.Tests.Tool.QueryScriptEndToEndTests.Two_feeds_under_central_versions_do_not_print_into_a_first_runs_answer
+  Kronikol.Tests.Reports.QueryScriptTests.Runs_that_write_it_at_the_same_time_leave_one_and_fail_none (written after that run; 5.37.0 has no WriteSettings to call)
+  Kronikol.Tests.Reports.QueryScriptTests.A_write_that_fails_leaves_nothing_behind (the same)
+245 run, 18 failed, 1 skipped; with the two later ones, 20 of 247
+
+The same classes with the change
+245 run, 0 failed, 1 skipped, and the two later ones pass

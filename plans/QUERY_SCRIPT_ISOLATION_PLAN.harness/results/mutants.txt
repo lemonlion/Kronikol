@@ -1,0 +1,28 @@
+mutants.sh, 2026-12-28: 5.37.0's code with the change, all mutants in one build
+
+none the control: the same build with no mutant on: nothing fails (20 facts)
+M1   a run does not write the file: caught by Beside_it_a_run_writes_the_file_that_keeps_the_repository_out It_is_written_whole_or_not_at_all The_next_run_does_not_touch_it (20 facts)
+M2   a merge does not write it: caught by Merge_writes_query_cs_beside_the_merged_report Publish_artifacts_on_azure_devops_uploads_every_output_query_cs_included (18 facts)
+M3   the text leaves the repository's Directory.Packages.props on: caught by A_repositorys_strict_build_settings_do_not_reach_it (1 facts)
+M4   the text leaves the repository's Directory.Build.targets on: caught by Beside_it_a_run_writes_the_file_that_keeps_the_repository_out Runs_that_write_it_at_the_same_time_leave_one_and_fail_none (20 facts)
+M5   a project below is not given the repository's settings: caught by A_project_there_still_gets_the_repositorys_settings (1 facts)
+M6   the two switches hold for projects as well: caught by A_project_there_still_gets_the_repositorys_settings (1 facts)
+M7   the script is given the repository as well: caught by A_repositorys_strict_build_settings_do_not_reach_it (1 facts)
+M8   it is written into any folder, over what is there: caught by A_Directory_Build_props_that_is_there_is_left_as_it_is A_folder_that_cannot_be_listed_takes_none_and_stops_nothing In_a_folder_where_a_repository_keeps_build_files_it_is_not_written Runs_that_write_it_at_the_same_time_leave_one_and_fail_none The_next_run_does_not_touch_it (20 facts)
+M9   it is written into a folder with a solution: caught by In_a_folder_where_a_repository_keeps_build_files_it_is_not_written (20 facts)
+M10  it is written into the root of a git checkout: caught by In_a_folder_where_a_repository_keeps_build_files_it_is_not_written (20 facts)
+M11  the script loses its NoWarn line: caught by Two_feeds_under_central_versions_do_not_print_into_a_first_runs_answer (1 facts)
+M12  an Azure DevOps upload leaves it out: caught by ReportFiles_takes_the_file_beside_query_cs_only_when_Kronikol_wrote_it (12 facts)
+M13  an upload takes the repository's own: caught by ReportFiles_takes_the_file_beside_query_cs_only_when_Kronikol_wrote_it (12 facts)
+M14  a run writes it beside somebody else's query.cs: caught by It_is_written_only_with_a_query_cs (20 facts)
+M15  the text is not valid XML: caught by A_repositorys_strict_build_settings_do_not_reach_it (1 facts)
+M16  a folder that cannot be listed stops the run: caught by A_folder_that_cannot_be_listed_takes_none_and_stops_nothing (20 facts)
+M17  query.cs is written by every run: caught by The_next_run_writes_query_cs_again_only_where_its_text_would_change (20 facts)
+M18  only the first line of query.cs is compared: caught by The_next_run_writes_query_cs_again_only_where_its_text_would_change (20 facts)
+M19  the temporary file stays behind: caught by A_write_that_fails_leaves_nothing_behind Runs_that_write_it_at_the_same_time_leave_one_and_fail_none (20 facts)
+M20  the second of two writers fails: caught by Runs_that_write_it_at_the_same_time_leave_one_and_fail_none (20 facts)
+M21  a merge writes it beside somebody else's query.cs: caught by A_query_cs_that_cannot_be_read_stops_nothing (18 facts)
+M22  it is written beside a repository's other Directory.* files: caught by In_a_folder_where_a_repository_keeps_build_files_it_is_not_written (20 facts)
+M23  it is written beside a project: caught by In_a_folder_where_a_repository_keeps_build_files_it_is_not_written (20 facts)
+
+M21 survived its first run: the merge's fact did not look for the file. It does now, and this line is the second run's.

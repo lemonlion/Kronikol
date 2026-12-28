@@ -1,0 +1,16 @@
+460 repositories with a project (323 of them with a test project), 18 without one, 4 whose settings do not load
+ 226 (49%)  reads any build file of the repository
+ 102 (22%)  central package versions
+   5 (1%)    and two or more feeds, not mapped (NU1507, #114)
+  32 (7%)    and a PackageReference without a version (NU1015 with the issue's property)
+  11 (2%)    and a GlobalPackageReference
+  71 (15%)  packages for every project
+  15 (3%)  a Using for every project
+   3 (1%)  a source file for every project
+   7 (2%)  a project or assembly reference for every project
+   2 (0%)  TargetFrameworks without net10.0
+   0 (0%)  warnings as MSBuild errors
+   9 (2%)  package lock files
+  25 (5%)  an output folder inside the repository
+  18 (4%)  targets in the props
+ 105 (23%)  any of: NU1507, packages, usings, sources, references, frameworks, lock files, output folders, targets

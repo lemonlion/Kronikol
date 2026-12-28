@@ -395,7 +395,10 @@ public record ReportConfigurationOptions
     /// outside that project's <c>bin</c>, its <c>obj</c> and any folder whose name starts with a dot, which no
     /// project compiles by default); there the run records a
     /// <see cref="Reports.DiagnosticKind.OptionNotApplied"/> instead. A <c>query.cs</c> that Kronikol did not
-    /// write is left as it is. Default: <c>true</c>.
+    /// write is left as it is. With it goes a <c>Directory.Build.props</c> that keeps the build settings of the
+    /// repository the folder lies in out of <c>query.cs</c>, and of nothing else that is built there. It is never written
+    /// over one that is there, nor into a folder that holds a repository's build files or its <c>.git</c>, where
+    /// <c>query.cs</c> has only its own settings. Default: <c>true</c>.
     /// </summary>
     public bool WriteQueryScript { get; set; } = true;
 

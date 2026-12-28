@@ -1,0 +1,5 @@
+A Directory.Build.rsp above the script, which MSBuild's own command line reads (Windows, SDK 10.0.405, today's script alone)
+control, nothing                         exit 0 clean 4 s
+a response file nobody could parse       exit 0 clean 4 s
+a property that breaks the build         exit 0 clean 5 s
+every message                            exit 0 clean 5 s
