@@ -128,22 +128,10 @@ public class StepAlignmentTests : PlaywrightTestBase
     public async Task Headings_and_steps_share_their_columns_in_Firefox()
     {
         using var playwright = await Microsoft.Playwright.Playwright.CreateAsync();
-        IBrowser? firefox = null;
-        try
-        {
-            firefox = await playwright.Firefox.LaunchAsync(new BrowserTypeLaunchOptions { Headless = true });
-        }
-        catch (PlaywrightException)
-        {
-        }
-        Assert.SkipWhen(firefox is null, "Firefox is not installed (CI installs chromium only)");
+        await using var firefox = await LaunchAsync(playwright, "firefox");
+        var page = await OpenPageAsync(firefox);
+        await OpenAsync(page, "StepAlignment_Firefox.html");
 
-        await using (firefox)
-        {
-            var page = await OpenPageAsync(firefox!);
-            await OpenAsync(page, "StepAlignment_Firefox.html");
-
-            AssertAligned(await MeasureAsync(page), "Firefox");
-        }
+        AssertAligned(await MeasureAsync(page), "Firefox");
     }
 }

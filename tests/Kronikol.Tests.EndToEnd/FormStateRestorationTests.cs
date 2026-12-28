@@ -9,14 +9,14 @@ namespace Kronikol.Tests.EndToEnd;
 /// state, and no click could resolve it (re-picking YAML on an already-YAML select fires no change).
 /// The report's state lives in its script and, when shared, in the URL hash; the browser must not
 /// second-guess it. These tests drive the real Firefox, so they skip where it is not installed
-/// (CI installs chromium only) — the markup contract itself is pinned by the unit tests in
+/// (<see cref="PlaywrightTestBase.LaunchAsync"/>) — the markup contract itself is pinned by the unit tests in
 /// Kronikol.Tests/Reports/FormStateRestorationTests.
 /// </summary>
-public class FormStateRestorationTests : IAsyncLifetime
+public class FormStateRestorationTests : IAsyncDisposable
 {
     private readonly string _tempDir;
     private readonly string _outputDir;
-    private IPlaywright _playwright = null!;
+    private IPlaywright? _playwright;
     private IBrowser? _browser;
     private IPage _page = null!;
 
@@ -29,24 +29,17 @@ public class FormStateRestorationTests : IAsyncLifetime
         Directory.CreateDirectory(_outputDir);
     }
 
-    public async ValueTask InitializeAsync()
+    private async Task OpenPageInAsync(string engine)
     {
         _playwright = await Playwright.CreateAsync();
-        try
-        {
-            _browser = await _playwright.Firefox.LaunchAsync(new BrowserTypeLaunchOptions { Headless = true });
-            _page = await PlaywrightTestBase.OpenPageAsync(_browser);
-        }
-        catch (PlaywrightException)
-        {
-            _browser = null;
-        }
+        _browser = await PlaywrightTestBase.LaunchAsync(_playwright, engine);
+        _page = await PlaywrightTestBase.OpenPageAsync(_browser);
     }
 
     public async ValueTask DisposeAsync()
     {
         if (_browser is not null) await _browser.DisposeAsync();
-        _playwright.Dispose();
+        _playwright?.Dispose();
         try { Directory.Delete(_tempDir, true); } catch { /* best effort */ }
     }
 
@@ -93,9 +86,9 @@ public class FormStateRestorationTests : IAsyncLifetime
     }
 
     [Fact]
-    public async Task Scenario_note_format_dropdown_reads_json_after_a_reload_that_re_renders_json_notes()
+    public async Task Scenario_note_format_dropdown_reads_json_after_a_reload_that_re_renders_json_notes_in_Firefox()
     {
-        Assert.SkipWhen(_browser is null, "Firefox is not installed (CI installs chromium only)");
+        await OpenPageInAsync("firefox");
 
         await NavigateAndRender("FormRestore_ScenarioNoteFormat.html");
         await PlaywrightTestBase.OpenScenarioSettingsAsync(_page);
@@ -113,9 +106,9 @@ public class FormStateRestorationTests : IAsyncLifetime
     }
 
     [Fact]
-    public async Task Scenario_truncate_lines_dropdown_reads_the_default_after_a_reload()
+    public async Task Scenario_truncate_lines_dropdown_reads_the_default_after_a_reload_in_Firefox()
     {
-        Assert.SkipWhen(_browser is null, "Firefox is not installed (CI installs chromium only)");
+        await OpenPageInAsync("firefox");
 
         await NavigateAndRender("FormRestore_ScenarioTruncateLines.html");
         await PlaywrightTestBase.OpenScenarioSettingsAsync(_page);

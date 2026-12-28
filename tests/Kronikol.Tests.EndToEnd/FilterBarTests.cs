@@ -296,18 +296,14 @@ public class FilterBarTests : PlaywrightTestBase
     // Firefox takes a flex item's max-content contribution from its width, not its flex basis: the Status group was sized
     // from its label's text (about 42 px) while the label was laid out at 92 px, so its buttons ran 50 px past the group
     // and under Duration where the pair shares the line (the preview's round 6; found missing by S14's parity run).
-    // Playwright's own Firefox, skipped where it is not installed (CI installs Chromium only; StylesheetRulesTests holds
-    // the rule there).
+    // Playwright's own Firefox, skipped where it is not installed (LaunchAsync; StylesheetRulesTests holds the rule
+    // everywhere).
     [Fact]
     public async Task In_Firefox_the_Status_group_holds_its_buttons_and_Duration_starts_after_them()
     {
         using var playwright = await Playwright.CreateAsync();
-        IBrowser? firefox = null;
-        try { firefox = await playwright.Firefox.LaunchAsync(new BrowserTypeLaunchOptions { Headless = true }); }
-        catch (PlaywrightException) { firefox = null; }
-        Assert.SkipWhen(firefox is null, "Firefox is not installed (CI installs chromium only)");
-        await using var _ = firefox!;
-        var page = await OpenPageAsync(firefox!, new BrowserNewPageOptions { ViewportSize = new() { Width = 1400, Height = 700 } });
+        await using var firefox = await LaunchAsync(playwright, "firefox");
+        var page = await OpenPageAsync(firefox, new BrowserNewPageOptions { ViewportSize = new() { Width = 1400, Height = 700 } });
         await page.GotoReportAsync(Generate("FilterBar_Firefox_Status.html"));
         await page.Locator("details.feature").First.WaitForAsync();
         await page.Locator(".nav-filters-toggle").ClickAsync();
