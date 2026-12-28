@@ -96,6 +96,23 @@ public class MergeFollowsItsRunsOptionsTests : IDisposable
         Assert.False(Root(file).ContainsKey("reportOptions"));
     }
 
+    /// <summary>
+    /// Files of 5.37.1 to 5.38 name the server and cannot say the rest. Neither can their merge, which must not claim to: a newer report merged with it
+    /// decides.
+    /// </summary>
+    [Fact]
+    public void A_merge_that_knows_the_server_alone_says_the_server_alone()
+    {
+        var shards = new[] { Shard("a", _ => { }), Shard("b", _ => { }) };
+        foreach (var shard in shards)
+            Edit(shard, root => root["reportOptions"]!.AsObject().Remove("recordedBy"));
+
+        var merged = Merge(shards).File;
+
+        Assert.Equal(["plantUmlServerBaseUrl"], Root(merged)["reportOptions"]!.AsObject().Select(member => member.Key));
+        Assert.Contains("SHOP-LOGO", Merge([merged, Shard("c", Look)]).Page, StringComparison.Ordinal);
+    }
+
     /// <summary>T20: reports that agree on a diagram colour and not on the diagram's title.</summary>
     [Fact]
     public void An_agreed_colour_does_not_title_the_report()
@@ -165,7 +182,9 @@ public class MergeFollowsItsRunsOptionsTests : IDisposable
         Assert.Contains(".shop-probe{color:#010203}", told, StringComparison.Ordinal);
         Assert.DoesNotContain("id=\"tab-components\"", told, StringComparison.Ordinal);
 
-        Assert.Contains("<title>From the flag</title>", Merge(shards, "--report-options", file, "-t", "From the flag").Page, StringComparison.Ordinal);
+        var titled = Merge(shards, "--report-options", file, "-t", "From the flag");
+        Assert.Contains("<title>From the flag</title>", titled.Page, StringComparison.Ordinal);
+        Assert.Equal("From the flag", Root(titled.File)["reportOptions"]!["testRunReportTitle"]!.GetValue<string>());
     }
 
     [Theory]
@@ -242,7 +261,7 @@ public class MergeFollowsItsRunsOptionsTests : IDisposable
         var folder = Path.GetDirectoryName(Merge(shards, "--ci-summary").File)!;
         Assert.Equal(1, File.ReadAllText(Path.Combine(folder, "CiSummary.md")).Split("![diagram](").Length - 1);
 
-        var file = OptionsFile("""{ "generateFailuresDigest": false, "writeAgentInstructions": false, "writeQueryScript": false, "generateServiceCard": false }""");
+        var file = OptionsFile("""{ "generateFailuresDigest": false, "writeAgentInstructions": false, "writeQueryScript": false, "generateServiceCard": false, "generateLabsReport": false }""");
         folder = Path.GetDirectoryName(Merge(shards, "--report-options", file).File)!;
         Assert.Equal(["Combined.html", "Combined.json"], Directory.GetFiles(folder).Select(Path.GetFileName).Order());
     }
