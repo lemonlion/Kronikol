@@ -163,6 +163,36 @@ public class MergedSuitesGateTests : MergedSuitesHistoryFacts
         Assert.Contains("0 run(s) imported, 2 already there", _world.History("import", Alone(orders), Alone(payments)).Out, StringComparison.Ordinal);
     }
 
+    /// <summary>
+    /// A ledger held to a size lets a run go a project at a time (#246). What the project had in it is then in no line, and the line the other
+    /// project has of that CI run is no place to look for it.
+    /// </summary>
+    [Fact]
+    public void A_merge_of_runs_one_of_which_a_project_has_left_the_ledger_with_is_still_one_more_copy_of_them()
+    {
+        foreach (var run in new[] { 1, 2 })
+        {
+            // A test of its own in each, without which the merge is of one of them.
+            _world.Run(Orders, run, $"r{run}/orders", [.. Stories["quiet"].Ran(run), new Ran($"Only in run {run}")]);
+            _world.Run(Payments, run, $"r{run}/payments", Quiet(run), second: 40);
+            _world.Record(_world.In($"r{run}"));
+        }
+        var merged = _world.Merge(Env("gh", 2), "out", _world.In("r1"), _world.In("r2")).Data;
+        var whole = _world.History("import", merged);
+        Assert.True(whole.Exit == 0 && Assert.Single(whole.Lines("not imported")).Contains("a merge of 2 runs of Orders.Tests", StringComparison.Ordinal), whole.ToString());
+
+        var size = new FileInfo(_world.Ledger).Length - 1;
+        Assert.Equal(0, _world.History("prune", "--max-size", (size / 1024.0).ToString("0.####", System.Globalization.CultureInfo.InvariantCulture) + "KB").Exit);
+        var left = HistoryLedgerReader.Read(_world.Ledger, 0).Ledger!;
+        Assert.Equal([IdOf("gh", 2)], left.Runs(Orders).Select(r => r.Id));
+        Assert.Equal([IdOf("gh", 1), IdOf("gh", 2)], left.Runs(Payments).Select(r => r.Id));
+
+        var again = _world.History("import", merged);
+
+        Assert.True(again.Exit == 0, again.ToString());
+        Assert.DoesNotContain("in no line of those runs", again.Out, StringComparison.Ordinal);
+    }
+
     /// <summary>One project's shards off CI are runs of their own, and a merge of several runs of a project is not one line (#230). The other project is.</summary>
     [Fact]
     public void A_project_whose_part_is_of_several_runs_is_not_imported()

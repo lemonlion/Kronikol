@@ -91,12 +91,14 @@ internal static class HistoryLines
         return text == line ? line : text.ToArray();
     }
 
-    /// <summary>A part of the file as it is.</summary>
+    /// <summary>A part of the file as it is. The stream stands afterwards where it stood, so a line can be read again while <see cref="ForEach"/> hands them on.</summary>
     public static byte[] Bytes(Stream stream, long at, int length)
     {
         var bytes = new byte[length];
+        var stood = stream.Position;
         stream.Seek(at, SeekOrigin.Begin);
         stream.ReadExactly(bytes);
+        stream.Seek(stood, SeekOrigin.Begin);
         return bytes;
     }
 

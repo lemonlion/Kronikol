@@ -302,7 +302,7 @@ public class HistoryActionStaticTests
             Assert.Empty(passed.Where(p => !declared.ContainsKey(p)));
             Assert.Empty(declared.Where(i => i.Value.Required && !passed.Contains(i.Key)).Select(i => i.Key));
             if (phase is "read" or "record")
-                Assert.Matches(@"^\$\{\{ env\.LANE(_ARTIFACTS)? \}\}$", ActionDefinition.Scalar(with, "branch") ?? "(the default, kronikol-history)");
+                Assert.Matches(@"^\$\{\{ env\.LANE(_ARTIFACTS|_HELD)? \}\}$", ActionDefinition.Scalar(with, "branch") ?? "(the default, kronikol-history)");
         }
         Assert.Equal(Phases.Order(), phases.Order());
     }

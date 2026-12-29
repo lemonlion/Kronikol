@@ -78,11 +78,11 @@ static class Suite
         return options;
     }
 
-    public static HistoryRunContext Context(Feature[] features, RequestResponseLog[] logs, ReportConfigurationOptions options, string dir, string runId, bool hasLedger = true)
+    public static HistoryRunContext Context(Feature[] features, RequestResponseLog[] logs, ReportConfigurationOptions options, string dir, string runId, bool hasLedger = true, string generator = "5.35.2")
     {
         options.HistoryRunId = runId;
         if (!hasLedger) options.HistoryFilePath = null;
         // No environment and a base directory with no repository above it: a run that finds no ledger.
-        return HistoryRunContext.Create(features, logs, Name, Ci, DateTimeOffset.UtcNow, options, dir, "5.35.2", _ => null, hasLedger ? null : Path.GetPathRoot(dir)!)!;
+        return HistoryRunContext.Create(features, logs, Name, Ci, DateTimeOffset.UtcNow, options, dir, generator, _ => null, hasLedger ? null : Path.GetPathRoot(dir)!)!;
     }
 }

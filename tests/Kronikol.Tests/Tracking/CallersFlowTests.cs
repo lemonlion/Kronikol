@@ -85,6 +85,8 @@ public class CallersFlowTests
             ["CompressedPage.PieceBytesOverride"] = forTests,
             ["HistoryLedger.ReadCounter"] = forTests,
             ["HistoryLedger.ReloadCounter"] = forTests,
+            ["HistoryLedgerWriter.BeforeWritingOver"] = forTests,
+            ["HistoryLock.InPlaceOfWaiting"] = forTests,
             ["InteractionShape.HeadCounter"] = forTests,
             ["JsonWindow.CapForTests"] = forTests,
             ["ReportDiagnosticsScope.ActiveCollector"] = writing,

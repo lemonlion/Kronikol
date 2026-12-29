@@ -255,7 +255,7 @@ public class HistoryRewriteTests : IDisposable
             source = smaller;
         }
         var target = new MemoryStream();
-        HistoryLedgerCut.Read(source).Write(target, Now);
+        HistoryLedgerCut.Read(source, Now).Write(target);
         return target.ToArray();
     }
 
@@ -841,8 +841,8 @@ public class HistoryRewriteTests : IDisposable
         Assert.Equal(HistoryAppendOutcome.Amended, Retry(Ledger, again, 5).Outcome);
 
         var pruned = HistoryLedgerWriter.Prune(Ledger, 3, Now);
-        Assert.Equal((4, 2), (pruned.RunsKept, pruned.RunsDropped));
-        Assert.Equal(["gh:3:1", "gh:4:1", "gh:6:1"], Read().Runs("Suite").Select(r => r.Id));
+        Assert.Equal((5, 1), (pruned.RunsKept, pruned.RunsDropped));
+        Assert.Equal(["gh:2:1", "gh:3:1", "gh:4:1", "gh:6:1"], Read().Runs("Suite").Select(r => r.Id));
         Assert.Empty(HistoryLedgerReader.Verify(Ledger));
     }
 
@@ -918,6 +918,29 @@ public class HistoryRewriteTests : IDisposable
         Assert.Contains("whose calls no line names", said, StringComparison.Ordinal);
         Assert.Contains("A Kronikol.Tool older than 5.17.0 takes such lines out when it runs prune or compact: if one does, upgrade it", said, StringComparison.Ordinal);
         Assert.DoesNotContain("are taken out by", said, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void Verify_asks_who_names_a_runs_own_calls_and_not_those_an_earlier_rule_made_of_them()
+    {
+        // What an earlier rule wrote of a call can hold what a later one keeps out of a ledger, so a bridge may say its fingerprints alone.
+        var run = Run(1, Now, A, B);
+        var bridge = new HistoryBridge { ShapeSet = [HistorySets.Fingerprint([Call("one?name=Alice")]), HistorySets.Fingerprint([Call("three")])] };
+        Append(run with { Run = run.Run with { Bridge = new Dictionary<string, HistoryBridge> { ["11"] = bridge } } });
+        Assert.Equal(bridge.ShapeSet, Read().Runs("Suite")[0].Bridge!["11"].ShapeSet);
+        Assert.DoesNotContain("Alice", File.ReadAllText(Ledger), StringComparison.Ordinal);
+
+        // And so may a shard on a later Kronikol, which the run is recorded with under the rule both know.
+        var later = Run(2, "5.99.0", new S("d", "Refund an order", "five?name=Alice"));
+        var folded = Assert.Single(HistoryFold.Fold([Run(2, Now, A), later with { Shapes = null, Run = later.Run with { ShapesHash = null, CallSets = null } }]));
+        Append(new HistoryFragment(HistoryFormat.Version, folded.Roster, folded.Run, folded.Shapes));
+        Assert.Equal((Now, "5.99.0"), (Read().LatestRun("Suite")!.OldestGenerator, Read().LatestRun("Suite")!.Generator));
+
+        Assert.Empty(HistoryLedgerReader.Verify(Ledger));
+        Assert.Equal(0, Tool("verify").Exit);
+
+        File.WriteAllLines(Ledger, File.ReadAllLines(Ledger).Where(l => !l.StartsWith("{\"t\":\"sets\"", StringComparison.Ordinal)));
+        Assert.Contains("has 2 fingerprint(s) whose calls no line names", Assert.Single(HistoryLedgerReader.Verify(Ledger)), StringComparison.Ordinal);
     }
 
     [Fact]
@@ -1269,8 +1292,8 @@ public class HistoryRewriteTests : IDisposable
 
     /// <summary>
     /// Fifteen steps of a ledger two suites write to, on two branches and from Kronikols of both forms: runs, titles and calls
-    /// that change, retries, prunes, compacts, an older tool's rewrite, a union merge. What each run reads is compared with the
-    /// run as it was made, after every step. Null, or the first reading that is not what it was.
+    /// that change, retries, prunes, compacts, a size it is held to, an older tool's rewrite, a union merge. What each run reads is
+    /// compared with the run as it was made, after every step. Null, or the first reading that is not what it was.
     /// </summary>
     private string? Story(int seed, bool merges)
     {
@@ -1319,7 +1342,8 @@ public class HistoryRewriteTests : IDisposable
             HistoryFragment? added = null;
             var before = File.Exists(path) ? Says(HistoryLedgerReader.Read(path, 0).Ledger!) : [];
             var compacted = false;
-            switch (n < 2 ? 0 : random.Next(merges ? 12 : 10))
+            long? limit = null;
+            switch (n < 2 ? 0 : random.Next(merges ? 13 : 11))
             {
                 case < 5:
                     added = Add();
@@ -1352,6 +1376,15 @@ public class HistoryRewriteTests : IDisposable
                     log.AppendLine("an older tool's rewrite");
                     File.WriteAllLines(path, RewrittenBy5352(File.ReadAllLines(path)));
                     break;
+                case 10:
+                {
+                    // Smaller lines first, and then as many runs less as it takes.
+                    limit = new FileInfo(path).Length * random.Next(30, 100) / 100;
+                    log.AppendLine($"held to {limit} bytes");
+                    compacted = HistoryLedgerWriter.HoldTo(path, new HistoryLimit(limit.Value, random.Next(1, 6), []), Now)?.WrittenSmaller > 0;
+                    (twice, stub) = (false, false);
+                    break;
+                }
                 case 9:
                     log.AppendLine("another encoding");
                     File.WriteAllText(path, File.ReadAllText(path), Encoding.Unicode);
@@ -1403,18 +1436,24 @@ public class HistoryRewriteTests : IDisposable
                 if (positions.Any(p => p.Name is not { Length: > 0 }))
                     return $"{run} has a scenario without a name\n{Where()}";
             }
+            static bool Is(string run, string? suite, string? stream = null) => run.StartsWith((suite ?? "no suite") + " ", StringComparison.Ordinal)
+                                                                                && (stream is null || run.Split(' ')[suite is null ? 3 : 2] == stream);
+            // A run that was added may change what others are called, and a compact what older ones are; nothing else may.
             foreach (var suite in read.Suites)
-            {
-                var left = after.Where(r => suite is null ? r.Run.StartsWith("no suite", StringComparison.Ordinal) : r.Run.StartsWith(suite + " ", StringComparison.Ordinal)).ToList();
-                var were = before.Where(r => suite is null ? r.Run.StartsWith("no suite", StringComparison.Ordinal) : r.Run.StartsWith(suite + " ", StringComparison.Ordinal)).ToList();
-                if (window > 0 && left.Count != Math.Min(window, were.Count))
-                    return $"{left.Count} runs of {suite ?? "no suite"} were left of {were.Count}\n{Where()}";
-                // A run that was added may change what others are called, and a compact what older ones are; nothing else may.
-                if (window > 0 && Text(left) != Text(were[^left.Count..]))
-                    return $"a prune changed what a run reads\n{Where()}";
-                if (compacted && left[^1].Positions.Zip(were[^1].Positions).Any(p => p.First != p.Second))
+                // The newest run can have gone with its branch, where the ledger was held to a size.
+                if (compacted && (after.Last(r => Is(r.Run, suite)), before.Last(r => Is(r.Run, suite))) is var (now, was) && now.Run == was.Run && now.Positions.Zip(was.Positions).Any(p => p.First != p.Second))
                     return $"a compact changed what the newest run of {suite ?? "no suite"} reads\n{Where()}";
+            foreach (var (suite, stream) in read.Suites.SelectMany(s => read.Runs(s).Select(r => (s, r.Stream))).Distinct())
+            {
+                var (left, were) = (after.Where(r => Is(r.Run, suite, stream)).ToList(), before.Where(r => Is(r.Run, suite, stream)).ToList());
+                if (window > 0 && left.Count != Math.Min(window, were.Count))
+                    return $"{left.Count} runs of {suite ?? "no suite"} on {stream} were left of {were.Count}\n{Where()}";
+                if ((window > 0 || (limit is not null && !compacted)) && Text(left) != Text(were[^left.Count..]))
+                    return $"a prune changed what a run reads\n{Where()}";
             }
+            // As far as it goes: the newest run of every suite's trunk stays, whatever it weighs.
+            if (limit is { } bytes && new FileInfo(path).Length > bytes && read.Suites.Any(s => read.Runs(s).GroupBy(r => r.Stream).Any(b => b.Count() > 1)))
+                return $"{new FileInfo(path).Length} bytes were left of a ledger held to {bytes}\n{Where()}";
             if (added is not null && read.Roster(added.Run.RosterHash)?.Names.SequenceEqual(added.Roster.Names) != true)
                 return $"the run just added does not read by its own titles\n{Where()}";
             if (HistoryLedgerReader.Verify(path).Where(f => !(twice && f.Contains("appears more than once", StringComparison.Ordinal)) && !(stub && f.Contains(": unreadable", StringComparison.Ordinal))).ToList() is { Count: > 0 } findings)

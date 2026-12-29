@@ -325,7 +325,7 @@ third cancels the second, and the second lane's line is lost. 2.2's own plan, wr
 another session, found this independently (`PR_REPORT_LINK_PLAN.md` F1) and adds `queue: max` to the
 README's group (§9).
 
-**F6. `kronikol history record` reads the whole ledger twice per suite** (READ; RUN, `s8`).
+*(Closed by `HISTORY_SIZE_PLAN.md` R3: one read for a record, however many suites.)* **F6. `kronikol history record` reads the whole ledger twice per suite** (READ; RUN, `s8`).
 `LastFullRoster` reads the ledger once per folded run (`HistoryCommand.cs:304`).
 `HistoryLedgerWriter.AppendLocked` reads it again to look for a duplicate (`HistoryLedgerWriter.cs:201`).
 
@@ -343,7 +343,7 @@ suites should then cost about what one costs today, 5.4 s at 180 MB (INFERRED fr
 column). That is a patch in track A, not part of 2.3 (§9). It is recorded here because §4.5's choice
 multiplies it.
 
-**F7. The tip grows without bound; every lane fetches all of it, and every test run reads all of it**
+*(Answered by `HISTORY_SIZE_PLAN.md`: R2 makes a line say only what its run adds, and R3 holds the ledger to `max-ledger-mb`.)* **F7. The tip grows without bound; every lane fetches all of it, and every test run reads all of it**
 (RUN, `s6` H6, `s8`, `s9`; READ). The consumer's ledger went from nothing to 7.1 MB in 12.7 days (1.0 MB
 gzipped). Git packs the history well: 28 KB a run. But every lane's depth-1 fetch, the reading every
 test run does at its end, and every fold take the whole tip.

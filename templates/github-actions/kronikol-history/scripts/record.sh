@@ -15,9 +15,10 @@
 # With N folds finishing together none loses more than N - 1 times, so eight attempts cover eight at once.
 #
 # The host takes no file over a size (GitHub: 100 MiB), and refuses the push of a ledger past it, that run's and every
-# later one's (#246). Within a twentieth of the size the runs further back than a reader looks go first, with the prune
-# every released tool has: the last 50 runs of each suite stay, or 25, 12 and so on where 50 do not fit. What goes stays
-# in the branch's history, in the commit the warning names.
+# later one's (#246). So the tool holds the ledger to KRONIKOL_HISTORY_MAX_LEDGER_MB as it records, dropping first what no
+# reader looks back to, never the branch the code is on. What goes stays in the branch's history, in the commit the
+# summary names. A tool older than that option, pinned with KRONIKOL_HISTORY_VERSION, records without it; close to the
+# host's size the prune every released tool has keeps the last 50 runs of each suite, or 25, 12 and so on.
 set -euo pipefail
 . "$(dirname "$0")/lib.sh"
 . "$(dirname "$0")/git.sh"
@@ -36,6 +37,7 @@ outputs() {
   kh_output pushed "$3"
   kh_output commit "$4"
   kh_output ledger-bytes "$5"
+  kh_output dropped "${6:-0}"
 }
 
 if [ "${KRONIKOL_HISTORY_PULL_REQUEST:-false}" = true ] && [ "${KRONIKOL_HISTORY_RECORD_PULL_REQUESTS:-false}" != true ]; then
@@ -50,6 +52,19 @@ case $attempts in
     exit 1
     ;;
 esac
+
+max=${KRONIKOL_HISTORY_MAX_LEDGER_MB:-50}
+case $max in
+  '' | *[!0-9.]* | *.*.* | .)
+    kh_error "max-ledger-mb is '$max': a number of megabytes, or 0 to never drop a run"
+    exit 1
+    ;;
+esac
+# With a twentieth to spare, as a size the host refuses would hold nothing.
+if [ "${max%%.*}" != "" ] && [ "${max%%.*}" -gt $((KH_FILE_LIMIT / 20 * 19 / 1048576)) ] && [ "$KH_FILE_LIMIT" -ge 1048576 ]; then
+  kh_error "max-ledger-mb is '$max': $KH_HOST refuses a push that holds a file over $KH_HOST_LIMIT, so it takes at most $((KH_FILE_LIMIT / 20 * 19 / 1048576))"
+  exit 1
+fi
 
 if ! git -C "$KH_TEMP" check-ref-format --branch "$branch" > /dev/null 2> "$err"; then
   kh_error "cannot record on '$branch' ($(kh_message "$err")); nothing was recorded"
@@ -111,6 +126,24 @@ fi
 
 kh_tool_prepare
 
+# The branch the code is on never goes whole: from the event, or from the remote when the ledger is in the code's own
+# repository, since another's default branch says nothing of this one's.
+code=${KRONIKOL_HISTORY_CODE_BRANCH:-}
+[ -n "$code" ] || [ "${KRONIKOL_HISTORY_OWN_REPOSITORY:-true}" != true ] || code=$default
+
+hold=() holds=false guard=false
+if ! [[ $max =~ ^[0.]*$ ]]; then
+  # Into a file: a grep that has found its line closes the pipe on a tool still writing, which then fails for it.
+  kh_tool history --help > "$out" 2>&1 || true
+  if grep -q -e '--max-size' "$out"; then
+    hold=(--max-size "${max}MB") holds=true
+    [ -z "$code" ] || hold+=(--keep-branch "$code")
+  else
+    guard=true
+    kh_notice "this Kronikol.Tool is older than max-ledger-mb, so the ledger is not held to $max MB; close to the $KH_HOST_LIMIT $KH_HOST refuses a file at, it keeps the last 50 runs of each suite"
+  fi
+fi
+
 # The branch's tip on the remote, into TIP: a commit id, or "absent". Anything else stops the phase.
 tip() {
   local listed status=0
@@ -159,7 +192,7 @@ while [ "$attempt" -lt "$attempts" ]; do
   fi
 
   status=0
-  kh_tool history record "$(kh_native "$fold")" --history "$(kh_native "$repo/history.jsonl")" $rename_flag > "$out" 2>&1 || status=$?
+  kh_tool history record "$(kh_native "$fold")" --history "$(kh_native "$repo/history.jsonl")" $rename_flag ${hold[@]+"${hold[@]}"} > "$out" 2>&1 || status=$?
   kh_verbatim "$out"
   if [ "$status" -ne 0 ]; then
     kh_error "kronikol history record exited $status ($(kh_message "$out")); nothing was pushed"
@@ -170,11 +203,15 @@ while [ "$attempt" -lt "$attempts" ]; do
   duplicates=${counts##* }
   bytes=$(wc -c < "$repo/history.jsonl" | tr -d ' ')
 
+  held=$(sed -n '/^held to /p' "$out" | tail -n 1)
+  dropped=$(printf '%s\n' "$held" | sed -n -E 's/^.*[:;] ([0-9]+) runs? dropped: .*$/\1/p')
+  dropped=${dropped:-0}
+
   # On a copy, taken over only when it came out shorter and whole: every released prune empties the file before it writes
   # it again, so one that dies between the two leaves nothing, and that would be what is pushed. Nothing new recorded is
   # nothing to push, and leaves the ledger as it is.
   kept='' window=50 near=$((KH_FILE_LIMIT / 20 * 19))
-  while [ "${recorded:-0}" -gt 0 ] && [ "$bytes" -gt "$near" ] && [ "$window" -ge 1 ]; do
+  while [ "$guard" = true ] && [ "${recorded:-0}" -gt 0 ] && [ "$bytes" -gt "$near" ] && [ "$window" -ge 1 ]; do
     cp "$repo/history.jsonl" "$repo.pruned"
     if ! kh_tool history prune --window "$window" --history "$(kh_native "$repo.pruned")" > "$out.prune" 2>&1 || [ ! -s "$repo.pruned" ]; then
       kh_verbatim "$out.prune"
@@ -203,12 +240,21 @@ while [ "$attempt" -lt "$attempts" ]; do
   if git -C "$repo" push -q --no-verify origin "HEAD:refs/heads/$branch" 2> "$err"; then
     commit=$(git -C "$repo" rev-parse HEAD)
     echo "Kronikol history: pushed $commit to $branch on attempt $attempt"
-    outputs "${recorded:-0}" "${duplicates:-0}" true "$commit" "$bytes"
+    outputs "${recorded:-0}" "${duplicates:-0}" true "$commit" "$bytes" "$dropped"
     {
       printf '### Kronikol history: recorded on `%s`\n\n' "$branch"
       printf '%s run(s) recorded, %s already there. The ledger is %s bytes, at commit %s.\n\n' "${recorded:-0}" "${duplicates:-0}" "$bytes" "${commit:0:7}"
+      if [ -n "$held" ]; then
+        printf 'The ledger was over its size: %s.' "$held"
+        if [ "$dropped" -gt 0 ] && [ "$base" != absent ]; then
+          printf ' What was dropped is in commit %s: `git show %s:history.jsonl`.' "${base:0:7}" "$base"
+        elif [ "$dropped" -gt 0 ]; then
+          printf " This was the branch's first record, so only the run's own fragments hold what was dropped."
+        fi
+        printf '\n\n'
+      fi
       printf '````text\n'
-      grep -E '^(recorded|duplicate|not recorded) ' "$out" || true
+      grep -E '^(recorded|duplicate|dropped|not recorded) ' "$out" || true
       printf '````\n\n'
       sed -n -E 's/^recorded   [^ ]+  (.*)  [0-9]+ scenarios.*/\1/p' "$out" | sort -u | while IFS= read -r suite; do
         [ "$suite" != "(no suite)" ] || continue
@@ -218,6 +264,13 @@ while [ "$attempt" -lt "$attempts" ]; do
       done
     } | kh_summary
     warn=${KRONIKOL_HISTORY_WARN_LEDGER_MB:-50}
+    if [ "$guard" = true ]; then
+      next="close to it this phase keeps the last 50 runs of each suite and drops the rest"
+    elif [ "$holds" = true ]; then
+      next="max-ledger-mb is $max"
+    else
+      next="max-ledger-mb holds the ledger to a size, dropping first what no run looks back to"
+    fi
     if [ -n "$kept" ]; then
       stays="$kept runs"
       [ "$kept" -gt 1 ] || stays=run
@@ -225,7 +278,7 @@ while [ "$attempt" -lt "$attempts" ]; do
       [ "$base" != absent ] || rest="this was the branch's first record, so only the run's own fragments hold the rest"
       kh_warning "the ledger on $branch came close to the $KH_HOST_LIMIT $KH_HOST refuses a file at, so it keeps the last $stays of each suite, $bytes bytes; $rest"
     elif [ "$(kh_megabytes "$warn")" -gt 0 ] && [ "$bytes" -ge "$(kh_megabytes "$warn")" ]; then
-      kh_warning "the ledger on $branch is $bytes bytes, past the $warn MB this warns from: every read fetches it whole and every test run reads it. $KH_HOST refuses a push that holds a file over $KH_HOST_LIMIT, $((KH_FILE_LIMIT - bytes)) bytes from here; close to it this phase keeps the last 50 runs of each suite and drops the rest"
+      kh_warning "the ledger on $branch is $bytes bytes, past the $warn MB this warns from: every read fetches it whole and every test run reads it. $KH_HOST refuses a push that holds a file over $KH_HOST_LIMIT, $((KH_FILE_LIMIT - bytes)) bytes from here; $next"
     fi
     exit 0
   fi

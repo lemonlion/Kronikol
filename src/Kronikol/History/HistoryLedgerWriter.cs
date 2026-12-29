@@ -24,7 +24,13 @@ public enum HistoryAppendOutcome
     LockTimeout,
 
     /// <summary>The write failed for another reason, named in the message.</summary>
-    Failed
+    Failed,
+
+    /// <summary>
+    /// The run was in the file and was dropped from it, to hold it to a size or to a window; nothing was written. Appended
+    /// again it would be the newest of its suite, and the next run would be read against it.
+    /// </summary>
+    Dropped
 }
 
 /// <summary>The result of an append.</summary>
@@ -89,14 +95,10 @@ public static class HistoryLedgerWriter
         var attempts = 0;
         try
         {
-            var directory = Path.GetDirectoryName(Path.GetFullPath(path));
-            if (!string.IsNullOrEmpty(directory))
-                Directory.CreateDirectory(directory);
-
             return HistoryLock.Retry(budget, () =>
             {
                 attempts++;
-                using var stream = new FileStream(path, FileMode.OpenOrCreate, FileAccess.ReadWrite, FileShare.None);
+                using var stream = HistoryLock.OpenOrMake(path);
                 return AppendLocked(stream, path, HistoryLedgerIndex.Read(stream), roster, run, generator, attempts, shapes);
             });
         }
@@ -143,7 +145,7 @@ public static class HistoryLedgerWriter
                 attempts++;
                 using var stream = new FileStream(path, FileMode.Open, FileAccess.ReadWrite, FileShare.None);
                 var index = HistoryLedgerIndex.Read(stream);
-                if (NewerThanThisBuild(index, path, attempts) is { } refused)
+                if ((NewerThanThisBuild(index, path, attempts) ?? CutShort(path, attempts)) is { } refused)
                     return refused;
                 if (index.LineOf(run) is not { } found)
                     return AppendLocked(stream, path, index, roster, run, generator, attempts, shapes);
@@ -168,15 +170,15 @@ public static class HistoryLedgerWriter
 
                 // Written over the file from the amended line on, what the new line needs in front of it, and the lines after it
                 // as they were: nothing before it is touched, and the file is cut to its new length last.
-                Settle(stream, index);
+                Settle(stream, path, index.Text, index.IsEmpty);
                 var after = found.At + found.Length;
                 var rest = HistoryLines.Bytes(stream, after, checked((int)(stream.Length - after)));
                 var text = new StringBuilder();
                 foreach (var line in LinesOf(combined.Roster, amended, combined.Shapes, index))
                     text.Append(text.Length > 0 ? "\n" : "").Append(line);
                 stream.Seek(found.At, SeekOrigin.Begin);
-                stream.Write(new UTF8Encoding(encoderShouldEmitUTF8Identifier: false).GetBytes(text.ToString()));
-                stream.Write(rest.Length > 0 ? rest : "\n"u8);
+                // In one write: between two, the new line would run into what is left of the next one's.
+                stream.Write([.. new UTF8Encoding(encoderShouldEmitUTF8Identifier: false).GetBytes(text.ToString()), .. rest.Length > 0 ? rest : "\n"u8]);
                 stream.SetLength(stream.Position);
                 stream.Flush(flushToDisk: true);
                 return new HistoryAppendResult(HistoryAppendOutcome.Amended, $"run {run.Id} was already in the ledger from an earlier attempt; this attempt was overlaid on its line", attempts);
@@ -208,6 +210,17 @@ public static class HistoryLedgerWriter
         return run.CallSets is null && shapes is null ? HistorySmallerLines.Spelled(run, known, _ => null) : (run, shapes);
     }
 
+    /// <summary>
+    /// Why <paramref name="run"/> is not added to the ledger <paramref name="index"/> is of, or null when it is: a file whose
+    /// header declares a version this build does not write (§3.5), a rewrite of it that was cut short, a run it holds, and a
+    /// run it held and let go.
+    /// </summary>
+    internal static HistoryAppendResult? Refusal(string path, HistoryLedgerIndex index, HistoryRun run, int attempts = 1) =>
+        NewerThanThisBuild(index, path, attempts) ?? CutShort(path, attempts)
+        ?? (index.Holds(run) ? new HistoryAppendResult(HistoryAppendOutcome.Duplicate, $"run {run.Id} of suite {run.Suite ?? "(null)"} is already in the ledger", attempts)
+            : index.Dropped.Contains(run.Id) && index.Ledger.WouldStandAsTheNewest(run) ? new HistoryAppendResult(HistoryAppendOutcome.Dropped, $"run {run.Id} was recorded and has left the ledger since; recorded again it would stand as the newest run", attempts)
+            : null);
+
     /// <summary>The refusal of a file whose header declares a version this build does not write; null for any other file (§3.5).</summary>
     private static HistoryAppendResult? NewerThanThisBuild(HistoryLedgerIndex index, string path, int attempts) =>
         index.Version is { } version && version > HistoryFormat.Version
@@ -216,42 +229,53 @@ public static class HistoryLedgerWriter
                 attempts)
             : null;
 
+    /// <summary>The whole copy a rewrite keeps beside the ledger while it writes over it, which is there afterwards only if it was cut short.</summary>
+    internal static string CopyBeside(string path) => path + ".new";
+
+    /// <summary>What to do about a rewrite that was cut short, or null when none was: the copy beside the ledger is whole, and the ledger may not be.</summary>
+    internal static string? CutShort(string path) =>
+        File.Exists(CopyBeside(path))
+            ? $"a rewrite of {path} was cut short, and may have left it torn; {CopyBeside(path)} beside it is whole. Move that file over it, or delete it if the ledger is the one to keep, and run this again"
+            : null;
+
+    private static HistoryAppendResult? CutShort(string path, int attempts) =>
+        CutShort(path) is { } message ? new HistoryAppendResult(HistoryAppendOutcome.Failed, message, attempts) : null;
+
     private static HistoryAppendResult AppendLocked(FileStream stream, string path, HistoryLedgerIndex index, HistoryRoster roster, HistoryRun run, string generator, int attempts,
         HistoryShapes? shapes)
     {
-        if (NewerThanThisBuild(index, path, attempts) is { } refused)
+        if (Refusal(path, index, run, attempts) is { } refused)
             return refused;
-        if (index.Holds(run))
-            return new HistoryAppendResult(HistoryAppendOutcome.Duplicate, $"run {run.Id} of suite {run.Suite ?? "(null)"} is already in the ledger", attempts);
 
-        Settle(stream, index);
-        var text = new StringBuilder();
-        if (index.IsEmpty)
-            text.Append(HistoryJson.HeaderLine(generator)).Append('\n');
-        // A torn tail from a killed writer: start on a fresh line rather than gluing onto the stub,
-        // which the reader would then count as one damaged line instead of two.
-        else if (!index.EndsInALine)
-            text.Append('\n');
+        Settle(stream, path, index.Text, index.IsEmpty);
+        var text = new StringBuilder(Opening(index, generator));
         foreach (var line in LinesOf(roster, run, shapes, index))
             text.Append(line).Append('\n');
         Write(stream, text.ToString());
         return new HistoryAppendResult(HistoryAppendOutcome.Appended, null, attempts);
     }
 
+    /// <summary>What a file needs in front of the lines added to it: a header when it has no line, a line break after a torn tail.</summary>
+    internal static string Opening(HistoryLedgerIndex index, string generator) =>
+        // A torn tail from a killed writer: start on a fresh line rather than gluing onto the stub,
+        // which the reader would then count as one damaged line instead of two.
+        index.IsEmpty ? HistoryJson.HeaderLine(generator) + "\n" : index.EndsInALine ? "" : "\n";
+
     /// <summary>
-    /// Makes the file the text <paramref name="index"/> read, before anything is added to it: one a shell saved in another
-    /// encoding is written over in UTF-8, since a line added in a second encoding would be read by nobody, and one with no line
-    /// in it is emptied of the mark or the line breaks it had.
+    /// Makes the file the text it was read as (<see cref="HistoryLedgerIndex.Text"/>), before anything is added to it: one a shell
+    /// saved in another encoding is written over in UTF-8, since a line added in a second encoding would be read by nobody, and
+    /// one that had no line in it (<paramref name="empty"/>) is emptied of the mark or the line breaks it had.
     /// </summary>
-    private static void Settle(FileStream stream, HistoryLedgerIndex index)
+    internal static void Settle(FileStream stream, string path, Stream text, bool empty)
     {
-        if (!index.IsEmpty && index.Text == stream)
-            return;
-        stream.SetLength(0);
-        if (index.IsEmpty)
-            return;
-        index.Text.Seek(0, SeekOrigin.Begin);
-        index.Text.CopyTo(stream);
+        if (empty)
+            stream.SetLength(0);
+        else if (text != stream)
+            WriteOver(stream, path, target =>
+            {
+                text.Seek(0, SeekOrigin.Begin);
+                text.CopyTo(target);
+            });
     }
 
     /// <summary>
@@ -259,7 +283,7 @@ public static class HistoryLedgerWriter
     /// so a reader meets a run's roster before the run. In the smaller form where every shard's Kronikol reads that and it can
     /// say the line exactly, each line on its own; else as every released Kronikol wrote them.
     /// </summary>
-    private static List<string> LinesOf(HistoryRoster roster, HistoryRun run, HistoryShapes? shapes, HistoryLedgerIndex index)
+    internal static List<string> LinesOf(HistoryRoster roster, HistoryRun run, HistoryShapes? shapes, HistoryLedgerIndex index)
     {
         var lines = new List<string>();
         var smaller = HistorySmallerLines.MayBe(run);
@@ -302,11 +326,11 @@ public static class HistoryLedgerWriter
         HistoryLock.Retry(budget ?? HistoryLockBudget.Default, () =>
         {
             using var stream = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite);
-            return HistoryLedgerConversion.Convert(HistoryLines.InUtf8(stream), Stream.Null);
+            return HistoryLedgerConversion.Convert(HistoryLines.InUtf8(stream), Stream.Null).Runs;
         });
 
     /// <summary>
-    /// Rewrites the ledger without the runs outside <paramref name="window"/> per suite, and without what
+    /// Rewrites the ledger without the runs outside the last <paramref name="window"/> of each suite and branch, and without what
     /// those runs alone referenced: rosters, shapes lines, and the entries of the lines that name scenarios and calls. Every
     /// line that stays keeps its bytes and its place. With <see cref="Compact"/>, the one wholesale rewrite the design
     /// allows (<see cref="Amend"/> replaces a single line, the amending run's own), and an explicit one: it is
@@ -335,30 +359,114 @@ public static class HistoryLedgerWriter
         return HistoryLock.Retry(budget, () =>
         {
             using var stream = new FileStream(path, FileMode.Open, FileAccess.ReadWrite, FileShare.None);
-            var index = HistoryLedgerIndex.Read(stream);
-            if (index.Version is { } version && version > HistoryFormat.Version)
-                throw new InvalidOperationException($"the ledger at {path} declares historyFormatVersion {version}; this build understands {HistoryFormat.Version}. Upgrade Kronikol.");
+            var index = ToRewrite(stream, path);
 
             var source = index.Text;
             var smaller = 0;
             if (compact)
             {
                 source = new MemoryStream();
-                smaller = HistoryLedgerConversion.Convert(index.Text, source, errorTextOfTheLast: window);
+                (smaller, _) = HistoryLedgerConversion.Convert(index.Text, source, errorTextOfTheLast: window);
             }
-            var cut = HistoryLedgerCut.Read(source);
-            // What is left out of a rewrite is damage. Of a file that is all damage nothing would be left.
-            if (cut.HoldsNothing && !index.IsEmpty)
-                throw new InvalidOperationException("it holds no line of a ledger, and was left as it is");
+            var cut = HistoryLedgerCut.Read(source, generator);
+            RefuseNoLedger(cut, index);
             var dropped = compact ? 0 : cut.KeepTheLast(window);
 
-            using var text = new MemoryStream();
-            cut.Write(text, generator);
-            stream.SetLength(0);
-            text.WriteTo(stream);
-            stream.Flush(flushToDisk: true);
+            WriteOver(stream, path, cut.Write);
             return new HistoryRewriteResult(cut.RunsLeft, dropped, cut.GoneOf(HistoryLineKind.Roster), HistoryFormat.Version, cut.GoneOf(HistoryLineKind.Shapes)) { RunsWrittenSmaller = smaller };
         });
+    }
+
+    /// <summary>
+    /// Holds the ledger at <paramref name="path"/> to <paramref name="limit"/> as it stands; null when it is no larger, and
+    /// nothing is written. Throws <see cref="InvalidOperationException"/> for a file this build must not rewrite.
+    /// </summary>
+    internal static HistoryHeld? HoldTo(string path, HistoryLimit limit, string generator, HistoryLockBudget? budget = null) =>
+        HistoryLock.Retry(budget ?? HistoryLockBudget.Default, () =>
+        {
+            using var stream = new FileStream(path, FileMode.Open, FileAccess.ReadWrite, FileShare.None);
+            var index = ToRewrite(stream, path);
+            return stream.Length <= limit.Bytes ? null : HoldTo(stream, path, index, index.Text, limit, limit.KeepBranches, generator);
+        });
+
+    /// <summary>The ledger to be rewritten, read. Throws for a file a rewrite must leave alone: a newer format's, and one whose last rewrite was cut short.</summary>
+    private static HistoryLedgerIndex ToRewrite(FileStream stream, string path)
+    {
+        var index = HistoryLedgerIndex.Read(stream);
+        if (index.Version is { } version && version > HistoryFormat.Version)
+            throw new InvalidOperationException($"the ledger at {path} declares historyFormatVersion {version}; this build understands {HistoryFormat.Version}. Upgrade Kronikol.");
+        if (CutShort(path) is { } cutShort)
+            throw new InvalidOperationException(cutShort);
+        return index;
+    }
+
+    /// <summary>What is left out of a rewrite is damage. Of a file that is all damage nothing would be left.</summary>
+    private static void RefuseNoLedger(HistoryLedgerCut cut, HistoryLedgerIndex index)
+    {
+        if (cut.HoldsNothing && !index.IsEmpty)
+            throw new InvalidOperationException("it holds no line of a ledger, and was left as it is");
+    }
+
+    /// <summary>
+    /// Holds a ledger to <paramref name="limit"/>: writes the lines of the larger form smaller, and only then drops what
+    /// <see cref="HistoryLedgerCut.HoldTo"/> drops, no more of either than the size asks. <paramref name="whole"/> is the
+    /// text of the ledger <paramref name="index"/> is of with what is being added to it, and <paramref name="stream"/> the file under its lock.
+    /// </summary>
+    internal static HistoryHeld HoldTo(FileStream stream, string path, HistoryLedgerIndex index, Stream whole, HistoryLimit limit, IEnumerable<string> keep, string generator)
+    {
+        // Parsed whole to be written smaller, and not when it holds nothing that could be: near its limit a ledger comes here
+        // with every record.
+        using var converted = new MemoryStream();
+        var (runs, lists) = HistoryLedgerConversion.HasLargerLines(whole) ? HistoryLedgerConversion.Convert(whole, converted) : (0, 0);
+        // Two scenario lists with few names in common are no smaller for it.
+        if (converted.Length >= whole.Length)
+            (runs, lists) = (0, 0);
+        var cut = HistoryLedgerCut.Read(runs + lists > 0 ? converted : whole, generator);
+        RefuseNoLedger(cut, index);
+        var held = cut.HoldTo(limit.Bytes, limit.Window, keep.ToHashSet(StringComparer.Ordinal));
+        WriteOver(stream, path, cut.Write);
+        return held with { WrittenSmaller = runs, ListsWrittenSmaller = lists, Bytes = stream.Length };
+    }
+
+    /// <summary>Called between the copy and the ledger being written over, so a fact can stop there as a killed process does.</summary>
+    internal static readonly AsyncLocal<Action?> BeforeWritingOver = new();
+
+    /// <summary>
+    /// Writes a ledger over itself. The new text goes to a file beside it and to the disk first, under a name that says it is
+    /// not whole; then it takes the name of the copy (<see cref="CopyBeside"/>), and only then is the ledger written over and
+    /// the copy deleted. Emptied and written again, as every rewrite did before, a ledger whose writer was killed in between
+    /// was gone. It is not renamed over the ledger, since Windows refuses that while the writer holds it, and letting go
+    /// first would let another writer in (plans/HISTORY_SIZE_PLAN.md 2.7).
+    /// </summary>
+    internal static void WriteOver(FileStream stream, string path, Action<Stream> write)
+    {
+        var copy = CopyBeside(path);
+        var unfinished = path + ".writing";
+        try
+        {
+            using (var target = new FileStream(unfinished, FileMode.Create, FileAccess.Write, FileShare.None))
+            {
+                write(target);
+                target.Flush(flushToDisk: true);
+            }
+            File.Move(unfinished, copy);
+        }
+        catch
+        {
+            // Of no use to anybody. A killed process leaves it, and the next rewrite writes over it.
+            try { File.Delete(unfinished); } catch (Exception exception) when (exception is IOException or UnauthorizedAccessException) { }
+            throw;
+        }
+        BeforeWritingOver.Value?.Invoke();
+
+        using (var whole = new FileStream(copy, FileMode.Open, FileAccess.Read, FileShare.Read))
+        {
+            stream.Seek(0, SeekOrigin.Begin);
+            whole.CopyTo(stream);
+            stream.SetLength(stream.Position);
+            stream.Flush(flushToDisk: true);
+        }
+        File.Delete(copy);
     }
 }
 

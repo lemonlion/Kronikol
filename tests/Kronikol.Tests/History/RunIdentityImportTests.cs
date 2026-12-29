@@ -459,7 +459,8 @@ public class RunIdentityImportTests : IDisposable
         var alone = Import(merged);
         Assert.Equal(1, alone.Exit);
         Assert.Contains($"not imported  {merged}: a merge of 2 runs ({first}, {second}). Import the reports of the runs themselves, or name the one line it is to be with --run-id.", alone.Out, StringComparison.Ordinal);
-        Assert.False(File.Exists(_world.Ledger) && _world.Ids().Length > 0, "nothing was to be written");
+        // Nor is a file made for a ledger that then has nothing in it, or the folder that turns history on for whatever runs below it.
+        Assert.False(File.Exists(_world.Ledger) || Directory.Exists(Path.GetDirectoryName(_world.Ledger)), "nothing was to be written");
 
         // Beside its shards it is only a third copy of what they say.
         var together = Import(merged, one, two);
@@ -473,6 +474,32 @@ public class RunIdentityImportTests : IDisposable
         var named = Import(merged, "--run-id", "local:whole:7");
         Assert.True(named.Exit == 0, named.ToString());
         Assert.Equal((14, "local:whole:7"), (_world.Lines()[^1].Results.Length, _world.Ids()[^1]));
+
+        // Its runs have left the ledger since: they were recorded, and there is no line to ask whether the merge holds more.
+        Assert.Equal(0, _world.History("prune", "--window", "1").Exit);
+        Assert.Equal(["local:whole:7"], _world.Ids());
+        var left = Import(merged);
+        Assert.True(left.Exit == 0, left.ToString());
+        Assert.Contains("0 run(s) imported, 0 already there, 0 failed, 1 not imported", left.Out, StringComparison.Ordinal);
+    }
+
+    /// <summary>What a run that left the ledger had is not there to be asked, and one that never came is still missing.</summary>
+    [Fact]
+    public void A_merge_of_a_run_that_left_the_ledger_and_one_that_never_came_is_no_success()
+    {
+        var (one, two) = Shards("local");
+        var merged = _world.Merge(_ => null, "merged", one, two).Data;
+        Assert.Equal(0, Import(one).Exit);
+        _world.Recorded("local", 9, ShardOne);
+        Assert.Equal(0, _world.History("prune", "--window", "1").Exit);
+        Assert.Equal([IdOf("local", 9)], _world.Ids());
+
+        var without = Import(merged);
+        Assert.True(without.Exit == 1, without.ToString());
+
+        Assert.Equal(0, Import(two).Exit);
+        var with = Import(merged);
+        Assert.True(with.Exit == 0, with.ToString());
     }
 
     // ─── A ledger that starts later ────────────────────────────
@@ -494,11 +521,11 @@ public class RunIdentityImportTests : IDisposable
     // ─── What it costs ─────────────────────────────────────────
 
     /// <summary>
-    /// Each run is judged by the ledger as the run before it left it, so the ledger is read once for each run that is added and once
-    /// to begin with. Read again for every question, a back-fill into a large ledger took as many reads as it had questions.
+    /// Each run is judged by the ledger as the run before it left it, and that is held open and added to, so it is read once. Read again
+    /// for every question, a back-fill into a large ledger took as many reads as it had questions, and then one for each run it added.
     /// </summary>
     [Fact]
-    public void An_import_reads_the_ledger_once_for_each_run_it_adds()
+    public void An_import_reads_the_ledger_once_however_many_runs_it_adds()
     {
         for (var run = 1; run <= 2; run++)
             _world.Recorded("gitlab", run, ShardOne);
@@ -520,7 +547,7 @@ public class RunIdentityImportTests : IDisposable
             try { Assert.Contains("3 run(s) imported", Import(_world.In("old")).Out, StringComparison.Ordinal); }
             finally { HistoryLedger.ReadCounter.Value = null; }
 
-            Assert.InRange(reads.Value, 1, 4);
+            Assert.Equal(1, reads.Value);
         }
     }
 }

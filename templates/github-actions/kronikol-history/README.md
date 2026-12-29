@@ -226,10 +226,11 @@ Outputs: `artifact` (the name, or empty when there were no fragments) and `files
 | `record-pull-requests` | `false` | Record a pull request's run too, under a stream of its own. |
 | `attempts` | `8` | How many pushes to try when other runs' pushes land first. |
 | `accept-renames` | `false` | Alias the scenarios `kronikol history record` finds renamed. |
+| `max-ledger-mb` | `50` | The most the ledger may weigh, in megabytes ([below](#how-it-behaves)). `0` never drops a run. |
 | `warn-ledger-mb` | `50` | Warn when the ledger reaches this many megabytes. `0` never warns. |
 
 Outputs: `recorded` and `duplicates` (runs appended, and runs already there), `pushed` (`true` or `false`),
-`commit` (the commit pushed, or empty) and `ledger-bytes`.
+`commit` (the commit pushed, or empty), `ledger-bytes` and `dropped` (runs dropped to hold the ledger to its size).
 
 ## How it behaves
 
@@ -257,10 +258,16 @@ Outputs: `recorded` and `duplicates` (runs appended, and runs already there), `p
 - **Its job summary** names the runs recorded, the ledger's size and the commit, and shows
   `kronikol history show` for each suite recorded. From `warn-ledger-mb` it warns that the ledger is large: every
   read fetches it whole, every test run reads it, and GitHub refuses a push that holds a file over 100 MiB.
-- **A ledger close to that limit is shortened before the push.** Within 5 MiB of it, `record` keeps the last 50 runs of
-  each suite, which is as far back as a run reads, or 25, 12 and so on where 50 do not fit. Its warning names the commit
-  that still holds the rest: `git show <commit>:history.jsonl`. A ledger that recorded nothing for a while because its
-  pushes were refused records again from the next run.
+- **`record` holds the ledger to `max-ledger-mb`,** 50 by default, where GitHub starts to warn about a file. Over it, it
+  does these in order and stops as soon as the ledger fits: it writes the lines of older Kronikols smaller, which changes no
+  reading; it drops runs that are not among the last 51 of their suite and branch, and a run looks back 50; it drops
+  whole branches, the longest without a run first, but never your default branch, the one just recorded, a pull request's
+  target or the branch any suite has most runs of; and only then the oldest runs of the largest suite. The job summary says
+  what went and names the commit that still holds it. A run that was dropped is not recorded again. The smaller lines need
+  every suite's own Kronikol packages on 5.38.0 or later, so **move the packages first, or together with this folder:** until
+  then a ledger over the size has only runs to give.
+- **With an older tool** (`version`), which does not know the size, `record` keeps the last 50 runs of each suite, or fewer,
+  within 5 MiB of GitHub's limit, and says so.
 - **`gate` gates every report before it fails.** A trip in any report fails the step, and a report the tool cannot
   read is an error, never a pass. Each reading goes into the job summary under the report's path.
 - **A re-run is not gated against its own first attempt.** A re-run of a failed job is a new attempt of the same
@@ -324,9 +331,8 @@ history.jsonl`, then `kronikol history show --history history.jsonl` or
 ## Limits
 
 - **The ledger grows with every run,** and every lane fetches it whole. `record` reports its size and warns from
-  `warn-ledger-mb`. Shortening the tip, by hand (`kronikol history prune`) or near the host's limit (above), does not
-  shorten the branch's history, which keeps every line. The last 50 runs of a *suite* stay, so where many branches are
-  recorded your default branch keeps fewer than 50 of its own.
+  `warn-ledger-mb`. Holding it to a size (above), or `kronikol history prune` by hand, does not shorten the branch's
+  history, which keeps every line, and does not make a push larger.
 - **GitHub Enterprise Server** does not support `actions/upload-artifact` and `actions/download-artifact` v4 and
   later, so there use the single-job shape, `record` with `path`.
 - **Keep the folder's `.gitattributes`** when you copy it. A Windows runner checks files out with CRLF line endings

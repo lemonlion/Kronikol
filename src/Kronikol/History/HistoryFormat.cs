@@ -34,6 +34,13 @@ public static class HistoryFormat
     /// </summary>
     internal static readonly Version SmallerLinesSince = new(5, 38, 0);
 
+    /// <summary>
+    /// From this size on a ledger is large: every reader reads it whole, GitHub warns about a file of it in a push and refuses
+    /// one of twice the size. The size the history action holds a ledger to unless told another, and where <c>record</c> and a
+    /// run that writes its own ledger say how to hold it to one (plans/HISTORY_SIZE_PLAN.md 5.3).
+    /// </summary>
+    internal const long LargeLedger = 50 * 1048576;
+
     /// <summary>The directory beside a repository root that holds the ledger and its companions.</summary>
     public const string DirectoryName = ".kronikol";
 

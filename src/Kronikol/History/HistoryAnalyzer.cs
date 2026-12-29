@@ -77,11 +77,13 @@ public static partial class HistoryAnalyzer
         // there are none it is a report from before what a pruned ledger keeps, or from before one that was started later (#230), read against
         // the ledger's last runs, or recorded behind them. The whole window's ends, never two runs': machines' clocks differ, and the order
         // is the ledger's (§5.13).
+        // A run that left the ledger is known to be older than all it holds of its own branch, whatever the clocks say (#246).
         HistoryRun? oldest = null;
-        if (prior.Count > 0 && prior.TrueForAll(r => r.At > current.At))
+        var left = ledger.HasLeft(current);
+        if (prior.Count > 0 && (left || prior.TrueForAll(r => r.At > current.At)))
         {
             oldest = prior[0];
-            prior = ledger.PriorRuns(current, stream, options.Window, endedBy: current.At).ToList();
+            prior = left && string.Equals(stream, current.Stream, StringComparison.Ordinal) ? [] : ledger.PriorRuns(current, stream, options.Window, endedBy: current.At).ToList();
             if (prior.Count > 0)
                 oldest = null;
         }
@@ -170,7 +172,9 @@ public static partial class HistoryAnalyzer
             RunsRecorded = prior.Count,
             MinRuns = options.MinRuns,
             ColdStart = coldStart,
-            ColdStartMessage = oldest is not null
+            ColdStartMessage = oldest is not null && oldest.At <= current.At
+                ? $"this run has left the ledger, which keeps no run of the {stream} stream from before it, so it reads as a first run"
+                : oldest is not null
                 ? $"this run ended before {oldest.Id} ({oldest.At.UtcDateTime.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)}), the oldest run of the {stream} stream it could be read against, so it reads as a first run"
                 : coldStart
                 ? $"{prior.Count.ToString(CultureInfo.InvariantCulture)} run{(prior.Count == 1 ? "" : "s")} recorded in the {stream} stream; flakiness and duration verdicts need {options.MinRuns.ToString(CultureInfo.InvariantCulture)}"

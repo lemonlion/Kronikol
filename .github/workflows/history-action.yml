@@ -25,6 +25,7 @@ concurrency:
 env:
   LANE: kronikol-history-lane
   LANE_ARTIFACTS: kronikol-history-lane-artifacts
+  LANE_HELD: kronikol-history-lane-held
 
 jobs:
   reset:
@@ -38,7 +39,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           REPOSITORY: ${{ github.repository }}
         run: |
-          for branch in "$LANE" "$LANE_ARTIFACTS"; do
+          for branch in "$LANE" "$LANE_ARTIFACTS" "$LANE_HELD"; do
             gh api -X DELETE "repos/$REPOSITORY/git/refs/heads/$branch" > /dev/null 2>&1 && echo "deleted $branch" || echo "no $branch to delete"
           done
 
@@ -256,6 +257,63 @@ jobs:
       - env:
           RECORDED: ${{ steps.record.outputs.recorded }}
         run: '[ "$RECORDED" = 4 ] || { echo "::error::recorded $RECORDED runs from the artifacts, not 4"; exit 1; }'
+
+  # A ledger held to a size on github.com itself: forty runs of one leg's fragment, then one more with a size they do not
+  # fit in. The branch has only these, so the check below does not count it.
+  held:
+    name: Hold a ledger to a size
+    needs: test
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          sparse-checkout: templates/github-actions
+
+      - uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c # v8.0.1
+        with:
+          pattern: kronikol-history-*
+          path: ${{ runner.temp }}/legs
+
+      - name: Fragments of forty runs, and of one more
+        env:
+          RUN: ${{ github.run_id }}
+          ATTEMPT: ${{ github.run_attempt }}
+        run: |
+          fragment=$(find "$RUNNER_TEMP/legs" -name History.run.json | sort | head -n 1)
+          for n in $(seq 10 50); do
+            to=many/$n/Reports
+            [ "$n" -lt 50 ] || to=last/Reports
+            mkdir -p "$to"
+            sed -E "s/(\"id\": *)\"gh:[0-9]+:[0-9]+\"/\1\"gh:${RUN}${n}:${ATTEMPT}\"/" "$fragment" > "$to/History.run.json"
+          done
+
+      - id: many
+        uses: ./templates/github-actions/kronikol-history/record
+        with:
+          branch: ${{ env.LANE_HELD }}
+          path: many
+          record-pull-requests: 'true'
+
+      - id: record
+        uses: ./templates/github-actions/kronikol-history/record
+        with:
+          branch: ${{ env.LANE_HELD }}
+          path: last
+          max-ledger-mb: '0.01'
+          record-pull-requests: 'true'
+
+      - env:
+          MANY: ${{ steps.many.outputs.recorded }}
+          BEFORE: ${{ steps.many.outputs.ledger-bytes }}
+          RECORDED: ${{ steps.record.outputs.recorded }}
+          DROPPED: ${{ steps.record.outputs.dropped }}
+          BYTES: ${{ steps.record.outputs.ledger-bytes }}
+        run: |
+          echo "$MANY runs in $BEFORE bytes; then $RECORDED more, $DROPPED dropped, $BYTES bytes"
+          [ "$MANY" = 40 ] && [ "$RECORDED" = 1 ] && [ "$DROPPED" -gt 0 ] && [ "$BYTES" -le 10485 ] ||
+            { echo "::error::a ledger of 40 runs was not held to 0.01 MB with one more"; exit 1; }
 
   check:
     name: Check the scratch branches

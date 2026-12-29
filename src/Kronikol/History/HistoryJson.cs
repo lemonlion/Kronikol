@@ -103,6 +103,13 @@ public static class HistoryJson
         }
     });
 
+    /// <summary>A <c>dropped</c> line, without a terminator.</summary>
+    internal static string DroppedLine(IEnumerable<string> ids) => Line(writer =>
+    {
+        writer.WriteString("t", "dropped");
+        WriteStrings(writer, "ids", ids);
+    });
+
     private static string Line(Action<Utf8JsonWriter> write)
     {
         var buffer = new ArrayBufferWriter<byte>();
@@ -572,6 +579,7 @@ public static class HistoryJson
     private static readonly HashSet<string> RosterMembers = new(StringComparer.Ordinal) { "t", "hash", "suite", "ids", "slots", "names", "features", "sources" };
     private static readonly HashSet<string> ScenariosMembers = new(StringComparer.Ordinal) { "t", "ids", "names", "features", "sources" };
     private static readonly HashSet<string> SetsMembers = new(StringComparer.Ordinal) { "t", "calls", "sets" };
+    private static readonly HashSet<string> DroppedMembers = new(StringComparer.Ordinal) { "t", "ids" };
     private static readonly HashSet<string> BridgeMembers = new(StringComparer.Ordinal) { "set", "ordered", "shapes", "callSets", "deps", "calls" };
 
     /// <summary>
@@ -586,7 +594,7 @@ public static class HistoryJson
             var reader = new Utf8JsonReader(line);
             reader.Read();
             if (kind != HistoryLineKind.Run)
-                return MoreThan(kind switch { HistoryLineKind.Roster => RosterMembers, HistoryLineKind.Scenarios => ScenariosMembers, _ => SetsMembers }, ref reader);
+                return MoreThan(kind switch { HistoryLineKind.Roster => RosterMembers, HistoryLineKind.Scenarios => ScenariosMembers, HistoryLineKind.Dropped => DroppedMembers, _ => SetsMembers }, ref reader);
             while (reader.Read() && reader.TokenType == JsonTokenType.PropertyName)
             {
                 var bridges = reader.ValueTextEquals("bridge"u8);
@@ -634,6 +642,7 @@ public static class HistoryJson
         "shapes" => HistoryLineKind.Shapes,
         "scenarios" => HistoryLineKind.Scenarios,
         "sets" => HistoryLineKind.Sets,
+        "dropped" => HistoryLineKind.Dropped,
         _ => HistoryLineKind.Other
     };
 
@@ -666,6 +675,20 @@ public static class HistoryJson
     /// in the line cannot hold either name in its quotes, which JSON escapes. Null for a line that names no version, whose
     /// fingerprints (before 3.14.0) nothing Kronikol keeps can be compared with.
     /// </summary>
+    internal static (int Version, string? Hash)? PeekRule(ReadOnlySpan<byte> line)
+    {
+        var at = line.IndexOf("\"shapeVersion\":"u8);
+        if (at < 0 || !System.Buffers.Text.Utf8Parser.TryParse(line[(at + 15)..], out int version, out _))
+            return null;
+        at = line.IndexOf("\"shapeRules\":\""u8);
+        if (at < 0)
+            return (version, null);
+        var hash = line[(at + 14)..];
+        var end = hash.IndexOf((byte)'"');
+        return end > 0 ? (version, Encoding.UTF8.GetString(hash[..end])) : (version, null);
+    }
+
+    /// <summary><see cref="PeekRule(ReadOnlySpan{byte})"/> of a line held as text.</summary>
     internal static (int Version, string? Hash)? PeekRule(string line)
     {
         const string versionName = "\"shapeVersion\":";
@@ -689,16 +712,20 @@ public static class HistoryJson
     }
 
     /// <summary>The consumer's patterns a run line records, read alone (<see cref="PeekRule"/>); null when it records none.</summary>
-    internal static IReadOnlyList<HistoryShapeTemplate>? PeekTemplates(string line)
+    internal static IReadOnlyList<HistoryShapeTemplate>? PeekTemplates(string line) =>
+        line.Contains("\"shapeTemplates\":", StringComparison.Ordinal) ? PeekTemplates(Encoding.UTF8.GetBytes(line)) : null;
+
+    /// <summary><see cref="PeekTemplates(string)"/> of a line's bytes.</summary>
+    internal static IReadOnlyList<HistoryShapeTemplate>? PeekTemplates(ReadOnlySpan<byte> line)
     {
-        const string name = "\"shapeTemplates\":";
-        var at = line.IndexOf(name, StringComparison.Ordinal);
+        var name = "\"shapeTemplates\":"u8;
+        var at = line.IndexOf(name);
         if (at < 0)
             return null;
         try
         {
             // One value is read, and what follows it on the line is never looked at.
-            var reader = new Utf8JsonReader(Encoding.UTF8.GetBytes(line, at + name.Length, line.Length - at - name.Length));
+            var reader = new Utf8JsonReader(line[(at + name.Length)..]);
             using var templates = JsonDocument.ParseValue(ref reader);
             return TemplatesOf(templates.RootElement);
         }
@@ -762,7 +789,7 @@ public static class HistoryJson
                             return (null, null, null, false, null, null);
                         kind = KindOf(reader.GetString());
                         // Neither of these has an id, a hash or a suite to look for.
-                        if (kind is HistoryLineKind.Scenarios or HistoryLineKind.Sets)
+                        if (kind is HistoryLineKind.Scenarios or HistoryLineKind.Sets or HistoryLineKind.Dropped)
                             return (kind, null, null, false, null, null);
                         if (kind == HistoryLineKind.Other)
                         {
@@ -906,6 +933,7 @@ public static class HistoryJson
             "shapes" => new HistoryLine(HistoryLineKind.Shapes, Shapes: new HistoryShapes { Hash = RequiredString(element, "hash"), Calls = Strings(element, "calls") ?? [] }),
             "scenarios" => new HistoryLine(HistoryLineKind.Scenarios) { Scenarios = ParseScenarios(element) },
             "sets" => new HistoryLine(HistoryLineKind.Sets) { Sets = ParseSets(element) },
+            "dropped" => new HistoryLine(HistoryLineKind.Dropped) { Dropped = Strings(element, "ids") ?? throw new FormatException("A dropped line needs ids.") },
             // A newer writer's kind: read past, and kept as it is by a rewrite (#192 R1).
             _ => new HistoryLine(HistoryLineKind.Other)
         };

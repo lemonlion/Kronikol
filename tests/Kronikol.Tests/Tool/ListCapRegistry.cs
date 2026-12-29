@@ -169,6 +169,12 @@ internal static class ListCapRegistry
             Reason = "history gate: a section's scenarios, \"… and N more\" under a heading that counts them all"
         },
 
+        new(Tool + "HistoryCommand.cs", "names.Take(3)")
+        {
+            HeldBy = "HistoryLedgerSizeTests.The_branches_that_went_are_counted_and_the_three_longest_idle_named",
+            Reason = "history record and prune --max-size: the branches that went, how many of them in front, and the suites cut short; a list ends in \"…\" where there are more"
+        },
+
         // ─── Not a cut a reader could take for the whole list ─────
         new(Overview, ".ThenByDescending(s => s.DurationSeconds).Take(3)")
         {

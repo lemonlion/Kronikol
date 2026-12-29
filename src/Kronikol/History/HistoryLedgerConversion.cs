@@ -21,7 +21,7 @@ internal static class HistoryLedgerConversion
         public readonly Dictionary<string, HistoryRoster> Rosters = new(StringComparer.Ordinal);
 
         /// <summary>The line of every run, the first where a run has two, in order: where it stands, whose it is and what roster it names.</summary>
-        public readonly List<(long At, string Suite, string Roster)> Runs = [];
+        public readonly List<(long At, string Suite, string Stream, string Roster)> Runs = [];
 
         /// <summary>Where the other lines of a run stand, which no reader takes for one: left as they are, for the cut to take out.</summary>
         public readonly HashSet<long> Repeats = [];
@@ -65,7 +65,7 @@ internal static class HistoryLedgerConversion
                         Repeats.Add(at);
                         break;
                     }
-                    Runs.Add((at, suite, line.Run.RosterHash));
+                    Runs.Add((at, suite, line.Run.Stream, line.Run.RosterHash));
                     Smaller[suite] = HistorySmallerLines.MayBeWritten(line.Run);
                     if (Smaller[suite] && line.Run.ShapeSet is not null)
                         (line.Run.ShapeOrdered is null ? _asksNot : _asks).Add(suite);
@@ -96,11 +96,39 @@ internal static class HistoryLedgerConversion
     }
 
     /// <summary>
-    /// Converts the ledger in <paramref name="source"/> into <paramref name="target"/>, and returns how many run lines are
-    /// smaller for it. With <paramref name="errorTextOfTheLast"/>, the error text of the runs before the last so many of each
-    /// suite is dropped as well, whatever the form of their lines.
+    /// Whether <see cref="Convert"/> could write the ledger smaller, by a search of its bytes: a run names its calls itself, or a second
+    /// scenario list its scenarios, in a suite whose newest run is in the smaller form. One list alone says each name once already, and
+    /// stays as it is for as long as a run has it. Of a suite the newest run's line is all that is parsed.
     /// </summary>
-    public static int Convert(Stream source, Stream target, int? errorTextOfTheLast = null)
+    public static bool HasLargerLines(Stream source)
+    {
+        HashSet<string> larger = new(StringComparer.Ordinal), named = new(StringComparer.Ordinal);
+        var newest = new Dictionary<string, (long At, int Length)>(StringComparer.Ordinal);
+        HistoryLines.ForEach(source, (at, length, line) =>
+        {
+            var (kind, _, suite, _, _, _) = HistoryJson.Peek(line, throughBranch: false);
+            var key = HistoryLedger.SuiteKey(suite);
+            // A string in the line cannot hold a member's name in its quotes, which JSON escapes.
+            if (kind == HistoryLineKind.Run)
+                newest[key] = (at, length);
+            if (kind switch
+                {
+                    HistoryLineKind.Run => line.IndexOf("\"callSets\":"u8) >= 0 || line.IndexOf("\"shapes\":\""u8) >= 0,
+                    HistoryLineKind.Roster => line.IndexOf("\"names\":["u8) >= 0 && !named.Add(key),
+                    _ => false
+                })
+                larger.Add(key);
+        });
+        return larger.Any(suite => newest.TryGetValue(suite, out var last) && HistoryJson.TryParse(HistoryLines.At(source, last.At, last.Length))?.Run is { } run
+            && HistorySmallerLines.MayBeWritten(run));
+    }
+
+    /// <summary>
+    /// Converts the ledger in <paramref name="source"/> into <paramref name="target"/>, and returns how many run lines are
+    /// smaller for it, and how many scenario lists. With <paramref name="errorTextOfTheLast"/>, the error text of the runs before the last so many of each
+    /// suite and branch is dropped as well, whatever the form of their lines.
+    /// </summary>
+    public static (int Runs, int Lists) Convert(Stream source, Stream target, int? errorTextOfTheLast = null)
     {
         var found = new Found();
         HistoryLines.ForEach(source, (at, _, bytes) =>
@@ -113,7 +141,7 @@ internal static class HistoryLedgerConversion
         HistoryRosterEntry? Title(string stableId) => titles.GetValueOrDefault(stableId)
             ?? (found.Known.TryLabel(stableId, out var label) ? new HistoryRosterEntry(stableId, label.Name, label.Feature, label.Source) : null);
         var silent = errorTextOfTheLast is { } last
-            ? found.Runs.GroupBy(r => r.Suite, StringComparer.Ordinal).SelectMany(suite => suite.SkipLast(last > 0 ? last : int.MaxValue)).Select(r => r.At).ToHashSet()
+            ? found.Runs.GroupBy(r => (r.Suite, r.Stream)).SelectMany(branch => branch.SkipLast(last > 0 ? last : int.MaxValue)).Select(r => r.At).ToHashSet()
             : [];
 
         // What the lines written may count on: every set the file holds, and every scenario it describes, by the title it is
@@ -124,7 +152,7 @@ internal static class HistoryLedgerConversion
         written.Take(new HistoryScenarios(found.Described.Select(Title).OfType<HistoryRosterEntry>().ToArray()));
         written.Take(new HistorySets([.. found.Known.Calls], [.. found.Known.Sets]));
 
-        var smaller = 0;
+        var (smaller, lists) = (0, 0);
         HistoryLines.ForEach(source, (at, _, bytes) =>
         {
             if (HistoryJson.TryParse(bytes) is not { } line)
@@ -141,7 +169,7 @@ internal static class HistoryLedgerConversion
                 target.WriteByte((byte)'\n');
             }
         });
-        return smaller;
+        return (smaller, lists);
 
         // The lines to write for one, or null for the line as it is.
         IReadOnlyList<string>? LinesFor(long at, HistoryLine line, ReadOnlySpan<byte> bytes)
@@ -161,10 +189,13 @@ internal static class HistoryLedgerConversion
                     if (line.Roster.IdsWithTwoNames() is not null)
                         return null;
                     var titled = line.Roster.Ids.Select(id => Title(id) ?? new HistoryRosterEntry(id, "", "", null)).ToArray();
-                    return HistorySmallerLines.Of(line.Roster with
+                    var said = HistorySmallerLines.Of(line.Roster with
                     {
                         Names = titled.Select(t => t.Name).ToArray(), Features = titled.Select(t => t.Feature).ToArray(), Sources = titled.Select(t => t.Source).ToArray()
                     }, written, held: null);
+                    if (said is not null && Encoding.UTF8.GetByteCount(said[^1]) < bytes.Length)
+                        lists++;
+                    return said;
 
                 case HistoryLineKind.Run when !found.Repeats.Contains(at) && !HistoryJson.SaysMore(bytes, line.Kind):
                     var run = line.Run!;

@@ -456,7 +456,9 @@ and the changelog and the wiki say it. A limit that is not pressed drops nothing
 A `history` job re-run for a run whose line is gone would append it again: tried with a run of 28 October, it became the suite's last run
 (`recorded-again.txt`), and the next run would be read against it. The action's README calls re-running that job safe. So a cut writes down
 what it dropped: one line, `{"t":"dropped","ids":[…]}`, the ids of the newest 1,000 runs that left, about 20 KB, and `record` and `import`
-refuse those and say so, for whichever suite. Older tools skip the line, and those from 5.17.0 keep it. A rule without the list was tried in review and does
+refuse those and say so, where the suite and branch hold a run that ended no earlier. (The first build refused them for whichever suite. But the
+list is of runs, and a run's suites are recorded one by one: with its branch gone whole, a suite that had never been recorded was refused for what another
+had lost.) Older tools skip the line, and those from 5.17.0 keep it. A rule without the list was tried in review and does
 not hold: "older than every run kept, once the branch holds 51" fails after step 3 or 4, and a clock set ahead would refuse every later run.
 
 **A report older than what the ledger keeps.** A run is read against the runs before its own line. With that line gone, the reader
@@ -750,3 +752,39 @@ Kronikol's own in 3.3 for 4.0, both by appending every run again and by `compact
 same from both. 26,126 lines of readings were the same in both forms and before and after `compact`. 5.37.0 made the same verdicts from
 both, with blank names, and seven released tools the same rows. A run's read of the stand-in went from 2.0 s and 438 MB to 0.5 s and 120 MB.
 140 mutants, each caught.
+
+### R3, 5.42.0, a minor (2026-12-29)
+
+As designed in 5.3. What building it settled:
+
+- **A size with `--window 0` is refused.** By itself that window keeps every run; with a size every run would be past it, the newest of a
+  branch with them.
+- **A ledger in the smaller form is not parsed again at its limit.** It comes to its limit with every record, so the conversion runs only
+  when a run line still names its calls itself in a suite whose newest does not.
+- **One set of rules for what a run is read against.** The first build had `record` answer that from an index of its own, beside the reader's. #230
+  then changed the reader's rules, and #194 will again. Now the ledger a writer holds open is a `HistoryLedger` like any other, one that reads a line when
+  a question comes to it and takes the lines added, and `record` and `import` ask it what a reader asks.
+- **A run that left the ledger is known to be older than all it holds of its branch,** so its report has no past there whatever the clocks say, and on
+  another branch the runs that had ended by then. #230's rule covers a report the ledger never held.
+- **The line `record` prints gives the number of runs dropped before it says which,** so the action can read it with `sed`. The action's
+  scripts gained no `awk` (#185: an Azure Linux image has none), and the tool's usage goes to a file before it is searched, since a `grep`
+  that has found its line closes the pipe on a tool still writing.
+- **`max-ledger-mb` past 95 is an error,** as a size GitHub refuses holds nothing.
+
+**An outside review found ten faults, each fixed.** The one that mattered: step 1 was skipped for suites whose lines name no calls, and for
+scenario lists from before the upgrade, so runs went that the smaller form would have kept. Of the rest, the thousand ids remembered were the last
+to leave and not the newest; a run made again kept one run fewer behind it than its report reads; a suite recorded late was refused, and
+read as one that had left, for what another suite of its run had lost; and a command gave up after a few seconds on a ledger whose rewrite takes
+ten. The others are leftovers of a failed rewrite, of a session that adds nothing and of `prune --max-size 0`. Against an oracle written from
+5.3 alone, 7,500 random ledgers were cut to the same runs and the same bytes, and 6,600 ledgers held open by a writer answered every question as
+a fresh read did.
+
+Acceptance (`r3-acceptance.txt`): the 92.6 MB stand-in recorded through the action against an origin that refuses 100 MiB is pushed at
+16.5 MB with all its runs when the suite's packages are upgraded, and at 49.5 MB with 66 of 182 when they are not. 18 suites on
+BreakfastProvider's ledger are recorded in 0.8 s of processor time where 5.38.0 took 11.5, with the same bytes. 93 mutants, each caught: seven of the first 86 were noticed by nothing
+and have a fact each now.
+
+**Brought onto 5.41.0,** where a merged report of several projects is a run a project (#152). A run leaves a ledger held to a size a project at a
+time, so `import` asks a project's own lines whether a run of the merge has left, and no longer whether any project has one under its id. And
+`verify` asks who names the calls of a run's own fingerprints, not of a bridge's nor of a run whose shards ran on two versions: R4 leaves calls
+unnamed there (5.4), and a tool from here on finds nothing wrong with that.

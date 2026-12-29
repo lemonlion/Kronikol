@@ -39,6 +39,8 @@ internal static partial class HistoryCommand
         public bool FromAllure;
         public string? RunId;
         public bool AcceptRenames;
+        public long? MaxSize;
+        public readonly List<string> KeepBranches = [];
         public readonly List<string> Inputs = [];
     }
 
@@ -391,6 +393,10 @@ internal static partial class HistoryCommand
 
         var findings = HistoryLedgerReader.Verify(ledgerPath);
         Line(findings.Count == 0, findings.Count == 0 ? "structure verified" : $"{findings.Count} structural finding(s) - kronikol history verify");
+        if (HistoryLedgerWriter.CutShort(ledgerPath) is { } cutShort)
+            Line(false, cutShort);
+        if (new FileInfo(ledgerPath).Length is >= HistoryFormat.LargeLedger and var bytes)
+            Line(true, $"{Megabytes(bytes)}, which every run reads whole, and GitHub refuses a push that holds a file over 100 MiB - kronikol history prune --max-size {HistoryFormat.LargeLedger / 1048576}MB holds it to a size");
 
         var directory = Path.GetDirectoryName(ledgerPath)!;
         var attributesDirectory = string.Equals(Path.GetFileName(directory), HistoryFormat.DirectoryName, StringComparison.Ordinal) ? Path.GetDirectoryName(directory) ?? directory : directory;
@@ -467,11 +473,6 @@ internal static partial class HistoryCommand
         if (ledgerPath is null)
             return 2;
 
-        // The ledger as the run added before left it: each run is judged by the runs before it, those of this import among them. Read
-        // when something asks, and again only once a run has been added to it.
-        HistoryLedger? ledger = null;
-        HistoryLedger? Held() => ledger ??= HistoryLedgerReader.Read(ledgerPath, DefaultWindow).Ledger;
-
         var reports = new List<ImportedReport>();
         var staged = 0;
         var failed = 0;
@@ -503,19 +504,34 @@ internal static partial class HistoryCommand
             return failed > 0 ? 1 : 2;
         }
 
+        HistoryLedgerSession session;
+        try
+        {
+            session = HistoryLedgerSession.Open(ledgerPath, Commands.Version, HistoryLockBudget.Patient);
+        }
+        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+        {
+            error.WriteLine($"Could not open the ledger at {ledgerPath}: {exception.Message}");
+            return 1;
+        }
+        using var opened = session;
+        // The ledger as the run added before left it: each run is judged by the runs before it, those of this import among them.
+        var held = session.Ledger;
+
         // Kronikol's own reports are made runs of; a CTRF document or a folder of Allure results is one as it is.
         var severalRuns = new List<ImportedReport>();
-        var runs = args.FromCtrf || args.FromAllure ? [.. reports.Select(r => new RunToImport([[r.Fragment]]))] : RunsOf(reports, Held, args, severalRuns, @out);
+        var runs = args.FromCtrf || args.FromAllure ? [.. reports.Select(r => new RunToImport([[r.Fragment]]))] : RunsOf(reports, held, args, severalRuns, @out);
 
         var target = CiMetadataDetector.PullRequestTarget(getEnv);
+        // Said once the file has been written: until then none of them is imported.
+        var said = new List<string>();
         var imported = 0;
         var duplicates = 0;
         foreach (var toImport in runs.OrderBy(r => r.At))
         {
-            var held = Held();
             // What only the ledger knows, the consumer's earlier patterns, is bridged from each report's raw calls before they are laid
             // together, as record bridges a fragment's (#192 R1): the runs imported before this one are among the ledger's too.
-            var shards = toImport.Shards.Select(attempts => HistoryFold.Attempts([.. attempts.Select(attempt => attempt.RawCalls is null || held is null
+            var shards = toImport.Shards.Select(attempts => HistoryFold.Attempts([.. attempts.Select(attempt => attempt.RawCalls is null
                 ? attempt
                 : attempt with { Run = ReportHistory.Bridged(attempt.Run, attempt.RawCalls, held) })]));
             var folded = HistoryFold.Fold(shards)[0];
@@ -527,10 +543,8 @@ internal static partial class HistoryCommand
                 previous = known.Apply(previous);
             var line = run.Partial is null ? run with { Partial = HistoryAnalyzer.IsPartial(roster, previous, run.PartialThreshold ?? 0.10) } : run;
             // A fragment bridges every rule Kronikol keeps; the ledger's line keeps only those its windows hold, as record's does.
-            if (line.Bridge is { Count: > 0 } && held is not null)
-                line = HistoryBridges.ForWindow(line, new[] { line.Stream, target }.OfType<string>().Distinct(StringComparer.Ordinal)
-                    .SelectMany(stream => held.PriorRuns(line, stream, DefaultWindow)));
-            var result = HistoryLedgerWriter.Append(ledgerPath, roster, line, Commands.Version, shapes: shapes);
+            line = HistoryBridges.ForWindow(line, held.RulesBefore(line, new[] { line.Stream, target }.OfType<string>(), DefaultWindow));
+            var result = session.Add(roster, line, shapes);
             var label = $"{run.Id}  {HistorySuites.Name(run.Suite)}  {Scenarios(line)}"
                         + (toImport.Shards.Count > 1 ? $" from {toImport.Shards.Count.ToString(CultureInfo.InvariantCulture)} shards" : "")
                         + (toImport.Shards.Max(attempts => attempts.Count) is var tries and > 1 ? $", {tries.ToString(CultureInfo.InvariantCulture)} attempts" : "")
@@ -539,15 +553,26 @@ internal static partial class HistoryCommand
             {
                 case HistoryAppendOutcome.Appended:
                     imported++;
-                    ledger = null;
-                    @out.WriteLine($"imported   {label}");
-                    if (folded.Note is { } note)
-                        @out.WriteLine($"  ! {note}");
+                    said.Add($"imported   {label}" + (folded.Note is { } note ? $"{Environment.NewLine}  ! {note}" : ""));
                     break;
-                case HistoryAppendOutcome.Duplicate: duplicates++; @out.WriteLine($"duplicate  {label}"); break;
+                case HistoryAppendOutcome.Duplicate: duplicates++; said.Add($"duplicate  {label}"); break;
+                case HistoryAppendOutcome.Dropped: duplicates++; said.Add($"dropped    {label}  (in the ledger before, and dropped from it since)"); break;
                 default: failed++; error.WriteLine($"not imported  {label}: {result.Message}"); break;
             }
         }
+
+        try
+        {
+            session.Save();
+        }
+        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+        {
+            error.WriteLine($"not imported  {Count(imported, "run")}: could not write the ledger at {ledgerPath}: {exception.Message}");
+            (failed, imported) = (failed + imported, 0);
+            said.RemoveAll(l => l.StartsWith("imported ", StringComparison.Ordinal));
+        }
+        foreach (var line in said)
+            @out.WriteLine(line);
 
         @out.WriteLine($"{imported} run(s) imported, {duplicates} already there, {failed} failed{(severalRuns.Count > 0 ? $", {severalRuns.Count} not imported" : "")} → {ledgerPath}");
         @out.WriteLine("Imported runs carry results, attempts and durations; behaviour verdicts need the History.run.json a Kronikol run writes.");
@@ -557,10 +582,16 @@ internal static partial class HistoryCommand
         var missing = false;
         foreach (var merge in severalRuns)
         {
-            var lines = merge.Fragment.Run.Ids!.Select(id => Held()?.RunsWith(id) ?? []).ToList();
-            var lost = LostOf(merge, [.. lines.SelectMany(line => line).Where(line => merge.Fragment.Run.Suite is null || line.Suite == merge.Fragment.Run.Suite)
-                .Select(line => Held()!.Roster(line.RosterHash)).OfType<HistoryRoster>()]);
-            missing |= lost.Count > 0 || lines.Exists(line => line.Count == 0);
+            var (ids, suite) = (merge.Fragment.Run.Ids!, merge.Fragment.Run.Suite);
+            var lines = ids.Select(held.RunsWith).ToList();
+            var its = lines.Select(line => line.Where(run => suite is null || run.Suite == suite).ToList()).ToList();
+            missing |= ids.Where((id, i) => lines[i].Count == 0 && !held.Dropped.Contains(id)).Any();
+            // One of its runs may have been in the ledger and left it since, which a run does a suite at a time: then there is no line to ask,
+            // for what of the merge is its.
+            if (ids.Where((id, i) => its[i].Count == 0 && held.Dropped.Contains(id)).Any())
+                continue;
+            var lost = LostOf(merge, [.. its.SelectMany(line => line).Select(line => held.Roster(line.RosterHash)).OfType<HistoryRoster>()]);
+            missing |= lost.Count > 0;
             if (lost.Count > 0 && lines.TrueForAll(line => line.Count > 0))
                 @out.WriteLine($"  ! {merge.Path}: {(lost.Count == 1 ? "1 scenario of it is" : $"{lost.Count.ToString(CultureInfo.InvariantCulture)} scenarios of it are")} in no line of those runs: {lost[0]}{(lost.Count > 1 ? " the first" : "")}");
         }
@@ -651,7 +682,7 @@ internal static partial class HistoryCommand
     /// shards. A merged report beside the shards it was made of, or a copy, adds nothing and is left out. A merge of several runs is not
     /// imported (<paramref name="severalRuns"/>): as one line it would be counted again with each of them, when its own report or fragment came.
     /// </summary>
-    private static List<RunToImport> RunsOf(List<ImportedReport> reports, Func<HistoryLedger?> held, Args args, List<ImportedReport> severalRuns, TextWriter @out)
+    private static List<RunToImport> RunsOf(List<ImportedReport> reports, HistoryLedger held, Args args, List<ImportedReport> severalRuns, TextWriter @out)
     {
         var known = new List<ImportedReport>();
         foreach (var report in reports.GroupBy(r => r.Path, PathComparer).SelectMany(file => file.DistinctBy(r => r.Fragment.Run.Suite)))
@@ -665,8 +696,8 @@ internal static partial class HistoryCommand
             // A report that does not say which run it is, from an older Kronikol, may be in the ledger under an id it does not know. One
             // that says is believed: two frameworks' runs of a suite can end in one second with the same results.
             var run = report.Fragment.Run;
-            if (args.RunId is null && run.Ids is null && held() is { } ledger)
-                run = ReportHistory.FoundIn(ledger, report.Fragment.Roster, run);
+            if (args.RunId is null && run.Ids is null)
+                run = ReportHistory.FoundIn(held, report.Fragment.Roster, run);
             known.Add(report with { Fragment = report.Fragment with { Run = run } });
         }
 

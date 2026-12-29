@@ -528,15 +528,16 @@ public class HistoryCommandTests : IDisposable
     {
         Seed(6);
 
+        // Four runs of main and two of a feature branch: the last two of each, as a run on either looks back at its own.
         var pruned = Run(null, "prune", "--history", Ledger, "--window", "2");
         Assert.True(pruned.Exit == 0, pruned.Err);
-        Assert.Contains("4 run(s) dropped, 2 kept", pruned.Out);
-        Assert.Equal(2, HistoryLedgerReader.Read(Ledger, 50).Ledger!.Runs("Suite").Count);
+        Assert.Contains("2 run(s) dropped, 4 kept (the last 2 per suite and branch)", pruned.Out);
+        Assert.Equal(["gh:3:1", "gh:4:1", "gh:5:1", "gh:6:1"], HistoryLedgerReader.Read(Ledger, 50).Ledger!.Runs("Suite").Select(r => r.Id));
 
         var compacted = Run(null, "compact", "--history", Ledger, "--window", "1");
         Assert.True(compacted.Exit == 0, compacted.Err);
-        Assert.Contains("2 run(s) kept", compacted.Out);
-        Assert.Equal(2, HistoryLedgerReader.Read(Ledger, 50).Ledger!.Runs("Suite").Count);
+        Assert.Contains("4 run(s) kept", compacted.Out);
+        Assert.Equal(4, HistoryLedgerReader.Read(Ledger, 50).Ledger!.Runs("Suite").Count);
     }
 
     [Fact]

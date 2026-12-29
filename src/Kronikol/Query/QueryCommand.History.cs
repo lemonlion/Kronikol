@@ -1211,7 +1211,9 @@ internal static class ReportHistory
         if (matches.Count == 1)
             return matches[0];
 
-        QueryCommand.Refuse(error, matches.Count == 0 ? RefusalKinds.NotFound : RefusalKinds.Ambiguous, matches.Count == 0
+        QueryCommand.Refuse(error, matches.Count == 0 ? RefusalKinds.NotFound : RefusalKinds.Ambiguous, matches.Count == 0 && ledger.Dropped.Contains(wanted)
+            ? $"Run {wanted} was recorded and has left the ledger since, which is held to a size or a window. The newest of the {runs.Count} run(s) of {label} in it:"
+            : matches.Count == 0
             ? $"No run matching {wanted} among the {runs.Count} run(s) of {label} in the ledger. The newest:"
             : $"{matches.Count} runs of {label} match {wanted} — name one. The newest:");
         foreach (var run in (matches.Count == 0 ? runs : matches).TakeLast(10).Reverse())

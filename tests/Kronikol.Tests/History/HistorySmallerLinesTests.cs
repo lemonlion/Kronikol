@@ -712,13 +712,15 @@ public class HistorySmallerLinesTests : IDisposable
 
         Assert.Equal((2, 1, 1), (result.RunsKept, result.RunsDropped, result.RostersDropped));
         var text = File.ReadAllText(Ledger);
-        foreach (var gone in new[] { "gh:1:1", "\"gone\"", "An old scenario", "/old " })
+        foreach (var gone in new[] { "\"gone\"", "An old scenario", "/old " })
             Assert.DoesNotContain(gone, text, StringComparison.Ordinal);
+        // Of the run itself its id stays, so it is not recorded again as the newest.
+        Assert.EndsWith("{\"t\":\"dropped\",\"ids\":[\"gh:1:1\"]}\n", text, StringComparison.Ordinal);
         // What another run uses stays, "one" of the set that went among it, and every line that stays keeps its bytes and place.
         Assert.Empty(HistoryLedgerReader.Verify(Ledger));
         var left = File.ReadAllLines(Ledger);
         Assert.Equal(kept.Where(l => l.Contains("gh:2:1", StringComparison.Ordinal) || l.Contains("gh:3:1", StringComparison.Ordinal)), left.Where(l => l.Contains("\"t\":\"run\"", StringComparison.Ordinal)));
-        Assert.Equal("header scenarios sets roster run sets run", Kinds(left.Select(l => JsonDocument.Parse(l).RootElement)));
+        Assert.Equal("header scenarios sets roster run sets run dropped", Kinds(left.Select(l => JsonDocument.Parse(l).RootElement)));
         Assert.Equal([Call("three"), Call("four")], Read().CallsOf(Read().LatestRun("Suite")!.ShapeSetAt(1)!)!.OrderDescending());
     }
 
@@ -730,7 +732,7 @@ public class HistorySmallerLinesTests : IDisposable
 
         HistoryLedgerWriter.Prune(Ledger, 1, Now);
 
-        Assert.Equal("header scenarios roster sets run", Kinds(File.ReadLines(Ledger).Select(l => JsonDocument.Parse(l).RootElement)));
+        Assert.Equal("header scenarios roster sets run dropped", Kinds(File.ReadLines(Ledger).Select(l => JsonDocument.Parse(l).RootElement)));
         Assert.Empty(HistoryLedgerReader.Verify(Ledger));
     }
 

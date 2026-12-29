@@ -7,7 +7,7 @@ namespace Kronikol.History;
 /// A ledger's lines as a rewrite needs them: where each stands, whose it is, what it names and what it weighs, so that a run
 /// that goes takes with it what it alone named, counted to the entry (plans/HISTORY_SIZE_PLAN.md 5.3). Made from one pass over
 /// the file, with no line held; a line that stays is written back as it was, in its place, and a <c>scenarios</c> or
-/// <c>sets</c> line without the entries no run uses.
+/// <c>sets</c> line without the entries no run uses. The runs that leave are named in a <c>dropped</c> line behind them all.
 /// </summary>
 /// <remarks>
 /// Each line is judged by the parse every reader judges it by. One a reader skips is damage, which goes and stands for
@@ -20,17 +20,27 @@ internal sealed class HistoryLedgerCut
     private sealed class Node
     {
         public HistoryLineKind Kind;
+
+        /// <summary>Where the line stands and how long it is there; and what it takes as a reader has it, which is what is written (<see cref="HistoryLines.At"/>).</summary>
         public long At;
-        public int Length;
-        public string Suite = "", Id = "";
+        public int Length, Weight;
+        public string Suite = "", Stream = "", Id = "";
 
         /// <summary>What the node names, by key; and how many nodes that stay name it.</summary>
         public IReadOnlyList<string> Names = [];
         public int Uses;
         public bool Gone;
 
-        /// <summary>Of a line cut by the entry: each list of them (the arrays of a <c>scenarios</c> line, the two objects of a <c>sets</c> line), in order.</summary>
+        /// <summary>Of an entry: the line it stands in, and what it weighs in each list of it.</summary>
+        public Node? Line;
+        public List<(int List, int Length)>? Parts;
+
+        /// <summary>Of a line cut by the entry: each list of them (the arrays of a <c>scenarios</c> line, the two objects of a <c>sets</c> line), in order, and how many of each are used.</summary>
         public List<List<Slice>>? Lists;
+        public int[]? Living;
+
+        /// <summary>Of a line: what it would take if it were written now, its line break with it.</summary>
+        public int Left;
     }
 
     /// <summary>Where one entry stands in one list of its line.</summary>
@@ -39,12 +49,18 @@ internal sealed class HistoryLedgerCut
     private readonly Stream _source;
     private readonly List<Node> _lines = [];
     private readonly Dictionary<string, Node> _named = new(StringComparer.Ordinal);
-    private Node? _header;
+    private readonly HistoryDropped _dropped = new();
+    private readonly byte[] _header;
+    private readonly bool _hasHeader;
+    private Node? _headerLine;
+    private long _size;
 
-    private HistoryLedgerCut(Stream source)
+    private HistoryLedgerCut(Stream source, string generator)
     {
         _source = source;
         HistoryLines.ForEach(source, Take);
+        _hasHeader = _headerLine is not null;
+        _header = _headerLine is { } first ? HistoryLines.At(source, first.At, first.Length) : Encoding.UTF8.GetBytes(HistoryJson.HeaderLine(generator));
 
         // One line for each run, the first, which is the one a reader takes: a union merge of two branches that recorded a run
         // leaves it twice (#230).
@@ -52,18 +68,44 @@ internal sealed class HistoryLedgerCut
         foreach (var run in _lines.Where(l => l.Kind == HistoryLineKind.Run))
             run.Gone = !seen.Add((run.Suite, run.Id));
 
-        // What each run that stays names is held by it, and what no run names goes: a roster, a shapes line, an entry.
+        // What each run that stays names is held by it, and what no run names goes: a roster, a shapes line, an entry, and a
+        // line with no entry left. One that never had any stays as it is.
         foreach (var run in Runs)
             Hold(run);
+        _size = _header.Length + 1;
         foreach (var line in _lines)
-            line.Gone |= line.Uses == 0 && line.Lists is null && line.Kind is HistoryLineKind.Roster or HistoryLineKind.Shapes or HistoryLineKind.Scenarios or HistoryLineKind.Sets;
+        {
+            if (line.Lists is { Count: > 0 } lists)
+            {
+                line.Living = lists.Select(list => list.Count(s => s.Entry.Uses > 0)).ToArray();
+                line.Gone = line.Living.All(n => n == 0);
+                line.Left = line.Weight + 1 - lists.Select((list, i) => Spared(list, line.Living[i])).Sum();
+            }
+            else
+            {
+                line.Gone |= line.Uses == 0 && line.Lists is null && line.Kind is HistoryLineKind.Roster or HistoryLineKind.Shapes or HistoryLineKind.Scenarios or HistoryLineKind.Sets;
+                line.Left = line.Weight + 1;
+            }
+            if (!line.Gone)
+                _size += line.Left;
+        }
     }
 
-    /// <summary>Reads the ledger in <paramref name="source"/>, which stays open for <see cref="Write"/> to copy from.</summary>
-    public static HistoryLedgerCut Read(Stream source) => new(source);
+    /// <summary>What the unused entries of a list weigh, with the comma each brings; the last of a list has none to bring.</summary>
+    private static int Spared(List<Slice> list, int living) =>
+        list.Where(s => s.Entry.Uses == 0).Sum(s => s.End - s.Start) + (living > 0 ? list.Count - living : list.Count - 1);
+
+    /// <summary>
+    /// Reads the ledger in <paramref name="source"/>, which stays open for <see cref="Write"/> to copy from. A ledger with no
+    /// header is given one that names <paramref name="generator"/>.
+    /// </summary>
+    public static HistoryLedgerCut Read(Stream source, string generator) => new(source, generator);
+
+    /// <summary>What <see cref="Write"/> would write now, to the byte.</summary>
+    public long Size => _size + _dropped.Bytes;
 
     /// <summary>Whether not one line of the file is a ledger's.</summary>
-    public bool HoldsNothing => _header is null && _lines.Count == 0;
+    public bool HoldsNothing => !_hasHeader && _lines.Count == 0 && _dropped.Ids.Count == 0;
 
     /// <summary>The run lines that stay.</summary>
     public int RunsLeft => Runs.Count();
@@ -74,17 +116,93 @@ internal sealed class HistoryLedgerCut
     private IEnumerable<Node> Runs => _lines.Where(l => l.Kind == HistoryLineKind.Run && !l.Gone);
 
     /// <summary>
-    /// Drops the runs that are not among the last <paramref name="window"/> of their suite, and what only they named; the
-    /// number that went. 0 keeps every run.
+    /// Drops the runs that are not among the last <paramref name="window"/> of their suite and branch, which is how a run is
+    /// read (<see cref="HistoryLedger.PriorRuns"/>), and what only they named; the number that went. 0 keeps every run.
     /// </summary>
-    public int KeepTheLast(int window)
+    public int KeepTheLast(int window) => window <= 0 ? 0 : Drop(PastTheLast(window));
+
+    /// <summary>
+    /// The runs further back than the last <paramref name="window"/> of their suite and branch, oldest first. With
+    /// <paramref name="readable"/>, as many more stay as the newest run of a branch needs for its own report to read as it did: one
+    /// that is an attempt again is read against the runs before its first attempt (<see cref="HistoryRun.EndsHistory"/>).
+    /// </summary>
+    private List<Node> PastTheLast(int window, bool readable = false) =>
+        Runs.GroupBy(r => (r.Suite, r.Stream)).SelectMany(branch => branch.SkipLast(window + (readable ? SinceItsFirstAttempt([.. branch]) : 0))).OrderBy(r => r.At).ToList();
+
+    /// <summary>How many lines of a branch stand between the first attempt of its newest run, that one among them, and the run; 0 for a run made once.</summary>
+    private static int SinceItsFirstAttempt(List<Node> branch)
     {
-        if (window <= 0)
-            return 0;
-        var past = Runs.GroupBy(l => l.Suite, StringComparer.Ordinal).SelectMany(suite => suite.SkipLast(window)).ToList();
-        foreach (var run in past)
+        var first = branch.FindIndex(r => HistoryRunBuilder.IsEarlierAttempt(r.Id, branch[^1].Id));
+        return first < 0 ? 0 : branch.Count - 1 - first;
+    }
+
+    /// <summary>
+    /// Drops runs until the ledger is no larger than <paramref name="bytes"/>, what costs nobody a verdict first. The runs
+    /// further back than the last <paramref name="window"/> of their suite and branch, oldest first. Then whole branches, in
+    /// every suite, the longest without a run first: never one of <paramref name="keep"/>, nor the branch any suite has most
+    /// runs of. Then the oldest run of whichever suite and branch weighs most, again and again; the newest run of each stays,
+    /// whatever its size.
+    /// </summary>
+    public HistoryHeld HoldTo(long bytes, int window, IReadOnlySet<string> keep)
+    {
+        var past = 0;
+        foreach (var run in PastTheLast(window, readable: true))
+        {
+            if (Size <= bytes)
+                break;
+            past += Drop([run]);
+        }
+
+        var idle = new List<string>();
+        var idleRuns = 0;
+        if (Size > bytes)
+        {
+            // A branch any suite has most runs of is that suite's trunk, whatever it is called: a repository's `main` is not
+            // every service's. Of two that both fill the window, the one that ran last, since a finished release branch and a
+            // live trunk both stand at the window once it has been cut to.
+            var trunks = Runs.GroupBy(r => r.Suite)
+                .Select(suite => suite.GroupBy(r => r.Stream).OrderByDescending(b => Math.Min(b.Count(), window)).ThenByDescending(b => b.Max(r => r.At)).First().Key)
+                .Concat(keep).ToHashSet(StringComparer.Ordinal);
+            foreach (var branch in Runs.GroupBy(r => r.Stream).Where(b => !trunks.Contains(b.Key)).OrderBy(b => b.Max(r => r.At)).ToList())
+            {
+                if (Size <= bytes)
+                    break;
+                idleRuns += Drop([.. branch]);
+                idle.Add(branch.Key);
+            }
+        }
+
+        // By weight and not by count: a small suite's runs free next to nothing, and one large suite would take every other
+        // suite's window with its own.
+        var inside = 0;
+        var left = Runs.GroupBy(r => (r.Suite, r.Stream)).Select(b => (b.Key, Runs: new Queue<Node>(b), Weight: b.Sum(r => (long)r.Weight))).Where(b => b.Runs.Count > 1).ToList();
+        var shortened = new HashSet<(string Suite, string Stream)>();
+        while (Size > bytes && left.Count > 0)
+        {
+            var heaviest = 0;
+            for (var i = 1; i < left.Count; i++)
+                if (left[i].Weight > left[heaviest].Weight)
+                    heaviest = i;
+            var (key, runs, weight) = left[heaviest];
+            var oldest = runs.Dequeue();
+            inside += Drop([oldest]);
+            shortened.Add(key);
+            if (runs.Count > 1) left[heaviest] = (key, runs, weight - oldest.Weight);
+            else left.RemoveAt(heaviest);
+        }
+
+        return new HistoryHeld(past, idleRuns, idle, inside,
+            shortened.Select(s => (s.Suite.Length == 0 ? null : s.Suite, s.Stream, Runs.Count(r => r.Suite == s.Suite && r.Stream == s.Stream))).OrderBy(s => s.Item3).ToList());
+    }
+
+    private int Drop(List<Node> runs)
+    {
+        foreach (var run in runs)
+        {
+            _dropped.Add(run.Id, run.At);
             Drop(run);
-        return past.Count;
+        }
+        return runs.Count;
     }
 
     private void Hold(Node node)
@@ -97,28 +215,49 @@ internal sealed class HistoryLedgerCut
     private void Drop(Node node)
     {
         node.Gone = true;
+        if (node.Line is not { } line)
+        {
+            _size -= node.Left;
+        }
+        else
+        {
+            // An entry goes on its own, with the comma it brought; what is left of its line goes with the last of them.
+            foreach (var (list, length) in node.Parts!)
+            {
+                line.Living![list]--;
+                var spared = length + (line.Living[list] > 0 ? 1 : 0);
+                line.Left -= spared;
+                _size -= spared;
+            }
+            if (line.Living!.All(n => n == 0))
+            {
+                line.Gone = true;
+                _size -= line.Left;
+            }
+        }
         foreach (var name in node.Names)
             if (_named.TryGetValue(name, out var other) && other != node && --other.Uses == 0)
                 Drop(other);
     }
 
-    /// <summary>Writes what stays to <paramref name="target"/>, each line in its place behind the header, which a ledger that has none is given.</summary>
-    public void Write(Stream target, string generator)
+    /// <summary>Writes what stays to <paramref name="target"/>, the header first, each line in its place behind it, and the ids of the runs that left last.</summary>
+    public void Write(Stream target)
     {
-        target.Write(_header is { } header ? HistoryLines.At(_source, header.At, header.Length) : Encoding.UTF8.GetBytes(HistoryJson.HeaderLine(generator)));
+        target.Write(_header);
         target.WriteByte((byte)'\n');
         foreach (var line in _lines)
         {
-            // A line with no entry left goes; one that never had any stays as it is.
-            if (line.Gone || (line.Lists is { Count: > 0 } all && all.All(list => list.All(s => s.Entry.Uses == 0))))
+            if (line.Gone)
                 continue;
             var bytes = HistoryLines.At(_source, line.At, line.Length);
-            if (line.Lists is { } lists && lists.Any(list => list.Any(s => s.Entry.Uses == 0)))
+            if (line.Lists is { } lists && line.Left != line.Weight + 1)
                 WriteWithout(target, bytes, lists);
             else
                 target.Write(bytes);
             target.WriteByte((byte)'\n');
         }
+        if (_dropped.Line is { } dropped)
+            target.Write(Encoding.UTF8.GetBytes(dropped + "\n"));
     }
 
     /// <summary>A line without the entries nothing uses, and nothing else of it changed.</summary>
@@ -149,17 +288,21 @@ internal sealed class HistoryLedgerCut
         if (HistoryJson.TryParse(bytes) is not { } parsed)
             return;
 
-        var line = new Node { Kind = parsed.Kind, At = at, Length = length };
+        var line = new Node { Kind = parsed.Kind, At = at, Length = length, Weight = bytes.Length };
         switch (parsed.Kind)
         {
             case HistoryLineKind.Header:
                 // One header stays, the first: it names the Kronikol that made the ledger.
-                _header ??= line;
+                _headerLine ??= line;
                 return;
             case HistoryLineKind.Run:
                 var run = parsed.Run!;
-                (line.Suite, line.Id, line.Names) = (HistoryLedger.SuiteKey(run.Suite), run.Id, NamedBy(run));
+                (line.Suite, line.Stream, line.Id, line.Names) = (HistoryLedger.SuiteKey(run.Suite), run.Stream, run.Id, NamedBy(run));
                 break;
+            case HistoryLineKind.Dropped when !HistoryJson.SaysMore(bytes, line.Kind):
+                // Every such line is one list, written once.
+                _dropped.Take(parsed.Dropped!);
+                return;
             // Of what is keyed, the last line is the one a reader takes, so an earlier one is named by nothing.
             case HistoryLineKind.Roster:
                 var roster = parsed.Roster!;
@@ -195,6 +338,12 @@ internal sealed class HistoryLedgerCut
             line.Lists = lists;
             foreach (var entry in first.Concat(second ?? []))
                 _named[entry.Id] = entry;
+            for (var list = 0; list < lists.Count; list++)
+                foreach (var slice in lists[list])
+                {
+                    slice.Entry.Line = line;
+                    (slice.Entry.Parts ??= new List<(int, int)>(lists.Count)).Add((list, slice.End - slice.Start));
+                }
             return;
         }
         line.Names = (second ?? []).SelectMany(set => set.Names).Distinct(StringComparer.Ordinal).ToArray();
@@ -202,7 +351,11 @@ internal sealed class HistoryLedgerCut
             _named[entry.Id] = line;
     }
 
-    /// <summary>Where each entry stands in each list of a line that has any; null when a list has not one element for each, which no writer of ours leaves.</summary>
+    /// <summary>
+    /// Where each entry stands in each list of a line that has any; null when a list has not one element for each, or has
+    /// anything but a comma between two, which no writer of ours leaves and which would make a cut line weigh what it is not
+    /// counted for.
+    /// </summary>
     private static List<List<Slice>>? Slices(ReadOnlySpan<byte> line, Func<string, Node[]> entriesOf)
     {
         var lists = new List<List<Slice>>();
@@ -225,7 +378,7 @@ internal sealed class HistoryLedgerCut
                 if (isObject)
                     reader.Read();
                 reader.Skip();
-                if (list.Count == entries.Length)
+                if (list.Count == entries.Length || (list.Count > 0 && start != list[^1].End + 1))
                     return null;
                 list.Add(new Slice(start, (int)reader.BytesConsumed, entries[list.Count]));
             }
@@ -245,4 +398,26 @@ internal sealed class HistoryLedgerCut
             .Concat(bridges.Select(b => b.ShapeSet).Prepend(run.ShapeSet).SelectMany(sets => sets ?? []).Where(f => f.Length > 0).Select(f => "set " + f))
             .Prepend("roster " + run.RosterHash).Distinct(StringComparer.Ordinal).ToArray();
     }
+}
+
+/// <summary>What holding a ledger to a size took out of it, by what each run was (<see cref="HistoryLedgerCut.HoldTo"/>).</summary>
+/// <param name="PastTheWindow">Runs further back on their branch than the window asked for.</param>
+/// <param name="Idle">Runs of the branches that went whole.</param>
+/// <param name="IdleBranches">Those branches, the longest without a run first.</param>
+/// <param name="InsideTheWindow">Runs a reader would still have looked back to, the oldest of the heaviest suites.</param>
+/// <param name="Shortened">The suites and branches those were of, with the runs each has left, the fewest first.</param>
+internal sealed record HistoryHeld(int PastTheWindow, int Idle, IReadOnlyList<string> IdleBranches, int InsideTheWindow,
+    IReadOnlyList<(string? Suite, string Stream, int Runs)> Shortened)
+{
+    /// <summary>The runs that went.</summary>
+    public int Runs => PastTheWindow + Idle + InsideTheWindow;
+
+    /// <summary>Run lines written in the smaller form before any went.</summary>
+    public int WrittenSmaller { get; init; }
+
+    /// <summary>Scenario lists written so.</summary>
+    public int ListsWrittenSmaller { get; init; }
+
+    /// <summary>What the file weighs now.</summary>
+    public long Bytes { get; init; }
 }

@@ -45,6 +45,12 @@ inputs:
     description: Alias the scenarios kronikol history record finds renamed.
     required: false
     default: 'false'
+  max-ledger-mb:
+    description: >
+      The most the ledger may weigh, in megabytes. Over it, older lines are written smaller first, and only then are runs
+      dropped, those no run looks back to by default before any other. 0 never drops.
+    required: false
+    default: '50'
   warn-ledger-mb:
     description: Warn when the ledger reaches this many megabytes, since every read fetches it whole. 0 never warns.
     required: false
@@ -66,6 +72,9 @@ outputs:
   ledger-bytes:
     description: The ledger's size in bytes after the fold.
     value: ${{ steps.record.outputs.ledger-bytes }}
+  dropped:
+    description: The number of runs dropped to hold the ledger to max-ledger-mb.
+    value: ${{ steps.record.outputs.dropped }}
 
 runs:
   using: composite
@@ -96,7 +105,10 @@ runs:
         KRONIKOL_HISTORY_RECORD_PULL_REQUESTS: ${{ inputs.record-pull-requests }}
         KRONIKOL_HISTORY_ATTEMPTS: ${{ inputs.attempts }}
         KRONIKOL_HISTORY_ACCEPT_RENAMES: ${{ inputs.accept-renames }}
+        KRONIKOL_HISTORY_MAX_LEDGER_MB: ${{ inputs.max-ledger-mb }}
         KRONIKOL_HISTORY_WARN_LEDGER_MB: ${{ inputs.warn-ledger-mb }}
+        KRONIKOL_HISTORY_CODE_BRANCH: ${{ github.event.repository.default_branch }}
+        KRONIKOL_HISTORY_OWN_REPOSITORY: ${{ inputs.repository == github.repository }}
         KRONIKOL_HISTORY_VERSION: ${{ inputs.version }}
         KRONIKOL_HISTORY_TOOL_COMMAND: ${{ inputs.tool-command }}
       run: bash "$GITHUB_ACTION_PATH/../scripts/record.sh"

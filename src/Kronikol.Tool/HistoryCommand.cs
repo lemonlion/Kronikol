@@ -65,6 +65,16 @@ internal static partial class HistoryCommand
                 case "--by": if (Next() is not { } by) return 2; parsed.By = by; break;
                 case "--fail-on": if (Next() is not { } failOn) return 2; parsed.FailOn = failOn; break;
                 case "--branch": if (Next() is not { } branch) return 2; parsed.Branch = branch; break;
+                case "--keep-branch": if (Next() is not { } keepBranch) return 2; parsed.KeepBranches.Add(keepBranch); break;
+                case "--max-size":
+                    if (Next() is not { } maxSize) return 2;
+                    if (ParseSize(maxSize) is not { } parsedSize)
+                    {
+                        error.WriteLine("--max-size takes a size like 50MB: the most the ledger may weigh after the command (KB, MB or GB of 1,024 steps; a bare number is megabytes; 0 sets no limit).");
+                        return 2;
+                    }
+                    parsed.MaxSize = parsedSize;
+                    break;
                 case "--run-id": if (Next() is not { } runId) return 2; parsed.RunId = runId; break;
                 case "--release": parsed.Release = true; break;
                 case "--list": parsed.List = true; break;
@@ -165,12 +175,21 @@ internal static partial class HistoryCommand
             }
         }
 
+        // A window of 0 keeps every run, and a size has to be able to take some.
+        if (parsed is { MaxSize: > 0, Window: 0 })
+        {
+            error.WriteLine("--max-size takes a --window of 1 or more: the runs of each suite and branch that go last.");
+            return 2;
+        }
+
         return verb switch
         {
-            "record" => Record(parsed.Inputs, parsed.Ledger, parsed.AcceptRenames, getEnv, @out, error),
+            "record" => Record(parsed, getEnv, @out, error),
             "init" => Init(parsed.Ledger, getEnv, @out, error),
             "show" => Show(parsed.Inputs, parsed.Ledger, parsed.Suite, parsed.Window ?? DefaultWindow, getEnv, @out, error),
             "verify" => Verify(parsed.Inputs, parsed.Ledger, getEnv, @out, error),
+            "prune" when parsed.MaxSize is > 0 => HoldTo(parsed, getEnv, @out, error),
+            "prune" when parsed is { MaxSize: 0, Window: null } => NoLimit(@out),
             "prune" => Rewrite(parsed.Inputs, parsed.Ledger, parsed.Window ?? DefaultWindow, compact: false, getEnv, @out, error),
             "compact" => Rewrite(parsed.Inputs, parsed.Ledger, parsed.Window ?? DefaultWindow, compact: true, getEnv, @out, error),
             "gate" => Gate(parsed, getEnv, @out, error),
@@ -187,6 +206,90 @@ internal static partial class HistoryCommand
         error.WriteLine($"Unknown history command: {verb}");
         PrintUsage(error);
         return 2;
+    }
+
+    // ─── The size a ledger is held to ──────────────────────────
+
+    /// <summary>A size as a person writes one (<c>50MB</c>, <c>50</c>, <c>0.5 MB</c>, <c>900kb</c>), in bytes; null when it is none.</summary>
+    internal static long? ParseSize(string text)
+    {
+        var trimmed = text.Trim();
+        var (unit, digits) = trimmed.ToUpperInvariant() switch
+        {
+            var t when t.EndsWith("KB", StringComparison.Ordinal) => (1024.0, trimmed[..^2]),
+            var t when t.EndsWith("MB", StringComparison.Ordinal) => (1048576.0, trimmed[..^2]),
+            var t when t.EndsWith("GB", StringComparison.Ordinal) => (1073741824.0, trimmed[..^2]),
+            _ => (1048576.0, trimmed)
+        };
+        return double.TryParse(digits.Trim(), NumberStyles.AllowDecimalPoint, CultureInfo.InvariantCulture, out var number) && double.IsFinite(number) && number * unit < long.MaxValue
+            ? (long)(number * unit)
+            : null;
+    }
+
+    private static string Megabytes(long bytes) => (bytes / 1048576.0).ToString("0.#", CultureInfo.InvariantCulture) + " MB";
+
+    private static string Count(int n, string what) => $"{n.ToString(CultureInfo.InvariantCulture)} {what}{(n == 1 ? "" : "s")}";
+
+    /// <summary>What holding the ledger to its size took, in one line: what was written smaller, how many runs were dropped and which ones they were, and what it weighs now. The history action reads the number out of it.</summary>
+    private static string Said(HistoryHeld held, HistoryLimit limit)
+    {
+        var parts = new List<string>();
+        if (held.WrittenSmaller > 0)
+            parts.Add($"{Count(held.WrittenSmaller, "line")} written smaller");
+        else if (held.ListsWrittenSmaller > 0)
+            parts.Add($"{Count(held.ListsWrittenSmaller, "scenario list")} written smaller");
+        if (held.Runs > 0)
+        {
+            var which = new List<string>();
+            if (held.PastTheWindow > 0)
+                which.Add($"{Number(held.PastTheWindow)} more than {Number(limit.Window - 1)} back on their branch");
+            if (held.Idle > 0)
+                which.Add($"{Number(held.Idle)} of {(held.IdleBranches.Count == 1 ? "an idle branch" : Number(held.IdleBranches.Count) + " idle branches")} ({Listed(held.IdleBranches)})");
+            if (held.InsideTheWindow > 0)
+                which.Add($"{Number(held.InsideTheWindow)} a reader looks back to ({Listed(held.Shortened.Select(s => $"{s.Suite ?? "no suite"} on {s.Stream} down to {Number(s.Runs)}").ToList())})");
+            parts.Add($"{Count(held.Runs, "run")} dropped: {string.Join(", ", which)}");
+        }
+        var did = parts.Count > 0 ? string.Join("; ", parts) : "nothing left to drop";
+        return held.Bytes <= limit.Bytes
+            ? $"held to {Megabytes(limit.Bytes)}: {did}; {Megabytes(held.Bytes)} now"
+            : $"held to {Megabytes(limit.Bytes)} as far as it goes: {did}; {Megabytes(held.Bytes)} now, as the newest run of each suite and branch stays";
+    }
+
+    private static string Number(int n) => n.ToString(CultureInfo.InvariantCulture);
+
+    private static string Listed(IReadOnlyList<string> names) => string.Join(", ", names.Take(3)) + (names.Count > 3 ? ", …" : "");
+
+    /// <summary><c>prune --max-size 0</c>: what the option says of itself, and not the window that is dropped to when neither is given.</summary>
+    private static int NoLimit(TextWriter @out)
+    {
+        @out.WriteLine("--max-size 0 sets no limit, so nothing is dropped. --window N drops the runs past the last N of each suite and branch.");
+        return 0;
+    }
+
+    /// <summary><c>prune --max-size</c>: the ledger held to a size as it stands, no more dropped than the size asks.</summary>
+    private static int HoldTo(Args args, Func<string, string?> getEnv, TextWriter @out, TextWriter error)
+    {
+        if (args.Inputs.Count > 0)
+        {
+            error.WriteLine("prune takes no positional arguments; name the ledger with --history.");
+            return 2;
+        }
+        var ledger = Locate(args.Ledger, null, getEnv, error, mustExist: true);
+        if (ledger is null)
+            return 2;
+        var limit = new HistoryLimit(args.MaxSize!.Value, args.Window ?? HistoryLimit.DefaultWindow, args.KeepBranches);
+        try
+        {
+            @out.WriteLine(HistoryLedgerWriter.HoldTo(ledger, limit, Commands.Version, HistoryLockBudget.Patient) is { } held
+                ? $"{ledger}: {Said(held, limit)}"
+                : $"{ledger}: {Megabytes(new FileInfo(ledger).Length)}, under {Megabytes(limit.Bytes)} already; nothing to do");
+            return 0;
+        }
+        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or InvalidOperationException)
+        {
+            error.WriteLine($"Could not prune {ledger}: {exception.Message}");
+            return 1;
+        }
     }
 
     // ─── Ledger resolution ─────────────────────────────────────
@@ -250,8 +353,9 @@ internal static partial class HistoryCommand
     /// of one run becoming one line, a run already recorded left alone. The runs are appended in the order they
     /// ended; the shards of one run are laid in an order of their own (<see cref="HistoryFold"/>).
     /// </summary>
-    private static int Record(IReadOnlyList<string> inputs, string? explicitLedger, bool acceptRenames, Func<string, string?> getEnv, TextWriter @out, TextWriter error)
+    private static int Record(Args args, Func<string, string?> getEnv, TextWriter @out, TextWriter error)
     {
+        var (inputs, explicitLedger, acceptRenames) = (args.Inputs, args.Ledger, args.AcceptRenames);
         if (inputs.Count == 0)
         {
             error.WriteLine($"Nothing to record. Pass one or more reports directories (searched for {HistoryFormat.FragmentFileName}) or fragment files.");
@@ -299,12 +403,25 @@ internal static partial class HistoryCommand
             ? (f.Path, f.Fragment with { Run = f.Fragment.Run with { Generator = wrote } })
             : f).ToList();
 
+        // Read once and held from here to the write, so what each line is made against is what the file still holds then
+        // (plans/HISTORY_SIZE_PLAN.md 5.3).
+        HistoryLedgerSession session;
+        try
+        {
+            session = HistoryLedgerSession.Open(ledger, Commands.Version, HistoryLockBudget.Patient);
+        }
+        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+        {
+            error.WriteLine($"Could not open the ledger at {ledger}: {exception.Message}");
+            return 1;
+        }
+        using var opened = session;
+
         // The consumer's earlier patterns are in the ledger alone, so a run that read none bridged none of them: each is
         // bridged here from the fragment's raw calls, before the fold, which folds them as any bridge (Q18).
-        if (fragments.Any(f => f.Fragment.RawCalls is not null) && HistoryLedgerReader.Read(ledger, DefaultWindow).Ledger is { } held)
-            fragments = fragments.Select(f => f.Fragment.RawCalls is null
-                ? f
-                : (f.Path, f.Fragment with { Run = HistoryBridges.WithRules(f.Fragment.Run, f.Fragment.RawCalls, held.RulesOf(f.Fragment.Run.Suite)) })).ToList();
+        fragments = fragments.Select(f => f.Fragment.RawCalls is null
+            ? f
+            : (f.Path, f.Fragment with { Run = HistoryBridges.WithRules(f.Fragment.Run, f.Fragment.RawCalls, session.Ledger.RulesOf(f.Fragment.Run.Suite)) })).ToList();
 
         // A newer Kronikol's fragment folds, its members carried as they were, but by this tool's rules: the History action
         // installs the tool its folder's VERSION file names, which a package upgrade does not move.
@@ -319,6 +436,9 @@ internal static partial class HistoryCommand
         if (retainedSkipped > 0)
             @out.WriteLine($"{retainedSkipped} retained fragment(s) of other runs left alone (under {RunsFolderName}/)");
         var folded = HistoryFold.Fold(attempted);
+        var target = CiMetadataDetector.PullRequestTarget(getEnv);
+        // Said once the file has been written: until then none of them is recorded.
+        var recorded = new List<string>();
         var appended = 0;
         var duplicates = 0;
         var failed = 0;
@@ -328,7 +448,7 @@ internal static partial class HistoryCommand
         {
             var (roster, run, shapes) = foldedRun;
             var line = run;
-            var previous = LastFullRoster(HistoryLedgerReader.Read(ledger, DefaultWindow).Ledger, run);
+            var previous = LastFullRoster(session.Ledger, run);
             // The ids Kronikol itself changed, which the line names (Q15): no rename to suggest, and no scenario missing.
             if (previous is not null && HistoryAliases.With(null, [line]) is { } own)
                 previous = own.Apply(previous);
@@ -378,12 +498,9 @@ internal static partial class HistoryCommand
             // A fragment bridges every rule Kronikol keeps; the ledger's line keeps only those its window holds (#190 R0):
             // its own stream's, and on a pull request its target's, which it is read against, as a run in process keeps
             // (#192 R1; until then a pull request's first run kept no bridge its target needed).
-            if (line.Bridge is { Count: > 0 } && HistoryLedgerReader.Read(ledger, DefaultWindow).Ledger is { } read)
-                line = HistoryBridges.ForWindow(line, new[] { line.Stream, CiMetadataDetector.PullRequestTarget(getEnv) }
-                    .OfType<string>().Distinct(StringComparer.Ordinal)
-                    .SelectMany(stream => read.PriorRuns(line, stream, DefaultWindow)));
+            line = HistoryBridges.ForWindow(line, session.Ledger.RulesBefore(line, new[] { line.Stream, target }.OfType<string>(), DefaultWindow));
 
-            var result = HistoryLedgerWriter.Append(ledger, roster, line, Commands.Version, shapes: shapes);
+            var result = session.Add(roster, line, shapes);
             var label = $"{run.Id}  {HistorySuites.Name(run.Suite)}  {Scenarios(line)}"
                         + (run.Shards > 1 ? $" from {run.Shards} shards" : "")
                         + (attemptCounts.GetValueOrDefault((run.Suite, run.Id)) is var tries and > 1 ? $", {tries} attempts" : "")
@@ -392,10 +509,14 @@ internal static partial class HistoryCommand
             {
                 case HistoryAppendOutcome.Appended:
                     appended++;
-                    @out.WriteLine($"recorded   {label}");
+                    recorded.Add($"recorded   {label}");
                     // What the fold had to give up: shards fingerprinted under different templating rules.
                     if (foldedRun.Note is { } note)
-                        @out.WriteLine($"  ! {note}");
+                        recorded.Add($"  ! {note}");
+                    break;
+                case HistoryAppendOutcome.Dropped:
+                    duplicates++;
+                    @out.WriteLine($"dropped    {label}  (recorded before, and dropped from the ledger since: not recorded again, as it would stand as the newest run)");
                     break;
                 case HistoryAppendOutcome.Duplicate:
                     duplicates++;
@@ -408,7 +529,26 @@ internal static partial class HistoryCommand
             }
         }
 
+        var limit = args.MaxSize is > 0 and var size ? new HistoryLimit(size, args.Window ?? HistoryLimit.DefaultWindow, args.KeepBranches) : null;
+        HistoryHeld? held = null;
+        try
+        {
+            held = session.Save(limit, target);
+        }
+        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+        {
+            error.WriteLine($"not recorded  {Count(appended, "run")}: could not write the ledger at {ledger}: {exception.Message}");
+            (failed, appended) = (failed + appended, 0);
+            recorded.Clear();
+        }
+        foreach (var said in recorded)
+            @out.WriteLine(said);
+
         @out.WriteLine($"{appended} run(s) recorded, {duplicates} already there, {failed} failed, from {fragments.Count} fragment(s) → {ledger}");
+        if (held is not null)
+            @out.WriteLine(Said(held, limit!));
+        else if (limit is null && session.Length >= HistoryFormat.LargeLedger)
+            @out.WriteLine($"The ledger is {Megabytes(session.Length)}, and GitHub refuses a push that holds a file over 100 MiB: --max-size {HistoryFormat.LargeLedger / 1048576}MB holds it to a size, dropping first what no reader looks back to.");
         return failed > 0 || unreadable > 0 ? 1 : 0;
     }
 
@@ -564,19 +704,20 @@ internal static partial class HistoryCommand
     /// <summary>The previous roster with every aliased id replaced by its current one, so a rename is not a missing scenario.</summary>
     private static HistoryRoster WithAliases(HistoryRoster previous, HistoryAliases aliases) => aliases.Apply(previous);
 
-    private static HistoryRoster? LastFullRoster(HistoryLedger? held, HistoryRun run)
+    /// <summary>
+    /// The tests of the last full run before a run, by the names the ledger calls them: what the run is partial against, and what a
+    /// renamed scenario is looked for in. Null when its branch has no full run.
+    /// </summary>
+    private static HistoryRoster? LastFullRoster(HistoryLedger held, HistoryRun run)
     {
-        if (held is null)
-            return null;
         // An earlier attempt of the same CI run is no run before it, and holds what the suite holds.
         if (held.WholeAttemptBefore(run) is { } attempt && held.Roster(attempt.RosterHash) is { } attempted)
             return HistoryAnalyzer.TestsOf(attempted, attempt);
         // Its own stream's, as a run in process reads it (HistoryAnalyzer): another branch's scenarios are none this run can be missing.
-        var runs = held.PriorRuns(run, run.Stream, DefaultWindow);
         // Its tests: a scenario it recorded as not a test is none this run can be missing (HistoryAnalyzer.TestsOf).
-        for (var i = runs.Count - 1; i >= 0; i--)
-            if (runs[i].Partial != true && held.Roster(runs[i].RosterHash) is { } roster)
-                return HistoryAnalyzer.TestsOf(roster, runs[i]);
+        foreach (var earlier in held.NewestBefore(run, run.Stream, DefaultWindow))
+            if (earlier.Partial != true && held.Roster(earlier.RosterHash) is { } roster)
+                return HistoryAnalyzer.TestsOf(roster, earlier);
         return null;
     }
 
@@ -747,6 +888,10 @@ internal static partial class HistoryCommand
             return 1;
         }
 
+        // A rewrite cut short may have left the ledger torn and the copy beside it whole, and compact would write over it.
+        if (HistoryLedgerWriter.CutShort(ledger) is { } cutShort)
+            findings = [cutShort, .. findings];
+
         if (findings.Count == 0)
         {
             @out.WriteLine($"verified {ledger}: no findings");
@@ -780,14 +925,12 @@ internal static partial class HistoryCommand
         try
         {
             var result = compact
-                ? HistoryLedgerWriter.Compact(ledger, window, Commands.Version)
-                : HistoryLedgerWriter.Prune(ledger, window, Commands.Version);
+                ? HistoryLedgerWriter.Compact(ledger, window, Commands.Version, HistoryLockBudget.Patient)
+                : HistoryLedgerWriter.Prune(ledger, window, Commands.Version, HistoryLockBudget.Patient);
             @out.WriteLine(compact
-                ? $"compacted {ledger}: {result.RunsKept.ToString(CultureInfo.InvariantCulture)} run(s) kept in format v{result.Version.ToString(CultureInfo.InvariantCulture)}, error text kept for the last {window.ToString(CultureInfo.InvariantCulture)} run(s) per suite, {result.RostersDropped.ToString(CultureInfo.InvariantCulture)} unreferenced roster(s) dropped"
+                ? $"compacted {ledger}: {result.RunsKept.ToString(CultureInfo.InvariantCulture)} run(s) kept in format v{result.Version.ToString(CultureInfo.InvariantCulture)}, error text kept for the last {window.ToString(CultureInfo.InvariantCulture)} run(s) per suite and branch, {result.RostersDropped.ToString(CultureInfo.InvariantCulture)} unreferenced roster(s) dropped"
                   + (result.RunsWrittenSmaller > 0 ? $", {result.RunsWrittenSmaller.ToString(CultureInfo.InvariantCulture)} run line(s) written smaller" : "")
-                : $"pruned {ledger}: {result.RunsDropped.ToString(CultureInfo.InvariantCulture)} run(s) dropped, {result.RunsKept.ToString(CultureInfo.InvariantCulture)} kept (the last {window.ToString(CultureInfo.InvariantCulture)} per suite), {result.RostersDropped.ToString(CultureInfo.InvariantCulture)} unreferenced roster(s) dropped");
-            if (!compact)
-                @out.WriteLine("Note: pruning makes the repository larger, not smaller — dropping the oldest line breaks git's delta chains. It is a read-cost control.");
+                : $"pruned {ledger}: {result.RunsDropped.ToString(CultureInfo.InvariantCulture)} run(s) dropped, {result.RunsKept.ToString(CultureInfo.InvariantCulture)} kept (the last {window.ToString(CultureInfo.InvariantCulture)} per suite and branch), {result.RostersDropped.ToString(CultureInfo.InvariantCulture)} unreferenced roster(s) dropped");
             return 0;
         }
         catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or InvalidOperationException)
@@ -807,7 +950,7 @@ internal static partial class HistoryCommand
         writer.WriteLine("  init                                          create the ledger above the working directory and add the merge=union attribute");
         writer.WriteLine("  show     [--suite NAME] [--window N]          what the ledger holds: per suite, the runs, the streams, the last run");
         writer.WriteLine("  verify                                        check the file's structure; exit 1 with every finding when it is not sound");
-        writer.WriteLine("  prune    [--window N]                         rewrite without the runs outside the window (default 50) - a read-cost control");
+        writer.WriteLine("  prune    [--window N | --max-size 50MB]       rewrite without the runs outside the last N of each suite and branch (default 50), or without as many as a size asks");
         writer.WriteLine("  compact  [--window N]                         rewrite in the current format, every run kept, error text kept for the window");
         writer.WriteLine("  gate     <report|dir> [--fail-on LIST]         exit 1 on what the ledger says is new: --fail-on new-failures,flaky,duration-regression,behaviour-change");
         writer.WriteLine("           [--max-new-failures N] [--min-pass-rate X] [--flaky-threshold X] [--slower-by X] [--slower-min-ms N] [--alternating-runs N] [--count-runs N] [--degraded-by X] [--min-runs N] [--branch NAME] [--suite NAME]   (default: new-failures; --branch: a pull request's target; --suite: one test project of a merged report)");
@@ -820,6 +963,8 @@ internal static partial class HistoryCommand
         writer.WriteLine();
         writer.WriteLine("  --history FILE   the ledger, instead of $KRONIKOL_HISTORY or the .kronikol/history.jsonl above the working directory");
         writer.WriteLine("  record --accept-renames   write the rename aliases record suggests");
+        writer.WriteLine("  record|prune --max-size 50MB [--window N] [--keep-branch NAME]...   hold the ledger to a size: its older lines are written smaller first, then runs go that are");
+        writer.WriteLine("                            not among the last N (default 51) of their suite and branch, then idle branches, then the oldest of the largest suite");
         writer.WriteLine();
         writer.WriteLine("  Reading the ledger against a report is `kronikol query history <report>`.");
         writer.WriteLine("  Exit codes: 0 done, 1 could not read or write, 2 usage.");

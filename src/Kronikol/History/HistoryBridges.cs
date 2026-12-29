@@ -28,9 +28,42 @@ internal static class HistoryBridges
         if (run.Bridge is not { Count: > 0 } bridge)
             return run;
 
-        var rules = window.Where(r => r.ShapeSet is not null).Select(HistoryBridge.RuleOf).ToHashSet(StringComparer.Ordinal);
+        return ForWindow(run, window.Where(r => r.ShapeSet is not null).Select(HistoryBridge.RuleOf).ToHashSet(StringComparer.Ordinal));
+    }
+
+    /// <summary><see cref="ForWindow(HistoryRun, IEnumerable{HistoryRun})"/> for a window known by the rules its runs were made under.</summary>
+    public static HistoryRun ForWindow(HistoryRun run, IReadOnlySet<string> rules)
+    {
+        if (run.Bridge is not { Count: > 0 } bridge)
+            return run;
         var kept = bridge.Where(p => rules.Contains(p.Key)).ToDictionary(p => p.Key, p => p.Value, StringComparer.Ordinal);
         return kept.Count == bridge.Count ? run : run with { Bridge = kept.Count > 0 ? kept : null };
+    }
+
+    /// <summary>
+    /// The rules of a suite's lines that a run can bridge: those of a version Kronikol keeps, under patterns some line recorded
+    /// (<paramref name="templatesOf"/>, by their hash), compiled once for each.
+    /// </summary>
+    public static IReadOnlyList<HistoryRule> Compiled(IEnumerable<(int Version, string? Hash)> made, Func<string, IReadOnlyList<HistoryShapeTemplate>?> templatesOf)
+    {
+        var rules = new List<HistoryRule>();
+        var compiled = new Dictionary<string, HistoryShapeRules?>(StringComparer.Ordinal);
+        foreach (var (version, hash) in made)
+        {
+            if (!InteractionShape.KeptVersions.Contains(version))
+                continue;
+            if (hash is null)
+            {
+                rules.Add(new HistoryRule(version, null));
+                continue;
+            }
+            if (!compiled.TryGetValue(hash, out var patterns))
+                compiled[hash] = patterns = templatesOf(hash) is { Count: > 0 } templates
+                                            && HistoryShapeRules.Create(templates) is { } created && string.Equals(created.Hash, hash, StringComparison.Ordinal) ? created : null;
+            if (patterns is not null)
+                rules.Add(new HistoryRule(version, patterns));
+        }
+        return rules;
     }
 
     /// <summary>

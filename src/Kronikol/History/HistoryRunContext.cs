@@ -290,12 +290,18 @@ public sealed class HistoryRunContext
                 case HistoryAppendOutcome.Amended:
                     AppendedHere[key] = true;
                     break;
-                case HistoryAppendOutcome.Duplicate:
+                // Recorded before and let go since, to hold the ledger to a size: there is nothing to write again.
+                case HistoryAppendOutcome.Duplicate or HistoryAppendOutcome.Dropped:
                     break;
                 default:
                     ReportDiagnosticsScope.Record(DiagnosticKind.HistoryUnavailable, result.Message ?? $"the run was not appended to the ledger at {path} ({result.Outcome})");
                     break;
             }
+            // Whoever appends to it is who can shorten it; on CI that is the step that records, which says so itself.
+            if (new FileInfo(path) is { Exists: true, Length: >= HistoryFormat.LargeLedger and var bytes })
+                ReportDiagnosticsScope.Record(DiagnosticKind.HistoryLedgerLarge,
+                    $"the ledger at {path} is {(bytes / 1048576.0).ToString("0", System.Globalization.CultureInfo.InvariantCulture)} MB. Every run reads it whole, and GitHub refuses a push that holds a file over 100 MiB: "
+                    + $"kronikol history prune --max-size {HistoryFormat.LargeLedger / 1048576}MB --history \"{path}\" holds it to a size, dropping first what no reader looks back to");
             return result;
         }
         catch (Exception exception)

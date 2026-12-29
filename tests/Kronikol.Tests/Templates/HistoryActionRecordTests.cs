@@ -1,4 +1,5 @@
 using System.Text.RegularExpressions;
+using Kronikol.History;
 
 namespace Kronikol.Tests.Templates;
 
@@ -207,7 +208,21 @@ public class HistoryActionRecordTests
         Assert.DoesNotMatch(new Regex("\"argv\":\\[[^\\]]*\"(push|commit)\""), File.Exists(trace) ? File.ReadAllText(trace) : "");
     }
 
-    // ─── The host's file limit ──────────────────────────────────
+    // ─── With an older tool: the host's file limit ──────────────
+
+    /// <summary>
+    /// The tool built with these tests, answering as one from before <c>--max-size</c> does: its usage does not name the option,
+    /// and given it, it exits 2. <paramref name="prune"/> is a shell command to run in place of its <c>history prune</c>.
+    /// </summary>
+    private static Dictionary<string, string> AnOlderTool(HistoryWorld world, string? prune = null)
+    {
+        var tool = Path.Combine(world.Root, "older.sh");
+        File.WriteAllText(tool, "for given in \"$@\"; do [ \"$given\" != --max-size ] || { echo 'Unknown option: --max-size' >&2; exit 2; }; done\n"
+            + $"if [ \"$1 $2\" = 'history --help' ]; then {ChildProcess.ToolCommand} \"$@\" | grep -v -e --max-size; exit 0; fi\n"
+            + (prune is null ? "" : $"if [ \"$1 $2\" = 'history prune' ]; then {prune} fi\n")
+            + $"exec {ChildProcess.ToolCommand} \"$@\"\n");
+        return new() { ["path"] = ".", ["tool-command"] = $"bash \"{ChildProcess.Slashes(tool)}\"" };
+    }
 
     /// <summary>
     /// A data branch whose ledger holds <paramref name="runs"/> runs of suite A, gh:1:1 up, and a job of the run after them.
@@ -240,7 +255,7 @@ public class HistoryActionRecordTests
         // GitHub refuses a push that holds a file over 100 MiB, and from then on no run is recorded (#246).
         var (job, seeded, _, limit) = AtTheHostsLimit(world, runs: 60, limit: 1.0);
 
-        var record = HistoryWorld.Record(job, FromWorkspace);
+        var record = HistoryWorld.Record(job, AnOlderTool(world));
 
         Assert.True(record.Succeeded, record.ToString());
         Assert.Equal(0, world.Origin.Refusals);
@@ -251,6 +266,8 @@ public class HistoryActionRecordTests
         Assert.Equal(written.Length.ToString(), record.Outputs["ledger-bytes"]);
         // It says what stays, and which commit still holds the rest: the branch's history keeps every line.
         var warning = Assert.Single(record.Warnings);
+        Assert.Contains("older than max-ledger-mb", Assert.Single(record.Notices), StringComparison.Ordinal);
+        Assert.Equal("0", record.Outputs["dropped"]);
         Assert.Contains("100 MiB", warning, StringComparison.Ordinal);
         Assert.Contains("the last 50 runs of each suite", warning, StringComparison.Ordinal);
         Assert.Contains(seeded, warning, StringComparison.Ordinal);
@@ -263,7 +280,7 @@ public class HistoryActionRecordTests
         using var world = new HistoryWorld();
         var (job, _, _, _) = AtTheHostsLimit(world, runs: 60, limit: 1.2);
 
-        var record = HistoryWorld.Record(job, FromWorkspace);
+        var record = HistoryWorld.Record(job, AnOlderTool(world));
 
         Assert.True(record.Succeeded, record.ToString());
         Assert.Equal(Keys(1, 61), world.Ledger().RunKeys);
@@ -277,7 +294,7 @@ public class HistoryActionRecordTests
         using var world = new HistoryWorld();
         var (job, _, _, limit) = AtTheHostsLimit(world, runs: 60, limit: 0.5);
 
-        var record = HistoryWorld.Record(job, FromWorkspace);
+        var record = HistoryWorld.Record(job, AnOlderTool(world));
 
         Assert.True(record.Succeeded, record.ToString());
         Assert.Equal(Keys(37, 61), world.Ledger().RunKeys);
@@ -296,14 +313,10 @@ public class HistoryActionRecordTests
         using var world = new HistoryWorld();
         // Close enough to the limit to prune, and either still under it or past it with the new run.
         var (job, seeded, _, _) = AtTheHostsLimit(world, runs: 60, limit: overTheLimit ? 1.0 : 1.04);
-        // Every released prune empties the file before it writes it again, and this one is killed before or while it does.
-        var tool = Path.Combine(world.Root, "killed.sh");
-        File.WriteAllText(tool, "case \"$1 $2\" in 'history prune')\n"
-            + "  while [ $# -gt 0 ] && [ \"$1\" != --history ]; do shift; done\n"
-            + "  file=$(cygpath -u \"$2\" 2> /dev/null || printf '%s' \"$2\")\n"
-            + $"  head -c {leaves} \"$file\" > \"$file.part\"; cat \"$file.part\" > \"$file\"; exit {exit};;\nesac\nexec {ChildProcess.ToolCommand} \"$@\"\n");
-
-        var record = HistoryWorld.Record(job, new Dictionary<string, string> { ["path"] = ".", ["tool-command"] = $"bash \"{ChildProcess.Slashes(tool)}\"" });
+        // Every prune released before 5.42.0 empties the file before it writes it again, and this one is killed before or while it does.
+        var record = HistoryWorld.Record(job, AnOlderTool(world, prune: "while [ $# -gt 0 ] && [ \"$1\" != --history ]; do shift; done; "
+            + "file=$(cygpath -u \"$2\" 2> /dev/null || printf '%s' \"$2\"); "
+            + $"head -c {leaves} \"$file\" > \"$file.part\"; cat \"$file.part\" > \"$file\"; exit {exit};"));
 
         Assert.Contains(record.Warnings, w => w.Contains("could not shorten it", StringComparison.Ordinal));
         if (overTheLimit)
@@ -335,7 +348,7 @@ public class HistoryActionRecordTests
         world.Origin.RefuseFilesOver(limit);
         job.Env["KH_FILE_LIMIT"] = limit.ToString();
 
-        var record = HistoryWorld.Record(job, FromWorkspace);
+        var record = HistoryWorld.Record(job, AnOlderTool(world));
 
         Assert.True(record.Succeeded, record.ToString());
         Assert.Equal(["gh:3:1 A"], world.Ledger().RunKeys);
@@ -359,7 +372,7 @@ public class HistoryActionRecordTests
         var job = JobWithFragments(world, 1, "A");
         job.Env["KH_FILE_LIMIT"] = limit.ToString();
 
-        var record = HistoryWorld.Record(job, FromWorkspace);
+        var record = HistoryWorld.Record(job, AnOlderTool(world));
 
         Assert.True(record.Succeeded, record.ToString());
         Assert.Equal(["gh:1:1 A"], world.Ledger().RunKeys);
@@ -375,12 +388,132 @@ public class HistoryActionRecordTests
         var job = JobWithFragments(world, 60, "A");
         job.Env["KH_FILE_LIMIT"] = "1000";
 
-        var record = HistoryWorld.Record(job, FromWorkspace);
+        var record = HistoryWorld.Record(job, AnOlderTool(world));
 
         Assert.True(record.Succeeded, record.ToString());
         Assert.Equal("false", record.Outputs["pushed"]);
         Assert.Equal(seeded, world.Origin.Tip(HistoryWorld.Branch));
         Assert.Empty(record.Warnings);
+    }
+
+    // ─── Held to a size ─────────────────────────────────────────
+
+    /// <summary>A number of bytes as <c>max-ledger-mb</c> takes it.</summary>
+    private static string Megabytes(double bytes) => (bytes / 1048576).ToString("0.######", System.Globalization.CultureInfo.InvariantCulture);
+
+    private static Dictionary<string, string> HeldTo(double bytes) => new() { ["path"] = ".", ["max-ledger-mb"] = Megabytes(bytes) };
+
+    [Fact]
+    public void A_ledger_over_its_size_loses_what_no_run_looks_back_to_and_says_where_it_is()
+    {
+        HistoryWorld.SkipWithoutBashOrGit();
+        using var world = new HistoryWorld();
+        // Past what the origin takes with one run more: from then on no run was recorded (#246).
+        var (job, seeded, size, limit) = AtTheHostsLimit(world, runs: 60, limit: 1.0);
+
+        var record = HistoryWorld.Record(job, HeldTo(size * 0.95));
+
+        Assert.True(record.Succeeded, record.ToString());
+        Assert.Equal(0, world.Origin.Refusals);
+        var left = world.Ledger().RunKeys;
+        Assert.InRange(left.Count, 51, 60);
+        Assert.Equal(Keys(62 - left.Count, 61), left);
+        Assert.InRange(int.Parse(record.Outputs["ledger-bytes"]), 1, (int)(size * 0.95));
+        Assert.Equal((61 - left.Count).ToString(), record.Outputs["dropped"]);
+        Assert.Empty(record.Warnings);
+        Assert.Empty(record.Notices);
+        var summary = job.Summary.ToString();
+        Assert.Contains($"{61 - left.Count} runs dropped: {61 - left.Count} more than 50 back on their branch", summary, StringComparison.Ordinal);
+        Assert.Contains($"`git show {seeded}:history.jsonl`", summary, StringComparison.Ordinal);
+
+        // That run's job again, though its line is gone: it is not recorded as the newest, and nothing is pushed.
+        var tip = world.Origin.Tip(HistoryWorld.Branch);
+        var again = HistoryWorld.Record(JobWithFragments(world, 1, "A"), HeldTo(size * 0.95));
+        Assert.True(again.Succeeded, again.ToString());
+        Assert.Equal(("0", "1", "false"), (again.Outputs["recorded"], again.Outputs["duplicates"], again.Outputs["pushed"]));
+        Assert.Equal(tip, world.Origin.Tip(HistoryWorld.Branch));
+    }
+
+    [Fact]
+    public void A_ledger_under_its_size_drops_nothing_and_fifty_is_the_size_unless_told()
+    {
+        HistoryWorld.SkipWithoutBashOrGit();
+        using var world = new HistoryWorld();
+        var (job, _, _, _) = AtTheHostsLimit(world, runs: 60, limit: 1.2);
+        var seen = Path.Combine(world.Root, "seen.txt");
+        var tool = Path.Combine(world.Root, "seen.sh");
+        File.WriteAllText(tool, $"printf '%s\\n' \"$*\" >> \"{ChildProcess.Slashes(seen)}\"\nexec {ChildProcess.ToolCommand} \"$@\"\n");
+
+        var record = HistoryWorld.Record(job, new Dictionary<string, string> { ["path"] = ".", ["tool-command"] = $"bash \"{ChildProcess.Slashes(tool)}\"" });
+
+        Assert.True(record.Succeeded, record.ToString());
+        Assert.Equal(Keys(1, 61), world.Ledger().RunKeys);
+        Assert.Equal("0", record.Outputs["dropped"]);
+        Assert.DoesNotContain("over its size", job.Summary.ToString(), StringComparison.Ordinal);
+        Assert.Contains("--max-size 50MB", File.ReadAllLines(seen).Single(l => l.StartsWith("history record", StringComparison.Ordinal)), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void Zero_never_drops_and_the_warning_says_what_would()
+    {
+        HistoryWorld.SkipWithoutBashOrGit();
+        using var world = new HistoryWorld();
+        var (job, _, _, _) = AtTheHostsLimit(world, runs: 60, limit: 1.2);
+
+        var record = HistoryWorld.Record(job, new Dictionary<string, string> { ["path"] = ".", ["max-ledger-mb"] = "0", ["warn-ledger-mb"] = "0.001" });
+
+        Assert.True(record.Succeeded, record.ToString());
+        Assert.Equal(Keys(1, 61), world.Ledger().RunKeys);
+        Assert.Contains("max-ledger-mb", Assert.Single(record.Warnings), StringComparison.Ordinal);
+    }
+
+    [Theory]
+    [InlineData("50MB")]
+    [InlineData("-1")]
+    [InlineData("1.2.3")]
+    [InlineData(".")]
+    [InlineData("96")]
+    public void A_size_that_is_none_or_past_the_hosts_stops_the_phase_before_it_records(string size)
+    {
+        HistoryWorld.SkipWithoutBashOrGit();
+        using var world = new HistoryWorld();
+
+        var record = HistoryWorld.Record(JobWithFragments(world, 1, "A"), new Dictionary<string, string> { ["path"] = ".", ["max-ledger-mb"] = size });
+
+        Assert.False(record.Succeeded);
+        Assert.Contains($"max-ledger-mb is '{size}'", Assert.Single(record.Errors), StringComparison.Ordinal);
+        Assert.Null(world.Origin.Tip(HistoryWorld.Branch));
+    }
+
+    [Theory]
+    [InlineData("trunk", "trunk", null, true)]
+    [InlineData("main", null, null, true)]
+    [InlineData("main", null, "octo/code", false)]
+    public void The_branch_the_code_is_on_never_goes_whole(string branch, string? inTheEvent, string? codeIn, bool stays)
+    {
+        HistoryWorld.SkipWithoutBashOrGit();
+        using var world = new HistoryWorld();
+        // The code's branch ran once, before four others, and "busy" is what the suite runs on most.
+        world.Origin.Commit("main", new Dictionary<string, string> { ["README.md"] = "code\n" });
+        var file = Path.Combine(world.Root, "seed", "history.jsonl");
+        var roster = HistoryFixtures.Roster("A", HistoryFixtures.Ids(2));
+        var run = 0;
+        foreach (var on in new[] { branch, "old/1", "old/2", "old/3", "old/4" }.Concat(Enumerable.Repeat("busy", 20)))
+            HistoryLedgerWriter.Append(file, roster, HistoryFixtures.Run(roster, $"gh:{++run}:1", "PP", branch: on), "5.36.0");
+        var text = File.ReadAllText(file);
+        world.Origin.Commit(HistoryWorld.Branch, new Dictionary<string, string> { ["history.jsonl"] = text });
+        var job = world.Job(99);
+        HistoryFixtures.Fragment(Path.Combine(job.Workspace, "Reports"), "A", "gh:99:1", "PP", branch: "busy");
+        if (inTheEvent is not null) job.Github["event.repository.default_branch"] = inTheEvent;
+        // A ledger another repository's code is recorded in: its default branch says nothing of this one's.
+        if (codeIn is not null) job.Github["repository"] = codeIn;
+
+        var record = HistoryWorld.Record(job, new Dictionary<string, string> { ["path"] = ".", ["repository"] = BareOrigin.Repository, ["max-ledger-mb"] = Megabytes(text.Length * 0.93) });
+
+        Assert.True(record.Succeeded, record.ToString());
+        Assert.NotEqual("0", record.Outputs["dropped"]);
+        Assert.Equal(stays, world.Ledger().RunKeys.Contains("gh:1:1 A"));
+        Assert.Equal(21, world.Ledger().Runs.Count(r => r.GetProperty("branch").GetString() == "busy"));
     }
 
     // ─── The machine's configuration ────────────────────────────

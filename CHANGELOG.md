@@ -4,6 +4,65 @@ All notable changes to this project will be documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/), and this project adheres to [Semantic Versioning](https://semver.org/).
 
+## [5.42.0] - 2026-12-29
+
+A minor (5.41.0 to 5.42.0): a size for the history ledger, `--max-size` and `--keep-branch` on `kronikol history record` and `prune`, the
+history action's input `max-ledger-mb` and output `dropped`, the diagnostic `HistoryLedgerLarge`, `HistoryLineKind.Dropped` and
+`HistoryAppendOutcome.Dropped` (`plans/HISTORY_SIZE_PLAN.md` R3, #246).
+
+### Added
+
+- **The history ledger holds a size.** It grew with every run, and GitHub refuses a push that holds a file over 100 MiB, after which
+  nothing more is recorded. `kronikol history record --max-size 50MB` does these in order when the ledger with the new runs is over
+  the size, and stops as soon as it fits:
+  1. Lines of Kronikols older than 5.38.0 are written the smaller way, for each suite whose newest run is from 5.38.0 or later. No
+     verdict changes.
+  2. Runs go that are not among the last 51 of their suite and branch (`--window`), oldest first. A run looks back to 50.
+  3. Whole branches go, in every suite, the one longest without a run first. Never the branch just recorded, a pull request's
+     target, one named with `--keep-branch`, or the branch any suite has most runs of.
+  4. The oldest runs of the suite and branch that weigh most go. The newest run of each stays, whatever its size.
+- **The history action does so by default, at 50 MB** (`max-ledger-mb`; `0` never drops a run), and never drops your default branch
+  whole. Its job summary says what went and names the commit that still holds it, and its output `dropped` is the number of runs.
+- `kronikol history prune --max-size 50MB` does the same to a ledger as it stands.
+- A run that appends to a ledger of 50 MB or more records a `HistoryLedgerLarge` diagnostic with that command, and `record` and `doctor`
+  say so too. A test run drops nothing by itself.
+
+### Changed
+
+- **With the history action, move your packages before the action's folder, or together with it.** A ledger under 50 MB changes in
+  nothing. With the folder first, one over it has no lines to write smaller and only runs to give.
+- **`record` and `import` read the ledger once,** however many suites a run has or runs are imported, and hold it from then to the write.
+  For 18 suites on BreakfastProvider's 32.5 MB ledger `record` took 11.5 s of processor time and takes 0.8 s, and writes the same bytes.
+- `kronikol history prune --window N` keeps the last N runs of each suite **and branch**, as a run is read against its own branch. It
+  kept the last N of each suite, which left a default branch with few of its own beside busy ones. `compact` keeps error text likewise.
+- A run that was dropped is not recorded again when its job is re-run and its branch holds a newer one: it would stand as the newest, and
+  the next run would be read against it. The ledger keeps the ids of the newest 1,000 that left, in a line of their own. The report of such a run
+  reads as a first run on its own branch, whatever the machines' clocks say, and `kronikol query history --run` says that it has left.
+- A rewrite of the ledger writes a whole copy beside it first (`history.jsonl.new`) and deletes it at the end. Until now one that was
+  killed partway could leave an empty ledger. While such a copy is there nothing writes to the ledger, and `doctor` and `verify` say
+  how to put it back.
+- A write to the ledger that finds the disk full says so. It was tried two hundred times, and then said that another writer held the file.
+- `kronikol history record`, `import`, `prune` and `compact` wait about a minute for a ledger that another writer holds. They gave up after a
+  few seconds, and a ledger of 90 MB takes ten to be written smaller.
+- `kronikol history verify` asks which line names the calls of a run's own fingerprints, and no longer those of the fingerprints an earlier
+  rule gave the run, nor of a run whose shards ran on two Kronikols. A later Kronikol may leave such calls unnamed, and nothing is wrong with
+  a ledger that has them.
+- The action's own step for a ledger close to GitHub's limit stays for a `version` older than 5.42.0, and says so in a notice.
+
+### Compatibility
+
+Older Kronikols pass over the new line, and those from 5.17.0 on keep it when they rewrite the ledger. What a cut takes, a reader no
+longer has: `kronikol query history --run` cannot open a dropped run, and a `HistoryWindow` over 50 sees the runs that are there. The
+branch's git history keeps every line.
+
+### Tests
+
+- `HistoryLedgerSizeTests` (82 cases): each step, what never goes, a size counted to the byte, a run read the same after a cut to its
+  window, a report older than the ledger, runs dropped and recorded again, one read for 18 suites, six records at once, and a rewrite
+  killed halfway. The random ledgers of `HistoryRewriteTests` are held to sizes too.
+- `HistoryActionRecordTests` has nine new cases, and `history-action.yml` holds a ledger to a size on github.com itself.
+- 93 deliberate breaks, each caught.
+
 ## [5.41.0] - 2026-12-28
 
 A minor (5.40.1 to 5.41.0): a merged report looks as its runs' own reports do, without being told. New to call are

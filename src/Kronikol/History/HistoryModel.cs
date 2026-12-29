@@ -516,7 +516,10 @@ public enum HistoryLineKind
     Scenarios,
 
     /// <summary>What fingerprints stand for: each call under its hash, and each set of calls under the fingerprint of a scenario that made it.</summary>
-    Sets
+    Sets,
+
+    /// <summary>The ids of the runs that left the ledger, the newest thousand, so none is recorded again as the newest of its suite.</summary>
+    Dropped
 }
 
 /// <summary>One parsed ledger line.</summary>
@@ -533,6 +536,9 @@ public sealed record HistoryLine(HistoryLineKind Kind, int? Version = null, stri
 
     /// <summary>The calls and the sets of them, on a <see cref="HistoryLineKind.Sets"/> line.</summary>
     internal HistorySets? Sets { get; init; }
+
+    /// <summary>The run ids, on a <see cref="HistoryLineKind.Dropped"/> line.</summary>
+    internal IReadOnlyList<string>? Dropped { get; init; }
 }
 
 /// <summary>

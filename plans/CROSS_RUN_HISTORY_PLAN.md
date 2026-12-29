@@ -1025,7 +1025,8 @@ Three things fall out, two of which contradict what this plan assumed:
    to a committed ledger is about *taste and review noise*, not about repository size, and §15.1
    should say so with this number rather than reassure.
 2. **Pruning makes the repository bigger, not smaller.** Window 50 costs **0.69 MB** where unbounded
-   costs **0.45 MB** — 55% more, consistently at both scales. Dropping the oldest line each commit
+   costs **0.45 MB** — 55% more, consistently at both scales. *(That was a 180 KB file; at 45 MB and one push a record, dropping
+   the oldest runs sends as much as keeping them: `HISTORY_SIZE_PLAN.md` 2.8. Since its R3 a ledger holds a size.)* Dropping the oldest line each commit
    shifts the whole file and breaks git's delta chains, while a pure append deltas almost perfectly.
    **`HistoryWindow` is a read-cost and working-tree control, not a storage one** (§2.6 already
    showed scanning is file-bounded), and for the committed ingress specifically a *larger* window is

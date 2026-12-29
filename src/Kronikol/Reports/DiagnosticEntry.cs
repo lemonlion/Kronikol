@@ -175,6 +175,13 @@ public enum DiagnosticKind
 
     /// <summary>A declared party's field could not be read, such as a kind that is not one of the five, or a row with no name; that field or row was left out (#190).</summary>
     PartyDeclarationInvalid,
+
+    /// <summary>
+    /// The history ledger the run appends to weighs 50 MB or more. Every run reads it whole, and GitHub refuses a push that
+    /// holds a file over 100 MiB. A run never drops a line of it by itself; the message has the command that holds it to a
+    /// size (#246).
+    /// </summary>
+    HistoryLedgerLarge,
 }
 
 /// <summary>

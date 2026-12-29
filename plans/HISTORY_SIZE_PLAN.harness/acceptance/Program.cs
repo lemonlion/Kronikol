@@ -5,7 +5,7 @@ using Kronikol.History;
 // What a run spends on its history at its end, and what its fragment weighs: the stand-in shard of 2,436 scenarios and 59,078 calls.
 //
 //   shard <dir> [rounds]   the run that read its ledger, without templates and with an edit of them; and the one that read none
-//   write <dir> <from> <scenarios> <calls> <run id>   one shard's fragment, by a run that read no ledger, for another version's tool to record
+//   write <dir> <from> <scenarios> <calls> <run id> [version]   one shard's fragment, by a run that read no ledger, for another version's tool to record
 //   replay <ledger> <out> <version>   every run of a ledger appended to a new one, in its order, as if a Kronikol of that version had recorded it
 //   compacted <ledger> <base> <out> <version>   a ledger with one more run of each suite by that version (base), and compact of it (out)
 //   read <ledger>    one read of it with a window of 50, as a test run's end makes: time and peak memory of this process
@@ -60,17 +60,17 @@ if (args is ["readings", var read, var readings, .. var last])
     Console.WriteLine($"{Path.GetFileName(read)}: {lines.Count:N0} lines of readings");
     return 0;
 }
-if (args is ["write", var into, var from, var count, var made, var runId])
+if (args is ["write", var into, var from, var count, var made, var runId, .. var writtenBy])
 {
     Directory.CreateDirectory(into);
     var part = Suite.Shard(int.Parse(count), int.Parse(made), int.Parse(from) + 3, int.Parse(from));
     File.WriteAllText(Path.Combine(into, HistoryFormat.FragmentFileName),
-        Suite.Context(part.Features, part.Logs, Suite.Options("unused"), into, runId, hasLedger: false).Fragment());
+        Suite.Context(part.Features, part.Logs, Suite.Options("unused"), into, runId, hasLedger: false, generator: writtenBy.Length > 0 ? writtenBy[0] : "5.35.2").Fragment());
     return 0;
 }
 if (args is not ["shard", var dir, .. var rest])
 {
-    Console.Error.WriteLine("shard DIR [ROUNDS] | write DIR FROM SCENARIOS CALLS RUN | replay LEDGER OUT VERSION | compacted LEDGER BASE OUT VERSION | read LEDGER | readings LEDGER OUT [RUNS]");
+    Console.Error.WriteLine("shard DIR [ROUNDS] | write DIR FROM SCENARIOS CALLS RUN [VERSION] | replay LEDGER OUT VERSION | compacted LEDGER BASE OUT VERSION | read LEDGER | readings LEDGER OUT [RUNS]");
     return 2;
 }
 

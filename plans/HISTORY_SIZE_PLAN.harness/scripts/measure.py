@@ -1,4 +1,4 @@
-"""Runs commands and prints each one's exit code, wall time and peak working set (Windows).
+"""Runs a command and prints its exit code, wall time, processor time and peak working set (Windows). The processor time moves less with what else the machine does.
 
 usage: measure.py LABEL -- COMMAND...
 """
@@ -25,7 +25,10 @@ counters.cb = ctypes.sizeof(counters)
 get = ctypes.windll.psapi.GetProcessMemoryInfo
 get.argtypes = [wintypes.HANDLE, ctypes.POINTER(Counters), wintypes.DWORD]
 get(int(process._handle), ctypes.byref(counters), counters.cb)
+times = [wintypes.FILETIME() for _ in range(4)]
+ctypes.windll.kernel32.GetProcessTimes(wintypes.HANDLE(int(process._handle)), *map(ctypes.byref, times))
+cpu = sum((t.dwHighDateTime << 32) + t.dwLowDateTime for t in times[2:]) / 1e7
 lines = [l for l in out.strip().splitlines() if l.strip()]
-print(f"{label}: exit {process.returncode}, {wall:.1f} s, peak {counters.PeakWorkingSetSize / 1e6:.0f} MB")
+print(f"{label}: exit {process.returncode}, {wall:.1f} s ({cpu:.1f} s of processor), peak {counters.PeakWorkingSetSize / 1e6:.0f} MB")
 for line in lines[-3:]:
     print("    " + line[:230].encode("ascii", "replace").decode())

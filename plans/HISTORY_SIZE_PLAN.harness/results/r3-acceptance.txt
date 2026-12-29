@@ -1,0 +1,44 @@
+Written by the product at R3 on 5.38.0 (scripts: measure.py, eighteen.py, action-size.sh), 2026-12-28, on a machine busy with other work: wall times are up to
+three times what they are on a quiet one (5.36.3 took 16.3 s there and the first build of R3 0.8), processor times and sizes are not.
+
+# 18 suites on BreakfastProvider's ledger
+record 18 suites on 32.5 MB, 5.38.0: exit 0, 32.0 s (11.5 s of processor), peak 262 MB
+the same, R3: exit 0, 2.3 s (0.8 s of processor), peak 63 MB
+record 18 suites on 32.5 MB, 5.38.0, again: exit 0, 30.1 s (11.4 s of processor), peak 269 MB
+the same, R3, again: exit 0, 2.9 s (0.8 s of processor), peak 63 MB
+lines added: 18 and 18; the same bytes: True
+R3, held to 15 MB: exit 0, 3.0 s, peak 124 MB
+    recorded   gh:99999999999:1  xunit-in-memory  212 scenarios
+    18 run(s) recorded, 0 already there, 0 failed, from 18 fragment(s) to b.jsonl
+    held to 15 MB: 1491 runs dropped: 1491 more than 50 back on their branch; 15 MB now
+    15722114 bytes
+verified it: no findings
+      suites and branches by runs left: {69: 4, 70: 14}
+R3, held to 5 MB: exit 0, 3.4 s, peak 124 MB
+    recorded   gh:99999999999:1  xunit-in-memory  212 scenarios
+    18 run(s) recorded, 0 already there, 0 failed, from 18 fragment(s) to b.jsonl
+    held to 5 MB: 2362 runs dropped: 1829 more than 50 back on their branch, 533 a reader looks back to (xunit-in-memory on main down to 18, tunit-in-memory on main down to 18, nunit-in-memory on main down to 18, and others); 5 MB now
+    5230976 bytes
+verified it: no findings
+      suites and branches by runs left: {18: 7, 19: 4, 20: 1, 26: 4, 29: 1, 30: 1}
+# the stand-in through the action's record.sh
+== a suite whose packages are upgraded: its fragments say 5.38.0
+the branch holds 92557691 bytes, 181 runs
+recorded   gh:19000000001:1  Stand-in.Tests.Integration  4987 scenarios from 2 shards  partial
+1 run(s) recorded, 0 already there, 0 failed, from 2 fragment(s) → history.jsonl
+held to 50 MB: 181 lines written smaller; 16.5 MB now
+Kronikol history: pushed a78ba368bd9dc15ae8770841dee21f62df3f30e5 to kronikol-history on attempt 1
+exit 0 in 48 s
+The ledger was over its size: held to 50 MB: 181 lines written smaller; 16.5 MB now.
+the branch now holds 17259865 bytes, 182 runs
+verified it: no findings
+== the same, by a suite whose packages are older than 5.38.0
+the branch holds 92557691 bytes, 181 runs
+recorded   gh:19000000001:1  Stand-in.Tests.Integration  4987 scenarios from 2 shards  partial
+1 run(s) recorded, 0 already there, 0 failed, from 2 fragment(s) → history.jsonl
+held to 50 MB: 116 runs dropped: 116 more than 50 back on their branch; 49.5 MB now
+Kronikol history: pushed fb015e12fe5cfe265fe81bb3245f49c322587f55 to kronikol-history on attempt 1
+exit 0 in 78 s
+The ledger was over its size: held to 50 MB: 116 runs dropped: 116 more than 50 back on their branch; 49.5 MB now. What was dropped is in commit 366ecb6: `git show 366ecb65c1dbf200abd2fa3acfd0efde022b7b43:history.jsonl`.
+the branch now holds 51955097 bytes, 66 runs
+verified it: no findings
