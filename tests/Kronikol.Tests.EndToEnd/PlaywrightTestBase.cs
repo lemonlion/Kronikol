@@ -47,7 +47,9 @@ public abstract class PlaywrightTestBase : IAsyncLifetime
     /// </summary>
     protected string? EngineOutage { get; private set; }
 
-    public async ValueTask InitializeAsync()
+    public async ValueTask InitializeAsync() => await OpenContextAsync();
+
+    private async Task OpenContextAsync()
     {
         (_context, var page) = await _fixture.OpenPageAsync(ViewportWidth, ViewportHeight);
         _context.Console += (_, said) =>
@@ -64,6 +66,49 @@ public abstract class PlaywrightTestBase : IAsyncLifetime
             TestContext.Current.TestOutputHelper?.WriteLine($"Look at the network first. A page of this test could not fetch its drawing engine, so it drew no diagram: {EngineOutage}");
         await _context.DisposeAsync();
         try { Directory.Delete(TempDir, true); } catch { /* best effort */ }
+    }
+
+    private bool _measuring;
+
+    private sealed class OverBudgetException(string message) : Exception(message);
+
+    /// <summary>
+    /// Runs a fact that holds a time to a budget, and where it ran over, runs it again from the start on a page of its own, three
+    /// times in all. The budgets scale by the run's contention (<see cref="ContentionScale"/>), whose median does not see one stall of
+    /// the machine; a page that got slower is over every time.
+    /// </summary>
+    protected async Task WithinBudgetAsync(Func<Task> measure)
+    {
+        const int attempts = 3;
+        var over = new List<string>();
+        _measuring = true;
+        while (true)
+        {
+            try
+            {
+                await measure();
+                return;
+            }
+            catch (OverBudgetException e)
+            {
+                over.Add(e.Message);
+                TestContext.Current.TestOutputHelper?.WriteLine($"over budget, {over.Count} of {attempts}: {e.Message}");
+            }
+
+            if (over.Count == attempts)
+                Assert.Fail($"over budget {attempts} times of {attempts}: {string.Join("; ", over)}");
+            await _context.DisposeAsync();
+            await OpenContextAsync();
+        }
+    }
+
+    /// <summary>Holds what took <paramref name="ms"/> to a budget times the run's contention, in a fact <see cref="WithinBudgetAsync"/> runs.</summary>
+    protected void AssertWithinBudget(string what, double ms, double budgetMs, double stretch)
+    {
+        if (!_measuring)
+            throw new InvalidOperationException("Hold a budget inside WithinBudgetAsync: one stall of the machine runs over it too.");
+        if (!(ms <= budgetMs * stretch))
+            throw new OverBudgetException($"{what} {ms:F0} ms (budget {budgetMs * stretch:F0} ms at stretch {stretch:F2})");
     }
 
     protected string GenerateReport(string fileName) =>

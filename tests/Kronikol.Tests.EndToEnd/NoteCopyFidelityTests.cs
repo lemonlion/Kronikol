@@ -89,7 +89,6 @@ public class NoteCopyFidelityTests : DiagramNotePlaywrightBase
         var popupTask = Page.Context.WaitForPageAsync();
         await item.ClickAsync();
         var popup = await popupTask;
-        await popup.WaitForLoadStateAsync();
 
         // the tab is opened in the click and the text written into it, titled for what it holds
         await popup.WaitForFunctionAsync("() => document.title === 'Box text'", null, new() { Timeout = 15000, PollingInterval = 200 });

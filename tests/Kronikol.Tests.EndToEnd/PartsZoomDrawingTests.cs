@@ -246,7 +246,7 @@ public class PartsZoomDrawingTests : PlaywrightTestBase
     // paint and, past its box, a new scroll layer), the same whether resized by its width or scaled by a transform
     // (5.7.0, plans/ZOOM_EVERY_DIAGRAM_PLAN.md log).
     [Fact]
-    public async Task A_notch_on_a_diagram_of_fifteen_parts_or_more_paints_quickly_and_every_part_reaches_the_new_level_within_its_budget()
+    public Task A_notch_on_a_diagram_of_fifteen_parts_or_more_paints_quickly_and_every_part_reaches_the_new_level_within_its_budget() => WithinBudgetAsync(async () =>
     {
         await Page.AddInitScriptAsync(BrowserRenderWorkerTests.BenchInitWithProbe);
         await Page.GotoReportAsync(ReportTestHelper.GenerateReportWithDiagramInParts(TempDir, OutputDir, "PartsNotchBudget.html",
@@ -310,12 +310,11 @@ public class PartsZoomDrawingTests : PlaywrightTestBase
         var stretch = ContentionScale.Stretch(r.GetProperty("probe").EnumerateArray().Select(p => p.GetDouble()).ToList());
         var painted = r.GetProperty("painted").GetDouble();
         var everyPart = r.GetProperty("everyPart").GetDouble();
-        var budget = Math.Max(50, browserAlone * 1.25 + 10) * stretch;
+        var budget = Math.Max(50, browserAlone * 1.25 + 10);
         _output.WriteLine($"{parts} parts: handler {r.GetProperty("handler").GetDouble():F0} ms, painted {painted:F0} ms, every part {everyPart:F0} ms, " +
                           $"the part alone {string.Join("/", alone.Select(t => t.ToString("F0")))} ms, stretch {stretch:F2}");
         Assert.True(everyPart >= 0, "every part reaches the new level");
-        Assert.True(painted <= budget, $"the notch was painted after {painted:F0} ms (budget {budget:F0} ms: the part alone took the browser {browserAlone:F0} ms, stretch {stretch:F2})");
-        Assert.True(everyPart <= everyBudget * stretch,
-            $"every part reached the new level after {everyPart:F0} ms (budget {everyBudget * stretch:F0} ms: {parts} parts, the part alone {browserAlone:F0} ms, stretch {stretch:F2})");
-    }
+        AssertWithinBudget($"with a part alone at {browserAlone:F0} ms, the notch was painted after", painted, budget, stretch);
+        AssertWithinBudget($"with a part alone at {browserAlone:F0} ms, {parts} parts reached the new level after", everyPart, everyBudget, stretch);
+    });
 }

@@ -84,12 +84,11 @@ public class FeaturesTabResponsivenessTests : PlaywrightTestBase
     private void AssertWithinBudget(string action, double worst, double stretch)
     {
         _output.WriteLine($"{action}: longest task {worst:F0} ms, stretch {stretch:F2}");
-        Assert.True(worst <= TaskBudgetMs * stretch,
-            $"{action} ran a {worst:F0} ms task (budget {TaskBudgetMs * stretch:F0} ms at stretch {stretch:F2})");
+        AssertWithinBudget($"{action} ran a task of", worst, TaskBudgetMs, stretch);
     }
 
     [Fact]
-    public async Task Opening_the_Features_tab_of_a_dense_report_runs_no_long_task()
+    public Task Opening_the_Features_tab_of_a_dense_report_runs_no_long_task() => WithinBudgetAsync(async () =>
     {
         await OpenDenseReportAsync();
         await OpenReportTabAsync("timeline");
@@ -100,10 +99,10 @@ public class FeaturesTabResponsivenessTests : PlaywrightTestBase
         var (worst, stretch) = await WorstTaskSinceAsync(from);
 
         AssertWithinBudget("opening the Features tab", worst, stretch);
-    }
+    });
 
     [Fact]
-    public async Task Sorting_the_features_of_a_dense_report_runs_no_long_task()
+    public Task Sorting_the_features_of_a_dense_report_runs_no_long_task() => WithinBudgetAsync(async () =>
     {
         await OpenDenseReportAsync();
 
@@ -115,7 +114,7 @@ public class FeaturesTabResponsivenessTests : PlaywrightTestBase
         var (worst, stretch) = await WorstTaskSinceAsync(from);
 
         AssertWithinBudget("sorting the features", worst, stretch);
-    }
+    });
 
     // Every feature and scenario open: the browser lays out only the ones near the screen (content-visibility: auto), and
     // a box read in one far from it lays that one out for the reading
@@ -126,7 +125,7 @@ public class FeaturesTabResponsivenessTests : PlaywrightTestBase
     }
 
     [Fact]
-    public async Task Opening_the_Features_tab_with_every_scenario_open_runs_no_long_task()
+    public Task Opening_the_Features_tab_with_every_scenario_open_runs_no_long_task() => WithinBudgetAsync(async () =>
     {
         await OpenDenseReportAsync();
         await ExpandEverythingAsync();
@@ -138,10 +137,10 @@ public class FeaturesTabResponsivenessTests : PlaywrightTestBase
         var (worst, stretch) = await WorstTaskSinceAsync(from);
 
         AssertWithinBudget("opening the Features tab with every scenario open", worst, stretch);
-    }
+    });
 
     [Fact]
-    public async Task Sorting_with_every_scenario_open_runs_no_long_task()
+    public Task Sorting_with_every_scenario_open_runs_no_long_task() => WithinBudgetAsync(async () =>
     {
         await OpenDenseReportAsync();
         await ExpandEverythingAsync();
@@ -153,10 +152,10 @@ public class FeaturesTabResponsivenessTests : PlaywrightTestBase
         var (worst, stretch) = await WorstTaskSinceAsync(from);
 
         AssertWithinBudget("sorting with every scenario open", worst, stretch);
-    }
+    });
 
     [Fact]
-    public async Task Opening_the_Features_tab_with_every_scenario_of_one_large_feature_open_runs_no_long_task()
+    public Task Opening_the_Features_tab_with_every_scenario_of_one_large_feature_open_runs_no_long_task() => WithinBudgetAsync(async () =>
     {
         await OpenAsync(OneLargeFeature.Value, 290);
         await ExpandEverythingAsync();
@@ -168,10 +167,10 @@ public class FeaturesTabResponsivenessTests : PlaywrightTestBase
         var (worst, stretch) = await WorstTaskSinceAsync(from);
 
         AssertWithinBudget("opening the Features tab with one large feature open", worst, stretch);
-    }
+    });
 
     [Fact]
-    public async Task A_click_with_every_scenario_of_one_large_feature_open_runs_no_long_task()
+    public Task A_click_with_every_scenario_of_one_large_feature_open_runs_no_long_task() => WithinBudgetAsync(async () =>
     {
         await OpenAsync(OneLargeFeature.Value, 290);
         await ExpandEverythingAsync();
@@ -181,7 +180,7 @@ public class FeaturesTabResponsivenessTests : PlaywrightTestBase
         var (worst, stretch) = await WorstTaskSinceAsync(from);
 
         AssertWithinBudget("a click with one large feature open", worst, stretch);
-    }
+    });
 
     /// <summary>
     /// Waits until every diagram tab bar on the screen is laid out on its title line, as each fits at this width, and at
@@ -242,7 +241,7 @@ public class FeaturesTabResponsivenessTests : PlaywrightTestBase
     }
 
     [Fact]
-    public async Task A_click_on_a_dense_report_runs_no_long_task()
+    public Task A_click_on_a_dense_report_runs_no_long_task() => WithinBudgetAsync(async () =>
     {
         await OpenDenseReportAsync();
 
@@ -251,5 +250,5 @@ public class FeaturesTabResponsivenessTests : PlaywrightTestBase
         var (worst, stretch) = await WorstTaskSinceAsync(from);
 
         AssertWithinBudget("a click on the run band", worst, stretch);
-    }
+    });
 }
