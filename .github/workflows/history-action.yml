@@ -89,7 +89,8 @@ jobs:
             project: examples/Example.Api/tests/Example.Api.Tests.CiPreview.AllFailing
           - os: windows-latest
             project: examples/Example.Api/tests/Example.Api.Tests.CiPreview.Mixed
-          - os: macos-latest
+          # Intel, for the reason macos.yml gives.
+          - os: macos-15-intel
             project: examples/Example.Api/tests/Example.Api.Tests.CiPreview.FailingWithSteps
     steps:
       # The checkout form, not $/, because this lane proves what the README tells a consumer to copy.

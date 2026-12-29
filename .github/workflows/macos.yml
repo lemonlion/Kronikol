@@ -30,7 +30,10 @@ concurrency:
 jobs:
   templates:
     name: Template Actions (macOS)
-    runs-on: macos-latest
+    # An Intel machine: macos-latest is an arm64 one, and GitHub has run short of those since November 2026
+    # (actions/runner-images#15291). What this lane is here for, bash 3.2, git and the BSD tools, is the same on both. macos-26-intel
+    # is left alone while its machines stop in the middle of a job (actions/runner-images#15596).
+    runs-on: macos-15-intel
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v7
