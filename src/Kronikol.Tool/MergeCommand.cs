@@ -356,7 +356,7 @@ internal static class MergeCommand
                 its.Suite, its.CiMetadata, new DateTimeOffset(its.EndTime.ToUniversalTime()),
                 new History.HistoryBuildOptions
                 {
-                    ServiceId = merged.ServiceId, ShapeRules = History.HistoryShapeRules.Create(merged.ShapeTemplates),
+                    ServiceId = merged.ServiceId, ShapeRules = History.HistoryShapeRules.Create(merged.ShapeTemplates), FromDataFiles = true,
                     // What its scenarios' ids were while no release found its suite, as its own report says that none did (#194).
                     EarlierIds = ScenarioStableId.RulesBefore(its.FoundSince is not null)
                 },

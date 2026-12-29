@@ -656,9 +656,10 @@ public class HistoryRewriteTests : IDisposable
     }
 
     [Fact]
-    public void A_retry_beside_a_damaged_list_of_calls_still_reads_the_scenario_that_made_none()
+    public void A_retry_beside_a_damaged_list_of_calls_says_of_no_scenario_that_it_made_none()
     {
-        // Two scenarios nobody ran again: what one called went with the list, and that the other called nothing is in its fingerprint.
+        // Two scenarios nobody ran again: what one called went with the list, and that the other called nothing is in its fingerprint. The
+        // suite's own Kronikol takes a scenario with no list for one that made no calls, so the line has no list of any (#246 R4).
         Append(Run(1, Before, A, B with { Calls = "" }, C with { Result = 'F', Error = "boom" }));
         File.WriteAllText(Ledger, File.ReadAllText(Ledger).Replace("\"t\":\"shapes\",\"hash\"", "\"t\":\"shapes\",\"hush\"", StringComparison.Ordinal));
         Assert.Equal(1, Read().Stats.DamagedLines);
@@ -666,9 +667,9 @@ public class HistoryRewriteTests : IDisposable
         Assert.Equal(HistoryAppendOutcome.Amended, Retry(Ledger, Run(1, Before, C), 5).Outcome);
 
         var run = Read().LatestRun("Suite")!;
-        Assert.Null(run.CallSetAt(0));
-        Assert.Empty(run.CallSetAt(1)!);
-        Assert.Equal(["Caller>Api GET /one 200", "Caller>Api GET /two 200"], run.CallSetAt(2)!.Select(Read().Shapes(run.ShapesHash!)!.At));
+        Assert.Equal((null, null), (run.CallSets, run.ShapesHash));
+        Assert.Equal(new[] { HistorySets.Fingerprint([Call("one"), Call("two")]), HistorySets.Fingerprint([]), HistorySets.Fingerprint([Call("one"), Call("two")]) }, run.ShapeSet!);
+        Assert.Single(HistoryLedgerReader.Verify(Ledger));
     }
 
     [Theory]

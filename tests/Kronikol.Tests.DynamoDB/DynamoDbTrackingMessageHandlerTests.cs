@@ -97,7 +97,7 @@ public class DynamoDbTrackingMessageHandlerTests : IDisposable
         using var invoker = CreateInvoker(MakeOptions());
         await invoker.SendAsync(MakePutItemRequest(), CancellationToken.None);
 
-        HistoryGuard.Pin(GetLogsFromThisTest(), 12,
+        HistoryGuard.Pin(GetLogsFromThisTest(), 13,
             "TestCaller>DynamoDB PutItem /Users {\"TableName\": \"{v}\", \"Item\": {\"id\": {\"S\": \"{v}\"}}} 200");
     }
 

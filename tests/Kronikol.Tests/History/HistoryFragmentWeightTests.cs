@@ -331,7 +331,7 @@ public class HistoryFragmentWeightTests : IDisposable
     public void Every_kept_rule_reads_the_same_calls_with_the_heads_templated_once(bool templates)
     {
         var rules = templates ? HistoryShapeRules.Create([Narrow]) : null;
-        // A call of each rule's own among them, so no bridge from 8 on is empty.
+        // A call of each rule's own among them, so no bridge from 8 on is empty, up to 12, which reads these as 13 does (StatementReadingTests has what it does not).
         RequestResponseLog[] marked =
         [
             .. Pair(HttpMethod.Get, "http://cache/a", "Cache").Select(l => l.Type == RequestResponseType.Request ? l with { RecordedBefore9 = new RecordedBefore("Other", new Uri("http://cache/b8")) } : l),
@@ -343,7 +343,8 @@ public class HistoryFragmentWeightTests : IDisposable
 
         var built = HistoryRunBuilder.Build(Features(), logs, "Suite", null, At, new HistoryBuildOptions { Bridges = true, ShapeRules = rules });
 
-        foreach (var version in InteractionShape.KeptVersions.Where(v => v != InteractionShape.Version))
+        Assert.True(built.Run.Bridge![HistoryBridge.RuleKey(12, rules?.Hash)].IsEmpty);
+        foreach (var version in InteractionShape.KeptVersions.Where(v => v < 12))
         {
             var calls = InteractionShape.Calls(logs, rules, version);
             var (set, ordered, count) = InteractionShape.Fingerprint(calls);
@@ -380,10 +381,14 @@ public class HistoryFragmentWeightTests : IDisposable
     {
         // Asked of the marks alone, so nothing is keyed to find it out.
         IReadOnlyList<HistoryRawCall>[] plain = [[new HistoryRawCall("Caller", "Api", "GET", "/a", null, null, "200")], []];
-        IReadOnlyList<HistoryRawCall>[] marked = [plain[0], [plain[0][0] with { Status11 = "500" }]];
-
         Assert.All(InteractionShape.KeptVersions, v => Assert.Equal(v >= 8, InteractionShape.ReadsAsTheCurrentRule(v, plain)));
-        Assert.All(InteractionShape.KeptVersions, v => Assert.Equal(v == InteractionShape.Version, InteractionShape.ReadsAsTheCurrentRule(v, marked)));
+
+        // A status another before 12 is read by 11 and earlier; a statement or a label rule 13 reads otherwise, or a user action, by 12 and earlier.
+        foreach (var (marked, since) in new[]
+                 {
+                     (plain[0][0] with { Status11 = "500" }, 12), (plain[0][0] with { Head13 = "SELECT '{s}'" }, 13), (plain[0][0] with { Method13 = "Find t" }, 13), (plain[0][0] with { UserAction = true }, 13)
+                 })
+            Assert.All(InteractionShape.KeptVersions, v => Assert.Equal(v >= since, InteractionShape.ReadsAsTheCurrentRule(v, [plain[0], [marked]])));
     }
 
     [Theory]
@@ -410,14 +415,19 @@ public class HistoryFragmentWeightTests : IDisposable
             _ => [pair[0], pair[1] with { RecordedBefore12 = RecordedBefore.AnsweredWith(HttpStatusCode.InternalServerError) }]
         };
 
-        // The marked call last, in a second scenario's place, so a rule is not judged by the first call alone.
-        RequestResponseLog[] all = [.. Pair(HttpMethod.Get, "http://cache/z", "Cache"), .. logs];
-        var built = HistoryRunBuilder.Build(Features(), all, "Suite", null, At, new HistoryBuildOptions { Bridges = true });
-
-        foreach (var version in InteractionShape.KeptVersions.Where(v => v != InteractionShape.Version))
+        // The marked call last, in a second scenario's place, so a rule is not judged by the first call alone. And with a statement that
+        // rule 13 reads otherwise before it: then no rule reads the run as the current one does, and one with no mark reads it as 12 does.
+        foreach (var statement in new[] { "SELECT 1", "SELECT 'a\nb'" })
         {
-            var (set, _, _) = InteractionShape.Fingerprint(InteractionShape.Calls(all, null, version));
-            Assert.Equal(set, built.Run.Bridge![HistoryBridge.RuleKey(version, null)].ShapeSet?[0] ?? built.Run.ShapeSet![0]);
+            RequestResponseLog[] all = [.. Pair("SELECT", "sql:///Orders/T", "Orders", statement, DependencyCategories.SqlServer), .. logs];
+            var built = HistoryRunBuilder.Build(Features(), all, "Suite", null, At, new HistoryBuildOptions { Bridges = true });
+
+            foreach (var version in InteractionShape.KeptVersions.Where(v => v != InteractionShape.Version))
+            {
+                var (set, _, count) = InteractionShape.Fingerprint(InteractionShape.Calls(all, null, version));
+                var bridge = built.Run.Bridge![HistoryBridge.RuleKey(version, null)];
+                Assert.Equal((version, set, count), (version, bridge.ShapeSet?[0] ?? built.Run.ShapeSet![0], bridge.Calls?[0] ?? built.Run.Calls![0]));
+            }
         }
     }
 

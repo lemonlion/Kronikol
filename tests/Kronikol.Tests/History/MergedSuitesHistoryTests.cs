@@ -34,6 +34,27 @@ public class MergedSuitesHistoryTests : MergedSuitesHistoryFacts
         Assert.Contains($"History <span class=\"history-summary-line\">{Stories[story].Says} (2 suites, each against 6 earlier runs on main)", merged.Html, StringComparison.Ordinal);
     }
 
+    /// <summary>
+    /// Runs recorded by 5.42.0 and before were fingerprinted under rule 12, which reads of a data file's calls what it read of the run's own
+    /// (#246). So a merge is compared with them, where it said that behaviour is compared from the next run and every merge until the packages
+    /// were upgraded too said so again.
+    /// </summary>
+    [Theory]
+    [InlineData("behaviour-changed")]
+    [InlineData("quiet")]
+    public void A_merge_is_compared_with_runs_from_before_rule_13(string story)
+    {
+        var (orders, _) = SevenRuns(Stories[story].Ran);
+        var ledger = File.ReadAllText(_world.Ledger);
+        Assert.Contains("\"shapeVersion\":13,", ledger, StringComparison.Ordinal);
+        File.WriteAllText(_world.Ledger, ledger.Replace("\"shapeVersion\":13,", "\"shapeVersion\":12,", StringComparison.Ordinal));
+
+        var merged = Merge();
+
+        Assert.Equal(orders.Line, merged.LineOf(Orders));
+        Assert.DoesNotContain("earlier rule", merged.LabsPage, StringComparison.Ordinal);
+    }
+
     /// <summary>And read again from the file it wrote, by the query and by the gate.</summary>
     [Theory]
     [MemberData(nameof(EveryStory))]

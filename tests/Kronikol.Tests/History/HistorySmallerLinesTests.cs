@@ -589,9 +589,13 @@ public class HistorySmallerLinesTests : IDisposable
         Assert.Equal([Call("three")], read.NewCalls);
         Assert.Equal([Call("two")], read.GoneCalls);
 
-        // What only a bridge names stays with its run.
-        HistoryLedgerWriter.Prune(Ledger, 1, Now);
+        // What only a bridge names stays while a run it is read against is there, and leaves with the last (SentTextTests).
+        HistoryLedgerWriter.Prune(Ledger, 2, Now);
         Reads(Read());
+        HistoryLedgerWriter.Prune(Ledger, 1, Now);
+        Assert.Null(Read().CallsOf(Read().LatestRun("Suite")!.Bridge!["11"].ShapeSet![0]));
+        Assert.Equal([Call("dos"), Call("uno")], Read().CallsOf(Read().LatestRun("Suite")!.ShapeSet![0]));
+        Assert.Empty(HistoryLedgerReader.Verify(Ledger));
     }
 
     [Fact]

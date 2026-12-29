@@ -522,39 +522,89 @@ Tests, beyond one fact for each step above:
 
 Bump: a minor, if Q2 is answered as recommended. Three options, an input, an output and a diagnostic kind.
 
-### 5.4 R4, a patch: no quoted text in a line
+### 5.4 R4, a patch: nothing a test sent in a call's line
 
-Rule 13 changes two things.
+*(Rewritten 2026-12-29, as built. What was planned closed the value a statement's cut leaves open, and no more. An outside review ran 147
+statements of every dialect through that build: 87 still wrote what was sent, rule 12 writes it in 119, and a long value still read as another
+call than a short one. Rule 13 was not out yet, so it was made right instead of being followed by a 14. A second review of that found fifteen
+more, among them names read as values where rule 12 had read them right; what it changed is in here too.)*
 
-- **A value the head leaves open is a value.** Where a statement goes on past its head, because it was cut at 2,000 characters or its
-  first line ended, a quoted value with no closing quote is closed before the head is templated: `"{v}"` in a document, `'{s}'` in a query,
-  and `"{v}"` in a query where something is compared with it, which is how Cosmos DB writes a literal. A quoted name in a query is no value,
-  and a quote in a query's comment opens nothing, so an EF Core tag with an apostrophe stays what tells two queries apart. A head that is
-  the whole statement is read as now: a lone quote there is an escape, a comment or a name of some dialect (`'O\'Brien'`, `[Owner's
-  Name]`), and what follows it tells statements apart. A raw call says whether its statement goes on. The prototype rewrote the 6,031 cut
-  statements of the stand-in shard and none of the 40,552 others, and got eleven small cases right (`rule13.txt`).
-- **A user action is no call,** as elsewhere in Kronikol. Templating its label was the alternative. It is free text
-  (`Fill "john"`, `Click getByRole(...)`), and a click that changed is the test changing, not the service. The pair (`User>web`) stays
-  among the dependencies.
+Rule 13 changes three things.
+
+- **A statement is read whole, by its dialect** (`StatementReading.cs`). Rules 6 to 12 cut the first line at 2,000 characters and then looked for
+  closed quotes with two patterns that know one dialect. One apostrophe in a name, a comment or an escape put every value behind it out of step.
+  Rule 13 goes over the statement once. The call's category says what ends a value there and what is one, each value becomes a marker, and what
+  stands behind it is read on. So the key is the same however long a value is and whatever line it ends on. How many values an `IN` list or an array
+  holds, a number's sign and its spelling (`5E0`) are what was sent too, as in a document since rule 6: a list is each run of one kind once, and MongoDB's `{ "$oid": ".." }` is a kind. The key is
+  still made from the first line, the first that has text, and still 120 characters of it once templated.
+- **What is not a statement is not taken for one.** A Redis command's content is the value it wrote, so it is `{v}`, a number however it is written
+  `{n}`, and a hash's is its fields. It is a document only where it is JSON to its end or to where the capture cut it: a line of a log can open like one.
+  A document with a field of its own called `query` is a document. That is told by its database, by a label that says it was stored, and by the fields
+  beside it. A label is the operation and what it is done to, without the filter, the id or the arguments some trackers put behind it. A fraction is a
+  number like any other.
+- **A user action is no call,** as elsewhere in Kronikol. Its label is free text (`Fill "john"`), and a click that changed is the test changing, not
+  the service. The pair (`User>web`) stays among the dependencies.
+
+| Category | Values | Names | Comments |
+|---|---|---|---|
+| SQL Server | `'a''b'` | `[a]]b]`, `"a"` | `--`, `/* */` nested |
+| PostgreSQL | `'a''b'`, `E'a\'b'`, `$x$a$x$` but not the code behind `DO`, or behind `AS` in a `CREATE` | `"a"`, wherever it stands | the same |
+| MySQL | `'a\'b'`, `"a\"b"` | `` `a` `` | `#`, `--` before a space, `/* */` |
+| SQLite | `'a''b'` | `"a"`, `[a]`, `` `a` `` | `--`, `/* */` |
+| Oracle | `'a''b'`, `q'[a'b]'` | `"a"`, wherever it stands | `--`, `/* */` |
+| ClickHouse | `'a\'b'`, `$x$a$x$`, what stands behind `FORMAT x` in an `INSERT` | `` `a` ``, `"a"`, wherever it stands | `--`, `#` before a space, `/* */` nested |
+| BigQuery, Spanner | `'a\'b'`, `"a\"b"`, both tripled | `` `a` `` | `#`, `--`, `/* */` |
+| Cosmos DB | `'a\'b'`, `"a\"b"`, `true` | `["a"]` behind a name, and the fields of an object (`{"a": root["a"]}`) | `--`, `/* */` |
+| Elasticsearch's ES\|QL and EQL | `"a\"b"`, tripled too | `` `a` ``, `FROM "a"` | `/* */` |
+| Any other, `SQL` and `Database` among them | `'a''b'`, `E'a\'b'`, `$x$a$x$`, `q'[a'b]'` | `"a"`, `` `a` ``, `[a]` where the first quote in it stands behind a word | `--`, `/* */` nested |
+
+**Where a dialect has names in double quotes** such a string is still a value where something is compared with it, as under rule 12, and also in an `IN`
+or a `VALUES` list, as the argument of a procedure and behind a colon in braces. In PostgreSQL, Oracle and ClickHouse it is a name even there. `0x…` is `{bin}`.
+
+**The statement can say more than its category.** A table in double quotes says that they hold names, as under MySQL's `ANSI_QUOTES` and in Spanner's
+PostgreSQL dialect. Where the category names no dialect, as EF Core's and Dapper's does not, a name in backticks says that the statement is MySQL's, and
+whether a backslash escapes a quote is asked of the statement as a whole: of the two readings the one holds in which every string ends and none
+runs into a word.
+
+**In a comment** nothing is a value but a string behind a `=`: a library that tags the calls it makes writes others into each
+(`/*traceparent='00-…',tracestate='…'*/`). **A `SET`** in front of a statement needs no semicolon: `SET NOCOUNT ON` ends where a word opens a statement.
+
+**Where rule 12 read right, nothing moves**, but for a list of more than one value and a number with a sign or a fraction. The pass knows the places where
+the two can differ. Only for those are both keys made and compared, and a raw call carries `head13` where they are not the same. Where rule 12's line can
+hold text the two are compared as whole lines and not as keys, since one of the consumer's patterns can shorten a line and bring in what stood behind
+the cut.
 
 `InteractionShape.Version` becomes 13 and 12 joins the kept rules, so a window that holds both is compared through a bridge and no
-run goes quiet, as at every move since 5.13.0. **The bridge must not carry the text on.** A run bridged to rule 12 writes rule 12's own
-lines, raw text and all, for as long as the window holds such a run. So a set whose calls hold an open value or a label is left out of
-`sets` under the older rules: its fingerprint still compares, and the evidence does not name its calls. In memory and in the fragment such
-a set is null, not named, and never an empty list, which would read as every call gone. `verify` allows that on a bridge. This is simple
-because of R2, which is why R4 comes after it.
+run goes quiet, as at every move since 5.13.0.
 
-What is already committed stays until its line leaves the file, and in the branch's git history after that. The changelog says so.
+- **The bridge must not carry the text on.** A run bridged to rule 12 would write rule 12's own lines, text and all, for as long as the window
+  holds such a run. So where naming them would tell what was sent, a bridge has fingerprints and names no calls. None at all, not all but those: a
+  tool before 5.38.0 reads a position left out as a scenario that made no calls. It is asked of the key and under the patterns in use, so a value behind
+  the 120th character costs no names. Where the bridge's fingerprint is the run's own, the run's calls stand
+  for it, so the first run after the move still names what changed in every scenario the rules read alike.
+- **Nor is a report to repeat an older run's line.** What a scenario no longer does is named by the run before it, which wrote it by its own rule. In
+  the first run after the move such a line is shown where it is a path alone or a statement without a quote in it, and the others are counted. So are the
+  calls of this run that an older one made, which the ledger has in the older rule's words.
+- **What only a bridge names leaves with the last run of its rule.** The later runs of the window bridge to rule 12 by the fingerprint that names
+  its calls, and would have kept them in the file for a window more.
+- **`merge --history` bridges to 12 too.** A merge makes its run from data files, which hold what 12 read, so it no longer says "compared from
+  the next run" until the packages have moved as well. The older rules recorded what no data file has.
+- **A count is compared under one rule or not at all.** 13 counts a user action for none, and with runs of 11, 12 and 13 in one window that read as
+  calls made fewer times. A run that does not reach the rule the most of the others share is left out of the count. What `query history` shows of the
+  run before is shown in this run's terms.
+- **A run of two versions names its newest Kronikol and its oldest,** whichever shard ended last. It named the last one's, and `verify` took a run whose
+  older shard ended last for one that had lost its calls.
+
+What is already committed stays until its line leaves the file, and in the branch's git history after that. A tool or a shard on an older Kronikol
+writes as it always did. The changelog says so.
 
 The key is shared with the component diagram, the call graph, the background calls table, the warm-up marks, `diff`'s pairing and the
-query engine's `route` (`CallPairing.cs:105`, `ReportGenerator.cs:5219`), so an open value stops telling two of their rows apart too.
-Goldens move only where one holds an open literal. The Java port has no such key.
+query engine's `route` (`CallPairing.cs:105`, `ReportGenerator.cs:5219`), so two of their rows that differed in a value alone are one there too.
+The Java port has no such key.
 
-Facts: two values past the cut, two over a line end and two compared give one line; no text of any, and no label, is in the ledger, the
-fragment's shapes or the page, **under rule 13 or a bridge**; every rule from 6 to 12 gives the fingerprints it gave; a run bridges 12;
-a comment's apostrophe and a quoted name change nothing; three ingests with another id in one label read as unchanged. Mutations: close
-the head of a whole statement; scan comments; close every double quote in a query; an empty list for null; leave the rule out of the
-bridge; write a bridge's calls whole; skip user actions under the older rules too.
+Facts: `StatementReadingTests` has a table of statements by dialect, a value of every length around the cut, pairs that are one call and pairs that are two, and
+random statements and documents whose key is known from how they were made and not from the code; `SentTextTests` searches the ledger, the fragment and the evidence for what was sent,
+under rule 13 and under a bridge to 12 and to 7. Every rule from 6 to 12 gives the fingerprints it gave (`ShapeGuardTests`).
 
 ## 6. Who can read what (RUN, unless marked)
 
@@ -636,8 +686,12 @@ gets R0's guard, then `--max-size`. The action's README (inputs, outputs, behavi
   messages every run. Interning it would take every older reader's messages away, for a kind of suite few have.
 - **No removed-suite rule.** A renamed or deleted suite's last 51 runs stay on its trunk until step 4 reaches them. In the smaller form
   that is about 9 MB at 5,000 scenarios.
-- **Plain text in a head.** A database-shaped call whose body is neither JSON nor a quoted literal is keyed by its first 120 characters as
-  they are. That is the rule since 3.9.0, not a fault of the cut, and R4 does not claim otherwise.
+- **Plain text in a head.** The body of a call that says it is a database's and is neither a document, a Redis value nor a statement with its values
+  quoted is keyed by its first 120 characters as they are. That is the rule since 3.9.0, and R4 does not claim otherwise. Nor are a document's keys
+  values, or a URL's path.
+- **Two cases in which nobody can say what is a value.** MySQL's strings in double quotes in a function's call, or behind `BETWEEN`, where the call says only `SQL` and the
+  statement has no name in backticks: other databases have a column there. And a value of a Redis hash with `, word=` in it, which reads as a field
+  more: the trackers write a hash as `a=1, b=2`. Of the first the text stays in the key, of the second the word.
 - **The fragment's indentation**, 0.75 MB of the stand-in's 1.9 MB. It is zipped in transit, and a person reads the file.
 - **The action does not expose `--window`.** A consumer with `HistoryWindow` above 50 loses its extra runs first when the file is over
   the size. If somebody asks, it is one input.
@@ -669,7 +723,7 @@ gets R0's guard, then `--max-size`. The action's README (inputs, outputs, behavi
 | A dropped run comes back as the newest (5.3) | R3 | `A_dropped_run_recorded_again_is_refused` |
 | A report older than the ledger is read against its future (5.3) | R3, or #230 | `A_report_older_than_the_ledger_has_no_past_in_it` |
 | "Pruning makes the repository larger" (2.8) | R3, docs | The message's fact |
-| Raw text in the ledger, and a label read as a call (2.5) | R4 | No text in the ledger under rule 13 or a bridge; three ingests with another id in one label read as unchanged |
+| Raw text in the ledger, and a label read as a call (2.5) | R4 | `What_a_test_sent_is_in_no_line_of_the_ledger_nor_in_the_fragment`, `A_user_action_is_no_call_and_stays_a_dependency` |
 | A leg's own report reads the other leg (Q9) | An issue of its own | |
 
 ## 13. Execution
@@ -788,3 +842,40 @@ and have a fact each now.
 time, so `import` asks a project's own lines whether a run of the merge has left, and no longer whether any project has one under its id. And
 `verify` asks who names the calls of a run's own fingerprints, not of a bridge's nor of a run whose shards ran on two versions: R4 leaves calls
 unnamed there (5.4), and a tool from here on finds nothing wrong with that.
+
+### R4, 5.45.1, a patch (2026-12-29)
+
+As in 5.4, which was rewritten twice on the way, each time by a review.
+
+**The first build did what was planned and no more:** it closed the value that a statement's cut leaves open. An outside review gave it 147 statements of
+every dialect and found what was sent in 87 of the lines, so the rule was made again as one pass over a statement by the dialect of its database.
+That pass knows where rule 12 can have read otherwise and compares only there.
+
+**The second review read that build and found fifteen things.** Some were its own faults, and worse than what they replaced: the fields of an object a
+Cosmos DB query makes, the columns of a subquery behind `IN (` and a list in brackets were read as values or as names where rule 12 had been
+right, and what a library writes into a comment for each call stood in the key. Some were older: Elasticsearch's label held the document's id, the view
+of one scenario compared the figures of two rules, and `verify` found a fault in a sound run of two versions if the older shard ended last. One
+was a choice nobody had made: how many values a list holds, a sign and a boolean told two calls apart in a statement, though not in a document
+since rule 6. All but one are fixed, with a fact each. The one left is in section 10.
+
+**The third review read the rewritten build and found nine,** two of them worse than rule 12. A minus behind a name in brackets was taken for a number's sign
+(`[Qty] = [Qty]-1`), and two columns behind `BETWEEN` for values. An older run's raw line came back into the report where a scenario did again what that run
+did: the ledger has the calls for the fingerprint a bridge gives, in the older rule's words. And how many ids a MongoDB `$in` holds still counted. All nine are
+fixed, but for an `IN` list of rows. It also asked for a decision about labels, as the rule cannot change later: how many documents a call wrote is no part of
+its label now, and an index named by the day is one index. It found 596 random histories of four versions quiet, and what common libraries send read right.
+
+What building it settled:
+
+- **Brackets are a stack.** What a string is depends on what the innermost bracket opened: a list, a row of values, an array, an index or an object. Two
+  counters for a list and its depth could not say that, and most of the second review's wrong names came from there.
+- **Whether a backslash escapes is asked of the whole statement,** where the call names no database. A guess for each quote needed a list of the words that
+  can follow a string and was still wrong once in a hundred awkward statements. Read both ways, one reading leaves a string open or has it run into a word.
+- **What tells is judged by the key.** A call was held to tell what was sent for a value behind the 120th character, which no rule writes, and every such run
+  lost the names of all its calls under a bridge. In the same random histories 4 changes of 41 go unnamed now, where 147 of 398 did.
+- **The released 5.42.0 folds such runs too,** and names the shard that ended last. `verify` cannot tell those lines from ones that lost their calls, so of a run of
+  several shards under a rule before 13 it no longer asks.
+
+Acceptance (`r4-acceptance.txt`): the plan's eleven cases; the stand-in shard on a ledger of 5.42.0's, compared from its first run with none of its 2,436
+scenarios changed, no word of what it sent in the lines it wrote, and the old text gone with the last run under rule 12; its fragment 2.42 MB, under the
+2.5 the plan allows. 150,000 statements of nine databases grown from a grammar that shares no code with it read as made, and no text in one. With the
+database not named, 1 in 780 of them holds some. 298 mutants, each caught: 45 of the first 273 were noticed by nothing and have a fact each now.

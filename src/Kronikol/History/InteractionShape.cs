@@ -67,19 +67,31 @@ public static partial class InteractionShape
     /// changed, but what the trackers record for a call that fails did: every call ends with an answer, so a call that threw is
     /// answered with the exception's type where the status would be, a failure once answered with no status, as a success or
     /// with a status its tracker made up says it failed, and a call is filed under the test that made it
-    /// (<see cref="RequestResponseLog.RecordedBefore12"/> keeps how 11 and earlier read each such call).
+    /// (<see cref="RequestResponseLog.RecordedBefore12"/> keeps how 11 and earlier read each such call). 13: #246 R4
+    /// (plans/HISTORY_SIZE_PLAN.md 5.4) - a statement is read whole and by its dialect, each value in it a marker however long
+    /// it is and whatever line it ends on (<see cref="StatementReading"/>), where 12 and earlier looked for quotes in its first
+    /// 2,000 characters and wrote what they did not find into the call's line; a fraction is a number like any other, a Redis
+    /// value a value, a label the operation and what it is done to; and a user action is no call, where they keyed it by its
+    /// label. A run bridged to one of those compares by their fingerprints and does not name such calls, or it would write the
+    /// same text.
     /// <para>From 6 on, a released rule is kept as a function of the raw call (<see cref="KeptVersions"/>): while the
     /// window holds runs fingerprinted under one, each run also fingerprints its own calls under it, its
     /// <see cref="HistoryRun.Bridge"/>, so a move costs no quiet run (plans/CALL_OPERATION_AND_ORIGIN_PLAN.md §4.8, built
     /// for #190). A window holding runs under 5 or earlier compares from the next run, as before.</para>
     /// </summary>
-    public const int Version = 12;
+    public const int Version = 13;
 
     /// <summary>
     /// The released rules a run can fingerprint its own calls under (<see cref="Calls(IEnumerable{RequestResponseLog}, HistoryShapeRules, int)"/>),
     /// the current one last. A rule is kept from 6 on: what each recorded is a function of what the current one records.
     /// </summary>
-    internal static IReadOnlyList<int> KeptVersions { get; } = [6, 7, 8, 9, 10, 11, Version];
+    internal static IReadOnlyList<int> KeptVersions { get; } = [6, 7, 8, 9, 10, 11, 12, Version];
+
+    /// <summary>
+    /// The oldest kept rule that makes a call's line of what a data file holds of the call. The rules since record alike and read otherwise;
+    /// what an older one recorded otherwise (<see cref="RequestResponseLog.RecordedBefore12"/>) is in no data file.
+    /// </summary>
+    internal const int OldestReadFromADataFile = 12;
 
     /// <summary>How much of a statement's first line is templated, and how much of the templated head is kept.</summary>
     private const int HeadRaw = 2000;
@@ -210,10 +222,11 @@ public static partial class InteractionShape
         // strings and numbers are: a test that generates its data wrote a new shape whenever a flag flipped, a number went
         // negative or a list grew. A null stays, since a null filter matches what a valued one does not, and so does a
         // key: a flag the statement sets (upsert) is there or not.
-        templated = BooleanPattern().Replace(templated, "{b}");
-        templated = SignPattern().Replace(templated, "");
-        return RepeatedScalarPattern().Replace(templated, "${scalar}");
+        return Scalars(templated);
     }
+
+    private static string Scalars(string templated) =>
+        RepeatedScalarPattern().Replace(SignPattern().Replace(BooleanPattern().Replace(templated, "{b}"), ""), "${scalar}");
 
     /// <summary>A JSON boolean: every string of a document is <c>"{v}"</c> by now, so one left bare is a literal.</summary>
     [GeneratedRegex(@"(?<![0-9A-Za-z_$])(?:true|false)(?![0-9A-Za-z_])", Options)]
@@ -275,9 +288,18 @@ public static partial class InteractionShape
         var shaped = new List<ShapeCall>(calls.Count);
         foreach (var call in calls)
         {
-            if (version >= 12)
+            if (version >= 13)
             {
-                shaped.Add(new ShapeCall(call.Caller, call.Service, call.Method, CallOperation.Key((call.Path, call.Head, call.Operation), rules, heads), call.Status));
+                if (!call.UserAction)
+                    shaped.Add(new ShapeCall(call.Caller, call.Service, call.Method13 ?? call.Method,
+                        CallOperation.Key((call.Path, call.Head, call.Operation, new StatementReading.Reading(call.Head13, call.Tells12)), rules, heads), call.Status));
+                continue;
+            }
+
+            // Under 12 and every older rule a user action was a call, and a statement its first line with what it found quoted in it.
+            if (version == 12)
+            {
+                shaped.Add(new ShapeCall(call.Caller, call.Service, call.Method, CallOperation.Key((call.Path, call.Head, call.Operation, default), rules, heads), call.Status));
                 continue;
             }
 
@@ -288,7 +310,7 @@ public static partial class InteractionShape
             {
                 if (call.Absent11)
                     continue;
-                shaped.Add(new ShapeCall(call.Caller, call.Service, call.Method, CallOperation.Key((call.Path, call.Head, call.Operation), rules, heads),
+                shaped.Add(new ShapeCall(call.Caller, call.Service, call.Method, CallOperation.Key((call.Path, call.Head, call.Operation, default), rules, heads),
                     call.Unanswered11 ? null : status11));
                 continue;
             }
@@ -299,7 +321,7 @@ public static partial class InteractionShape
                 if (call.Absent10)
                     continue;
                 shaped.Add(new ShapeCall(call.Caller, call.Service, call.Method10 ?? call.Method,
-                    CallOperation.Key((call.Path10 ?? call.Path, call.Head, call.Operation), rules, heads), call.Unanswered10 ? null : status11));
+                    CallOperation.Key((call.Path10 ?? call.Path, call.Head, call.Operation, default), rules, heads), call.Unanswered10 ? null : status11));
                 continue;
             }
 
@@ -310,7 +332,7 @@ public static partial class InteractionShape
                 if (call.Absent9)
                     continue;
                 shaped.Add(new ShapeCall(call.Caller, call.Service, call.Method9 ?? call.Method,
-                    CallOperation.Key((call.Path9 ?? call.Path, call.Head, call.Operation), rules, heads), call.Unanswered9 ? null : status11));
+                    CallOperation.Key((call.Path9 ?? call.Path, call.Head, call.Operation, default), rules, heads), call.Unanswered9 ? null : status11));
                 continue;
             }
 
@@ -320,7 +342,7 @@ public static partial class InteractionShape
                 if (call.Absent8)
                     continue;
                 shaped.Add(new ShapeCall(call.Caller, call.Service, call.Method8 ?? call.Method,
-                    CallOperation.Key((call.Path8 ?? call.Path, call.Head, call.Operation), rules, heads), call.Unanswered8 ? null : status11));
+                    CallOperation.Key((call.Path8 ?? call.Path, call.Head, call.Operation, default), rules, heads), call.Unanswered8 ? null : status11));
                 continue;
             }
 
@@ -355,9 +377,19 @@ public static partial class InteractionShape
         return true;
     }
 
-    private static bool Marked(HistoryRawCall call, int version) => version switch
+    /// <summary>
+    /// Whether a kept rule from 8 to 11 makes of every call what 12 makes of it, so that a run's bridge to the one is its bridge to the other:
+    /// they read alike, and differ in what a tracker recorded.
+    /// </summary>
+    internal static bool ReadsAsRule12(int version, IEnumerable<IReadOnlyList<HistoryRawCall>> positions) =>
+        version is >= 8 and < 12 && !positions.Any(calls => calls.Any(call => RecordedOtherwise(call, version)));
+
+    private static bool Marked(HistoryRawCall call, int version) =>
+        version < 13 && (call.UserAction || call.Head13 is not null || call.Method13 is not null) || RecordedOtherwise(call, version);
+
+    private static bool RecordedOtherwise(HistoryRawCall call, int version) => version switch
     {
-        Version => false,
+        Version or 12 => false,
         11 => call.Absent11 || call.Unanswered11 || call.Status11 is not null,
         10 => call.Absent10 || call.Unanswered10 || call.Status11 is not null || call.Method10 is not null || call.Path10 is not null,
         9 => call.Absent9 || call.Unanswered9 || call.Status11 is not null || call.Method9 is not null || call.Path9 is not null,
@@ -366,10 +398,51 @@ public static partial class InteractionShape
     };
 
     /// <summary>
+    /// Whether a rule before 13 writes text of the test's own into this call's line: a label, or a value it read as something else, where that
+    /// is in its key and not behind the cut. A run bridged to one leaves its calls unnamed there (<see cref="HistoryBridges.Under"/>).
+    /// </summary>
+    internal static bool TellsWhatWasSent(HistoryRawCall call, HistoryShapeRules? rules, int version, StatementHeads heads)
+    {
+        if (version >= 13)
+            return false;
+        // A label that is only templated leaves nothing out.
+        if (call.UserAction || (call.Method13 is not null && StatementReading.Label(call.Method13, null) is var label && TemplateLabel(call.Method).Replace(" (×{n})", "", StringComparison.Ordinal) != label))
+            return true;
+        if (!(version < 8 ? call.Tells7 : call.Tells12) || call.Head is null)
+            return false;
+        var then = heads.Of(version < 8 ? call.Head7 ?? call.Head : call.Head, rules);
+        return !string.Equals(then, CallOperation.HeadOf((call.Path, call.Head, call.Operation, new StatementReading.Reading(call.Head13, call.Tells12)), rules, heads), StringComparison.Ordinal);
+    }
+
+    /// <summary>
+    /// Whether a call's line of a rule before 13 surely holds nothing a test sent: its label is one rule 13 would leave as it is, and behind its
+    /// path there is nothing, a GraphQL operation, or a statement with no quote in it, whose first word is in capitals, since a text can begin with
+    /// one of those words too. Of any other a reader cannot say what in it was sent, so no report of a later run repeats it.
+    /// </summary>
+    internal static bool HoldsNothingSent(string line)
+    {
+        var (path, status) = (line.IndexOf(" /", StringComparison.Ordinal), line.LastIndexOf(' '));
+        // One without a status can be a user action, whose label is free text.
+        if (path < 0 || status <= path || line.EndsWith(" -", StringComparison.Ordinal) || line.AsSpan().ContainsAny('\'', '"', '\\') || line.Replace("${n}", "", StringComparison.Ordinal).Contains('$', StringComparison.Ordinal))
+            return false;
+        var (front, target) = (line[..path], line[(path + 1)..status]);
+        if (StatementReading.WithoutWhatWasSent(front, null) != front)
+            return false;
+        if (target.IndexOf(' ') is not (>= 0 and var end))
+            return true;
+        var said = target[(end + 1)..];
+        return GraphQlLine().IsMatch(said) || (StatementReading.OpensAStatement(said) && char.IsAsciiLetterUpper(said[0]) && said.Length > 1 && char.IsAsciiLetterUpper(said[1]));
+    }
+
+    // How CallOperation writes a GraphQL request's operation behind its path.
+    [GeneratedRegex(@"^(?:(?:query|mutation|subscription)(?: [_A-Za-z][_0-9A-Za-z]*)?|batch)$", Options)]
+    private static partial Regex GraphQlLine();
+
+    /// <summary>
     /// The calls in a log stream before any rule (<see cref="HistoryRawCall"/>), in request order, each paired with its
     /// response by <see cref="RequestResponseLog.RequestResponseId"/>. Markers and ignored records are not calls.
     /// </summary>
-    internal static IReadOnlyList<HistoryRawCall> RawCalls(IEnumerable<RequestResponseLog?> logs)
+    internal static IReadOnlyList<HistoryRawCall> RawCalls(IEnumerable<RequestResponseLog?> logs, StatementHeads? heads = null)
     {
         ArgumentNullException.ThrowIfNull(logs);
 
@@ -392,8 +465,12 @@ public static partial class InteractionShape
             var (code, text) = InteractionStatus.Split(response?.StatusCode);
             var status = code?.ToString(System.Globalization.CultureInfo.InvariantCulture) ?? text;
             var method = MethodOf(request);
-            var (path, head, operation) = CallOperation.Untemplated(method, request.Uri.ToString(), request.DependencyCategory, request.Content, queryKeys: true);
-            var call = new HistoryRawCall(request.CallerName, request.ServiceName, method, path, operation, head, status);
+            var (path, head, operation, read) = CallOperation.Untemplated(method, request.Uri.ToString(), request.DependencyCategory, request.Content, queryKeys: true, heads);
+            var method13 = DependencyCategories.IsStatementShaped(request.DependencyCategory) ? StatementReading.Label(method, request.DependencyCategory) : method;
+            var call = new HistoryRawCall(request.CallerName, request.ServiceName, method, path, operation, head, status)
+            {
+                Head13 = read.Text, Tells12 = read.Tells, Method13 = method13 == method ? null : method13, UserAction = request.IsUserAction
+            };
 
             // Rule 11 reads no call where the call was not recorded under this test before 12 (RequestResponseLog.RecordedBefore12),
             // no response where its tracker recorded none or one with no status then, and the status it recorded then where that
@@ -421,7 +498,7 @@ public static partial class InteractionShape
             else if (request.RecordedBefore11 is { } before11)
             {
                 var method10 = MethodOf(before11.Method);
-                var (path10, _, _) = CallOperation.Untemplated(method10, before11.Uri.ToString(), request.DependencyCategory, request.Content, queryKeys: true);
+                var (path10, _, _, _) = CallOperation.Untemplated(method10, before11.Uri.ToString(), request.DependencyCategory, request.Content, queryKeys: true, heads);
                 call = call with
                 {
                     Method10 = method10 == method ? null : method10,
@@ -442,7 +519,7 @@ public static partial class InteractionShape
             else if (before10 is not null)
             {
                 var method9 = MethodOf(before10.Method);
-                var (path9, _, _) = CallOperation.Untemplated(method9, before10.Uri.ToString(), request.DependencyCategory, request.Content, queryKeys: true);
+                var (path9, _, _, _) = CallOperation.Untemplated(method9, before10.Uri.ToString(), request.DependencyCategory, request.Content, queryKeys: true, heads);
                 call = call with
                 {
                     Method9 = method9 == method ? null : method9,
@@ -463,7 +540,7 @@ public static partial class InteractionShape
             else if (before9 is not null)
             {
                 var method8 = MethodOf(before9.Method);
-                var (path8, _, _) = CallOperation.Untemplated(method8, before9.Uri.ToString(), request.DependencyCategory, request.Content, queryKeys: true);
+                var (path8, _, _, _) = CallOperation.Untemplated(method8, before9.Uri.ToString(), request.DependencyCategory, request.Content, queryKeys: true, heads);
                 call = call with
                 {
                     Method8 = method8 == method ? null : method8,
@@ -493,7 +570,8 @@ public static partial class InteractionShape
                 {
                     Method7 = method7 == method ? null : method7,
                     Path7 = path7 == path ? null : path7,
-                    Head7 = head7 == head ? null : head7
+                    Head7 = head7 == head ? null : head7,
+                    Tells7 = head7 is not null && (head7 == head ? read.Tells : StatementReading.Of(request.Content!, request.DependencyCategory, method, head7, asItStands: true).Tells)
                 };
             }
             calls.Add(service6 == request.ServiceName ? call : call with { Service6 = service6 });
@@ -516,9 +594,11 @@ public static partial class InteractionShape
     };
 
     /// <summary>
-    /// The templated first line of a statement, cut to a length a shape can carry: what tells one statement on a
-    /// connection from another (the warm-up rule's shapes use it too, <see cref="Reports.WarmUpCalls"/>).
+    /// The templated first line of a statement as rules 6 to 12 read it, cut to a length a shape can carry: what tells one statement on a
+    /// connection from another (the warm-up rule's shapes use the current rule's too, <see cref="Reports.WarmUpCalls"/>).
     /// </summary>
+    /// <param name="content">The statement, or its head already (<see cref="StatementLine"/>).</param>
+    /// <param name="rules">The consumer's templating rules.</param>
     internal static string StatementHead(string content, HistoryShapeRules? rules)
     {
         if (HeadCounter.Value is { } counter)
@@ -526,6 +606,39 @@ public static partial class InteractionShape
         // Templated before it is cut: cut first, an id straddling the limit kept its first characters, and
         // a scenario writing a fresh id read as behaviour-changed on every run.
         return FailureText.Truncate(TemplateStatement(StatementLine(content), rules), HeadLength);
+    }
+
+    /// <summary>
+    /// The key of a statement rule 13 has read (<see cref="StatementReading"/>): what it left of it templated, with no quote looked for, since
+    /// each value is a marker already and what is quoted still is a name.
+    /// </summary>
+    internal static string ReadHead(string text, HistoryShapeRules? rules)
+    {
+        if (HeadCounter.Value is { } counter)
+            Interlocked.Increment(ref counter.Value);
+        return FailureText.Truncate(ReadLine(text, rules), HeadLength);
+    }
+
+    /// <summary>A label with its ids, dates and numbers as a path has them.</summary>
+    internal static string TemplateLabel(string label) => NumberPattern().Replace(TimestampPattern().Replace(IdPattern().Replace(label, "{id}"), "{ts}"), "{n}");
+
+    private static string ReadLine(string text, HistoryShapeRules? rules)
+    {
+        if (rules is not null)
+            text = rules.Apply(text);
+        var templated = NumberPattern().Replace(TimestampPattern().Replace(IdPattern().Replace(text, "{id}"), "{ts}"), "{n}");
+        return StatementReading.OpensADocument(text) ? Scalars(templated) : templated;
+    }
+
+    /// <summary>
+    /// Whether the rules before 13 make of a statement's head the key rule 13 makes of what it <paramref name="read"/>. Where their line can hold
+    /// what was sent the two are compared as whole lines (<paramref name="whole"/>): a pattern of the consumer's can shorten the line, and what
+    /// stands behind the cut comes into the key.
+    /// </summary>
+    internal static bool ReadAlike(string head, string read, bool whole)
+    {
+        var (then, now) = (TemplateStatement(head), ReadLine(read, null));
+        return whole ? then == now : FailureText.Truncate(then, HeadLength) == FailureText.Truncate(now, HeadLength);
     }
 
     /// <summary>Counts the statement heads templated in the flow that set it, for the facts that hold a run to one for each.</summary>
@@ -613,14 +726,29 @@ public static partial class InteractionShape
 /// </summary>
 internal sealed class StatementHeads
 {
-    private readonly Dictionary<(string Head, string? Rules), string> _heads = [];
+    private readonly Dictionary<(string Head, string? Rules, bool Read), string> _heads = [];
+    private readonly Dictionary<(string Content, string? Category, string? Method), (string Head, StatementReading.Reading Read)> _read = [];
+    private readonly StringBuilder _buffer = new(4096);
 
-    /// <summary><see cref="InteractionShape.StatementHead"/> of <paramref name="head"/> under <paramref name="rules"/>, worked out once.</summary>
-    public string Of(string head, HistoryShapeRules? rules)
+    /// <summary>
+    /// <see cref="InteractionShape.StatementHead"/> of <paramref name="head"/> under <paramref name="rules"/>, or for one rule 13 has read
+    /// (<paramref name="read"/>) <see cref="InteractionShape.ReadHead"/>, worked out once.
+    /// </summary>
+    public string Of(string head, HistoryShapeRules? rules, bool read = false)
     {
-        var key = (head, rules?.Hash);
+        var key = (head, rules?.Hash, read);
         if (!_heads.TryGetValue(key, out var templated))
-            _heads[key] = templated = InteractionShape.StatementHead(head, rules);
+            _heads[key] = templated = read ? InteractionShape.ReadHead(head, rules) : InteractionShape.StatementHead(head, rules);
         return templated;
+    }
+
+    /// <summary><see cref="CallOperation.Statement"/> of a call's content, read once however many calls sent it.</summary>
+    public (string Head, StatementReading.Reading Read) Read(string content, string? category, string? method)
+    {
+        // Only a Redis value and what Elasticsearch is sent are read by the call's label as well.
+        var key = (content, category, category?.ToUpperInvariant() is "REDIS" or "ELASTICSEARCH" ? method : null);
+        if (!_read.TryGetValue(key, out var statement))
+            _read[key] = statement = CallOperation.Statement(content, category, method, _buffer);
+        return statement;
     }
 }

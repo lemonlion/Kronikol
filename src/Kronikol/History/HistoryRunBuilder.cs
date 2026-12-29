@@ -35,6 +35,12 @@ public sealed record HistoryBuildOptions
     /// </summary>
     internal bool Bridges { get; init; }
 
+    /// <summary>
+    /// Whether the calls were read from data files, as a merge's are: the run bridges the earlier rules that read a call from what such a file
+    /// holds (<see cref="InteractionShape.OldestReadFromADataFile"/>), and none of those that recorded it otherwise.
+    /// </summary>
+    internal bool FromDataFiles { get; init; }
+
     /// <summary>The earlier ways of computing a scenario's id the run writes aliases for; <see cref="ScenarioStableId.EarlierRules"/> when null.</summary>
     internal IReadOnlyList<Func<string?, Feature, Scenario, string>>? EarlierIds { get; init; }
 
@@ -112,7 +118,7 @@ public static class HistoryRunBuilder
             if (logsByTest is not null)
             {
                 var own = logsByTest.TryGetValue(scenario.Id, out var list) ? list : [];
-                rawCalls[i] = InteractionShape.RawCalls(own);
+                rawCalls[i] = InteractionShape.RawCalls(own, heads);
                 var scenarioCalls = InteractionShape.Calls(rawCalls[i], options.ShapeRules, InteractionShape.Version, heads);
                 var (set, ordered, count) = InteractionShape.Fingerprint(scenarioCalls);
                 shapeSet[i] = set;
@@ -152,17 +158,20 @@ public static class HistoryRunBuilder
         // rather than read across with no verdict (#190 R0). A fragment does not know its window, and two shards on two
         // versions fold through one of these bridges, so every kept rule is bridged here; a ledger append keeps only those
         // its window holds (HistoryBridges.ForWindow). A rule none of the run's calls is marked for reads the run as the
-        // current one does, and costs nothing to say so (plans/HISTORY_SIZE_PLAN.md 5.1 b). The consumer's earlier
-        // patterns are in the ledger alone, and are bridged by whoever has read it (HistoryBridges.WithRules).
+        // current one does, or as 12 does, and costs nothing to say so (plans/HISTORY_SIZE_PLAN.md 5.1 b). The consumer's
+        // earlier patterns are in the ledger alone, and are bridged by whoever has read it (HistoryBridges.WithRules).
         Dictionary<string, HistoryBridge>? bridge = null;
-        if (logsByTest is not null && options.Bridges)
+        if (logsByTest is not null && (options.Bridges || options.FromDataFiles))
         {
             bridge = new Dictionary<string, HistoryBridge>(StringComparer.Ordinal);
+            var twelve = BridgeTo(12);
             foreach (var version in InteractionShape.KeptVersions)
-                if (version != InteractionShape.Version)
-                    bridge[HistoryBridge.RuleKey(version, options.ShapeRules?.Hash)] = InteractionShape.ReadsAsTheCurrentRule(version, rawCalls)
-                        ? new HistoryBridge()
-                        : HistoryBridges.Under(version, options.ShapeRules, rawCalls, InteractionShape.RenamedDependencies(logs, version), shapeSet, shapeOrdered, calls, heads);
+                if (version != InteractionShape.Version && (options.Bridges || version >= InteractionShape.OldestReadFromADataFile))
+                    bridge[HistoryBridge.RuleKey(version, options.ShapeRules?.Hash)] = version == 12 || InteractionShape.ReadsAsRule12(version, rawCalls) ? twelve : BridgeTo(version);
+
+            HistoryBridge BridgeTo(int version) => InteractionShape.ReadsAsTheCurrentRule(version, rawCalls)
+                ? new HistoryBridge()
+                : HistoryBridges.Under(version, options.ShapeRules, rawCalls, InteractionShape.RenamedDependencies(logs, version), shapeSet, shapeOrdered, calls, heads);
         }
 
         var run = new HistoryRun

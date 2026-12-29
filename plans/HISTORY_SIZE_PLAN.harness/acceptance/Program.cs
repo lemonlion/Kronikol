@@ -10,6 +10,9 @@ using Kronikol.History;
 //   compacted <ledger> <base> <out> <version>   a ledger with one more run of each suite by that version (base), and compact of it (out)
 //   read <ledger>    one read of it with a window of 50, as a test run's end makes: time and peak memory of this process
 //   readings <ledger> <out> [runs]   every reading this version makes of the last runs of each stream, one line a scenario
+//   move <ledger> <run>   the shard as run number <run> of a ledger, in process: what it reads of the runs before it, whatever rule those were made under
+//   statements [report...]   the shard's statements, or those of the reports: how many rule 13 reads otherwise than 12, and what they are (R4)
+//   cases   the plan's cases for R4: what each rule makes of a statement, and whether it is another call where only a value is another
 CultureInfo.CurrentCulture = CultureInfo.InvariantCulture;
 if (args is ["replay", var replayed, var replay, var recorder])
 {
@@ -60,6 +63,60 @@ if (args is ["readings", var read, var readings, .. var last])
     Console.WriteLine($"{Path.GetFileName(read)}: {lines.Count:N0} lines of readings");
     return 0;
 }
+if (args is ["move", var moved, var number])
+{
+    var (its, made12) = Suite.Shard(2436, 59078, 2);
+    var options = Suite.Options(moved);
+    options.WriteHistoryLedger = true;
+    var version13 = typeof(HistoryRunContext).Assembly.GetName().Version!.ToString(3);
+    var context = Suite.Context(its, made12, options, Path.GetDirectoryName(Path.GetFullPath(moved))!, $"gh:{number}:1", generator: version13);
+    var verdicts = context.Verdicts!;
+    Console.WriteLine($"run {number} by {version13}, rule {InteractionShape.Version}: {verdicts.Scenarios.Count(s => s.Has(HistoryVerdictKind.BehaviourChanged)):N0} of {verdicts.Scenarios.Count:N0} behaviour-changed, "
+                      + $"{verdicts.RunsRecorded} runs before it; {HistorySummary.Line(verdicts)}; {context.Append()!.Outcome}");
+    return 0;
+}
+#if RULE13
+if (args is ["cases"])
+{
+    string Long(string word) => string.Concat(Enumerable.Repeat(word + " ", 500));
+    string Key(string category, string statement, bool now)
+    {
+        var (head, read) = CallOperation.Statement(statement, category, "Query");
+        return now ? CallOperation.HeadOf(("/", head, null, read), null) : InteractionShape.StatementHead(head, null);
+    }
+    foreach (var (name, category, one, two, same) in new[]
+    {
+        ("a value past the cut", "CosmosDB", "{\"path\":\"a.txt\",\"text\":\"" + Long("alpha") + "\"}", "{\"path\":\"a.txt\",\"text\":\"" + Long("bravo") + "\"}", true),
+        ("a literal over two lines", "SqlServer", "INSERT INTO notes (id, body) VALUES (7, 'alpha one,\n alpha two')", "INSERT INTO notes (id, body) VALUES (7, 'bravo one,\n bravo two')", true),
+        ("a doubled quote, then the line ends", "SqlServer", "UPDATE t SET a = 'it''s alpha,\n more'", "UPDATE t SET a = 'it''s bravo,\n more'", true),
+        ("a double-quoted value compared, over lines", "CosmosDB", "SELECT * FROM c WHERE c.name = \"alpha one,\n two\"", "SELECT * FROM c WHERE c.name = \"bravo one,\n two\"", true),
+        ("a quote escaped by a backslash", "MySQL", "SELECT * FROM t WHERE Name = 'O\\'Brien' AND Deleted = 0", "SELECT * FROM t WHERE Name = 'O\\'Malley' AND Deleted = 0", true),
+        ("what stands behind it", "MySQL", "SELECT * FROM t WHERE Name = 'O\\'Brien' AND Deleted = 0", "SELECT * FROM t WHERE Name = 'O\\'Brien' OR Parent = Id", false),
+        ("a name with an apostrophe", "SqlServer", "SELECT [Owner's Name], Alpha FROM t", "SELECT [Owner's Name], Bravo FROM t", false),
+        ("an apostrophe in a comment", "SqlServer", "SELECT 1 -- the owner's alpha", "SELECT 1 -- the owner's bravo", false),
+        ("an apostrophe in a tag before the query", "SqlServer", "-- the owner's alpha\n\nSELECT 1", "-- the owner's bravo\n\nSELECT 1", false),
+        ("a statement over lines, nothing open", "SqlServer", "SELECT a, 'x'\nFROM alpha", "SELECT a, 'x'\nFROM bravo", true),
+        ("a quoted name the cut leaves open", "PostgreSQL", "SELECT " + string.Concat(Enumerable.Repeat("a, ", 662)) + "\"Alpha" + new string('x', 40) + "\" FROM t", "SELECT 1", false)
+    })
+        Console.WriteLine($"{(Key(category, one, true) == Key(category, two, true) == same ? "ok   " : "WRONG")} {name}, {category}: one call with another there: {same} (rule 12: {Key(category, one, false) == Key(category, two, false)})\n      13: {Key(category, one, true)}\n      12: {Key(category, one, false)}");
+    return 0;
+}
+if (args is ["statements", .. var reports])
+{
+    IEnumerable<Kronikol.Tracking.RequestResponseLog> sent = reports.Length == 0 ? Suite.Shard(2436, 59078, 2).Logs : reports.SelectMany(report => Kronikol.Reports.Merge.MergeableReportReader.ReadFile(report).Interactions);
+    var clock = Stopwatch.StartNew();
+    var calls = InteractionShape.RawCalls(sent, new StatementHeads()).Where(c => c.Head is not null).ToList();
+    clock.Stop();
+    string Key(HistoryRawCall c, bool now) => (now ? c.Method13 ?? c.Method : c.Method) + " " + (now && c.Head13 is { } read ? InteractionShape.ReadHead(read, null) : InteractionShape.StatementHead(c.Head!, null));
+    var keyed = calls.Select(c => (Call: c, Before: Key(c, false), Now: Key(c, true))).ToList();
+    var otherwise = keyed.Where(k => k.Before != k.Now).ToList();
+    Console.WriteLine($"{calls.Count:N0} statements, read in {clock.ElapsedMilliseconds:N0} ms: rule {InteractionShape.Version} keys {otherwise.Count:N0} otherwise than 12, {otherwise.Count(k => k.Call.Tells12):N0} of them where 12 can have written what was sent; "
+                      + $"{keyed.Select(k => k.Before).Distinct().Count():N0} distinct keys before, {keyed.Select(k => k.Now).Distinct().Count():N0} now");
+    foreach (var kind in otherwise.GroupBy(k => k.Now).OrderByDescending(g => g.Count()).Take(reports.Length == 0 ? 8 : 60))
+        Console.WriteLine($"  {kind.Count(),7:N0}  13: {kind.Key}\n           12: {kind.First().Before}{(kind.Select(k => k.Before).Distinct().Count() is > 1 and var n ? $"   (and {n - 1:N0} more)" : "")}");
+    return 0;
+}
+#endif
 if (args is ["write", var into, var from, var count, var made, var runId, .. var writtenBy])
 {
     Directory.CreateDirectory(into);
@@ -70,7 +127,7 @@ if (args is ["write", var into, var from, var count, var made, var runId, .. var
 }
 if (args is not ["shard", var dir, .. var rest])
 {
-    Console.Error.WriteLine("shard DIR [ROUNDS] | write DIR FROM SCENARIOS CALLS RUN [VERSION] | replay LEDGER OUT VERSION | compacted LEDGER BASE OUT VERSION | read LEDGER | readings LEDGER OUT [RUNS]");
+    Console.Error.WriteLine("shard DIR [ROUNDS] | write DIR FROM SCENARIOS CALLS RUN [VERSION] | replay LEDGER OUT VERSION | compacted LEDGER BASE OUT VERSION | read LEDGER | readings LEDGER OUT [RUNS] | move LEDGER RUN | statements [REPORT...] | cases");
     return 2;
 }
 
@@ -92,15 +149,16 @@ string LedgerOf(string name, params HistoryShapeTemplate[] templates)
     return path;
 }
 
-(long Bytes, double Ms, double Mb) Run(string? ledger, params HistoryShapeTemplate[] templates)
+(long Bytes, double Ms, double Cpu, double Mb) Run(string? ledger, params HistoryShapeTemplate[] templates)
 {
     var options = Suite.Options(ledger ?? "unused", templates);
     var allocated = GC.GetTotalAllocatedBytes(precise: true);
+    var spent = Process.GetCurrentProcess().TotalProcessorTime;
     var watch = Stopwatch.StartNew();
     var fragment = Suite.Context(features, logs, options, dir, "gh:2:1", hasLedger: ledger is not null).Fragment();
     var path = Path.Combine(dir, HistoryFormat.FragmentFileName);
     File.WriteAllText(path, fragment);
-    return (new FileInfo(path).Length, watch.Elapsed.TotalMilliseconds, (GC.GetTotalAllocatedBytes(precise: true) - allocated) / 1e6);
+    return (new FileInfo(path).Length, watch.Elapsed.TotalMilliseconds, (Process.GetCurrentProcess().TotalProcessorTime - spent).TotalMilliseconds, (GC.GetTotalAllocatedBytes(precise: true) - allocated) / 1e6);
 }
 
 Console.WriteLine($"Kronikol {version}, {features.Sum(f => f.Scenarios.Length):N0} scenarios, {logs.Length / 2:N0} calls; the end of the run up to its fragment on the disk");
@@ -114,7 +172,7 @@ foreach (var (what, ledger, templates) in new (string, string?, HistoryShapeTemp
 })
 {
     var runs = Enumerable.Range(0, rounds).Select(_ => Run(ledger, templates)).ToArray();
-    Console.WriteLine($"  {what,-40} {runs[0].Bytes,12:N0} bytes   {string.Join(", ", runs.Select(r => r.Ms.ToString("N0")))} ms, median {runs.Select(r => r.Ms).Order().ElementAt(rounds / 2):N0}   {runs[^1].Mb:N0} MB allocated");
+    Console.WriteLine($"  {what,-40} {runs[0].Bytes,12:N0} bytes   {string.Join(", ", runs.Select(r => r.Ms.ToString("N0")))} ms, median {runs.Select(r => r.Ms).Order().ElementAt(rounds / 2):N0}; of the processor {runs.Min(r => r.Cpu):N0} at the least   {runs[^1].Mb:N0} MB allocated");
 }
 return 0;
 

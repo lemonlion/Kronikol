@@ -408,8 +408,9 @@ public static partial class HistoryAnalyzer
             if (bridge.ShapeSet is null && bridge.CallSets is null) return CallSetOf(point);
             if (SourceOf(point) is not { } source) return null;
             var shapes = bridge.Shapes ?? (bridge.ShapesHash is { } hash ? ledger.Shapes(hash) : null);
+            var under = Under(point, bridge, ordered: false);
             return Resolve(bridge.CallSets is { } callSets && source.At >= 0 && source.At < callSets.Count ? callSets[source.At] : null, shapes)
-                   ?? ledger.Known.CallsOf(Under(point, bridge, ordered: false));
+                   ?? (string.Equals(under, point.ShapeSet, StringComparison.Ordinal) ? CallSetOf(point) : null) ?? ledger.Known.CallsOf(under);
         }
         (IReadOnlyList<string>? A, IReadOnlyList<string>? B) CallSetsUnderOneRule(HistoryPoint a, HistoryPoint b)
         {
@@ -419,6 +420,26 @@ public static partial class HistoryAnalyzer
             if (BridgeOf(b, ruleA) is { } bridgeOfB) return (CallSetOf(a), CallSetUnder(b, bridgeOfB));
             if (BridgeOf(a, ruleB) is { } bridgeOfA) return (CallSetUnder(a, bridgeOfA), CallSetOf(b));
             return (null, null);
+        }
+        bool OneRule(HistoryPoint a, HistoryPoint b) => a.ShapeVersion == b.ShapeVersion && string.Equals(a.ShapeRules, b.ShapeRules, StringComparison.Ordinal);
+        // A count two points have under a rule of theirs; null where they share none, or one of them counted nothing.
+        (int A, int B)? CountsUnderOneRule(HistoryPoint a, HistoryPoint b)
+        {
+            foreach (var rule in new[] { HistoryBridge.RuleKey(a.ShapeVersion, a.ShapeRules), HistoryBridge.RuleKey(b.ShapeVersion, b.ShapeRules) })
+                if (CountUnder(a, rule) is { } countOfA && CountUnder(b, rule) is { } countOfB)
+                    return (countOfA, countOfB);
+            return null;
+        }
+        // Calls by their lines, for the evidence, and how many are held back. Compared with a run from before 13 they are in that rule's words, this
+        // run's own too, which the ledger has for the fingerprint its bridge gives. Such a rule wrote what a test sent into some, and no report of a
+        // later run repeats one that can hold it (#246).
+        (IReadOnlyList<string> Lines, int Held) Said(IEnumerable<string> lines, HistoryPoint of)
+        {
+            var made = lines.ToArray();
+            if (currentPoint.ShapeVersion is not >= 13 || of.ShapeVersion is >= 13)
+                return (made, 0);
+            var shown = made.Where(InteractionShape.HoldsNothingSent).ToArray();
+            return (shown, made.Length - shown.Length);
         }
         var all = points.Append(currentPoint).ToList();
 
@@ -642,21 +663,21 @@ public static partial class HistoryAnalyzer
             var changed = !SameSet(currentPoint, previousShaped);
 
             // Counts compare under one rule, as sets do (#192 R1): a call one rule records and another does not changes the
-            // count across a move, not what the scenario does. The current run's rule when every counted run reaches it, else
-            // the earliest rule of a counted run that every one reaches, through its own rule or a bridge; as they are when
-            // none does.
+            // count across a move, not what the scenario does, and rule 13 counts a user's action for none, where 12 has it for one. The
+            // current run's rule when every counted run reaches it, through its own or a bridge, else the one that this run, the one before it and
+            // the most of the others reach. A run that reaches it not is left out, as one that counted nothing is.
             // Looked for only when a counted run was made under another rule: the analysis is bounded per scenario.
             string? countRule = null;
-            foreach (var point in shaped)
-                if (point.Calls is not null && (point.ShapeVersion != currentPoint.ShapeVersion || !string.Equals(point.ShapeRules, currentPoint.ShapeRules, StringComparison.Ordinal)))
-                {
-                    var countedPoints = shaped.Where(p => p.Calls is not null).Append(currentPoint).ToList();
-                    countRule = countedPoints.Select(p => HistoryBridge.RuleKey(p.ShapeVersion, p.ShapeRules)).Reverse().Take(1)
-                        .Concat(countedPoints.Select(p => HistoryBridge.RuleKey(p.ShapeVersion, p.ShapeRules)))
-                        .FirstOrDefault(rule => countedPoints.All(p => CountUnder(p, rule) is not null));
-                    break;
-                }
-            int? CountOf(HistoryPoint point) => countRule is null ? point.Calls : CountUnder(point, countRule);
+            var counts = true;
+            if (shaped.Any(p => p.Calls is not null && !OneRule(p, currentPoint)))
+            {
+                var countedPoints = shaped.Where(p => p.Calls is not null).ToList();
+                countRule = countedPoints.Prepend(currentPoint).Select(p => HistoryBridge.RuleKey(p.ShapeVersion, p.ShapeRules)).Distinct(StringComparer.Ordinal)
+                    .Where(rule => CountUnder(currentPoint, rule) is not null && (previousShaped.Calls is null || CountUnder(previousShaped, rule) is not null))
+                    .MaxBy(rule => countedPoints.Count(p => CountUnder(p, rule) is not null));
+                counts = countRule is not null;
+            }
+            int? CountOf(HistoryPoint point) => !counts ? null : countRule is null ? point.Calls : CountUnder(point, countRule);
 
             // Alternating: the scenario is back on a set it held within the last AlternatingRuns passing
             // runs, and a different set was held in between. Two states, both its own (a warm cache or a
@@ -684,9 +705,9 @@ public static partial class HistoryAnalyzer
                 var named = "";
                 if (changed && CallSetsUnderOneRule(currentPoint, previousShaped) is ({ } nowSet, { } beforeSet))
                 {
-                    newCalls = nowSet.Except(beforeSet, StringComparer.Ordinal).ToArray();
-                    goneCalls = beforeSet.Except(nowSet, StringComparer.Ordinal).ToArray();
-                    named = NamedCalls("new", newCalls) + NamedCalls("gone", goneCalls);
+                    (newCalls, var heldNew) = Said(nowSet.Except(beforeSet, StringComparer.Ordinal), previousShaped);
+                    (goneCalls, var held) = Said(beforeSet.Except(nowSet, StringComparer.Ordinal), previousShaped);
+                    named = NamedCalls("new", newCalls, heldNew) + NamedCalls("gone", goneCalls, held);
                 }
                 else if (!changed
                          && memory.LastOrDefault(p => !SameSet(p, currentPoint)) is { } other
@@ -695,9 +716,9 @@ public static partial class HistoryAnalyzer
                     // The previous run held this set too, so the diff against it is empty and the evidence
                     // named no call. The state it alternates WITH is what the reader is after: the most
                     // recent run in the memory that held a different set, and what differs there.
-                    named = $"; other set last held in {other.RunId}"
-                            + NamedCalls("new there", otherSet.Except(sameSet, StringComparer.Ordinal).ToArray())
-                            + NamedCalls("gone there", sameSet.Except(otherSet, StringComparer.Ordinal).ToArray());
+                    var (there, held) = Said(otherSet.Except(sameSet, StringComparer.Ordinal), other);
+                    var (here, heldHere) = Said(sameSet.Except(otherSet, StringComparer.Ordinal), other);
+                    named = $"; other set last held in {other.RunId}" + NamedCalls("new there", there, held) + NamedCalls("gone there", here, heldHere);
                 }
                 evidence.Add($"alternating between {distinct.ToString(CultureInfo.InvariantCulture)} sets of calls over the last {memory.Count.ToString(CultureInfo.InvariantCulture)} runs: this set in {heldNow.ToString(CultureInfo.InvariantCulture)} of them{named}");
             }
@@ -712,17 +733,21 @@ public static partial class HistoryAnalyzer
                 if (currentResult == previousResult)
                 {
                     verdicts.Add(HistoryVerdictKind.BehaviourChanged);
-                    var callsText = CountOf(currentPoint) is { } c && CountOf(previousShaped) is { } pc && c != pc
-                        ? $"calls {pc.ToString(CultureInfo.InvariantCulture)} in {previousShaped.RunId} to {c.ToString(CultureInfo.InvariantCulture)} now"
-                        : $"the same number of calls as {previousShaped.RunId}{(CountOf(currentPoint) is { } n ? " (" + n.ToString(CultureInfo.InvariantCulture) + ")" : "")}, a different set";
+                    // The counts of these two, under a rule they share. The window's others can be of rules that reach neither.
+                    var callsText = CountsUnderOneRule(currentPoint, previousShaped) is not var (c, pc)
+                        ? $"another set than in {previousShaped.RunId}"
+                        : c != pc
+                            ? $"calls {pc.ToString(CultureInfo.InvariantCulture)} in {previousShaped.RunId} to {c.ToString(CultureInfo.InvariantCulture)} now"
+                            : $"the same number of calls as {previousShaped.RunId} ({c.ToString(CultureInfo.InvariantCulture)}), a different set";
                     // Named when both runs recorded their call lists: what appeared and what disappeared, by
                     // its templated line. A count alone sends the reader to two reports to find the call.
+                    var (held, heldNew) = (0, 0);
                     if (CallSetsUnderOneRule(currentPoint, previousShaped) is ({ } now, { } before))
                     {
-                        newCalls = now.Except(before, StringComparer.Ordinal).ToArray();
-                        goneCalls = before.Except(now, StringComparer.Ordinal).ToArray();
+                        (newCalls, heldNew) = Said(now.Except(before, StringComparer.Ordinal), previousShaped);
+                        (goneCalls, held) = Said(before.Except(now, StringComparer.Ordinal), previousShaped);
                     }
-                    evidence.Add($"same status, different calls: {callsText}{NamedCalls("new", newCalls)}{NamedCalls("gone", goneCalls)}{OnlyIdsDiffer(newCalls, goneCalls)}");
+                    evidence.Add($"same status, different calls: {callsText}{NamedCalls("new", newCalls, heldNew)}{NamedCalls("gone", goneCalls, held)}{OnlyIdsDiffer(newCalls, goneCalls)}");
                 }
             }
             else if (CountOf(currentPoint) is { } now && CountOf(previousShaped) is not null && currentResult == previousShaped.Result)
@@ -842,9 +867,11 @@ public static partial class HistoryAnalyzer
             DurationMs = currentPoint.DurationMs,
             DurationP95 = p95,
             DurationP95IsRaw = p95IsRaw,
-            PreviousShapeSet = previousShaped?.ShapeSet,
+            // Said beside this run's own, so in its rule's terms: another rule's figures of the same calls are others.
+            PreviousShapeSet = previousShaped is not null && SameSet(currentPoint, previousShaped) ? currentPoint.ShapeSet : previousShaped?.ShapeSet,
             ShapeSet = currentPoint.ShapeSet,
-            PreviousCalls = previousShaped?.Calls,
+            PreviousCalls = previousShaped is null || OneRule(currentPoint, previousShaped) ? previousShaped?.Calls
+                : CountsUnderOneRule(currentPoint, previousShaped) is var (madeNow, madeThen) && madeNow == madeThen ? currentPoint.Calls : null,
             Calls = currentPoint.Calls,
             NewCalls = newCalls,
             GoneCalls = goneCalls,
@@ -908,15 +935,16 @@ public static partial class HistoryAnalyzer
     private static IReadOnlyList<string>? Resolve(IReadOnlyList<int>? indices, HistoryShapes? shapes) =>
         indices is null || shapes is null ? null : indices.Select(shapes.At).Where(line => line is not null).Select(line => line!).ToArray();
 
-    /// <summary>"; new: a, b and 2 more" for the evidence line; empty when there is nothing to name.</summary>
-    private static string NamedCalls(string label, IReadOnlyList<string> calls)
+    /// <summary>"; new: a, b and 2 more" for the evidence line; empty when there is nothing to name. <paramref name="held"/> are held back, and it says so.</summary>
+    private static string NamedCalls(string label, IReadOnlyList<string> calls, int held = 0)
     {
         const int shown = 3;
-        if (calls.Count == 0)
+        if (calls.Count + held == 0)
             return "";
         var listed = string.Join(", ", calls.Take(shown).Select(InteractionShape.Shown));
         var more = calls.Count > shown ? $" and {(calls.Count - shown).ToString(CultureInfo.InvariantCulture)} more" : "";
-        return $"; {label}: {listed}{more}";
+        var back = held == 0 ? "" : $"{(calls.Count == 0 ? "" : " and ")}{held.ToString(CultureInfo.InvariantCulture)} not shown, since an earlier Kronikol's lines can hold what a test sent";
+        return $"; {label}: {listed}{more}{back}";
     }
 
     /// <summary>

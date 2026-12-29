@@ -76,7 +76,7 @@ public class TrackingClickHouseCommandTests : IDisposable
         using var cmd = CreateCommand("INSERT INTO events (name) VALUES ('x')");
         cmd.ExecuteNonQuery();
 
-        HistoryGuard.Pin(GetLogsForTest(), 12,
+        HistoryGuard.Pin(GetLogsForTest(), 13,
             "TestCaller>Analytics INSERT INTO events /analytics/events INSERT INTO events (name) VALUES ('{s}') OK");
     }
 

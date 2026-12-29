@@ -247,10 +247,10 @@ public class HistoryBridgeTests : IDisposable
 
         // One bridge for every kept rule before the current one: 6, 7 since #192 moved the rule to 8, 8 since #125 moved
         // it to 9, 9 since F26 moved it to 10, 10
-        // since #125's R2 moved it to 11, and 11 since #232 moved it to 12. No change touches these calls.
-        Assert.Equal(["10", "11", "6", "7", "8", "9"], run.Bridge!.Keys.Order(StringComparer.Ordinal));
+        // since #125's R2 moved it to 11, 11 since #232 moved it to 12, and 12 since #246's R4 moved it to 13. No change touches these calls.
+        Assert.Equal(["10", "11", "12", "6", "7", "8", "9"], run.Bridge!.Keys.Order(StringComparer.Ordinal));
         Assert.All(run.Bridge.Values, bridge => Assert.True(bridge.IsEmpty));
-        Assert.Contains("\"bridge\":{\"10\":{},\"11\":{},\"6\":{},\"7\":{},\"8\":{},\"9\":{}}", HistoryJson.RunLine(run), StringComparison.Ordinal);
+        Assert.Contains("\"bridge\":{\"10\":{},\"11\":{},\"12\":{},\"6\":{},\"7\":{},\"8\":{},\"9\":{}}", HistoryJson.RunLine(run), StringComparison.Ordinal);
     }
 
     [Fact]

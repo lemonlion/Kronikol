@@ -72,7 +72,7 @@ public class MongoDbTrackingSubscriberTests : IDisposable
         subscriber.OnCommandStarted(MakeStartedEvent("find"));
         subscriber.OnCommandSucceeded(MakeSucceededEvent("find"));
 
-        HistoryGuard.Pin(GetLogsFromThisTest(), 12,
+        HistoryGuard.Pin(GetLogsFromThisTest(), 13,
             "MyService>MongoDB Find ← testcollection /testdb/testcollection 200");
     }
 

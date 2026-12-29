@@ -32,6 +32,10 @@ internal sealed class HistoryLedgerCut
         public int Uses;
         public bool Gone;
 
+        /// <summary>Of a run: the rule it was made under, and its bridges, each a node by its rule that names the sets of its fingerprints.</summary>
+        public string Rule = "";
+        public IReadOnlyList<Node> Bridged = [];
+
         /// <summary>Of an entry: the line it stands in, and what it weighs in each list of it.</summary>
         public Node? Line;
         public List<(int List, int Length)>? Parts;
@@ -54,6 +58,8 @@ internal sealed class HistoryLedgerCut
     /// </summary>
     private sealed class Renamed(string suite, List<Node> runs, List<HistoryPrunedSuite> before)
     {
+        public string Suite { get; } = suite;
+
         private sealed class Branch(string stream, List<Node> runs, bool isCut)
         {
             private int _first;
@@ -92,7 +98,7 @@ internal sealed class HistoryLedgerCut
                 (_aliases, _said) = (HistoryJson.Map(once), said);
             }
             var from = _branches.Select(b => (b.Stream, b.From)).Where(b => b.From is not null).ToDictionary(b => b.Stream, b => b.From!, StringComparer.Ordinal);
-            return from.Count == 0 && _aliases == "{}" ? null : HistoryJson.PrunedSuite(suite, from, _aliases);
+            return from.Count == 0 && _aliases == "{}" ? null : HistoryJson.PrunedSuite(Suite, from, _aliases);
         }
     }
 
@@ -106,6 +112,12 @@ internal sealed class HistoryLedgerCut
     private readonly List<HistoryPrunedSuite> _before = [];
     private readonly List<Renamed> _renamed;
     private byte[]? _pruned;
+
+    /// <summary>
+    /// By suite and rule, the runs there made under the rule and the bridges to it. A bridge is read against those runs alone, so what it names is
+    /// held while one of them is there and goes with the last: what a rule before 13 wrote of a call can be what a test sent (5.4).
+    /// </summary>
+    private readonly Dictionary<(string Suite, string Rule), (int Runs, List<(Node Run, Node Bridge)> Bridges)> _rules = [];
     private readonly byte[] _header;
     private readonly bool _hasHeader;
     private Node? _headerLine;
@@ -130,7 +142,22 @@ internal sealed class HistoryLedgerCut
         // What each run that stays names is held by it, and what no run names goes: a roster, a shapes line, an entry, and a
         // line with no entry left. One that never had any stays as it is.
         foreach (var run in Runs)
+        {
             Hold(run);
+            var made = _rules.GetValueOrDefault((run.Suite, run.Rule));
+            _rules[(run.Suite, run.Rule)] = (made.Runs + 1, made.Bridges ?? []);
+        }
+        // A suite whose scenarios had other ids once is read with the runs its project recorded without one (#194), so its bridges are for those as well.
+        var hadOtherIds = _renamed.Select(suite => suite.Suite).ToHashSet(StringComparer.Ordinal);
+        foreach (var run in Runs)
+            foreach (var bridge in run.Bridged)
+                foreach (var suite in hadOtherIds.Contains(run.Suite) ? new[] { run.Suite, HistoryLedger.SuiteKey(null) } : [run.Suite])
+                    if (_rules.TryGetValue((suite, bridge.Rule), out var made))
+                    {
+                        made.Bridges.Add((run, bridge));
+                        if (bridge.Uses++ == 0)
+                            Hold(bridge);
+                    }
         _size = _header.Length + 1;
         foreach (var line in _lines)
         {
@@ -263,9 +290,27 @@ internal sealed class HistoryLedgerCut
         {
             _dropped.Add(run.Id, run.At);
             Drop(run);
+            foreach (var bridge in run.Bridged)
+                Release(bridge, all: true);
+            var (made, bridges) = _rules[(run.Suite, run.Rule)];
+            _rules[(run.Suite, run.Rule)] = (made - 1, bridges);
+            if (made > 1)
+                continue;
+            foreach (var (_, bridge) in bridges)
+                Release(bridge);
         }
         _pruned = null;
         return runs.Count;
+
+        // Once each: with the run it is of, or with the last run of its rule wherever that is read.
+        void Release(Node bridge, bool all = false)
+        {
+            if (bridge.Uses == 0)
+                return;
+            bridge.Uses = all ? 0 : bridge.Uses - 1;
+            if (bridge.Uses == 0)
+                LetGo(bridge);
+        }
     }
 
     private void Hold(Node node)
@@ -298,6 +343,11 @@ internal sealed class HistoryLedgerCut
                 _size -= line.Left;
             }
         }
+        LetGo(node);
+    }
+
+    private void LetGo(Node node)
+    {
         foreach (var name in node.Names)
             if (_named.TryGetValue(name, out var other) && other != node && --other.Uses == 0)
                 Drop(other);
@@ -361,7 +411,8 @@ internal sealed class HistoryLedgerCut
                 return;
             case HistoryLineKind.Run:
                 var run = parsed.Run!;
-                (line.Suite, line.Stream, line.Id, line.Names) = (HistoryLedger.SuiteKey(run.Suite), run.Stream, run.Id, NamedBy(run));
+                (line.Suite, line.Stream, line.Id, line.Names, line.Rule) = (HistoryLedger.SuiteKey(run.Suite), run.Stream, run.Id, NamedBy(run), HistoryBridge.RuleOf(run));
+                line.Bridged = run.Bridge?.Select(b => new Node { Rule = b.Key, Names = Sets(b.Value.ShapeSet) }).ToArray() ?? [];
                 line.Aliases = run.Suite is not null && run.Aliases is { Count: > 0 } aliases ? aliases : null;
                 break;
             case HistoryLineKind.Other when parsed.Pruned is { } left:
@@ -458,14 +509,11 @@ internal sealed class HistoryLedgerCut
         return lists;
     }
 
-    /// <summary>What a run's line names, each thing once: its roster, the shapes lines and the sets of its fingerprints, and those of its bridges.</summary>
-    private static string[] NamedBy(HistoryRun run)
-    {
-        var bridges = run.Bridge?.Values ?? [];
-        return bridges.Select(b => b.ShapesHash).Prepend(run.ShapesHash).OfType<string>().Select(hash => "shapes " + hash)
-            .Concat(bridges.Select(b => b.ShapeSet).Prepend(run.ShapeSet).SelectMany(sets => sets ?? []).Where(f => f.Length > 0).Select(f => "set " + f))
-            .Prepend("roster " + run.RosterHash).Distinct(StringComparer.Ordinal).ToArray();
-    }
+    /// <summary>What a run's line names, each thing once: its roster, the shapes lines, those of its bridges too, and the sets of its own fingerprints.</summary>
+    private static string[] NamedBy(HistoryRun run) =>
+        [.. (run.Bridge?.Values.Select(b => b.ShapesHash) ?? []).Prepend(run.ShapesHash).OfType<string>().Select(hash => "shapes " + hash).Distinct(StringComparer.Ordinal), "roster " + run.RosterHash, .. Sets(run.ShapeSet)];
+
+    private static string[] Sets(IReadOnlyList<string>? fingerprints) => fingerprints?.Where(f => f.Length > 0).Distinct(StringComparer.Ordinal).Select(f => "set " + f).ToArray() ?? [];
 }
 
 /// <summary>What holding a ledger to a size took out of it, by what each run was (<see cref="HistoryLedgerCut.HoldTo"/>).</summary>

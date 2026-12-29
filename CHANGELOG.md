@@ -4,6 +4,74 @@ All notable changes to this project will be documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/), and this project adheres to [Semantic Versioning](https://semver.org/).
 
+## [5.45.1] - 2026-12-29
+
+A patch (5.45.0 to 5.45.1): bug fixes, with nothing new to call (`plans/HISTORY_SIZE_PLAN.md` R4, the last release for #246). History's
+fingerprint rule moves from 12 to 13, which costs no suite a run without behaviour verdicts.
+
+### Fixed
+
+- **What a test sent no longer stands in the history ledger.** History keys a database call by the first line of its statement, with a
+  marker for each value in it (`'{s}'`, `"{v}"`). It cut the line at 2,000 characters and then looked for closed quotes, by one dialect's rules.
+  What it did not find it wrote as it was sent, up to 120 characters, into the ledger and so onto the data branch. And as the value was then part
+  of the key, a run that sent another one read as `behaviour-changed`. Now a statement is read whole, by the dialect of its database:
+  - A value that is long, or runs over lines, is a value like any other, and what stands behind it is part of the key again.
+  - `'it\'s'` ends where MySQL, BigQuery, Spanner, ClickHouse and Cosmos DB end it, and `E'…'`, `$$…$$`, `q'[…]'`, `"""…"""` and `0x…` are values.
+    So is a string in double quotes where the database has it for one, which is in MySQL, BigQuery, Spanner and Cosmos DB.
+  - An apostrophe in a name or a comment (`[Owner's Table]`, `/* don't */`) no longer takes the values behind it for text and the text for values.
+  - Cosmos DB's LINQ: `STARTSWITH(root["name"], "Ali")`, `CONTAINS`, and every string of an `IN` list. Only the first of a list was found.
+  - A call of EF Core's or Dapper's says only `SQL`. There the statement says the rest: a name in backticks is MySQL's, and a backslash
+    escapes where only that reading leaves every string closed.
+  - A document that has a field of its own called `query` is a document. The field's text was read as a statement.
+- **How many values a list holds is not part of a call.** `IN (@ids1, @ids2)` and `IN (@ids1, @ids2, @ids3)` were two calls, so a test that makes
+  up its data read as changed when a list grew. The same went for a number's sign (`> -0.1` and `> 51.5`), for `12.50` beside `12`, and in
+  Cosmos DB, whose LINQ writes every value into the statement, for `= true` and `= false`. A long list of numbers, an embedding for one, is one marker, and so are the ids of a MongoDB `$in`.
+- **A Redis value is `{v}`.** The value a command wrote was its key in history. A number is `{n}` however it is written, a hash is its fields now
+  (`email={v}`), and JSON its fields as before.
+- **A label is the operation and what it is done to.** At `Raw`, MongoDB's had the filter in it, Bigtable's the row's key and Elasticsearch's the
+  document's id, which made each run's another call. That of a procedure had its arguments where a tab or a line break stood behind the name. How many
+  documents a call wrote (`Insert (×3) → orders`) is not part of it either, and an index named by the day or by an id is one index.
+- **Statements that were one call and are two.** All those behind a line break, with which C#'s `@"` strings often begin: nothing of them was in the
+  key. `SET NOCOUNT ON` without a semicolon took the statement behind it along, so an insert was keyed by the `SELECT SCOPE_IDENTITY()` at its
+  end. And in PostgreSQL, Oracle and ClickHouse `SET "Free" = "OnHand"` was `SET "Free" = "Reserved"`.
+- **A user action is no call in history.** An ingest records a click or a typed text as one, and it was keyed by its label (`Fill "john"`). The pair
+  (`User>web`) stays among the run's dependencies.
+- **`kronikol merge --history` compares behaviour across this move.** At the moves before it, it said that behaviour is compared from the next run, and
+  said it again at every merge until the packages were upgraded as well.
+- **Counts of calls are compared under one rule or not at all.** With runs of three rules in one window a scenario could read as making fewer calls, and
+  fail a gate, for the rule alone. `kronikol query history <report> s1` no longer says `calls: 1 (was 2)` where only the rule moved.
+- **`kronikol history verify` and `doctor` find nothing wrong with a run whose shards ran on two versions.** Where the older shard ended last they
+  said that no line names some of its calls. Such a run's line names its newest Kronikol beside its oldest now, whichever ended last.
+
+### Changed behaviour
+
+- The same key names a call in the component diagram, the call graph, the background calls table, the warm-up marks, the service card, `kronikol query`'s
+  `route` and the pairing of `diff --body`. Two calls that differed only in such a value are one there too.
+- A run is compared with runs made under rule 12 by the fingerprint it would have had under it, as at every move since 5.13.0. In the first run after the
+  upgrade a scenario that makes a call with such a value and changed says so without naming the calls, or it would write the same text again. A call it
+  no longer makes is named where the older run's line surely holds nothing of a test's, and counted where it may.
+- `History.run.json` of a suite with such calls is larger: 2.4 MB in place of 1.9 for a shard of 2,436 scenarios.
+
+### What is already recorded
+
+Lines written before stay until the runs that made them leave the ledger, by its size or `kronikol history prune`, and their text goes with the last of
+them. The data branch's git history keeps it after that. A test project or a `Kronikol.Tool` on an older version writes as it always did, so upgrade the
+packages and the action together. An older `kronikol history verify` can say of a run made under this rule, or of one whose shards ran on two versions,
+that no line names some of its calls. That is as it should be, and this version does not say it.
+
+### What it cannot know
+
+MySQL's strings in double quotes stay in the key where they stand in a function's call or behind `BETWEEN`, the call says only `SQL` and the statement has
+no name in backticks: other databases have a column there. And a value of a Redis hash with `, word=` in it reads as one field more.
+
+### Tests
+
+- `StatementReadingTests` (288 cases): statements by dialect, a value of every length around the old cut, lines of four million characters, pairs that
+  are one call and pairs that are two, and random statements and documents whose key is known from how they were made. `SentTextTests` (41 cases)
+  searches the ledger, the fragment and the evidence for what was sent, under rule 13 and under a bridge to 12 and to 7. The rule's guard in 37 test
+  files is pinned to 13.
+- 298 deliberate breaks, each caught.
+
 ## [5.45.0] - 2026-12-29
 
 A minor (5.44.0 to 5.45.0): a merge of several test projects draws each project's component diagram as well as the whole, in
