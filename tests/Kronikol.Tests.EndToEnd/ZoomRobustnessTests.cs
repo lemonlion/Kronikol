@@ -34,13 +34,10 @@ public class ZoomRobustnessTests : PlaywrightTestBase
         await Page.WaitForFunctionAsync("""
             () => {
                 const c = document.querySelector("[data-diagram-type='plantuml']");
-                if (!c || c._noteRendering || window._plantumlRendering || c._lineUpPending || c._zoomPending) return false;
-                const parts = Array.from(c.querySelectorAll(':scope > .puml-fragment'));
-                return parts.length > 1 && parts.every(p => p.querySelector(':scope > svg'))
-                    && !!c.querySelector(':scope > .diagram-zoom-controls .diagram-zoom-slider');
+                return !!c && !c._noteRendering && !window._plantumlRendering && c.querySelectorAll(':scope > .puml-fragment').length > 1;
             }
             """, null, new() { Timeout = timeoutMs, PollingInterval = 200 });
-        await TwoAnimationFramesAsync(Page);
+        await ZoomFacts.WaitForSliderAsync(Page, 0, timeoutMs);
     }
 
     private sealed record Part(double L, double R, double W, double Level);

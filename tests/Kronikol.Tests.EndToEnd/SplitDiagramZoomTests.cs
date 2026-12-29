@@ -34,7 +34,7 @@ public class SplitDiagramZoomTests : PlaywrightTestBase
                     && !!c.querySelector(':scope > .diagram-zoom-controls .diagram-zoom-slider');
             }
             """, null, new() { Timeout = 60000, PollingInterval = 200 });
-        await TwoAnimationFramesAsync(Page);
+        await ZoomFacts.WaitForSliderAsync(Page, 0);
     }
 
     private sealed record PartsState(int Slider, int Min, int Sliders, bool Selected, int PartsSelected, int ScrollLeft,

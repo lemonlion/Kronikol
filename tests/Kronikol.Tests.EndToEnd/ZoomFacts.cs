@@ -49,19 +49,27 @@ internal static class ZoomFacts
     internal static async Task<Diagram> ReadAsync(IPage page, int index) =>
         JsonSerializer.Deserialize<Diagram>(await page.EvaluateAsync<string>(ReadDiagram, index))!;
 
-    /// <summary>Waits until diagram <paramref name="index"/> is drawn (every part, when in parts) and has its slider.</summary>
+    /// <summary>
+    /// Waits until diagram <paramref name="index"/> is drawn (every part, when in parts), has its slider and is at rest:
+    /// every part is at the slider's level. The page asks for the frame that sizes a part in the task that draws it, and
+    /// marks the parts far from the window as still to size only in that frame. Until then a drawn diagram looks at rest,
+    /// so it is looked at again two frames after it first does (<see cref="DiagramAtRestTests"/>).
+    /// </summary>
     internal static async Task WaitForSliderAsync(IPage page, int index, int timeoutMs = 60000)
     {
-        await page.WaitForFunctionAsync("""
-            (i) => {
-                const c = document.querySelectorAll("[data-diagram-type='plantuml']")[i];
-                if (!c || c._noteRendering) return false;
-                const parts = Array.from(c.querySelectorAll(':scope > .puml-fragment'));
-                return (parts.length ? parts : [c]).every(b => b.querySelector(':scope > svg'))
-                    && !!c.querySelector(':scope > .diagram-zoom-controls .diagram-zoom-slider');
-            }
-            """, index, new() { Timeout = timeoutMs, PollingInterval = 200 });
-        await PlaywrightTestBase.TwoAnimationFramesAsync(page);
+        for (var look = 0; look < 2; look++)
+        {
+            await page.WaitForFunctionAsync("""
+                (i) => {
+                    const c = document.querySelectorAll("[data-diagram-type='plantuml']")[i];
+                    if (!c || c._noteRendering || c._lineUpPending || c._zoomPending) return false;
+                    const parts = Array.from(c.querySelectorAll(':scope > .puml-fragment'));
+                    return (parts.length ? parts : [c]).every(b => b.querySelector(':scope > svg'))
+                        && !!c.querySelector(':scope > .diagram-zoom-controls .diagram-zoom-slider');
+                }
+                """, index, new() { Timeout = timeoutMs, PollingInterval = 200 });
+            await PlaywrightTestBase.TwoAnimationFramesAsync(page);
+        }
     }
 
     /// <summary>Waits until diagram <paramref name="index"/> is drawn (every part, when in parts), slider or not.</summary>

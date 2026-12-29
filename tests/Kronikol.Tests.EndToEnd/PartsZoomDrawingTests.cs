@@ -109,14 +109,6 @@ public class PartsZoomDrawingTests : PlaywrightTestBase
         await Page.Locator("details.feature").First.WaitForAsync();
         await ExpandFirstScenarioWithDiagram();
         await ZoomFacts.WaitForSliderAsync(Page, 0, timeoutMs: 120000);
-        // every part drawn and lined up
-        await Page.WaitForFunctionAsync("""
-            () => {
-                const c = document.querySelector("[data-diagram-type='plantuml']");
-                const parts = Array.from(c.querySelectorAll(':scope > .puml-fragment'));
-                return !window._plantumlRendering && !c._lineUpPending && parts.length > 1 && parts.every(p => p.querySelector(':scope > svg'));
-            }
-            """, null, new() { Timeout = 120000, PollingInterval = 200 });
         var parts = (await ZoomFacts.ReadAsync(Page, 0)).Levels.Length;
         Assert.True(parts >= 6, $"the diagram is drawn in {parts} parts");
         await ZoomFacts.ScrollToPartAsync(Page, parts - 2);
@@ -158,13 +150,6 @@ public class PartsZoomDrawingTests : PlaywrightTestBase
         await Page.Locator("details.feature").First.WaitForAsync();
         await ExpandFirstScenarioWithDiagram();
         await ZoomFacts.WaitForSliderAsync(Page, 0, timeoutMs: 120000);
-        await Page.WaitForFunctionAsync("""
-            () => {
-                const c = document.querySelector("[data-diagram-type='plantuml']");
-                const parts = Array.from(c.querySelectorAll(':scope > .puml-fragment'));
-                return !window._plantumlRendering && !c._lineUpPending && !c._zoomPending && parts.length > 1 && parts.every(p => p.querySelector(':scope > svg'));
-            }
-            """, null, new() { Timeout = 120000, PollingInterval = 200 });
         var parts = (await ZoomFacts.ReadAsync(Page, 0)).Levels.Length;
         Assert.True(parts >= 4, $"the diagram is drawn in {parts} parts");
         var (x, y) = await ZoomFacts.PointInAsync(Page, 0, part: 1);
@@ -204,13 +189,6 @@ public class PartsZoomDrawingTests : PlaywrightTestBase
         await Page.Locator("details.feature").First.WaitForAsync();
         await ExpandFirstScenarioWithDiagram();
         await ZoomFacts.WaitForSliderAsync(Page, 0, timeoutMs: 120000);
-        await Page.WaitForFunctionAsync("""
-            () => {
-                const c = document.querySelector("[data-diagram-type='plantuml']");
-                const parts = Array.from(c.querySelectorAll(':scope > .puml-fragment'));
-                return !window._plantumlRendering && !c._lineUpPending && !c._zoomPending && parts.length > 1 && parts.every(p => p.querySelector(':scope > svg'));
-            }
-            """, null, new() { Timeout = 120000, PollingInterval = 200 });
         var parts = (await ZoomFacts.ReadAsync(Page, 0)).Levels.Length;
         await ZoomFacts.ScrollToPartAsync(Page, parts - 2);
 
