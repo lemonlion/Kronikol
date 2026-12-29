@@ -69,6 +69,8 @@ namespace Kronikol.Tests.Reports;
 /// R2 of the same plan changed all four outside their fences. For the Suites filter <c>advanced-search.js</c> and the search function read
 /// <c>suite:</c> as a key on a page that holds several projects', and the feature map helper hides what the row leaves out. On every page a
 /// comma in a feature's own name no longer ends it, and the search index script's count of what it found leaves out what a qualifier does.
+/// plans/BACK_LANDING_PLAN.md R3 changed the search function outside its fences: the scenarios it closes as the filter is emptied
+/// are handed to <c>closed_at_once</c>, which has the browser count them at the height they have closed.
 /// </summary>
 public class VerdictFencesTests
 {
@@ -77,7 +79,7 @@ public class VerdictFencesTests
         // script, default variant (no verdicts), verdict variant
         { "advanced-search.js", "20798808cbbba6abac28db4c312e6f24a157e18d61ca959f1bd0d2f7b37e0f15", "2dcdb6632e2d15331c6a5bdf5d83f768935610aedc0cea1d21857193875ba2f5" },
         { "report-scenario-feature-map-helper.js", "e7d9fb9904a692afef7d03be2ef713c1d39f890b239b38f25dfbb3057e4f28e2", "8ed16139326d88675f8541441f2d5dc17c08aad491a58b33ccbe787fa49dcbaa" },
-        { "report-search-function.js", "31e1700830e3a2a6a468660f724d0616fa7f2cc583c6289794de1913eebfd29d", "23cbc4b17169a1629f1d794284efd1abad87d5211c9b3c63ee58d6d0de49e382" },
+        { "report-search-function.js", "a460ac03566b307d25f3acd08ede062333f334571bf5c40be38c01f3e8b286f1", "cd080b5e65eb2ac073ca0d45a496b4c395be0418c3c82a79de2ad50c1c747083" },
         { "report-search-index.js", "63f56308dff23870b24a55cfd7ce35a8ff6ef1c4bddb7bd33776e758087d82f8", "bd6d97de7e20ae637bc9773cae67b1c27a9d1e503766947362c1a99e1fd012ac" },
     };
 

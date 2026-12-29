@@ -4,6 +4,39 @@ All notable changes to this project will be documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/), and this project adheres to [Semantic Versioning](https://semver.org/).
 
+## [5.45.4] - 2026-12-29
+
+A patch (5.45.3 to 5.45.4): bug fixes in the height of a report's closed and opened scenarios and in where the expand and collapse
+buttons leave the reader, with nothing new to call or set. The last step of `plans/BACK_LANDING_PLAN.md` (R3).
+
+### Fixed
+
+- **A list of closed scenarios stands at its real height.** The browser lays a scenario out only once it comes near the window, and
+  counts the rest at a placeholder: 175 px for a closed one that is 46.5. A page of 180 of them was nearly three times too tall,
+  and what was being read moved by up to 500 px at a time as the ones round it were drawn. On a phone, where most titles take two
+  lines, a closed one counts at two.
+- **No scenario keeps the height it had open once all are closed, or once an emptied filter closes the ones it opened.** The
+  browser goes on counting a scenario at what it was last drawn at, so the page stayed up to twice as tall as its rows. In Safari
+  the rows were drawn that tall as well: a title and a screen of nothing, or nothing at all.
+- **Nor does one that is opened keep the height it had closed.** Expand all on a list that had been read closed left the page at
+  half its height, and going up it grew over the reader at every scenario. Each counts at the height it last had open now, or at
+  the placeholder of one never drawn, until it is.
+- **The buttons that expand and collapse every feature or scenario keep the reader's place.** What is at the top of the window,
+  under the report's bar, stays where it is, and the title of a scenario being read as it closes comes up under the bar. Until now
+  either moved by what had opened or closed above it.
+
+The report's stylesheet and four of its scripts change, so the Kronikol4J ledger has the entry.
+
+### Tests
+
+- `ClosedScenarioHeightTests`, 54 cases in Chromium, Firefox and WebKit, `BackForwardRestoreTests` R16,
+  `ExportFilteredHtmlRenderingTests` and `HeadersDetailsInterferenceReportTests`. Forty-one deliberate breaks, each caught.
+- `BackForwardRestoreTests` R32 failed in WebKit now and then, for two reasons. One was the height above. The other was the fact's
+  own: it went to an address before the page's load was over, when WebKit lets one a script writes take the place of the entry it is
+  on.
+- A page that stands still no longer holds a CI lane until it is cancelled at an hour. Chromium's did in 1 of 700 rows on a busy Linux
+  machine, a released report's as often as this one's; such a fact runs once more on a page of its own (`StandingStillTests`).
+
 ## [5.45.3] - 2026-12-29
 
 A patch (5.45.2 to 5.45.3): bug fixes, nothing new to call. Follows 5.43.1 for #194 (`plans/SUITE_OF_A_RUN_PLAN.md`, 5.2 and 14).

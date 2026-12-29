@@ -98,6 +98,40 @@ public class ExportFilteredHtmlRenderingTests : PlaywrightTestBase
         Assert.All(styles, style => Assert.Equal("", style));
     }
 
+    [Theory]
+    [InlineData("kron-closed-at-once")]
+    [InlineData("kron-opened-at-once")]
+    public async Task What_the_page_is_still_to_lay_out_is_not_marked_in_the_export(string mark)
+    {
+        // Scenarios closed all at once inside closed features are marked until their feature shows them again (5.45.4), and those
+        // opened all at once until the reader comes to them, with the height they had. The export's browser has noted no height:
+        // nothing takes the first mark off there, and it would lay them all out for good.
+        await Page.GotoReportAsync(GenerateLongReport($"ExportRender_{mark}.html"));
+        await Page.Locator("details.feature").First.WaitForAsync();
+        await FoldAllAsync(Page, "scenarios", expand: true);
+        foreach (var y in new[] { 4000, 0 })
+        {
+            await Page.EvaluateAsync("y => scrollTo(0, y)", y);
+            await WaitForScrollToSettleAsync();
+        }
+        if (mark == "kron-closed-at-once") await FoldAllAsync(Page, "features", expand: false);
+        await FoldAllAsync(Page, "scenarios", expand: false);
+        await WaitForScrollToSettleAsync();
+        if (mark == "kron-opened-at-once") await FoldAllAsync(Page, "scenarios", expand: true);
+
+        var marked = await Page.EvaluateAsync<int[]>("""
+            mark => {
+                const copy = document.createElement('div');
+                copy.innerHTML = [...document.querySelectorAll('details.feature')].map(export_undrawn).join('');
+                return [document.getElementsByClassName(mark).length, copy.querySelectorAll('details.scenario').length,
+                    copy.querySelectorAll('.' + mark + ', [style*="--kron-open-height"]').length];
+            }
+            """, mark);
+
+        Assert.InRange(marked[0], 1, 180);
+        Assert.Equal([180, 0], marked[1..]);
+    }
+
     [Fact]
     public async Task Exported_filtered_report_carries_the_diagram_payload()
     {

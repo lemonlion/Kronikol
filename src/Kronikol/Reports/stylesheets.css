@@ -98,6 +98,22 @@
             contain-intrinsic-size: auto 150px;
             scroll-margin-top: calc(var(--kron-nav-h, 0px) + 12px);
         }
+        /* What a scenario counts at until the browser first draws it. A closed one is its title's line, so it counts at that:
+           at 150 px each, a list of closed scenarios stood at nearly three times its height, and what was being read moved,
+           500 px at a time, as the ones round it were drawn. On a phone most titles take two lines. How tall an open one is,
+           no one can say beforehand. */
+        .scenario:not([open]) { contain-intrinsic-size: auto calc(var(--kron-fs-body) * 1.5); }
+        @media (max-width: 480px) { .scenario:not([open]) { contain-intrinsic-size: auto calc(var(--kron-fs-body) * 3); } }
+        /* Closed by the page, most of them off the screen: laid out for real, once (closed_at_once,
+           report-url-hash-function.js). The browser remembers each at the height it had open, and would count it at that
+           until it is next drawn. Safari 27 and older draw it at that height too, a title and a thousand pixels of nothing,
+           until it has another display: a flow root is laid out as a block is here. */
+        .scenario.kron-closed-at-once:not([open]) { content-visibility: visible; }
+        @supports (-webkit-hyphens: none) { .scenario.kron-closed-at-once:not([open]) { display: flow-root; } }
+        /* Opened by the page all at once, off the screen: at least the height it had open, as the browser counts it at the one it
+           has noted of it closed (opened_at_once). No placeholder does that: with content-visibility: auto the noted height
+           goes first, whatever contain-intrinsic-size says. */
+        @media screen { .scenario.kron-opened-at-once[open] { min-height: var(--kron-open-height, 150px); } }
         .scenario:last-child { border-bottom: none; }
         .scenario > summary { scroll-margin-top: calc(var(--kron-nav-h, 0px) + 12px); }
         .scenario > summary.h3 { font-size: var(--kron-fs-body); font-weight: 600; line-height: 1.5; color: var(--kron-ink); }

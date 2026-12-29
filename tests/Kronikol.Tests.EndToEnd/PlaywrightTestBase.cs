@@ -102,6 +102,31 @@ public abstract class PlaywrightTestBase : IAsyncLifetime
         }
     }
 
+    /// <summary>
+    /// Runs a fact that goes through a page by a long script, and where the page has not answered within <paramref name="limitMs"/>,
+    /// once more from the start on a page of its own. On a busy Linux machine the page of 1 such row in 700 stood still in the middle
+    /// of its script, a released report's as often as a new one's: no frame, no timer, its process idle (2026-12-29). A script has no
+    /// time limit of its own, and one row held its CI lane until that was cancelled at an hour.
+    /// </summary>
+    protected async Task AnsweredAsync(Func<Task> fact, int limitMs = 240000)
+    {
+        const string still = "The page stood still";
+        async Task<bool> RunAsync() { await fact(); return true; }
+        try
+        {
+            await WithinAsync(RunAsync(), limitMs, still);
+            return;
+        }
+        catch (TimeoutException e) when (e.Message == still)
+        {
+            TestContext.Current.TestOutputHelper?.WriteLine($"{still} for {limitMs / 1000} s: once more on a page of its own.");
+        }
+
+        await _context.DisposeAsync();
+        await OpenContextAsync();
+        await WithinAsync(RunAsync(), limitMs, $"{still} twice, for {limitMs / 1000} s each time.");
+    }
+
     /// <summary>Holds what took <paramref name="ms"/> to a budget times the run's contention, in a fact <see cref="WithinBudgetAsync"/> runs.</summary>
     protected void AssertWithinBudget(string what, double ms, double budgetMs, double stretch)
     {

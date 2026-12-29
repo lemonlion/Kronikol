@@ -29,3 +29,15 @@ For R2:
 - `press-grows.js`: the page growing at the very press. `drift.js`: where a title stands after each of several reloads.
 - `review-r2/`: the independent review's probes. `lib.js` serves the diagram engine from this machine's copy, `make.js` makes the
   page with three diagrams in each scenario.
+
+For R3:
+
+- `muts_r3.py`: its rules, for `mut.py`. `feat.js`: that features closed all at once keep no height, only scenarios do.
+- `supports.js`: what each engine says to the tests that could tell WebKit from the others.
+- `marks.js`: one scenario through Expand all after Collapse all, frame by frame: what it computes and what it counts at (P21). `quick.js`:
+  Collapse all and, a frame on, Expand all, over and over, with what was said of each scenario. `endjump.js`: the End key after both,
+  frame by frame. `tallframe.js`: a report in a frame as tall as itself. `scrollwork.js`: what a step of
+  scrolling costs and how much it lays out, on a first reading, a second one, and after everything was closed and opened.
+- `before-load.js`: which ways of going somewhere add an entry while the page's own load is still to come (R32 in WebKit).
+- `review-r2/heights.js`, `review-r2/fold-parts.js`: how tall a page is once everything is closed, and what a press spends its
+  time on.

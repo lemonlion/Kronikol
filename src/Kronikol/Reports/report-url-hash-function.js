@@ -121,6 +121,7 @@ function lay_out(el) {
     for (var c = el; c && c !== document.body; c = c.parentElement) {
         if (c.localName !== 'details' || getComputedStyle(c).contentVisibility !== 'auto') continue;
         c.style.contentVisibility = 'visible';
+        laid_out(c);
         shown.push(c);
     }
     // Given back two frames on. Not in the press that lets a landing go: for the rest of that event the browser skips the
@@ -131,6 +132,68 @@ function lay_out(el) {
             requestAnimationFrame(function () { shown.forEach(function (c) { c.style.contentVisibility = ''; }); });
         });
     };
+}
+// The browser counts a scenario it skips at the height it noted when it last laid it out, open or closed as it was then. So
+// when the page closes or opens them all at once, each it has laid out before would count at the height of the other.
+var _toldOfLayout = 'oncontentvisibilityautostatechange' in window, _closedAtOnce = null, _openedAtOnce = null;
+// The height each has open, for when all are opened again: noted while it is laid out, as one that the filters hide, or that
+// is in a closed feature, has none to ask for by the time they are closed.
+var _openHeights = _toldOfLayout && new ResizeObserver(function (seen) {
+    seen.forEach(function (s) { if (s.target.open && s.contentRect.height) s.target._openHeight = s.contentRect.height; });
+});
+document.addEventListener('contentvisibilityautostatechange', function (e) {
+    var card = e.target;
+    if (!e.skipped) { laid_out(card); return; }
+    if (_openHeights) _openHeights.unobserve(card);
+    // (one near the window for a frame alone is skipped before the observer hears of it, and counts at its own height still)
+    if (card._laidOut && card.open && !card._openHeight) card._openHeight = parseFloat(getComputedStyle(card).height);
+}, true);
+function laid_out(card) {
+    card._laidOut = true;
+    card.classList.remove('kron-opened-at-once');
+    if (_openHeights) _openHeights.observe(card);
+}
+// (asked of what is in the card)
+function in_sight(card) { return card.firstElementChild.checkVisibility({ contentVisibilityAuto: true }); }
+// Opened all at once: one off the screen counts at the height it last had open, or, where the page has not seen it so, at
+// what one never laid out does, until the browser lays it out and goes by its own again (stylesheets.css).
+function opened_at_once(cards) {
+    if (!_toldOfLayout) return;
+    // (one the page has only just closed is still laid out, wherever it is. All are asked before the first is changed.)
+    cards = cards.filter(function (c) { return c._laidOut && (c.classList.contains('kron-closed-at-once') || !in_sight(c)); });
+    cards.forEach(function (c) {
+        if (c._openHeight) c.style.setProperty('--kron-open-height', c._openHeight + 'px');
+        c.classList.add('kron-opened-at-once');
+    });
+    // The browser says nothing of one that is in sight all the while, or that it skips and lays out again at once, so each is
+    // watched as well. By a new observer each time: the last one may still have to say which were in sight before this.
+    if (_openedAtOnce) _openedAtOnce.disconnect();
+    var watch = _openedAtOnce = new IntersectionObserver(function (seen) {
+        seen.forEach(function (s) {
+            if (!s.isIntersecting) return;
+            if (in_sight(s.target)) { laid_out(s.target); return; }
+            // On the screen a frame before it is laid out: without its height it would count at the one it has closed, and the
+            // page be too short for where the End key took it. Observed anew, it is heard of again in the next frame.
+            watch.unobserve(s.target);
+            watch.observe(s.target);
+        });
+    });
+    document.querySelectorAll('.kron-opened-at-once').forEach(function (c) { watch.observe(c); });
+}
+// Closed all at once: laid out for real until the browser has noted the height each has closed (stylesheets.css says why).
+// That is in the next frame, or for one in a closed feature, or hidden by the filters or behind another tab, once it shows,
+// and then the observer hears of it. Only those it has laid out before, as it has noted a height of no other: on 2,000 open
+// scenarios Collapse all took a third of a second with all of them.
+function closed_at_once(cards) {
+    if (typeof ResizeObserver !== 'function') return;
+    if (_toldOfLayout) cards = cards.filter(function (c) { return c._laidOut; });
+    _closedAtOnce = _closedAtOnce || new ResizeObserver(function (seen) {
+        // (one the filters hide has no height, and is heard of again when it has)
+        var laidOut = seen.filter(function (s) { return s.contentRect.height > 0; });
+        laidOut.forEach(function (l) { _closedAtOnce.unobserve(l.target); });
+        requestAnimationFrame(function () { laidOut.forEach(function (l) { l.target.classList.remove('kron-closed-at-once'); }); });
+    });
+    cards.forEach(function (c) { c.classList.add('kron-closed-at-once'); _closedAtOnce.observe(c); });
 }
 // Scrolls the page to a height, at once. WebKit goes to a whole pixel and cuts off what is over, so a height worked out a
 // hair under one was the pixel before it. The other browsers go to the nearest their screen has, and lose the hair added.

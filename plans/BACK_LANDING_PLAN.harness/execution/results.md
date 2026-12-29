@@ -15,7 +15,7 @@
 | R29 | green in Chromium, 198 px in Firefox and WebKit | 0 in Chromium |
 | R30 | 120 px | 0 |
 | R31 (Chromium, Firefox) | green | green |
-| R32 (three engines) | green in Chromium, -20,410 px in Firefox, Back left the report in WebKit | 0 |
+| R32 (three engines) | green in Chromium, -20,410 px in Firefox, -20,773 px in WebKit | 0 |
 
 ## Mutations of R1
 
@@ -138,3 +138,92 @@ By another agent, on R2 as it was before P19 and P20 and R3 before its export's 
 | 4 | An export keeps the class of what the page is still to lay out | R3 | 180 of 180 | none |
 | 5 | A scroll that nothing announced can be undone at the end of the page, in the frame it grows | R2 | 1 of 2 tries, WebKit | as it was: the plan's log says why |
 | 6 | A landing let go in the middle of a zoom gives the browser's anchoring back | R2 | by reading | R47 |
+
+## The third independent review, of R3 alone
+
+By a third agent, against 5.42.1's scripts on the same reports. Its probes ran again on the fixed pages.
+
+| | Finding | Was | Now |
+|---|---|---|---|
+| 1 | Expand all after Collapse all counts scenarios at their closed height | End 903, 3,630 and 756 px short of the end in Chromium, Firefox and WebKit; Page Up moves up to 1,165 px where 568 show; 12 and 24 of 25 wheel notches jump in Chromium and WebKit | End at the end; Page Up 612, 534 and 560 px, as released; no notch |
+| 2 | In a frame Collapse all scrolls the page around the report | 100 to 260 px, 7 runs of 7, three engines | 100 px |
+| 3 | With 24 diagrams drawn a fold settles later in WebKit | Collapse all 339 and 407 ms released, 594 and 672; Expand all 328 and 372, 483 and 685 | as it was: the plan's log says why |
+| 4 | Expand all keeps a row whose title the bar covers | the first title on the screen from 45 to 2,750 px (4,786 released) | where it was |
+| 5 | On a phone a closed row of three lines is counted worse than before | 194 px for 300 scrolled (135 and 147 released) | 75 px; 2 for a title of two lines (161 released) |
+| 6 | The line a feature ends with is taken for what is read | the next title moves by 225 px, as released | 0 px |
+
+The same reviewer read the fixes:
+
+| | Finding | Was | Now |
+|---|---|---|---|
+| 1 | A filter between Collapse all and Expand all loses the heights of what it hides | End 8,714 px short with diagrams drawn, WebKit | at the end; Page Up as released |
+| 2 | End stops short without a filter too, as a height is taken off a frame too early | 225 to 450 px in Chromium, 378 and 1,851 in WebKit | at the end |
+| 3 | Expand all features loses a title that shows whole, 8 or 10 px above the bar's foot | 140 px up, out of the window, three engines | where it was |
+
+What held up in it, and does still: random steps through the page (161 in the review, 54 on the final pages, with nothing left on
+a scenario that shows and none at a wrong height), presses while diagrams draw, links after Collapse all, Back and Forward, a link
+into a scenario that still has a height given to it, an export, a reload, a window narrowed in between, find in page, and a report
+in a frame as tall as itself.
+
+## R3's facts, on the released 5.37.2 and on R3
+
+All in `ClosedScenarioHeightTests`; 22 of the 24 rows are red on the released scripts.
+
+| Fact | 5.37.2 | R3 |
+|---|---|---|
+| What is being read holds still as the closed scenarios round it are drawn (three engines) | moves by 257 px at a time, 128 in Firefox and WebKit | at most 4 |
+| Scenarios closed all at once stand at their title's height and show it (open features in three engines; closed features and hidden by the filter in Chromium and WebKit) | 75 px too tall each, red in all seven | right |
+| The scenario a filter opened, once the filter is emptied | too tall | right |
+| Collapse all brings the title of what is being read under the bar (three engines) | 102 to 110 px above it | under it |
+| Collapse all, with the last pixels of a feature under the bar | the next title moves by 138 px | 0 |
+| Expand all, scenarios in open features (three engines) | the title gone from the window in Chromium, 76 px off in Firefox, right in WebKit | 0 |
+| Expand all from closed features (features in three engines; scenarios) | 418, 418 and 18,804 px; 1,255 px | 0 |
+| The fold buttons measure what is at the bar | nothing is measured, and nothing kept | 1 to 30 boxes a press |
+| At the top of the page the fold buttons keep the top | green | green |
+
+## Mutations of R3
+
+Forty-one, each caught. In Chromium, but for the two that show in WebKit alone.
+
+| Rule taken out | Facts that fail |
+|---|---|
+| a closed scenario counts at 150 px; at one line on a phone too | what is being read moves by 257, 128 and 128 px; the row at 390 px |
+| scenarios closed all at once are not laid out for real | all their rows, and the filter's |
+| Safari gets no other display | the row of closed features in WebKit |
+| one that is not shown is taken for laid out | the row of the filter |
+| they are laid out for good | their rows: `visible`, in WebKit as a flow root |
+| the button, or the filter, says nothing of what it closed | their rows; the filter's |
+| every scenario is laid out again; the one a link had opened is not | `Only_the_scenarios…`, 180, and none of it in WebKit |
+| the button says nothing of what it opened | the page at 12,994 px of 26,068 |
+| the height a scenario had open is not used; not noted while it is laid out | 35,353 px of 26,068; 175 px for 122 |
+| the height of a closed one is taken for it; none, of one the filters hide; the placeholder, of one never laid out | 12,994 px; the filter's; the one nobody heard of |
+| one the observer never heard of is not asked; one that is skipped is watched all the same | 35,353 px; 180 watched |
+| it stays on a scenario that is laid out; one on the screen gets it too; one never laid out | the first time: 174 left at the end, three on the screen; 176 given it |
+| one that has only just closed gets none | 12,994 px, right after |
+| nothing watches those that got it; one not in sight loses it; the last observer goes on | right after, and the browser that says nothing; 13,000 px; 228 px short in the second round |
+| one on the screen loses it before it is laid out; or is not asked for again | the End key, 225 px; the browser that says nothing |
+| a browser that does not say what it lays out gets it too; it holds on paper; it holds a scenario closed again | 168 left; `150px`; `Only_the_scenarios…` |
+| a fold keeps no place; what it kept is not held | the rows of Collapse and Expand; Expand all from closed features, -160 px |
+| what closed stays where its title was; its title comes up as a link brings one | 34 px above the bar; the page around a frame, 260 px |
+| the first pixels under the bar are what is read; so is the line a feature ends with, or a title the bar covers; a title is measured by its row | the end of an open scenario; 225 px; 76 px; 140 px |
+| a place is kept at the top of the page too | the top of the page, 200 px |
+| an export keeps the marks; the heights | the export's two rows |
+
+## What a press costs (`review-r2/t06-fold-cost.js`, `t13-collapse-drawn.js`, `fold-parts.js`, Chromium)
+
+The press itself, then the frame after it, in ms, on a machine with other work.
+
+| Page, press | 5.37.2 | R3 as first built | R3 |
+|---|---|---|---|
+| 2,000 scenarios, the end of the page, Expand all features | 4 / 145 | 22,500 | 45 / 153 |
+| the same, a third of the way down | 4 / 151 | 5,700 | 44 / 418 |
+| 2,000 scenarios, Expand all scenarios | 10 / 114 to 181 | | 58 to 126 / 102 to 184 |
+| the same, Collapse all scenarios | 7 to 9 / 86 to 119 | 268 to 417 / 357 to 568 | 53 to 56 / 94 |
+| 24 scenarios with their 72 diagrams drawn, Collapse all | 3 / 37 | 126 to 133 | 25 / 35 |
+| the same, Expand all | 2 / 75 | 635 to 686 | 23 / 82 |
+
+With 1,000 of 2,000 scenarios read, on a machine at its limit: Collapse all 85 to 97 ms, then 53 and 77 for the next two frames
+(7 to 10, 80 and 38 released); Expand all 69 to 86, then 50 and 16 (9, 93 and 13).
+
+The browser does not forget a height it has noted when the `auto` in front of the placeholder goes for two frames
+(`review-r2/heights.js`): Chromium and Firefox then count 25,617 and 25,352 px where the page is 12,543 and 12,573.

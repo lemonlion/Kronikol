@@ -178,5 +178,9 @@ public class HeadersDetailsInterferenceReportTests
         var css = Stylesheets.HtmlReportStyleSheet;
         Assert.Equal("auto", CssRules.Value(css, ".scenario", "content-visibility"));
         Assert.NotNull(CssRules.Value(css, ".scenario", "contain-intrinsic-size"));
+        // until it is drawn a closed one counts at its title's line, so a list of them does not move as it is scrolled
+        Assert.Equal("auto calc(var(--kron-fs-body) * 1.5)", CssRules.Value(css, ".scenario:not([open])", "contain-intrinsic-size"));
+        Assert.Equal("1.5", CssRules.Value(css, ".scenario > summary.h3", "line-height"));
+        Assert.Equal("var(--kron-fs-body)", CssRules.Value(css, ".scenario > summary.h3", "font-size"));
     }
 }

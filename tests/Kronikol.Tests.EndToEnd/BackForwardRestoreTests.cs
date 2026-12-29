@@ -749,6 +749,9 @@ public class BackForwardRestoreTests : BackForwardTestBase
         // Typed into the address bar while the page still scrolls: Firefox and WebKit have gone to the scenario by the time the
         // page hears of it, and until 5.37.2 the place it stood at then was kept as the one it had left
         await OpenAsync(page, GenerateLongReport($"BackNav_R32_{engine}.html"));
+        // An address typed in adds an entry at any time. One a script writes, as here, takes the place of the entry it is on in
+        // WebKit until the page's own load is over, and the engine fetched ahead holds that up on a slow network: Back left the report
+        await page.WaitForFunctionAsync("() => document.readyState === 'complete'", null, new() { PollingInterval = 200, Timeout = 60000 });
         await page.Mouse.ClickAsync(4, 400);
         await OpenEveryFeatureAsync(page);
         const string top = "document.querySelectorAll('details.feature')[10].getBoundingClientRect().top";
@@ -911,8 +914,9 @@ public class BackForwardRestoreTests : BackForwardTestBase
         // A link far down a long report lands with every scenario above it undrawn, each counted at its placeholder height
         // (content-visibility: auto). Scrolled up through, they are drawn at their own, so the pixel position the entry
         // saved no longer holds the scenario: Back finds it by its element and its distance below the bar (plan fact 4).
-        // The features are opened for it: from 5.2.1 a feature card is laid out even far from the screen (the sort places
-        // the cards in a flex column), so a closed one no longer counts at a placeholder's height
+        // The features and the scenarios are opened for it: from 5.2.1 a feature card is laid out even far from the screen (the
+        // sort places the cards in a flex column), so a closed one no longer counts at a placeholder's height, and from 5.45.4
+        // a closed scenario counts at its own
         var url = GenerateLongReport($"BackNav_R16_{engine}.html");
         await OpenAsync(page, url);
         var sid = (await page.Locator("details.scenario", new() { HasTextString = "Scenario 40.1" }).First.GetAttributeAsync("data-stable-id"))!;
@@ -920,8 +924,9 @@ public class BackForwardRestoreTests : BackForwardTestBase
         // a real interaction first, on the page's margin, which moves nothing: Firefox's Back does nothing on a page that
         // has had none (plan fact 2)
         await page.Mouse.ClickAsync(4, 400);
-        // opening every feature adds no entry to the session history
+        // opening every feature and scenario adds no entry to the session history
         await page.Locator(".fold-btn.fold-expand[data-fold='features']").First.ClickAsync();
+        await page.Locator(".fold-btn.fold-expand[data-fold='scenarios']").First.ClickAsync();
         var scenario = page.Locator($"details.scenario[data-stable-id='{sid}']");
         var link = page.Locator("details.scenario", new() { HasTextString = "Scenario 40.2" }).First.Locator(":scope > summary a.scenario-link");
         await InViewAndStillAsync(page, link);
