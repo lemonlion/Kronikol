@@ -138,7 +138,15 @@ public class CompressedReportTests(PlaywrightFixture fixture) : PlaywrightTestBa
         async Task<(bool Open, double Top)> LandAsync(string address)
         {
             await Page.GotoReportAsync(address + "#sid-" + sid);
-            await Page.WaitForFunctionAsync($"() => {{ var s = document.querySelector('[data-stable-id=\"{sid}\"]'); return s && s.open; }}", null, new() { PollingInterval = 200 });
+            // Until the scenario's diagrams are drawn the page is too short to bring it to the middle of the window: it stands 19 px
+            // low, still, and goes the rest of the way as the page grows. One page read before that and one after are 19 px apart.
+            await Page.WaitForFunctionAsync($$"""
+                () => {
+                    const s = document.querySelector('[data-stable-id="{{sid}}"]');
+                    const diagrams = s ? Array.from(s.querySelectorAll("[data-diagram-type='plantuml']")) : [];
+                    return s && s.open && diagrams.length === {{Diagrams / 2}} && diagrams.every(d => d.querySelector('svg'));
+                }
+                """, null, new() { Timeout = 60000, PollingInterval = 200 });
             await WaitForScrollToSettleAsync();
             var top = await Page.EvaluateAsync<double>($"() => document.querySelector('[data-stable-id=\"{sid}\"]').getBoundingClientRect().top");
             return (await Page.EvaluateAsync<bool>($"() => document.querySelector('[data-stable-id=\"{sid}\"]').open"), top);
