@@ -61,22 +61,53 @@ public static class ReportPageExtensions
         return response;
     }
 
-    public static async Task WaitForURLReportAsync(this IPage page, string url, PageWaitForURLOptions? options = null)
-    {
-        await page.WaitForURLAsync(url, options);
-        await page.WaitForReportAsync(options?.Timeout);
-    }
+    /// <summary>
+    /// Waits for the page to be at <paramref name="url"/>, exactly as given, and for the page there to load, or with
+    /// <see cref="WaitUntilState.Commit"/> only for the address; then for the report, if it is one.
+    /// </summary>
+    public static Task WaitForURLReportAsync(this IPage page, string url, PageWaitForURLOptions? options = null) =>
+        page.WaitForURLReportAsync(at => at == url, options);
 
-    public static async Task WaitForURLReportAsync(this IPage page, System.Text.RegularExpressions.Regex url, PageWaitForURLOptions? options = null)
-    {
-        await page.WaitForURLAsync(url, options);
-        await page.WaitForReportAsync(options?.Timeout);
-    }
+    /// <inheritdoc cref="WaitForURLReportAsync(IPage, string, PageWaitForURLOptions)"/>
+    public static Task WaitForURLReportAsync(this IPage page, System.Text.RegularExpressions.Regex url, PageWaitForURLOptions? options = null) =>
+        page.WaitForURLReportAsync(url.IsMatch, options);
 
+    /// <inheritdoc cref="WaitForURLReportAsync(IPage, string, PageWaitForURLOptions)"/>
     public static async Task WaitForURLReportAsync(this IPage page, Func<string, bool> url, PageWaitForURLOptions? options = null)
     {
-        await page.WaitForURLAsync(url, options);
+        await page.WaitForAddressAsync(url, options?.Timeout ?? 30000);
+        if (options?.WaitUntil != WaitUntilState.Commit)
+            await page.WaitForFunctionAsync("() => document.readyState === 'complete'", null, new() { PollingInterval = 200, Timeout = options?.Timeout });
         await page.WaitForReportAsync(options?.Timeout);
+    }
+
+    /// <summary>
+    /// In place of Playwright's <c>WaitForURLAsync</c>, which can miss the load it waits for (<see cref="AddressWaitTests"/>). This one
+    /// listens before it looks, so an address that comes between the two is seen by one or the other.
+    /// </summary>
+    private static async Task WaitForAddressAsync(this IPage page, Func<string, bool> url, float timeout)
+    {
+        var there = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        void Look(object? sender, IFrame frame)
+        {
+            if (frame == page.MainFrame && url(frame.Url))
+                there.TrySetResult();
+        }
+
+        page.FrameNavigated += Look;
+        try
+        {
+            if (!url(page.Url))
+                await there.Task.WaitAsync(TimeSpan.FromMilliseconds(timeout));
+        }
+        catch (TimeoutException)
+        {
+            throw new TimeoutException($"The page did not come to the address waited for within {timeout} ms. It is at {page.Url}");
+        }
+        finally
+        {
+            page.FrameNavigated -= Look;
+        }
     }
 
     /// <summary>Waits until the page is a plain page or a compressed report that is in place.</summary>

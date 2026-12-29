@@ -120,12 +120,11 @@ public class ReportToggleResponsivenessTests : PlaywrightTestBase
     private void AssertWithinBudget(string action, double worst, double stretch)
     {
         _output.WriteLine($"{action}: longest task {worst:F0} ms, stretch {stretch:F2}");
-        Assert.True(worst <= TaskBudgetMs * stretch,
-            $"{action} ran a {worst:F0} ms task (budget {TaskBudgetMs * stretch:F0} ms at stretch {stretch:F2})");
+        AssertWithinBudget($"{action} ran a task of", worst, TaskBudgetMs, stretch);
     }
 
     [Fact]
-    public async Task Report_toggles_turned_off_and_on_with_every_diagram_drawn_run_no_long_task()
+    public Task Report_toggles_turned_off_and_on_with_every_diagram_drawn_run_no_long_task() => WithinBudgetAsync(async () =>
     {
         await OpenAllDrawnAsync();
 
@@ -142,10 +141,10 @@ public class ReportToggleResponsivenessTests : PlaywrightTestBase
         }
 
         foreach (var (action, worst, stretch) in results) AssertWithinBudget(action, worst, stretch);
-    }
+    });
 
     [Fact]
-    public async Task Sorting_the_features_with_every_diagram_drawn_runs_no_long_task_and_the_page_order_follows()
+    public Task Sorting_the_features_with_every_diagram_drawn_runs_no_long_task_and_the_page_order_follows() => WithinBudgetAsync(async () =>
     {
         await OpenAllDrawnAsync();
 
@@ -174,7 +173,7 @@ public class ReportToggleResponsivenessTests : PlaywrightTestBase
         }
 
         foreach (var (action, worst, stretch) in results) AssertWithinBudget(action, worst, stretch);
-    }
+    });
 
     [Fact]
     public async Task A_toggle_draws_the_diagram_on_screen_first_and_one_scrolled_to_next_and_a_far_one_gets_its_buttons_as_it_comes_near()
@@ -435,7 +434,7 @@ public class ReportToggleResponsivenessTests : PlaywrightTestBase
     private const double PaintBudgetMs = 300;
 
     [Fact]
-    public async Task A_toggle_with_a_long_diagram_of_many_notes_on_screen_runs_no_long_task_and_paints_the_new_picture_first()
+    public Task A_toggle_with_a_long_diagram_of_many_notes_on_screen_runs_no_long_task_and_paints_the_new_picture_first() => WithinBudgetAsync(async () =>
     {
         await OpenLongUnderTheBarAsync();
 
@@ -506,11 +505,10 @@ public class ReportToggleResponsivenessTests : PlaywrightTestBase
         {
             // the picture is painted first, and its note buttons follow: placing them took longer than drawing it
             Assert.False(buttonsFirst, $"{action}: the note buttons were placed before the new picture was painted");
-            Assert.True(drawnToPaint <= PaintBudgetMs * stretch,
-                $"{action}: the new picture was painted {drawnToPaint:F0} ms after its last part was drawn (budget {PaintBudgetMs * stretch:F0} ms at stretch {stretch:F2})");
+            AssertWithinBudget($"{action}: from the last part drawn to the new picture painted took", drawnToPaint, PaintBudgetMs, stretch);
             AssertWithinBudget(action, worst, stretch);
         }
-    }
+    });
 
     // 5.9.1 (plans/REPORT_UI_FIXES_PLAN.md I2, its cost): a note's own redraw of the long diagram colours its parts in the
     // task that shows them (F1), as the queue's redraw has since 5.1.1; no task from the double-click to the last part
@@ -518,7 +516,7 @@ public class ReportToggleResponsivenessTests : PlaywrightTestBase
     // placed, not for the colours, which DiagramColourFrameTests holds (before F1 a part below the window was coloured
     // only once it came into view)
     [Fact]
-    public async Task A_notes_own_redraw_of_the_long_diagram_runs_no_long_task()
+    public Task A_notes_own_redraw_of_the_long_diagram_runs_no_long_task() => WithinBudgetAsync(async () =>
     {
         await OpenLongUnderTheBarAsync();
 
@@ -541,10 +539,10 @@ public class ReportToggleResponsivenessTests : PlaywrightTestBase
             """, null, new() { Timeout = 300_000, PollingInterval = 200 });
         var (worst, stretch) = await WorstTaskSinceAsync(from);
         AssertWithinBudget("a note's own redraw", worst, stretch);
-    }
+    });
 
     [Fact]
-    public async Task Placing_the_note_buttons_of_a_long_diagram_reads_each_word_s_box_once_and_takes_one_layout()
+    public Task Placing_the_note_buttons_of_a_long_diagram_reads_each_word_s_box_once_and_takes_one_layout() => WithinBudgetAsync(async () =>
     {
         await OpenLongUnderTheBarAsync();
 
@@ -581,9 +579,9 @@ public class ReportToggleResponsivenessTests : PlaywrightTestBase
             // read its own boxes after the buttons of the note before it were written, so the browser laid the whole
             // picture out again for each note
             Assert.True(reads <= 3 * drawn, $"{reads} boxes read for a part of {drawn} drawn elements");
-            Assert.True(ms <= 100 * stretch, $"placing a part's note buttons took {ms:F0} ms (budget {100 * stretch:F0} ms at stretch {stretch:F2})");
+            AssertWithinBudget("placing a part's note buttons took", ms, 100, stretch);
         }
-    }
+    });
 
     // The diagram's one slider (since 5.7.0 a diagram in parts has one, on its container: plans/ZOOM_EVERY_DIAGRAM_PLAN.md
     // Z8), made after a toggle from the widths the engine drew its parts at.
