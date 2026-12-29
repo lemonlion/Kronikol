@@ -58,7 +58,23 @@ public class WorkflowsWaitOnNoOneElseTests
         var text = File.ReadAllText(Repo(".github", "workflows", "ci.yml"));
 
         Assert.DoesNotMatch(@"(?m)^\s*(-\s*)?(os|runs-on):.*macos", text);
-        Assert.Contains("runs-on: macos-latest", File.ReadAllText(Repo(".github", "workflows", "macos.yml")));
+        Assert.Contains("runs-on: macos-", File.ReadAllText(Repo(".github", "workflows", "macos.yml")));
+    }
+
+    /// <summary>
+    /// GitHub has run short of arm64 macOS machines since November 2026 (actions/runner-images#15291), and <c>macos-latest</c> is one:
+    /// on 2026-12-28 such a job got no machine in five and a half hours, and an Intel one got its in seven minutes. The jobs are there
+    /// for macOS's bash 3.2, git and BSD tools, which both have.
+    /// </summary>
+    [Fact]
+    public void A_macOS_job_asks_for_an_Intel_machine()
+    {
+        var asked = Directory.GetFiles(Repo(".github", "workflows"), "*.yml")
+            .SelectMany(file => Regex.Matches(File.ReadAllText(file), @"(?m)^\s*(?:-\s*)?(?:os|runs-on):\s*(macos-\S+)").Select(m => (File: Path.GetFileName(file), Label: m.Groups[1].Value)))
+            .ToList();
+
+        Assert.True(asked.Count >= 2, "macos.yml and the history action's lane");
+        Assert.All(asked, a => Assert.True(a.Label.EndsWith("-intel", StringComparison.Ordinal), $"{a.File} asks for {a.Label}"));
     }
 
     [Fact]
