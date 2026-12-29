@@ -46,7 +46,7 @@ public static partial class MergeableReportReader
     private static readonly HashSet<string> RootFields = new(StringComparer.Ordinal)
     {
         "kronikolVersion", "suite", "startTime", "endTime", "componentRelationships", "wholeTestVisualization", "ciMetadata",
-        "environment", "runIds", "suites", "serviceId", "parties", "shapeTemplates", ReportOptionsData.Key, "diagnostics"
+        "environment", "runIds", "suiteFoundSince", "suites", "serviceId", "parties", "shapeTemplates", ReportOptionsData.Key, "diagnostics"
     };
 
     /// <summary>A feature's own keys the model reads; <c>scenarios</c> is walked.</summary>
@@ -513,8 +513,10 @@ public static partial class MergeableReportReader
                 : null,
             OptionsSet = ReportOptionsData.OfReport(root),
             RunIds = ReadRunIds(root),
+            SuiteFoundSince = GetString(root, "suiteFoundSince"),
             Suites = [.. EnumerateArray(root, "suites").Where(part => part.ValueKind == JsonValueKind.Object)
-                .Select(part => new SuitePart(GetString(part, "suite") is { Length: > 0 } suite ? suite : null, ReadDate(part, "startTime"), ReadDate(part, "endTime"), ReadCiMetadata(part), ReadRunIds(part), ReadInt(part, ReportOptionsData.ExpectedTests)))],
+                .Select(part => new SuitePart(GetString(part, "suite") is { Length: > 0 } suite ? suite : null, ReadDate(part, "startTime"), ReadDate(part, "endTime"), ReadCiMetadata(part), ReadRunIds(part), ReadInt(part, ReportOptionsData.ExpectedTests),
+                    GetString(part, "suiteFoundSince"), GetString(part, "kronikolVersion")))],
             Interactions = all.Interactions.ToArray(),
             StepPaths = all.StepPaths,
             WarmUp = all.WarmUpCalls.Count == 0 && all.WarmUpScenarios.Count == 0

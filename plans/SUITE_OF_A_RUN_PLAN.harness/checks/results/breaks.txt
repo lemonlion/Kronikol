@@ -1,0 +1,434 @@
+216 deliberate breaks, one at a time in one build, against the facts of the history, the suite and the tool's history commands (run_breaks.py). Caught: 216.
+
+  1  no permission needed
+       History.HistorySuiteFoundTests.A_suite_that_always_had_a_name_reads_its_own_runs_alone
+  2  whoever wrote the line
+       Tool.HistoryMaintenanceTests.Doctor_counts_only_the_runs_without_a_suite_that_a_name_would_help
+  3  a run the suite has a line of
+       History.HistorySuiteFoundTests.A_run_without_a_suite_is_another_projects_when_the_suite_has_a_line_of_the_same_run
+  4  the run being read
+       History.HistorySuiteFoundTests.A_run_without_a_suite_is_another_projects_when_it_is_the_run_being_read
+  5  a repeated unnamed line
+       History.HistorySuiteFoundTests.A_line_a_merge_left_twice_is_one_run_of_either_kind
+  6  own lines first
+       History.HistorySuiteFoundTests.A_suite_with_a_window_of_its_own_asks_nothing_of_the_runs_from_before
+  7  a repeated own line
+       History.HistorySuiteFoundTests.Ids_are_not_written_for_runs_no_reader_looks_at_any_more
+  8  when a line ended
+       History.HistorySuiteFoundTests.A_run_from_before_looked_for_by_when_it_ended_is_the_one_line_read_again
+ 15  every line of the suite asked
+       History.HistorySuiteFoundTests.A_pull_request_reads_the_branch_it_targets_as_that_branch_was_recorded
+ 16  bridges on every line
+       Tool.HistoryMaintenanceTests.Import_keeps_a_fragments_bridge_only_while_the_ledger_window_holds_its_rule
+ 17  lines of the suite: another project's
+       History.HistorySuiteFoundReadersTests.A_run_that_found_its_past_needs_no_raw_calls_in_its_fragment
+ 18  runs from before, the oldest first
+       History.HistorySuiteFoundTests.A_renamed_test_that_fails_outside_a_run_is_called_what_it_was_called_last
+ 19  one project: whatever is left out
+       History.HistorySuiteFoundTests.A_ledger_with_a_run_of_another_project_of_the_same_tests_needs_a_suite_named
+ 21  one project: beside another's tests
+       History.HistorySuiteFoundTests.A_ledger_whose_lines_hold_another_projects_tests_too_needs_a_suite_named
+ 23  a repeated line is a run
+       History.HistorySuiteFoundTests.Ids_are_not_written_for_runs_no_reader_looks_at_any_more
+ 24  said: renames not followed
+       History.HistorySuiteFoundTests.The_rows_of_a_test_renamed_since_keep_their_results_apart(andBack: False, besideAnother: True)
+ 25  said: renames followed to the end
+       History.HistorySuiteFoundTests.The_rows_of_a_test_renamed_since_keep_their_results_apart(andBack: True, besideAnother: True)
+ 27  the end of the renames
+       History.HistorySuiteFoundTests.A_test_renamed_and_renamed_back_keeps_its_history(onCi: True)
+ 28  a renamed id is its first
+       History.HistorySuiteFoundTests.A_test_renamed_and_renamed_back_keeps_its_history(onCi: True)
+ 31  a rename to an id the line holds
+       History.HistorySuiteFoundTests.A_name_given_up_by_a_rename_and_taken_by_a_new_test_is_each_ones_in_its_time(folder: "orders", bothReports: False)
+ 32  a rename to a scenario of its own
+       History.HistorySuiteFoundTests.A_name_given_up_by_a_rename_and_taken_by_a_new_test_is_each_ones_in_its_time(folder: "orders", bothReports: True)
+ 33  a rename to an id its runs say
+       History.HistorySuiteFoundTests.A_test_renamed_and_renamed_back_keeps_its_history(onCi: True)
+ 34  partial as it was recorded
+       History.HistorySuiteFoundTests.A_run_judged_against_a_line_that_held_one_test_of_another_project_is_judged_again
+ 35  partial against a partial run
+       History.HistorySuiteFoundTests.Two_runs_of_one_test_in_a_row_are_both_partial
+ 36  no rules of the runs from before
+       History.HistorySuiteFoundReadersTests.The_patterns_of_runs_from_before_are_bridged_most_of_whose_tests_were_renamed(reader: "record")
+ 37  rules however far back
+       History.HistorySuiteFoundReadersTests.The_patterns_of_runs_no_reader_looks_at_any_more_are_not_bridged
+ 38  no patterns of the runs from before
+       History.HistorySuiteFoundReadersTests.The_patterns_of_runs_from_before_are_bridged_most_of_whose_tests_were_renamed(reader: "record")
+ 39  results that differ
+       History.HistorySuiteFoundTests.A_shared_test_that_passed_in_one_project_and_failed_in_the_other_has_no_result_there
+ 40  the whole line
+       History.HistorySuiteFoundTests.The_rows_of_a_test_renamed_since_keep_their_results_apart(andBack: False, besideAnother: True)
+ 42  known: not by its own folders
+       History.HistorySuiteFoundTests.Off_CI_a_run_of_one_test_two_projects_have_does_not_say_whose_its_folder_is
+ 43  known: by a folder of two
+       History.HistorySuiteFoundTests.Two_projects_built_into_one_folder_are_told_apart_before_either_has_a_name(ordersFirst: True)
+ 44  known: not by its own lines
+       History.HistorySuiteFoundTests.A_filtered_run_on_CI_is_told_by_the_whole_one_before_it
+ 45  this run's folder
+       History.HistorySuiteFoundTests.A_new_test_run_alone_first_thing_after_the_upgrade_is_a_partial_run
+ 46  folders of the suite's lines
+       History.HistorySuiteFoundTests.Off_CI_a_folder_where_this_suite_has_run_since_is_this_suites
+ 47  ids the suite's lines say
+       History.HistorySuiteFoundTests.A_rename_made_since_reaches_the_runs_from_before
+ 48  ids this run says
+       History.HistorySuiteFoundTests.A_run_folded_with_an_ingests_of_this_version_is_one_from_before_still(ingestEndedLast: True)
+ 49  ids on every line
+       History.HistorySuiteFoundTests.What_a_filtered_first_run_could_not_say_the_next_one_does
+ 50  ids on no line
+       History.HistorySuiteFoundTests.The_earlier_ids_go_on_one_line_of_a_stream
+ 51  ids: not where another claims the runs
+       History.HistorySuiteFoundTests.Two_projects_of_the_same_tests_built_into_one_folder_read_neithers_runs_from_before
+ 52  ids: however far back
+       History.HistorySuiteFoundTests.Ids_are_not_written_for_runs_no_reader_looks_at_any_more
+ 53  ids: said already
+       History.HistorySuiteFoundTests.The_earlier_ids_go_on_one_line_of_a_stream
+ 54  ids: never recorded
+       History.HistorySuiteFoundTests.A_copy_more_of_one_test_does_not_put_a_project_made_since_on_a_line(ofAnIngest: True)
+ 55  ids: what a rename leads to
+       History.HistorySuiteFoundTests.A_claim_reaches_through_a_rename_of_the_project_that_makes_it
+ 56  quarantine: one that lapsed
+       History.HistorySuiteFoundTests.A_quarantine_under_the_id_a_scenario_has_now_is_the_one_that_counts
+ 60  no folders
+       History.HistorySuiteFoundTests.A_renamed_test_that_fails_outside_a_run_is_called_what_it_was_called_last
+ 61  folders of other suites' lines
+       History.HistorySuiteFoundTests.Off_CI_a_folder_where_another_suite_has_run_since_is_that_suites(found: False)
+ 62  own folder: another suite ran there
+       History.HistorySuiteFoundTests.Two_projects_of_the_same_tests_built_into_one_folder_read_neithers_runs_from_before
+ 63  own folder: the runs show two
+       History.HistorySuiteFoundTests.Two_projects_built_into_one_folder_are_told_apart_before_either_has_a_name(ordersFirst: True)
+ 64  own folder: by a few tests of this project
+       History.HistorySuiteFoundTests.A_test_run_alone_again_first_thing_after_the_upgrade_finds_the_whole_runs_after_the_first_time
+ 65  own folder: small runs of other tests
+       History.HistorySuiteFoundTests.A_few_tests_under_names_they_have_no_more_do_not_make_a_folder_two_projects
+ 66  own folder: tests that were replaced
+       History.HistorySuiteFoundTests.A_project_most_of_whose_tests_were_replaced_keeps_what_its_folder_holds
+ 67  own folder: none of its tests
+       History.HistorySuiteFoundTests.Off_CI_a_folder_that_holds_none_of_the_projects_tests_is_not_its_own
+ 68  own folder: a new test alone
+       History.HistorySuiteFoundTests.A_new_test_run_alone_first_thing_after_the_upgrade_is_a_partial_run
+ 69  a folder of another suite
+       History.HistorySuiteFoundTests.Off_CI_a_folder_where_another_suite_has_run_since_is_that_suites(found: False)
+ 70  the last run of a folder, however small
+       History.HistorySuiteFoundTests.A_teammates_folder_is_told_by_its_last_whole_run
+ 71  a folder another claims
+       History.HistorySuiteFoundTests.A_claim_reaches_through_a_rename_of_the_project_that_makes_it
+ 72  new-clone rule beside a folder it knows
+       History.HistorySuiteFoundTests.A_run_is_the_projects_that_has_more_of_it(onCi: False)
+ 73  new-clone rule with runs of its own
+       History.HistorySuiteFoundTests.Off_CI_a_projects_runs_are_told_from_those_of_one_that_shares_most_of_its_names
+ 74  no new-clone rule
+       History.HistorySuiteFoundTests.Most_of_a_projects_tests_run_alone_in_a_new_folder_find_the_runs_that_hold_them
+ 75  new-clone rule over two projects
+       History.HistorySuiteFoundTests.A_test_two_projects_have_run_alone_in_a_new_folder_finds_neithers_runs
+ 76  size counted in positions
+       History.HistorySuiteFoundTests.A_matrix_of_several_projects_keeps_its_past_once_its_run_is_recorded(legs: 2)
+ 77  a small part of the project
+       History.HistorySuiteFoundTests.Off_CI_a_run_of_one_test_two_projects_have_does_not_say_whose_its_folder_is
+ 79  more than half is nearly all
+       History.HistorySuiteFoundTests.Off_CI_a_projects_runs_are_told_from_those_of_one_that_shares_most_of_its_names
+ 90  the suite's runs without the earlier
+       History.HistorySuiteFoundTests.The_suites_runs_are_as_many_of_both_kinds_as_the_read_kept
+ 91  partial as recorded, whoever reads
+       History.HistorySuiteFoundTests.A_run_judged_against_a_line_that_held_one_test_of_another_project_is_judged_again
+ 92  one project: a few tests from another folder
+       History.HistorySuiteFoundTests.Two_runs_of_one_test_in_a_row_are_both_partial
+ 93  the suite's runs without a window
+       History.HistorySuiteFoundTests.The_suites_runs_are_as_many_of_both_kinds_as_the_read_kept
+ 94  the last runs, of all branches together
+       History.HistorySuiteFoundTests.Ids_are_written_for_a_quiet_branch_however_many_runs_another_has_had_since
+ 95  lines of the suite: its own alone
+       History.HistorySuiteFoundTests.A_renamed_test_that_fails_outside_a_run_is_called_what_it_was_called_last
+ 96  what goes with a position
+       History.HistorySuiteFoundTests.Everything_a_line_says_of_a_position_goes_with_the_position
+102  an ingest is told
+       History.HistorySuiteFoundReadersTests.An_ingest_without_a_suite_is_not_told_to_find_one
+103  told with a suite
+       History.HistorySuiteFoundReadersTests.A_run_with_a_history_and_no_suite_says_so_once
+104  told without a history
+       History.HistorySuiteFoundReadersTests.A_run_with_a_history_and_no_suite_says_so_once
+105  the line of a run in process
+       History.HistorySuiteFoundReadersTests.A_job_that_appends_to_the_ledger_itself_does_the_same
+106  the ledger as the run reads it
+       History.HistorySuiteFoundReadersTests.Releasing_a_test_of_one_project_leaves_the_others_of_its_name_set_aside
+107  the ledger as read without the renames
+       History.HistorySuiteFoundReadersTests.A_scenario_renamed_before_the_upgrade_keeps_its_past_whoever_writes_its_line(writer: "record")
+108  the renames at the line
+       History.HistorySuiteFoundReadersTests.A_scenario_renamed_before_the_upgrade_keeps_its_past_whoever_writes_its_line(writer: "the run itself")
+109  quarantine: under today's id alone
+       History.HistorySuiteFoundTests.A_quarantine_under_the_id_a_scenario_has_now_is_the_one_that_counts
+110  ids: by this run alone
+       History.HistoryIdAliasesTests.A_streams_aliases_are_read_when_another_stream_crowds_the_suites_last_lines
+111  stable never failed
+       History.HistoryAnalyzerTests.A_stable_scenario_that_failed_in_the_window_is_not_said_to_have_passed_in_all_of_it(before: "PPFFPP", now: 'P', evidence: "failed 2 of the last 7 runs with a verdict, and pa"···)
+120  judged again in a ledger of one project
+       History.HistorySuiteFoundTests.What_the_host_said_of_a_run_stands_in_a_ledger_of_one_project(partial: False, count: 6)
+121  as recorded beside another project's runs
+       History.HistorySuiteFoundTests.Two_runs_of_one_test_in_a_row_are_both_partial
+122  as recorded in a line of several projects
+       History.HistorySuiteFoundTests.A_run_judged_against_a_line_that_held_one_test_of_another_project_is_judged_again
+123  as recorded after a run with a suite
+       History.HistorySuiteFoundTests.A_partial_run_from_before_is_told_from_the_whole_ones_beside_it
+140  the name as typed
+       Reports.RunSuiteTests.A_runner_and_the_tool_are_no_suite_however_they_are_started(name: "testhost")
+141  any case before the exact one
+       Reports.RunSuiteTests.A_name_typed_in_another_case_is_the_name_on_disk
+142  a file that is not beside the tests
+       Reports.RunSuiteTests.The_hosts_list_is_split_as_the_runtime_writes_it_on_every_system
+143  a runner's name
+       Reports.RunSuiteTests.A_runner_and_the_tool_are_no_suite_however_they_are_started(name: "testhost")
+144  the separator
+       Reports.RunSuiteTests.A_name_typed_in_another_case_is_the_name_on_disk
+145  a single-file program
+       Reports.RunSuiteTests.A_program_published_as_one_file_is_not_named_after_what_it_references
+146  a suite that was found before
+       Reports.RunSuiteTests.A_suite_is_newly_found_where_the_old_rule_found_none
+147  whatever the suite is called
+       Reports.RunSuiteTests.A_suite_is_newly_found_where_the_old_rule_found_none
+150  diff: ids that do not come out
+       Tool.HistoryQueryDiffNoSuiteTests.A_scenario_whose_id_cannot_be_computed_again_is_the_only_one_that_is_paired_with_none
+151  diff: a few in common
+       Tool.HistoryQueryDiffNoSuiteTests.A_merge_from_before_is_compared_with_one_that_names_its_projects(orders: True, payments: True)
+152  history: the one suite
+       History.HistorySuiteFoundTests.A_scenario_of_a_run_from_before_is_found_by_the_id_its_report_showed
+153  history: the one suite over another's runs
+       History.HistorySuiteFoundTests.A_ledger_whose_lines_hold_another_projects_tests_too_needs_a_suite_named
+154  history --run: the runs from before
+       History.HistorySuiteFoundTests.A_run_from_before_asked_for_by_name_is_judged_as_the_runs_after_it_are_told_of_it(asked: "previous")
+155  history <report> --run: the runs from before
+       History.HistorySuiteFoundReadersTests.An_earlier_run_is_found_from_a_report_whichever_way_it_was_recorded(asked: "previous", run: "gh:9004:1")
+157  a report whose ids do not come out
+       History.HistorySuiteFoundReadersTests.A_scenario_whose_id_does_not_come_out_of_the_file_is_the_only_one_without_a_past
+159  rules of the runs from before
+       History.HistorySuiteFoundReadersTests.The_patterns_of_the_runs_from_before_are_bridged
+162  the name an id is from
+       Tool.HistoryQueryDiffNoSuiteTests.A_report_without_a_suite_is_compared_with_one_that_has_it(old: null, now: "Orders.Tests", side: "old")
+163  an id keyed by its outline
+       Tool.HistoryQueryDiffNoSuiteTests.A_scenario_whose_id_cannot_be_computed_again_is_the_only_one_that_is_paired_with_none
+164  the feature's name an id is from
+       Tool.HistoryQueryDiffNoSuiteTests.A_scenario_whose_id_cannot_be_computed_again_is_the_only_one_that_is_paired_with_none
+170  record: the ledger as the run reads it
+       History.HistorySuiteFoundReadersTests.A_run_that_fixes_the_test_reads_across_both_kinds_of_line
+171  record: the renames at the line
+       History.HistorySuiteFoundReadersTests.A_scenario_renamed_before_the_upgrade_keeps_its_past_whoever_writes_its_line(writer: "record")
+172  record: the line
+       History.HistorySuiteFoundReadersTests.A_run_that_fixes_the_test_reads_across_both_kinds_of_line
+173  record: the rules
+       History.HistorySuiteFoundReadersTests.The_patterns_of_the_runs_from_before_are_bridged
+174  import: the ledger as the run reads it
+       History.HistorySuiteFoundReadersTests.An_imported_report_reads_and_writes_what_a_recorded_run_does
+175  import: the renames at the line
+       History.HistorySuiteFoundReadersTests.A_scenario_renamed_before_the_upgrade_keeps_its_past_whoever_writes_its_line(writer: "import")
+176  import: the line
+       Tool.HistoryMaintenanceTests.Import_keeps_a_fragments_bridge_only_while_the_ledger_window_holds_its_rule
+178  import: who read a CTRF document
+       History.HistorySuiteFoundReadersTests.What_this_tool_imports_without_a_suite_is_no_run_from_before
+179  import: who read Allure results
+       History.HistorySuiteFoundReadersTests.What_this_tool_imports_without_a_suite_is_no_run_from_before
+180  gate: a newer report
+       Tool.HistoryGateTests.A_report_newer_than_the_tool_is_gated_and_the_tool_says_it_is_older
+181  doctor: runs from before
+       Tool.HistoryMaintenanceTests.Doctor_counts_only_the_runs_without_a_suite_that_a_name_would_help
+182  doctor: today's runs without
+       Tool.HistoryMaintenanceTests.Doctor_counts_only_the_runs_without_a_suite_that_a_name_would_help
+183  doctor: a quarantine from before
+       Tool.HistoryMaintenanceTests.Doctor_names_a_quarantine_from_before_the_suite_was_found
+184  rename: a quarantine left behind
+       Tool.HistoryMaintenanceTests.Rename_says_that_it_leaves_a_quarantine_behind
+187  ids: of a feature that names its suite
+       History.HistorySuiteFoundReadersTests.A_merge_of_reports_of_two_versions_keeps_each_projects_past(basketIn: "a-basket", ordersIn: "b-orders")
+188  an ingest
+       History.HistorySuiteFoundReadersTests.An_ingest_without_a_suite_is_not_told_to_find_one
+190  the oldest part of a line
+       History.HistorySuiteFoundTests.The_runs_without_a_suite_are_told_without_the_tests_of_a_project_that_has_its_own
+191  a part that names no version
+       History.HistorySuiteFoundTests.Who_wrote_a_line_says_whether_a_suite_could_have_been_missed(generator: null, before: True)
+192  the oldest part of a run
+       Tool.HistoryMaintenanceTests.Doctor_counts_only_the_runs_without_a_suite_that_a_name_would_help
+200  no suite: every line as it is
+       History.HistorySuiteFoundTests.The_runs_without_a_suite_are_told_without_the_tests_of_a_project_that_has_its_own
+203  no suite: a line of nothing
+       History.HistorySuiteFoundTests.A_run_that_still_has_no_suite_does_not_read_the_runs_of_a_project_that_has_its_own
+204  no suite: partial as it was recorded
+       History.HistorySuiteFoundTests.A_run_that_still_has_no_suite_is_not_of_a_project_that_has_most_of_its_tests_too(all: False)
+300  a suite set by hand is newly found
+       History.HistorySuiteFoundReadersTests.A_merge_of_reports_from_before_is_read_as_they_are
+301  the data file does not say it
+       History.HistorySuiteFoundReadersTests.A_scenario_quarantined_before_the_suite_was_found_still_is
+302  a merge of one suite does not say it
+       History.HistorySuiteFoundReadersTests.The_patterns_of_runs_from_before_are_bridged_most_of_whose_tests_were_renamed(reader: "merge")
+303  a merge does not say it of each part
+       History.HistorySuiteFoundReadersTests.A_merge_of_reports_of_two_versions_keeps_each_projects_past(basketIn: "a-basket", ordersIn: "b-orders")
+304  a part by the first report's version
+       History.HistorySuiteFoundReadersTests.An_imported_merge_says_of_each_project_which_kronikol_ran_it
+305  query: a report is not asked
+       History.HistorySuiteFoundReadersTests.A_scenario_quarantined_before_the_suite_was_found_still_is
+306  query: a part's own version
+       History.HistorySuiteFoundReadersTests.An_imported_merge_says_of_each_project_which_kronikol_ran_it
+308  merge: a report is not asked
+       History.HistorySuiteFoundReadersTests.A_merge_of_reports_of_two_versions_keeps_each_projects_past(basketIn: "a-basket", ordersIn: "b-orders")
+309  query: the newest run with a suite
+       History.HistorySuiteFoundTests.Asked_without_a_report_the_newest_run_is_the_projects_whichever_kind_of_line_it_is_on
+310  query: --sid of before
+       History.HistorySuiteFoundTests.A_scenario_of_a_run_from_before_is_found_by_the_id_its_report_showed
+311  quarantine: one from before after a lapsed one
+       History.HistorySuiteFoundTests.A_quarantine_made_again_ends_when_it_says_so
+312  quarantine: whatever the run says
+       History.HistorySuiteFoundTests.A_project_made_since_from_a_template_says_no_ids_that_were_anothers(legs: 1)
+313  quarantine: never by the run's word
+       History.HistorySuiteFoundTests.A_project_upgraded_after_one_of_the_same_tests_says_its_ids_and_keeps_its_quarantine(onOneCommit: False)
+314  release: today's id alone
+       History.HistorySuiteFoundReadersTests.Releasing_a_test_of_one_project_leaves_the_others_of_its_name_set_aside
+315  release: the others lose it
+       History.HistorySuiteFoundReadersTests.Releasing_a_test_of_one_project_leaves_the_others_of_its_name_set_aside
+316  rename: the hint by today's id
+       History.HistorySuiteFoundReadersTests.A_rename_says_that_an_entry_from_before_stays_behind
+319  a rename of another suite's
+       History.HistorySuiteFoundTests.A_claim_reaches_through_a_rename_of_the_project_that_makes_it
+320  claims: a tie is this one's
+       History.HistorySuiteFoundTests.A_project_upgraded_after_one_of_the_same_tests_says_its_ids_and_keeps_its_quarantine(onOneCommit: False)
+321  claims in a line: as many tests
+       History.HistorySuiteFoundTests.A_project_upgraded_after_one_of_the_same_tests_says_its_ids_and_keeps_its_quarantine(onOneCommit: False)
+322  claims in a line: tests of its own
+       History.HistorySuiteFoundTests.A_test_two_projects_of_one_line_have_has_no_result_there_when_the_line_holds_it_once
+323  a line without most of the project
+       History.HistorySuiteFoundTests.No_ids_are_written_where_no_run_went_without_a_suite
+324  a small line of known tests
+       History.HistorySuiteFoundTests.Two_workflows_of_one_project_on_one_commit_are_both_its_own
+325  copies: everything is accounted for
+       History.HistorySuiteFoundTests.A_shared_test_that_passed_in_one_project_and_failed_in_the_other_has_no_result_there
+326  copies: nothing is accounted for
+       History.HistorySuiteFoundTests.A_row_taken_away_leaves_the_others_of_its_name_their_past(besideAnother: False)
+327  copies: one leg
+       History.HistorySuiteFoundTests.The_legs_of_a_job_are_told_by_how_often_nearly_every_test_is_there
+328  copies: as many as the run has
+       History.HistorySuiteFoundTests.The_legs_of_a_project_are_its_own_beside_one_that_runs_once
+329  copies: a claimed one
+       History.HistorySuiteFoundTests.A_test_two_projects_of_one_line_have_has_no_result_there_when_the_line_holds_it_once
+330  copies: the first one's result
+       History.HistorySuiteFoundTests.Two_tests_of_three_that_are_there_twice_are_no_second_leg
+331  copies: a claimed one held once
+       History.HistorySuiteFoundTests.A_project_upgraded_after_one_of_the_same_tests_says_its_ids_and_keeps_its_quarantine(onOneCommit: False)
+332  a line in which nothing is known
+       History.HistorySuiteFoundTests.A_small_project_in_a_workflow_of_its_own_reads_its_runs_though_a_larger_one_has_its_tests
+333  legs: by most of a few
+       History.HistorySuiteFoundTests.Two_tests_of_three_that_are_there_twice_are_no_second_leg
+334  rows: of every leg
+       History.HistorySuiteFoundTests.A_leg_added_with_the_upgrade_is_none_the_lines_from_before_had
+336  no suite: a test both have
+       History.HistorySuiteFoundTests.A_test_both_have_is_read_as_it_was_by_the_one_without_a_suite
+337  no suite: a test both had, renamed
+       History.HistorySuiteFoundTests.A_test_both_had_that_the_one_without_a_suite_renamed_keeps_its_past_there(hasRunSince: False)
+338  a run called partial that is as large as any: whole without asking
+       History.HistorySuiteFoundTests.A_run_that_lacks_a_test_of_the_projects_own_last_whole_run_stays_partial
+339  a run called partial that is as large as any: never asked again
+       History.HistorySuiteFoundTests.A_run_called_partial_against_a_line_that_has_left_the_window_is_whole
+340  a run called partial: asked again whatever it holds
+       History.HistorySuiteFoundTests.What_the_host_said_of_a_run_stands_in_a_ledger_of_one_project(partial: True, count: 11)
+341  a run asked for by name: as its line calls it
+       History.HistorySuiteFoundTests.A_run_from_before_asked_for_by_name_is_judged_as_the_runs_after_it_are_told_of_it(asked: "previous")
+342  a run asked for by name: against the one before it alone
+       History.HistorySuiteFoundTests.A_partial_run_from_before_asked_for_by_name_is_partial_beside_another_project_too
+343  the others that had an id: this suite among them
+       History.HistorySuiteFoundTests.A_scenario_of_a_run_from_before_is_found_by_the_id_its_report_showed
+350  prune: no line of what went
+       History.HistorySuiteFoundTests.Prune_leaves_no_run_to_be_read_in_front_of_a_hole
+351  prune: not where a history begins
+       History.HistorySuiteFoundTests.A_ledger_held_to_a_size_says_what_the_runs_it_let_go_did
+352  prune: not what the ids were
+       History.HistorySuiteFoundTests.A_quarantine_from_before_holds_after_a_prune_beside_a_branch_on_the_earlier_package
+355  pruned: read from the first line on
+       History.HistorySuiteFoundTests.Two_prunes_of_two_branches_begin_a_history_with_the_later_of_them
+356  pruned twice: from the earlier
+       History.HistorySuiteFoundTests.Two_prunes_of_two_branches_begin_a_history_with_the_later_of_them
+357  prune: a branch that loses its first run now
+       History.HistorySuiteFoundTests.Prune_leaves_the_runs_of_a_project_on_the_earlier_package_all_of_whose_tests_another_has
+358  released for: not asked
+       History.HistorySuiteFoundReadersTests.Releasing_a_test_leaves_the_one_of_its_name_set_aside_in_a_project_not_upgraded_yet(kind: "local")
+359  release: a project without a suite loses it
+       History.HistorySuiteFoundReadersTests.Releasing_a_test_leaves_the_one_of_its_name_set_aside_that_was_on_one_line_with_it
+360  release: a stranger is not named
+       History.HistorySuiteFoundReadersTests.An_entry_the_ledger_does_not_know_is_named_when_nothing_was_released
+361  release: a copy more on a line that is read
+       History.HistorySuiteFoundReadersTests.Releasing_a_test_leaves_the_one_of_its_name_set_aside_that_was_on_one_line_with_it
+362  made since: says ids all the same
+       History.HistorySuiteFoundTests.A_test_a_project_got_since_says_no_id_that_was_anothers
+363  copied since: says ids all the same
+       History.HistorySuiteFoundTests.A_project_copied_from_another_since_takes_none_of_its_runs_away(isPruned: False)
+364  came with: the commit is not asked
+       History.HistorySuiteFoundTests.On_CI_a_small_project_whose_tests_a_larger_one_has_too_is_not_read_the_larger_ones_runs
+365  came with: a run behind it is not asked
+       History.HistorySuiteFoundTests.A_project_upgraded_after_one_of_the_same_tests_says_its_ids_and_keeps_its_quarantine(onOneCommit: False)
+366  came with: two runs of one commit are not asked
+       History.HistorySuiteFoundTests.A_project_upgraded_after_one_of_the_same_tests_says_its_ids_and_keeps_its_quarantine(onOneCommit: True)
+367  made since: a rival has one leg
+       History.HistorySuiteFoundTests.A_project_made_in_the_commit_of_the_upgrade_says_no_ids_that_were_anothers
+368  copies: a rival's legs may be ours
+       History.HistorySuiteFoundTests.Both_copies_of_a_test_are_another_projects_that_ran_on_two_legs
+369  on the line: by one test more
+       History.HistorySuiteFoundTests.A_line_of_one_project_is_its_own_whichever_of_its_tests_another_has_too
+371  a run of one project: claimed by a larger one
+       History.HistorySuiteFoundTests.A_small_project_in_a_workflow_of_its_own_reads_its_runs_though_a_larger_one_has_its_tests
+372  on the line: not by a copy more
+       History.HistorySuiteFoundTests.A_small_project_is_seen_in_the_lines_it_shares_by_the_second_copy_of_its_tests
+373  accounted for beside another project
+       History.HistorySuiteFoundTests.A_shared_test_one_of_two_projects_deleted_with_the_upgrade_is_not_the_others_twice_over(known: True)
+374  a row taken away beside another project
+       History.HistorySuiteFoundTests.A_row_taken_away_leaves_the_others_of_its_name_their_past(besideAnother: True)
+375  legs: by nearly all
+       History.HistorySuiteFoundTests.A_leg_that_runs_fewer_tests_is_a_leg_still
+376  legs: over all of the line
+       History.HistorySuiteFoundTests.The_legs_of_a_project_are_its_own_beside_one_that_runs_once
+377  a CI nobody knows: by folders
+       History.HistorySuiteFoundTests.On_a_CI_nobody_knows_a_run_is_told_by_its_scenarios_as_each_has_a_machine_of_its_own
+378  a CI nobody knows: the own folder is not asked
+       History.HistorySuiteFoundTests.A_run_in_the_projects_own_folder_is_whole_its_own_though_every_other_was_in_a_folder_of_its_own
+379  a CI nobody knows: after one run
+       History.HistorySuiteFoundTests.A_test_two_projects_have_run_alone_in_a_new_folder_finds_neithers_runs
+380  a folder that moved
+       History.HistorySuiteFoundTests.A_folder_that_moved_with_the_upgrade_is_known_by_most_of_what_it_held
+381  no suite: what its own lines have
+       History.HistorySuiteFoundTests.A_test_this_run_leaves_out_is_read_on_a_line_of_several_by_what_a_line_of_its_own_says(isRenamed: False)
+382  no suite: what its own lines call otherwise
+       History.HistorySuiteFoundTests.A_test_this_run_leaves_out_is_read_on_a_line_of_several_by_what_a_line_of_its_own_says(isRenamed: True)
+383  no suite: its own project by half its tests
+       History.HistorySuiteFoundTests.A_run_that_still_has_no_suite_is_not_of_a_project_in_another_workflow_that_has_most_of_its_tests
+384  no suite: its own project though it ran beside it
+       History.HistorySuiteFoundTests.A_run_that_still_has_no_suite_is_not_of_a_project_that_has_most_of_its_tests_too(all: True)
+386  partial, no suite: alone in the window
+       History.HistorySuiteFoundTests.A_run_without_a_suite_that_was_judged_against_a_line_of_several_is_judged_again
+387  a name it had then
+       History.HistorySuiteFoundTests.A_project_that_always_had_a_name_reads_no_run_without_one_once_it_gets_a_reference(isRecorded: True)
+388  a name it had then: only by older lines
+       History.HistorySuiteFoundTests.A_project_that_always_had_a_name_reads_no_run_without_one_once_it_gets_a_reference(isRecorded: True)
+389  a quarantine: of a run that may be either's
+       History.HistorySuiteFoundTests.A_project_upgraded_after_one_of_the_same_tests_says_its_ids_and_keeps_its_quarantine(onOneCommit: False)
+390  diff: two merges
+       Tool.HistoryQueryDiffNoSuiteTests.A_merge_from_before_is_compared_with_one_that_names_its_projects(orders: True, payments: True)
+391  diff: a suite that was matched is lacking
+       Tool.HistoryQueryDiffNoSuiteTests.A_merge_from_before_is_compared_with_one_that_names_its_projects(orders: True, payments: True)
+392  doctor: a lapsed entry holds
+       History.HistorySuiteFoundReadersTests.Doctor_does_not_say_that_an_entry_holds_which_has_lapsed_or_was_made_again
+393  doctor: an entry made again holds
+       History.HistorySuiteFoundReadersTests.Doctor_does_not_say_that_an_entry_holds_which_has_lapsed_or_was_made_again
+395  pruned: what it says of ids
+       History.HistorySuiteFoundTests.A_quarantine_from_before_holds_after_a_prune_beside_a_branch_on_the_earlier_package
+396  pruned: a suite that says ids there alone
+       History.HistorySuiteFoundTests.Prune_says_for_each_suite_where_its_history_begins_and_what_its_ids_were
+399  a commit that ran in another workflow
+       History.HistorySuiteFoundTests.A_project_that_ran_on_the_same_commit_has_no_part_in_the_run_of_another_workflow
+400  a commit that ran in another workflow: a part of this one
+       History.HistorySuiteFoundTests.Two_workflows_of_one_project_on_one_commit_are_both_its_own
+401  made since: reads lines all the same
+       History.HistorySuiteFoundTests.A_project_made_since_reads_no_run_of_a_few_tests_another_had_under_its_names
+402  came with: a run beside it is not asked
+       History.HistorySuiteFoundTests.A_project_that_was_there_before_says_its_ids_whoever_said_them_first
+403  made since: a rival's legs on this line alone
+       History.HistorySuiteFoundTests.The_second_copy_of_a_test_on_another_projects_line_is_that_ones_other_leg
+404  bridged without the renames: query
+       History.HistorySuiteFoundReadersTests.The_patterns_of_runs_from_before_are_bridged_most_of_whose_tests_were_renamed(reader: "query")
+405  bridged without the renames: gate
+       History.HistorySuiteFoundReadersTests.The_patterns_of_runs_from_before_are_bridged_most_of_whose_tests_were_renamed(reader: "gate")
+406  bridged without the renames: import
+       History.HistorySuiteFoundReadersTests.The_patterns_of_runs_from_before_are_bridged_most_of_whose_tests_were_renamed(reader: "import")
+407  bridged without the renames: merge
+       History.HistorySuiteFoundReadersTests.The_patterns_of_runs_from_before_are_bridged_most_of_whose_tests_were_renamed(reader: "merge")

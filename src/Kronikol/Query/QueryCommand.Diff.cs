@@ -120,17 +120,16 @@ public static partial class QueryCommand
 
         // The run diff's refusals first: a pair of runs whose scenarios cannot be matched is refused with its
         // reason here too, rather than with a stableId the other report happens not to hold.
-        var before = GroupByStableId(left);
-        var after = GroupByStableId(right);
+        var (before, after, withoutASuite, _) = GroupTheTwo(left, right);
         if (RefuseUnmatchable(left, right, before, after, error) is { } refusal)
             return refusal;
 
         // Repeated rows and retries share a stableId; the n-th holder in the old report is matched to the
         // n-th in the new. Reports without stableIds share the empty one, which makes this the match by
         // position the run diff makes for them.
-        var holders = before[oldScenario.StableId];
+        var (matchedBy, holders) = before.First(group => group.Value.Contains(oldScenario));
         var position = holders.IndexOf(oldScenario);
-        var candidates = after.GetValueOrDefault(oldScenario.StableId) ?? [];
+        var candidates = after.GetValueOrDefault(matchedBy) ?? [];
         var unidentified = oldScenario.StableId.Length == 0;
         string? scenarioNote = null;
         ScenarioEntry match;
@@ -197,6 +196,8 @@ public static partial class QueryCommand
         WriteSideProvenance(right, "new", note);
         if (unidentified)
             note("! this report has no stableIds (written before 3.0.47) — scenarios matched by position");
+        if (withoutASuite is not null)
+            note(withoutASuite);
         if (scenarioNote is not null)
             note(scenarioNote);
         // A rule the pairing could not apply, named once, as a run and route name it; both sides share the one set.

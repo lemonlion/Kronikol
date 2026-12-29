@@ -59,15 +59,23 @@ public static partial class HistoryAnalyzer
         ArgumentNullException.ThrowIfNull(current);
         ArgumentNullException.ThrowIfNull(options);
 
+        // A run whose suite is newly found reads the runs its project recorded without one too (#194).
+        ledger = ledger.For(current, roster, aliases, current.PartialThreshold ?? options.PartialThreshold);
+        // The aliases Kronikol wrote when it changed what an id is computed from are read as the file's are (Q15): this run's, and those of
+        // its suite's lines, which reach past the runs it is compared with.
+        var saying = ledger.RunsThatSay(current);
+        aliases = HistoryAliases.With(aliases, saying);
+        // A run says what the ids of its scenarios would have been, a project's that was made since then too.
+        var setAside = quarantine?.Holding(saying, today ?? DateOnly.FromDateTime(current.At.UtcDateTime), (run, id) => !ReferenceEquals(run, current) || ledger.MayHaveHad(id));
         var stream = options.Branch ?? current.Stream;
-        var result = AnalyseStream(ledger, roster, current, options, stream, quarantine, aliases, today ?? DateOnly.FromDateTime(current.At.UtcDateTime), shapes);
+        var result = AnalyseStream(ledger, roster, current, options, stream, setAside, aliases, shapes);
         if (options.CompareBranch is { Length: > 0 } compare && !string.Equals(compare, stream, StringComparison.Ordinal))
-            result = result with { Compare = AnalyseStream(ledger, roster, current, options, compare, quarantine, aliases, today ?? DateOnly.FromDateTime(current.At.UtcDateTime), shapes) };
+            result = result with { Compare = AnalyseStream(ledger, roster, current, options, compare, setAside, aliases, shapes) };
         return result;
     }
 
     private static HistoryVerdicts AnalyseStream(HistoryLedger ledger, HistoryRoster roster, HistoryRun current, HistoryAnalysisOptions options,
-        string stream, HistoryQuarantineList? quarantine, HistoryAliases? aliases, DateOnly today, HistoryShapes? shapes)
+        string stream, IReadOnlyDictionary<string, HistoryQuarantineEntry>? setAside, HistoryAliases? aliases, HistoryShapes? shapes)
     {
         // The prior runs: the last `window` of the stream that were appended before the current run's own
         // line, oldest first. The line may already be there, and on a later read of the same report there
@@ -87,9 +95,6 @@ public static partial class HistoryAnalyzer
             if (prior.Count > 0)
                 oldest = null;
         }
-        // The aliases Kronikol wrote when it changed what an id is computed from are read as the file's are (Q15): those
-        // of the runs this stream's window holds, which reach past the suite's last lines when another stream crowds it.
-        aliases = HistoryAliases.With(aliases, prior.Append(current));
 
         var priorRosters = prior.Select(r => ledger.Roster(r.RosterHash)).ToArray();
         var priorPositions = PositionsOf(priorRosters);
@@ -111,7 +116,7 @@ public static partial class HistoryAnalyzer
         for (var i = 0; i < roster.Count; i++)
         {
             currentIds.Add((roster.Ids[i], roster.Slots[i]));
-            scenarios.Add(AnalyseScenario(i, roster, current, prior, priorPositions, priorShapes, shapes, speeds, options, quarantine, aliases, today, partial, paces, ledger));
+            scenarios.Add(AnalyseScenario(i, roster, current, prior, priorPositions, priorShapes, shapes, speeds, options, setAside, aliases, partial, paces, ledger));
         }
 
         // Absent: in the previous full run of the stream, not in this one, and this one not partial. The
@@ -301,7 +306,7 @@ public static partial class HistoryAnalyzer
     }
 
     private static ScenarioHistory AnalyseScenario(int position, HistoryRoster roster, HistoryRun current, List<HistoryRun> prior, Dictionary<(string Id, int Slot), int>?[] priorPositions,
-        HistoryShapes?[] priorShapes, HistoryShapes? currentShapes, RunSpeeds speeds, HistoryAnalysisOptions options, HistoryQuarantineList? quarantine, HistoryAliases? aliases, DateOnly today,
+        HistoryShapes?[] priorShapes, HistoryShapes? currentShapes, RunSpeeds speeds, HistoryAnalysisOptions options, IReadOnlyDictionary<string, HistoryQuarantineEntry>? setAside, HistoryAliases? aliases,
         bool currentIsPartial, RunPaces paces, HistoryLedger ledger)
     {
         var id = roster.Ids[position];
@@ -791,7 +796,7 @@ public static partial class HistoryAnalyzer
         }
 
         // ── Quarantine ──────────────────────────────────────
-        var entry = quarantine?.Find(id, today);
+        var entry = setAside?.GetValueOrDefault(id);
         if (entry is not null)
         {
             verdicts.Add(HistoryVerdictKind.Quarantined);
@@ -801,9 +806,11 @@ public static partial class HistoryAnalyzer
         if (verdicts.Count == 0)
         {
             verdicts.Add(HistoryVerdictKind.Stable);
-            evidence.Add(real.Count > 1
-                ? $"passed in every one of the last {real.Count.ToString(CultureInfo.InvariantCulture)} runs with a verdict"
-                : currentResult == HistoryFormat.Passed ? "passing" : "no verdict to compare");
+            // What failed in the window long enough ago is no verdict, and is still said: `stable` is not `never failed`.
+            var since = runsSinceLastFlip == 0 ? ", and passed since" : $", and passed in the {(runsSinceLastFlip + 1).ToString(CultureInfo.InvariantCulture)} since";
+            evidence.Add(real.Count <= 1 ? currentResult == HistoryFormat.Passed ? "passing" : "no verdict to compare"
+                : failures == 0 ? $"passed in every one of the last {real.Count.ToString(CultureInfo.InvariantCulture)} runs with a verdict"
+                : $"failed {failures.ToString(CultureInfo.InvariantCulture)} of the last {real.Count.ToString(CultureInfo.InvariantCulture)} runs with a verdict{(real[^1].Result == HistoryFormat.Passed ? since : "")}");
         }
 
         var primary = verdicts.OrderBy(Precedence).First();

@@ -74,6 +74,8 @@ public static class MergeableReportMerger
                 .FirstOrDefault(v => v != WholeTestFlowVisualization.None),
             CiMetadata = ReconcileCiMetadata(ran),
             RunIds = RunIdsOf(ran),
+            // Of a suite whose shards were not all made by one Kronikol, one that says it is enough: what an id was does not depend on who says so.
+            SuiteFoundSince = several ? null : ran.Select(report => report.PartOf(suite).FoundSince).FirstOrDefault(since => since is not null),
             Suites = several ? PartsOf(reports, testsOf) : [],
 
             // Only when every shard agrees, for the same reason `Suite` above is: there is no single
@@ -142,7 +144,8 @@ public static class MergeableReportMerger
             .Select(suite =>
             {
                 var its = suite.Select(of => of.Report with { StartTime = of.Part.StartTime, EndTime = of.Part.EndTime, CiMetadata = of.Part.CiMetadata, RunIds = of.Part.RunIds }).ToList();
-                return new SuitePart(suite.First().Suite, its.Min(r => r.StartTime), its.Max(r => r.EndTime), ReconcileCiMetadata(its), RunIdsOf(its), testsOf.GetValueOrDefault(suite.Key));
+                return new SuitePart(suite.First().Suite, its.Min(r => r.StartTime), its.Max(r => r.EndTime), ReconcileCiMetadata(its), RunIdsOf(its), testsOf.GetValueOrDefault(suite.Key),
+                    suite.Select(of => of.Part.FoundSince).FirstOrDefault(since => since is not null), History.HistoryVersions.Oldest(suite.Select(of => of.Part.KronikolVersion)));
             })];
 
     /// <summary>

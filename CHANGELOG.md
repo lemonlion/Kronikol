@@ -4,6 +4,67 @@ All notable changes to this project will be documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/), and this project adheres to [Semantic Versioning](https://semver.org/).
 
+## [5.43.1] - 2026-12-29
+
+**A test project whose suite Kronikol could not find gets it, so each of its scenarios' ids changes once. Move the
+`kronikol` tool, or the `VERSION` file of the History action's folder, together with the package.** It is any project that
+`dotnet test` runs through VSTest (xUnit v2, NUnit, MSTest, and LightBDD or Reqnroll on xUnit v2), that references another
+project and does not set `SuiteName`. The project's history, quarantines, renames and `diff` baselines carry over. Do not set
+`SuiteName` in the same step: a suite set by hand starts a history of its own. An older tool takes the project's first run for a
+new suite's, and its gate fails on a failure the ledger has known for weeks. A tool of your own that stores `stableId` sees the
+change. Every other test project reads and writes what it did.
+
+A patch (5.43.0 to 5.43.1): bug fixes, nothing new to call. Fixes #194 (`plans/SUITE_OF_A_RUN_PLAN.md`).
+
+### Fixed
+
+- **A test project that references another one had no suite.** Kronikol took the only `*.deps.json` in the output folder for
+  the test project's. The build puts one there for every project the tests reference, by a step of
+  `Microsoft.AspNetCore.Mvc.Testing` that Kronikol's own package brings along, so one class library was enough. It now
+  takes the file the test process was started with, which the .NET host names. Over 42 captured combinations of framework,
+  runner and way to start or publish the tests, that is the test project every time, where 5.43.0 finds it in 21.
+- **Projects without a suite shared one history,** so two test projects of a repository were read against each other. On CI
+  a test that failed could be recorded as passed on its second attempt, because the other project's test of the same name
+  was taken for its retry, and the failure was not in the ledger. Off CI a test that never failed could read `fixed` and
+  then `flaky: failed 2 of the last 8 runs`. Each project has a history of its own now. What still has no suite, as an
+  ingest without `--suite`, leaves out the tests that those projects' runs say are theirs, once each has run on this version.
+- **What a project recorded without a suite stays its history.** A run whose suite is newly found records what its scenarios'
+  ids were, and reads the runs from before among its suite's: only its own, told by the folder they were recorded in off CI
+  and by their scenarios on CI, where one line can hold several projects'. A known failure stays `failing`, a
+  quarantined or renamed scenario still is, and no line of the ledger is rewritten. Where it cannot tell whose a run is,
+  as with two projects that have the same tests, it is not read. The first run of one of those can still read the other's,
+  until that one has run on this version too.
+  A quarantine made before still holds, and `kronikol history quarantine --release` takes the id its test has now. Where a
+  project that has no suite yet has a test of that name, the entry stays for that one, and the command says so.
+- **A data file says when its suite is newly found:** `suiteFoundSince`, at its root and in each project's part of a merge, so that a gate, a
+  merge or an import that has the report alone reads the runs from before as the run itself did. Each project's part of a merge also names the
+  oldest `kronikolVersion` its reports were written by.
+- **`kronikol query diff` and `diff --body` match a report without a suite and one that names it,** by the ids the second one's
+  scenarios would have without it, and say so. They refused the pair with exit 2. Two merges of several projects are matched the same way, project
+  by project.
+- **A ledger that was pruned, or is held to a size, says what the runs that went said.** Runs with a suite and without one go each by a window of
+  their own, so runs from before could stay in front of a hole, where later ones had gone, and what the scenarios' ids had been went with the first of a suite's
+  runs. In a ledger that says any, `prune` and `--max-size` write one line of a new kind behind the header, `pruned`: with which run each suite's history begins on
+  a branch, and what its ids were. An older Kronikol reads past it.
+- **`stable` said "passed in every one of the last 8 runs with a verdict"** of a scenario that had failed in some of them. It says
+  how often: "failed 2 of the last 8 runs with a verdict, and passed in the 4 since".
+- **A program published as one file that runs its own tests** took the name of a project it references for its suite, and tests that
+  `dotnet exec --depsfile` runs under another program, such as xUnit v2's console runner, took that program's. Each takes its own, and
+  its history starts again, as the runs before were recorded under another's name.
+- **`kronikol query history` with no report answers for a project's newest run,** whether or not that has a suite, and
+  `--sid` takes the id a scenario had before its suite was found.
+- **`kronikol history gate` says when a report was written by a newer Kronikol than the tool,** as `history record` did.
+
+### Changed
+
+- A run that has a history and no suite records a diagnostic, which says why none was found and to set `SuiteName`: it shares its
+  history with every other run that has none. An ingest has none by design, and says nothing.
+- `kronikol history doctor` counts runs without a suite as a problem only where a version that finds every project's suite recorded them.
+  It names each quarantine made under an id from before, with the ids that has now.
+- `kronikol history rename` says when the scenario it renames is quarantined: the entry stays with the old id, as it did, and the
+  gate fails on the renamed one.
+- A run imported with `kronikol history import` names the Kronikol that wrote its report, or that imported it, as a recorded one does.
+
 ## [5.43.0] - 2026-12-29
 
 A minor (5.42.3 to 5.43.0): `kronikol merge` writes the rest of what a run writes, which is the Specifications of the whole suite, `ComponentDiagram.html`

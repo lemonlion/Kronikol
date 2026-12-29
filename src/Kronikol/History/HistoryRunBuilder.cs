@@ -221,6 +221,12 @@ public static class HistoryRunBuilder
         CiRunId(ci) ?? $"local:{at.ToUniversalTime().ToString("yyyyMMdd'T'HHmmss'Z'", CultureInfo.InvariantCulture)}:{InteractionShape.Hash8(salt)}";
 
     /// <summary>
+    /// What an id minted off CI says of where its run ran: the hash of its machine and output directory it ends in. Null for any other id.
+    /// </summary>
+    internal static string? FolderOf(string? id) =>
+        id?.Split(':') is ["local", { Length: 16 }, { Length: 8 } folder] ? folder : null;
+
+    /// <summary>
     /// The identity a CI provider's variables give, the same whoever works it out; null off CI and on a provider Kronikol does not
     /// detect, whose runs have an id nobody else can work out.
     /// </summary>

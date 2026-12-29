@@ -14,6 +14,12 @@ public sealed record HistoryQuarantineEntry(string StableId, string Reason, stri
 {
     /// <summary>Whether the entry applies on a date.</summary>
     public bool AppliesOn(DateOnly date) => Until is not { } until || date <= until;
+
+    /// <summary>
+    /// Of an entry made under an id from before the suites were found (#194), the ids of the scenarios it is of no more: they were released, or have an
+    /// entry of their own, and it stays for the test of that name of a project that has no suite yet.
+    /// </summary>
+    internal IReadOnlyList<string> ReleasedFor { get; init; } = [];
 }
 
 /// <summary>
@@ -41,9 +47,40 @@ public sealed class HistoryQuarantineList
     /// <summary>Removes a scenario; true when it was there.</summary>
     public bool Release(string stableId) => _entries.RemoveAll(e => string.Equals(e.StableId, stableId, StringComparison.Ordinal)) > 0;
 
+    /// <summary>Keeps the entry of an id from before for whichever project has that id still, and for none of the scenarios that have the ids in <paramref name="now"/>.</summary>
+    internal void ReleaseFor(string stableId, IEnumerable<string> now)
+    {
+        var at = _entries.FindIndex(e => string.Equals(e.StableId, stableId, StringComparison.Ordinal));
+        if (at >= 0)
+            _entries[at] = _entries[at] with { ReleasedFor = [.. _entries[at].ReleasedFor.Union(now, StringComparer.Ordinal).Order(StringComparer.Ordinal)] };
+    }
+
     /// <summary>The entry that applies to a scenario on a date, or null.</summary>
     public HistoryQuarantineEntry? Find(string stableId, DateOnly date) =>
         _entries.FirstOrDefault(e => string.Equals(e.StableId, stableId, StringComparison.Ordinal) && e.AppliesOn(date));
+
+    /// <summary>
+    /// The entries that apply on a date, by the id their scenario has now. One made under an id Kronikol computed otherwise then, as it did
+    /// while a project's suite was not found (#194), is of the same scenario still, and which that is <paramref name="runs"/> say, the ones of
+    /// one suite (<see cref="HistoryLedger.RunsThatSay"/>), where <paramref name="isBelieved"/>. A rename is not followed: the name a scenario gave up may be another's since, whose
+    /// break the entry would hide, or is of.
+    /// </summary>
+    internal IReadOnlyDictionary<string, HistoryQuarantineEntry> Holding(IEnumerable<HistoryRun> runs, DateOnly date, Func<HistoryRun, string, bool> isBelieved)
+    {
+        var holding = new Dictionary<string, HistoryQuarantineEntry>(StringComparer.Ordinal);
+        var entries = _entries.FindAll(e => e.AppliesOn(date));
+        if (entries.Count == 0)
+            return holding;
+        // The one made under the id the scenario has now is the one that counts, once it has lapsed too, and the first of two in a file written by hand.
+        var made = _entries.Select(e => e.StableId).ToHashSet(StringComparer.Ordinal);
+        foreach (var run in runs)
+            foreach (var entry in entries)
+                if (run.Aliases?.TryGetValue(entry.StableId, out var now) == true && !made.Contains(now) && !entry.ReleasedFor.Contains(now, StringComparer.Ordinal) && isBelieved(run, entry.StableId))
+                    holding[now] = entry;
+        foreach (var entry in Enumerable.Reverse(entries))
+            holding[entry.StableId] = entry;
+        return holding;
+    }
 
     /// <summary>The path of the list beside a ledger.</summary>
     public static string PathBeside(string ledgerPath) =>
@@ -70,7 +107,11 @@ public sealed class HistoryQuarantineList
                 entry.TryGetProperty("reason", out var reason) ? reason.GetString() ?? "" : "",
                 entry.TryGetProperty("addedBy", out var by) ? by.GetString() : null,
                 entry.TryGetProperty("addedOn", out var on) && DateOnly.TryParse(on.GetString(), CultureInfo.InvariantCulture, out var addedOn) ? addedOn : DateOnly.MinValue,
-                entry.TryGetProperty("until", out var untilElement) && DateOnly.TryParse(untilElement.GetString(), CultureInfo.InvariantCulture, out var until) ? until : null));
+                entry.TryGetProperty("until", out var untilElement) && DateOnly.TryParse(untilElement.GetString(), CultureInfo.InvariantCulture, out var until) ? until : null)
+            {
+                ReleasedFor = entry.TryGetProperty("releasedFor", out var released) && released.ValueKind == JsonValueKind.Array
+                    ? [.. released.EnumerateArray().Where(now => now.ValueKind == JsonValueKind.String).Select(now => now.GetString()!)] : []
+            });
         }
         return list;
     }
@@ -85,7 +126,7 @@ public sealed class HistoryQuarantineList
         var document = new
         {
             entries = _entries.Select(e => new QuarantineJson(e.StableId, e.Reason, e.AddedBy, e.AddedOn.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture),
-                e.Until?.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture))).ToArray()
+                e.Until?.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture), e.ReleasedFor.Count > 0 ? [.. e.ReleasedFor] : null)).ToArray()
         };
         File.WriteAllText(path, JsonSerializer.Serialize(document, JsonOptions).Replace("\r\n", "\n", StringComparison.Ordinal) + "\n");
     }
@@ -96,7 +137,7 @@ public sealed class HistoryQuarantineList
         DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull
     };
 
-    private sealed record QuarantineJson(string id, string reason, string? addedBy, string addedOn, string? until);
+    private sealed record QuarantineJson(string id, string reason, string? addedBy, string addedOn, string? until, string[]? releasedFor);
 }
 
 /// <summary>
@@ -108,6 +149,13 @@ public sealed class HistoryAliases
 {
     private readonly Dictionary<string, string> _newOf = new(StringComparer.Ordinal);
 
+    // The old ids of each id in the order they were added, so that looking a scenario up does not read every alias: a suite that is newly
+    // found has one for every scenario (#194).
+    private readonly Dictionary<string, List<string>> _oldOf = new(StringComparer.Ordinal);
+
+    /// <summary>How many aliases <see cref="AllIdsOf"/> has read, for the fact that holds it to the ones it returns.</summary>
+    internal int Looked { get; private set; }
+
     /// <summary>The mappings, old id to new id.</summary>
     public IReadOnlyDictionary<string, string> Mappings => _newOf;
 
@@ -118,7 +166,12 @@ public sealed class HistoryAliases
         ArgumentException.ThrowIfNullOrWhiteSpace(newId);
         if (string.Equals(oldId, newId, StringComparison.Ordinal))
             return;
+        if (_newOf.TryGetValue(oldId, out var before))
+            _oldOf[before].Remove(oldId);
         _newOf[oldId] = newId;
+        if (!_oldOf.TryGetValue(newId, out var olds))
+            _oldOf[newId] = olds = [];
+        olds.Add(oldId);
     }
 
     /// <summary>The current id of a possibly old one, following the chain.</summary>
@@ -138,13 +191,13 @@ public sealed class HistoryAliases
         frontier.Enqueue(currentId);
         while (frontier.Count > 0)
         {
-            var target = frontier.Dequeue();
-            foreach (var pair in _newOf)
+            foreach (var old in _oldOf.GetValueOrDefault(frontier.Dequeue()) ?? [])
             {
-                if (string.Equals(pair.Value, target, StringComparison.Ordinal) && !result.Contains(pair.Key, StringComparer.Ordinal))
+                Looked++;
+                if (!result.Contains(old, StringComparer.Ordinal))
                 {
-                    result.Add(pair.Key);
-                    frontier.Enqueue(pair.Key);
+                    result.Add(old);
+                    frontier.Enqueue(old);
                 }
             }
         }
@@ -192,6 +245,19 @@ public sealed class HistoryAliases
             if (pair.Value.ValueKind == JsonValueKind.String && pair.Value.GetString() is { Length: > 0 } target)
                 aliases.Add(pair.Name, target);
         return aliases;
+    }
+
+    /// <summary>The renames beside a ledger, or null, with nothing said where the file cannot be read: whoever analyses with them says it.</summary>
+    internal static HistoryAliases? Beside(string ledgerPath)
+    {
+        try
+        {
+            return Load(PathBeside(ledgerPath));
+        }
+        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or FormatException or JsonException or ArgumentException)
+        {
+            return null;
+        }
     }
 
     /// <summary>Writes the aliases to <paramref name="path"/>.</summary>

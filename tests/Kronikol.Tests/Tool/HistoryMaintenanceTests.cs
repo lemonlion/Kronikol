@@ -142,6 +142,81 @@ public class HistoryMaintenanceTests : IDisposable
 
     // ─── doctor ────────────────────────────────────────────────
 
+    private void SeedNoSuite(int n, string? by, params string[] names) => SeedNoSuite(n, by, oldest: null, names);
+
+    private void SeedNoSuite(int n, string? by, string? oldest, string[] names)
+    {
+        var roster = HistoryRoster.Create(null, names.Select(name => new HistoryRosterEntry(ScenarioStableId.Compute(null, "Checkout", name), name, "Checkout", null)).ToArray());
+        Assert.Equal(HistoryAppendOutcome.Appended, HistoryLedgerWriter.Append(Ledger, roster, new HistoryRun
+        {
+            Id = $"gh:{n}:1", Suite = null, Partial = false, At = new DateTimeOffset(2026, 9, 1, 0, 0, 0, TimeSpan.Zero).AddHours(n), Branch = "main", Commit = "c", Provider = "GitHubActions",
+            Url = null, Shards = 1, RosterHash = roster.Hash, Results = new string('P', names.Length), Attempts = new string('-', names.Length), Generator = by, OldestGenerator = oldest
+        }, "test").Outcome);
+    }
+
+    [Fact]
+    public void Doctor_counts_only_the_runs_without_a_suite_that_a_name_would_help()
+    {
+        Run("init", "--history", Ledger);
+        SeedNoSuite(1, null, "Pay");
+        SeedNoSuite(2, "5.35.2", "Pay");
+
+        var before = Run("doctor", "--history", Ledger);
+        // An older Kronikol did not find every project's suite. Setting one now would start the project's history again; a newer package reads these.
+        Assert.Contains("ok       2 runs recorded with no suite by a Kronikol that did not find every project's: read among their own suite's once their project runs on "
+                        + $"{HistoryFormat.SuitesFoundSince} or later", before.Out, StringComparison.Ordinal);
+        Assert.DoesNotContain("SuiteName", before.Out, StringComparison.Ordinal);
+        Assert.Equal(0, before.Exit);
+
+        SeedNoSuite(3, HistoryFormat.SuitesFoundSince.ToString(), "Pay");
+        var since = Run("doctor", "--history", Ledger);
+        Assert.Contains("ok       2 runs recorded with no suite by a Kronikol", since.Out, StringComparison.Ordinal);
+        Assert.Contains("problem  1 run recorded with no suite, which shares its history with every other recorded with none: set ReportConfigurationOptions.SuiteName, or give the ingest its --suite",
+            since.Out, StringComparison.Ordinal);
+        Assert.Equal(1, since.Exit);
+
+        // An ingest of this version, folded into one line with a project's run on the earlier package.
+        SeedNoSuite(4, HistoryFormat.SuitesFoundSince.ToString(), oldest: "5.38.1", ["Pay", "Opens the shop"]);
+        Assert.Contains("ok       3 runs recorded with no suite by a Kronikol", Run("doctor", "--history", Ledger).Out, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void Doctor_names_a_quarantine_from_before_the_suite_was_found()
+    {
+        Run("init", "--history", Ledger);
+        var (then, now) = (ScenarioStableId.Compute(null, "Checkout", "Pay"), ScenarioStableId.Compute("Shop.Tests", "Checkout", "Pay"));
+        SeedNoSuite(1, "5.35.2", "Pay");
+        var roster = Roster("Shop.Tests", (now, "Pay"), ("aaaabbbbccccdddd", "Refund"));
+        Assert.Equal(HistoryAppendOutcome.Appended, HistoryLedgerWriter.Append(Ledger, roster, new HistoryRun
+        {
+            Id = "gh:2:1", Suite = "Shop.Tests", Partial = false, At = new DateTimeOffset(2026, 9, 2, 0, 0, 0, TimeSpan.Zero), Branch = "main", Commit = "c", Provider = "GitHubActions",
+            Url = null, Shards = 1, RosterHash = roster.Hash, Results = "PP", Attempts = "--", Aliases = new Dictionary<string, string> { [then] = now }, Generator = HistoryFormat.SuitesFoundSince.ToString()
+        }, "test").Outcome);
+        Run("quarantine", then, "--reason", "ticket 1", "--history", Ledger);
+        Run("quarantine", "aaaabbbbccccdddd", "--reason", "ticket 2", "--history", Ledger);
+
+        var said = Run("doctor", "--history", Ledger);
+
+        Assert.Equal(0, said.Exit);
+        Assert.Contains("ok       2 quarantined", said.Out, StringComparison.Ordinal);
+        Assert.Contains($"ok       1 quarantined under an id from before the suite was found, which holds still: {then} is now {now} of Shop.Tests", said.Out, StringComparison.Ordinal);
+
+        // Nothing where every entry is under the id of today.
+        Run("quarantine", then, "--release", "--history", Ledger);
+        Assert.DoesNotContain("holds still", Run("doctor", "--history", Ledger).Out, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void Rename_says_that_it_leaves_a_quarantine_behind()
+    {
+        // The gate tripped on the renamed test, and nothing had said why.
+        Run("init", "--history", Ledger);
+        Run("quarantine", "aaaabbbbccccdddd", "--reason", "ticket 2", "--history", Ledger);
+
+        Assert.Contains("aaaabbbbccccdddd is quarantined, and 1111222233334444 is not", Run("rename", "aaaabbbbccccdddd", "1111222233334444", "--history", Ledger).Out, StringComparison.Ordinal);
+        Assert.DoesNotContain("quarantined", Run("rename", "1111222233334444", "5555666677778888", "--history", Ledger).Out, StringComparison.Ordinal);
+    }
+
     [Fact]
     public void Doctor_reports_a_healthy_ledger_and_what_it_holds()
     {

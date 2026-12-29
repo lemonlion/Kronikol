@@ -19,6 +19,7 @@ internal sealed class HistoryLedgerIndex : IHistoryHeldLines
     /// <summary>A line of the file, or one added to it since it was read.</summary>
     private readonly record struct Where(long At, int Length, string? Added);
 
+    private int _number;
     private readonly Dictionary<string, HistorySuiteLines> _suites = new(StringComparer.Ordinal);
     private readonly Dictionary<string, List<Where>> _runs = new(StringComparer.Ordinal);
     private readonly Dictionary<string, List<Where>> _rosters = new(StringComparer.Ordinal);
@@ -29,7 +30,7 @@ internal sealed class HistoryLedgerIndex : IHistoryHeldLines
         if (HistoryLedger.ReadCounter.Value is { } counter)
             Interlocked.Increment(ref counter.Value);
         Ledger = new HistoryLedger(null, null, new Dictionary<string, HistoryRoster>(StringComparer.Ordinal), new Dictionary<string, List<HistoryRun>>(StringComparer.Ordinal),
-            new HistoryStats(0, 0, 0, 0, 0, TimeSpan.Zero), lines: _suites) { Known = Known, Dropped = Dropped, Held = this };
+            new HistoryStats(0, 0, 0, 0, 0, TimeSpan.Zero), lines: _suites) { Known = Known, Dropped = Dropped, Pruned = Pruned, Held = this };
         Text = HistoryLines.InUtf8(file);
         EndsInALine = HistoryLines.ForEach(Text, (at, length, line) => Take(line, new Where(at, length, null)));
     }
@@ -51,6 +52,9 @@ internal sealed class HistoryLedgerIndex : IHistoryHeldLines
 
     /// <summary>What the ledger says of scenarios and calls, for every run that needs it.</summary>
     public HistoryKnown Known { get; } = new();
+
+    /// <summary>What the prunes of the ledger left to say of its suites (#194).</summary>
+    public List<HistoryPrunedSuite> Pruned { get; } = [];
 
     /// <summary>The runs that left the ledger, which are not recorded again.</summary>
     public HistoryDropped Dropped { get; } = new();
@@ -96,6 +100,7 @@ internal sealed class HistoryLedgerIndex : IHistoryHeldLines
     private void Take(ReadOnlySpan<byte> line, Where where)
     {
         IsEmpty = false;
+        _number++;
         var (kind, id, suite, _, branch, at) = HistoryJson.Peek(line, throughBranch: true);
         switch (kind)
         {
@@ -109,7 +114,7 @@ internal sealed class HistoryLedgerIndex : IHistoryHeldLines
                     (_suites[key], _runs[key]) = (lines = new HistorySuiteLines(), []);
                 var places = _runs[key];
                 places.Add(where);
-                if (lines.Take(id, branch, at, first => Parse(places[first]) is not null))
+                if (lines.Take(HistoryRunEntry.Of(id, branch, suite is null, _number, line), at, first => Parse(places[first]) is not null))
                     lines.TakeRule(line);
                 Debug.Assert(places.Count == lines.Entries.Count);
                 break;
@@ -127,6 +132,9 @@ internal sealed class HistoryLedgerIndex : IHistoryHeldLines
                 break;
             case HistoryLineKind.Dropped when HistoryJson.TryParse(line) is { } left:
                 Dropped.Take(left.Dropped!);
+                break;
+            case HistoryLineKind.Other when HistoryJson.TryParse(line)?.Pruned is { } said:
+                Pruned.AddRange(said);
                 break;
         }
 

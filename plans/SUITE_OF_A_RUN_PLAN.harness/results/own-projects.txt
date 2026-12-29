@@ -1,0 +1,8 @@
+The check of T3, 'RunSuite.Current is this project's name', in Kronikol's own VSTest-hosted projects under dotnet test.
+On the prototype: xUnit2, NUnit4, MSTest and LightBDD.xUnit2 each Passed: 1, Failed: 0.
+On 5.35.2's source (895980fe):
+== xUnit2: Failed!  - Failed:     1, Passed:     0, Skipped:     0, Total:     1, 
+== NUnit4: Failed!  - Failed:     1, Passed:     0, Skipped:     0, Total:     1, 
+== MSTest: Failed!  - Failed:     1, Passed:     0, Skipped:     0, Total:     1, 
+== LightBDD.xUnit2: Failed!  - Failed:     1, Passed:     0, Skipped:     0, Total:     1, 
+The logs were kept at a verbosity that leaves the message out. The test has one assertion, the name.

@@ -478,6 +478,13 @@ public class SkillDriftTests
     }
 
     [Fact]
+    public void The_skill_names_the_release_that_finds_every_projects_suite()
+    {
+        // Of the pairs `diff` matches across it (#194). The number is written before the release has one.
+        Assert.Contains($"a Kronikol before {Kronikol.History.HistoryFormat.SuitesFoundSince} found no suite", Skill, StringComparison.Ordinal);
+    }
+
+    [Fact]
     public void The_skill_does_not_claim_a_count_of_banners_it_cannot_keep_true()
     {
         // The previous wording said "Three of them exist". A hard-coded count in prose is a promise the

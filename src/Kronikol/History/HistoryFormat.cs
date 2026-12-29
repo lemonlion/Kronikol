@@ -107,6 +107,12 @@ public static class HistoryFormat
     /// <summary>The attempt digit written when the runner reported nothing about attempts.</summary>
     public const char AttemptUnknown = '-';
 
+    /// <summary>
+    /// The first Kronikol that finds the suite of every test project VSTest hosts (#194): a line an older one wrote without a suite may be
+    /// any project's, and one that this or a later one wrote without one had none to find.
+    /// </summary>
+    internal static readonly Version SuitesFoundSince = new(5, 43, 1);
+
     /// <summary>Characters of an error cluster key kept in the ledger; the rest is cut (§9.1).</summary>
     public const int ErrorKeyLimit = 200;
 

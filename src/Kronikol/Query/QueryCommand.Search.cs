@@ -334,6 +334,41 @@ public static partial class QueryCommand
         return groups;
     }
 
+    /// <summary>
+    /// The scenarios of two reports by the id they are matched by: their own, or, for a suite of the one that the other does not name and has
+    /// scenarios without a suite beside, the ids both have without one, and the line that says so. The two were written before and after the release that finds
+    /// their project's suite (#194), either a merge of several projects perhaps, or by Kronikol4J and Kronikol, which scope the ids of the same tests to none and to one.
+    /// </summary>
+    /// <remarks>
+    /// Only where they pair most of the smaller of the two, since two projects may share a test name. A scenario whose own id does not come out
+    /// of what the report says of it is matched by none: the other would be no better than a guess.
+    /// </remarks>
+    private static (Dictionary<string, List<ScenarioEntry>> Before, Dictionary<string, List<ScenarioEntry>> After, string? Note, IReadOnlyList<string?> Matched) GroupTheTwo(ReportIndex left, ReportIndex right, bool testsOnly = false)
+    {
+        var (ofLeft, ofRight) = (MatchedWithoutASuite(left, right, testsOnly), MatchedWithoutASuite(right, left, testsOnly));
+        var notes = new[] { (Suites: ofRight, Other: left, Side: "old"), (Suites: ofLeft, Other: right, Side: "new") }.Where(side => side.Suites.Count > 0)
+            .Select(side => $"! the {side.Side} report {(side.Other.SeveralSuites ? "has scenarios without a suite" : "names no suite")}, so the scenarios of {string.Join(" and ", side.Suites.Select(suite => QueryWriter.OneLine(suite, 80)))} are matched by the ids they would have without it").ToList();
+        return (Grouped(left, ofLeft), Grouped(right, ofRight), notes.Count > 0 ? string.Join('\n', notes) : null, notes.Count > 0 ? [null, .. ofLeft, .. ofRight] : []);
+
+        Dictionary<string, List<ScenarioEntry>> Grouped(ReportIndex index, List<string> without) => without.Count == 0 ? GroupByStableId(index, testsOnly)
+            : index.Scenarios.Where(s => !testsOnly || !s.NotATest).GroupBy(s => s.Suite is { } suite && without.Contains(suite) ? IdWithoutASuite(s) : s.StableId, StringComparer.Ordinal).ToDictionary(g => g.Key, g => g.ToList(), StringComparer.Ordinal);
+    }
+
+    private static string IdWithoutASuite(ScenarioEntry scenario) =>
+        string.Equals(scenario.StableIdUnder(scenario.Suite), scenario.StableId, StringComparison.Ordinal) ? scenario.StableIdUnder(null) : scenario.StableId;
+
+    /// <summary>The suites of a report that the other one does not name and most of whose scenarios, or of its scenarios without a suite, it holds under the ids they have without one.</summary>
+    private static List<string> MatchedWithoutASuite(ReportIndex named, ReportIndex other, bool testsOnly)
+    {
+        if (named.Suites.All(suite => suite is null || other.Suites.Contains(suite, StringComparer.Ordinal)))
+            return [];
+        var without = other.Scenarios.Where(s => s.Suite is null && (!testsOnly || !s.NotATest)).Select(s => s.StableId).ToHashSet(StringComparer.Ordinal);
+        return [.. named.Scenarios.Where(s => s.Suite is not null && (!testsOnly || !s.NotATest)).GroupBy(s => s.Suite!, StringComparer.Ordinal)
+            .Where(suite => !other.Suites.Contains(suite.Key, StringComparer.Ordinal)
+                && suite.Select(IdWithoutASuite).Distinct(StringComparer.Ordinal).ToList() is var ids && ids.Count(without.Contains) * 2 > Math.Min(ids.Count, without.Count))
+            .Select(suite => suite.Key)];
+    }
+
     /// <summary>How many differences of each sequence <c>compare</c> prints.</summary>
     private const int MaxDifferencesShown = 20;
 
@@ -516,9 +551,9 @@ public static partial class QueryCommand
     /// The suites one side of a diff holds and the other does not (#152): a project that did not run is one fact, which the list of its
     /// scenarios as gone, or as new, does not say.
     /// </summary>
-    private static void NoteLackingSuites(ReportIndex holds, string side, ReportIndex lacks, string otherSide, string readAs, Action<string> note)
+    private static void NoteLackingSuites(ReportIndex holds, string side, ReportIndex lacks, string otherSide, string readAs, IReadOnlyList<string?> matched, Action<string> note)
     {
-        var suites = Lacking(holds, lacks);
+        var suites = Lacking(holds, lacks, matched);
         if (suites.Count == 0)
             return;
         var (one, named) = (suites.Count == 1, string.Join(", ", suites.Select(suite => $"{HistorySuites.Name(suite.Suite)} ({suite.Tests.Count})")));
@@ -529,10 +564,10 @@ public static partial class QueryCommand
     /// A project whose SuiteName was set or changed between two merges is one that each of them lacks: its tests have other ids, and one that
     /// broke is listed as new. It cannot be told from two projects whose tests share their names, so it is said and not refused.
     /// </summary>
-    private static void NoteRenamedSuites(ReportIndex left, ReportIndex right, Action<string> note)
+    private static void NoteRenamedSuites(ReportIndex left, ReportIndex right, IReadOnlyList<string?> matched, Action<string> note)
     {
-        var gone = Lacking(left, right);
-        foreach (var now in Lacking(right, left))
+        var gone = Lacking(left, right, matched);
+        foreach (var now in Lacking(right, left, matched))
         {
             var names = now.Tests.Select(NameOf).ToHashSet();
             var (then, shared) = gone.Select(suite => (suite.Suite, Shared: suite.Tests.Select(NameOf).Distinct().Count(names.Contains))).OrderByDescending(suite => suite.Shared).FirstOrDefault();
@@ -544,9 +579,9 @@ public static partial class QueryCommand
         static (string, string) NameOf(ScenarioEntry test) => (test.FeatureName, test.Name);
     }
 
-    /// <summary>The suites one side of a diff holds and the other does not, each with its tests.</summary>
-    private static List<(string? Suite, List<ScenarioEntry> Tests)> Lacking(ReportIndex holds, ReportIndex lacks) =>
-        [.. holds.Scenarios.Where(s => !s.NotATest && !lacks.Suites.Contains(s.Suite)).GroupBy(s => s.Suite ?? "", StringComparer.Ordinal).Select(suite => (suite.First().Suite, suite.ToList()))];
+    /// <summary>The suites one side of a diff holds and the other does not, each with its tests, but for those whose scenarios were <paramref name="matched"/> without one.</summary>
+    private static List<(string? Suite, List<ScenarioEntry> Tests)> Lacking(ReportIndex holds, ReportIndex lacks, IReadOnlyList<string?> matched) =>
+        [.. holds.Scenarios.Where(s => !s.NotATest && !lacks.Suites.Contains(s.Suite) && !matched.Contains(s.Suite)).GroupBy(s => s.Suite ?? "", StringComparer.Ordinal).Select(suite => (suite.First().Suite, suite.ToList()))];
 
     private static string SuitesOf(ReportIndex index) =>
         index.SeveralSuites ? string.Join(", ", index.Suites.Select(HistorySuites.Name)) : index.Suite ?? "(none recorded)";
@@ -775,8 +810,7 @@ public static partial class QueryCommand
         // in order — a duplicate key must never take the whole diff down.
         // The runs' tests: a scenario that is not a test comes and goes with the traffic, and lasts as long as it does, so
         // it is no change of the run's, new, gone, fixed or slower (plans/RUN_WINDOW_PLAN.md R1).
-        var before = GroupByStableId(left, testsOnly: true);
-        var after = GroupByStableId(right, testsOnly: true);
+        var (before, after, withoutASuite, suitesMatched) = GroupTheTwo(left, right, testsOnly: true);
 
         // Before a line is written: a pair that cannot be matched is refused whole, not half-answered.
         if (RefuseUnmatchable(left, right, before, after, error) is { } refusal)
@@ -791,6 +825,8 @@ public static partial class QueryCommand
         var note = NoteSink(options, writer, error);
         WriteSideProvenance(left, "old", note);
         WriteSideProvenance(right, "new", note);
+        if (withoutASuite is not null)
+            note(withoutASuite);
 
         // Under --baseline both files are usually called TestRunReport.json, so a bare file name would
         // label the two sides identically.
@@ -813,9 +849,9 @@ public static partial class QueryCommand
 
         if (left.SeveralSuites || right.SeveralSuites)
         {
-            NoteLackingSuites(left, "old", right, "new", "gone", note);
-            NoteLackingSuites(right, "new", left, "old", "new", note);
-            NoteRenamedSuites(left, right, note);
+            NoteLackingSuites(left, "old", right, "new", "gone", suitesMatched, note);
+            NoteLackingSuites(right, "new", left, "old", "new", suitesMatched, note);
+            NoteRenamedSuites(left, right, suitesMatched, note);
         }
 
         var repeated = before.Values.Concat(after.Values)

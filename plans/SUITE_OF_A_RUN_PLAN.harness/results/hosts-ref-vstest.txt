@@ -1,0 +1,6 @@
+project                          exit suite recorded                   entry assembly                 deps first of APP_CONTEXT_DEPS_FILES
+Shop.Tests.LightBddXUnit2        0    None                             testhost                       3    Shop.Tests.LightBddXUnit2.deps.json  base=test dir: True  process: testhost.exe
+Shop.Tests.MSTest                0    None                             testhost                       3    Shop.Tests.MSTest.deps.json  base=test dir: True  process: testhost.exe
+Shop.Tests.NUnit4                0    None                             testhost                       3    Shop.Tests.NUnit4.deps.json  base=test dir: True  process: testhost.exe
+Shop.Tests.ReqnrollXUnit2        0    None                             testhost                       3    Shop.Tests.ReqnrollXUnit2.deps.json  base=test dir: True  process: testhost.exe
+Shop.Tests.XUnit2                0    None                             testhost                       3    Shop.Tests.XUnit2.deps.json  base=test dir: True  process: testhost.exe

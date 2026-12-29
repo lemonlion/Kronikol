@@ -1,0 +1,20 @@
+The ledger of sequence-ci-assembly.txt with its last Orders run once more, read by the published 5.35.2:
+kronikol query history --run gh:9006:1 --suite Orders.Api.Tests --sid f30344778903d5e0
+
+sid:f30344778903d5e0  Message Handler Tests › Handles the message
+verdict: stable
+evidence: passed in every one of the last 6 runs with a verdict
+runs seen: 5 · verdicts: 6 · failed 2 · flips 2 · failing episodes 1 · flip rate 0.40 · fail rate 0.33 · last failed 2 run(s) ago
+duration: 1422 ms · p95 of earlier full runs, at this run's speed 12053 ms
+calls: 1
+stream: main · 5 earlier run(s) in the window
+last runs, oldest first (this run last):
+  P  gh:9001:1                2026-12-27T21:58:54Z  abc1  16087 ms (11.3× usual)
+  P  gh:9002:1                2026-12-27T22:02:44Z  abc2  10509 ms (7.4× usual)
+  F  gh:9003:1                2026-12-27T22:05:54Z  abc3  10734 ms
+       Assert.Equal() Failure: Values differ
+  F  gh:9004:1                2026-12-27T22:06:47Z  abc4  2284 ms
+       Assert.Equal() Failure: Values differ
+  P  gh:9005:1                2026-12-27T22:07:10Z  abc5  1422 ms
+  P  gh:9006:1                2026-12-28T10:00:00Z  abc5  1422 ms
+ledger only — no report read; steps, calls and payloads need one (kronikol query failures <reports-dir> --run gh:9006:1, when the run is retained)

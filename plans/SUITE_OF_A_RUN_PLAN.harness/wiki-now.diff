@@ -1,0 +1,46 @@
+diff --git a/Cross-Run-History.md b/Cross-Run-History.md
+index 2647e38..4bcf7eb 100644
+--- a/Cross-Run-History.md
++++ b/Cross-Run-History.md
+@@ -78,6 +78,28 @@ Nothing found still writes the run's `History.run.json` fragment and records a `
+ diagnostic naming the fix: `git init`, or `kronikol history init`, or `HistoryFilePath`, or
+ `KRONIKOL_HISTORY`.
+ 
++### Two test projects in one repository: name each suite
++
++The ledger keeps one history per suite, and a run's suite is its test project. Kronikol does not find it in every
++project yet (#194): under `dotnet test`, a project on xUnit v2, NUnit or MSTest, or on LightBDD or Reqnroll over
++xUnit v2, that references any other project is recorded with no suite. Projects on xUnit v3 or TUnit are not affected.
++
++Runs recorded with no suite share one history. Where a repository has two such projects, each is read against the
++other's runs. A test can read `fixed` or `flaky` because of a test of the same name in the other project. On CI both
++projects have one run id, so where they append to one ledger file the second one's pass can be recorded over the
++first one's failure, as if it were a retry.
++
++Name the suite in each project's options, after its test assembly:
++
++```csharp
++SuiteName = typeof(MyTests).Assembly.GetName().Name
++```
++
++`Run.json` in the reports folder says what a run was recorded with (`"suite": null` is none), and
++`kronikol history doctor` says when a ledger holds such runs. Naming the suite changes every scenario's `stableId`
++once, so the project's history starts again, and its quarantine entries and a kept baseline have to be made again. A
++repository with one such project has its history to itself either way and can stay as it is.
++
+ ### On CI
+ 
+ A CI checkout is discarded, so a run that merely *found* the repository's ledger does not append to it
+diff --git a/Report-Configuration.md b/Report-Configuration.md
+index ec40cd4..efec7f3 100644
+--- a/Report-Configuration.md
++++ b/Report-Configuration.md
+@@ -111,7 +111,7 @@ The `SpecificationsDataFormat` controls the format of the machine-readable speci
+ | `PlantUmlServerBaseUrl` | `string` | `"https://plantuml.com/plantuml"` | Base URL of the PlantUML server used to render diagrams. |
+ | `TestRunReportTitle` | `string?` | `null` | Title displayed at the top of the test run report and in the browser tab. When set, used verbatim — overrides the default title derived from `ComponentDiagramOptions.Title` or `FixedNameForReceivingService`. When `null`, the title is auto-derived: `"{ComponentDiagramOptions.Title} - Test Run Report"`, or `"{FixedNameForReceivingService} - Test Run Report"`, or simply `"Test Run Report"`. |
+ | `SpecificationsTitle` | `string` | `"Service Specifications"` | Title shown at the top of HTML specification reports. |
+-| `SuiteName` | `string?` | `null` | The suite this run belongs to. It **scopes every `stableId`**, which is what stops two projects that both have a `Cake` feature with an `Order a cake` scenario from minting the same id and colliding when their reports are combined — by `kronikol merge`, by an ingest folding two runners, or by a cross-run ledger. `null` means Kronikol resolves it from the test assembly that produced the run: the single `*.deps.json` sitting beside the output directory, which is the one thing that is genuinely per-suite, stable across runs and present at generation time. Set it explicitly when the assembly name is not the identity you want carried across runs — one assembly sharded into several jobs that should stay distinguishable, or an assembly about to be renamed whose existing ids must survive. A suite that cannot be resolved, or one set to the empty string, reproduces the pre-3.1.0 id byte for byte rather than guessing. The resolved value is written to the data file as a root `suite` key so the hash input is inspectable. Changing it re-keys every scenario in the run: `#sid-<id>` deep links and stored baselines are keyed on it. Since 3.1.0. |
++| `SuiteName` | `string?` | `null` | The suite this run belongs to. It **scopes every `stableId`**, which is what stops two projects that both have a `Cake` feature with an `Order a cake` scenario from minting the same id and colliding when their reports are combined — by `kronikol merge`, by an ingest folding two runners, or by a cross-run ledger. `null` means Kronikol resolves it from the test assembly that produced the run: the single `*.deps.json` in the output directory. **Until #194 is fixed this finds nothing for a VSTest-hosted project (xUnit v2, NUnit, MSTest, and LightBDD or Reqnroll on xUnit v2) that references another project**, since the build puts one there for each (#194). Its runs then carry no suite, and share one history with every other project's that has none: [name the suite](Cross-Run-History#two-test-projects-in-one-repository-name-each-suite). Set it explicitly when the assembly name is not the identity you want carried across runs — one assembly sharded into several jobs that should stay distinguishable, or an assembly about to be renamed whose existing ids must survive. A suite that cannot be resolved reproduces the pre-3.1.0 id byte for byte rather than guessing. An empty or blank value is read as not set. The resolved value is written to the data file as a root `suite` key so the hash input is inspectable. Changing it re-keys every scenario in the run: `#sid-<id>` deep links and stored baselines are keyed on it. Since 3.1.0. |
+ | `HtmlSpecificationsFileName` | `string` | `"Specifications"` | File name (without extension) for the HTML specifications file. |
+ | `HtmlTestRunReportFileName` | `string` | `"TestRunReport"` | File name (without extension) for the HTML test run report. |
+ | `YamlSpecificationsFileName` | `string` | `"Specifications"` | File name (without extension) for the YAML specifications file. |

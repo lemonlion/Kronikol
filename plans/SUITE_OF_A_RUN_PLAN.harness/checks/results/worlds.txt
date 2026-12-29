@@ -1,0 +1,18 @@
+Random repositories (`worlds.sh`, HistorySuiteFoundWorldTests), each recorded twice: as its projects were before the upgrade and after it, and with a name all
+along. Every project's run, its report alone and the ledger alone are asked after each step, and have to say the same both times: the exit code of a gate, every
+verdict with its evidence, what is absent, what fails outside the run, and which runs were read.
+
+300 repositories, seeds 100 to 159 of each kind, on the rules as released:
+
+  off CI, a folder for each project            59 of 60 the same
+  one project on CI                            60 of 60
+  several projects in one CI job               60 of 60
+  several that write the ledger themselves     60 of 60
+  several built into one folder                60 of 60
+
+The one that differs, off CI with seed 150, is a limit (plan 5.6): two runs that were called partial, and the larger run they were held against taken out by a prune.
+Seeds 0 to 7, 46 and 56 of each kind are the core suite's, and those the rules were written against.
+
+A reader who had no part in the rules wrote random repositories of their own, with shards, re-runs of failed jobs, branches, renames, tests that come and go, quarantines,
+a ledger pruned on the way and projects that share tests: 201 repositories, 16,851 readings. No gate gave another exit code than with a name all along, but for what 5.6 says of a test
+two projects of one job have by one name: a failure of it that the ledger knew reads as new once.

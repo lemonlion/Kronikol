@@ -712,7 +712,8 @@ public static class IngestPipeline
             // tool reading files a suite in another language may have produced - the Cucumber fixture in
             // this repo is playwright-bdd on node.js - so writing RunEnvironment.Current here named the
             // machine doing the reading and called it the machine that ran the tests.
-            ReportGenerator.CreateStandardReportsWithDiagramsInEnvironment(synthesised.Features, synthesised.Start, synthesised.End, options, cucumber?.Environment ?? RunEnvironment.Unrecorded,
+            // Nor does a capture say which test project it is of, so a suite nobody named is none to look for (#194).
+            ReportGenerator.CreateStandardReportsWithDiagramsInEnvironment(synthesised.Features, synthesised.Start, synthesised.End, options with { SuiteMayBeMissing = true }, cucumber?.Environment ?? RunEnvironment.Unrecorded,
                 getEnv,
                 beforeFirstWrite: request.CleanAttachments ? directory => CleanAttachmentsFolder(directory, diagnostics) : null,
                 attachments: attachmentContext,

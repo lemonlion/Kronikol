@@ -396,9 +396,44 @@ public sealed record HistoryRun
     /// The ids the run's scenarios had under an earlier way Kronikol computed them, the old id to the id the roster holds,
     /// written while Kronikol keeps that way; null when every id is computed as it was (#192 R1, Q15). Readers apply them as
     /// they apply the alias file beside the ledger, so a change to what an id is computed from does not cut a scenario's
-    /// history, and the earlier way is kept only while runs made under it can be in a window.
+    /// history, and the earlier way is kept only while runs made under it can be in a window. A run whose suite no earlier
+    /// release found says what its ids were with none, and that it says so is what lets it read the runs its project
+    /// recorded until then (#194).
     /// </summary>
     public IReadOnlyDictionary<string, string>? Aliases { get; init; }
+
+    /// <summary>
+    /// The hash of the roster the file has for this line, on one recorded with no suite that is read as a line of its project's
+    /// (<see cref="HistoryLedger.For"/>, #194); null on any other. Never written.
+    /// </summary>
+    internal string? RecordedRoster { get; init; }
+
+    /// <summary>
+    /// The line with the positions of <paramref name="positions"/> alone, in that order: everything it says of a position goes with the
+    /// position, and what it says of the run stays. A position of <paramref name="only"/>, by its new place, keeps the result given there
+    /// and nothing else.
+    /// </summary>
+    internal HistoryRun Keeping(IReadOnlyList<int> positions, IReadOnlyDictionary<int, char>? only = null)
+    {
+        IReadOnlyList<T>? Of<T>(IReadOnlyList<T>? values, T missing) =>
+            values is null ? null : positions.Select((p, i) => p < values.Count && only?.ContainsKey(i) != true ? values[p] : missing).ToArray();
+        return this with
+        {
+            Results = string.Concat(positions.Select((p, i) => only is not null && only.TryGetValue(i, out var result) ? result : ResultAt(p))),
+            Attempts = Attempts.Length == 0 ? Attempts
+                : string.Concat(positions.Select((p, i) => p < Attempts.Length && only?.ContainsKey(i) != true ? Attempts[p] : HistoryFormat.AttemptUnknown)),
+            Durations = Of(Durations, null),
+            Calls = Of(Calls, 0),
+            ShapeSet = Of(ShapeSet, ""),
+            ShapeOrdered = Of(ShapeOrdered, ""),
+            CallSets = Of(CallSets, null),
+            Errors = Of(Errors, null),
+            Bridge = Bridge?.ToDictionary(p => p.Key, p => p.Value with
+            {
+                ShapeSet = Of(p.Value.ShapeSet, ""), ShapeOrdered = Of(p.Value.ShapeOrdered, ""), CallSets = Of(p.Value.CallSets, null), Calls = Of(p.Value.Calls, 0)
+            }, StringComparer.Ordinal)
+        };
+    }
 
     /// <summary>The branch stream this run belongs to: its branch, or <c>local</c> when it has none.</summary>
     public string Stream => Branch is { Length: > 0 } branch ? branch : LocalStream;
@@ -539,7 +574,19 @@ public sealed record HistoryLine(HistoryLineKind Kind, int? Version = null, stri
 
     /// <summary>The run ids, on a <see cref="HistoryLineKind.Dropped"/> line.</summary>
     internal IReadOnlyList<string>? Dropped { get; init; }
+
+    /// <summary>What a prune left to say of each suite, on the line it writes; null on every other line. Its kind is one an older Kronikol does not know.</summary>
+    internal IReadOnlyList<HistoryPrunedSuite>? Pruned { get; init; }
 }
+
+/// <summary>
+/// What a prune says of a suite some of whose runs it took out, where the ledger holds runs of its project from before it had one (#194): those
+/// stay for as long as a project that has no suite may read them, and are the suite's no more.
+/// </summary>
+/// <param name="Suite">The suite.</param>
+/// <param name="From">For each branch some of its runs went from, the oldest that stayed: what stands before that there and has no suite is none of its.</param>
+/// <param name="Aliases">What the lines that went said the ids of its scenarios were before (<see cref="HistoryRun.Aliases"/>), and no line that stayed says.</param>
+internal sealed record HistoryPrunedSuite(string Suite, IReadOnlyDictionary<string, string> From, IReadOnlyDictionary<string, string> Aliases);
 
 /// <summary>
 /// The one-run fragment a run writes into its reports directory as <see cref="HistoryFormat.FragmentFileName"/>:

@@ -82,6 +82,13 @@ public sealed record MergeableReport
     internal IReadOnlyList<string> RunIds { get; init; } = [];
 
     /// <summary>
+    /// The release that was the first to find the report's one suite (<c>suiteFoundSince</c>, #194): then its project's runs from before have no
+    /// suite, and its scenarios' ids were computed without one. Null where a suite was always found or was set, and for a report of several,
+    /// whose <see cref="Suites"/> each say it.
+    /// </summary>
+    internal string? SuiteFoundSince { get; init; }
+
+    /// <summary>
     /// The suites of a report that holds several, by name: whose runs each one's part is from, which the members above say of all of them
     /// together. Empty for a report of one suite, whose runs those are.
     /// </summary>
@@ -94,7 +101,7 @@ public sealed record MergeableReport
     internal SuitePart PartOf(string? suite) =>
         Suites.FirstOrDefault(part => string.Equals(part.Suite, suite, StringComparison.Ordinal))
         ?? (Suites.Count == 0 && (Suite is not null || !FeatureSuites.Several(Features))
-            ? new SuitePart(suite, StartTime, EndTime, CiMetadata, RunIds, ReportOptionsData.ExpectedTestsOf(OptionsSet))
+            ? new SuitePart(suite, StartTime, EndTime, CiMetadata, RunIds, ReportOptionsData.ExpectedTestsOf(OptionsSet), SuiteFoundSince, KronikolVersion)
             : new SuitePart(suite, StartTime, EndTime, null, []));
 
     /// <summary>

@@ -1,0 +1,90 @@
+// Copy to tests/Kronikol.Tests/Reports/RunSuiteTests.cs once prototype.diff is applied.
+using Kronikol.Reports;
+
+namespace Kronikol.Tests.Reports;
+
+/// <summary>
+/// Which suite a process belongs to (#194, plans/SUITE_OF_A_RUN_PLAN.md). Every row is what a real host showed on 5.35.2, in the
+/// plan's harness: the .deps.json files beside the tests, the host's own list of them, the entry assembly.
+/// </summary>
+public class RunSuiteTests
+{
+    private const string Fx = @"C:\dotnet\shared\Microsoft.AspNetCore.App\10.0.16\Microsoft.AspNetCore.App.deps.json;C:\dotnet\shared\Microsoft.NETCore.App\10.0.16\Microsoft.NETCore.App.deps.json";
+    private static readonly string Here = Path.Combine(AppContext.BaseDirectory, "out");
+
+    private static string Host(string name) => Path.Combine(Here, name + ".deps.json") + ";" + Fx;
+
+    [Fact]
+    public void A_test_project_that_references_others_is_found_under_VSTest()
+    {
+        // xUnit v2, NUnit, MSTest, and LightBDD and Reqnroll on xUnit v2, with one reference to an API that references a library.
+        string[] files = ["Shop.Api", "Shop.Domain", "Shop.Tests.XUnit2"];
+
+        Assert.Equal("Shop.Tests.XUnit2", RunSuite.Find(files, Host("Shop.Tests.XUnit2"), "testhost", bundled: false));
+        Assert.Null(RunSuite.FindAsOf5352(files, "testhost"));
+    }
+
+    [Fact]
+    public void Two_test_projects_in_one_output_folder_are_told_apart()
+    {
+        string[] files = ["Shop.Tests.NUnit4", "Shop.Tests.XUnit2"];
+
+        Assert.Equal("Shop.Tests.NUnit4", RunSuite.Find(files, Host("Shop.Tests.NUnit4"), "testhost", bundled: false));
+        Assert.Equal("Shop.Tests.XUnit2", RunSuite.Find(files, Host("Shop.Tests.XUnit2"), "testhost", bundled: false));
+    }
+
+    [Fact]
+    public void A_name_typed_in_another_case_is_the_name_on_disk()
+    {
+        // dotnet vstest shop.tests.nunit4.dll, on a file system that ignores case: another spelling would be another suite.
+        Assert.Equal("Shop.Tests.NUnit4", RunSuite.Find(["Shop.Api", "Shop.Tests.NUnit4"], Host("shop.tests.nunit4"), "testhost", bundled: false));
+        Assert.Equal("shop", RunSuite.Find(["Shop", "shop"], Host("shop"), "testhost", bundled: false));
+    }
+
+    [Theory]
+    [InlineData("Shop.Tests.XUnit3")]
+    [InlineData("Shop.Tests.TUnit")]
+    public void A_program_that_runs_its_own_tests_keeps_its_name(string program)
+    {
+        string[] files = ["Shop.Api", "Shop.Domain", program];
+
+        Assert.Equal(program, RunSuite.Find(files, Host(program), program, bundled: false));
+        Assert.Equal(program, RunSuite.FindAsOf5352(files, program));
+    }
+
+    [Fact]
+    public void A_program_published_as_one_file_is_not_named_after_what_it_references()
+    {
+        // The host lists only the frameworks' files for it, and the one file beside it is the API's: 5.35.2 named the suite after the API.
+        Assert.Equal("Shop.Tests.TUnit", RunSuite.Find(["Shop.Lone.Api"], Fx, "Shop.Tests.TUnit", bundled: true));
+        Assert.Equal("Shop.Lone.Api", RunSuite.FindAsOf5352(["Shop.Lone.Api"], "Shop.Tests.TUnit"));
+    }
+
+    [Fact]
+    public void A_frameworks_file_is_never_a_suite()
+    {
+        Assert.Null(RunSuite.Find(["Shop.Api", "Shop.Tests"], Fx, "testhost", bundled: false));
+        Assert.Null(RunSuite.Find([], Fx, null, bundled: false));
+    }
+
+    [Theory]
+    [InlineData(null)]
+    [InlineData("")]
+    [InlineData(";")]
+    [InlineData("not a deps file")]
+    public void A_host_that_says_nothing_leaves_the_answer_it_had(string? host)
+    {
+        Assert.Equal("Shop.Tests", RunSuite.Find(["Shop.Tests"], host, "SomeRunner", bundled: false));
+        Assert.Equal("SomeRunner", RunSuite.Find(["Shop.Api", "Shop.Tests"], host, "SomeRunner", bundled: false));
+        Assert.Null(RunSuite.Find(["Shop.Api", "Shop.Tests"], host, "testhost", bundled: false));
+    }
+
+    [Theory]
+    [InlineData("testhost")]
+    [InlineData("Kronikol.Tool")]
+    public void A_runner_and_the_tool_are_no_suite_however_they_are_started(string name) =>
+        Assert.Null(RunSuite.Find([name], Host(name), name, bundled: false));
+
+    [Fact]
+    public void This_project_is_its_own_suite() => Assert.Equal("Kronikol.Tests", RunSuite.Current);
+}

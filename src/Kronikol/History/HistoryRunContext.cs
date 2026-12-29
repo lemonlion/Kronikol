@@ -42,7 +42,7 @@ public sealed class HistoryRunContext
     /// <summary>The verdicts against the ledger; null when there was no ledger to read.</summary>
     public HistoryVerdicts? Verdicts { get; }
 
-    /// <summary>The ledger as read; null when unavailable.</summary>
+    /// <summary>The ledger as this run reads it (<see cref="HistoryLedger.For"/>); null when unavailable.</summary>
     public HistoryLedger? Ledger { get; }
 
     /// <summary>Whether this run appends its line to the ledger.</summary>
@@ -99,7 +99,8 @@ public sealed class HistoryRunContext
     /// when history keeps no shapes. Their problems are the caller's to say, once for every use.
     /// </summary>
     internal static HistoryRunContext? Create(Feature[] features, RequestResponseLog?[] logs, string? suite, CiMetadata? ci, DateTimeOffset at,
-        ReportConfigurationOptions options, string reportsDirectory, string generator, HistoryShapeRules? shapeRules, Func<string, string?>? getEnv, string? baseDirectory)
+        ReportConfigurationOptions options, string reportsDirectory, string generator, HistoryShapeRules? shapeRules, Func<string, string?>? getEnv, string? baseDirectory,
+        bool? suiteIsNewlyFound = null)
     {
         ArgumentNullException.ThrowIfNull(features);
         ArgumentNullException.ThrowIfNull(options);
@@ -114,13 +115,10 @@ public sealed class HistoryRunContext
             // The ledger is read before the run is built: the run bridges the consumer's earlier patterns the lines of its suite
             // were made under, which only the ledger records (#192 R1).
             HistoryLedger? ledger = null;
-            var readItsLedger = false;
+            HistoryAliases? aliases = null;
             if (location.Path is { } readPath)
             {
                 var read = HistoryLedgerReader.Read(readPath, Math.Max(options.HistoryWindow, 1));
-                // Read, and with a line of this suite in it: a ledger that holds none says nothing of what an earlier run of the
-                // suite was made under, and may not be the one the run is recorded in.
-                readItsLedger = read is { Outcome: HistoryReadOutcome.Read, Ledger: { } held } && held.HasLinesOf(suite);
                 switch (read.Outcome)
                 {
                     case HistoryReadOutcome.Read:
@@ -155,11 +153,26 @@ public sealed class HistoryRunContext
                 Partial = options.HistoryPartialRun,
                 ShapeRules = shapeRules,
                 Bridges = true,
-                ServiceId = options.ServiceId
+                ServiceId = options.ServiceId,
+                // What the scenarios' ids were while Kronikol did not find this project's suite (#194). Not where the suite was set: its ids
+                // are the host's choice, and were those from the first run it was set for.
+                EarlierIds = ScenarioStableId.RulesBefore(suiteIsNewlyFound ?? RunSuite.FoundSince(options, suite) is not null)
             };
+            if (suite is null && location.Path is not null && !options.SuiteMayBeMissing)
+                ReportDiagnosticsScope.Record(DiagnosticKind.Other, RunSuite.NoSuiteFound());
             var built = HistoryRunBuilder.Build(features, logs, suite, ci, at, build,
                 string.IsNullOrWhiteSpace(options.HistoryRunId) ? null : options.HistoryRunId.Trim());
             var (roster, run, shapes) = built;
+            var readItsLedger = false;
+            if (ledger is not null)
+            {
+                aliases = TryLoad(() => HistoryAliases.Load(HistoryAliases.PathBeside(location.Path!)), "alias file");
+                // With the runs the project recorded while its suite was not found, where it is newly found (#194).
+                ledger = ledger.For(run, roster, aliases, options.HistoryPartialThreshold);
+                // Read, and with a line of this suite in it: a ledger that holds none says nothing of what an earlier run of the
+                // suite was made under, and may not be the one the run is recorded in.
+                readItsLedger = ledger.HasLinesOf(suite);
+            }
             // The consumer's earlier patterns, bridged from the run's raw calls: every rule a line of its suite was made under,
             // on any branch and as far back as a reader looks, so no reader of the fragment needs the calls themselves, a gate
             // told to read another branch included (#192 R1, plans/HISTORY_SIZE_PLAN.md 5.1 a).
@@ -172,14 +185,12 @@ public sealed class HistoryRunContext
 
             HistoryVerdicts? verdicts = null;
             HistoryQuarantineList? quarantine = null;
-            HistoryAliases? aliases = null;
 
             if (location.Path is { } path)
             {
                 if (ledger is not null)
                 {
                     quarantine = TryLoad(() => HistoryQuarantineList.Load(HistoryQuarantineList.PathBeside(path)), "quarantine list");
-                    aliases = TryLoad(() => HistoryAliases.Load(HistoryAliases.PathBeside(path)), "alias file");
                     verdicts = HistoryAnalyzer.Analyse(ledger, roster, run, new HistoryAnalysisOptions
                     {
                         Window = window,
@@ -217,9 +228,9 @@ public sealed class HistoryRunContext
             // A ledger that could not be read is not appended to either: the writer would refuse or time
             // out for the same reason, and one diagnostic says it.
             var writeLedger = options.WriteHistoryLedger ?? (location.Source is HistoryLocationSource.Option or HistoryLocationSource.Environment || ci is null);
-            // The ledger's line keeps only the bridges its window can use; the fragment keeps every kept rule's, since
-            // `history record` folds it into a ledger this run did not read (#190 R0).
-            var ledgerRun = ledger is null ? run : HistoryBridges.ForWindow(run, BridgeWindow(ledger, run, verdicts, window));
+            // The ledger's line keeps only the bridges and the earlier ids its window can use; the fragment keeps every kept rule's and
+            // every id, since `history record` folds it into a ledger this run did not read (#190 R0).
+            var ledgerRun = ledger is null ? run : ledger.LineOf(run, StreamsReadAgainst(run, verdicts), window, aliases);
             // A run that read no ledger knows nothing of the templates an earlier run had, so its fragment carries the calls
             // before any rule for a reader that does; one with no templates of its own does not, since only a suite that has
             // just taken its last ones away would need them (plans/HISTORY_SIZE_PLAN.md Q1). They were most of the file.
@@ -235,10 +246,9 @@ public sealed class HistoryRunContext
         }
     }
 
-    /// <summary>The runs a later reading of this run's line compares it with: its own stream's window, and the streams it was read against.</summary>
-    private static IEnumerable<HistoryRun> BridgeWindow(HistoryLedger ledger, HistoryRun run, HistoryVerdicts? verdicts, int window) =>
-        new[] { run.Stream, verdicts?.Stream, verdicts?.Compare?.Stream }.OfType<string>().Distinct(StringComparer.Ordinal)
-            .SelectMany(stream => ledger.PriorRuns(run, stream, window));
+    /// <summary>The streams a later reading of this run's line compares it with the runs of: its own, and those it was read against.</summary>
+    private static IEnumerable<string> StreamsReadAgainst(HistoryRun run, HistoryVerdicts? verdicts) =>
+        new[] { run.Stream, verdicts?.Stream, verdicts?.Compare?.Stream }.OfType<string>();
 
     private readonly HistoryRun _ledgerRun;
 
@@ -263,8 +273,15 @@ public sealed class HistoryRunContext
     /// </summary>
     private static readonly System.Collections.Concurrent.ConcurrentDictionary<(string Path, string? Suite, string Id), bool> AppendedHere = new();
 
-    /// <summary>Forgets what this process appended, so a test can stand in for a new process.</summary>
-    internal static void ForgetAppendsForTests() => AppendedHere.Clear();
+    /// <summary>
+    /// Forgets what this process appended to <paramref name="ledger"/>, so a test can stand in for a new process; to any when null, which
+    /// takes it from the tests that run beside it too.
+    /// </summary>
+    internal static void ForgetAppendsForTests(string? ledger = null)
+    {
+        foreach (var key in AppendedHere.Keys.Where(key => ledger is null || string.Equals(key.Path, Path.GetFullPath(ledger), StringComparison.Ordinal)))
+            AppendedHere.TryRemove(key, out _);
+    }
 
     /// <summary>
     /// Appends this run's line to the ledger, when the run writes one. Called after every output is on

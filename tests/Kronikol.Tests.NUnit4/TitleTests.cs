@@ -68,7 +68,7 @@ public class TitleTests
 
         Assert.That(name, Is.EqualTo("Gets the UK VAT rate"));
         Assert.That(stableIdName, Is.EqualTo("Gets the uk vat rate"));
-        Assert.That(stableId, Is.EqualTo(ScenarioStableId.Compute(null, featureKey, "Gets the uk vat rate")));
+        Assert.That(stableId, Is.EqualTo(ScenarioStableId.Compute(RunSuite.Current, featureKey, "Gets the uk vat rate")));
     }
 
     [Test]
@@ -99,7 +99,7 @@ public class TitleTests
 
         Assert.That(name, Is.EqualTo("Login via PayPal (v1.2)"));
         Assert.That(stableIdName, Is.EqualTo("Login via pay pal [v1.2]"));
-        Assert.That(stableId, Is.EqualTo(ScenarioStableId.Compute(null, featureKey, "Login via pay pal [v1.2]", "Login via pay pal",
+        Assert.That(stableId, Is.EqualTo(ScenarioStableId.Compute(RunSuite.Current, featureKey, "Login via pay pal [v1.2]", "Login via pay pal",
             new Dictionary<string, string> { ["arg0"] = "v1.2" })));
     }
 

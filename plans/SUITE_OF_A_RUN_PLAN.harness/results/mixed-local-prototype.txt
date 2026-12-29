@@ -1,0 +1,12 @@
+run 6 Orders   passed suite Orders.Api.Tests partial False: nothing changed (against 5 earlier runs on local)
+        Handles the message stable passed in every one of the last 6 runs with a verdict
+        Rejects a bad message stable passed in every one of the last 6 runs with a verdict
+run 6 Payments passed suite Payments.Api.Tests partial False: nothing changed (against 5 earlier runs on local)
+        Handles the message stable passed in every one of the last 6 runs with a verdict
+        Retries twice stable passed in every one of the last 6 runs with a verdict
+run 7 Orders   FAILED suite Orders.Api.Tests partial False: 1 broke, 1 flaky (against 6 earlier runs on local)
+        Handles the message flaky failed 3 of the last 7 runs with a verdict, 3 flips; passed in local:20261228T010830Z:b21cfab2, failing now
+        Rejects a bad message stable passed in every one of the last 7 runs with a verdict
+run 7 Payments passed suite Payments.Api.Tests partial False: nothing changed (against 6 earlier runs on local)
+        Handles the message stable passed in every one of the last 7 runs with a verdict
+        Retries twice stable passed in every one of the last 7 runs with a verdict

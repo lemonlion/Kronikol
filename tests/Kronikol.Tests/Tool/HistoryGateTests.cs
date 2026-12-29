@@ -87,6 +87,24 @@ public class HistoryGateTests : IDisposable
     }
 
     [Fact]
+    public void A_report_newer_than_the_tool_is_gated_and_the_tool_says_it_is_older()
+    {
+        // As `history record` says of a fragment: the History action installs the tool its folder's VERSION names, which a package upgrade
+        // does not move, and an older tool reads the first run of a suite that was found since as a new one (#194).
+        Seed("PP", "PP");
+        var report = WriteReport(pay: "Passed");
+        Assert.Equal("", Run("gate", report).Err);
+        File.WriteAllText(report, File.ReadAllText(report).Replace("\"kronikolVersion\": \"3.10.0\"", "\"kronikolVersion\": \"99.1.0\"", StringComparison.Ordinal));
+
+        var (output, error, exit) = Run("gate", report);
+
+        Assert.Equal(0, exit);
+        Assert.Contains("gate: passed", output, StringComparison.Ordinal);
+        Assert.StartsWith("! a report newer than this tool, gated as this tool reads it: written by Kronikol 99.1.0, this is Kronikol.Tool ", error, StringComparison.Ordinal);
+        Assert.Contains("Install Kronikol.Tool 99.1.0, or move the History action folder's VERSION file to it.", error, StringComparison.Ordinal);
+    }
+
+    [Fact]
     public void An_older_report_is_gated_on_the_runs_before_it_and_not_the_ones_after()
     {
         // #95: run 7 failed as the six before it had, and the three runs recorded since then passed. Gated

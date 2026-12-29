@@ -13,4 +13,6 @@ namespace Kronikol.Reports.Merge;
 /// <param name="RunIds">The ids its runs are recorded under, the newest last, as <see cref="MergeableReport.RunIds"/> has every suite's.</param>
 /// <param name="ExpectedTests">How many tests the suite has, as its runs said (<see cref="ReportConfigurationOptions.ExpectedTestCount"/>), which is how a
 /// merge knows that it lacks one of the suite's shards; null where none said (#153).</param>
-internal sealed record SuitePart(string? Suite, DateTime StartTime, DateTime EndTime, CiMetadata? CiMetadata, IReadOnlyList<string> RunIds, int? ExpectedTests = null);
+/// <param name="FoundSince">The release that was the first to find the suite, as <see cref="MergeableReport.SuiteFoundSince"/> says it of a report of one; null for one that was always found or was set.</param>
+/// <param name="KronikolVersion">The oldest Kronikol its reports were written by, where they all say: the file's own is its first report's, which may be another project's.</param>
+internal sealed record SuitePart(string? Suite, DateTime StartTime, DateTime EndTime, CiMetadata? CiMetadata, IReadOnlyList<string> RunIds, int? ExpectedTests = null, string? FoundSince = null, string? KronikolVersion = null);

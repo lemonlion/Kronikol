@@ -78,6 +78,9 @@ internal static partial class HistoryCommand
         using var loaded = index;
         if (looked.Below)
             error.WriteLine($"Reading {looked.Report}, the only report under {args.Inputs[0]}");
+        // As record says of a fragment: what the newer one changed, an ids' computation or a suite found, this tool reads as something new.
+        if (NewerThanTool(index.KronikolVersion))
+            error.WriteLine($"! a report newer than this tool, gated as this tool reads it: written by Kronikol {HistoryVersions.Parse(index.KronikolVersion)}, this is Kronikol.Tool {Commands.Version}. {MoveTheTool(index.KronikolVersion)}");
 
         var ledgerPath = Locate(args.Ledger, index.Directory, getEnv, error, mustExist: true);
         if (ledgerPath is null)
@@ -93,11 +96,11 @@ internal static partial class HistoryCommand
         // A merged report of several test projects is a run a project, each judged by that project's runs (#152).
         if (!ReportHistory.TryBuildEach(index, args.Suite, error, out var runs))
             return 2;
+        var aliases = LoadAliasesOrNull(ledgerPath);
         // A run gated once it is recorded is read as it was before: never against its own line (#230).
-        runs = ReportHistory.InLedger(ledger, runs);
+        runs = ReportHistory.InLedger(ledger, runs, aliases);
 
         var quarantine = LoadQuarantineOrNull(ledgerPath);
-        var aliases = LoadAliasesOrNull(ledgerPath);
         var defaults = new HistoryAnalysisOptions();
         var verdicts = HistorySuites.Analyse(ledger, runs, new HistoryAnalysisOptions
         {
@@ -255,8 +258,42 @@ internal static partial class HistoryCommand
         if (args.Release)
         {
             var removed = list.Release(id);
+            var told = new List<string>();
+            // The one made before the scenario's suite was found is under the id it had then, and every report shows the one it has now (#194). One
+            // entry was of the test of that name of each project without a suite: the others keep it, those that have a suite by now under the ids theirs
+            // have, and one that has none yet as it is.
+            var ledger = File.Exists(ledgerPath) ? HistoryLedgerReader.Read(ledgerPath, 1).Ledger : null;
+            var ids = ledger?.EarlierIds() ?? [];
+            foreach (var was in ids.Where(known => known.Now == id).Select(known => known.Was).Distinct(StringComparer.Ordinal).ToList())
+            {
+                if (list.Entries.FirstOrDefault(e => string.Equals(e.StableId, was, StringComparison.Ordinal)) is not { } entry || entry.ReleasedFor.Contains(id, StringComparer.Ordinal))
+                    continue;
+                removed = true;
+                told.Add($"  its entry was made under {was}, the id it had before its suite was found");
+                var its = ids.Where(known => known.Was == was).ToList();
+                foreach (var (_, now, suite) in its.Where(known => known.Now != id && !entry.ReleasedFor.Contains(known.Now, StringComparer.Ordinal) && list.Entries.All(e => e.StableId != known.Now)))
+                {
+                    list.Add(now, entry.Reason, entry.AddedBy, entry.AddedOn, entry.Until);
+                    told.Add($"  {now} of {HistorySuites.Name(suite)} was set aside by the same entry, and still is");
+                }
+                if (ledger!.IsOneWithoutASuite(was, LoadAliasesOrNull(ledgerPath)))
+                {
+                    list.ReleaseFor(was, its.Select(known => known.Now));
+                    told.Add("  it stays for the test of that name of a project whose runs are recorded without a suite");
+                }
+                else
+                {
+                    list.Release(was);
+                }
+            }
             list.Save(path);
             @out.WriteLine(removed ? $"released {id}" : $"{id} was not quarantined");
+            told.ForEach(@out.WriteLine);
+            // An entry from before that no line of the ledger says the scenario of: it holds for the run that says so itself, and only its own id releases it.
+            var known = (ledger?.Rosters ?? []).Where(roster => roster.Suite is not null).SelectMany(roster => roster.Ids).Concat(ids.Select(known => known.Was)).ToHashSet(StringComparer.Ordinal);
+            if (!removed && list.Entries.Where(e => !known.Contains(e.StableId)).ToList() is { Count: > 0 } strangers)
+                @out.WriteLine($"  {Counted(strangers.Count, "entry", "entries")} under an id this ledger says nothing of, as one made before its scenario's suite was found can be, and that id releases it: "
+                               + string.Join(", ", strangers.Select(e => $"{e.StableId} ({e.Reason})")));
             return 0;
         }
 
@@ -272,6 +309,10 @@ internal static partial class HistoryCommand
         @out.WriteLine("It still runs and still records; it carries the quarantined verdict and does not trip the gate. Commit the file.");
         return 0;
     }
+
+    /// <summary>What a ledger says the ids of its scenarios were before (<see cref="HistoryLedger.EarlierIds"/>); nothing where there is none to read.</summary>
+    private static IReadOnlyList<(string Was, string Now, string? Suite)> EarlierIdsIn(string ledgerPath) =>
+        File.Exists(ledgerPath) ? HistoryLedgerReader.Read(ledgerPath, 1).Ledger?.EarlierIds() ?? [] : [];
 
     /// <summary>A day as the quarantine file writes it, the same on every machine: a Thai one wrote 2569 for 2026 until 4.7.3.</summary>
     private static string Day(DateOnly day) => day.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
@@ -302,6 +343,10 @@ internal static partial class HistoryCommand
             aliases.Add(oldId, newId);
             aliases.Save(path);
             @out.WriteLine($"aliased {oldId} → {newId} in {path}; history recorded under the old id now reads as the new one. Commit the file.");
+            // The entry stays with the id, which a new test may take: carried over, it would hide the break of whichever of the two it is not of.
+            var its = EarlierIdsIn(ledgerPath).Where(known => known.Now == oldId).Select(known => known.Was).Append(oldId).ToHashSet(StringComparer.Ordinal);
+            if (LoadQuarantineOrNull(ledgerPath)?.Entries.Any(e => its.Contains(e.StableId)) == true)
+                @out.WriteLine($"{oldId} is quarantined, and {newId} is not: kronikol history quarantine {newId} --reason TEXT, and quarantine {oldId} --release");
             return 0;
         }
         catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or FormatException or JsonException)
@@ -329,6 +374,8 @@ internal static partial class HistoryCommand
     }
 
     // ─── doctor ────────────────────────────────────────────────
+
+    private static string Counted(int count, string noun, string? several = null) => $"{count.ToString(CultureInfo.InvariantCulture)} {(count == 1 ? noun : several ?? noun + "s")}";
 
     private static int Doctor(Args args, Func<string, string?> getEnv, TextWriter @out, TextWriter error)
     {
@@ -388,8 +435,13 @@ internal static partial class HistoryCommand
             var streams = list.Select(r => r.Stream).Distinct(StringComparer.Ordinal).ToArray();
             @out.WriteLine($"         {HistorySuites.Name(suite)}: {list.Count} runs, streams {string.Join(", ", streams)}" + (partial > 0 ? $", {partial} partial" : ""));
         }
-        if (suites.Contains(null))
-            Line(false, "runs recorded with no suite: set ReportConfigurationOptions.SuiteName so ids stay distinguishable");
+        // Of the runs recorded with no suite, a name helps the ones a Kronikol that finds every project's had none to find for. Setting one for
+        // the others would start their project's history again: they are read among its suite's once it is found (#194).
+        var unnamed = ledger.Runs(null).ToLookup(HistoryLedger.IsFromBeforeSuitesWereFound);
+        if (unnamed[true].Count() is var before and > 0)
+            Line(true, $"{Counted(before, "run")} recorded with no suite by a Kronikol that did not find every project's: read among their own suite's once their project runs on {HistoryFormat.SuitesFoundSince} or later");
+        if (unnamed[false].Count() is var nameless and > 0)
+            Line(false, $"{Counted(nameless, "run")} recorded with no suite, which {(nameless == 1 ? "shares its" : "share their")} history with every other recorded with none: set ReportConfigurationOptions.SuiteName, or give the ingest its --suite");
 
         var findings = HistoryLedgerReader.Verify(ledgerPath);
         Line(findings.Count == 0, findings.Count == 0 ? "structure verified" : $"{findings.Count} structural finding(s) - kronikol history verify");
@@ -415,6 +467,16 @@ internal static partial class HistoryCommand
             Line(expired.Count == 0, quarantine.Entries.Count == 0
                 ? "no quarantine list"
                 : $"{quarantine.Entries.Count} quarantined" + (expired.Count == 0 ? "" : $", {expired.Count} expired - release them: " + string.Join(", ", expired.Select(e => e.StableId))));
+
+            // One made under an id from before its scenario had a suite holds still, for the test that had it of every project: each is named, so
+            // that it can be made again under the ids they have.
+            var known = ledger.EarlierIds();
+            var ofNow = quarantine.Entries.Select(e => e.StableId).ToHashSet(StringComparer.Ordinal);
+            var moved = quarantine.Entries.Except(expired).Select(e => (e.StableId, Now: known.Where(id => id.Was == e.StableId && !ofNow.Contains(id.Now) && !e.ReleasedFor.Contains(id.Now, StringComparer.Ordinal)).Select(id => $"{id.Now} of {HistorySuites.Name(id.Suite)}").ToList()))
+                .Where(e => e.Now.Count > 0).ToList();
+            if (moved.Count > 0)
+                Line(true, $"{moved.Count.ToString(CultureInfo.InvariantCulture)} quarantined under an id from before the suite was found, which holds still: "
+                           + string.Join(", ", moved.Select(e => $"{e.StableId} is now {string.Join(" and ", e.Now)}")));
         }
         catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or FormatException or JsonException)
         {
@@ -533,17 +595,20 @@ internal static partial class HistoryCommand
             // together, as record bridges a fragment's (#192 R1): the runs imported before this one are among the ledger's too.
             var shards = toImport.Shards.Select(attempts => HistoryFold.Attempts([.. attempts.Select(attempt => attempt.RawCalls is null
                 ? attempt
-                : attempt with { Run = ReportHistory.Bridged(attempt.Run, attempt.RawCalls, held) })]));
+                : attempt with { Run = ReportHistory.Bridged(attempt.Run, attempt.Roster, attempt.RawCalls, held, LoadAliasesOrNull(ledgerPath)) })]));
             var folded = HistoryFold.Fold(shards)[0];
             var (roster, run, shapes) = folded;
 
+            // As the run reads it: with the runs its project recorded while Kronikol did not find its suite, where it is newly found (#194).
+            var asRead = held?.For(run, roster, LoadAliasesOrNull(ledgerPath), run.PartialThreshold ?? 0.10);
             // The previous roster as its ids now are, through the alias file and the ids Kronikol itself changed (Q15).
-            var previous = LastFullRoster(held, run);
+            var previous = LastFullRoster(asRead, run);
             if (previous is not null && HistoryAliases.With(LoadAliasesOrNull(ledgerPath), [run]) is { } known)
                 previous = known.Apply(previous);
             var line = run.Partial is null ? run with { Partial = HistoryAnalyzer.IsPartial(roster, previous, run.PartialThreshold ?? 0.10) } : run;
-            // A fragment bridges every rule Kronikol keeps; the ledger's line keeps only those its windows hold, as record's does.
-            line = HistoryBridges.ForWindow(line, held.RulesBefore(line, new[] { line.Stream, target }.OfType<string>(), DefaultWindow));
+            // A fragment bridges every rule Kronikol keeps; the ledger's line keeps only what its windows need, as record's does.
+            if (asRead is not null)
+                line = asRead.LineOf(line, new[] { line.Stream, target }.OfType<string>(), DefaultWindow, LoadAliasesOrNull(ledgerPath));
             var result = session.Add(roster, line, shapes);
             var label = $"{run.Id}  {HistorySuites.Name(run.Suite)}  {Scenarios(line)}"
                         + (toImport.Shards.Count > 1 ? $" from {toImport.Shards.Count.ToString(CultureInfo.InvariantCulture)} shards" : "")
@@ -1008,7 +1073,7 @@ internal static partial class HistoryCommand
         return (roster, new HistoryRun
         {
             Id = args.RunId ?? $"ctrf:{(start ?? stop ?? at.ToUnixTimeMilliseconds()).ToString(CultureInfo.InvariantCulture)}:1",
-            Suite = args.Suite, Partial = null, At = at, Branch = args.Branch ?? Env("branchName"), Commit = Env("commit"),
+            Generator = Commands.Version, Suite = args.Suite, Partial = null, At = at, Branch = args.Branch ?? Env("branchName"), Commit = Env("commit"),
             Provider = Env("buildName"), Url = Env("buildUrl"), Shards = 1, RosterHash = roster.Hash,
             Results = new string(chars.ToArray()), Attempts = new string(attempts.ToArray()), Durations = durations, Errors = errors, ErrorText = errorText
         });
@@ -1093,7 +1158,7 @@ internal static partial class HistoryCommand
             yield return (roster, new HistoryRun
             {
                 Id = args.RunId ?? $"allure:{maxStop.ToString(CultureInfo.InvariantCulture)}:1",
-                Suite = args.Suite, Partial = null, At = at, Branch = args.Branch, Commit = null, Provider = null, Url = null, Shards = 1,
+                Generator = Commands.Version, Suite = args.Suite, Partial = null, At = at, Branch = args.Branch, Commit = null, Provider = null, Url = null, Shards = 1,
                 RosterHash = roster.Hash, Results = new string(chars.ToArray()), Attempts = new string(attempts.ToArray()), Durations = durations, Errors = errors, ErrorText = errorText
             });
         }

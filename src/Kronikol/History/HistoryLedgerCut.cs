@@ -7,7 +7,8 @@ namespace Kronikol.History;
 /// A ledger's lines as a rewrite needs them: where each stands, whose it is, what it names and what it weighs, so that a run
 /// that goes takes with it what it alone named, counted to the entry (plans/HISTORY_SIZE_PLAN.md 5.3). Made from one pass over
 /// the file, with no line held; a line that stays is written back as it was, in its place, and a <c>scenarios</c> or
-/// <c>sets</c> line without the entries no run uses. The runs that leave are named in a <c>dropped</c> line behind them all.
+/// <c>sets</c> line without the entries no run uses. The runs that leave are named in a <c>dropped</c> line behind them all. Of a suite whose
+/// scenarios had other ids once (#194), what the runs that leave said is said in a <c>pruned</c> line behind the header.
 /// </summary>
 /// <remarks>
 /// Each line is judged by the parse every reader judges it by. One a reader skips is damage, which goes and stands for
@@ -41,6 +42,58 @@ internal sealed class HistoryLedgerCut
 
         /// <summary>Of a line: what it would take if it were written now, its line break with it.</summary>
         public int Left;
+
+        /// <summary>Of a run of a suite: what it says its scenarios' ids were before; null where it says nothing.</summary>
+        public IReadOnlyDictionary<string, string>? Aliases;
+    }
+
+    /// <summary>
+    /// A suite whose scenarios had other ids once, whose runs without a suite are read among its own (<see cref="HistoryLedger.For"/>). Once some of its runs
+    /// are gone from a branch, those without one that stand before the oldest it has there are read no more, as there is a hole behind them; and what its ids were
+    /// is said here where no run that stays says it.
+    /// </summary>
+    private sealed class Renamed(string suite, List<Node> runs, List<HistoryPrunedSuite> before)
+    {
+        private sealed class Branch(string stream, List<Node> runs, bool isCut)
+        {
+            private int _first;
+
+            public string Stream { get; } = stream;
+
+            /// <summary>The oldest run that stays, where one went, by this cut or an earlier one.</summary>
+            public string? From
+            {
+                get
+                {
+                    while (_first < runs.Count && runs[_first].Gone)
+                        _first++;
+                    return (isCut || _first > 0) && _first < runs.Count ? runs[_first].Id : null;
+                }
+            }
+        }
+
+        private readonly List<Branch> _branches = runs.GroupBy(r => r.Stream, StringComparer.Ordinal).Select(b => new Branch(b.Key, [.. b], before.Exists(left => left.From.ContainsKey(b.Key)))).ToList();
+        private readonly List<Node> _saying = runs.FindAll(r => r.Aliases is not null);
+        private string? _aliases;
+        private int _said = -1;
+
+        /// <summary>What there is to say, as the line has it; null where that is nothing.</summary>
+        public string? Json()
+        {
+            // The ids are said anew only when a run that said some has gone: a ledger held to a size asks after each run.
+            var said = _saying.Count(r => !r.Gone);
+            if (_aliases is null || said != _said)
+            {
+                var still = _saying.Where(r => !r.Gone).SelectMany(r => r.Aliases!.Keys).ToHashSet(StringComparer.Ordinal);
+                var once = new Dictionary<string, string>(StringComparer.Ordinal);
+                foreach (var (was, now) in before.SelectMany(left => left.Aliases).Concat(_saying.Where(r => r.Gone).SelectMany(r => r.Aliases!)))
+                    if (!still.Contains(was))
+                        once[was] = now;
+                (_aliases, _said) = (HistoryJson.Map(once), said);
+            }
+            var from = _branches.Select(b => (b.Stream, b.From)).Where(b => b.From is not null).ToDictionary(b => b.Stream, b => b.From!, StringComparer.Ordinal);
+            return from.Count == 0 && _aliases == "{}" ? null : HistoryJson.PrunedSuite(suite, from, _aliases);
+        }
     }
 
     /// <summary>Where one entry stands in one list of its line.</summary>
@@ -50,6 +103,9 @@ internal sealed class HistoryLedgerCut
     private readonly List<Node> _lines = [];
     private readonly Dictionary<string, Node> _named = new(StringComparer.Ordinal);
     private readonly HistoryDropped _dropped = new();
+    private readonly List<HistoryPrunedSuite> _before = [];
+    private readonly List<Renamed> _renamed;
+    private byte[]? _pruned;
     private readonly byte[] _header;
     private readonly bool _hasHeader;
     private Node? _headerLine;
@@ -67,6 +123,9 @@ internal sealed class HistoryLedgerCut
         var seen = new HashSet<(string Suite, string Id)>();
         foreach (var run in _lines.Where(l => l.Kind == HistoryLineKind.Run))
             run.Gone = !seen.Add((run.Suite, run.Id));
+
+        _renamed = Runs.Where(r => r.Suite.Length > 0).GroupBy(r => r.Suite, StringComparer.Ordinal).Select(suite => (suite.Key, Runs: suite.ToList(), Before: _before.FindAll(left => left.Suite == suite.Key)))
+            .Where(suite => suite.Before.Count > 0 || suite.Runs.Exists(r => r.Aliases is not null)).OrderBy(suite => suite.Key, StringComparer.Ordinal).Select(suite => new Renamed(suite.Key, suite.Runs, suite.Before)).ToList();
 
         // What each run that stays names is held by it, and what no run names goes: a roster, a shapes line, an entry, and a
         // line with no entry left. One that never had any stays as it is.
@@ -102,10 +161,13 @@ internal sealed class HistoryLedgerCut
     public static HistoryLedgerCut Read(Stream source, string generator) => new(source, generator);
 
     /// <summary>What <see cref="Write"/> would write now, to the byte.</summary>
-    public long Size => _size + _dropped.Bytes;
+    public long Size => _size + _dropped.Bytes + Pruned.Length;
+
+    /// <summary>The <c>pruned</c> line with its line break; nothing where no suite has anything to say in one.</summary>
+    private byte[] Pruned => _pruned ??= _renamed.Select(suite => suite.Json()).OfType<string>().ToList() is { Count: > 0 } suites ? Encoding.UTF8.GetBytes(HistoryJson.PrunedLine(suites) + "\n") : [];
 
     /// <summary>Whether not one line of the file is a ledger's.</summary>
-    public bool HoldsNothing => !_hasHeader && _lines.Count == 0 && _dropped.Ids.Count == 0;
+    public bool HoldsNothing => !_hasHeader && _lines.Count == 0 && _dropped.Ids.Count == 0 && _before.Count == 0;
 
     /// <summary>The run lines that stay.</summary>
     public int RunsLeft => Runs.Count();
@@ -202,6 +264,7 @@ internal sealed class HistoryLedgerCut
             _dropped.Add(run.Id, run.At);
             Drop(run);
         }
+        _pruned = null;
         return runs.Count;
     }
 
@@ -245,6 +308,7 @@ internal sealed class HistoryLedgerCut
     {
         target.Write(_header);
         target.WriteByte((byte)'\n');
+        target.Write(Pruned);
         foreach (var line in _lines)
         {
             if (line.Gone)
@@ -298,7 +362,11 @@ internal sealed class HistoryLedgerCut
             case HistoryLineKind.Run:
                 var run = parsed.Run!;
                 (line.Suite, line.Stream, line.Id, line.Names) = (HistoryLedger.SuiteKey(run.Suite), run.Stream, run.Id, NamedBy(run));
+                line.Aliases = run.Suite is not null && run.Aliases is { Count: > 0 } aliases ? aliases : null;
                 break;
+            case HistoryLineKind.Other when parsed.Pruned is { } left:
+                _before.AddRange(left);
+                return;
             case HistoryLineKind.Dropped when !HistoryJson.SaysMore(bytes, line.Kind):
                 // Every such line is one list, written once.
                 _dropped.Take(parsed.Dropped!);

@@ -1,0 +1,24 @@
+run 1 Orders   passed says: nothing changed (0 runs recorded in the local stream; flakiness and duration verdicts need 5)
+run 1 Payments passed says: nothing changed (0 runs recorded in the local stream; flakiness and duration verdicts need 5)
+run 2 Orders   passed says: nothing changed (1 run recorded in the local stream; flakiness and duration verdicts need 5)
+run 2 Payments passed says: nothing changed (1 run recorded in the local stream; flakiness and duration verdicts need 5)
+run 3 Orders   FAILED says: 1 broke (2 runs recorded in the local stream; flakiness and duration verdicts need 5)
+        Handles the message broke passed in local:20261228T010901Z:5ae04c6f, failing now
+run 3 Payments passed says: nothing changed (2 runs recorded in the local stream; flakiness and duration verdicts need 5)
+run 4 Orders   FAILED says: 1 still failing (3 runs recorded in the local stream; flakiness and duration verdicts need 5)
+        Handles the message failing failing since local:20261228T010912Z:5ae04c6f, 2 runs
+run 4 Payments passed says: nothing changed (3 runs recorded in the local stream; flakiness and duration verdicts need 5)
+run 5 Orders   passed says: 1 fixed (4 runs recorded in the local stream; flakiness and duration verdicts need 5)
+        Handles the message fixed failed the previous 2 runs, passing now
+run 5 Payments passed says: nothing changed (4 runs recorded in the local stream; flakiness and duration verdicts need 5)
+--- the ledger at the end
+local:20261228T010837Z:5ae04 suite=Orders.Api.Tests     partial=False Handles the message=P, Rejects a bad message=P
+local:20261228T010853Z:44dc7 suite=Payments.Api.Tests   partial=False Handles the message=P, Retries twice=P
+local:20261228T010901Z:5ae04 suite=Orders.Api.Tests     partial=False Handles the message=P, Rejects a bad message=P
+local:20261228T010907Z:44dc7 suite=Payments.Api.Tests   partial=False Handles the message=P, Retries twice=P
+local:20261228T010912Z:5ae04 suite=Orders.Api.Tests     partial=False Handles the message=F, Rejects a bad message=P
+local:20261228T010918Z:44dc7 suite=Payments.Api.Tests   partial=False Handles the message=P, Retries twice=P
+local:20261228T010924Z:5ae04 suite=Orders.Api.Tests     partial=False Handles the message=F, Rejects a bad message=P
+local:20261228T010929Z:44dc7 suite=Payments.Api.Tests   partial=False Handles the message=P, Retries twice=P
+local:20261228T010935Z:5ae04 suite=Orders.Api.Tests     partial=False Handles the message=P, Rejects a bad message=P
+local:20261228T010940Z:44dc7 suite=Payments.Api.Tests   partial=False Handles the message=P, Retries twice=P

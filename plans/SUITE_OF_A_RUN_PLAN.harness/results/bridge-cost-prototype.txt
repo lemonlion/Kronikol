@@ -1,0 +1,13 @@
+5000 scenarios in each of 1: the ledger 9.2 MB; the first line with the ids 367 KB, 181 KB without
+  read against its own 50 runs                629 ms  50 runs, partial False, 0 new, 0 absent, stable 5000
+  read against 50 runs without a suite        883 ms  50 runs, partial False, 0 new, 0 absent, stable 5000
+  read against the same, not bridged           21 ms  0 runs, partial False, 0 new, 0 absent, stable 5000
+900 scenarios in each of 6: the ledger 9.9 MB; the first line with the ids 66 KB, 33 KB without
+  read against its own 50 runs                102 ms  50 runs, partial False, 0 new, 0 absent, stable 900
+  read against 50 runs without a suite        137 ms  50 runs, partial False, 0 new, 0 absent, stable 900
+  read against the same, not bridged            3 ms  0 runs, partial False, 0 new, 0 absent, stable 900
+200 scenarios in each of 6: the ledger 2.2 MB; the first line with the ids 15 KB, 8 KB without
+  read against its own 50 runs                 19 ms  50 runs, partial False, 0 new, 0 absent, stable 200
+  read against 50 runs without a suite         28 ms  50 runs, partial False, 0 new, 0 absent, stable 200
+  read against the same, not bridged            1 ms  0 runs, partial False, 0 new, 0 absent, stable 200
+The best of four each, on a machine shared with other sessions. The lines hold results and durations, no calls.

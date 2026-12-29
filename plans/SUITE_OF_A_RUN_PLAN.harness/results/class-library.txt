@@ -1,0 +1,4 @@
+An NUnit project that references one class library (net10.0) and nothing else of ours, built twice; the *.deps.json in its output:
+without Kronikol:                 Plain.Without.deps.json
+with Kronikol.NUnit4 5.35.2:      Plain.With.deps.json Shop.Domain.deps.json
+Projects: Microsoft.NET.Test.Sdk 18.3.0, NUnit 4.6.0, NUnit3TestAdapter 6.2.0, one ProjectReference; no reference to Microsoft.AspNetCore.Mvc.Testing in either.

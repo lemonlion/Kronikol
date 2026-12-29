@@ -1,0 +1,4 @@
+// Copy to tests/Kronikol.Tests.MSTest/SuiteOfThisProjectTests.cs
+namespace Kronikol.Tests.MSTest;
+[Microsoft.VisualStudio.TestTools.UnitTesting.TestClass]
+public class SuiteOfThisProjectTests { [Microsoft.VisualStudio.TestTools.UnitTesting.TestMethod] public void This_project_is_its_own_suite() => Microsoft.VisualStudio.TestTools.UnitTesting.Assert.AreEqual("Kronikol.Tests.MSTest", Kronikol.Reports.RunSuite.Current); }

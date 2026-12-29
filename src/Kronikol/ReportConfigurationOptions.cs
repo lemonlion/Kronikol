@@ -42,23 +42,29 @@ public record ReportConfigurationOptions
     /// The suite this run belongs to. It scopes every <c>stableId</c>, so it is what stops two projects
     /// that both have a <c>Cake</c> feature with an <c>Order a cake</c> scenario from minting the same id
     /// and colliding when their reports are combined — by <c>kronikol merge</c>, by an ingest folding two
-    /// runners, or by a cross-run ledger. A merged report of several suites says whose each feature is, and
-    /// reads each suite against its own runs.
+    /// runners, or by a cross-run ledger, which keeps one history for each suite. A merged report of several
+    /// suites says whose each feature is, and reads each suite against its own runs.
     ///
     /// <para>Default: <c>null</c>, which means Kronikol resolves it from the test assembly that produced
-    /// the run (see <see cref="Reports.RunSuite"/>). Set it explicitly when the assembly name is not the
+    /// the run, whichever runner started it and whatever it references (see <see cref="Reports.RunSuite"/>).
+    /// An empty or blank value is read as not set. Set it explicitly when the assembly name is not the
     /// identity you want carried across runs — for example when an assembly is renamed and existing ids must
-    /// survive, or when one assembly is sharded into several jobs that should stay distinguishable. A merge
-    /// keeps such jobs apart too: a feature split over two of them is two features there.
+    /// survive, when two projects of one repository build assemblies of one name, or when one assembly is
+    /// sharded into several jobs that should stay distinguishable. A merge keeps such jobs apart too: a
+    /// feature split over two of them is two features there. Where no suite is set or found the run says so
+    /// in its diagnostics.
     /// </para>
     ///
     /// <para>Set it in each project's own options. A constant in a class that several projects share makes
     /// them one suite, and their tests of one name one test.</para>
     ///
     /// <para>Changing this value re-keys every scenario in the run: deep links of the form
-    /// <c>#sid-&lt;id&gt;</c> and any stored baseline are keyed on it.</para>
+    /// <c>#sid-&lt;id&gt;</c>, any stored baseline and the suite's history are keyed on it.</para>
     /// </summary>
     public string? SuiteName { get; set; }
+
+    /// <summary>Whether a run with no suite is as it should be: an ingest's, which no test assembly produced.</summary>
+    internal bool SuiteMayBeMissing { get; set; }
 
     /// <summary>
     /// The id of the service the tests are about, such as its catalogue name (<c>breakfast-provider</c>), so a reader

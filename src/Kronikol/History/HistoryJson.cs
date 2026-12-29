@@ -41,6 +41,31 @@ public static class HistoryJson
         return Encoding.UTF8.GetString(buffer.WrittenSpan);
     }
 
+    /// <summary>The line a prune leaves behind the header, without a terminator, of what it says of each suite (<see cref="PrunedSuite"/>).</summary>
+    internal static string PrunedLine(IEnumerable<string> suites) => $$"""{"t":"pruned","suites":[{{string.Join(',', suites)}}]}""";
+
+    /// <summary>One suite of that line (<see cref="HistoryPrunedSuite"/>), its ids as they were written before (<see cref="Map(IReadOnlyDictionary{string, string})"/>).</summary>
+    internal static string PrunedSuite(string suite, IReadOnlyDictionary<string, string> from, string aliases) =>
+        $$"""{"suite":{{Text(suite)}},"from":{{Map(from)}},"aliases":{{aliases}}}""";
+
+    /// <summary>A map of strings to strings as a ledger line has one, by its keys in order.</summary>
+    internal static string Map(IReadOnlyDictionary<string, string> map) =>
+        "{" + string.Join(',', map.OrderBy(pair => pair.Key, StringComparer.Ordinal).Select(pair => Text(pair.Key) + ":" + Text(pair.Value))) + "}";
+
+    private static string Text(string text) => "\"" + JsonEncodedText.Encode(text, LineOptions.Encoder) + "\"";
+
+    /// <summary>Whether a line is one a prune leaves (<see cref="PrunedLine"/>), by a search of its text.</summary>
+    internal static bool IsPrunedLine(string line) => line.Contains("\"t\":\"pruned\"", StringComparison.Ordinal);
+
+    private static HistoryPrunedSuite[] ParsePruned(JsonElement element) =>
+        element.TryGetProperty("suites", out var suites) && suites.ValueKind == JsonValueKind.Array
+            ? [.. suites.EnumerateArray().Where(suite => suite.ValueKind == JsonValueKind.Object).Select(suite => new HistoryPrunedSuite(RequiredString(suite, "suite"), Map(suite, "from"), Map(suite, "aliases")))]
+            : [];
+
+    private static Dictionary<string, string> Map(JsonElement element, string name) => element.TryGetProperty(name, out var map) && map.ValueKind == JsonValueKind.Object
+        ? map.EnumerateObject().Where(pair => pair.Value.ValueKind == JsonValueKind.String).GroupBy(pair => pair.Name, StringComparer.Ordinal).ToDictionary(pair => pair.Key, pair => pair.Last().Value.GetString()!, StringComparer.Ordinal)
+        : [];
+
     /// <summary>A roster line, without a terminator.</summary>
     public static string RosterLine(HistoryRoster roster)
     {
@@ -711,6 +736,41 @@ public static class HistoryJson
         return end > at ? (version, line[at..end]) : (version, null);
     }
 
+    /// <summary>
+    /// The hash of the roster a run line names, by a search of its text (<see cref="PeekRule"/>); null when it names none.
+    /// </summary>
+    internal static string? PeekRoster(string line) => PeekString(line, "\"roster\":\"");
+
+    /// <summary>The same of a line whose oldest writer, by the version it names, did not find every project's suite (#194), as one that names none did not; null on any other.</summary>
+    internal static string? PeekRosterFromBefore(string line)
+    {
+        const string oldest = "\"oldestGenerator\":\"";
+        return HistoryLedger.IsFromBeforeSuitesWereFound(PeekString(line, line.Contains(oldest, StringComparison.Ordinal) ? oldest : "\"generator\":\"")) ? PeekRoster(line) : null;
+    }
+
+    /// <summary>Whether the oldest writer a line of a suite names did not find every project's suite, and so found this one; null on a line that names none, a tool's from before 5.17.0.</summary>
+    internal static bool? PeekIsFromBefore(string line)
+    {
+        const string oldest = "\"oldestGenerator\":\"";
+        return PeekString(line, line.Contains(oldest, StringComparison.Ordinal) ? oldest : "\"generator\":\"") is { } generator ? HistoryLedger.IsFromBeforeSuitesWereFound(generator) : null;
+    }
+
+    /// <summary>The commit a run line names, by a search of its text; null where it names none.</summary>
+    internal static string? PeekCommit(string line) => PeekString(line, "\"commit\":\"");
+
+    /// <summary>Whether a run line says what its scenarios' ids were before (<see cref="HistoryRun.Aliases"/>).</summary>
+    internal static bool HasAliases(string line) => line.Contains("\"aliases\":{", StringComparison.Ordinal);
+
+    private static string? PeekString(string line, string name)
+    {
+        var at = line.IndexOf(name, StringComparison.Ordinal);
+        if (at < 0)
+            return null;
+        at += name.Length;
+        var end = line.IndexOf('"', at);
+        return end > at ? line[at..end] : null;
+    }
+
     /// <summary>The consumer's patterns a run line records, read alone (<see cref="PeekRule"/>); null when it records none.</summary>
     internal static IReadOnlyList<HistoryShapeTemplate>? PeekTemplates(string line) =>
         line.Contains("\"shapeTemplates\":", StringComparison.Ordinal) ? PeekTemplates(Encoding.UTF8.GetBytes(line)) : null;
@@ -934,6 +994,8 @@ public static class HistoryJson
             "scenarios" => new HistoryLine(HistoryLineKind.Scenarios) { Scenarios = ParseScenarios(element) },
             "sets" => new HistoryLine(HistoryLineKind.Sets) { Sets = ParseSets(element) },
             "dropped" => new HistoryLine(HistoryLineKind.Dropped) { Dropped = Strings(element, "ids") ?? throw new FormatException("A dropped line needs ids.") },
+            // No kind of its own: whoever reads a ledger's lines from outside reads past it, as an older Kronikol does.
+            "pruned" => new HistoryLine(HistoryLineKind.Other) { Pruned = ParsePruned(element) },
             // A newer writer's kind: read past, and kept as it is by a rewrite (#192 R1).
             _ => new HistoryLine(HistoryLineKind.Other)
         };
