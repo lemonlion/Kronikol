@@ -296,7 +296,7 @@ public static partial class QueryCommand
         {
             // A scenario that is not a test has no verdict to flag, and says what it is after its name.
             var flags = scenario.NotATest ? "" : scenario.Failed ? "FAIL" : scenario.Result.Length > 0 ? scenario.Result[..Math.Min(4, scenario.Result.Length)].ToLowerInvariant() : "";
-            var notATest = scenario.NotATest ? "  not a test" : "";
+            var notATest = scenario.NotATest ? "  not a test" : scenario.ResultDefaulted ? "  no verdict, a default" : "";
             var repeats = shared.TryGetValue(scenario.StableId, out var count) ? $"  ×{count}" : "";
             var attempt = scenario.Attempt is > 1 ? $"  attempt {scenario.Attempt}" : "";
             // A call is its request, as `interactions` and `services` count it: the records count each half (the JSON's
@@ -350,7 +350,9 @@ public static partial class QueryCommand
 
     /// <summary>A scenario's item with <c>notATest</c> when it is not a test, as the report writes it, and as it was otherwise.</summary>
     private static object WithNotATest(ScenarioEntry scenario, object item) =>
-        scenario.NotATest ? QueryWriter.WithMember(item, "notATest", true) : item;
+        scenario.NotATest ? QueryWriter.WithMember(item, "notATest", true)
+        // Nor is its result a verdict where the report says that it is a default, and neither is said where it is not so.
+        : scenario.ResultDefaulted ? QueryWriter.WithMember(item, "resultDefaulted", true) : item;
 
     private static bool Matches(ScenarioEntry scenario, QueryOptions options) =>
         MatchesBesidesTime(scenario, options)

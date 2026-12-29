@@ -489,6 +489,7 @@ public static partial class MergeableReportReader
         // under the unknown test id, after every scenario's wherever the file puts the block, so the merged report writes its
         // own block from them; until 4.3.0 a merged report had none.
         all.Absorb(background);
+        var said = ReadDiagnostics(root).ToList();
 
         return new MergeableReport
         {
@@ -513,7 +514,7 @@ public static partial class MergeableReportReader
             OptionsSet = ReportOptionsData.OfReport(root),
             RunIds = ReadRunIds(root),
             Suites = [.. EnumerateArray(root, "suites").Where(part => part.ValueKind == JsonValueKind.Object)
-                .Select(part => new SuitePart(GetString(part, "suite") is { Length: > 0 } suite ? suite : null, ReadDate(part, "startTime"), ReadDate(part, "endTime"), ReadCiMetadata(part), ReadRunIds(part)))],
+                .Select(part => new SuitePart(GetString(part, "suite") is { Length: > 0 } suite ? suite : null, ReadDate(part, "startTime"), ReadDate(part, "endTime"), ReadCiMetadata(part), ReadRunIds(part), ReadInt(part, ReportOptionsData.ExpectedTests)))],
             Interactions = all.Interactions.ToArray(),
             StepPaths = all.StepPaths,
             WarmUp = all.WarmUpCalls.Count == 0 && all.WarmUpScenarios.Count == 0
@@ -521,7 +522,8 @@ public static partial class MergeableReportReader
                 : new WarmUpResult(all.WarmUpCalls, all.WarmUpScenarios),
             Annotations = all.Annotations,
             PayloadsCompressed = all.Notes.CompressedPayloads,
-            Diagnostics = [.. ReadDiagnostics(root), .. DefaultedResultDiagnostics(all.DefaultedResults), .. all.Notes.Diagnostics()]
+            HoldsUnmarkedDefaults = DefaultsWithoutAMark(said, features),
+            Diagnostics = [.. said, .. DefaultedResultDiagnostics(all.DefaultedResults), .. all.Notes.Diagnostics()]
         };
     }
 

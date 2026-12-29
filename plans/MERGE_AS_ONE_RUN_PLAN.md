@@ -553,6 +553,28 @@ On `main` after 5.40.1, a minor.
   corrected since, which said that a merged file whose reports name two servers has no `reportOptions` at all.
 
 
+### 16.4 R3, 5.43.0: a merge writes what a run writes
+
+On `main` after 5.42.3, a minor.
+
+- **A scenario that ran again is marked in the merged file**, `ranAgain`, which section 7 did not have. A merged file holds both runs of a test that two
+  shards ran, and a merge of that file took them for two tests of one name: described twice, and counted as the test a missing shard held.
+- **A merged file says how many tests each of its suites has**, in the rows that #152 gave them (`suites[].expectedTestCount`), and how many they
+  have together at the root. A merge of that file still knows which suite lacks a shard, and that the shard completes it. Two suites of 12 tests
+  agreed on 12 in the merged file, so a merge of it with half of one missing would have read as complete.
+- **`expectedTestCount` in a `--report-options` file** is the whole merge's, for runs that do not say how many tests there are; 0 publishes a part on
+  purpose.
+- **A merged report knows the files it was read from**, so nothing has to hand them to `MergedRunOutputs.Write`, and a program's merge is as safe as the
+  command's. The options file and the ledger count as read.
+- **Every run of a scenario is asked how it ended**, and one is described: a failed re-run beside its passing first run leaves the specifications blank.
+- **A popup of internal flow on the merged Specifications page starts on that page's own tab** (16.3), so it is the run's page with every option set.
+- **The history lane of the query reads the mark too** (`query history`, `history import`), agreed with #231.
+- **Known limit:** two projects that name no suite are told apart by the numbers they give, and are one project where they give the same one or none.
+- **Checked:** 46 cases in two new classes, eight more in two others and a browser fact. 60 deliberate breaks, each caught; two looked caught and were not, as
+  the control had failed for a reason of the lab's, and their facts were made to hold what they say. 2,800 random worlds of suites, shards, re-runs, lost
+  shards, copies and merges of merges agree with an answer worked out from section 7 alone, by code that knows which test each row is. One suite whole and in
+  four shards: the same bytes of `Specifications.yml`, `.md` and `ComponentDiagram.html`, and the same elements of `Specifications.html`.
+
 ## Appendix A. Where each option goes
 
 All 132 properties of `ReportConfigurationOptions` at `895980fe`, each in one list (`probes/py/classify.py` checks it). T10 holds the lists in the

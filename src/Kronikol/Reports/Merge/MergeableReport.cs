@@ -94,7 +94,7 @@ public sealed record MergeableReport
     internal SuitePart PartOf(string? suite) =>
         Suites.FirstOrDefault(part => string.Equals(part.Suite, suite, StringComparison.Ordinal))
         ?? (Suites.Count == 0 && (Suite is not null || !FeatureSuites.Several(Features))
-            ? new SuitePart(suite, StartTime, EndTime, CiMetadata, RunIds)
+            ? new SuitePart(suite, StartTime, EndTime, CiMetadata, RunIds, ReportOptionsData.ExpectedTestsOf(OptionsSet))
             : new SuitePart(suite, StartTime, EndTime, null, []));
 
     /// <summary>
@@ -161,6 +161,24 @@ public sealed record MergeableReport
     /// <summary>Diagnostics the run recorded - notably <see cref="DiagnosticKind.ResultDefaulted"/>,
     /// without which a scenario defaulted to Passed is indistinguishable from a real pass.</summary>
     public IReadOnlyList<DiagnosticEntry> Diagnostics { get; init; } = [];
+
+    /// <summary>
+    /// Whether some of the results are defaults and no verdicts and the file cannot say which: one from before scenarios had the mark
+    /// (<see cref="Scenario.ResultDefaulted"/>), whose diagnostics say it for all of them. Of a merge, whether one of its reports is such a one.
+    /// </summary>
+    internal bool HoldsUnmarkedDefaults { get; init; }
+
+    /// <summary>The files the report was read from, every one of a merge's: a merge writes beside its report, and never over what it read.</summary>
+    internal IReadOnlyList<string> ReadFrom { get; init; } = [];
+
+    /// <summary>The suites the merged reports hold a part of: the suite, how many of its tests they hold and how many it has.</summary>
+    internal IReadOnlyList<(string? Suite, int Held, int Expected)> Incomplete { get; init; } = [];
+
+    /// <summary>
+    /// How many tests the suites of the merged reports have together, as their runs said (<see cref="ReportConfigurationOptions.ExpectedTestCount"/>), or
+    /// null where one of them never did.
+    /// </summary>
+    internal int? TestsOfItsSuites { get; init; }
 
     /// <summary>
     /// Whether the report held a payload written compressed (#85): a merge whose shards did is written compressed

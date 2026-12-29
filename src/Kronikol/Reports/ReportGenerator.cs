@@ -1698,6 +1698,9 @@ public static class ReportGenerator
         if (generateBlankOnFailedTests && CannotVouchForSpecifications(features))
             return WriteFile(string.Empty, fileName);
 
+        if (!includeTestRunData)
+            features = EachOnce(features);
+
         // The run's first-call warm-up (plans/WARM_UP_PLAN.md R2): a run hands in what it found once for every output, a
         // merge what its shards carried; a caller with the calls alone gets the same reading. A page with no mark is
         // written as it was without them.
@@ -6024,6 +6027,15 @@ public static class ReportGenerator
                 if (s.NotATest)
                     scenario = InsertAfter(scenario, "isHappyPath", "notATest", true);
 
+                // Beside result, and only on a scenario whose result is a default and no verdict (plans/MERGE_AS_ONE_RUN_PLAN.md 7), so every
+                // other scenario's bytes stay as they were: a merge leaves the specifications blank for it, as this run does.
+                if (s.ResultDefaulted)
+                    scenario = InsertAfter(scenario, "result", "resultDefaulted", true);
+
+                // Beside stableId, which it shares with the run before it, and only in a merge of reports that ran one scenario twice.
+                if (s.RanAgain)
+                    scenario = InsertAfter(scenario, "stableId", "ranAgain", true);
+
                 // Beside name, and only on a scenario whose name is shown as written (5.9.1, plans/REPORT_UI_FIXES_PLAN.md N4,
                 // N5), so every other scenario's bytes stay as they were; a merge reads it back and groups as this run did.
                 if (s.NameAsWritten)
@@ -6337,15 +6349,23 @@ public static class ReportGenerator
     /// </summary>
     private static void AddSuitesJson(Dictionary<string, object?> data, IReadOnlyList<Merge.SuitePart>? suites)
     {
-        if (suites is { Count: > 0 })
-            data["suites"] = suites.Select(part => new Dictionary<string, object?>
+        if (suites is not { Count: > 0 })
+            return;
+        data["suites"] = suites.Select(part =>
+        {
+            var row = new Dictionary<string, object?>
             {
                 ["suite"] = part.Suite,
                 ["startTime"] = part.StartTime.ToUniversalTime().ToString("yyyy-MM-ddTHH:mm:ssZ", CultureInfo.InvariantCulture),
                 ["endTime"] = part.EndTime.ToUniversalTime().ToString("yyyy-MM-ddTHH:mm:ssZ", CultureInfo.InvariantCulture),
                 ["ciMetadata"] = MapCiMetadataJson(part.CiMetadata),
                 ["runIds"] = part.RunIds
-            }).ToArray();
+            };
+            // Only where its runs said, as at the root (#153): a merge that is given a shard the last one lacked counts the suite by it.
+            if (part.ExpectedTests is { } tests)
+                row[ReportOptionsData.ExpectedTests] = tests;
+            return row;
+        }).ToArray();
     }
 
     /// <summary>
@@ -6728,6 +6748,7 @@ public static class ReportGenerator
                                         new XElement("Name", s.DisplayName),
                                         s.Description != null ? new XElement("Description", s.Description) : null,
                                         new XElement("Result", s.Result.ToString()),
+                                        s.ResultDefaulted ? new XElement("ResultDefaulted", "true") : null,
                                         new XElement("DurationSeconds", (s.Duration?.TotalSeconds ?? 0.0).ToString("F3", CultureInfo.InvariantCulture)),
                                         warmUp is not null && warmUp.ScenarioMs.TryGetValue(s.Id, out var xmlWarmUpMs)
                                             ? new XElement("WarmUpSeconds", (xmlWarmUpMs / 1000).ToString("F3", CultureInfo.InvariantCulture))
@@ -7055,6 +7076,9 @@ public static class ReportGenerator
                 if (scenario.SourceLine is not null)
                     yml.Append("        SourceLine: " + scenario.SourceLine.Value.ToString(CultureInfo.InvariantCulture) + "\n");
                 AppendYaml(yml, "        Result: ", scenario.Result.ToString());
+                // only where it is a default, as the JSON writes resultDefaulted (plans/MERGE_AS_ONE_RUN_PLAN.md 7)
+                if (scenario.ResultDefaulted)
+                    yml.Append("        ResultDefaulted: true\n");
                 yml.Append("        DurationSeconds: " + (scenario.Duration?.TotalSeconds ?? 0.0).ToString("F3", CultureInfo.InvariantCulture) + "\n");
                 if (warmUp is not null && warmUp.ScenarioMs.TryGetValue(scenario.Id, out var ymlWarmUpMs))
                     yml.Append("        WarmUpSeconds: " + (ymlWarmUpMs / 1000).ToString("F3", CultureInfo.InvariantCulture) + "\n");
@@ -7319,16 +7343,61 @@ public static class ReportGenerator
         features.Any(x => x.Scenarios.Any(y => y.Result == ExecutionResult.Failed || y.ResultDefaulted));
 
     /// <summary>
+    /// The line that says a run or a merge left its specifications blank, and why, or null where it did not. An empty file says nothing, and whoever
+    /// ingested or merged a red run for the first time found two of them. A line and not a diagnostic: silence there is a clean run, and this is
+    /// the rule at work.
+    /// </summary>
+    /// <param name="files">The files that are blank then (<see cref="SpecificationFiles"/>).</param>
+    /// <param name="features">What they would describe.</param>
+    /// <param name="because">Why they are blank although no result of <paramref name="features"/> says so, where that is known.</param>
+    internal static string? SaysSpecificationsAreBlank(IReadOnlyList<string> files, Feature[] features, string? because = null)
+    {
+        // Of the scenarios the specifications describe, by the rule above.
+        var scenarios = SpecifiedFeatures(features).SelectMany(f => f.Scenarios ?? []).ToArray();
+        var failed = scenarios.Count(s => s.Result == ExecutionResult.Failed);
+        var defaulted = scenarios.Count(s => s.Result != ExecutionResult.Failed && s.ResultDefaulted);
+        because = (failed, defaulted) switch
+        {
+            (0, 0) => because,
+            (_, 0) => $"{failed} of {scenarios.Length} scenario(s) failed",
+            (0, _) => $"{defaulted} of {scenarios.Length} scenario(s) have no verdict, only a default",
+            _ => $"{failed} of {scenarios.Length} scenario(s) failed, and {defaulted} of {scenarios.Length} have no verdict, only a default",
+        };
+        return because is null || files.Count == 0 ? null
+            : $"{(files.Count == 1 ? files[0] + " is" : string.Join(" and ", files) + " are")} blank: {because}, and the specification is only published from a green run.";
+    }
+
+    /// <summary>The specifications <paramref name="options"/> ask for that a red run leaves blank. The Markdown is not one of them.</summary>
+    internal static IReadOnlyList<string> SpecificationFiles(ReportConfigurationOptions options)
+    {
+        var files = new List<string>();
+        if (options.GenerateSpecificationsReport)
+            files.Add($"{options.HtmlSpecificationsFileName}.html");
+        if (options.GenerateSpecificationsData)
+            files.Add($"{options.YamlSpecificationsFileName}.{GetDataFormatExtension(options.SpecificationsDataFormat)}");
+        return files;
+    }
+
+    /// <summary>
     /// The features the specifications describe: a scenario that is not a test (<see cref="Scenario.NotATest"/>, ingest's
     /// fold, a stack's start-up) specifies nothing, so it is left out, and a feature it leaves with no scenario goes with it
     /// (plans/RUN_WINDOW_PLAN.md R1; the Specifications used to list "Traffic outside any test"). Its result is no
     /// verdict either, so it never blanks them.
     /// </summary>
-    internal static Feature[] SpecifiedFeatures(Feature[] features) =>
-        features.Any(f => f.Scenarios.Any(s => s.NotATest))
+    internal static Feature[] SpecifiedFeatures(Feature[] features) => Without(features, s => s.NotATest);
+
+    /// <summary>
+    /// The features with each scenario once: a merge has every run of one that two of its reports ran (<see cref="Scenario.RanAgain"/>), and what the
+    /// specifications describe is the scenario. Asked after <see cref="CannotVouchForSpecifications"/>, to which every run counts.
+    /// </summary>
+    internal static Feature[] EachOnce(Feature[] features) => Without(features, s => s.RanAgain);
+
+    /// <summary>The features without the scenarios <paramref name="leave"/> names, and without a feature that leaves none of.</summary>
+    private static Feature[] Without(Feature[] features, Func<Scenario, bool> leave) =>
+        features.Any(f => f.Scenarios.Any(leave))
             ? features
-                .Where(f => f.Scenarios.Length == 0 || f.Scenarios.Any(s => !s.NotATest))
-                .Select(f => f.Scenarios.Any(s => s.NotATest) ? f with { Scenarios = f.Scenarios.Where(s => !s.NotATest).ToArray() } : f)
+                .Where(f => f.Scenarios.Length == 0 || !f.Scenarios.All(leave))
+                .Select(f => f.Scenarios.Any(leave) ? f with { Scenarios = f.Scenarios.Where(s => !leave(s)).ToArray() } : f)
                 .ToArray()
             : features;
 
@@ -7338,6 +7407,7 @@ public static class ReportGenerator
         if (generateBlankOnFailedTests && CannotVouchForSpecifications(features))
             return WriteFile(string.Empty, fileName);
 
+        features = EachOnce(features);
         return format switch
         {
             DataFormat.Yaml => WriteFile(GenerateSpecificationsYaml(features, title), fileName),
@@ -7983,7 +8053,7 @@ public static class ReportGenerator
     internal static string DataFileExtension(ReportConfigurationOptions options) =>
         WritesCompressedReport(options) ? "krkl" : GetDataFormatExtension(options.TestRunReportDataFormat);
 
-    private static string GetDataFormatExtension(DataFormat format) => format switch
+    internal static string GetDataFormatExtension(DataFormat format) => format switch
     {
         DataFormat.Json => "json",
         DataFormat.Xml => "xml",
@@ -8118,7 +8188,8 @@ public static class ReportGenerator
                             ["startTime"] = new Dictionary<string, object?> { ["type"] = "string", ["format"] = "date-time", ["description"] = "When the first of its reports' runs began (UTC)" },
                             ["endTime"] = new Dictionary<string, object?> { ["type"] = "string", ["format"] = "date-time", ["description"] = "When the last of them ended (UTC)" },
                             ["ciMetadata"] = new Dictionary<string, object?> { ["type"] = "object", ["description"] = "The CI run its reports are from, as at the root", ["properties"] = CiMembers() },
-                            ["runIds"] = new Dictionary<string, object?> { ["type"] = "array", ["description"] = "The ids its runs are recorded under in the history ledger, the newest last; empty where its reports do not say", ["items"] = new Dictionary<string, object?> { ["type"] = "string" } }
+                            ["runIds"] = new Dictionary<string, object?> { ["type"] = "array", ["description"] = "The ids its runs are recorded under in the history ledger, the newest last; empty where its reports do not say", ["items"] = new Dictionary<string, object?> { ["type"] = "string" } },
+                            [ReportOptionsData.ExpectedTests] = new Dictionary<string, object?> { ["type"] = "integer", ["description"] = "How many tests the suite has, where its runs said (ReportConfigurationOptions.ExpectedTestCount). A merge that holds fewer writes no specifications" }
                         }
                     }
                 },
@@ -8286,7 +8357,9 @@ public static class ReportGenerator
                                         ["stableId"] = new Dictionary<string, object?> { ["type"] = "string", ["description"] = "Deterministic cross-run identifier derived from the feature's stableIdName or name + the scenario's stableIdName or display name (+ outline ID and ordered example values for parameterized scenarios, stableIdOutlineId and stableIdExampleValues where present). Use this for matching the same test across runs. Not unique: repeated rows and retries share one.", ["examples"] = new[] { "a1b2c3d4e5f60718" } },
                                         ["name"] = new Dictionary<string, object?> { ["type"] = "string", ["description"] = "Scenario display name; an outline row shows its expanded name" },
                                         ["description"] = new Dictionary<string, object?> { ["type"] = new[] { "string", "null" }, ["description"] = "The scenario's own free-text description (the prose under Scenario:)" },
+                                        ["ranAgain"] = new Dictionary<string, object?> { ["type"] = "boolean", ["description"] = "Present, and true, only in a merged report, on a scenario that an earlier one of the reports it was merged from had run already: both runs are in the report, and the specifications describe the scenario once" },
                                         ["result"] = new Dictionary<string, object?> { ["type"] = "string", ["enum"] = resultEnumValues, ["description"] = "The scenario's verdict" },
+                                        ["resultDefaulted"] = new Dictionary<string, object?> { ["type"] = "boolean", ["description"] = "Present, and true, only on a scenario whose result is a default and no verdict: it started and never said how it ended, or its runner gives Kronikol no results. The specifications of its run, and of a merge that holds it, are left blank, and the history records it as unknown" },
                                         ["durationSeconds"] = new Dictionary<string, object?> { ["type"] = "number", ["description"] = "Wall-clock seconds the scenario took; 0 when unknown" },
                                         ["warmUpSeconds"] = new Dictionary<string, object?> { ["type"] = "number", ["minimum"] = 0, ["description"] = "Seconds of durationSeconds that the run's first-call warm-up took: the time the scenario's calls marked warmUp cover, each instant counted once, never more than durationSeconds. durationSeconds less this is the scenario's own time. Present only on a scenario that carries such a call." },
                                         ["endedAt"] = new Dictionary<string, object?> { ["type"] = new[] { "string", "null" }, ["format"] = "date-time", ["description"] = "When the scenario finished (UTC), as the framework recorded it; null when the adapter did not record one. A call that inherited this scenario's context after this moment is background (see httpInteractions[].attributionSource = Expired)" },
@@ -8816,6 +8889,7 @@ public static class ReportGenerator
                 new XElement(xs + "element", new XAttribute("name", "Name"), new XAttribute("type", "xs:string")),
                 new XElement(xs + "element", new XAttribute("name", "Description"), new XAttribute("type", "xs:string"), new XAttribute("minOccurs", "0")),
                 new XElement(xs + "element", new XAttribute("name", "Result"), new XAttribute("type", "ExecutionResult")),
+                new XElement(xs + "element", new XAttribute("name", "ResultDefaulted"), new XAttribute("type", "xs:boolean"), new XAttribute("minOccurs", "0")),
                 new XElement(xs + "element", new XAttribute("name", "DurationSeconds"), new XAttribute("type", "xs:decimal")),
                 new XElement(xs + "element", new XAttribute("name", "WarmUpSeconds"), NonNegativeDecimal(), new XAttribute("minOccurs", "0")),
                 new XElement(xs + "element", new XAttribute("name", "IsHappyPath"), new XAttribute("type", "xs:boolean")),

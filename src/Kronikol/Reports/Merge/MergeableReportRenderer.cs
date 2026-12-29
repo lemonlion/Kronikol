@@ -123,6 +123,17 @@ public static partial class MergeableReportRenderer
         return destination;
     }
 
+    /// <summary>
+    /// Writes the merged Specifications page into <paramref name="directory"/>, as a run writes its own: blank where the merge cannot say that the system
+    /// does what it describes.
+    /// </summary>
+    internal static void WriteSpecifications(MergeableReport report, ReportConfigurationOptions options, string directory)
+    {
+        using var scope = ReportGenerator.ScopeReportsDirectory(directory);
+        ReportGenerator.WritePage(Page(report, options, BuildInternalFlowDataScript(report, options, componentDiagramPlantUml: null, specifications: true), componentDiagram: null, history: null),
+            options, specifications: true, $"{options.HtmlSpecificationsFileName}.html", options.SpecificationsTitle);
+    }
+
     /// <summary>What a page of the merged report holds, for the writer a run's pages go through (<see cref="ReportGenerator.WritePage"/>).</summary>
     private static ReportGenerator.PageContent Page(MergeableReport report, ReportConfigurationOptions options, string internalFlowDataScript,
         EmbeddedComponentDiagram? componentDiagram, History.HistoryVerdicts? history)
@@ -170,7 +181,7 @@ public static partial class MergeableReportRenderer
     /// The merged relationships the options' participant filter keeps. A relationship is a caller, a service and a protocol, and the filter
     /// reads the first two of a call, so filtering relationships gives what filtering the calls they were counted from gave (#153).
     /// </summary>
-    private static ComponentRelationship[] DrawnRelationships(MergeableReport report, ReportConfigurationOptions options) =>
+    internal static ComponentRelationship[] DrawnRelationships(MergeableReport report, ReportConfigurationOptions options) =>
         options.ComponentDiagramOptions?.ParticipantFilter is { } keep
             ? report.ComponentRelationships.Where(r => keep(r.Caller) && keep(r.Service)).ToArray()
             : report.ComponentRelationships;
@@ -229,14 +240,14 @@ public static partial class MergeableReportRenderer
     /// its id list computed over the merged diagrams and the component diagram the page embeds. A merge never re-keys
     /// a segment, so the ids in the shards' diagrams still name their segments. Empty when no shard had one.
     /// </summary>
-    internal static string BuildInternalFlowDataScript(MergeableReport report, ReportConfigurationOptions options, string? componentDiagramPlantUml)
+    internal static string BuildInternalFlowDataScript(MergeableReport report, ReportConfigurationOptions options, string? componentDiagramPlantUml, bool specifications = false)
     {
         // As a run that tracked flows and drew no link to one: its page has the settings and no segments.
         if (report.InternalFlowSegments.Count == 0 && report.WholeTestFlow.Count == 0)
             return "";
 
         // The serializer emits the JsonElement values as raw JSON, reconstituting the map: the shards' own, started on this page's tab.
-        var startTab = ReportToggleDefaultsResolver.Resolve(options, specifications: false).InternalFlowTab;
+        var startTab = ReportToggleDefaultsResolver.Resolve(options, specifications).InternalFlowTab;
         var map = report.InternalFlowSegments.ToDictionary(kvp => kvp.Key, kvp => InternalFlowHtmlGenerator.StartedOn(kvp.Value, startTab));
         var linkSources = report.Diagrams.Select(d => (string?)d.CodeBehind).Append(componentDiagramPlantUml).ToArray();
         return DiagramContextMenu.GetInternalFlowConfigScript(options.InternalFlowHasDataBehavior)

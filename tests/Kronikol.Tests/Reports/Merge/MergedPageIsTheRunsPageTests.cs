@@ -356,6 +356,118 @@ public class MergedPageIsTheRunsPageTests : IDisposable
     }
 
     /// <summary>
+    /// The Specifications page of a merge is the one its run wrote (R3), with nothing set, with every option set that a file can hold, and for each option that is
+    /// that page's alone.
+    /// </summary>
+    [Theory]
+    [InlineData("")]
+    [InlineData("everything")]
+    [InlineData("SpecificationsTitle")]
+    [InlineData("HtmlSpecificationsCustomStyleSheet")]
+    [InlineData("SpecificationsShowStepNumbers")]
+    [InlineData("SpecificationsToggleDefaults")]
+    public void The_merged_specifications_page_is_the_runs(string set)
+    {
+        var (run, merged) = SpecificationPages(set);
+
+        AssertSame(run, merged);
+        // The premise: the page has the run's scenarios on it, and the option changes it.
+        Assert.Contains("Refuses a missing order", run, StringComparison.Ordinal);
+        if (set.Length > 0)
+            Assert.NotEqual(_plainSpecifications ??= Comparable(SpecificationPages("").Run), Comparable(run));
+    }
+
+    /// <summary>
+    /// T31: a suite run whole, and the same suite over four shards, merged. The specifications as data and as Markdown are the same bytes, and so is the
+    /// component diagram's page; the Specifications page has the same elements.
+    /// </summary>
+    [Fact]
+    public void Four_shards_merge_into_the_specifications_and_the_diagram_of_the_whole_run()
+    {
+        // In the run's order, which a tie of the timeline and the lines of the diagram follow; two of the cuts are through the rows of one test.
+        string[] tests = ["create", "row-a", "row-b", "named-c", "named-d", "fails", "silent"];
+        string[][] shards = [["create", "row-a"], ["row-b", "named-c"], ["named-d", "fails"], ["silent"]];
+        var whole = Suite("whole", tests);
+        var files = shards.Select((held, i) => Path.Combine(Suite("shard-" + i, held), "TestRunReport.json")).ToArray();
+        // The premise: together they hold each test once, and a shard writes no specifications of its own.
+        Assert.Equal(tests, shards.SelectMany(held => held));
+        Assert.All(files, file => Assert.Empty(Directory.GetFiles(Path.GetDirectoryName(file)!, "Specifications.*")));
+
+        var merged = Path.Combine(_dir, "merged-shards");
+        var error = new StringWriter();
+        Assert.True(Kronikol.Tool.MergeCommand.Run([.. files, "-o", Path.Combine(merged, "TestRunReport.html")], TextWriter.Null, error, _ => null) == 0, error.ToString());
+
+        foreach (var name in new[] { "Specifications.yml", "Specifications.md", "ComponentDiagram.html" })
+        {
+            Assert.NotEmpty(File.ReadAllText(Path.Combine(whole, name)));
+            Assert.Equal(File.ReadAllText(Path.Combine(whole, name)), File.ReadAllText(Path.Combine(merged, name)));
+        }
+        AssertSame(HtmlReportFile.ReadPlain(Path.Combine(whole, "Specifications.html")), HtmlReportFile.ReadPlain(Path.Combine(merged, "Specifications.html")));
+
+        string Suite(string name, string[] held)
+        {
+            var options = Options(o =>
+            {
+                Everything(o);
+                Described(o);
+                o.ReportsFolderPath = Path.Combine(_dir, name);
+                o.GenerateComponentDiagram = o.GenerateSpecificationsReport = o.GenerateSpecificationsData = o.GenerateSpecificationsMarkdown = true;
+                o.ComponentDiagramOptions!.RelationshipLabelFormatter = null;
+                // The message for a call without a flow counts the spans of the process that ran the tests, and each shard is one of its own.
+                o.InternalFlowNoDataBehavior = InternalFlowNoDataBehavior.HideLink;
+                o.ExpectedTestCount = () => tests.Length;
+            });
+            Run(options, Green, held: held);
+            return options.ReportsFolderPath;
+        }
+    }
+
+    /// <summary>The Specifications page a run writes, told <paramref name="set"/>, and the one <c>kronikol merge</c> writes of its file, told nothing.</summary>
+    private (string Run, string Merged) SpecificationPages(string set)
+    {
+        var options = Options(o =>
+        {
+            o.GenerateSpecificationsReport = true;
+            if (set == "everything")
+            {
+                Everything(o);
+                Described(o);
+                o.ComponentDiagramOptions!.RelationshipLabelFormatter = null;
+            }
+            else if (set.Length > 0)
+                OfTheSpecifications[set](o);
+        });
+        Run(options, Green);
+        var run = HtmlReportFile.ReadPlain(Path.Combine(options.ReportsFolderPath, "Specifications.html"));
+        ByTheCommand();
+        return (run, HtmlReportFile.ReadPlain(Path.Combine(_dir, "command", "Specifications.html")));
+    }
+
+    private static string? _plainSpecifications;
+
+    /// <summary>What the Specifications page has of its own.</summary>
+    private static readonly Dictionary<string, Action<ReportConfigurationOptions>> OfTheSpecifications = new()
+    {
+        ["SpecificationsTitle"] = o => o.SpecificationsTitle = "What the shop does",
+        ["HtmlSpecificationsCustomStyleSheet"] = o => o.HtmlSpecificationsCustomStyleSheet = ".specified{color:#010203}",
+        ["SpecificationsShowStepNumbers"] = o => o.SpecificationsShowStepNumbers = false,
+        ["SpecificationsToggleDefaults"] = o =>
+        {
+            o.SpecificationsToggleDefaults.HeadersShown = true;
+            o.SpecificationsToggleDefaults.FeaturesExpanded = true;
+            // Another tab than the run report's, whose popups are the ones the file has.
+            o.SpecificationsToggleDefaults.InternalFlowTab = InternalFlowTab.FlameChart;
+        },
+    };
+
+    private static void Described(ReportConfigurationOptions o)
+    {
+        foreach (var set in OfTheSpecifications.Values)
+            set(o);
+        o.SpecificationsToggleDefaults.InternalFlowTab = InternalFlowTab.Activity;
+    }
+
+    /// <summary>
     /// Every parameter of the page writer is one <see cref="ReportGenerator.WritePage"/> gives it. An optional parameter nobody passes
     /// compiles, which is how a merged page came to lack what its run's had, eight releases in a row.
     /// </summary>
@@ -525,10 +637,10 @@ public class MergedPageIsTheRunsPageTests : IDisposable
         return HtmlReportFile.ReadPlain(output);
     }
 
-    private void Run(ReportConfigurationOptions options, Action<Feature[]> change, Func<string, string?>? environment = null)
+    private void Run(ReportConfigurationOptions options, Action<Feature[]> change, Func<string, string?>? environment = null, string[]? held = null)
     {
         ForgetEveryRun();
-        var features = Model(_barsAndNotes);
+        var features = Model(_barsAndNotes, held);
         change(features);
         ReportGenerator.CreateStandardReportsWithDiagramsInEnvironment(features, Start, Start.AddSeconds(2), options, RunEnvironment.Unrecorded, environment ?? (_ => null));
         DefaultDiagramsFetcher.Reset();
@@ -610,8 +722,11 @@ public class MergedPageIsTheRunsPageTests : IDisposable
         }
     }
 
-    /// <summary>A run with each thing a page can hold: spans, a parameterised test, a failure, a scenario without calls and a call of no scenario.</summary>
-    private static Feature[] Model(bool barsAndNotes)
+    /// <summary>
+    /// A run with each thing a page can hold: spans, a parameterised test, a failure, a scenario without calls and a call of no scenario. Or a shard of it, with the
+    /// tests <paramref name="held"/> names and the calls they made.
+    /// </summary>
+    private static Feature[] Model(bool barsAndNotes, string[]? held = null)
     {
         // The same ids every time: a run starts with nothing in the log, and the page's search index is made of what they are in. The trace is the
         // run's own, as the spans of the runs before it stay in the process's store.
@@ -630,7 +745,7 @@ public class MergedPageIsTheRunsPageTests : IDisposable
         Call("create", "Orders", "Telemetry", HttpMethod.Post, "http://telemetry/v1", HttpStatusCode.OK, null, 80);
         Call("create", "Orders", "Stock", HttpMethod.Get, "http://stock/stock/1", HttpStatusCode.OK, json, 120);
         // A When bar, which ends a setup, and a broker: with the note, the database and the payloads, one of everything a page has a toggle for.
-        if (barsAndNotes)
+        if (barsAndNotes && Holds("create"))
             DefaultTrackingDiagramOverride.InsertPlantUml(Id("create"), "hnote across <<stepDelimiter>> #black:<color:white>When the order is placed", DiagramMarkerKind.Step);
         Call("create", "Orders", "Orders queue", "Send", "servicebus://orders-queue/orders", "OK", json, 160, DependencyCategories.ServiceBus);
         foreach (var row in new[] { "a", "b" })
@@ -640,7 +755,7 @@ public class MergedPageIsTheRunsPageTests : IDisposable
         Call("fails", "Caller", "Orders", HttpMethod.Get, "http://orders/orders/404", HttpStatusCode.InternalServerError, json, 260);
 
         // The one that calls nothing asserts something, so it has a diagram, with a note in it and no call.
-        if (barsAndNotes)
+        if (barsAndNotes && Holds("silent"))
             DefaultTrackingDiagramOverride.InsertPlantUml(Id("silent"), "hnote across <<assertionNote>> #lightgreen\n\u2713 a -> b is refused\nend note", DiagramMarkerKind.Assertion);
 
         Scenario Row(string value) => new()
@@ -680,9 +795,12 @@ public class MergedPageIsTheRunsPageTests : IDisposable
         features[0].Scenarios[0].EndedAt = new DateTimeOffset(Start.AddMilliseconds(500));
         Call("create", "Orders", "Stock", HttpMethod.Get, "http://stock/warmup/77", HttpStatusCode.OK, null, 600, inherited: true);
         Call("create", "Orders", "Stock", HttpMethod.Get, "http://stock/warmup/78", HttpStatusCode.OK, null, 700, inherited: true);
+        features[0].Scenarios = [.. features[0].Scenarios.Where(s => Holds(s.Id[2..]))];
         return features;
 
         static string Id(string test) => "t-" + test;
+
+        bool Holds(string test) => held is null || held.Contains(test);
 
         static ScenarioStep Step(string keyword, string text, ExecutionResult result = ExecutionResult.Passed, ScenarioStep[]? sub = null) =>
             new() { Keyword = keyword, Text = text, Status = result, Duration = TimeSpan.FromMilliseconds(3), SubSteps = sub };
@@ -698,7 +816,10 @@ public class MergedPageIsTheRunsPageTests : IDisposable
 
         void Call(string test, string from, string to, object method, string uri, object? code, string? body, int at, string? category = null, bool spans = false, TestPhase phase = TestPhase.Action, bool inherited = false)
         {
+            // Counted whether or not the shard holds the test, so that a call has the id it has in the whole run.
             var (traceId, pair) = (new Guid(++pairs, 0, 1, new byte[8]), new Guid(pairs, 0, 2, new byte[8]));
+            if (!Holds(test))
+                return;
             OneOf<HttpMethod, string> verb = method is HttpMethod http ? http : (string)method;
             OneOf<HttpStatusCode, string>? status = code is HttpStatusCode number ? number : code is string text ? text : null;
             (string, string?)[] headers = [("Content-Type", "application/json"), ("X-Correlation-Id", "abc")];

@@ -816,6 +816,8 @@ internal static class ReportHistory
         // A scenario that is not a test is N, as the run's own fragment records it: rebuilt from a file without the
         // flag, an ingest's fold scenario was imported as a pass (plans/RUN_WINDOW_PLAN.md R1).
         scenario.NotATest ? HistoryFormat.NotATest
+            // Nor is a default a verdict: the run's line has it as unknown (plans/MERGE_AS_ONE_RUN_PLAN.md 7).
+            : scenario.ResultDefaulted ? HistoryFormat.Unknown
             : Enum.TryParse<ExecutionResult>(scenario.Result, ignoreCase: true, out var parsed) ? HistoryFormat.ResultChar(parsed) : HistoryFormat.Unknown;
 
     /// <summary>

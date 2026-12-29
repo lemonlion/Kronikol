@@ -289,6 +289,9 @@ internal sealed class ScenarioEntry
     /// </summary>
     internal bool NotATest { get; set; }
 
+    /// <summary>The result is a default and no verdict (the data file's <c>resultDefaulted</c>), so history reads it as unknown, as the run's own line has it.</summary>
+    internal bool ResultDefaulted { get; set; }
+
     public string? ErrorMessage { get; set; }
     public string? ErrorStackTrace { get; set; }
     public string? Rule { get; set; }

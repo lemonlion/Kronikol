@@ -4,6 +4,57 @@ All notable changes to this project will be documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/), and this project adheres to [Semantic Versioning](https://semver.org/).
 
+## [5.43.0] - 2026-12-29
+
+A minor (5.42.3 to 5.43.0): `kronikol merge` writes the rest of what a run writes, which is the Specifications of the whole suite, `ComponentDiagram.html`
+and, where the runs ask for it, `ctrf-report.json`. New to call are `--no-specifications` and `--no-component-diagram`. The fourth release for
+#153 (`plans/MERGE_AS_ONE_RUN_PLAN.md` R3).
+
+### Added
+
+- **`Specifications.html` and `Specifications.yml` beside a merged report**, for every test of every shard. A suite run in shards had none: a
+  shard's own describe its part of the suite, and a run told how many tests there are (`ExpectedTestCount`) writes none for a part. They look as
+  the runs' own do, title, stylesheet, step numbers and data format included, and `Specifications.md` is written where the runs agree on asking for it.
+- **`ComponentDiagram.html` beside a merged report**, drawn from the merged connections, so a service that a run's `ParticipantFilter` left
+  out stays out.
+- **`ctrf-report.json` beside a merged report**, where the runs agree on asking for it (`GenerateCtrfReport`).
+- **`kronikol merge --no-specifications`** and **`--no-component-diagram`** leave them out. The second leaves the report's Components tab out too, as
+  it does on `kronikol ingest`, whose help now says so.
+- **The data files mark a result that is a default and no verdict**: `resultDefaulted: true` on a test that started and never ended, or
+  whose runner gives Kronikol no results. They wrote it as the pass it was given. In `TestRunReport.xml` and `.yml` it is `ResultDefaulted`, and the
+  schemas know it. A file without such a test has the bytes it had. `kronikol query scenarios` says it on that scenario's row: `no verdict, a default`,
+  and `resultDefaulted` in its JSON.
+
+### When there are none, or they are blank
+
+- **Blank where a run's would be**: a test failed, or has no verdict, in any of the shards. The merge says which:
+  `Specifications.html and Specifications.yml are blank: 1 of 12 scenario(s) failed, and the specification is only published from a green run.`
+  A shard of an earlier version says in its diagnostics that it holds such defaults, and not which: they are blank for it as well.
+- **None for a part of a suite.** Where the runs of a suite say how many tests it has and the reports hold fewer, a shard is missing:
+  `Specifications not written: Shop.Tests: 9 of 12 tests. A shard's report is missing, or its run held a part of the suite.` Each suite counts
+  against its own number, and a test once, however many shards ran it. A suite that never says is taken as it is. `expectedTestCount` in a
+  `--report-options` file is the whole merge's number and has the last word.
+- **Never over a file the merge read or wrote.** `-o Specifications.html` keeps the report, and the page of that name is left out and said.
+  Anything else of those names is replaced, as `Failures.md` is: a merge written into a run's own folder puts its specifications in place of
+  that run's.
+
+### Changed
+
+- **A test that two shards ran is described once.** The report still holds every run of it, and the merged file marks the later ones, `ranAgain`,
+  so a merge of that file does not take them for more tests.
+- **`MergedRunOutputs.Write` writes these files too**, by the switches of the options it is given, which are on unless they are switched off.
+- **A merge takes longer**: about 17 seconds of processor time where it took 13, for 1,200 scenarios and 66 MB of JSON, and no more memory to speak of. `--no-specifications` takes most of it back.
+- **An output that cannot be made costs that file, whatever stopped it**, as in a run. A merge went on after three kinds of error, and ended without
+  its pointer after any other.
+- The twelve `dotnet new kronikol-*` templates pin 5.42.3, where they pinned 5.38.3.
+
+### Fixed
+
+- **History read from a report file has no verdict where the run had none.** `kronikol merge --history`, `kronikol query history` and
+  `kronikol history import` read a pass for a test that never ended, where the run's own line of the ledger has `?`.
+- **A merged file says how many tests each of its suites has**, and how many they have together (`expectedTestCount`). Two suites of one size agreed on
+  the number of one.
+
 ## [5.42.3] - 2026-12-29
 
 A patch (5.42.2 to 5.42.3): what 5.42.2 says on the console is in the report as well, with nothing new to call. The second and last release for

@@ -471,7 +471,8 @@ public class QueryTestIdTests : IDisposable
         [nameof(ScenarioEntry.ExampleValues)] = "exampleValues",
         // only when the run's first call warmed up, as notATest only on a scenario that is not a test
         [nameof(ScenarioEntry.WarmUpSeconds)] = "warmUpSeconds?",
-        [nameof(ScenarioEntry.NotATest)] = "notATest?"
+        [nameof(ScenarioEntry.NotATest)] = "notATest?",
+        [nameof(ScenarioEntry.ResultDefaulted)] = "resultDefaulted?"
     };
 
     private static readonly Dictionary<string, string> NotOnTheRow = new(StringComparer.Ordinal)
