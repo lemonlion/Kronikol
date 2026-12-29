@@ -196,7 +196,7 @@ public sealed partial class HistoryLedger
         /// <summary>For each line of <see cref="Lines"/>, whether it has no suite, and its place among the lines of its kind.</summary>
         private readonly List<(bool Unnamed, int Ordinal)> _from = [];
 
-        private readonly Dictionary<(string Roster, Owner Owner), Part?> _parts = [];
+        private readonly Dictionary<(string Roster, Owner Owner, string Absent), Part?> _parts = [];
         private readonly Dictionary<string, Content> _contents = new(StringComparer.Ordinal);
         private readonly Dictionary<string, HistoryRoster> _rosters = new(StringComparer.Ordinal);
         private FoundSuite? _unrivalled;
@@ -297,7 +297,7 @@ public sealed partial class HistoryLedger
                 return _isAlone ??= Suite is null
                     ? _own.Entries.TrueForAll(entry => entry.Roster is not { } hash || File.Roster(hash) is not { } roster || !HoldsAnothers(roster, source))
                     : Enumerable.Range(0, _unnamed.Entries.Count).Where(ordinal => !_unnamed.Repeats.Contains(ordinal)).Select(ordinal => _unnamed.Entries[ordinal]).All(entry =>
-                        MayBeOurs(entry) && (OwnerOf(entry.Id, source) == Owner.Folder || File.Roster(entry.RosterFromBefore!) is { } roster && AreNearlyAllIn(Known(source).Ids, ContentOf(roster, source).Ids)));
+                        MayBeOurs(entry) && (OwnerOf(entry.Id, source) == Owner.Folder || File.Roster(entry.RosterFromBefore!) is { } roster && AreNearlyAllIn(Known(source).Ids, ContentOf(roster, source).Ids) && !HadItsNameThere(entry, roster, source)));
         }
 
         /// <summary>The same where a run of a few tests this project has too, recorded in another project's folder, is that one's.</summary>
@@ -456,18 +456,21 @@ public sealed partial class HistoryLedger
 
         private Part? PartOf(HistoryRunEntry entry, LineSource source)
         {
-            if (entry.RosterFromBefore is not { } hash || File.Roster(hash) is not { } roster || OwnerOf(entry.Id, source) is var owner && owner == Owner.Another || HadItsNameThen(entry, source) || owner == Owner.Part && RanBeside(entry, roster, source))
+            if (entry.RosterFromBefore is not { } hash || File.Roster(hash) is not { } roster || OwnerOf(entry.Id, source) is var owner && owner == Owner.Another || HadItsNameThen(entry, source)
+                || owner == Owner.Part && (HadItsNameThere(entry, roster, source) || RanBeside(entry, roster, source)))
                 return null;
-            if (!_parts.TryGetValue((hash, owner), out var part))
-                _parts[(hash, owner)] = part = PartOf(roster, owner, source);
+            var absent = owner == Owner.Part ? AbsentFrom(entry, roster, source) : [];
+            var key = (hash, owner, string.Join('\n', absent));
+            if (!_parts.TryGetValue(key, out var part))
+                _parts[key] = part = PartOf(roster, owner, absent, source);
             return part;
         }
 
         /// <summary>What of a roster recorded with no suite is this project's; null when it is another's.</summary>
-        private Part? PartOf(HistoryRoster roster, Owner owner, LineSource source)
+        private Part? PartOf(HistoryRoster roster, Owner owner, IReadOnlyList<string> absent, LineSource source)
         {
             if (owner == Owner.Part)
-                return PartOfSeveral(roster, source);
+                return PartOfSeveral(roster, absent, source);
             var content = ContentOf(roster, source);
             if (owner == Owner.Scenarios && !(IsLikeIt(content.Ids, Known(source)) && !IsClaimed(roster, source)))
                 return null;

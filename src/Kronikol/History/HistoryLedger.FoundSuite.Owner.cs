@@ -55,8 +55,9 @@ public sealed partial class HistoryLedger
         private HashSet<string>? _ours;
         private readonly Dictionary<string, bool> _holdsAnothers = new(StringComparer.Ordinal);
         private readonly Dictionary<string, bool> _cameWith = new(StringComparer.Ordinal);
-        private readonly Dictionary<string, Dictionary<string, int>> _legsOf = new(StringComparer.Ordinal);
-        private readonly Dictionary<string, int> _mostLegs = new(StringComparer.Ordinal);
+        private readonly Dictionary<string, Dictionary<string, int>> _legsOn = new(StringComparer.Ordinal);
+        private Dictionary<string, int>? _mostLegs;
+        private readonly Dictionary<string, Look> _looks = new(StringComparer.Ordinal);
         private Dictionary<string, int>? _shared;
         private int? _saidFrom;
         private readonly Dictionary<string, int> _namedFrom = new(StringComparer.Ordinal);
@@ -203,14 +204,14 @@ public sealed partial class HistoryLedger
         /// <summary>
         /// Whether this project was in a line, were there no other suite that says it had its tests. One made since, whose few tests have the names of some of
         /// another's, was not: each copy on the line is one of those that say so. It was where a test of its is that nobody else had. And if it was there when their
-        /// suites were found, it was where there is a copy more of most of its tests there, or where the line is as good as its whole run.
+        /// suites were found, it was where there is a copy more of most of its tests there than those that can have been on the line explain, or where the line is as good as its whole run.
         /// </summary>
-        private bool HadAPlaceIn(HistoryRoster roster, LineSource source)
+        private bool HadAPlaceIn(HistoryRoster roster, IReadOnlyList<string> absent, LineSource source)
         {
             var (content, ids, held) = (ContentOf(roster, source), Said(source).Ids, File.TimesHeld(roster));
             var ours = held.Keys.Where(id => ids.Contains(content.Now(id))).ToList();
             return ours.Exists(id => Rivals(id, source).Count == 0)
-                || (ours.Count >= Math.Max(held.Count, Known(source).Most) * NearlyAll || ours.Count(id => held[id] > CopiesOf(Rivals(id, source), roster, source)) * 2 > ours.Count)
+                || (ours.Count >= Math.Max(held.Count, Known(source).Most) * NearlyAll || ours.Count(id => held[id] > CopiesOf(Rivals(id, source).Except(absent), roster, source)) * 2 > ours.Count)
                     && ours.SelectMany(id => Rivals(id, source)).Distinct(StringComparer.Ordinal).All(suite => CameWith(suite, source));
         }
 
@@ -218,35 +219,43 @@ public sealed partial class HistoryLedger
         /// How many copies of a test on a line some suites that had it account for: one for each leg of the job of each, which is how often most of what that
         /// suite alone had is there, or on the lines that hold some of that where this one, of a few tests, does not.
         /// </summary>
-        private int CopiesOf(IEnumerable<string> suites, HistoryRoster roster, LineSource source)
-        {
-            if (!_legsOf.TryGetValue(roster.Hash, out var legs))
-                _legsOf[roster.Hash] = legs = new Dictionary<string, int>(StringComparer.Ordinal);
-            return suites.Sum(suite =>
-            {
-                if (!legs.TryGetValue(suite, out var its))
-                {
-                    legs[suite] = its = LegsOf(suite, roster, source) ?? MostLegsOf(suite, source);
-                }
-                return its;
-            });
-        }
+        private int CopiesOf(IEnumerable<string> suites, HistoryRoster roster, LineSource source) =>
+            suites.Sum(suite => LegsOn(roster, source).TryGetValue(suite, out var legs) ? legs : MostLegsOf(suite, source));
 
-        private int? LegsOf(string suite, HistoryRoster roster, LineSource source)
+        /// <summary>
+        /// The legs each other suite has on a line, by how often what that one alone had is there; none for one that had nothing alone there. Of all of them at once: a repository of twenty projects
+        /// asks for each on every line.
+        /// </summary>
+        private Dictionary<string, int> LegsOn(HistoryRoster roster, LineSource source)
         {
+            if (_legsOn.TryGetValue(roster.Hash, out var legs))
+                return legs;
             var (content, ids) = (ContentOf(roster, source), Said(source).Ids);
-            var times = File.TimesHeld(roster).Where(test => !ids.Contains(content.Now(test.Key)) && Rivals(test.Key, source) is [var only] && only == suite).Select(test => test.Value).ToList();
-            return times.Count == 0 ? null : TimesOver(times);
+            var times = new Dictionary<string, List<int>>(StringComparer.Ordinal);
+            foreach (var (id, held) in File.TimesHeld(roster))
+                if (Rivals(id, source) is [var only] && !ids.Contains(content.Now(id)))
+                    (times.TryGetValue(only, out var its) ? its : times[only] = []).Add(held);
+            return _legsOn[roster.Hash] = times.ToDictionary(of => of.Key, of => TimesOver(of.Value), StringComparer.Ordinal);
         }
 
-        private int MostLegsOf(string suite, LineSource source) => _mostLegs.TryGetValue(suite, out var most) ? most
-            : _mostLegs[suite] = _unnamed.Entries.Select(e => e.RosterFromBefore).OfType<string>().Distinct(StringComparer.Ordinal).Select(File.Roster).OfType<HistoryRoster>().Max(roster => LegsOf(suite, roster, source)) ?? 1;
+        private int MostLegsOf(string suite, LineSource source)
+        {
+            if (_mostLegs is null)
+            {
+                _mostLegs = new Dictionary<string, int>(StringComparer.Ordinal);
+                foreach (var roster in _unnamed.Entries.Select(e => e.RosterFromBefore).OfType<string>().Distinct(StringComparer.Ordinal).Select(File.Roster).OfType<HistoryRoster>())
+                    foreach (var (its, legs) in LegsOn(roster, source))
+                        _mostLegs[its] = Math.Max(legs, _mostLegs.GetValueOrDefault(its));
+            }
+            return _mostLegs.GetValueOrDefault(suite, 1);
+        }
 
         /// <summary>
         /// Whether this project can have been there when the suite of another with the same tests was found, so that a run from before may be of either. It was
-        /// if its own first run in the file is not behind the other's, or is of one commit with it, as where one commit upgraded both; if a run like its own went
-        /// without a suite behind the other's first on that branch, or beside one of the other's in one run of CI; or if two such runs were of one commit. If none of these, it was copied from the other since, and
-        /// none is its.
+        /// if its own first run in the file is not behind the other's, or is of one commit with it, as where one commit upgraded both. And by the runs without a suite that hold just its
+        /// tests (<see cref="HoldsJustItsOwn"/>): if one stands behind the other's first on that branch, or the other ran elsewhere then (<see cref="RanElsewhere"/>); if two of them were of one
+        /// commit; or if several are nowhere near a whole run of the other's, as a small project's are not of a larger one that has all of its tests. If none of these, it was copied from the
+        /// other since, and none is its.
         /// </summary>
         private bool CameWith(string suite, LineSource source)
         {
@@ -262,13 +271,29 @@ public sealed partial class HistoryLedger
                     return _cameWith[suite] = true;
             }
             var alike = Enumerable.Range(0, _unnamed.Entries.Count).Where(place => MayBeOurs(_unnamed.Entries[place]) && !_unnamed.Repeats.Contains(place)
-                && File.Roster(_unnamed.Entries[place].RosterFromBefore!) is { } roster && ContentOf(roster, source).Ids is var held && AreNearlyAllIn(Said(source).Ids, held) && AreNearlyAllIn(held, Said(source).Ids)).ToList();
-            return _cameWith[suite] = alike.Exists(place => lines.Entries.Exists(e => e.Id == _unnamed.Entries[place].Id)) || alike.Exists(place => First(lines, _unnamed.Entries[place].Stream) is >= 0 and var first && _unnamed.Entries[place].Line > lines.Entries[first].Line)
-                || alike.Select(place => _unnamed.Entries[place]).Where(run => run.Commit is not null).GroupBy(run => (run.Stream, run.Commit))
-                    .Any(runs => runs.Select(run => CiRunOf(run.Id!)).Distinct(StringComparer.Ordinal).Count() > 1);
+                && HoldsJustItsOwn(_unnamed.Entries[place], suite, source)).Select(place => _unnamed.Entries[place]).ToList();
+            return _cameWith[suite] = alike.Exists(run => RanElsewhere(suite, run, File.Roster(run.RosterFromBefore!)!, source) || First(lines, run.Stream) is >= 0 and var first && run.Line > lines.Entries[first].Line)
+                || alike.Count > 1 && Said(source).Ids.Count < File.SaidBy(source).TimesSaid[suite] * NearlyAll
+                || alike.Where(run => run.Commit is not null).GroupBy(run => (run.Stream, run.Commit)).Any(runs => runs.Select(run => HistoryRunBuilder.CiRunOf(run.Id!)).Distinct(StringComparer.Ordinal).Count() > 1);
 
             static int First(HistorySuiteLines of, string? stream = null) =>
                 Enumerable.Range(0, of.Entries.Count).FirstOrDefault(place => (stream is null || of.Entries[place].Stream == stream) && !of.Repeats.Contains(place), -1);
+        }
+
+        /// <summary>
+        /// Whether a line holds nearly all of this project's tests and nearly nothing else. Of a line of several projects, with one that has the same tests (<paramref name="besides"/>), it is that
+        /// where the rest is known to have been a third's, which had none of these: then they are not that other's either, whose further tests are not there.
+        /// </summary>
+        private bool HoldsJustItsOwn(HistoryRunEntry entry, string besides, LineSource source)
+        {
+            if (File.Roster(entry.RosterFromBefore!) is not { } roster)
+                return false;
+            var (content, ids) = (ContentOf(roster, source), Said(source).Ids);
+            if (AreNearlyAllIn(content.Ids, ids) && AreNearlyAllIn(ids, content.Ids))
+                return true;
+            var ours = File.TimesHeld(roster).Keys.Count(id => ids.Contains(content.Now(id)));
+            var others = File.TimesHeld(roster).Keys.Count(id => !ids.Contains(content.Now(id)) && !Rivals(id, source).Any(suite => suite != besides && !File.RanUnderItsName(suite, entry)));
+            return ours >= ids.Count * NearlyAll && ours >= (ours + others) * NearlyAll;
         }
 
         /// <summary>
@@ -311,19 +336,47 @@ public sealed partial class HistoryLedger
         }
 
         /// <summary>
-        /// Whether a line that holds more than this project's tests is of a commit that another run of CI holds more of them for: then the project ran there, in a
-        /// workflow of its own, and the line is another project's, which has some of its names.
+        /// Whether a line that holds more than this project's tests is of a commit that another run of CI holds more of them for, or as many and less else: then the project ran
+        /// there, in a workflow of its own, and the line is another project's, which has some of its names or all of them.
         /// </summary>
         private bool RanBeside(HistoryRunEntry entry, HistoryRoster roster, LineSource source)
         {
-            if (entry.Commit is not { } commit || LookAt(roster, source) is var look && look.Known >= look.Tests * NearlyAll)
+            if (entry.Commit is null || LookAt(roster, source) is var look && look.Known >= look.Tests * NearlyAll)
                 return false;
-            _ofCommit ??= _unnamed.Entries.Where((e, place) => e is { Commit: not null, RosterFromBefore: not null, Id: not null } && !_unnamed.Repeats.Contains(place)).ToLookup(e => (e.Stream, e.Commit!));
-            return _ofCommit[(entry.Stream, commit)].Any(other => CiRunOf(other.Id!) != CiRunOf(entry.Id!) && File.Roster(other.RosterFromBefore!) is { } its && LookAt(its, source).Ours > look.Ours);
+            return BesideOnTheCommit(entry).Select(its => LookAt(its, source)).Any(its => its.Ours > look.Ours || its.Ours == look.Ours && its.Tests < look.Tests);
         }
 
-        /// <summary>A CI run's id without its attempt.</summary>
-        private static string CiRunOf(string id) => id[..Math.Max(0, id.LastIndexOf(':'))];
+        /// <summary>What the runs without a suite hold that are of a line's commit and of another run of CI.</summary>
+        private IEnumerable<HistoryRoster> BesideOnTheCommit(HistoryRunEntry entry)
+        {
+            _ofCommit ??= _unnamed.Entries.Where((e, place) => e is { Commit: not null, RosterFromBefore: not null, Id: not null } && !_unnamed.Repeats.Contains(place)).ToLookup(e => (e.Stream, e.Commit!));
+            return entry.Commit is not { } commit ? [] : _ofCommit[(entry.Stream, commit)].Where(other => HistoryRunBuilder.CiRunOf(other.Id!) != HistoryRunBuilder.CiRunOf(entry.Id!))
+                .Select(other => File.Roster(other.RosterFromBefore!)).OfType<HistoryRoster>();
+        }
+
+        /// <summary>
+        /// Whether this suite ran under its name on the commit of a line without one, in this run or in one of its lines. None of its runs of that commit is without a suite then, so the line is
+        /// another project's, whatever names the two have in common. But for a line that holds just what this project has: where the version of a package floats, one commit has runs of both kinds.
+        /// </summary>
+        private bool HadItsNameThere(HistoryRunEntry entry, HistoryRoster roster, LineSource source) =>
+            (entry.Commit is not null && entry.Commit == _run.Commit && _run.Aliases is { Count: > 0 } || File.RanUnderItsName(SuiteKey(Suite), entry))
+            && !(ContentOf(roster, source).Ids is var held && AreNearlyAllIn(held, Said(source).Ids) && AreNearlyAllIn(Said(source).Ids, held));
+
+        /// <summary>
+        /// Whether another suite ran under its name in the run of CI that a line without one is of, or on its commit, so that it was not on the line. Again but for a line of the commit alone that
+        /// holds just what that suite had.
+        /// </summary>
+        private bool RanElsewhere(string suite, HistoryRunEntry entry, HistoryRoster roster, LineSource source) =>
+            File.RanUnderItsName(suite, entry, inThatRun: true) || File.RanUnderItsName(suite, entry)
+                && !(File.HadBy(roster, source).GetValueOrDefault(suite) is var had && had >= File.TimesHeld(roster).Count * NearlyAll && had >= File.SaidBy(source).TimesSaid[suite] * NearlyAll);
+
+        /// <summary>
+        /// The suites that had tests of a line and were elsewhere: under their names (<see cref="RanElsewhere"/>), or without one in another run of CI on that commit, which holds more of their tests.
+        /// </summary>
+        private IReadOnlyList<string> AbsentFrom(HistoryRunEntry entry, HistoryRoster roster, LineSource source) =>
+            [.. File.HadBy(roster, source).Where(claim => RanElsewhere(claim.Key, entry, roster, source) || BesideOnTheCommit(entry).Any(its => File.HadBy(its, source).GetValueOrDefault(claim.Key) > claim.Value))
+                .Select(claim => claim.Key).Order(StringComparer.Ordinal)];
+
 
         /// <summary>What there is to know of a roster before it is asked whose each test is.</summary>
         /// <param name="Tests">How many tests it holds.</param>
@@ -334,6 +387,8 @@ public sealed partial class HistoryLedger
 
         private Look LookAt(HistoryRoster roster, LineSource source)
         {
+            if (_looks.TryGetValue(roster.Hash, out var look))
+                return look;
             var (content, ids, known) = (ContentOf(roster, source), Said(source).Ids, Known(source).Ids);
             var (tests, ours, familiar) = (0, 0, 0);
             var claims = new Dictionary<string, (int All, int Ours)>(StringComparer.Ordinal);
@@ -350,7 +405,7 @@ public sealed partial class HistoryLedger
                     claims[suite] = (all + 1, both + (isOurs ? 1 : 0));
                 }
             }
-            return new Look(tests, ours, familiar, claims);
+            return _looks[roster.Hash] = new Look(tests, ours, familiar, claims);
         }
 
         /// <summary>
@@ -363,25 +418,33 @@ public sealed partial class HistoryLedger
         /// this project's, or accounted for by another suite's word and the test has several rows still. They are read as a line with a suite is. Otherwise
         /// nothing says which copy is whose, and what they do not agree on is not known.</para>
         /// </summary>
-        private Part? PartOfSeveral(HistoryRoster roster, LineSource source)
+        private Part? PartOfSeveral(HistoryRoster roster, IReadOnlyList<string> absent, LineSource source)
         {
             var (look, content, ids, known, held) = (LookAt(roster, source), ContentOf(roster, source), Said(source).Ids, Known(source), File.TimesHeld(roster));
             // A project that has not said yet what its ids were may be one made since.
-            if (look.Ours * 2 <= known.Most && (look.Tests == 0 || look.Known < look.Tests * NearlyAll) || (_isUnrivalled || !File.SaysIds(SuiteKey(Suite))) && !HadAPlaceIn(roster, source))
+            if (look.Ours * 2 <= known.Most && (look.Tests == 0 || look.Known < look.Tests * NearlyAll) || (_isUnrivalled || !File.SaysIds(SuiteKey(Suite))) && !HadAPlaceIn(roster, absent, source))
                 return null;
 
-            var legs = TimesOver([.. held.Where(test => ids.Contains(content.Now(test.Key)) && OthersThatHad(test.Key, source).Count == 0).Select(test => test.Value / RowsOf(content.Now(test.Key)))]);
+            // A suite that ran elsewhere has no claim to a line that holds just this project's tests, each no more often than it has them. To any other it keeps it: what else is there, or is there
+            // once more, may be of a project nobody has heard of yet, which has these names too, and whose results would be read for this one's.
+            if (absent.Count > 0 && !(AreNearlyAllIn(ids, content.Ids) && AreNearlyAllIn(content.Ids, ids) && held.All(test => test.Value <= RowsOf(content.Now(test.Key)))))
+                absent = [];
+            if (absent.Count > 0)
+                look = look with { Claims = look.Claims.Where(claim => !absent.Contains(claim.Key)).ToDictionary(StringComparer.Ordinal) };
+            IReadOnlyList<string> WhoElseHad(string id) => absent.Count == 0 ? OthersThatHad(id, source) : [.. OthersThatHad(id, source).Except(absent)];
+
+            var legs = TimesOver([.. held.Where(test => ids.Contains(content.Now(test.Key)) && WhoElseHad(test.Key).Count == 0).Select(test => test.Value / RowsOf(content.Now(test.Key)))]);
             bool IsMore(string id) => held[id] > legs * RowsOf(content.Now(id));
 
             // And whoever had one of this project's tests was, if that is there more often than this project explains.
             var others = OthersOn(look, source);
-            others.UnionWith(held.Keys.Where(id => ids.Contains(content.Now(id)) && IsMore(id)).SelectMany(id => OthersThatHad(id, source)));
-            bool IsClaimed(string id) => others.Count > 0 && OthersThatHad(id, source).Any(others.Contains);
+            others.UnionWith(held.Keys.Where(id => ids.Contains(content.Now(id)) && IsMore(id)).SelectMany(WhoElseHad));
+            bool IsClaimed(string id) => others.Count > 0 && WhoElseHad(id).Any(others.Contains);
             var isAccountedFor = held.Keys.All(id => known.Ids.Contains(content.Now(id)) || IsClaimed(id));
             // One more than there is now is a row taken away since. Beside another project it is that only of a test with several rows still: of any other it may
             // be that project's, which has it no more and so does not say that it had.
             bool IsOurs(string id) => !IsClaimed(id) && (!IsMore(id) || isAccountedFor && (others.Count == 0 || RowsOf(content.Now(id)) > 1));
-            bool MayHoldOurs(string id) => IsMore(id) && held[id] > CopiesOf(OthersThatHad(id, source).Where(others.Contains), roster, source);
+            bool MayHoldOurs(string id) => IsMore(id) && held[id] > CopiesOf(WhoElseHad(id).Where(others.Contains), roster, source);
 
             var positionsOf = new Dictionary<string, List<int>>(StringComparer.Ordinal);
             for (var i = 0; i < roster.Count; i++)
@@ -481,7 +544,48 @@ public sealed partial class HistoryLedger
                 timesSaid[suite] = timesSaid.GetValueOrDefault(suite) + 1;
             }
         _saidBy = (by, timesSaid, lines);
+        _hadBy.Clear();
         return (by, timesSaid);
+    }
+
+    private (HashSet<(string Suite, string Run)> InRun, HashSet<(string Suite, string Commit)> OnCommit, int Lines)? _ranAs;
+
+    /// <summary>
+    /// Whether a suite ran under its name in the run of CI a line without one is of, or on its commit, on a Kronikol that finds every project's: a commit has one version of a package, so no run of
+    /// that suite's there is without its name.
+    /// </summary>
+    private bool RanUnderItsName(string suite, HistoryRunEntry entry, bool inThatRun = false)
+    {
+        var lines = _lines.Values.Sum(of => of.Entries.Count);
+        if (_ranAs is not { } ran || ran.Lines != lines)
+        {
+            ran = ([], [], lines);
+            foreach (var (name, of) in _lines)
+                foreach (var its in of.Entries)
+                    if (its is { IsNamedFromBefore: false, Id: { } id })
+                    {
+                        ran.InRun.Add((name, HistoryRunBuilder.CiRunOf(id)));
+                        if (its.Commit is { } commit) ran.OnCommit.Add((name, commit));
+                    }
+            _ranAs = ran;
+        }
+        return entry.Id is { } run && ran.InRun.Contains((suite, HistoryRunBuilder.CiRunOf(run))) || !inThatRun && entry.Commit is { } on && ran.OnCommit.Contains((suite, on));
+    }
+
+    private readonly Dictionary<string, Dictionary<string, int>> _hadBy = new(StringComparer.Ordinal);
+
+    /// <summary>How many of a roster's ids each suite says it had (<see cref="SaidBy"/>): asked for each line by the reading of every suite, and the same for all of them.</summary>
+    private Dictionary<string, int> HadBy(HistoryRoster roster, LineSource source)
+    {
+        var saidBy = SaidBy(source).By;
+        if (_hadBy.TryGetValue(roster.Hash, out var had))
+            return had;
+        had = new Dictionary<string, int>(StringComparer.Ordinal);
+        foreach (var id in TimesHeld(roster).Keys)
+            if (saidBy.TryGetValue(id, out var suites))
+                foreach (var suite in suites)
+                    had[suite] = had.GetValueOrDefault(suite) + 1;
+        return _hadBy[roster.Hash] = had;
     }
 
     /// <summary>How often a roster holds each of its ids.</summary>

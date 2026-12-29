@@ -1,0 +1,21 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- The third reader's random repositories (Worlds.cs), on this checkout's source or, with -p:Tree=<checkout>/, on another's. The assembly has the core
+       suite's name, which is the one Kronikol and its tool show their internals to. -->
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <AssemblyName>Kronikol.Tests</AssemblyName>
+    <RootNamespace>Exp</RootNamespace>
+    <OutputType>Exe</OutputType>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <IsPackable>false</IsPackable>
+    <GenerateDocumentationFile>false</GenerateDocumentationFile>
+    <LangVersion>preview</LangVersion>
+    <NoWarn>$(NoWarn);1591;NU1903;CS8632;MSB3277</NoWarn>
+    <Tree Condition="'$(Tree)' == ''">$(MSBuildThisFileDirectory)../../../../</Tree>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="$(Tree)src/Kronikol/Kronikol.csproj" />
+    <ProjectReference Include="$(Tree)src/Kronikol.Tool/Kronikol.Tool.csproj" />
+  </ItemGroup>
+</Project>

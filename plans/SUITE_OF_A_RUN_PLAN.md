@@ -235,6 +235,10 @@ any ledger. A line without a suite counts when all of these hold:
   says one for each. So another workflow's smoke test, of one name both have, is not taken for a small run of this project, and is that project's own.
 - **The suite did not have its name then.** A line behind which stands one that an earlier Kronikol recorded under the suite's name, with a test of it, is another project's:
   a project that always had a name says that its ids were others too, from its first project reference on.
+- **The suite did not run under its name on that commit** (since the patch after 5.43.1), in the run that reads or in a line that a Kronikol wrote which finds it. A commit has one version of a package, so
+  none of the project's runs there is without its name, and a line without one is a neighbour's. But for a line that holds just what the project has: where the version floats, one commit has runs of both kinds.
+- **No other run without a suite of that commit is a better one.** A line that holds others' tests too is another project's where a run of the same commit, in another run of CI, holds more of this project's tests, or
+  as many and less else: the project ran there, in a workflow of its own.
 
 **Another project was on a line** when the line holds most of what it alone had, or, of one that had nothing alone, most of what it had and as much as this project's;
 or when one of this project's tests that it had too is there once more than this project explains. A test or two of its says nothing: two projects
@@ -242,7 +246,13 @@ have a test of one name, and this project may have deleted its own since.
 
 **A project made since the upgrade has no runs from before,** whatever its tests are called. One made from a template has the names of a few of another's. One copied from another has them all, and is
 told from one that was always there by its first run on the branch: that stands behind the other's first, is of another commit, and no run like it went without a suite after that one,
-nor did two of one commit before it. Such a project does not say that its tests had the old ids. A line that says so is believed, so it would take the other's runs away, and its quarantines on.
+nor did two of one commit before it. Nor does a run like it stand beside one of the other's that has its name, in one run of CI or on one commit; and where the other has more tests than it, several runs that hold
+just its own say that it was there, as they are no whole ones of the other's. Such a project does not say that its tests had the old ids. A line that says so is believed, so it would take the other's runs away,
+and its quarantines on.
+
+**A suite that ran elsewhere has no claim to a line that holds just this project's tests,** each no more often than it has them: under its name in that run of CI or on that commit, or without one in another run of the
+commit that holds more of its tests. To a line that holds others' tests as well it keeps its claim. What else is there may be of a project nobody has heard of yet, which has these names too: random
+repositories showed its results read for this one's as soon as the claim was dropped there.
 
 **Where it cannot tell, it reads nothing.** A history that lacks some runs is a shorter one. A history with another project's results in it says
 what is not so, which is what #194 is about.
@@ -336,11 +346,12 @@ quadratic for a whole suite, so it gets an index.
   both results, as it did: to call them unknown would turn a gate red over a known failure in a project that changed nothing. So the other's is `absent` once.
 - **Until another project has run on the new version, its runs can look like this one's** where nearly all of its tests are this one's too. So the first run of one of
   two projects with the same tests, the first runs of a project made from another's template, and those beside a smoke project of one shared test in a workflow of its own
-  can read the other's, and take a real break for a flaky test. After that its own lines claim them. A line of a project that writes the ledger itself on CI, laid over
-  by another's, is the same for the tests both have. A project with the tests of another, in a workflow of its own, that first runs a commit or more after that one was
-  upgraded, and never ran twice of one commit beside it, passes for one copied since: the other reads its runs too.
+  can read the other's, and take a real break for a flaky test: of runs from before this project had its name, or of commits it did not run on. After that its own lines claim them. A line of a project that
+  writes the ledger itself on CI, laid over by another's, is the same for the tests both have. A project with nearly the same tests as another, in a workflow of its own, that first runs a commit or more
+  after that one was upgraded, and never ran on one commit with it, passes for one copied since: the other reads its runs too.
 - **A test two projects of one job have by one name** has a result in the lines from before only where all copies agree. A failure of it that the ledger knew, and that the other project's did not
-  share, reads as a new one in the first run on the new version, and trips the gate, once: the suite's own lines have it from then on.
+  share, reads as a new one in the first run on the new version, and trips the gate, once: the suite's own lines have it from then on. A flaky one can do so again, each time it fails until the suite's own lines
+  show that it is: what is not known of it does not count. A break is not hidden by it.
 - **A test that two projects of one job had, and one of them deleted or renamed in the commit of the upgrade,** has a result in their lines only where both copies agree: nobody says any more that the other had it.
   The same holds for a failure of the one that is left.
 - **A run that was called partial, and holds as many tests as any that is left,** is taken for a whole one where a prune has taken out what it was held against.
@@ -598,3 +609,11 @@ The reader's thirty-one stories, played again on the result, end with the exit c
 missed where most of a project's tests had been renamed. CI showed five facts in Kronikol's own MSTest and NUnit 4 projects that computed an id with no suite: the core suite does not run those projects.
 And one thing that the next change to the ledger has to know (#246 R4, which lets the names a bridge holds go with the last run of its suite and rule): a suite's bridge can be for the runs its project recorded
 without one. A fact says so.
+
+**After the release** the third reader's program was made part of the harness (`checks/reader/`), and one thing in it corrected: it gave each workflow of a push a commit of its own, where a push starts them all on one.
+Asked again, and only for what is read once every project has run on the new version, repositories of several projects that share six in ten of their names, each in a workflow of its own and upgraded one after the
+other, still showed a project that reads another's runs, and one whose history was lost for good. Both are what a commit says and was not asked: that a suite ran there under its name. And a run that
+holds as many of a project's tests as the one beside it, and nothing else, is that project's, where only one that held more had been. In 88 repositories of the
+worst kinds the gates that miss a break went from 13 readings to 2, another project's results from 375 to 71 and lost results from 325 to 143, and no kind was read worse. A first version dropped a suite's claim on every line of
+such a commit. It gained some history where a job runs several projects, and lost what the claim had kept out by accident: the results of a project nobody had heard of yet. A sixth kind of the core suite's random
+repositories, a workflow for each project, holds it.

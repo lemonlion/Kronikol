@@ -4,6 +4,24 @@ All notable changes to this project will be documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/), and this project adheres to [Semantic Versioning](https://semver.org/).
 
+## [5.45.3] - 2026-12-29
+
+A patch (5.45.2 to 5.45.3): bug fixes, nothing new to call. Follows 5.43.1 for #194 (`plans/SUITE_OF_A_RUN_PLAN.md`, 5.2 and 14).
+
+It is about repositories on CI with **several test projects that share many of their test names**, as services made from one template do, **each with a
+workflow of its own and upgraded one after the other** past 5.43.1. Where one commit upgrades them all it hardly shows.
+
+### Fixed
+
+- **A project could read a neighbour's results as its own until that one was upgraded too.** A run that was recorded without a suite counts as a project's by the tests it holds. The neighbour's
+  runs went on having none, and on the commits after the project's own upgrade they were still taken for it, so a test that broke could read as one that
+  had been failing for long, and pass the gate. A suite that ran under its name on a commit has no run without one there: such a run is another project's now. So is one from before the upgrade that
+  holds all of the project's tests and others, where a run of the same commit holds just the project's.
+- **A small project whose every test has the name of one of a larger project lost its history** when the larger one was upgraded a commit earlier or more. It passed for a copy made since: its known
+  failures were new ones, and its earlier runs were read as the larger project's. It is known by its own earlier runs now, which hold just its tests, and by the larger one's own runs of the same commits beside them.
+- **Two runs of one commit are told apart on a CI whose run ids the host gives** (`HistoryRunId`). All of them passed for one run.
+- **A merged report of many projects is read faster in the time after the upgrade.** Twenty projects of 200 tests with 50 runs from before took the gate 13 seconds of processor time, and take 8.
+
 ## [5.45.2] - 2026-12-29
 
 A patch (5.45.1 to 5.45.2): two things a table of a parameterised test left out, in a run's report and a merged one alike. Closes #299, found while building #153.

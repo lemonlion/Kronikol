@@ -50,7 +50,10 @@ public class HistorySuiteFoundWorldTests
         SeveralThatAppend,
 
         /// <summary>Two projects of much the same size built into one output folder on a developer's machine, run one after the other.</summary>
-        InOneFolder
+        InOneFolder,
+
+        /// <summary>Several projects made from one template, so that many of their tests have one name, each in a workflow of its own: a push starts one CI run for each, of one commit.</summary>
+        AWorkflowEach
     }
 
     private sealed class Test(string name, Random random, bool shared = false)
@@ -132,7 +135,7 @@ public class HistorySuiteFoundWorldTests
         private readonly List<string> _shared = ["Handles the message", "Starts", "Stops"];
         public int Compared, Bridged, WithVerdicts;
 
-        private readonly bool _offCi = where is Where.Local or Where.InOneFolder, _appends = where is not (Where.OneOnCi or Where.SeveralOnCi), _several = where is Where.SeveralOnCi or Where.SeveralThatAppend;
+        private readonly bool _offCi = where is Where.Local or Where.InOneFolder, _appends = where is not (Where.OneOnCi or Where.SeveralOnCi or Where.AWorkflowEach), _several = where is Where.SeveralOnCi or Where.SeveralThatAppend;
 
         public void Dispose()
         {
@@ -143,14 +146,16 @@ public class HistorySuiteFoundWorldTests
         {
             _asItWas = new Books(Path.Combine(_root, "was"), namedAllAlong: false);
             _namedAllAlong = new Books(Path.Combine(_root, "named"), namedAllAlong: true);
-            var count = where switch { Where.OneOnCi => 1, Where.InOneFolder => 2, _ => _random.Next(1, 5) };
+            var count = where switch { Where.OneOnCi => 1, Where.InOneFolder => 2, Where.AWorkflowEach => _random.Next(2, 5), _ => _random.Next(1, 5) };
+            if (where == Where.AWorkflowEach)
+                _shared.AddRange(["Responds", "Serves the docs", "Checks its health", "Says its version", "Reads its settings", "Refuses a stranger", "Limits a caller"]);
             for (var p = 0; p < count; p++)
             {
                 var project = new Project($"Project{p}.Tests", alwaysNamed: p > 0 && where != Where.InOneFolder && _random.Next(4) == 0, SmallerFrom());
                 foreach (var name in _shared.Where(_ => _random.Next(2) == 0))
                     project.Tests.Add(new Test(name, _random, shared: true));
                 project.InTwo = where == Where.Local && _random.Next(4) == 0;
-                for (var t = project.InTwo ? 33 : where == Where.InOneFolder ? _random.Next(7, 10) : _random.Next(2, 12); t > 0; t--)
+                for (var t = project.InTwo ? 33 : where switch { Where.InOneFolder => _random.Next(7, 10), Where.AWorkflowEach => _random.Next(1, 5), _ => _random.Next(2, 12) }; t > 0; t--)
                     project.Tests.Add(new Test($"Does {p}.{project.Next++}", _random));
                 project.Room = _several ? project.Tests.Count - 1 : project.InTwo || where == Where.InOneFolder ? 2 : int.MaxValue;
                 project.Spare = where != Where.Local ? 0 : project.InTwo ? 1 : int.MaxValue;
@@ -276,12 +281,13 @@ public class HistorySuiteFoundWorldTests
             }
             if (!_appends)
                 foreach (var books in new[] { _asItWas, _namedAllAlong })
-                {
-                    var (output, error) = (new StringWriter(), new StringWriter());
-                    var exit = HistoryCommand.Run(["record", books.Fragments(run), "--history", books.Ledger], output, error, Env(run, branch));
-                    Assert.True(exit == 0, $"{output}{error}{_story}");
-                    Assert.DoesNotContain("renamed", output.ToString(), StringComparison.Ordinal);
-                }
+                    foreach (var workflow in where == Where.AWorkflowEach ? ran.Select(project => (Project?)project) : [null])
+                    {
+                        var (output, error) = (new StringWriter(), new StringWriter());
+                        var exit = HistoryCommand.Run(["record", workflow is null ? books.Fragments(run) : Path.Combine(books.Fragments(run), workflow.Suite), "--history", books.Ledger], output, error, Env(run, branch, workflow));
+                        Assert.True(exit == 0, $"{output}{error}{_story}");
+                        Assert.DoesNotContain("renamed", output.ToString(), StringComparison.Ordinal);
+                    }
             // What has no suite before or after the upgrade reads what it would have, once the projects it was recorded with have theirs.
             if (ingested is var (ingestWas, ingestNamed, ingestedAt) && allSaidTheirs && !_ingest!.Tests.Exists(t => t.Shared))
             {
@@ -292,6 +298,9 @@ public class HistorySuiteFoundWorldTests
             }
             foreach (var (project, was, named, bridged, leg) in read)
             {
+                // Until each of them has run on the new version, a run of one's own workflow can be another's of the same names (plan 5.6).
+                if (where == Where.AWorkflowEach && !allSaidTheirs)
+                    continue;
                 Compared++;
                 Bridged += bridged;
                 WithVerdicts += named.Scenarios.Count(s => s.Primary != HistoryVerdictKind.Stable) + named.Absent.Count + named.FailingOutside.Count;
@@ -383,10 +392,10 @@ public class HistorySuiteFoundWorldTests
 
         private static string IdOf(Books books, Project project, string name) => ScenarioStableId.Compute(books.SuiteOf(project), "Messages", name);
 
-        private static Func<string, string?> Env(int run, string branch) => name => name switch
+        private Func<string, string?> Env(int run, string branch, Project? workflow = null) => name => name switch
         {
             "GITHUB_ACTIONS" => "true",
-            "GITHUB_RUN_ID" => (9000 + run).ToString(CultureInfo.InvariantCulture),
+            "GITHUB_RUN_ID" => (workflow is null ? 9000 + run : 9000 + 10 * run + _projects.IndexOf(workflow)).ToString(CultureInfo.InvariantCulture),
             "GITHUB_RUN_ATTEMPT" => "1",
             "GITHUB_REF_NAME" => branch,
             "GITHUB_BASE_REF" => branch == "main" ? null : "main",
@@ -404,7 +413,7 @@ public class HistorySuiteFoundWorldTests
             if (!File.Exists(books.Ledger))
                 File.WriteAllText(books.Ledger, HistoryJson.HeaderLine(Before) + "\n");
             var suite = books.SuiteOf(project);
-            var env = _offCi ? _ => null : Env(run, branch);
+            var env = _offCi ? _ => null : Env(run, branch, where == Where.AWorkflowEach ? project : null);
             var features = new[]
             {
                 new Feature
@@ -480,6 +489,7 @@ public class HistorySuiteFoundWorldTests
     [InlineData(Where.SeveralOnCi)]
     [InlineData(Where.SeveralThatAppend)]
     [InlineData(Where.InOneFolder)]
+    [InlineData(Where.AWorkflowEach)]
     public void A_project_reads_after_the_upgrade_what_it_would_have_read_with_a_name_all_along(Where where)
     {
         var (compared, bridged, verdicts) = (0, 0, 0);
