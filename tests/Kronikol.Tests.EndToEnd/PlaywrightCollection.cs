@@ -14,6 +14,9 @@ public static class PlaywrightCollections
     public const string Reports = "Playwright.Reports";
     public const string Scenarios = "Playwright.Scenarios";
     public const string Mobile = "Playwright.Mobile";
+
+    /// <summary>For a test that takes the whole machine: nothing runs beside it, as other tests hold a page's times to a budget.</summary>
+    public const string Alone = "Playwright.Alone";
 }
 
 [CollectionDefinition(PlaywrightCollections.Zoom)]
@@ -36,3 +39,6 @@ public class ScenariosCollection : ICollectionFixture<PlaywrightFixture> { }
 
 [CollectionDefinition(PlaywrightCollections.Mobile)]
 public class MobileCollection : ICollectionFixture<PlaywrightFixture> { }
+
+[CollectionDefinition(PlaywrightCollections.Alone, DisableParallelization = true)]
+public class AloneCollection { }

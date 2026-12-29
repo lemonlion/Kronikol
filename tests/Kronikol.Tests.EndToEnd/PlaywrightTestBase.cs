@@ -104,9 +104,10 @@ public abstract class PlaywrightTestBase : IAsyncLifetime
 
     /// <summary>
     /// Runs a fact that goes through a page by a long script, and where the page has not answered within <paramref name="limitMs"/>,
-    /// once more from the start on a page of its own. On a busy Linux machine the page of 1 such row in 700 stood still in the middle
-    /// of its script, a released report's as often as a new one's: no frame, no timer, its process idle (2026-12-29). A script has no
-    /// time limit of its own, and one row held its CI lane until that was cancelled at an hour.
+    /// once more from the start on a page of its own: a script has no time limit of its own, and one row held its CI lane until that
+    /// was cancelled at an hour. On a busy Linux machine the page of 1 such row in 700 stood still in the middle of its script, a
+    /// released report's as often as a new one's (2026-12-29). That was Chromium losing a wake-up of the threads that paint, which
+    /// <see cref="SuiteChromium.DisableBestEffortTasks"/> now prevents; this stays for whatever else can hold a page.
     /// </summary>
     protected async Task AnsweredAsync(Func<Task> fact, int limitMs = 240000)
     {
