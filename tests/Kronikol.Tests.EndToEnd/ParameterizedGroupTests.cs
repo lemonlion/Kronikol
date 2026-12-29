@@ -1,5 +1,6 @@
 using Microsoft.Playwright;
 using Kronikol.Reports;
+using Kronikol.Tracking;
 using static Kronikol.DefaultDiagramsFetcher;
 
 namespace Kronikol.Tests.EndToEnd;
@@ -167,6 +168,48 @@ public class ParameterizedGroupTests : PlaywrightTestBase
 
         File.Copy(path, Path.Combine(OutputDir, fileName), true);
         return new Uri(path).AbsoluteUri;
+    }
+
+    /// <summary>
+    /// The line that a scenario made no calls comes and goes with the row that made none (#299): in a table where no row has a diagram, beside a row that has one, and
+    /// under a diagram of assertion notes alone, where a table said nothing.
+    /// </summary>
+    [Fact]
+    public async Task A_row_that_made_no_calls_says_so_while_it_is_chosen()
+    {
+        const string arrow = "@startuml\ncaller -> orders: GET: /orders\norders --> caller: 200 OK\n@enduml";
+        const string notes = "@startuml\nhnote across <<assertionNote>> #lightgreen\nthe name is refused\nend note\n@enduml";
+        (string Outline, string? Diagram)[] rows = [("Validates", null), ("Validates", null), ("Orders", arrow), ("Orders", null), ("Orders", notes)];
+        var at = new DateTimeOffset(2026, 12, 29, 10, 0, 0, TimeSpan.Zero);
+        var scenarios = rows.Select((row, i) => new Scenario
+        {
+            Id = "c" + i, DisplayName = $"{row.Outline}(input: {i})", OutlineId = row.Outline, ExampleValues = new() { ["input"] = i.ToString() }, Result = ExecutionResult.Passed
+        }).ToArray();
+        var request = new RequestResponseLog("Orders", "c2", HttpMethod.Get, null, new Uri("http://orders/orders"), [], "orders", "caller", RequestResponseType.Request, Guid.NewGuid(), Guid.NewGuid(), false) { Timestamp = at };
+        var path = ReportGenerator.GenerateHtmlReport(
+            rows.Select((row, i) => (row.Diagram, i)).Where(d => d.Diagram is not null).Select(d => new DiagramAsCode("c" + d.i, "", d.Diagram!)).ToArray(),
+            [new Feature { DisplayName = "Rows and calls", Scenarios = scenarios }], at.UtcDateTime, at.UtcDateTime.AddSeconds(1), null, Path.Combine(TempDir, "RowsWithoutCalls.html"), "Rows and calls", true,
+            trackedLogs: [request, request with { Type = RequestResponseType.Response, StatusCode = System.Net.HttpStatusCode.OK, Timestamp = at.AddMilliseconds(5) }], showNoInteractionsMarker: true);
+        File.Copy(path, Path.Combine(OutputDir, "RowsWithoutCalls.html"), true);
+
+        await Page.GotoReportAsync(new Uri(path).AbsoluteUri);
+        await ExpandAllFeaturesAsync();
+        await ExpandAllScenariosAsync();
+
+        await Says("Validates", 0, true);
+        await Says("Validates", 1, true);
+        await Says("Orders", 0, false);
+        await Says("Orders", 1, true);
+        await Says("Orders", 2, true);
+        await Says("Orders", 0, false);
+
+        async Task Says(string outline, int row, bool said)
+        {
+            var group = Page.Locator("details.scenario-parameterized").Filter(new() { HasText = outline }).First;
+            await group.Locator("table.param-test-table tbody tr").Nth(row).ClickAsync();
+            await Expect(group.Locator("table.param-test-table tbody tr").Nth(row)).ToHaveClassAsync(new System.Text.RegularExpressions.Regex("row-active"));
+            await Expect(group.Locator("[data-no-interactions]:visible")).ToHaveCountAsync(said ? 1 : 0);
+        }
     }
 
     private async Task ExpandFeatures()
