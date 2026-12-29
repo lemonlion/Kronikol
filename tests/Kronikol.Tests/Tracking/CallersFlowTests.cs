@@ -95,7 +95,8 @@ public class CallersFlowTests
             ["ReportScanner.WindowCapForTests"] = forTests,
             ["ReportSnapshot.MemoryLimitForTests"] = forTests,
             ["RunEndOutput.Active"] = writing,
-            ["RunFileCollector.Active"] = writing
+            ["RunFileCollector.Active"] = writing,
+            ["RunSuite.AnswerForTests"] = forTests
         };
 
         Assert.Equal(left.Keys.Order(StringComparer.Ordinal), StaticFieldsOf(typeof(AsyncLocal<>)));

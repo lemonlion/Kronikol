@@ -189,7 +189,7 @@ public class HistoryOutputsTests : IDisposable
     public void A_later_attempt_of_the_same_run_from_another_process_is_overlaid_on_its_line()
     {
         Run("r1", "test:1:1", Features(ExecutionResult.Failed));
-        HistoryRunContext.ForgetAppendsForTests();
+        HistoryRunContext.ForgetAppendsForTests(Ledger);
         // The retry: only the scenario that failed, and it passes.
         Run("r1", "test:1:1", Features(ExecutionResult.Passed)[..1]);
 

@@ -259,6 +259,10 @@ matters.
     History action's folder still names an older tool in its `VERSION` file. The run is recorded and every member
     the tool does not know is kept as it was, but its fingerprints are folded by the older tool's rules. Install
     the newer tool before reading anything into the next run's behaviour verdicts.
+  - `! a report newer than this tool, gated as this tool reads it: written by Kronikol X, this is Kronikol.Tool Y`
+    (`history gate`) — the exit code is the older tool's reading of the newer report. A release can change how a
+    scenario is found among its earlier runs, and then a failure the ledger has known for weeks reads as new
+    here. Install the newer tool and gate again before looking for a cause.
   - `! 1 suite of the old report is not in the new one, so its scenarios read as gone: Payments.Tests (48)`, and the
     same with `read as new` the other way round (`diff`) — one report holds a test project the other does not, under that
     name. With one such line that project did not run in the other report, and what is listed under `Gone` or `New` with
@@ -273,6 +277,11 @@ matters.
     projects that an older Kronikol made and gave no suite, a Kronikol4J run beside a .NET one), `diff` refuses with
     exit 2 and names the side or the suites, rather than reporting every scenario as both new and gone. Merge the
     old shards again with a current Kronikol, or start a new baseline.
+  - `! the old report names no suite, so the scenarios of Orders.Tests are matched by the ids they would have without it`
+    (`diff`; `new` where that is the one without) — a Kronikol before 5.43.0 found no suite for this project, and the
+    other report names it. Tests are paired by their names, which is right where both files are one project's: check
+    that they are, since `diff` cannot tell. A `sid:` differs from one file to the other, so take an address from the
+    file you ask.
   - `! old: a mergeable file written before 3.1.0 carries no interactions — tracked calls not compared`
     and `! new: a mergeable file written before 3.1.0 carries no interactions — tracked calls not compared`
     (`diff`) — that side cannot hold traffic at all, so its emptiness is not a run that lost every call.

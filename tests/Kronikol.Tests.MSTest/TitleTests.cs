@@ -52,7 +52,7 @@ public class TitleTests
         var (name, stableId, stableIdName) = Written(feature);
         Assert.AreEqual("Gets the UK VAT rate", name);
         Assert.AreEqual("Gets the uk vat rate", stableIdName);
-        Assert.AreEqual(ScenarioStableId.Compute(null, "Order Tests", "Gets the uk vat rate"), stableId);
+        Assert.AreEqual(ScenarioStableId.Compute(RunSuite.Current, "Order Tests", "Gets the uk vat rate"), stableId);
     }
 
     [TestMethod]
@@ -66,7 +66,7 @@ public class TitleTests
         // 5.16.4 re-bracketed it as a method's arguments, "Orders are sent to kafka [v1.2]", and hashed that row
         var (_, stableId, stableIdName) = Written(feature);
         Assert.AreEqual("Orders are sent to kafka [v1.2]", stableIdName);
-        Assert.AreEqual(ScenarioStableId.Compute(null, "Order Tests", "Orders are sent to kafka [v1.2]", "Orders are sent to kafka",
+        Assert.AreEqual(ScenarioStableId.Compute(RunSuite.Current, "Order Tests", "Orders are sent to kafka [v1.2]", "Orders are sent to kafka",
             new Dictionary<string, string> { ["arg0"] = "v1.2" }), stableId);
     }
 
@@ -85,7 +85,7 @@ public class TitleTests
         Assert.AreEqual("Adds VAT", ParameterGrouper.Analyze(feature.Scenarios).Groups.Single().GroupDisplayName);
         var (_, stableId, stableIdName) = Written(new Feature { DisplayName = feature.DisplayName, Scenarios = [row] });
         Assert.AreEqual("Adds vat [1,2]", stableIdName);
-        Assert.AreEqual(ScenarioStableId.Compute(null, "Order Tests", "Adds vat [1,2]", "Adds vat",
+        Assert.AreEqual(ScenarioStableId.Compute(RunSuite.Current, "Order Tests", "Adds vat [1,2]", "Adds vat",
             new Dictionary<string, string> { ["net"] = "1", ["rate"] = "2" }), stableId);
     }
 

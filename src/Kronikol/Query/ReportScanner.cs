@@ -222,6 +222,7 @@ internal static class ReportScanner
         private string[] _featureTags = [];
         private readonly List<string> _pendingFeatureTags = [];
         private string? _featureSourceFile;
+        private string? _featureStableIdName;
         private int _scenarioOrdinal;
         private int _interactionOrdinal;
         private int _backgroundOrdinal;
@@ -376,6 +377,8 @@ internal static class ReportScanner
                 "features", "scenarios", "httpInteractions", "annotations", "attachments", "diagnostics",
                 "steps", "backgroundSteps", "subSteps", "headers", "tags", "labels", "categories", "exampleValues",
                 "diagrams", "comments", "parameters", "attempt", "endedAt",
+                // What an id was computed from, where that is not the names shown.
+                "outlineId", "keyedByOutline", "stableIdName", "stableIdOutlineId", "stableIdExampleValues",
                 // The first-call warm-up marks (plans/WARM_UP_PLAN.md).
                 "warmUp", "warmUpSeconds", "shape", "baselineMs", "baselineCalls", "first",
                 // Run identity (3.1.0). Interned for the same reason as the rest: the scanner
@@ -386,8 +389,8 @@ internal static class ReportScanner
                 "serviceId", "parties", "kindSource", "note", "callerDependencyCategory", "attributionSource",
                 // The run's templating rules (#192).
                 "shapeTemplates", "pattern", "placeholder",
-                // The ids the run is recorded under (#230), and whose they are in a merge of several suites (#152).
-                "runIds", "suites",
+                // The ids the run is recorded under (#230), whose they are in a merge of several suites (#152), and the release that first found a suite (#194).
+                "runIds", "suites", "suiteFoundSince",
                 "background", "interactions",
                 // A compressed payload's keys (#85).
                 "$h", "$n", "$z",
@@ -480,13 +483,14 @@ internal static class ReportScanner
                 _featureName = "";
                 _featureSuite = null;
                 _featureSourceFile = null;
+                _featureStableIdName = null;
                 _featureTags = [];
                 _pendingFeatureTags.Clear();
                 _featureFirst = index.Scenarios.Count;
             }
             else if (At("scenarios", "#"))
             {
-                _scenario = new ScenarioEntry { Ordinal = _scenarioOrdinal++, FeatureName = _featureName, Suite = _featureSuite, FeatureTags = _featureTags, FeatureSourceFile = _featureSourceFile };
+                _scenario = new ScenarioEntry { Ordinal = _scenarioOrdinal++, FeatureName = _featureName, Suite = _featureSuite, FeatureTags = _featureTags, FeatureSourceFile = _featureSourceFile, FeatureStableIdName = _featureStableIdName };
                 _interactionOrdinal = 0;
                 _stepStack.Clear();
             }
@@ -854,6 +858,7 @@ internal static class ReportScanner
                     case "kronikolVersion": index.KronikolVersion = reader.GetString(); return;
                     case "suite": index.Suite = reader.TokenType == JsonTokenType.String ? reader.GetString() : null; return;
                     case "serviceId": index.ServiceId = reader.TokenType == JsonTokenType.String ? reader.GetString() : null; return;
+                    case "suiteFoundSince": index.SuiteFoundSince = reader.TokenType == JsonTokenType.String ? reader.GetString() : null; return;
                     case "startTime": index.StartTime = reader.GetString(); return;
                     case "endTime": index.EndTime = reader.GetString(); return;
                     case "mergeableFormatVersion":
@@ -890,6 +895,8 @@ internal static class ReportScanner
                         case "suite": its.Suite = string.IsNullOrEmpty(text) ? null : text; break;
                         case "startTime": its.StartTime = text; break;
                         case "endTime": its.EndTime = text; break;
+                        case "suiteFoundSince": its.FoundSince = text; break;
+                        case "kronikolVersion": its.KronikolVersion = text; break;
                     }
                 return;
             }
@@ -1013,6 +1020,11 @@ internal static class ReportScanner
             if (At("features", "#") && key == "sourceFile")
             {
                 _featureSourceFile = reader.GetString();
+                return;
+            }
+            if (At("features", "#") && key == "stableIdName")
+            {
+                _featureStableIdName = reader.GetString();
                 return;
             }
 
@@ -1207,6 +1219,12 @@ internal static class ReportScanner
                     scenario.ExampleValues[key] = reader.GetString() ?? "";
                 return;
             }
+            if (At("stableIdExampleValues"))
+            {
+                if (reader.TokenType == JsonTokenType.String)
+                    (scenario.StableIdExampleValues ??= [])[key] = reader.GetString() ?? "";
+                return;
+            }
             if (At("diagrams"))
             {
                 if (reader.TokenType == JsonTokenType.String)
@@ -1223,6 +1241,10 @@ internal static class ReportScanner
             {
                 case "id": scenario.Id = reader.GetString() ?? ""; break;
                 case "stableId": scenario.StableId = reader.GetString() ?? ""; break;
+                case "outlineId": scenario.OutlineId = reader.GetString(); break;
+                case "keyedByOutline": scenario.KeyedByOutline = reader.TokenType == JsonTokenType.True; break;
+                case "stableIdName": scenario.StableIdName = reader.GetString(); break;
+                case "stableIdOutlineId": scenario.StableIdOutlineId = reader.GetString(); break;
                 case "name": scenario.Name = reader.GetString() ?? ""; break;
                 case "result": scenario.Result = reader.GetString() ?? ""; break;
                 case "durationSeconds": scenario.DurationSeconds = reader.TokenType == JsonTokenType.Number && reader.TryGetDouble(out var d) ? d : 0; break;

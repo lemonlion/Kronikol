@@ -1,0 +1,30 @@
+run 1 Orders   passed says: nothing changed (0 runs recorded in the local stream; flakiness and duration verdicts need 5)
+run 1 Payments passed says: 1 new, 1 behaviour changed (1 run recorded in the local stream; flakiness and duration verdicts need 5)  [partial]
+        Handles the message behaviour-changed same status, different calls: the same number of calls as local:20261227T215854Z:0de1a5da (1), a different set; 
+        Retries twice new first seen in this stream
+run 2 Orders   passed says: nothing changed (2 runs recorded in the local stream; flakiness and duration verdicts need 5)
+run 2 Payments passed says: nothing changed (3 runs recorded in the local stream; flakiness and duration verdicts need 5)  [partial]
+        Handles the message alternating alternating between 2 sets of calls over the last 3 runs: this set in 1 of them; new: Caller&gt;Payments API POST /mes
+run 3 Orders   FAILED says: 1 broke (4 runs recorded in the local stream; flakiness and duration verdicts need 5)
+        Handles the message broke passed in local:20261227T220426Z:072abb7f, failing now
+run 3 Payments passed says: 1 fixed (against 5 earlier runs on local)  [partial]
+        Handles the message fixed failed the previous run, passing now; alternating between 2 sets of calls over the last 4 runs: this set in 2 of them; new: 
+run 4 Orders   FAILED says: 1 broke, 1 flaky (against 6 earlier runs on local)
+        Handles the message flaky failed 2 of the last 7 runs with a verdict, 3 flips; passed in local:20261227T220633Z:072abb7f, failing now
+run 4 Payments passed says: 1 fixed, 1 flaky (against 7 earlier runs on local)  [partial]
+        Handles the message flaky failed 2 of the last 8 runs with a verdict, 4 flips, last failed 1 run ago; failed the previous run, passing now; alternatin
+run 5 Orders   passed says: 1 flaky (against 8 earlier runs on local)
+        Handles the message flaky failed 2 of the last 9 runs with a verdict, 4 flips, last failed 2 runs ago
+run 5 Payments passed says: 1 flaky (against 9 earlier runs on local)  [partial]
+        Handles the message flaky failed 2 of the last 10 runs with a verdict, 4 flips, last failed 3 runs ago; alternating between 2 sets of calls over the l
+--- the ledger at the end
+local:20261227T215854Z:0de1a suite=None                 partial=False Handles the message=P, Rejects a bad message=P
+local:20261227T220103Z:072ab suite=None                 partial=True  Handles the message=P, Retries twice=P
+local:20261227T220245Z:0de1a suite=None                 partial=False Handles the message=P, Rejects a bad message=P
+local:20261227T220426Z:072ab suite=None                 partial=True  Handles the message=P, Retries twice=P
+local:20261227T220555Z:0de1a suite=None                 partial=False Handles the message=F, Rejects a bad message=P
+local:20261227T220633Z:072ab suite=None                 partial=True  Handles the message=P, Retries twice=P
+local:20261227T220647Z:0de1a suite=None                 partial=False Handles the message=F, Rejects a bad message=P
+local:20261227T220700Z:072ab suite=None                 partial=True  Handles the message=P, Retries twice=P
+local:20261227T220710Z:0de1a suite=None                 partial=False Handles the message=P, Rejects a bad message=P
+local:20261227T220724Z:072ab suite=None                 partial=True  Handles the message=P, Retries twice=P

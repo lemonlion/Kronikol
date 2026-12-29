@@ -1,0 +1,6 @@
+Fedora Linux 43 (Container Image), .NET 10.0.0
+entry assembly: Some.Runner
+base directory: /tmp/k194-linux/app/
+beside it: Orders.Api.deps.json, Orders.Tests.deps.json, Some.Runner.deps.json
+APP_CONTEXT_DEPS_FILES: /tmp/k194-linux/app/Orders.Tests.deps.json;/tmp/k194-linux/rt/shared/Microsoft.NETCore.App/10.0.0/Microsoft.NETCore.App.deps.json
+Path.PathSeparator: :

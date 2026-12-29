@@ -104,6 +104,9 @@ internal sealed class ReportIndex : IDisposable
     /// <summary>The ids the file's run is recorded under (<c>runIds</c>, #230), the newest last: several for a merge of several runs, none for a file that does not say.</summary>
     public List<string> RunIds { get; } = [];
 
+    /// <summary>The release that was the first to find the report's suite (<c>suiteFoundSince</c>, #194), or null: its scenarios' ids were computed without one until then.</summary>
+    public string? SuiteFoundSince { get; set; }
+
     /// <summary>The report carries the parties block (#190): the run declared something. Its rows are <see cref="Parties"/>.</summary>
     public bool HasParties { get; set; }
 
@@ -240,6 +243,12 @@ internal sealed class ReportSuiteEntry
     /// <summary>The ids its runs are recorded under, the newest last.</summary>
     public List<string> RunIds { get; } = [];
 
+    /// <summary>The release that was the first to find it, as <see cref="ReportIndex.SuiteFoundSince"/>.</summary>
+    public string? FoundSince { get; set; }
+
+    /// <summary>The oldest Kronikol its reports were written by; null where the file does not say.</summary>
+    public string? KronikolVersion { get; set; }
+
     /// <summary>The members of its <c>ciMetadata</c>, by their names in the file.</summary>
     public Dictionary<string, string?> Ci { get; } = new(StringComparer.Ordinal);
 }
@@ -271,6 +280,23 @@ internal sealed class ScenarioEntry
     public string Id { get; set; } = "";
     public string StableId { get; set; } = "";
     public string Name { get; set; } = "";
+
+    // What the file says its id was computed from, where that is not the names it shows (ScenarioStableId.For, as a merge reads them back).
+    internal string? FeatureStableIdName { get; set; }
+    internal string? OutlineId { get; set; }
+    internal bool KeyedByOutline { get; set; }
+    internal string? StableIdName { get; set; }
+    internal string? StableIdOutlineId { get; set; }
+    internal Dictionary<string, string>? StableIdExampleValues { get; set; }
+
+    /// <summary>
+    /// The id the scenario has under <paramref name="suite"/>, or with none, computed again from what the file says of it (#194). Its own
+    /// under its report's suite, unless the file lacks something its id was computed from: whoever asks for another checks that first.
+    /// </summary>
+    internal string StableIdUnder(string? suite) =>
+        StableIdName is { } key
+            ? Reports.ScenarioStableId.Compute(suite, FeatureStableIdName ?? FeatureName, key, StableIdOutlineId, StableIdExampleValues)
+            : Reports.ScenarioStableId.Compute(suite, FeatureStableIdName ?? FeatureName, this is { KeyedByOutline: true, OutlineId: { } outline } ? outline : Name, OutlineId, ExampleValues);
     public string Result { get; set; } = "";
     public double DurationSeconds { get; set; }
 

@@ -1,0 +1,21 @@
+The published 5.35.2: a quarantined scenario is renamed, and fails.
+$ kronikol history quarantine aaaabbbbccccdddd --reason ticket-123 --by team
+quarantined aaaabbbbccccdddd: ticket-123 → <scratch>\ren\quarantine.json
+It still runs and still records; it carries the quarantined verdict and does not trip the gate. Commit the file.
+exit 0
+$ kronikol history rename aaaabbbbccccdddd 73c0340d1133f653
+aliased aaaabbbbccccdddd → 73c0340d1133f653 in <scratch>\ren\aliases.json; history recorded under the old id now reads as the new one. Commit the file.
+exit 0
+$ kronikol history gate e3/up1/default/report
+history: 1 broke (1 run recorded in the main stream; flakiness and duration verdicts need 5)
+ledger: <scratch>\ren\history.jsonl · stream main · run gh:9005:1
+advisory: 1 run recorded in the main stream; flakiness and duration verdicts need 5; flaky, duration-regression and behaviour-change do not trip the gate yet
+new-failures: 1
+  s0  Message Handler Tests › Handles the message  broke — passed in gh:9001:1 (abc1), failing now
+flaky: 0
+duration-regression: 0
+behaviour-change: 0
+quarantined: 0
+pass rate 0.50
+gate: FAILED (new-failures 1 > 0)
+exit 1

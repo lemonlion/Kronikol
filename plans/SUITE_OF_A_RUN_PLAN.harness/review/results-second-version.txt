@@ -1,0 +1,702 @@
+######## t1
+--- the upgraded run: suite found, old ids on the fragment
+[prototype] kronikol history gate report.json --history history.jsonl -> exit 0
+     history: 1 still failing (against 11 earlier runs on main)
+     ledger: <scratch>\w\t1\history.jsonl · stream main · run gh:12:1
+     new-failures: 0
+     flaky: 0
+     duration-regression: 0
+     behaviour-change: 0
+     quarantined: 0
+     already-failing: 1
+       s0  Messages › Handles the message  failing — failing since gh:6:1, 7 runs
+     pass rate 0.75
+     gate: passed
+--- the same run on 5.35.2
+[5.35.2   ] kronikol history gate report.json --history history.jsonl -> exit 0
+     history: 1 still failing (against 10 earlier runs on main)
+     ledger: <scratch>\w\t1\history.jsonl · stream main · run gh:12:1
+     new-failures: 0
+     flaky: 0
+     duration-regression: 0
+     behaviour-change: 0
+     quarantined: 0
+     already-failing: 1
+       s0  Messages › Handles the message  failing — failing since gh:6:1, 7 runs
+     pass rate 0.75
+     gate: passed
+--- the upgraded run, had the first line not been there
+[prototype] kronikol history gate report.json --history without-first.jsonl -> exit 0
+     history: 1 still failing (against 10 earlier runs on main)
+     ledger: <scratch>\w\t1\without-first.jsonl · stream main · run gh:12:1
+     new-failures: 0
+     flaky: 0
+     duration-regression: 0
+     behaviour-change: 0
+     quarantined: 0
+     already-failing: 1
+       s0  Messages › Handles the message  failing — failing since gh:6:1, 7 runs
+######## t2
+--- my first run on the new version
+[prototype] kronikol history gate report.json --history history.jsonl -> exit 0
+     history: 1 still failing (against 10 earlier runs on local)
+     ledger: <scratch>\w\t2\history.jsonl · stream local · run local:20261228T090000Z:aaaaaaaa
+     new-failures: 0
+     flaky: 0
+     duration-regression: 0
+     behaviour-change: 0
+     quarantined: 0
+     already-failing: 1
+       s0  Messages › Handles the message  failing — failing since local:20261220T090001Z:bbbbbbbb, 9 runs
+     pass rate 0.75
+     gate: passed
+--- the same run on 5.35.2
+[5.35.2   ] kronikol history gate report.json --history history.jsonl -> exit 0
+     history: 1 still failing (against 10 earlier runs on local)
+     ledger: <scratch>\w\t2\history.jsonl · stream local · run local:20261228T090000Z:aaaaaaaa
+     new-failures: 0
+     flaky: 0
+     duration-regression: 0
+     behaviour-change: 0
+     quarantined: 0
+     already-failing: 1
+       s0  Messages › Handles the message  failing — failing since local:20261220T090001Z:bbbbbbbb, 9 runs
+     pass rate 0.75
+     gate: passed
+--- a third developer's first run on the new version, who never ran it before
+[prototype] kronikol history gate report.json --history history.jsonl -> exit 0
+     history: 1 still failing (against 10 earlier runs on local)
+     ledger: <scratch>\w\t2\history.jsonl · stream local · run local:20261228T090000Z:cccccccc
+     new-failures: 0
+     flaky: 0
+     duration-regression: 0
+     behaviour-change: 0
+     quarantined: 0
+     already-failing: 1
+       s0  Messages › Handles the message  failing — failing since local:20261220T090001Z:bbbbbbbb, 9 runs
+--- T2b: my own eight runs since are behind a teammate's first named line
+[prototype] kronikol history gate report.json --history union.jsonl -> exit 0
+     history: 1 still failing (against 11 earlier runs on local)
+     ledger: <scratch>\w\t2\union.jsonl · stream local · run local:20261228T090000Z:aaaaaaaa
+     new-failures: 0
+     flaky: 0
+     duration-regression: 0
+     behaviour-change: 0
+     quarantined: 0
+     already-failing: 1
+       s0  Messages › Handles the message  failing — failing since local:20261220T090001Z:aaaaaaaa, 9 runs
+     pass rate 0.75
+     gate: passed
+######## t3
+=== no report
+[5.35.2   ] kronikol query history --history before.jsonl -> exit 0
+     history: 1 still failing (against 5 earlier runs on local)
+     ledger: <scratch>\w\t3\before.jsonl · stream local · run local:20261220T090006Z:aaaaaaaa
+     ledger only — no report read; steps, calls and payloads need one (kronikol query failures <reports-dir> --run local:20261220T090006Z:aaaaaaaa, when the run is retained)
+     
+[prototype] kronikol query history --history after.jsonl -> exit 0
+     history: 1 fixed (against 6 earlier runs on local)
+     ledger: <scratch>\w\t3\after.jsonl · stream local · run local:20261228T090000Z:aaaaaaaa
+     ledger only — no report read; steps, calls and payloads need one (kronikol query failures <reports-dir> --run local:20261228T090000Z:aaaaaaaa, when the run is retained)
+     
+=== no report, --run last-failed
+[5.35.2   ] kronikol query history --run last-failed --history before.jsonl -> exit 0
+     history: 1 still failing (against 5 earlier runs on local)
+     ledger: <scratch>\w\t3\before.jsonl · stream local · run local:20261220T090006Z:aaaaaaaa
+     ledger only — no report read; steps, calls and payloads need one (kronikol query failures <reports-dir> --run local:20261220T090006Z:aaaaaaaa, when the run is retained)
+[prototype] kronikol query history --run last-failed --history after.jsonl -> exit 0
+     history: 1 still failing (against 5 earlier runs on local)
+     ledger: <scratch>\w\t3\after.jsonl · stream local · run local:20261220T090006Z:aaaaaaaa
+     ledger only — no report read; steps, calls and payloads need one (kronikol query failures <reports-dir> --run local:20261220T090006Z:aaaaaaaa, when the run is retained)
+=== no report, --run last-failed, the suite named
+[prototype] kronikol query history --run last-failed --suite Orders.Tests --history after.jsonl -> exit 0
+     history: 1 still failing (against 5 earlier runs on local)
+     ledger: <scratch>\w\t3\after.jsonl · stream local · run local:20261220T090006Z:aaaaaaaa
+     ledger only — no report read; steps, calls and payloads need one (kronikol query failures <reports-dir> --run local:20261220T090006Z:aaaaaaaa, when the run is retained)
+     
+     sid:f27dd69070794ca4  Messages › Handles the message
+       failing            PPPFFF     failing since local:20261220T090004Z:aaaaaaaa, 3 runs
+[prototype] kronikol query history --run previous --suite Orders.Tests --history after.jsonl -> exit 0
+     history: 1 still failing (against 5 earlier runs on local)
+     ledger: <scratch>\w\t3\after.jsonl · stream local · run local:20261220T090006Z:aaaaaaaa
+     ledger only — no report read; steps, calls and payloads need one (kronikol query failures <reports-dir> --run local:20261220T090006Z:aaaaaaaa, when the run is retained)
+     
+     sid:f27dd69070794ca4  Messages › Handles the message
+       failing            PPPFFF     failing since local:20261220T090004Z:aaaaaaaa, 3 runs
+=== the report of the first run on the new version
+[prototype] kronikol query history report.json --history after.jsonl -> exit 0
+     history: 1 fixed (against 6 earlier runs on local)
+     ledger: <scratch>\w\t3\after.jsonl · stream local · run local:20261228T090000Z:aaaaaaaa
+     
+     s0  Messages › Handles the message
+       fixed              PPPFFFP    failed the previous 3 runs, passing now
+     1 scenario(s) with a verdict · history s3 for one in full
+[5.35.2   ] kronikol query history report.json --run previous --history before2.jsonl -> exit 0
+     ! report.json describes local:20261228T090000Z:aaaaaaaa — reading local:20261220T090006Z:aaaaaaaa from the ledger instead
+     history: 1 still failing (against 5 earlier runs on local)
+     ledger: <scratch>\w\t3\before2.jsonl · stream local · run local:20261220T090006Z:aaaaaaaa
+     ledger only — no report read; steps, calls and payloads need one, and run local:20261220T090006Z:aaaaaaaa is not kept under <scratch>\w\t3\old (nothing is kept under runs/)
+     
+     sid:cfb30879438be123  Messages › Handles the message
+[prototype] kronikol query history report.json --run previous --history after.jsonl -> exit 0
+     ! report.json describes local:20261228T090000Z:aaaaaaaa — reading local:20261220T090006Z:aaaaaaaa from the ledger instead
+     history: 1 still failing (against 5 earlier runs on local)
+     ledger: <scratch>\w\t3\after.jsonl · stream local · run local:20261220T090006Z:aaaaaaaa
+     ledger only — no report read; steps, calls and payloads need one, and run local:20261220T090006Z:aaaaaaaa is not kept under <scratch>\w\t3\new (nothing is kept under runs/)
+     
+     sid:f27dd69070794ca4  Messages › Handles the message
+[prototype] kronikol query history report.json --run last-failed --history after.jsonl -> exit 0
+     ! report.json describes local:20261228T090000Z:aaaaaaaa — reading local:20261220T090006Z:aaaaaaaa from the ledger instead
+     history: 1 still failing (against 5 earlier runs on local)
+     ledger: <scratch>\w\t3\after.jsonl · stream local · run local:20261220T090006Z:aaaaaaaa
+     ledger only — no report read; steps, calls and payloads need one, and run local:20261220T090006Z:aaaaaaaa is not kept under <scratch>\w\t3\new (nothing is kept under runs/)
+     
+     sid:f27dd69070794ca4  Messages › Handles the message
+[prototype] kronikol query history report.json --run local:20261220T090006Z:aaaaaaaa --history after.jsonl -> exit 0
+     ! report.json describes local:20261228T090000Z:aaaaaaaa — reading local:20261220T090006Z:aaaaaaaa from the ledger instead
+     history: 1 still failing (against 5 earlier runs on local)
+     ledger: <scratch>\w\t3\after.jsonl · stream local · run local:20261220T090006Z:aaaaaaaa
+     ledger only — no report read; steps, calls and payloads need one, and run local:20261220T090006Z:aaaaaaaa is not kept under <scratch>\w\t3\new (nothing is kept under runs/)
+     
+     sid:f27dd69070794ca4  Messages › Handles the message
+[5.35.2   ] kronikol query history report.json --run local:20261220T090006Z:aaaaaaaa --history before2.jsonl -> exit 0
+     ! report.json describes local:20261228T090000Z:aaaaaaaa — reading local:20261220T090006Z:aaaaaaaa from the ledger instead
+     history: 1 still failing (against 5 earlier runs on local)
+     ledger: <scratch>\w\t3\before2.jsonl · stream local · run local:20261220T090006Z:aaaaaaaa
+     ledger only — no report read; steps, calls and payloads need one, and run local:20261220T090006Z:aaaaaaaa is not kept under <scratch>\w\t3\old (nothing is kept under runs/)
+     
+     sid:cfb30879438be123  Messages › Handles the message
+######## t4
+=== gate, the report alone, its run not in the ledger yet
+[5.35.2   ] kronikol history gate report.json --history history.jsonl -> exit 0
+     history: 1 still failing (against 6 earlier runs on local)
+     ledger: <scratch>\w\t4\history.jsonl · stream local · run local:20261228T000100Z:1e7208d6 · no History.run.json beside the report, behaviour verdicts off
+     new-failures: 0
+     flaky: 0
+     duration-regression: 0
+     behaviour-change: 0
+     quarantined: 0
+     already-failing: 1
+       s0  Messages › Handles the message  failing — failing since local:20261220T090004Z:aaaaaaaa, 4 runs
+     pass rate 0.75
+     gate: passed
+[prototype] kronikol history gate report.json --history history.jsonl -> exit 1
+     history: nothing changed (0 runs recorded in the local stream; flakiness and duration verdicts need 5)
+     ledger: <scratch>\w\t4\history.jsonl · stream local · run local:20261228T000100Z:88c25174 · no History.run.json beside the report, behaviour verdicts off
+     advisory: 0 runs recorded in the local stream; flakiness and duration verdicts need 5; flaky, duration-regression and behaviour-change do not trip the gate yet
+     new-failures: 1
+       s0  Messages › Handles the message  unknown — no earlier run in this stream to compare against
+     flaky: 0
+     duration-regression: 0
+     behaviour-change: 0
+     quarantined: 0
+     pass rate 0.75
+     gate: FAILED (new-failures 1 > 0)
+=== the same with the run's own line in the ledger, old ids and all
+[5.35.2   ] kronikol history gate report.json --history recorded0.jsonl -> exit 0
+     history: 1 still failing (against 7 earlier runs on local)
+     ledger: <scratch>\w\t4\recorded0.jsonl · stream local · run local:20261228T000100Z:1e7208d6 · no History.run.json beside the report, behaviour verdicts off
+     new-failures: 0
+     flaky: 0
+     duration-regression: 0
+     behaviour-change: 0
+     quarantined: 0
+     already-failing: 1
+       s0  Messages › Handles the message  failing — failing since local:20261220T090004Z:aaaaaaaa, 5 runs
+     pass rate 0.75
+     gate: passed
+[prototype] kronikol history gate report.json --history recorded.jsonl -> exit 0
+     history: 1 still failing (against 7 earlier runs on local)
+     ledger: <scratch>\w\t4\recorded.jsonl · stream local · run local:20261228T000100Z:88c25174 · no History.run.json beside the report, behaviour verdicts off
+     new-failures: 0
+     flaky: 0
+     duration-regression: 0
+     behaviour-change: 0
+     quarantined: 0
+     already-failing: 1
+       s0  Messages › Handles the message  failing — failing since local:20261220T090004Z:aaaaaaaa, 5 runs
+     pass rate 0.75
+     gate: passed
+=== query history of it, which adopts the run's own line
+[prototype] kronikol query history report.json --history recorded.jsonl -> exit 0
+     ! no History.run.json beside the report — behaviour verdicts are off; results, attempts and durations still compare
+     history: 1 still failing (against 6 earlier runs on local)
+     ledger: <scratch>\w\t4\recorded.jsonl · stream local · run local:20261228T000100Z:aaaaaaaa
+     
+     s0  Messages › Handles the message
+       failing            PPPFFFF    failing since local:20261220T090004Z:aaaaaaaa, 4 runs
+     1 scenario(s) with a verdict · history s3 for one in full
+=== import of the report alone, then the next report alone
+[prototype] kronikol history import report.json --history import.jsonl -> exit 0
+     imported   local:20261228T000100Z:88c25174  Orders.Tests  4 scenarios  2026-12-28T00:01:00Z
+     1 run(s) imported, 0 already there, 0 failed → <scratch>\w\t4\import.jsonl
+     Imported runs carry results, attempts and durations; behaviour verdicts need the History.run.json a Kronikol run writes.
+[5.35.2   ] kronikol history import report.json --history import0.jsonl -> exit 0
+     imported   local:20261228T000100Z:1e7208d6  (no suite)  4 scenarios  2026-12-28T00:01:00Z
+     1 run(s) imported, 0 already there, 0 failed → <scratch>\w\t4\import0.jsonl
+     Imported runs carry results, attempts and durations; behaviour verdicts need the History.run.json a Kronikol run writes.
+[prototype] kronikol history gate report.json --history import.jsonl -> exit 0
+     history: 1 always failing (1 run recorded in the local stream; flakiness and duration verdicts need 5)
+     ledger: <scratch>\w\t4\import.jsonl · stream local · run local:20261229T000100Z:88c25174 · no History.run.json beside the report, behaviour verdicts off
+     advisory: 1 run recorded in the local stream; flakiness and duration verdicts need 5; flaky, duration-regression and behaviour-change do not trip the gate yet
+     new-failures: 0
+     flaky: 0
+     duration-regression: 0
+     behaviour-change: 0
+     quarantined: 0
+     already-failing: 1
+[5.35.2   ] kronikol history gate report.json --history import0.jsonl -> exit 0
+     history: 1 still failing (against 7 earlier runs on local)
+     ledger: <scratch>\w\t4\import0.jsonl · stream local · run local:20261229T000100Z:1e7208d6 · no History.run.json beside the report, behaviour verdicts off
+     new-failures: 0
+     flaky: 0
+     duration-regression: 0
+     behaviour-change: 0
+     quarantined: 0
+     already-failing: 1
+       s0  Messages › Handles the message  failing — failing since local:20261220T090004Z:aaaaaaaa, 5 runs
+######## t4b
+[5.35.2   ] kronikol history gate report.json --history history0.jsonl -> exit 0
+     history: 1 still failing (against 6 earlier runs on main)
+     ledger: <scratch>\w\t4b\history0.jsonl · stream main · run gh:7:1 · no History.run.json beside the report, behaviour verdicts off
+     new-failures: 0
+     flaky: 0
+     duration-regression: 0
+     behaviour-change: 0
+     quarantined: 0
+     already-failing: 1
+       s0  Messages › Handles the message  failing — failing since gh:4:1, 4 runs
+     pass rate 0.75
+     gate: passed
+[prototype] kronikol history gate report.json --history history.jsonl -> exit 0
+     history: 1 still failing (against 6 earlier runs on main)
+     ledger: <scratch>\w\t4b\history.jsonl · stream main · run gh:7:1 · no History.run.json beside the report, behaviour verdicts off
+     new-failures: 0
+     flaky: 0
+     duration-regression: 0
+     behaviour-change: 0
+     quarantined: 0
+     already-failing: 1
+       s0  Messages › Handles the message  failing — failing since gh:4:1, 4 runs
+     pass rate 0.75
+     gate: passed
+=== merge --history of the first run
+######## t5
+(a) one project: its first run on the new version recorded (own line in the ledger, old ids on it), then merged
+[5.35.2   ] kronikol merge a0.json -o m.html --history history0.jsonl -> exit 1
+[prototype] kronikol merge a1.json -o m.html --history history.jsonl -> exit 0
+       history: 1 still failing (against 6 earlier runs on main)
+     Failures.md: **History:** 1 still failing (against 6 earlier runs on main). Failures are worked through regressions first, then those with no history, then those already failing, then those that flip; each carries its verdict and the r
+     Failures.md: History: **failing** — failing since gh:4:1, 4 runs · last runs `PPPFFFF`
+######## t5b
+(b) two projects merged, run 41; Orders' test has failed since run 9
+[5.35.2   ] kronikol merge bo.m.json bp.m.json -o m.html --history two0.jsonl -> exit 1
+[prototype] kronikol merge co.m.json cp.m.json -o m.html --history two.jsonl -> exit 2
+     No ledger at <scratch>\w\t5\two.jsonl. --history names the .kronikol/history.jsonl the shards' runs were recorded into (kronikol history record folds their History.run.json fragments in
+(c) the same once the test passes again, run 41: fixed for the first time; then for ever
+[prototype] kronikol merge do.m.json dp.m.json -o m.html --history two.jsonl -> exit 2
+     No ledger at <scratch>\w\t5\two.jsonl. --history names the .kronikol/history.jsonl the shards' runs were recorded into (kronikol history record folds their History.run.json fragments in
+######## t6
+[prototype] kronikol history init --history history.jsonl -> exit 0
+[prototype] kronikol history import --from-ctrf ctrf.json --history history.jsonl -> exit 0
+     imported   ctrf:1796186400000:1  (no suite)  4 scenarios  2026-12-02T04:40:01Z
+[prototype] kronikol history import --from-ctrf ctrf.json --history history.jsonl -> exit 0
+     imported   ctrf:1796272800000:1  (no suite)  4 scenarios  2026-12-03T04:40:01Z
+[prototype] kronikol history import --from-ctrf ctrf.json --history history.jsonl -> exit 0
+     imported   ctrf:1796359200000:1  (no suite)  4 scenarios  2026-12-04T04:40:01Z
+... upgraded: the CTRF file's stableIds have the suite in them
+[prototype] kronikol history import --from-ctrf ctrf.json --history history.jsonl -> exit 0
+     imported   ctrf:1796445600000:1  (no suite)  4 scenarios  2026-12-05T04:40:01Z
+[prototype] kronikol history import --from-ctrf ctrf.json --history history.jsonl -> exit 0
+     imported   ctrf:1796532000000:1  (no suite)  4 scenarios  2026-12-06T04:40:01Z
+[prototype] kronikol history import --from-ctrf ctrf.json --history history.jsonl -> exit 0
+     imported   ctrf:1796618400000:1  (no suite)  4 scenarios  2026-12-07T04:40:01Z
+[prototype] kronikol history import --from-ctrf ctrf.json --history history.jsonl -> exit 0
+     imported   ctrf:1796704800000:1  (no suite)  4 scenarios  2026-12-08T04:40:01Z
+[prototype] kronikol history import --from-ctrf ctrf.json --history history.jsonl -> exit 0
+     imported   ctrf:1796791200000:1  (no suite)  4 scenarios  2026-12-09T04:40:01Z
+     ctrf:1796186400000:1 None FPPP partial False aliases 0
+     ctrf:1796272800000:1 None FPPP partial False aliases 0
+     ctrf:1796359200000:1 None FPPP partial False aliases 0
+     ctrf:1796445600000:1 None FPPP partial True aliases 0
+     ctrf:1796532000000:1 None FPPP partial True aliases 0
+     ctrf:1796618400000:1 None FPPP partial True aliases 0
+     ctrf:1796704800000:1 None FPPP partial True aliases 0
+     ctrf:1796791200000:1 None FPPP partial True aliases 0
+[prototype] kronikol query history --history history.jsonl -> exit 0
+     history: 1 always failing (against 7 earlier runs on main)
+     ledger: <scratch>\w\t6\history.jsonl · stream main · run ctrf:1796791200000:1
+     this run is partial: 4 scenarios, the last full run had 4 — a filter answers for these 4 only
+     ledger only — no report read; steps, calls and payloads need one (kronikol query failures <reports-dir> --run ctrf:1796791200000:1, when the run is retained)
+     
+     sid:f27dd69070794ca4  Messages › Handles the message
+       always-failing     FFFFF      failed in every one of the last 5 runs with a verdict
+     also: 1 scenario outside this partial run was failing when it last ran (ctrf:1796359200000:1) · next: history --run ctrf:1796359200000:1
+     1 scenario(s) with a verdict · history --run ctrf:1796791200000:1 --sid <id> for one in full
+######## t7
+=== the run diff
+[prototype] kronikol query diff report.json report.json -> exit 0
+     ! the old report names no suite: the scenarios of Orders.Tests are matched by the ids they have without theirs
+     - old\report.json  2026-12-05T00:01:00Z  2 scenarios, 0 failed
+     + new\report.json  2026-12-06T00:01:00Z  2 scenarios, 0 failed
+     
+     no change in results, timings or tracked calls
+     matched on stableId · compare s3 s7 for two scenarios in one run
+=== one body across the two runs
+[5.35.2   ] kronikol query diff report.json report.json --body i0 -> exit 0
+     - old\report.json s0/i0  b:e4ad4daa  8 B
+     + new0\report.json s0/i0  b:7b7ee754  8 B
+     call: Orders POST /messages  (request)
+     
+     $.a: 1 → 2
+     1 paths differ
+[prototype] kronikol query diff report.json report.json --body i0 -> exit 0
+     ! the old report names no suite: the scenarios of Orders.Tests are matched by the ids they have without theirs
+     - old\report.json s0/i0  b:e4ad4daa  8 B
+     + new\report.json s0/i0  b:7b7ee754  8 B
+     call: Orders POST /messages  (request)
+     
+     $.a: 1 → 2
+     1 paths differ
+=== another project's old report beside this one's new one
+[5.35.2   ] kronikol query diff report.json report.json -> exit 2
+     Cannot match scenarios: no stableId is shared by the two reports, yet 1 scenario name(s) are. The ids were computed under different suites — old: (none recorded), new: Orders.Tests.
+     Matched by stableId, every scenario would read as new and gone. Give both runs the same SuiteName, or compare two reports of one suite.
+[prototype] kronikol query diff report.json report.json -> exit 2
+     Cannot match scenarios: no stableId is shared by the two reports, yet 1 scenario name(s) are. The ids were computed under different suites — old: (none recorded), new: Orders.Tests.
+     Matched by stableId, every scenario would read as new and gone. Give both runs the same SuiteName, or compare two reports of one suite.
+######## t8
+[5.35.2   ] kronikol history gate report.json --history history.jsonl -> exit 1
+     history: 1 broke, 1 fixed, 1 quarantined (3 runs recorded in the main stream; flakiness and duration verdicts need 5)
+     ledger: <scratch>\w\t8\history.jsonl · stream main · run gh:4:1
+     advisory: 3 runs recorded in the main stream; flakiness and duration verdicts need 5; flaky, duration-regression and behaviour-change do not trip the gate yet
+     new-failures: 1
+       s0  Messages › Pays by card, online  broke — passed in gh:3:1, failing now
+     flaky: 0
+     duration-regression: 0
+     behaviour-change: 0
+     quarantined: 1
+       s2  Messages › Pays by card  fixed — failed the previous run, passing now; quarantined: the new test is flaky
+     pass rate 0.67
+     gate: FAILED (new-failures 1 > 0)
+[prototype] kronikol history gate report.json --history history.jsonl -> exit 1
+     history: 1 broke, 1 fixed, 1 quarantined (3 runs recorded in the main stream; flakiness and duration verdicts need 5)
+     ledger: <scratch>\w\t8\history.jsonl · stream main · run gh:4:1
+     advisory: 3 runs recorded in the main stream; flakiness and duration verdicts need 5; flaky, duration-regression and behaviour-change do not trip the gate yet
+     new-failures: 1
+       s0  Messages › Pays by card, online  broke — passed in gh:3:1, failing now
+     flaky: 0
+     duration-regression: 0
+     behaviour-change: 0
+     quarantined: 1
+       s2  Messages › Pays by card  fixed — failed the previous run, passing now; quarantined: the new test is flaky
+     pass rate 0.67
+     gate: FAILED (new-failures 1 > 0)
+######## t9
+[prototype] kronikol query history --suite Orders.Component --history history.jsonl -> exit 0
+     history: nothing changed (1 run recorded in the main stream; flakiness and duration verdicts need 5)
+     ledger: <scratch>\w\t9\history.jsonl · stream main · run gh:2:1
+     ledger only — no report read; steps, calls and payloads need one (kronikol query failures <reports-dir> --run gh:2:1, when the run is retained)
+     1 run recorded in the main stream; flakiness and duration verdicts need 5
+     
+     no scenario in this run has a verdict other than stable · 2 scenarios read against 1 earlier run(s)
+[prototype] kronikol query history --suite Orders.Component --sid b73d5e508f4f7f88 --history history.jsonl -> exit 0
+     sid:b73d5e508f4f7f88  Messages › Handles the message
+     verdict: stable
+     evidence: passed in every one of the last 2 runs with a verdict
+     runs seen: 1 · verdicts: 2 · failed 0 · flips 0 · failing episodes 0 · flip rate 0.00 · fail rate 0.00
+     duration: 100 ms
+     stream: main · 1 earlier run(s) in the window
+     last runs, oldest first (this run last):
+       P  gh:1:1                   2026-12-01T00:02:00Z  100 ms
+       P  gh:2:1                   2026-12-01T00:03:00Z  100 ms
+     ledger only — no report read; steps, calls and payloads need one (kronikol query failures <reports-dir> --run gh:2:1, when the run is retained)
+     sid:b73d5e508f4f7f88 · 1 earlier run(s) on main · next: history --run gh:2:1
+######## t10
+[5.35.2   ] kronikol history gate report.json --history history.jsonl -> exit 0
+     history: 1 still failing (against 10 earlier runs on main)
+     ledger: <scratch>\w\t10\history.jsonl · stream main · run gh:11:1
+     new-failures: 0
+     flaky: 0
+     duration-regression: 0
+     behaviour-change: 0
+     quarantined: 0
+     already-failing: 1
+       s0  Messages › Handles the message  failing — failing since gh:3:1, 9 runs
+     pass rate 0.75
+     gate: passed
+[prototype] kronikol history gate report.json --history history.jsonl -> exit 0
+     history: 1 still failing (against 10 earlier runs on main)
+     ledger: <scratch>\w\t10\history.jsonl · stream main · run gh:11:1
+     new-failures: 0
+     flaky: 0
+     duration-regression: 0
+     behaviour-change: 0
+     quarantined: 0
+     already-failing: 1
+       s0  Messages › Handles the message  failing — failing since gh:3:1, 9 runs
+     pass rate 0.75
+     gate: passed
+######## t11
+=== (a) off CI: a test just written, run alone, is the first run on the new version
+[5.35.2   ] kronikol query history report.json --history a.jsonl -> exit 0
+     history: 1 new (against 6 earlier runs on local)
+     ledger: <scratch>\w\t11\a.jsonl · stream local · run local:20261228T090000Z:aaaaaaaa
+     this run is partial: 1 scenario, the last full run had 10 — a filter answers for this one only
+     
+     s0  Messages › A test just written
+[prototype] kronikol query history report.json --history a.jsonl -> exit 0
+     history: 1 new (against 6 earlier runs on local)
+     ledger: <scratch>\w\t11\a.jsonl · stream local · run local:20261228T090000Z:aaaaaaaa
+     this run is partial: 1 scenario, the last full run had 10 — a filter answers for this one only
+     
+     s0  Messages › A test just written
+=== (b) CI, one project: the upgrade also deletes a test
+[5.35.2   ] kronikol query history report.json --history b.jsonl -> exit 0
+     history: 1 absent (against 7 earlier runs on main)
+     ledger: <scratch>\w\t11\b.jsonl · stream main · run gh:8:1
+     
+     no scenario in this run has a verdict other than stable · 9 scenarios read against 7 earlier run(s)
+     
+     absent — in gh:7:1 and not in this run:
+       sid:2a3b497535e0c5f2  Messages › Test 9
+[prototype] kronikol query history report.json --history b.jsonl -> exit 0
+     history: nothing changed (against 7 earlier runs on main)
+     ledger: <scratch>\w\t11\b.jsonl · stream main · run gh:8:1
+     
+     no scenario in this run has a verdict other than stable · 9 scenarios read against 7 earlier run(s)
+=== (c) CI, one project: the upgrade also adds two tests to ten
+[5.35.2   ] kronikol query history report.json s0 --history b.jsonl -> exit 0
+     s0  Messages › Test 0  sid:b3f64a42b8ba77cf
+     verdict: stable
+     evidence: passed in every one of the last 8 runs with a verdict
+     runs seen: 7 · verdicts: 8 · failed 0 · flips 0 · failing episodes 0 · flip rate 0.00 · fail rate 0.00
+     duration: 100 ms · p95 of earlier full runs, at this run's speed 100 ms
+     stream: main · 7 earlier run(s) in the window
+     last runs, oldest first (this run last):
+       P  gh:1:1                   2026-12-05T00:01:00Z  100 ms
+       P  gh:2:1                   2026-12-05T00:02:00Z  100 ms
+       P  gh:3:1                   2026-12-05T00:03:00Z  100 ms
+       P  gh:4:1                   2026-12-05T00:04:00Z  100 ms
+       P  gh:5:1                   2026-12-05T00:05:00Z  100 ms
+       P  gh:6:1                   2026-12-05T00:06:00Z  100 ms
+       P  gh:7:1                   2026-12-05T00:07:00Z  100 ms
+       P  gh:8:1                   2026-12-06T00:08:00Z  100 ms
+     s0 · 7 earlier run(s) on main · next: history · failures
+[prototype] kronikol query history report.json s0 --history b.jsonl -> exit 0
+     s0  Messages › Test 0  sid:2d17bb5a4865182f
+     verdict: stable
+     evidence: passed in every one of the last 8 runs with a verdict
+     runs seen: 7 · verdicts: 8 · failed 0 · flips 0 · failing episodes 0 · flip rate 0.00 · fail rate 0.00
+     duration: 100 ms · p95 of earlier full runs, at this run's speed 100 ms
+     stream: main · 7 earlier run(s) in the window
+     last runs, oldest first (this run last):
+       P  gh:1:1                   2026-12-05T00:01:00Z  100 ms
+       P  gh:2:1                   2026-12-05T00:02:00Z  100 ms
+       P  gh:3:1                   2026-12-05T00:03:00Z  100 ms
+       P  gh:4:1                   2026-12-05T00:04:00Z  100 ms
+       P  gh:5:1                   2026-12-05T00:05:00Z  100 ms
+       P  gh:6:1                   2026-12-05T00:06:00Z  100 ms
+       P  gh:7:1                   2026-12-05T00:07:00Z  100 ms
+       P  gh:8:1                   2026-12-06T00:08:00Z  100 ms
+     s0 · 7 earlier run(s) on main · next: history · failures
+######## t12
+[5.35.2   ] kronikol history gate report.json --history history0.jsonl -> exit 0
+     history: 1 still failing (against 6 earlier runs on main)
+     ledger: <scratch>\w\t4b\history0.jsonl · stream main · run gh:7:1 · no History.run.json beside the report, behaviour verdicts off
+     new-failures: 0
+     flaky: 0
+     duration-regression: 0
+     behaviour-change: 0
+     quarantined: 0
+     already-failing: 1
+       s0  Messages › Handles the message  failing — failing since gh:4:1, 4 runs
+     pass rate 0.75
+     gate: passed
+[prototype] kronikol history gate report.json --history history.jsonl -> exit 0
+     history: 1 still failing (against 6 earlier runs on main)
+     ledger: <scratch>\w\t4b\history.jsonl · stream main · run gh:7:1 · no History.run.json beside the report, behaviour verdicts off
+     new-failures: 0
+     flaky: 0
+     duration-regression: 0
+     behaviour-change: 0
+     quarantined: 0
+     already-failing: 1
+       s0  Messages › Handles the message  failing — failing since gh:4:1, 4 runs
+     pass rate 0.75
+     gate: passed
+=== merge --history of the first run
+Traceback (most recent call last):
+  File "<scratch>\t12.py", line 2, in <module>
+    import t4b as b, t5 as t
+  File "<scratch>\t5.py", line 6, in <module>
+    d = W / "t5"; shutil.rmtree(d, ignore_errors=True); d.mkdir(parents=True)
+                                                        ~~~~~~~^^^^^^^^^^^^^^
+  File "C:\Python314\Lib\pathlib\__init__.py", line 1011, in mkdir
+    os.mkdir(self, mode)
+    ~~~~~~~~^^^^^^^^^^^^
+FileExistsError: [WinError 183] Cannot create a file when that file already exists: '<scratch>/w\\t5'
+######## t13
+[5.35.2   ] kronikol history record run6 --history history.jsonl -> exit 0
+     recorded   gh:6:1  Orders.Component.xUnit3  4 scenarios
+[5.35.2   ] kronikol history record run7 --history history.jsonl -> exit 0
+     recorded   gh:7:1  Orders.Component.xUnit3  4 scenarios
+       line gh:6:1 aliases: 4
+       line gh:7:1 aliases: 4
+[5.35.2   ] kronikol query history --run gh:7:1 --history history.jsonl -> exit 0
+     history: 1 still failing (against 6 earlier runs on main)
+     ledger: <scratch>\w\t13\old\history.jsonl · stream main · run gh:7:1
+     ledger only — no report read; steps, calls and payloads need one (kronikol query failures <reports-dir> --run gh:7:1, when the run is retained)
+     
+     sid:3d42c922ab1d60ad  Messages › Handles the message
+       failing            PPFFFFF    failing since gh:3:1, 5 runs
+     1 scenario(s) with a verdict · history --run gh:7:1 --sid <id> for one in full
+[prototype] kronikol history record run6 --history history.jsonl -> exit 0
+     recorded   gh:6:1  Orders.Component.xUnit3  4 scenarios
+[prototype] kronikol history record run7 --history history.jsonl -> exit 0
+     recorded   gh:7:1  Orders.Component.xUnit3  4 scenarios
+       line gh:6:1 aliases: 4
+       line gh:7:1 aliases: 0
+[prototype] kronikol query history --run gh:7:1 --history history.jsonl -> exit 0
+     history: 1 still failing (against 6 earlier runs on main)
+     ledger: <scratch>\w\t13\new\history.jsonl · stream main · run gh:7:1
+     ledger only — no report read; steps, calls and payloads need one (kronikol query failures <reports-dir> --run gh:7:1, when the run is retained)
+     
+     sid:3d42c922ab1d60ad  Messages › Handles the message
+       failing            PPFFFFF    failing since gh:3:1, 5 runs
+     1 scenario(s) with a verdict · history --run gh:7:1 --sid <id> for one in full
+######## t14
+[5.35.2   ] kronikol history gate report.json --history history.jsonl -> exit 0
+     history: 3 flaky, 1 still failing (against 10 earlier runs on main)
+     ledger: <scratch>\w\t14\history.jsonl · stream main · run gh:11:1
+     new-failures: 0
+     flaky: 3
+       s1  Messages › Rejects a bad message  flaky — failed 0 of the last 11 runs with a verdict, 0 flips, passed on retry 2 in this run
+       s2  Messages › Stores the order  flaky — failed 0 of the last 11 runs with a verdict, 0 flips, passed on retry 2 in this run
+       s3  Messages › Cancels the order  flaky — failed 0 of the last 11 runs with a verdict, 0 flips, passed on retry 2 in this run
+     duration-regression: 0
+     behaviour-change: 0
+     quarantined: 0
+     already-failing: 1
+       s0  Messages › Handles the message  failing — failing since gh:2:1, 10 runs
+     pass rate 0.75
+     gate: passed
+[prototype] kronikol history gate report.json --history history.jsonl -> exit 1
+     history: 1 broke, 3 flaky (against 10 earlier runs on main)
+     ledger: <scratch>\w\t14\history.jsonl · stream main · run gh:11:1
+     new-failures: 1
+       s0  Messages › Handles the message  broke — passed in gh:1:1, failing now
+     flaky: 3
+       s1  Messages › Rejects a bad message  flaky — failed 0 of the last 2 runs with a verdict, 0 flips, passed on retry 2 in this run
+       s2  Messages › Stores the order  flaky — failed 0 of the last 2 runs with a verdict, 0 flips, passed on retry 2 in this run
+       s3  Messages › Cancels the order  flaky — failed 0 of the last 2 runs with a verdict, 0 flips, passed on retry 2 in this run
+     duration-regression: 0
+     behaviour-change: 0
+     quarantined: 0
+     pass rate 0.75
+     gate: FAILED (new-failures 1 > 0)
+######## t15
+=== import of fragments with no shapes (HistoryShapes = false): the old ids on each line
+[prototype] kronikol history import TestRunReport.json --history import.jsonl -> exit 0
+[prototype] kronikol history record run4 --history record.jsonl -> exit 0
+[prototype] kronikol history import TestRunReport.json --history import.jsonl -> exit 0
+[prototype] kronikol history record run5 --history record.jsonl -> exit 0
+[prototype] kronikol history import TestRunReport.json --history import.jsonl -> exit 0
+[prototype] kronikol history record run6 --history record.jsonl -> exit 0
+     import.jsonl [('gh:1:1', 0), ('gh:2:1', 0), ('gh:3:1', 0), ('gh:4:1', 4), ('gh:5:1', 0), ('gh:6:1', 0)]
+     record.jsonl [('gh:1:1', 0), ('gh:2:1', 0), ('gh:3:1', 0), ('gh:4:1', 4), ('gh:5:1', 0), ('gh:6:1', 0)]
+=== the unnamed suite cannot be named
+[prototype] kronikol query history --suite (unnamed) --history record.jsonl -> exit 2
+     No suite (unnamed) in <scratch>\w\t15\record.jsonl. It holds: (unnamed), Orders.Tests.
+[prototype] kronikol query history --run gh:2:1 --history record.jsonl -> exit 0
+     history: nothing changed (1 run recorded in the main stream; flakiness and duration verdicts need 5)
+     ledger: <scratch>\w\t15\record.jsonl · stream main · run gh:2:1
+     ledger only — no report read; steps, calls and payloads need one (kronikol query failures <reports-dir> --run gh:2:1, when the run is retained)
+=== back-fill: artifacts from before the upgrade, imported after the first run on the new version was recorded
+[5.35.2   ] kronikol history gate report.json --history history0.jsonl -> exit 0
+     history: 1 still failing (against 6 earlier runs on main)
+     ledger: <scratch>\w\t4b\history0.jsonl · stream main · run gh:7:1 · no History.run.json beside the report, behaviour verdicts off
+     new-failures: 0
+     flaky: 0
+     duration-regression: 0
+     behaviour-change: 0
+     quarantined: 0
+     already-failing: 1
+       s0  Messages › Handles the message  failing — failing since gh:4:1, 4 runs
+     pass rate 0.75
+     gate: passed
+[prototype] kronikol history gate report.json --history history.jsonl -> exit 0
+     history: 1 still failing (against 6 earlier runs on main)
+     ledger: <scratch>\w\t4b\history.jsonl · stream main · run gh:7:1 · no History.run.json beside the report, behaviour verdicts off
+     new-failures: 0
+     flaky: 0
+     duration-regression: 0
+     behaviour-change: 0
+     quarantined: 0
+     already-failing: 1
+       s0  Messages › Handles the message  failing — failing since gh:4:1, 4 runs
+     pass rate 0.75
+     gate: passed
+=== merge --history of the first run
+[prototype] kronikol history import report.json --history backfill.jsonl -> exit 0
+[5.35.2   ] kronikol history import report.json --history backfill0.jsonl -> exit 0
+[prototype] kronikol history import report.json --history backfill.jsonl -> exit 0
+[5.35.2   ] kronikol history import report.json --history backfill0.jsonl -> exit 0
+[prototype] kronikol history import report.json --history backfill.jsonl -> exit 0
+[5.35.2   ] kronikol history import report.json --history backfill0.jsonl -> exit 0
+[prototype] kronikol history import report.json --history backfill.jsonl -> exit 0
+[5.35.2   ] kronikol history import report.json --history backfill0.jsonl -> exit 0
+[5.35.2   ] kronikol query history report.json --history backfill0.jsonl -> exit 0
+     history: 1 always failing (against 5 earlier runs on main)
+[prototype] kronikol query history report.json --history backfill.jsonl -> exit 0
+     history: 1 always failing (against 5 earlier runs on main)
+######## t16
+--- Orders' test breaks. As 5.35.2 records it (SuiteName by hand, no old ids)
+[5.35.2   ] kronikol history gate report.json --history history.jsonl -> exit 1
+     history: 1 broke (against 6 earlier runs on main)
+     ledger: <scratch>\w\t16\history.jsonl · stream main · run gh:7:1
+     new-failures: 1
+       s0  Messages › Handles the message  broke — passed in gh:6:1, failing now
+     flaky: 0
+     duration-regression: 0
+     behaviour-change: 0
+     quarantined: 0
+     pass rate 0.75
+     gate: FAILED (new-failures 1 > 0)
+--- as the fix records it (RunSuite.IsNewlyFound: found by the host's list, and 5.35.2 would have found none)
+[prototype] kronikol history gate report.json --history history.jsonl -> exit 0
+     history: 1 broke, 1 quarantined (against 6 earlier runs on main)
+     ledger: <scratch>\w\t16\history.jsonl · stream main · run gh:7:1
+     new-failures: 0
+     flaky: 0
+     duration-regression: 0
+     behaviour-change: 0
+     quarantined: 1
+       s0  Messages › Handles the message  broke — passed in gh:6:1, failing now; quarantined: Payments' handler is flaky
+     pass rate 0.75
+     gate: passed
+######## t17
+[5.35.2   ] kronikol history gate report.json --history history.jsonl -> exit 0
+     history: 1 always failing (against 10 earlier runs on main)
+     ledger: <scratch>\w\t17\history.jsonl · stream main · run gh:62:1
+     new-failures: 0
+     flaky: 0
+     duration-regression: 0
+     behaviour-change: 0
+     quarantined: 0
+     already-failing: 1
+       s0  Messages › Handles the message  always-failing — failed in every one of the last 11 runs with a verdict
+     pass rate 0.75
+     gate: passed
+[prototype] kronikol history gate report.json --history history.jsonl -> exit 0
+     history: 1 still failing (against 50 earlier runs on main)
+     ledger: <scratch>\w\t17\history.jsonl · stream main · run gh:62:1
+     new-failures: 0
+     flaky: 0
+     duration-regression: 0
+     behaviour-change: 0
+     quarantined: 0
+     already-failing: 1
+       s0  Messages › Handles the message  failing — failing since gh:52:1, 11 runs
+     pass rate 0.75
+     gate: passed

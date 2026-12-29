@@ -1,0 +1,3 @@
+// Copy to tests/Kronikol.Tests.NUnit4/SuiteOfThisProjectTests.cs
+namespace Kronikol.Tests.NUnit4;
+public class SuiteOfThisProjectTests { [NUnit.Framework.Test] public void This_project_is_its_own_suite() => NUnit.Framework.Assert.That(Kronikol.Reports.RunSuite.Current, NUnit.Framework.Is.EqualTo("Kronikol.Tests.NUnit4")); }

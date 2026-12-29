@@ -1,0 +1,32 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- The history, suite and tool facts of the core suite without the 600 classes beside them. The assembly has the core suite's name, which
+       is the one Kronikol and its tool show their internals to. -p:Tree=<worktree>/ reads another checkout, such as one with the breaks in it. -->
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <AssemblyName>Kronikol.Tests</AssemblyName>
+    <RootNamespace>Kronikol.Tests</RootNamespace>
+    <OutputType>Exe</OutputType>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <IsPackable>false</IsPackable>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+    <LangVersion>preview</LangVersion>
+    <NoWarn>$(NoWarn);1591;xUnit1051;NU1903</NoWarn>
+    <Tree Condition="'$(Tree)' == ''">$(MSBuildThisFileDirectory)../../../</Tree>
+    <Core>$(Tree)tests/Kronikol.Tests/</Core>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="$(Core)History/*.cs" Exclude="$(Core)History/RunIdentityFileTests.cs" />
+    <Compile Include="$(Core)Reports/RunSuite*.cs" />
+    <Compile Include="$(Core)Tool/History*.cs;$(Core)Tool/QueryHistory*.cs" />
+    <Compile Include="$(Core)CultureRun.cs;$(Core)ContentionScale.cs;$(Core)ReportFile.cs;$(Core)ReportHtml.cs;$(Core)Reports/CssRules.cs" />
+    <Compile Include="$(Core)Parties/PartiesBlockTests.cs" />
+    <Content Include="$(Core)TestData/**/*" LinkBase="TestData" CopyToOutputDirectory="PreserveNewest" />
+    <Using Include="Xunit" />
+    <PackageReference Include="xunit.v3" Version="3.2.2" />
+    <PackageReference Include="YamlDotNet" Version="16.3.0" />
+    <PackageReference Include="AngleSharp" Version="1.5.0" />
+    <ProjectReference Include="$(Tree)src/Kronikol/Kronikol.csproj" />
+    <ProjectReference Include="$(Tree)src/Kronikol.Tool/Kronikol.Tool.csproj" />
+  </ItemGroup>
+</Project>

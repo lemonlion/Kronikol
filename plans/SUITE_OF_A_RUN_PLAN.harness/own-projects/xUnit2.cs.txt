@@ -1,0 +1,3 @@
+// Copy to tests/Kronikol.Tests.xUnit2/SuiteOfThisProjectTests.cs
+namespace Kronikol.Tests.XUnit2;
+public class SuiteOfThisProjectTests { [Xunit.Fact] public void This_project_is_its_own_suite() => Xunit.Assert.Equal("Kronikol.Tests.xUnit2", Kronikol.Reports.RunSuite.Current); }

@@ -940,6 +940,22 @@ public class HistoryAnalyzerTests
         Assert.Equal(2, scenario.RunsSeen);
     }
 
+    [Theory]
+    [InlineData("PPPP", 'P', "passed in every one of the last 5 runs with a verdict")]
+    [InlineData("PPFFPP", 'P', "failed 2 of the last 7 runs with a verdict, and passed in the 3 since")]
+    [InlineData("PPPPFP", 'S', "failed 1 of the last 6 runs with a verdict, and passed since")]
+    [InlineData("PPPPPF", 'S', "failed 1 of the last 6 runs with a verdict")]
+    public void A_stable_scenario_that_failed_in_the_window_is_not_said_to_have_passed_in_all_of_it(string before, char now, string evidence)
+    {
+        var roster = Roster("a");
+        var ledger = Series(roster, before.Select(result => result.ToString()).ToArray());
+
+        var scenario = First(Analyse(ledger, roster, Run(roster, 90, now.ToString())));
+
+        Assert.Equal(HistoryVerdictKind.Stable, scenario.Primary);
+        Assert.Equal(evidence, scenario.Evidence);
+    }
+
     // ─── Cost (#91) ────────────────────────────────────────────
 
     /// <summary>A list that counts how often it is read, by index or by enumeration.</summary>
@@ -958,7 +974,7 @@ public class HistoryAnalyzerTests
         var lines = new HistorySuiteLines();
         for (var i = 0; i < prior.Count; i++)
         {
-            lines.Entries.Add((prior[i].Id, prior[i].Stream));
+            lines.Entries.Add(new HistoryRunEntry(prior[i].Id, prior[i].Stream));
             lines.Parsed[i] = prior[i];
         }
         return new HistoryLedger(HistoryFormat.Version, "test",

@@ -1,0 +1,649 @@
+[
+ {
+  "host": "dotnet test",
+  "testAssembly": "Shop.Tests.BDDfyXUnit3",
+  "entryAssembly": "Shop.Tests.BDDfyXUnit3",
+  "besideTheTests": [
+   "Shop.Api",
+   "Shop.Domain",
+   "Shop.Tests.BDDfyXUnit3"
+  ],
+  "hostsList": [
+   "Shop.Tests.BDDfyXUnit3",
+   "Microsoft.AspNetCore.App",
+   "Microsoft.NETCore.App"
+  ],
+  "process": "Shop.Tests.BDDfyXUnit3.exe"
+ },
+ {
+  "host": "dotnet test",
+  "testAssembly": "Shop.Tests.LightBddXUnit2",
+  "entryAssembly": "testhost",
+  "besideTheTests": [
+   "Shop.Api",
+   "Shop.Domain",
+   "Shop.Tests.LightBddXUnit2"
+  ],
+  "hostsList": [
+   "Shop.Tests.LightBddXUnit2",
+   "Microsoft.AspNetCore.App",
+   "Microsoft.NETCore.App"
+  ],
+  "process": "testhost.exe"
+ },
+ {
+  "host": "dotnet test",
+  "testAssembly": "Shop.Tests.LightBddXUnit3",
+  "entryAssembly": "Shop.Tests.LightBddXUnit3",
+  "besideTheTests": [
+   "Shop.Api",
+   "Shop.Domain",
+   "Shop.Tests.LightBddXUnit3"
+  ],
+  "hostsList": [
+   "Shop.Tests.LightBddXUnit3",
+   "Microsoft.AspNetCore.App",
+   "Microsoft.NETCore.App"
+  ],
+  "process": "Shop.Tests.LightBddXUnit3.exe"
+ },
+ {
+  "host": "dotnet test",
+  "testAssembly": "Shop.Tests.MSTest",
+  "entryAssembly": "testhost",
+  "besideTheTests": [
+   "Shop.Api",
+   "Shop.Domain",
+   "Shop.Tests.MSTest"
+  ],
+  "hostsList": [
+   "Shop.Tests.MSTest",
+   "Microsoft.AspNetCore.App",
+   "Microsoft.NETCore.App"
+  ],
+  "process": "testhost.exe"
+ },
+ {
+  "host": "dotnet test",
+  "testAssembly": "Shop.Tests.NUnit4",
+  "entryAssembly": "testhost",
+  "besideTheTests": [
+   "Shop.Api",
+   "Shop.Domain",
+   "Shop.Tests.NUnit4"
+  ],
+  "hostsList": [
+   "Shop.Tests.NUnit4",
+   "Microsoft.AspNetCore.App",
+   "Microsoft.NETCore.App"
+  ],
+  "process": "testhost.exe"
+ },
+ {
+  "host": "dotnet test",
+  "testAssembly": "Shop.Tests.ReqnrollXUnit2",
+  "entryAssembly": "testhost",
+  "besideTheTests": [
+   "Shop.Api",
+   "Shop.Domain",
+   "Shop.Tests.ReqnrollXUnit2"
+  ],
+  "hostsList": [
+   "Shop.Tests.ReqnrollXUnit2",
+   "Microsoft.AspNetCore.App",
+   "Microsoft.NETCore.App"
+  ],
+  "process": "testhost.exe"
+ },
+ {
+  "host": "dotnet test",
+  "testAssembly": "Shop.Tests.ReqnrollXUnit3",
+  "entryAssembly": "Shop.Tests.ReqnrollXUnit3",
+  "besideTheTests": [
+   "Shop.Api",
+   "Shop.Domain",
+   "Shop.Tests.ReqnrollXUnit3"
+  ],
+  "hostsList": [
+   "Shop.Tests.ReqnrollXUnit3",
+   "Microsoft.AspNetCore.App",
+   "Microsoft.NETCore.App"
+  ],
+  "process": "Shop.Tests.ReqnrollXUnit3.exe"
+ },
+ {
+  "host": "dotnet test",
+  "testAssembly": "Shop.Tests.XUnit2",
+  "entryAssembly": "testhost",
+  "besideTheTests": [
+   "Shop.Api",
+   "Shop.Domain",
+   "Shop.Tests.XUnit2"
+  ],
+  "hostsList": [
+   "Shop.Tests.XUnit2",
+   "Microsoft.AspNetCore.App",
+   "Microsoft.NETCore.App"
+  ],
+  "process": "testhost.exe"
+ },
+ {
+  "host": "dotnet test",
+  "testAssembly": "Shop.Tests.XUnit3",
+  "entryAssembly": "Shop.Tests.XUnit3",
+  "besideTheTests": [
+   "Shop.Api",
+   "Shop.Domain",
+   "Shop.Tests.XUnit3"
+  ],
+  "hostsList": [
+   "Shop.Tests.XUnit3",
+   "Microsoft.AspNetCore.App",
+   "Microsoft.NETCore.App"
+  ],
+  "process": "Shop.Tests.XUnit3.exe"
+ },
+ {
+  "host": "dotnet vstest",
+  "testAssembly": "Shop.Tests.LightBddXUnit2",
+  "entryAssembly": "testhost",
+  "besideTheTests": [
+   "Shop.Api",
+   "Shop.Domain",
+   "Shop.Tests.LightBddXUnit2"
+  ],
+  "hostsList": [
+   "Shop.Tests.LightBddXUnit2",
+   "Microsoft.AspNetCore.App",
+   "Microsoft.NETCore.App"
+  ],
+  "process": "testhost.exe"
+ },
+ {
+  "host": "dotnet vstest",
+  "testAssembly": "Shop.Tests.MSTest",
+  "entryAssembly": "testhost",
+  "besideTheTests": [
+   "Shop.Api",
+   "Shop.Domain",
+   "Shop.Tests.MSTest"
+  ],
+  "hostsList": [
+   "Shop.Tests.MSTest",
+   "Microsoft.AspNetCore.App",
+   "Microsoft.NETCore.App"
+  ],
+  "process": "testhost.exe"
+ },
+ {
+  "host": "dotnet vstest",
+  "testAssembly": "Shop.Tests.NUnit4",
+  "entryAssembly": "testhost",
+  "besideTheTests": [
+   "Shop.Api",
+   "Shop.Domain",
+   "Shop.Tests.NUnit4"
+  ],
+  "hostsList": [
+   "Shop.Tests.NUnit4",
+   "Microsoft.AspNetCore.App",
+   "Microsoft.NETCore.App"
+  ],
+  "process": "testhost.exe"
+ },
+ {
+  "host": "dotnet vstest",
+  "testAssembly": "Shop.Tests.ReqnrollXUnit2",
+  "entryAssembly": "testhost",
+  "besideTheTests": [
+   "Shop.Api",
+   "Shop.Domain",
+   "Shop.Tests.ReqnrollXUnit2"
+  ],
+  "hostsList": [
+   "Shop.Tests.ReqnrollXUnit2",
+   "Microsoft.AspNetCore.App",
+   "Microsoft.NETCore.App"
+  ],
+  "process": "testhost.exe"
+ },
+ {
+  "host": "dotnet vstest",
+  "testAssembly": "Shop.Tests.XUnit2",
+  "entryAssembly": "testhost",
+  "besideTheTests": [
+   "Shop.Api",
+   "Shop.Domain",
+   "Shop.Tests.XUnit2"
+  ],
+  "hostsList": [
+   "Shop.Tests.XUnit2",
+   "Microsoft.AspNetCore.App",
+   "Microsoft.NETCore.App"
+  ],
+  "process": "testhost.exe"
+ },
+ {
+  "host": "vstest.console.exe (Visual Studio 2022)",
+  "testAssembly": "Shop.Tests.LightBddXUnit2",
+  "entryAssembly": "testhost",
+  "besideTheTests": [
+   "Shop.Api",
+   "Shop.Domain",
+   "Shop.Tests.LightBddXUnit2"
+  ],
+  "hostsList": [
+   "Shop.Tests.LightBddXUnit2",
+   "Microsoft.AspNetCore.App",
+   "Microsoft.NETCore.App"
+  ],
+  "process": "testhost.exe"
+ },
+ {
+  "host": "vstest.console.exe (Visual Studio 2022)",
+  "testAssembly": "Shop.Tests.MSTest",
+  "entryAssembly": "testhost",
+  "besideTheTests": [
+   "Shop.Api",
+   "Shop.Domain",
+   "Shop.Tests.MSTest"
+  ],
+  "hostsList": [
+   "Shop.Tests.MSTest",
+   "Microsoft.AspNetCore.App",
+   "Microsoft.NETCore.App"
+  ],
+  "process": "testhost.exe"
+ },
+ {
+  "host": "vstest.console.exe (Visual Studio 2022)",
+  "testAssembly": "Shop.Tests.NUnit4",
+  "entryAssembly": "testhost",
+  "besideTheTests": [
+   "Shop.Api",
+   "Shop.Domain",
+   "Shop.Tests.NUnit4"
+  ],
+  "hostsList": [
+   "Shop.Tests.NUnit4",
+   "Microsoft.AspNetCore.App",
+   "Microsoft.NETCore.App"
+  ],
+  "process": "testhost.exe"
+ },
+ {
+  "host": "vstest.console.exe (Visual Studio 2022)",
+  "testAssembly": "Shop.Tests.ReqnrollXUnit2",
+  "entryAssembly": "testhost",
+  "besideTheTests": [
+   "Shop.Api",
+   "Shop.Domain",
+   "Shop.Tests.ReqnrollXUnit2"
+  ],
+  "hostsList": [
+   "Shop.Tests.ReqnrollXUnit2",
+   "Microsoft.AspNetCore.App",
+   "Microsoft.NETCore.App"
+  ],
+  "process": "testhost.exe"
+ },
+ {
+  "host": "vstest.console.exe (Visual Studio 2022)",
+  "testAssembly": "Shop.Tests.XUnit2",
+  "entryAssembly": "testhost",
+  "besideTheTests": [
+   "Shop.Api",
+   "Shop.Domain",
+   "Shop.Tests.XUnit2"
+  ],
+  "hostsList": [
+   "Shop.Tests.XUnit2",
+   "Microsoft.AspNetCore.App",
+   "Microsoft.NETCore.App"
+  ],
+  "process": "testhost.exe"
+ },
+ {
+  "host": "the project's own executable",
+  "testAssembly": "Shop.Tests.BDDfyXUnit3",
+  "entryAssembly": "Shop.Tests.BDDfyXUnit3",
+  "besideTheTests": [
+   "Shop.Api",
+   "Shop.Domain",
+   "Shop.Tests.BDDfyXUnit3"
+  ],
+  "hostsList": [
+   "Shop.Tests.BDDfyXUnit3",
+   "Microsoft.AspNetCore.App",
+   "Microsoft.NETCore.App"
+  ],
+  "process": "Shop.Tests.BDDfyXUnit3.exe"
+ },
+ {
+  "host": "the project's own executable",
+  "testAssembly": "Shop.Tests.LightBddTUnit",
+  "entryAssembly": "Shop.Tests.LightBddTUnit",
+  "besideTheTests": [
+   "Shop.Api",
+   "Shop.Domain",
+   "Shop.Tests.LightBddTUnit"
+  ],
+  "hostsList": [
+   "Shop.Tests.LightBddTUnit",
+   "Microsoft.AspNetCore.App",
+   "Microsoft.NETCore.App"
+  ],
+  "process": "Shop.Tests.LightBddTUnit.exe"
+ },
+ {
+  "host": "the project's own executable",
+  "testAssembly": "Shop.Tests.LightBddXUnit3",
+  "entryAssembly": "Shop.Tests.LightBddXUnit3",
+  "besideTheTests": [
+   "Shop.Api",
+   "Shop.Domain",
+   "Shop.Tests.LightBddXUnit3"
+  ],
+  "hostsList": [
+   "Shop.Tests.LightBddXUnit3",
+   "Microsoft.AspNetCore.App",
+   "Microsoft.NETCore.App"
+  ],
+  "process": "Shop.Tests.LightBddXUnit3.exe"
+ },
+ {
+  "host": "the project's own executable",
+  "testAssembly": "Shop.Tests.ReqnrollTUnit",
+  "entryAssembly": "Shop.Tests.ReqnrollTUnit",
+  "besideTheTests": [
+   "Shop.Api",
+   "Shop.Domain",
+   "Shop.Tests.ReqnrollTUnit"
+  ],
+  "hostsList": [
+   "Shop.Tests.ReqnrollTUnit",
+   "Microsoft.AspNetCore.App",
+   "Microsoft.NETCore.App"
+  ],
+  "process": "Shop.Tests.ReqnrollTUnit.exe"
+ },
+ {
+  "host": "the project's own executable",
+  "testAssembly": "Shop.Tests.ReqnrollXUnit3",
+  "entryAssembly": "Shop.Tests.ReqnrollXUnit3",
+  "besideTheTests": [
+   "Shop.Api",
+   "Shop.Domain",
+   "Shop.Tests.ReqnrollXUnit3"
+  ],
+  "hostsList": [
+   "Shop.Tests.ReqnrollXUnit3",
+   "Microsoft.AspNetCore.App",
+   "Microsoft.NETCore.App"
+  ],
+  "process": "Shop.Tests.ReqnrollXUnit3.exe"
+ },
+ {
+  "host": "the project's own executable",
+  "testAssembly": "Shop.Tests.TUnit",
+  "entryAssembly": "Shop.Tests.TUnit",
+  "besideTheTests": [
+   "Shop.Api",
+   "Shop.Domain",
+   "Shop.Tests.TUnit"
+  ],
+  "hostsList": [
+   "Shop.Tests.TUnit",
+   "Microsoft.AspNetCore.App",
+   "Microsoft.NETCore.App"
+  ],
+  "process": "Shop.Tests.TUnit.exe"
+ },
+ {
+  "host": "the project's own executable",
+  "testAssembly": "Shop.Tests.XUnit3",
+  "entryAssembly": "Shop.Tests.XUnit3",
+  "besideTheTests": [
+   "Shop.Api",
+   "Shop.Domain",
+   "Shop.Tests.XUnit3"
+  ],
+  "hostsList": [
+   "Shop.Tests.XUnit3",
+   "Microsoft.AspNetCore.App",
+   "Microsoft.NETCore.App"
+  ],
+  "process": "Shop.Tests.XUnit3.exe"
+ },
+ {
+  "host": "dotnet exec testhost.dll, as on Linux",
+  "testAssembly": "Shop.Tests.NUnit4",
+  "entryAssembly": "testhost",
+  "besideTheTests": [
+   "Shop.Api",
+   "Shop.Domain",
+   "Shop.Tests.NUnit4"
+  ],
+  "hostsList": [
+   "Shop.Tests.NUnit4",
+   "Microsoft.AspNetCore.App",
+   "Microsoft.NETCore.App"
+  ],
+  "process": "dotnet.exe"
+ },
+ {
+  "host": "dotnet exec testhost.dll, as on Linux",
+  "testAssembly": "Shop.Tests.XUnit2",
+  "entryAssembly": "testhost",
+  "besideTheTests": [
+   "Shop.Api",
+   "Shop.Domain",
+   "Shop.Tests.XUnit2"
+  ],
+  "hostsList": [
+   "Shop.Tests.XUnit2",
+   "Microsoft.AspNetCore.App",
+   "Microsoft.NETCore.App"
+  ],
+  "process": "dotnet.exe"
+ },
+ {
+  "host": "dotnet vstest shop.tests.nunit4.DLL",
+  "testAssembly": "Shop.Tests.NUnit4",
+  "entryAssembly": "testhost",
+  "besideTheTests": [
+   "Shop.Api",
+   "Shop.Domain",
+   "Shop.Tests.NUnit4"
+  ],
+  "hostsList": [
+   "shop.tests.nunit4",
+   "Microsoft.AspNetCore.App",
+   "Microsoft.NETCore.App"
+  ],
+  "process": "testhost.exe"
+ },
+ {
+  "host": "dotnet test, no project reference",
+  "testAssembly": "Shop.Tests.BDDfyXUnit3",
+  "entryAssembly": "Shop.Tests.BDDfyXUnit3",
+  "besideTheTests": [
+   "Shop.Tests.BDDfyXUnit3"
+  ],
+  "hostsList": [
+   "Shop.Tests.BDDfyXUnit3",
+   "Microsoft.AspNetCore.App",
+   "Microsoft.NETCore.App"
+  ],
+  "process": "Shop.Tests.BDDfyXUnit3.exe"
+ },
+ {
+  "host": "dotnet test, no project reference",
+  "testAssembly": "Shop.Tests.LightBddXUnit2",
+  "entryAssembly": "testhost",
+  "besideTheTests": [
+   "Shop.Tests.LightBddXUnit2"
+  ],
+  "hostsList": [
+   "Shop.Tests.LightBddXUnit2",
+   "Microsoft.AspNetCore.App",
+   "Microsoft.NETCore.App"
+  ],
+  "process": "testhost.exe"
+ },
+ {
+  "host": "dotnet test, no project reference",
+  "testAssembly": "Shop.Tests.LightBddXUnit3",
+  "entryAssembly": "Shop.Tests.LightBddXUnit3",
+  "besideTheTests": [
+   "Shop.Tests.LightBddXUnit3"
+  ],
+  "hostsList": [
+   "Shop.Tests.LightBddXUnit3",
+   "Microsoft.AspNetCore.App",
+   "Microsoft.NETCore.App"
+  ],
+  "process": "Shop.Tests.LightBddXUnit3.exe"
+ },
+ {
+  "host": "dotnet test, no project reference",
+  "testAssembly": "Shop.Tests.MSTest",
+  "entryAssembly": "testhost",
+  "besideTheTests": [
+   "Shop.Tests.MSTest"
+  ],
+  "hostsList": [
+   "Shop.Tests.MSTest",
+   "Microsoft.AspNetCore.App",
+   "Microsoft.NETCore.App"
+  ],
+  "process": "testhost.exe"
+ },
+ {
+  "host": "dotnet test, no project reference",
+  "testAssembly": "Shop.Tests.NUnit4",
+  "entryAssembly": "testhost",
+  "besideTheTests": [
+   "Shop.Tests.NUnit4"
+  ],
+  "hostsList": [
+   "Shop.Tests.NUnit4",
+   "Microsoft.AspNetCore.App",
+   "Microsoft.NETCore.App"
+  ],
+  "process": "testhost.exe"
+ },
+ {
+  "host": "dotnet test, no project reference",
+  "testAssembly": "Shop.Tests.ReqnrollXUnit2",
+  "entryAssembly": "testhost",
+  "besideTheTests": [
+   "Shop.Tests.ReqnrollXUnit2"
+  ],
+  "hostsList": [
+   "Shop.Tests.ReqnrollXUnit2",
+   "Microsoft.AspNetCore.App",
+   "Microsoft.NETCore.App"
+  ],
+  "process": "testhost.exe"
+ },
+ {
+  "host": "dotnet test, no project reference",
+  "testAssembly": "Shop.Tests.ReqnrollXUnit3",
+  "entryAssembly": "Shop.Tests.ReqnrollXUnit3",
+  "besideTheTests": [
+   "Shop.Tests.ReqnrollXUnit3"
+  ],
+  "hostsList": [
+   "Shop.Tests.ReqnrollXUnit3",
+   "Microsoft.AspNetCore.App",
+   "Microsoft.NETCore.App"
+  ],
+  "process": "Shop.Tests.ReqnrollXUnit3.exe"
+ },
+ {
+  "host": "dotnet test, no project reference",
+  "testAssembly": "Shop.Tests.XUnit2",
+  "entryAssembly": "testhost",
+  "besideTheTests": [
+   "Shop.Tests.XUnit2"
+  ],
+  "hostsList": [
+   "Shop.Tests.XUnit2",
+   "Microsoft.AspNetCore.App",
+   "Microsoft.NETCore.App"
+  ],
+  "process": "testhost.exe"
+ },
+ {
+  "host": "dotnet test, no project reference",
+  "testAssembly": "Shop.Tests.XUnit3",
+  "entryAssembly": "Shop.Tests.XUnit3",
+  "besideTheTests": [
+   "Shop.Tests.XUnit3"
+  ],
+  "hostsList": [
+   "Shop.Tests.XUnit3",
+   "Microsoft.AspNetCore.App",
+   "Microsoft.NETCore.App"
+  ],
+  "process": "Shop.Tests.XUnit3.exe"
+ },
+ {
+  "host": "dotnet vstest, two projects in one folder",
+  "testAssembly": "Shop.Tests.NUnit4",
+  "entryAssembly": "testhost",
+  "besideTheTests": [
+   "Shop.Tests.NUnit4",
+   "Shop.Tests.XUnit2"
+  ],
+  "hostsList": [
+   "Shop.Tests.NUnit4",
+   "Microsoft.AspNetCore.App",
+   "Microsoft.NETCore.App"
+  ],
+  "process": "testhost.exe"
+ },
+ {
+  "host": "dotnet vstest, two projects in one folder",
+  "testAssembly": "Shop.Tests.XUnit2",
+  "entryAssembly": "testhost",
+  "besideTheTests": [
+   "Shop.Tests.NUnit4",
+   "Shop.Tests.XUnit2"
+  ],
+  "hostsList": [
+   "Shop.Tests.XUnit2",
+   "Microsoft.AspNetCore.App",
+   "Microsoft.NETCore.App"
+  ],
+  "process": "testhost.exe"
+ },
+ {
+  "host": "single file, xUnit v3 (does not run its tests)",
+  "testAssembly": "Shop.Tests.XUnit3",
+  "entryAssembly": "Shop.Tests.XUnit3",
+  "besideTheTests": [
+   "Shop.Lone.Api",
+   "coverlet.collector"
+  ],
+  "hostsList": [
+   "Microsoft.AspNetCore.App",
+   "Microsoft.NETCore.App"
+  ],
+  "process": "Shop.Tests.XUnit3.exe"
+ },
+ {
+  "host": "single file, TUnit",
+  "testAssembly": "Shop.Tests.TUnit",
+  "entryAssembly": "Shop.Tests.TUnit",
+  "besideTheTests": [
+   "Shop.Lone.Api"
+  ],
+  "hostsList": [
+   "Microsoft.AspNetCore.App",
+   "Microsoft.NETCore.App"
+  ],
+  "process": "Shop.Tests.TUnit.exe"
+ }
+]

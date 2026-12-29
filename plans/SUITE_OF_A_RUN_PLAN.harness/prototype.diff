@@ -1,0 +1,885 @@
+diff --git a/src/Kronikol.Tool/HistoryCommand.Maintenance.cs b/src/Kronikol.Tool/HistoryCommand.Maintenance.cs
+index 2a2d759e..88b6e81a 100644
+--- a/src/Kronikol.Tool/HistoryCommand.Maintenance.cs
++++ b/src/Kronikol.Tool/HistoryCommand.Maintenance.cs
+@@ -486,8 +486,8 @@ private static int Import(Args args, Func<string, string?> getEnv, TextWriter @o
+             // A fragment bridges every rule Kronikol keeps, and here the consumer's earlier patterns from its raw calls; the
+             // ledger's line keeps only those its window holds, as record's does (#192 R1). The ledger as it stands, since
+             // the runs imported before this one are in its window.
+-            if ((line.Bridge is { Count: > 0 } || rawCalls is not null) && HistoryLedgerReader.Read(ledgerPath, DefaultWindow).Ledger is { } read)
+-                line = HistoryBridges.ForWindow(ReportHistory.BridgedToWindow(line, rawCalls, read, [], DefaultWindow), read.PriorRuns(line.Suite, line.Stream, line.Id, DefaultWindow));
++            if ((line.Bridge is { Count: > 0 } || line.Aliases is { Count: > 0 } || rawCalls is not null) && HistoryLedgerReader.Read(ledgerPath, DefaultWindow).Ledger is { } read)
++                line = HistoryBridges.ForWindow(ReportHistory.BridgedToWindow(line, rawCalls, read, [], DefaultWindow), read.PriorRuns(line, line.Stream, DefaultWindow), read.Roster);
+             var result = HistoryLedgerWriter.Append(ledgerPath, roster, line, Commands.Version, shapes: shapes);
+             var label = $"{run.Id}  {run.Suite ?? "(no suite)"}  {Scenarios(line)}  {run.At.ToString("yyyy-MM-dd'T'HH:mm:ss'Z'", CultureInfo.InvariantCulture)}";
+             switch (result.Outcome)
+diff --git a/src/Kronikol.Tool/HistoryCommand.cs b/src/Kronikol.Tool/HistoryCommand.cs
+index a3c3340d..8068c90d 100644
+--- a/src/Kronikol.Tool/HistoryCommand.cs
++++ b/src/Kronikol.Tool/HistoryCommand.cs
+@@ -393,10 +393,10 @@ private static int Record(IReadOnlyList<string> inputs, string? explicitLedger,
+             // A fragment bridges every rule Kronikol keeps; the ledger's line keeps only those its window holds (#190 R0):
+             // its own stream's, and on a pull request its target's, which it is read against, as a run in process keeps
+             // (#192 R1; until then a pull request's first run kept no bridge its target needed).
+-            if (line.Bridge is { Count: > 0 } && HistoryLedgerReader.Read(ledger, DefaultWindow).Ledger is { } read)
++            if ((line.Bridge is { Count: > 0 } || line.Aliases is { Count: > 0 }) && HistoryLedgerReader.Read(ledger, DefaultWindow).Ledger is { } read)
+                 line = HistoryBridges.ForWindow(line, new[] { line.Stream, CiMetadataDetector.PullRequestTarget(getEnv) }
+                     .OfType<string>().Distinct(StringComparer.Ordinal)
+-                    .SelectMany(stream => read.PriorRuns(line.Suite, stream, line.Id, DefaultWindow)));
++                    .SelectMany(stream => read.PriorRuns(line, stream, DefaultWindow)).ToArray(), read.Roster);
+ 
+             var result = HistoryLedgerWriter.Append(ledger, roster, line, Commands.Version, shapes: shapes);
+             var label = $"{run.Id}  {run.Suite ?? "(no suite)"}  {Scenarios(line)}"
+@@ -542,7 +542,7 @@ private static bool InAStagedRotation(string root, string file) =>
+         if (read.Ledger is not { } held)
+             return null;
+         // Its own stream's, as a run in process reads it (HistoryAnalyzer): another branch's scenarios are none this run can be missing.
+-        var runs = held.PriorRuns(run.Suite, run.Stream, run.Id, DefaultWindow);
++        var runs = held.PriorRuns(run, run.Stream, DefaultWindow);
+         // Its tests: a scenario it recorded as not a test is none this run can be missing (HistoryAnalyzer.TestsOf).
+         for (var i = runs.Count - 1; i >= 0; i--)
+             if (runs[i].Partial != true && held.Roster(runs[i].RosterHash) is { } roster)
+diff --git a/src/Kronikol/History/HistoryAnalyzer.cs b/src/Kronikol/History/HistoryAnalyzer.cs
+index 3afec977..eae85229 100644
+--- a/src/Kronikol/History/HistoryAnalyzer.cs
++++ b/src/Kronikol/History/HistoryAnalyzer.cs
+@@ -72,7 +72,7 @@ private static HistoryVerdicts AnalyseStream(HistoryLedger ledger, HistoryRoster
+         // The prior runs: the last `window` of the stream that were appended before the current run's own
+         // line, oldest first. The line may already be there, and on a later read of the same report there
+         // are runs after it: those are not its history (#95).
+-        var prior = ledger.PriorRuns(current.Suite, stream, current.Id, options.Window).ToList();
++        var prior = ledger.PriorRuns(current, stream, options.Window, roster, aliases, current.PartialThreshold ?? options.PartialThreshold).ToList();
+         // The aliases Kronikol wrote when it changed what an id is computed from are read as the file's are (Q15): those
+         // of the runs this stream's window holds, which reach past the suite's last lines when another stream crowds it.
+         aliases = HistoryAliases.With(aliases, prior.Append(current));
+@@ -766,7 +766,10 @@ private static ScenarioHistory AnalyseScenario(int position, HistoryRoster roste
+         }
+ 
+         // ── Quarantine ──────────────────────────────────────
+-        var entry = quarantine?.Find(id, today);
++        // Under any id it was quarantined under: a scenario that was renamed, or whose suite was found, is still the one the team set
++        // aside. Not under one that is another scenario's now.
++        var entry = quarantine is null ? null : lookFor.Select(candidate => quarantine.Find(candidate, today))
++            .FirstOrDefault(found => found is not null && (found.StableId == id || !roster.Ids.Contains(found.StableId)));
+         if (entry is not null)
+         {
+             verdicts.Add(HistoryVerdictKind.Quarantined);
+diff --git a/src/Kronikol/History/HistoryBridges.cs b/src/Kronikol/History/HistoryBridges.cs
+index d49ee043..62cfdb81 100644
+--- a/src/Kronikol/History/HistoryBridges.cs
++++ b/src/Kronikol/History/HistoryBridges.cs
+@@ -21,18 +21,41 @@ internal static class HistoryBridges
+     /// The run with only the bridges a run of <paramref name="window"/> was fingerprinted under; with none when no run
+     /// there was made by another rule, which is every run once the change has left the window.
+     /// </summary>
+-    public static HistoryRun ForWindow(HistoryRun run, IEnumerable<HistoryRun> window)
++    public static HistoryRun ForWindow(HistoryRun run, IEnumerable<HistoryRun> window, Func<string, HistoryRoster?>? rosterOf = null)
+     {
+         ArgumentNullException.ThrowIfNull(run);
+         ArgumentNullException.ThrowIfNull(window);
++        var runs = window as IReadOnlyCollection<HistoryRun> ?? window.ToArray();
++        if (rosterOf is not null)
++            run = WithAliasesFor(run, runs, rosterOf);
+         if (run.Bridge is not { Count: > 0 } bridge)
+             return run;
+ 
+-        var rules = window.Where(r => r.ShapeSet is not null).Select(HistoryBridge.RuleOf).ToHashSet(StringComparer.Ordinal);
++        var rules = runs.Where(r => r.ShapeSet is not null).Select(HistoryBridge.RuleOf).ToHashSet(StringComparer.Ordinal);
+         var kept = bridge.Where(p => rules.Contains(p.Key)).ToDictionary(p => p.Key, p => p.Value, StringComparer.Ordinal);
+         return kept.Count == bridge.Count ? run : run with { Bridge = kept.Count > 0 ? kept : null };
+     }
+ 
++    /// <summary>
++    /// The run with only the earlier ids (<see cref="HistoryRun.Aliases"/>) a reader of its line needs: for each stream it is read
++    /// against, those a run there was recorded under and no line there names yet. So they go on one line of a stream, not on each.
++    /// </summary>
++    private static HistoryRun WithAliasesFor(HistoryRun run, IReadOnlyCollection<HistoryRun> window, Func<string, HistoryRoster?> rosterOf)
++    {
++        if (run.Aliases is not { Count: > 0 } aliases)
++            return run;
++        var kept = new Dictionary<string, string>(StringComparer.Ordinal);
++        foreach (var stream in window.GroupBy(r => r.Stream, StringComparer.Ordinal))
++        {
++            var said = stream.Where(r => r.RecordedRoster is null).SelectMany(r => r.Aliases?.Keys ?? []).ToHashSet(StringComparer.Ordinal);
++            var recorded = stream.Select(r => r.RecordedRoster ?? r.RosterHash).Distinct(StringComparer.Ordinal)
++                .SelectMany(hash => rosterOf(hash)?.Ids ?? []).ToHashSet(StringComparer.Ordinal);
++            foreach (var alias in aliases.Where(p => recorded.Contains(p.Key) && !said.Contains(p.Key)))
++                kept[alias.Key] = alias.Value;
++        }
++        return kept.Count == aliases.Count ? run : run with { Aliases = kept.Count > 0 ? kept : null };
++    }
++
+     /// <summary>
+     /// The run with each bridge's calls held in memory again, looked up by hash (a line read from a ledger names them
+     /// only), so a writer that builds a line from it can write them.
+@@ -317,7 +340,7 @@ public static HistoryRun WithWindowRules(HistoryRun run, HistoryRawCalls? raw, I
+         ArgumentNullException.ThrowIfNull(streams);
+         var rules = new List<HistoryShapeRules?>();
+         var runs = streams.Append(run.Stream).OfType<string>().Where(s => s.Length > 0).Distinct(StringComparer.Ordinal)
+-            .SelectMany(stream => ledger.PriorRuns(run.Suite, stream, run.Id, window))
++            .SelectMany(stream => ledger.PriorRuns(run, stream, window))
+             .Where(r => r.ShapeSet is not null).ToList();
+         if (runs.Any(r => r.ShapeRules is null))
+             rules.Add(null);
+diff --git a/src/Kronikol/History/HistoryLedger.cs b/src/Kronikol/History/HistoryLedger.cs
+index f0e6b12a..8c62f12b 100644
+--- a/src/Kronikol/History/HistoryLedger.cs
++++ b/src/Kronikol/History/HistoryLedger.cs
+@@ -84,7 +84,10 @@ public IReadOnlyList<HistoryRun> Runs(string? suite) =>
+ 
+     /// <summary>The roster with a hash, or null.</summary>
+     public HistoryRoster? Roster(string hash) =>
+-        _rosters.TryGetValue(hash, out var roster) ? roster : null;
++        _rosters.TryGetValue(hash, out var roster) || _derived.TryGetValue(hash, out roster) ? roster : null;
++
++    // The rosters of the lines read for one suite out of a line recorded with none: this ledger's memory of them, never the file's.
++    private readonly System.Collections.Concurrent.ConcurrentDictionary<string, HistoryRoster> _derived = new(StringComparer.Ordinal);
+ 
+     /// <summary>Every roster the ledger holds.</summary>
+     public IReadOnlyCollection<HistoryRoster> Rosters => _rosters.Values;
+@@ -163,6 +166,171 @@ internal IReadOnlyList<HistoryRun> PriorRuns(string? suite, string stream, strin
+         }
+     }
+ 
++    /// <summary>The first Kronikol that finds the suite of a VSTest-hosted project that references another (#194): what an older one recorded without a suite may be any project's.</summary>
++    private static readonly System.Version FindsSuites = new(5, 36, 0);
++
++    /// <summary>Whether a line with no suite was recorded by a Kronikol that did not find every project's: a later one's has none to find (an ingest's, a runner Kronikol does not know).</summary>
++    internal static bool FromBeforeSuitesWereFound(HistoryRun run) =>
++        run.Generator is not { Length: > 0 } generator
++        || !System.Version.TryParse(generator.Split('-', '+', ' ')[0], out var version) || version < FindsSuites;
++
++    /// <summary>
++    /// The history <paramref name="current"/> is read against: its suite's runs and, among them by their place in the file, the runs its
++    /// project recorded while Kronikol did not find its suite (#194). Such a line carries no suite, as every other project's does that
++    /// went without one. It counts when an older Kronikol wrote it, no line of the suite is of the same run (that one is another
++    /// project's), and it is this project's by <see cref="ViewFor"/>. What the scenarios' ids were then is on the run, its line or
++    /// another line of its suite (<see cref="HistoryRun.Aliases"/>); a suite that never went without a name has none and reads its own runs alone.
++    /// </summary>
++    internal IReadOnlyList<HistoryRun> PriorRuns(HistoryRun current, string stream, int window, HistoryRoster? roster = null, HistoryAliases? file = null, double threshold = 0.10)
++    {
++        if (current.Suite is null || !_lines.TryGetValue(SuiteKey(null), out var unnamed))
++            return PriorRuns(current.Suite, stream, current.Id, window);
++        lock (_gate)
++        {
++            var named = _lines.GetValueOrDefault(SuiteKey(current.Suite)) ?? new HistorySuiteLines();
++            var self = named.Entries.FindIndex(e => string.Equals(e.Id, current.Id, StringComparison.Ordinal));
++            var end = current.ReadFromLine ?? (self >= 0 ? named.Lines[self] : int.MaxValue);
++            var sources = new Dictionary<string, string?[]?>(StringComparer.Ordinal);
++            HistoryRun? At(HistorySuiteLines lines, int ordinal, string key)
++            {
++                if (lines.Parsed.TryGetValue(ordinal, out var parsed)) return parsed;
++                if (!sources.TryGetValue(key, out var source)) sources[key] = source = Reload(key);
++                return ParseOnDemand(lines, ordinal, source);
++            }
++            bool InFront(HistorySuiteLines lines, int ordinal) => lines.Lines[ordinal] < end && !lines.Unreadable.Contains(ordinal)
++                && string.Equals(lines.Entries[ordinal].Stream, stream, StringComparison.Ordinal);
++
++            var own = new List<(int Line, HistoryRun Run)>();
++            for (var o = named.Entries.Count - 1; o >= 0 && (window <= 0 || own.Count < window); o--)
++                if (InFront(named, o) && At(named, o, SuiteKey(current.Suite)) is { } run)
++                    own.Add((named.Lines[o], run));
++
++            var said = own.Select(r => r.Run).Append(current).Concat(self >= 0 && At(named, self, SuiteKey(current.Suite)) is { } line ? [line] : []).ToArray();
++            var ids = said.SelectMany(r => r.Aliases?.Values ?? []).ToHashSet(StringComparer.Ordinal);
++            var earlier = new List<(int Line, HistoryRun Run)>();
++            if (ids.Count > 0)
++            {
++                var now = HistoryAliases.With(file, said)!;
++                var times = roster?.Ids.GroupBy(id => id, StringComparer.Ordinal).ToDictionary(g => g.Key, g => g.Count(), StringComparer.Ordinal);
++                var runs = named.Entries.Select(e => e.Id).ToHashSet(StringComparer.Ordinal);
++                var folder = FolderOf(current.Id);
++                // What this project is known to hold: this run's scenarios, its suite's lines' and those of the lines recorded in this folder.
++                var here = Enumerable.Range(0, unnamed.Entries.Count)
++                    .Where(o => folder is not null && InFront(unnamed, o) && string.Equals(FolderOf(unnamed.Entries[o].Id), folder, StringComparison.Ordinal))
++                    .TakeLast(window > 0 ? window : int.MaxValue).Select(o => At(unnamed, o, SuiteKey(null))?.RosterHash).ToHashSet(StringComparer.Ordinal);
++                var known = here.Concat(own.Select(r => r.Run.RosterHash)).SelectMany(hash => hash is null ? [] : Roster(hash)?.Ids ?? []).Select(now.Current).Concat(ids).ToHashSet(StringComparer.Ordinal);
++                var views = new Dictionary<(string, Ownership), SuiteView?>();
++                // At most a window of such lines, whoever's they are: a repository of many projects is not read back many times as far.
++                var seen = 0;
++                for (var o = unnamed.Entries.Count - 1; o >= 0 && (window <= 0 || seen < window); o--)
++                {
++                    if (window > 0 && own.Count >= window && unnamed.Lines[o] < own[^1].Line)
++                        break;
++                    var id = unnamed.Entries[o].Id;
++                    if (!InFront(unnamed, o) || string.Equals(id, current.Id, StringComparison.Ordinal) || runs.Contains(id))
++                        continue;
++                    seen++;
++                    if (At(unnamed, o, SuiteKey(null)) is not { } run || !FromBeforeSuitesWereFound(run))
++                        continue;
++                    var ownership = FolderOf(run.Id) is not { } where ? Ownership.Mostly : string.Equals(where, folder, StringComparison.Ordinal) ? Ownership.Known : Ownership.Alike;
++                    if (!views.TryGetValue((run.RosterHash, ownership), out var view))
++                        views[(run.RosterHash, ownership)] = view = ViewFor(current.Suite, run.RosterHash, now, ids, known, times, ownership, threshold);
++                    if (view is not null)
++                        earlier.Add((unnamed.Lines[o], view.Of(run) with { Suite = current.Suite, RosterHash = view.Roster.Hash, RecordedRoster = run.RosterHash, ReadFromLine = unnamed.Lines[o], Aliases = view.Aliases }));
++                }
++            }
++
++            // Whether each was partial was judged against whatever run was in front of it, any project's: it is judged again, in order.
++            HistoryRoster? full = null;
++            for (var i = earlier.Count - 1; i >= 0; i--)
++            {
++                var ran = Roster(earlier[i].Run.RosterHash)!;
++                var partial = HistoryAnalyzer.IsPartial(ran, full, threshold);
++                earlier[i] = (earlier[i].Line, earlier[i].Run with { Partial = partial });
++                if (!partial) full = ran;
++            }
++
++            var all = own.Concat(earlier).OrderBy(r => r.Line).Select(r => r.Run);
++            return (window > 0 ? all.TakeLast(window) : all).ToArray();
++        }
++    }
++
++    /// <summary>How a line with no suite is known to be a project's.</summary>
++    private enum Ownership
++    {
++        /// <summary>Recorded off CI in the folder this run runs in: it is this project's, whole.</summary>
++        Known,
++
++        /// <summary>Recorded off CI in another folder, or on another machine: this project's when nearly all of its scenarios are known to be.</summary>
++        Alike,
++
++        /// <summary>Recorded on CI, perhaps folded from several projects: this project's when most of either's scenarios are the other's too.</summary>
++        Mostly
++    }
++
++    /// <summary>What an id minted off CI says of where its run ran (<see cref="HistoryRunBuilder.RunId(Reports.CiMetadata?, DateTimeOffset)"/>); null for any other id.</summary>
++    private static string? FolderOf(string? id) =>
++        id is not null && id.StartsWith("local:", StringComparison.Ordinal) && id.LastIndexOf(':') is > 5 and var last && last + 1 < id.Length ? id[(last + 1)..] : null;
++
++    /// <summary>What of a roster recorded with no suite is this project's, <paramref name="ids"/> being its scenarios; null when the line is another project's.</summary>
++    private SuiteView? ViewFor(string suite, string rosterHash, HistoryAliases now, HashSet<string> ids, HashSet<string> known, Dictionary<string, int>? times, Ownership ownership, double threshold)
++    {
++        if (Roster(rosterHash) is not { } roster)
++            return null;
++        var named = roster.Ids.Select(now.Current).ToArray();
++        var inLine = Enumerable.Range(0, named.Length).GroupBy(i => named[i], StringComparer.Ordinal).ToDictionary(g => g.Key, g => g.ToArray(), StringComparer.Ordinal);
++        var held = inLine.Keys.Count(ids.Contains);
++        var mine = ownership switch
++        {
++            Ownership.Known => true,
++            // A run of a few tests, in a folder with no run behind it, knows nothing but them: any line that holds them, as before.
++            Ownership.Alike => inLine.Keys.Count(known.Contains) >= inLine.Count * (1 - threshold) || (known.Count == ids.Count && held == ids.Count && held * 2 < inLine.Count),
++            _ => held * 2 > inLine.Count || held * 2 > ids.Count
++        };
++        if (!mine)
++            return null;
++
++        var whole = ownership != Ownership.Mostly;
++        var positions = new List<int>();
++        var candidates = new List<int[]?>();
++        for (var i = 0; i < named.Length; i++)
++        {
++            if (!whole && !ids.Contains(named[i]))
++                continue;
++            // An id the line holds more often than this project's run does is several projects' test of one name, folded into one line.
++            var all = inLine[named[i]];
++            var own = times?.GetValueOrDefault(named[i], 1) ?? 1;
++            if (!whole && all.Length > own && Array.IndexOf(all, i) >= own)
++                continue;
++            positions.Add(i);
++            candidates.Add(!whole && all.Length > own ? all : null);
++        }
++
++        var entries = roster.Entries().ToArray();
++        var view = HistoryRoster.Create(suite, positions.Select(i => entries[i] with { StableId = named[i] }).ToArray());
++        _derived.TryAdd(view.Hash, view);
++        var aliases = positions.Where(i => entries[i].StableId != named[i]).GroupBy(i => entries[i].StableId, StringComparer.Ordinal).ToDictionary(g => g.Key, g => named[g.First()], StringComparer.Ordinal);
++        return new SuiteView(view, positions, candidates, aliases);
++    }
++
++    /// <summary>One suite's part of a roster recorded with none: its positions, and for each the ones it may be instead.</summary>
++    private sealed record SuiteView(HistoryRoster Roster, IReadOnlyList<int> Positions, IReadOnlyList<int[]?> Candidates, IReadOnlyDictionary<string, string> Aliases)
++    {
++        /// <summary>
++        /// The part of <paramref name="run"/> that is the suite's. Where the line does not say which of several projects' results a
++        /// position is, the result is read when they all agree, and is unknown when they do not; what else it says of the position is
++        /// left out, since that is one project's.
++        /// </summary>
++        public HistoryRun Of(HistoryRun run)
++        {
++            Dictionary<int, char>? unsure = null;
++            for (var i = 0; i < Positions.Count; i++)
++                if (Candidates[i] is { } all)
++                    (unsure ??= [])[i] = all.All(p => run.ResultAt(p) == run.ResultAt(all[0])) ? run.ResultAt(all[0]) : HistoryFormat.Unknown;
++            return run.Keeping(Positions, unsure);
++        }
++    }
++
+     /// <summary>A suite's run lines by their place among its runs, from the source read again; null when it cannot be.</summary>
+     private string?[]? Reload(string suiteKey)
+     {
+@@ -223,6 +391,9 @@ internal sealed class HistorySuiteLines
+     /// <summary>The id and stream of each run line, by its place among the suite's runs.</summary>
+     public List<(string? Id, string Stream)> Entries { get; } = [];
+ 
++    /// <summary>The line of the file each of <see cref="Entries"/> is, which orders the runs of two suites (#194).</summary>
++    public List<int> Lines { get; } = [];
++
+     /// <summary>The runs parsed so far, by the same place.</summary>
+     public Dictionary<int, HistoryRun> Parsed { get; } = [];
+ 
+@@ -399,6 +570,7 @@ private static HistoryReadResult Build(string[] lines, int window, Stopwatch wat
+                     var entries = index[key].Entries;
+                     queue.Enqueue((entries.Count, line));
+                     entries.Add((id, branch is { Length: > 0 } ? branch : HistoryRun.LocalStream));
++                    index[key].Lines.Add(scanned);
+                     if (window > 0 && queue.Count > window)
+                         queue.Dequeue();
+                     break;
+diff --git a/src/Kronikol/History/HistoryModel.cs b/src/Kronikol/History/HistoryModel.cs
+index 4c8273fe..4a5b550e 100644
+--- a/src/Kronikol/History/HistoryModel.cs
++++ b/src/Kronikol/History/HistoryModel.cs
+@@ -311,6 +311,38 @@ public sealed record HistoryRun
+     /// </summary>
+     public IReadOnlyDictionary<string, string>? Aliases { get; init; }
+ 
++    /// <summary>The roster of a line recorded with no suite that is read as one of its suite's (#194), as the file has it; null on any other. Never written.</summary>
++    internal string? RecordedRoster { get; init; }
++
++    /// <summary>The line of the file such a reading comes from: where its own history ends, since its suite has no line of its run. Never written.</summary>
++    internal int? ReadFromLine { get; init; }
++
++    /// <summary>
++    /// The line with the positions of <paramref name="positions"/> alone, in that order: everything the line says of a position
++    /// goes with it, and what it says of the run stays. A position of <paramref name="only"/>, by its new place, keeps the result
++    /// given there and nothing else.
++    /// </summary>
++    internal HistoryRun Keeping(IReadOnlyList<int> positions, IReadOnlyDictionary<int, char>? only = null)
++    {
++        IReadOnlyList<T>? Of<T>(IReadOnlyList<T>? values, T missing) =>
++            values is null ? null : positions.Select((p, i) => p < values.Count && only?.ContainsKey(i) != true ? values[p] : missing).ToArray();
++        return this with
++        {
++            Results = new string(positions.Select((p, i) => only is not null && only.TryGetValue(i, out var result) ? result : ResultAt(p)).ToArray()),
++            Attempts = new string(positions.Select((p, i) => p < Attempts.Length && only?.ContainsKey(i) != true ? Attempts[p] : HistoryFormat.AttemptUnknown).ToArray()),
++            Durations = Of(Durations, null),
++            Calls = Of(Calls, 0),
++            ShapeSet = Of(ShapeSet, ""),
++            ShapeOrdered = Of(ShapeOrdered, ""),
++            CallSets = Of(CallSets, []),
++            Errors = Of(Errors, null),
++            Bridge = Bridge?.ToDictionary(b => b.Key, b => b.Value with
++            {
++                ShapeSet = Of(b.Value.ShapeSet, ""), ShapeOrdered = Of(b.Value.ShapeOrdered, ""), CallSets = Of(b.Value.CallSets, []), Calls = Of(b.Value.Calls, 0)
++            }, StringComparer.Ordinal)
++        };
++    }
++
+     /// <summary>The branch stream this run belongs to: its branch, or <c>local</c> when it has none.</summary>
+     public string Stream => Branch is { Length: > 0 } branch ? branch : LocalStream;
+ 
+diff --git a/src/Kronikol/History/HistoryQuarantine.cs b/src/Kronikol/History/HistoryQuarantine.cs
+index 16cf315a..948619da 100644
+--- a/src/Kronikol/History/HistoryQuarantine.cs
++++ b/src/Kronikol/History/HistoryQuarantine.cs
+@@ -108,6 +108,9 @@ public sealed class HistoryAliases
+ {
+     private readonly Dictionary<string, string> _newOf = new(StringComparer.Ordinal);
+ 
++    // The old ids of each id, in the order they were added, so looking a scenario up does not read every alias.
++    private readonly Dictionary<string, List<string>> _oldOf = new(StringComparer.Ordinal);
++
+     /// <summary>The mappings, old id to new id.</summary>
+     public IReadOnlyDictionary<string, string> Mappings => _newOf;
+ 
+@@ -118,7 +121,12 @@ public void Add(string oldId, string newId)
+         ArgumentException.ThrowIfNullOrWhiteSpace(newId);
+         if (string.Equals(oldId, newId, StringComparison.Ordinal))
+             return;
++        if (_newOf.TryGetValue(oldId, out var before))
++            _oldOf[before].Remove(oldId);
+         _newOf[oldId] = newId;
++        if (!_oldOf.TryGetValue(newId, out var olds))
++            _oldOf[newId] = olds = [];
++        olds.Add(oldId);
+     }
+ 
+     /// <summary>The current id of a possibly old one, following the chain.</summary>
+@@ -138,13 +146,12 @@ public IReadOnlyList<string> AllIdsOf(string currentId)
+         frontier.Enqueue(currentId);
+         while (frontier.Count > 0)
+         {
+-            var target = frontier.Dequeue();
+-            foreach (var pair in _newOf)
++            foreach (var old in _oldOf.GetValueOrDefault(frontier.Dequeue()) ?? [])
+             {
+-                if (string.Equals(pair.Value, target, StringComparison.Ordinal) && !result.Contains(pair.Key, StringComparer.Ordinal))
++                if (!result.Contains(old, StringComparer.Ordinal))
+                 {
+-                    result.Add(pair.Key);
+-                    frontier.Enqueue(pair.Key);
++                    result.Add(old);
++                    frontier.Enqueue(old);
+                 }
+             }
+         }
+diff --git a/src/Kronikol/History/HistoryRunContext.cs b/src/Kronikol/History/HistoryRunContext.cs
+index cb2a0fa1..ef0b2291 100644
+--- a/src/Kronikol/History/HistoryRunContext.cs
++++ b/src/Kronikol/History/HistoryRunContext.cs
+@@ -99,7 +99,8 @@ private HistoryRunContext(HistoryLocation location, HistoryRoster roster, Histor
+     /// when history keeps no shapes. Their problems are the caller's to say, once for every use.
+     /// </summary>
+     internal static HistoryRunContext? Create(Feature[] features, RequestResponseLog?[] logs, string? suite, CiMetadata? ci, DateTimeOffset at,
+-        ReportConfigurationOptions options, string reportsDirectory, string generator, HistoryShapeRules? shapeRules, Func<string, string?>? getEnv, string? baseDirectory)
++        ReportConfigurationOptions options, string reportsDirectory, string generator, HistoryShapeRules? shapeRules, Func<string, string?>? getEnv, string? baseDirectory,
++        bool? newlyFound = null)
+     {
+         ArgumentNullException.ThrowIfNull(features);
+         ArgumentNullException.ThrowIfNull(options);
+@@ -151,8 +152,11 @@ private HistoryRunContext(HistoryLocation location, HistoryRoster roster, Histor
+                 Partial = options.HistoryPartialRun,
+                 ShapeRules = shapeRules,
+                 Bridges = true,
+-                ServiceId = options.ServiceId
++                ServiceId = options.ServiceId,
++                EarlierIds = newlyFound ?? (string.IsNullOrWhiteSpace(options.SuiteName) && RunSuite.IsNewlyFound(suite)) ? [.. ScenarioStableId.EarlierRules, ScenarioStableId.WithNoSuite] : null
+             };
++            if (suite is null && location.Path is not null && !options.SuiteMayBeMissing)
++                ReportDiagnosticsScope.Record(DiagnosticKind.Other, RunSuite.NoSuiteFound());
+             var built = HistoryRunBuilder.Build(features, logs, suite, ci, at, build,
+                 string.IsNullOrWhiteSpace(options.HistoryRunId) ? null : options.HistoryRunId.Trim());
+             var (roster, run, shapes) = built;
+@@ -214,7 +218,7 @@ private HistoryRunContext(HistoryLocation location, HistoryRoster roster, Histor
+             var writeLedger = options.WriteHistoryLedger ?? (location.Source is HistoryLocationSource.Option or HistoryLocationSource.Environment || ci is null);
+             // The ledger's line keeps only the bridges its window can use; the fragment keeps every kept rule's, since
+             // `history record` folds it into a ledger this run did not read (#190 R0).
+-            var ledgerRun = ledger is null ? run : HistoryBridges.ForWindow(run, BridgeWindow(ledger, run, verdicts, window));
++            var ledgerRun = ledger is null ? run : HistoryBridges.ForWindow(run, BridgeWindow(ledger, run, verdicts, window), ledger.Roster);
+             return new HistoryRunContext(location, roster, run, shapes, verdicts, ledger, writeLedger && location.Path is not null && ledger is not null, generator, quarantine, aliases, ledgerRun,
+                 built.RawCalls)
+                 { HostPartial = options.HistoryPartialRun, HostThreshold = options.HistoryPartialThreshold is 0.10 ? null : options.HistoryPartialThreshold };
+@@ -229,7 +233,7 @@ private HistoryRunContext(HistoryLocation location, HistoryRoster roster, Histor
+     /// <summary>The runs a later reading of this run's line compares it with: its own stream's window, and the streams it was read against.</summary>
+     private static IEnumerable<HistoryRun> BridgeWindow(HistoryLedger ledger, HistoryRun run, HistoryVerdicts? verdicts, int window) =>
+         new[] { run.Stream, verdicts?.Stream, verdicts?.Compare?.Stream }.OfType<string>().Distinct(StringComparer.Ordinal)
+-            .SelectMany(stream => ledger.PriorRuns(run.Suite, stream, run.Id, window));
++            .SelectMany(stream => ledger.PriorRuns(run, stream, window));
+ 
+     private readonly HistoryRun _ledgerRun;
+ 
+diff --git a/src/Kronikol/Ingestion/IngestPipeline.cs b/src/Kronikol/Ingestion/IngestPipeline.cs
+index 598aa3d8..83dbf902 100644
+--- a/src/Kronikol/Ingestion/IngestPipeline.cs
++++ b/src/Kronikol/Ingestion/IngestPipeline.cs
+@@ -691,7 +691,7 @@ private static IngestResult RunCore(IngestRequest request, ReportConfigurationOp
+             // tool reading files a suite in another language may have produced - the Cucumber fixture in
+             // this repo is playwright-bdd on node.js - so writing RunEnvironment.Current here named the
+             // machine doing the reading and called it the machine that ran the tests.
+-            ReportGenerator.CreateStandardReportsWithDiagramsInEnvironment(synthesised.Features, synthesised.Start, synthesised.End, options, cucumber?.Environment ?? RunEnvironment.Unrecorded,
++            ReportGenerator.CreateStandardReportsWithDiagramsInEnvironment(synthesised.Features, synthesised.Start, synthesised.End, options with { SuiteMayBeMissing = true }, cucumber?.Environment ?? RunEnvironment.Unrecorded,
+                 Environment.GetEnvironmentVariable,
+                 beforeFirstWrite: request.CleanAttachments ? directory => CleanAttachmentsFolder(directory, diagnostics) : null,
+                 attachments: attachmentContext,
+diff --git a/src/Kronikol/Query/QueryCommand.Diff.cs b/src/Kronikol/Query/QueryCommand.Diff.cs
+index 318f0da4..6eb4bbc4 100644
+--- a/src/Kronikol/Query/QueryCommand.Diff.cs
++++ b/src/Kronikol/Query/QueryCommand.Diff.cs
+@@ -123,15 +123,16 @@ private static int CrossRunBodyDiff(ReportIndex left, ReportIndex right, string
+         // reason here too, rather than with a stableId the other report happens not to hold.
+         var before = GroupByStableId(left);
+         var after = GroupByStableId(right);
++        var bridged = MatchWithNoSuite(left, right, ref before, ref after, testsOnly: false);
+         if (RefuseUnmatchable(left, right, before, after, error) is { } refusal)
+             return refusal;
+ 
+         // Repeated rows and retries share a stableId; the n-th holder in the old report is matched to the
+         // n-th in the new. Reports without stableIds share the empty one, which makes this the match by
+         // position the run diff makes for them.
+-        var holders = before[oldScenario.StableId];
++        var (oldId, holders) = before.First(group => group.Value.Contains(oldScenario));
+         var position = holders.IndexOf(oldScenario);
+-        var candidates = after.GetValueOrDefault(oldScenario.StableId) ?? [];
++        var candidates = after.GetValueOrDefault(oldId) ?? [];
+         var unidentified = oldScenario.StableId.Length == 0;
+         string? scenarioNote = null;
+         ScenarioEntry match;
+@@ -198,6 +199,8 @@ private static int CrossRunBodyDiff(ReportIndex left, ReportIndex right, string
+         WriteSideProvenance(right, "new", note);
+         if (unidentified)
+             note("! this report has no stableIds (written before 3.0.47) — scenarios matched by position");
++        if (bridged is not null)
++            note(bridged);
+         if (scenarioNote is not null)
+             note(scenarioNote);
+         // A rule the pairing could not apply, named once, as a run and route name it; both sides share the one set.
+diff --git a/src/Kronikol/Query/QueryCommand.History.cs b/src/Kronikol/Query/QueryCommand.History.cs
+index 9c59bfad..e474534d 100644
+--- a/src/Kronikol/Query/QueryCommand.History.cs
++++ b/src/Kronikol/Query/QueryCommand.History.cs
+@@ -151,6 +151,11 @@ private static int HistoryFromLedger(QueryOptions options, QueryWriter writer, T
+         {
+             suite = ledger.Suites[0];
+         }
++        else if (ledger.Suites.Where(s => s is not null).ToArray() is [{ } only] && ledger.Runs(null).All(HistoryLedger.FromBeforeSuitesWereFound))
++        {
++            // The runs without a suite are from before Kronikol found it, and are read as its own where they are (#194).
++            suite = only;
++        }
+         else
+         {
+             Refuse(error, RefusalKinds.Ambiguous, $"{ledgerPath} holds {ledger.Suites.Count} suites — name one with --suite: {string.Join(", ", ledger.Suites.Select(s => s ?? "(unnamed)"))}.");
+@@ -899,9 +904,14 @@ public static HistoryAnalysisOptions AnalysisOptions(QueryOptions options, Func<
+     /// is given): a whole id, a substring only one id has, or an alias. Null - with the refusal, and the
+     /// runs there are, already written - when it names none or more than one, so the refusal is the index.
+     /// </summary>
++    private const int HistoryQueryWindow = 50;
++
+     public static HistoryRun? ResolveRun(HistoryLedger ledger, string? suite, string? stream, string wanted, TextWriter error)
+     {
+         var runs = ledger.Runs(suite).Where(r => stream is null || string.Equals(r.Stream, stream, StringComparison.Ordinal)).ToList();
++        // And the runs the verdicts read among them that were recorded before the suite was found (#194).
++        if (suite is not null && runs.Count > 0)
++            runs = [.. runs.Select(r => r.Stream).Distinct(StringComparer.Ordinal).SelectMany(s => ledger.PriorRuns(runs.Last(r => r.Stream == s), s, HistoryQueryWindow)).Where(r => r.RecordedRoster is not null).OrderBy(r => r.ReadFromLine), .. runs];
+         var label = (suite ?? "(unnamed)") + (stream is null ? "" : $" on {stream}");
+ 
+         if (string.Equals(wanted, LastFailedAlias, StringComparison.OrdinalIgnoreCase))
+diff --git a/src/Kronikol/Query/QueryCommand.Search.cs b/src/Kronikol/Query/QueryCommand.Search.cs
+index 10d2e19a..b7c43792 100644
+--- a/src/Kronikol/Query/QueryCommand.Search.cs
++++ b/src/Kronikol/Query/QueryCommand.Search.cs
+@@ -331,6 +331,45 @@ private static Dictionary<string, List<ScenarioEntry>> GroupByStableId(ReportInd
+         return groups;
+     }
+ 
++    /// <summary>
++    /// Where one of two reports names no suite and the other does, the groups of the one that does by the ids they have without it,
++    /// and the line that says so; null, and nothing changed, unless most of the smaller report's scenarios are matched so.
++    /// </summary>
++    private static string? MatchWithNoSuite(ReportIndex left, ReportIndex right, ref Dictionary<string, List<ScenarioEntry>> before, ref Dictionary<string, List<ScenarioEntry>> after, bool testsOnly)
++    {
++        if (left.Suite is null == right.Suite is null || before.Keys.Intersect(after.Keys, StringComparer.Ordinal).Any()
++            || GroupWithNoSuite(left.Suite is null ? right : left, testsOnly) is not { } withNoSuite)
++            return null;
++        var other = left.Suite is null ? before : after;
++        if (withNoSuite.Keys.Count(other.ContainsKey) * 2 <= Math.Min(withNoSuite.Count, other.Count))
++            return null;
++        if (left.Suite is null) after = withNoSuite; else before = withNoSuite;
++        return $"! the {(left.Suite is null ? "old" : "new")} report names no suite: the scenarios of {QueryWriter.OneLine((left.Suite ?? right.Suite)!, 80)} are matched by the ids they have without theirs";
++    }
++
++    /// <summary>
++    /// <paramref name="index"/>'s tests by the ids they have with no suite in them; null when an id computed again from what the
++    /// file says of its scenario, its suite included, is not the id the file has, since then the other is no better than a guess.
++    /// </summary>
++    private static Dictionary<string, List<ScenarioEntry>>? GroupWithNoSuite(ReportIndex index, bool testsOnly)
++    {
++        static string IdUnder(string? suite, ScenarioEntry s) => s.StableIdName is { } key
++            ? Reports.ScenarioStableId.Compute(suite, s.FeatureStableIdName ?? s.FeatureName, key, s.StableIdOutlineId, s.StableIdExampleValues)
++            : Reports.ScenarioStableId.Compute(suite, s.FeatureStableIdName ?? s.FeatureName, s is { KeyedByOutline: true, OutlineId: { } outline } ? outline : s.Name, s.OutlineId, s.ExampleValues);
++
++        var groups = new Dictionary<string, List<ScenarioEntry>>(StringComparer.Ordinal);
++        foreach (var scenario in index.Scenarios.Where(s => !testsOnly || !s.NotATest))
++        {
++            if (!string.Equals(IdUnder(index.Suite, scenario), scenario.StableId, StringComparison.Ordinal))
++                return null;
++            var id = IdUnder(null, scenario);
++            if (!groups.TryGetValue(id, out var group))
++                groups[id] = group = [];
++            group.Add(scenario);
++        }
++        return groups;
++    }
++
+     /// <summary>How many differences of each sequence <c>compare</c> prints.</summary>
+     private const int MaxDifferencesShown = 20;
+ 
+@@ -720,6 +759,10 @@ private static int Diff(ReportIndex given, QueryOptions options, QueryWriter wri
+         var before = GroupByStableId(left, testsOnly: true);
+         var after = GroupByStableId(right, testsOnly: true);
+ 
++        // One of the two names no suite: it was written before its project's was found (#194), or merged from several projects. The
++        // other's scenarios had the same ids while theirs was not in them.
++        var bridged = MatchWithNoSuite(left, right, ref before, ref after, testsOnly: true);
++
+         // Before a line is written: a pair that cannot be matched is refused whole, not half-answered.
+         if (RefuseUnmatchable(left, right, before, after, error) is { } refusal)
+             return refusal;
+@@ -733,6 +776,8 @@ private static int Diff(ReportIndex given, QueryOptions options, QueryWriter wri
+         var note = NoteSink(options, writer, error);
+         WriteSideProvenance(left, "old", note);
+         WriteSideProvenance(right, "new", note);
++        if (bridged is not null)
++            note(bridged);
+ 
+         // Under --baseline both files are usually called TestRunReport.json, so a bare file name would
+         // label the two sides identically.
+diff --git a/src/Kronikol/Query/ReportIndex.cs b/src/Kronikol/Query/ReportIndex.cs
+index 0042c24a..d85d4bf9 100644
+--- a/src/Kronikol/Query/ReportIndex.cs
++++ b/src/Kronikol/Query/ReportIndex.cs
+@@ -188,6 +188,16 @@ internal sealed class ScenarioEntry
+     public string Id { get; set; } = "";
+     public string StableId { get; set; } = "";
+     public string Name { get; set; } = "";
++
++    // What the file says an id was computed from where it is not the names it shows (ScenarioStableId.For): read so that a report
++    // whose suite was found since can be compared with one that names none (#194).
++    internal string? FeatureStableIdName { get; set; }
++    internal string? OutlineId { get; set; }
++    internal bool KeyedByOutline { get; set; }
++    internal string? StableIdName { get; set; }
++    internal string? StableIdOutlineId { get; set; }
++    internal Dictionary<string, string>? StableIdExampleValues { get; set; }
++
+     public string Result { get; set; } = "";
+     public double DurationSeconds { get; set; }
+ 
+diff --git a/src/Kronikol/Query/ReportScanner.cs b/src/Kronikol/Query/ReportScanner.cs
+index a2f481e5..4ff39508 100644
+--- a/src/Kronikol/Query/ReportScanner.cs
++++ b/src/Kronikol/Query/ReportScanner.cs
+@@ -220,6 +220,7 @@ private sealed class Walker(ReportIndex index)
+         private string[] _featureTags = [];
+         private readonly List<string> _pendingFeatureTags = [];
+         private string? _featureSourceFile;
++        private string? _featureStableIdName;
+         private int _scenarioOrdinal;
+         private int _interactionOrdinal;
+         private int _backgroundOrdinal;
+@@ -345,6 +346,8 @@ private static Dictionary<string, string> BuildKnownNames()
+                 "features", "scenarios", "httpInteractions", "annotations", "attachments", "diagnostics",
+                 "steps", "backgroundSteps", "subSteps", "headers", "tags", "labels", "categories", "exampleValues",
+                 "diagrams", "comments", "parameters", "attempt", "endedAt",
++                // What an id was computed from, where it is not the names shown.
++                "outlineId", "keyedByOutline", "stableIdName", "stableIdOutlineId", "stableIdExampleValues",
+                 // The first-call warm-up marks (plans/WARM_UP_PLAN.md).
+                 "warmUp", "warmUpSeconds", "shape", "baselineMs", "baselineCalls", "first",
+                 // Run identity (3.1.0). Interned for the same reason as the rest: the scanner
+@@ -445,13 +448,14 @@ private void Enter()
+             if (At("features", "#"))
+             {
+                 _featureName = "";
++                _featureStableIdName = null;
+                 _featureSourceFile = null;
+                 _featureTags = [];
+                 _pendingFeatureTags.Clear();
+             }
+             else if (At("scenarios", "#"))
+             {
+-                _scenario = new ScenarioEntry { Ordinal = _scenarioOrdinal++, FeatureName = _featureName, FeatureTags = _featureTags, FeatureSourceFile = _featureSourceFile };
++                _scenario = new ScenarioEntry { Ordinal = _scenarioOrdinal++, FeatureName = _featureName, FeatureTags = _featureTags, FeatureSourceFile = _featureSourceFile, FeatureStableIdName = _featureStableIdName };
+                 _interactionOrdinal = 0;
+                 _stepStack.Clear();
+             }
+@@ -812,6 +816,11 @@ private void Value(ref Utf8JsonReader reader, long windowStart)
+             }
+ 
+             // Read before the scenarios array, so every scenario of the feature is built with it.
++            if (At("features", "#") && key == "stableIdName")
++            {
++                _featureStableIdName = reader.GetString();
++                return;
++            }
+             if (At("features", "#") && key == "sourceFile")
+             {
+                 _featureSourceFile = reader.GetString();
+@@ -1009,6 +1018,12 @@ private void Scenario(ScenarioEntry scenario, string key, ref Utf8JsonReader rea
+                     scenario.ExampleValues[key] = reader.GetString() ?? "";
+                 return;
+             }
++            if (At("stableIdExampleValues"))
++            {
++                if (reader.TokenType == JsonTokenType.String)
++                    (scenario.StableIdExampleValues ??= [])[key] = reader.GetString() ?? "";
++                return;
++            }
+             if (At("diagrams"))
+             {
+                 if (reader.TokenType == JsonTokenType.String)
+@@ -1025,6 +1040,10 @@ private void Scenario(ScenarioEntry scenario, string key, ref Utf8JsonReader rea
+             {
+                 case "id": scenario.Id = reader.GetString() ?? ""; break;
+                 case "stableId": scenario.StableId = reader.GetString() ?? ""; break;
++                case "outlineId": scenario.OutlineId = reader.GetString(); break;
++                case "keyedByOutline": scenario.KeyedByOutline = reader.TokenType == JsonTokenType.True; break;
++                case "stableIdName": scenario.StableIdName = reader.GetString(); break;
++                case "stableIdOutlineId": scenario.StableIdOutlineId = reader.GetString(); break;
+                 case "name": scenario.Name = reader.GetString() ?? ""; break;
+                 case "result": scenario.Result = reader.GetString() ?? ""; break;
+                 case "durationSeconds": scenario.DurationSeconds = reader.TokenType == JsonTokenType.Number && reader.TryGetDouble(out var d) ? d : 0; break;
+diff --git a/src/Kronikol/ReportConfigurationOptions.cs b/src/Kronikol/ReportConfigurationOptions.cs
+index b5f721d5..087a9f9a 100644
+--- a/src/Kronikol/ReportConfigurationOptions.cs
++++ b/src/Kronikol/ReportConfigurationOptions.cs
+@@ -50,6 +50,9 @@ public record ReportConfigurationOptions
+     /// </summary>
+     public string? SuiteName { get; set; }
+ 
++    /// <summary>Whether a run with no suite is as it should be: an ingest's, which no test assembly produced.</summary>
++    internal bool SuiteMayBeMissing { get; set; }
++
+     /// <summary>
+     /// The id of the service the tests are about, such as its catalogue name (<c>breakfast-provider</c>), so a reader
+     /// can join this run's report with other services' (#190). The subject's row in the report's parties table takes it,
+diff --git a/src/Kronikol/Reports/RunSuite.cs b/src/Kronikol/Reports/RunSuite.cs
+index b823f532..77b7d165 100644
+--- a/src/Kronikol/Reports/RunSuite.cs
++++ b/src/Kronikol/Reports/RunSuite.cs
+@@ -17,64 +17,120 @@ namespace Kronikol.Reports;
+ /// <c>Assembly.GetEntryAssembly()</c>: under VSTest that is <c>testhost</c>, which is the same string for
+ /// every project and would scope nothing. It is not <c>GetCallingAssembly</c> either — the generation is
+ /// reached through eighteen adapter entry points and, for the LightBDD adapters, through a framework
+-/// callback where the test assembly is not on the stack at all. What <i>is</i> reliable is the run's own
+-/// output directory: <c>dotnet test</c> sets <see cref="AppContext.BaseDirectory"/> to the test project's
+-/// build output, and exactly one <c>*.deps.json</c> sits there, named for the assembly that produced it.
+-/// </para>
++/// callback where the test assembly is not on the stack at all. It is not "the <c>*.deps.json</c> in the
++/// output directory", which is what it was until #194: the build puts one there for every project the test
++/// project references, and Kronikol's own package is what makes it (Microsoft.AspNetCore.Mvc.Testing's
++/// targets reach a consumer through it). What <i>is</i> reliable is the file the process was started with.
++/// The .NET host names it first in <c>APP_CONTEXT_DEPS_FILES</c>, and VSTest starts every test assembly
++/// with its own (<c>--depsfile</c>), as a program that runs its own tests is.</para>
+ ///
+ /// <para><b>It degrades to nothing rather than to a guess.</b> If the probe is ambiguous or finds nothing,
+ /// the suite is null, and <see cref="ScenarioStableId.Compute"/> then produces exactly the id it produced
+ /// before suites existed. A wrong suite would silently re-key every scenario in the run; an absent one
+-/// costs only the cross-suite discrimination that was never there.</para>
++/// is said (<see cref="NoSuiteFound"/>), since runs recorded with none share one history.</para>
+ /// </summary>
+ public static class RunSuite
+ {
+-    private static readonly Lazy<string?> Probed = new(Probe);
++    private const string DepsExtension = ".deps.json";
++
++    /// <summary>The property the host lists the process's <c>.deps.json</c> files in: the program's own, then its frameworks'.</summary>
++    private const string HostDepsFiles = "APP_CONTEXT_DEPS_FILES";
++
++    private static readonly Lazy<Answer> Probed = new(Probe);
++
++    /// <summary>What the process says: the suite, and the one 5.35.2 found in the same place.</summary>
++    private sealed record Answer(string? Name, string? NameBefore, IReadOnlyList<string> DepsFiles, string? EntryAssembly);
+ 
+     /// <summary>
+     /// The suite for this run: <see cref="ReportConfigurationOptions.SuiteName"/> when the caller set it,
+     /// otherwise the probed test-assembly name, otherwise null.
+     /// </summary>
+     public static string? Resolve(ReportConfigurationOptions? options) =>
+-        !string.IsNullOrWhiteSpace(options?.SuiteName) ? options!.SuiteName!.Trim() : Probed.Value;
++        !string.IsNullOrWhiteSpace(options?.SuiteName) ? options!.SuiteName!.Trim() : Probed.Value.Name;
+ 
+     /// <summary>The probed value on its own, for callers that have no options in hand.</summary>
+-    public static string? Current => Probed.Value;
++    public static string? Current => Probed.Value.Name;
++
++    /// <summary>
++    /// Whether <paramref name="suite"/> is the name found here and 5.35.2 would have found none: the runs this project
++    /// recorded until now carry no suite, and their scenarios' ids were computed without one, so this run's are bridged
++    /// to them (#194).
++    /// </summary>
++    internal static bool IsNewlyFound(string? suite) =>
++        Probed.Value is { Name: { } found, NameBefore: null } && string.Equals(suite, found, StringComparison.Ordinal);
+ 
+-    private static string? Probe()
++    /// <summary>What to tell a person whose run has no suite: why none was found, what it costs and what to set.</summary>
++    internal static string NoSuiteFound() =>
++        $"no suite was found for this run: {(Probed.Value.DepsFiles.Count == 0 ? "its output folder holds no .deps.json file" : $"its output folder holds {Probed.Value.DepsFiles.Count} .deps.json files")} "
++        + $"and the process ({Probed.Value.EntryAssembly ?? "no entry assembly"}) was started with none of them. Its history is shared with every other run recorded without a suite, "
++        + "so another project's test of the same name reads as this one's. Set ReportConfigurationOptions.SuiteName to the test project's name.";
++
++    private static Answer Probe()
+     {
++        string[] files;
+         try
+         {
+-            var baseDirectory = AppContext.BaseDirectory;
+-            if (string.IsNullOrEmpty(baseDirectory) || !Directory.Exists(baseDirectory)) return null;
+-
+-            var deps = Directory.GetFiles(baseDirectory, "*.deps.json");
+-            // Exactly one, or the answer is a guess. A published output that carries several is precisely
+-            // the case where picking one would be wrong.
+-            if (deps.Length != 1) return FromEntryAssembly();
+-
+-            var name = Path.GetFileName(deps[0])[..^".deps.json".Length];
+-            return IsNotASuite(name) ? null : name;
++            var directory = AppContext.BaseDirectory;
++            files = string.IsNullOrEmpty(directory) || !Directory.Exists(directory) ? [] : Directory.GetFiles(directory, "*" + DepsExtension);
+         }
+         catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+         {
+-            return FromEntryAssembly();
++            files = [];
+         }
++
++        var names = files.Select(NameOf).ToArray();
++        var entry = Assembly.GetEntryAssembly();
++        var entryName = entry?.GetName().Name;
++        // An assembly in a program published as one file has no path.
++        var bundled = entry is not null && entry.Location.Length == 0;
++        return new Answer(Find(names, AppContext.GetData(HostDepsFiles) as string, entryName, bundled), FindAsOf5352(names, entryName), names, entryName);
+     }
+ 
+     /// <summary>
+-    /// The fallback, used only when the output directory cannot answer. <c>testhost</c> and its siblings
+-    /// are rejected by name because they are the same string for every project, which is the one thing a
+-    /// suite must not be.
++    /// The suite of a process, from the names of the <c>.deps.json</c> files in its base directory, the host's list of the ones it
++    /// was started with, and its entry assembly.
+     /// </summary>
+-    private static string? FromEntryAssembly()
++    internal static string? Find(IReadOnlyList<string> depsFiles, string? hostDepsFiles, string? entryAssembly, bool bundled)
+     {
+-        var name = Assembly.GetEntryAssembly()?.GetName().Name;
+-        if (string.IsNullOrEmpty(name)) return null;
++        // Under VSTest the test assembly's; in a program that runs its own tests, the program's.
++        if (StartedWith(depsFiles, hostDepsFiles) is { } started)
++            return started;
++
++        // A program published as one file carries its own inside it, and the host lists only its frameworks'. What lies
++        // beside it belongs to a project it references, so a single one there was read as the program's until #194.
++        if (bundled && Suite(entryAssembly) is { } program)
++            return program;
+ 
+-        return IsNotASuite(name) ? null : name;
++        return FindAsOf5352(depsFiles, entryAssembly);
+     }
+ 
++    /// <summary>
++    /// The first file of the host's list, when it is one of <paramref name="depsFiles"/>, by its name there: the list has the
++    /// path as it was typed, and on a file system that ignores case a name typed in another one would be another suite.
++    /// </summary>
++    private static string? StartedWith(IReadOnlyList<string> depsFiles, string? hostDepsFiles)
++    {
++        // ';' on every OS (dotnet/runtime, hostpolicy_context.cpp; Microsoft.Extensions.DependencyModel reads it so).
++        var first = hostDepsFiles?.Split(';', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries).FirstOrDefault();
++        if (first is null || !first.EndsWith(DepsExtension, StringComparison.OrdinalIgnoreCase))
++            return null;
++        var name = NameOf(first);
++        return Suite(depsFiles.FirstOrDefault(f => string.Equals(f, name, StringComparison.Ordinal))
++                     ?? depsFiles.FirstOrDefault(f => string.Equals(f, name, StringComparison.OrdinalIgnoreCase)));
++    }
++
++    /// <summary>
++    /// What was found until #194, frozen: the only file there, else the entry assembly. Still the answer in a host that says
++    /// nothing better, so a suite found until now keeps its name; and what tells a run whose suite is newly found.
++    /// </summary>
++    internal static string? FindAsOf5352(IReadOnlyList<string> depsFiles, string? entryAssembly) =>
++        depsFiles.Count == 1 ? Suite(depsFiles[0]) : Suite(entryAssembly);
++
++    private static string NameOf(string depsFile) => Path.GetFileName(depsFile)[..^DepsExtension.Length];
++
++    /// <summary><paramref name="name"/>, or null when it is empty or names no suite.</summary>
++    private static string? Suite(string? name) => string.IsNullOrEmpty(name) || IsNotASuite(name) ? null : name;
++
+     /// <summary>
+     /// Names that are never a suite. The runners are rejected because they are the same string for every
+     /// project, which is the one thing a suite must not be. Kronikol's own tool is rejected for a
+diff --git a/src/Kronikol/Reports/ScenarioStableId.cs b/src/Kronikol/Reports/ScenarioStableId.cs
+index 96629733..f0c93987 100644
+--- a/src/Kronikol/Reports/ScenarioStableId.cs
++++ b/src/Kronikol/Reports/ScenarioStableId.cs
+@@ -103,6 +103,12 @@ internal static bool SameValues(IReadOnlyDictionary<string, string>? a, IReadOnl
+     internal static string For(string? suite, Feature feature, Scenario scenario) =>
+         For(suite, FeatureKey(feature), scenario);
+ 
++    /// <summary>
++    /// The id a scenario had in a run whose suite was not found, which is what <see cref="Compute"/> gives without one. A run whose
++    /// suite is newly found (<see cref="RunSuite.IsNewlyFound"/>, #194) writes these beside its own, as it writes an earlier rule's.
++    /// </summary>
++    internal static string WithNoSuite(string? suite, Feature feature, Scenario scenario) => For(null, feature, scenario);
++
+     /// <summary>
+     /// The ways earlier releases computed an id that this one no longer does, each kept while a run made by it can still be
+     /// in a history window: a run writes the ids they give its scenarios beside its own (<see cref="History.HistoryRun.Aliases"/>),

@@ -329,6 +329,8 @@ public static partial class MergeableReportRenderer
             runIds: report.RunIds,
             // And which of them are whose, where it holds several suites (#152).
             suites: report.Suites,
+            // What the ids of its one suite's scenarios were before it was found (#194).
+            suiteFoundSince: report.SuiteFoundSince,
             // What the shards agree on, so that a merge of this merge draws the same and asks the same server.
             reportOptions: ReportOptionsData.ToData(report.OptionsSet, report.PlantUmlServer, ReportGenerator.RecordingVersion));
     }

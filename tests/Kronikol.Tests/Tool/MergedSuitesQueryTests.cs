@@ -198,19 +198,24 @@ public class MergedSuitesQueryTests : IDisposable
     public void A_diff_says_where_a_project_may_have_changed_its_name()
     {
         var orders = Shard("orders", Orders, S("Handles the message", ms: 143));
-        var yesterday = Merge("yesterday", orders, Shard("unnamed", null, S("Handles the message", ms: 287), S("Retries twice", ms: 90)));
+        var yesterday = Merge("yesterday", orders, Shard("billing", "Billing.Tests", S("Handles the message", ms: 287), S("Retries twice", ms: 90)));
         var today = Merge("today", orders, Shard("payments", Payments, S("Handles the message", ms: 280, failed: true), S("Retries twice", ms: 95)));
 
         var diff = Query("diff", yesterday, today);
 
         Assert.True(diff.Exit == 0, diff.ToString());
-        Assert.Contains("! (no suite) of the old report and Payments.Tests of the new one have 2 test names in common: if that is one project whose SuiteName changed, a test of it that broke is listed under New as [Failed], not as BROKE",
+        Assert.Contains("! Billing.Tests of the old report and Payments.Tests of the new one have 2 test names in common: if that is one project whose SuiteName changed, a test of it that broke is listed under New as [Failed], not as BROKE",
             diff.Out, StringComparison.Ordinal);
         Assert.Matches(@"(?m)^  s\d Handles the message  \[Payments\.Tests\] \[Failed\]\r?$", diff.Out);
         // Two projects with nothing in common are not one.
         var other = Query("diff", yesterday, Merge("other", orders, Shard("stock", "Stock.Tests", S("Counts the stock"))));
         Assert.Contains("1 suite of the new report is not in the old one", other.Out, StringComparison.Ordinal);
         Assert.DoesNotContain("in common", other.Out, StringComparison.Ordinal);
+        // One that had no suite then is known by the ids its scenarios would have without one (#194).
+        var found = Query("diff", Merge("before", orders, Shard("unnamed", null, S("Handles the message", ms: 287), S("Retries twice", ms: 90))), today);
+        Assert.Contains("the scenarios of Payments.Tests are matched by the ids they would have without it", found.Out, StringComparison.Ordinal);
+        Assert.Contains("Broken (1)", found.Out, StringComparison.Ordinal);
+        Assert.DoesNotContain("in common", found.Out, StringComparison.Ordinal);
     }
 
     /// <summary>The report of a project that names no suite is no older merge: another project's tests are new beside it, whatever they are called.</summary>

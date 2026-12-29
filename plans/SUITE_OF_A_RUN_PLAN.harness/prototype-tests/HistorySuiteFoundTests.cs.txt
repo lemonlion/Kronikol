@@ -1,0 +1,447 @@
+// Copy to tests/Kronikol.Tests/History/HistorySuiteFoundTests.cs once prototype.diff is applied.
+using System.Reflection;
+using Kronikol.History;
+using Kronikol.Reports;
+using Kronikol.Tracking;
+
+namespace Kronikol.Tests.History;
+
+/// <summary>
+/// A suite that Kronikol finds where it found none until now keeps its history (#194, plans/SUITE_OF_A_RUN_PLAN.md): the suite is
+/// the key of a ledger's lines and part of every scenario's id, so finding it moved both at once.
+/// </summary>
+public class HistorySuiteFoundTests : IDisposable
+{
+    private const string Suite = "Orders.Tests";
+    private readonly string _dir = Directory.CreateTempSubdirectory("kronikol-suite-found").FullName;
+    private string Ledger => Path.Combine(_dir, "history.jsonl");
+
+    public void Dispose()
+    {
+        try { Directory.Delete(_dir, recursive: true); } catch (IOException) { } catch (UnauthorizedAccessException) { }
+    }
+
+    private static Feature[] Features(string results, params string[] names) =>
+    [
+        new Feature
+        {
+            DisplayName = "Messages",
+            Scenarios = names.Select((name, i) => new Scenario
+            {
+                Id = "t" + i, DisplayName = name, Result = results[i] == 'F' ? ExecutionResult.Failed : ExecutionResult.Passed,
+                ErrorMessage = results[i] == 'F' ? "boom" : null, Duration = TimeSpan.FromMilliseconds(100)
+            }).ToArray()
+        }
+    ];
+
+    private static CiMetadata Ci(int n, string branch = "main") => new(CiEnvironment.GitHubActions, n.ToString(), branch, "abc" + n, null, "x/y", (9000 + n).ToString(), "1");
+    private static DateTimeOffset At(int n) => new DateTimeOffset(2026, 12, 1, 9, 0, 0, TimeSpan.Zero).AddHours(n);
+
+    private static HistoryBuildResult Built(string? suite, int n, string results, string[] names, bool newlyFound, string branch = "main", bool? partial = null) =>
+        HistoryRunBuilder.Build(Features(results, names), [], suite, Ci(n, branch), At(n),
+            new HistoryBuildOptions { Durations = true, Partial = partial, EarlierIds = newlyFound ? [ScenarioStableId.WithNoSuite] : [] });
+
+    private void Record(string? suite, int n, string results, string[] names, bool newlyFound = false, string branch = "main", bool partial = false, string? by = null)
+    {
+        var built = Built(suite, n, results, names, newlyFound, branch, partial);
+        var held = HistoryLedgerReader.Read(Ledger, 50).Ledger!;
+        var line = HistoryBridges.ForWindow(built.Run, held.PriorRuns(built.Run, built.Run.Stream, 50), held.Roster) with { Generator = by };
+        Assert.Equal(HistoryAppendOutcome.Appended, HistoryLedgerWriter.Append(Ledger, built.Roster, line, "test", shapes: built.Shapes).Outcome);
+    }
+
+    private HistoryVerdicts Read(int n, string results, string[] names, bool newlyFound = true, HistoryQuarantineList? quarantine = null, HistoryAliases? aliases = null,
+        string branch = "main", string? against = null)
+    {
+        var (roster, run) = Built(Suite, n, results, names, newlyFound, branch);
+        return HistoryAnalyzer.Analyse(HistoryLedgerReader.Read(Ledger, 50).Ledger!, roster, run, new HistoryAnalysisOptions { Window = 50, MinRuns = 2, Branch = against }, quarantine, aliases);
+    }
+
+    private static string Unscoped(string name) => ScenarioStableId.Compute(null, "Messages", name);
+    private static readonly string[] Orders = ["Handles the message", "Rejects a bad message", "Stores the order"];
+    private static readonly string[] Payments = ["Handles the message", "Retries twice", "Refunds a payment"];
+
+    [Fact]
+    public void A_suite_found_since_reads_the_runs_its_project_recorded_without_one()
+    {
+        Record(null, 1, "PPP", Orders);
+        Record(null, 2, "FPP", Orders);
+        Record(null, 3, "FPP", Orders);
+
+        var verdicts = Read(4, "FPP", Orders);
+
+        Assert.Equal(3, verdicts.RunsRecorded);
+        Assert.False(verdicts.Partial);
+        Assert.Contains(HistoryVerdictKind.Failing, verdicts.Scenarios[0].Verdicts);
+        Assert.Contains("failing since gh:9002:1", verdicts.Scenarios[0].Evidence, StringComparison.Ordinal);
+        Assert.DoesNotContain(verdicts.Scenarios, s => s.Has(HistoryVerdictKind.New));
+        Assert.Empty(verdicts.Absent);
+    }
+
+    [Fact]
+    public void A_suite_that_always_had_a_name_reads_its_own_runs_alone()
+    {
+        // The same names recorded by another project whose suite was not found: this one says no earlier ids, so there is nothing to bridge.
+        Record(null, 1, "FFF", Orders);
+
+        Assert.Equal(0, Read(2, "PPP", Orders, newlyFound: false).RunsRecorded);
+    }
+
+    [Fact]
+    public void Another_projects_run_that_shares_a_name_is_not_read()
+    {
+        // What two projects of one repository did to each other off CI: Payments, which never failed, read "fixed" and "flaky".
+        Record(null, 1, "FPP", Orders);
+        Record(null, 2, "PPP", Payments);
+
+        var verdicts = Read(3, "FPP", Orders);
+
+        Assert.Equal(1, verdicts.RunsRecorded);
+        Assert.Contains(HistoryVerdictKind.AlwaysFailing, verdicts.Scenarios[0].Verdicts);
+    }
+
+    [Fact]
+    public void A_line_folded_from_several_projects_gives_each_its_own_part()
+    {
+        // `history record` folds the fragments of one CI run that have no suite into one line.
+        var orders = Built(null, 1, "PFP", Orders, newlyFound: false);
+        var payments = Built(null, 1, "PPP", Payments, newlyFound: false);
+        var folded = Assert.Single(HistoryFold.Fold([new HistoryFragment(HistoryFormat.Version, orders.Roster, orders.Run), new HistoryFragment(HistoryFormat.Version, payments.Roster, payments.Run)]));
+        Assert.Equal(HistoryAppendOutcome.Appended, HistoryLedgerWriter.Append(Ledger, folded.Roster, folded.Run with { Partial = true }, "test").Outcome);
+
+        var verdicts = Read(2, "PFP", Orders);
+
+        Assert.False(verdicts.Partial);
+        Assert.Equal(1, verdicts.RunsRecorded);
+        Assert.Contains(HistoryVerdictKind.AlwaysFailing, verdicts.Scenarios[1].Verdicts);
+        Assert.Empty(verdicts.Absent);
+        // Both projects hold "Handles the message", and the line does not say which position is whose. Both passed, so this project's did.
+        Assert.Equal([HistoryVerdictKind.Stable], verdicts.Scenarios[0].Verdicts);
+        Assert.Equal('P', verdicts.Scenarios[0].Points[0].Result);
+        Assert.Null(verdicts.Scenarios[0].Points[0].DurationMs);
+        Assert.Equal(3, verdicts.Runs[0].Total);
+    }
+
+    [Fact]
+    public void A_shared_test_that_passed_in_one_project_and_failed_in_the_other_has_no_result_there()
+    {
+        var orders = Built(null, 1, "PPP", Orders, newlyFound: false);
+        var payments = Built(null, 1, "FPP", Payments, newlyFound: false);
+        var folded = Assert.Single(HistoryFold.Fold([new HistoryFragment(HistoryFormat.Version, orders.Roster, orders.Run), new HistoryFragment(HistoryFormat.Version, payments.Roster, payments.Run)]));
+        Assert.Equal(HistoryAppendOutcome.Appended, HistoryLedgerWriter.Append(Ledger, folded.Roster, folded.Run, "test").Outcome);
+
+        var shared = Read(2, "PPP", Orders).Scenarios[0];
+
+        Assert.Equal('?', shared.Points[0].Result);
+        Assert.False(shared.Has(HistoryVerdictKind.Fixed));
+        Assert.False(shared.Has(HistoryVerdictKind.New));
+    }
+
+    [Fact]
+    public void A_projects_own_retry_keeps_its_result()
+    {
+        var first = Built(null, 1, "FPP", Orders, newlyFound: false);
+        var retry = Built(null, 1, "P", [Orders[0]], newlyFound: false);
+        Assert.Equal(HistoryAppendOutcome.Appended, HistoryLedgerWriter.Append(Ledger, first.Roster, first.Run, "test").Outcome);
+        Assert.Equal(HistoryAppendOutcome.Amended, HistoryLedgerWriter.Amend(Ledger, retry.Roster, retry.Run with { At = retry.Run.At.AddMinutes(1) }, "test").Outcome);
+
+        var point = Read(2, "PPP", Orders).Scenarios[0].Points[0];
+
+        Assert.Equal(('P', 2), (point.Result, point.Attempt));
+    }
+
+    [Fact]
+    public void A_run_without_a_suite_is_nobody_elses_history_when_this_version_recorded_it()
+    {
+        // This version finds every project's suite: what it records without one is an ingest's, or a runner's it does not know.
+        Record(null, 1, "PPP", Orders, by: "5.35.2+abc");
+        Record(null, 2, "FFF", Orders, by: "5.36.0+def");
+
+        var verdicts = Read(3, "PPP", Orders);
+
+        Assert.Equal(1, verdicts.RunsRecorded);
+        Assert.DoesNotContain(verdicts.Scenarios, s => s.Has(HistoryVerdictKind.Fixed));
+    }
+
+    [Fact]
+    public void A_run_without_a_suite_is_another_projects_when_the_suite_has_a_line_of_the_same_run()
+    {
+        // One CI run, two projects, one of them on the new version already; they share every name.
+        Record(Suite, 1, "PPP", Orders, newlyFound: true);
+        Record(null, 1, "FFF", Orders);
+        Record(null, 0, "PPP", Orders);
+
+        var verdicts = Read(2, "PPP", Orders);
+
+        Assert.Equal(["gh:9001:1", "gh:9000:1", "gh:9002:1"], verdicts.Runs.Select(run => run.RunId));
+        Assert.DoesNotContain(verdicts.Scenarios, s => s.Has(HistoryVerdictKind.Fixed));
+    }
+
+    [Fact]
+    public void A_project_that_had_a_name_before_it_had_a_reference_keeps_both_parts_of_its_history()
+    {
+        // Named while it referenced nothing, without a suite from its first project reference on, named again by this version.
+        Record(Suite, 1, "PPP", Orders);
+        Record(null, 2, "PPP", Orders);
+        Record(null, 3, "FPP", Orders);
+        Record(null, 4, "FPP", Orders);
+
+        var verdicts = Read(5, "FPP", Orders);
+
+        Assert.Equal(4, verdicts.RunsRecorded);
+        Assert.Contains("failing since gh:9003:1", verdicts.Scenarios[0].Evidence, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void One_deleted_test_does_not_make_a_projects_own_retries_unknown()
+    {
+        // Three tests, one of them gone with the upgrade: what is left of the line is this project's, its retry too.
+        var three = Enumerable.Range(1, 3).Select(i => $"Does thing {i:00}").ToArray();
+        var first = Built(null, 1, "F" + new string('P', 2), three, newlyFound: false);
+        var retry = Built(null, 1, "F", three[..1], newlyFound: false);
+        Assert.Equal(HistoryAppendOutcome.Appended, HistoryLedgerWriter.Append(Ledger, first.Roster, first.Run, "test").Outcome);
+        Assert.Equal(HistoryAppendOutcome.Amended, HistoryLedgerWriter.Amend(Ledger, retry.Roster, retry.Run with { At = retry.Run.At.AddMinutes(1) }, "test").Outcome);
+
+        var point = Read(2, "F" + "P", three[..2]).Scenarios[0].Points[0];
+
+        Assert.Equal(('F', 2), (point.Result, point.Attempt));
+    }
+
+    [Fact]
+    public void A_quarantine_is_not_taken_from_an_id_that_is_another_scenarios_now()
+    {
+        // "Pays" was renamed "Pays by card"; a new test took the name "Pays" and was quarantined. The renamed one breaks: the gate must see it.
+        var (roster, run) = Built(Suite, 1, "FP", ["Pays by card", "Pays"], newlyFound: false);
+        var quarantine = new HistoryQuarantineList();
+        quarantine.Add(roster.Ids[1], "ticket 123", "me", new DateOnly(2026, 11, 1), null);
+        var aliases = new HistoryAliases();
+        aliases.Add(roster.Ids[1], roster.Ids[0]);
+
+        var scenarios = HistoryAnalyzer.Analyse(HistoryLedger.Empty, roster, run, new HistoryAnalysisOptions(), quarantine, aliases).Scenarios;
+
+        Assert.False(scenarios[0].Has(HistoryVerdictKind.Quarantined));
+        Assert.True(scenarios[1].Has(HistoryVerdictKind.Quarantined));
+    }
+
+    [Fact]
+    public void A_teammates_runs_in_a_committed_ledger_are_still_read()
+    {
+        RecordLocal(null, 1, "PPP", Orders, "mine");
+        RecordLocal(null, 2, "FPP", Orders, "a teammate's");
+        RecordLocal(null, 3, "FPP", Orders, "a teammate's");
+        RecordLocal(null, 4, "FPP", Payments, "another project of mine");
+        var (roster, run) = Local(Suite, 5, "FPP", Orders, "mine", newlyFound: true);
+
+        var verdicts = HistoryAnalyzer.Analyse(HistoryLedgerReader.Read(Ledger, 50).Ledger!, roster, run, new HistoryAnalysisOptions { Window = 50, MinRuns = 2 });
+
+        Assert.Equal(3, verdicts.RunsRecorded);
+        Assert.Contains(HistoryVerdictKind.Failing, verdicts.Scenarios[0].Verdicts);
+    }
+
+    [Fact]
+    public void A_run_read_back_without_its_ids_takes_them_from_its_own_line()
+    {
+        Record(null, 1, "PPP", Orders);
+        Record(null, 2, "FPP", Orders);
+        Record(Suite, 3, "FPP", Orders, newlyFound: true);
+        var (roster, run) = Built(Suite, 3, "FPP", Orders, newlyFound: false);
+
+        Assert.Equal(2, HistoryAnalyzer.Analyse(HistoryLedgerReader.Read(Ledger, 50).Ledger!, roster, run, new HistoryAnalysisOptions { Window = 50, MinRuns = 2 }).RunsRecorded);
+    }
+
+    [Fact]
+    public void Earlier_runs_of_a_project_that_grew_are_whole_runs_still()
+    {
+        Record(null, 1, "PPP", Orders);
+        Record(null, 2, "PPP", Orders);
+
+        var verdicts = Read(3, "PPPPP", [.. Orders, "Cancels the order", "Archives the order"]);
+
+        Assert.All(verdicts.Runs, run => Assert.False(run.Partial));
+    }
+
+    [Fact]
+    public void Ids_that_changed_for_another_reason_stay_on_the_line_that_needs_them()
+    {
+        var ledger = HistoryLedgerReader.Read(Ledger, 50).Ledger!;
+        var old = HistoryRoster.Create(Suite, [new HistoryRosterEntry("0ld0000000000001", "Pays", "Messages", null)]);
+        var line = Built(Suite, 1, "P", ["Pays"], newlyFound: false).Run with { RosterHash = old.Hash };
+        var renamed = Built(Suite, 2, "P", ["Pays"], newlyFound: false).Run with { Aliases = new Dictionary<string, string> { ["0ld0000000000001"] = "new" } };
+
+        Assert.Single(HistoryBridges.ForWindow(renamed, [line], hash => hash == old.Hash ? old : ledger.Roster(hash)).Aliases!);
+    }
+
+    [Fact]
+    public void A_ledger_of_one_project_still_needs_no_suite_named()
+    {
+        Record(null, 1, "PPP", Orders);
+        Record(null, 2, "FPP", Orders);
+        Record(Suite, 3, "FPP", Orders, newlyFound: true);
+        (int Exit, string Out) Ask(params string[] args)
+        {
+            var (@out, error) = (new StringWriter(), new StringWriter());
+            return (Kronikol.Query.QueryCommand.Run(["history", "--history", Ledger, .. args], @out, error), @out.ToString() + error);
+        }
+
+        Assert.Equal(0, Ask().Exit);
+        var previous = Ask("--run", "previous");
+        Assert.Equal(0, previous.Exit);
+        Assert.Contains("run gh:9002:1", previous.Out, StringComparison.Ordinal);
+        Assert.Contains("broke", previous.Out, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void The_earlier_ids_go_on_one_line_of_a_stream()
+    {
+        Record(null, 1, "PPP", Orders);
+        Record(Suite, 2, "PPP", Orders, newlyFound: true);
+        Record(Suite, 3, "PPP", Orders, newlyFound: true);
+        Record(Suite, 4, "PPPP", [.. Orders, "Cancels the order"], newlyFound: true);
+
+        var runs = HistoryLedgerReader.Read(Ledger, 50).Ledger!.Runs(Suite);
+
+        Assert.Equal(3, runs[0].Aliases!.Count);
+        Assert.Null(runs[1].Aliases);
+        // A scenario added since was in no run recorded without a suite, so no reader needs what its id would have been.
+        Assert.Null(runs[2].Aliases);
+        // And a run read back from the ledger, whose own line has none, still reads what came before the name.
+        Assert.Equal(2, HistoryAnalyzer.Analyse(HistoryLedgerReader.Read(Ledger, 50).Ledger!, HistoryLedgerReader.Read(Ledger, 50).Ledger!.Roster(runs[1].RosterHash)!, runs[1],
+            new HistoryAnalysisOptions { Window = 50, MinRuns = 2 }).RunsRecorded);
+    }
+
+    [Fact]
+    public void No_ids_are_written_where_no_run_went_without_a_suite()
+    {
+        Record(Suite, 1, "PPP", Orders, newlyFound: true);
+        Record(Suite, 2, "PPP", Orders, newlyFound: true);
+
+        Assert.All(HistoryLedgerReader.Read(Ledger, 50).Ledger!.Runs(Suite), run => Assert.Null(run.Aliases));
+    }
+
+    [Fact]
+    public void A_scenario_quarantined_or_renamed_under_its_old_id_still_is()
+    {
+        Record(null, 1, "FPP", Orders);
+        var quarantine = new HistoryQuarantineList();
+        quarantine.Add(Unscoped("Handles the message"), "ticket 123", "me", new DateOnly(2026, 11, 1), null);
+        var aliases = new HistoryAliases();
+        aliases.Add(Unscoped("Rejects a bad message"), Unscoped("Refuses a bad message"));
+
+        var verdicts = Read(2, "FPP", ["Handles the message", "Refuses a bad message", "Stores the order"], quarantine: quarantine, aliases: aliases);
+
+        Assert.True(verdicts.Scenarios[0].Has(HistoryVerdictKind.Quarantined));
+        Assert.Equal(2, verdicts.Scenarios[1].Points.Count);
+        Assert.False(verdicts.Partial);
+    }
+
+    [Fact]
+    public void A_quarantined_scenario_that_is_renamed_stays_quarantined()
+    {
+        // Not the suite's doing: `history rename` moved a scenario's history and left its quarantine behind, so the gate tripped on it.
+        var (roster, run) = Built(Suite, 1, "F", ["Now named so"], newlyFound: false);
+        var quarantine = new HistoryQuarantineList();
+        quarantine.Add("0ld0000000000001", "ticket 123", "me", new DateOnly(2026, 11, 1), null);
+        var aliases = new HistoryAliases();
+        aliases.Add("0ld0000000000001", roster.Ids[0]);
+
+        Assert.True(HistoryAnalyzer.Analyse(HistoryLedger.Empty, roster, run, new HistoryAnalysisOptions(), quarantine, aliases).Scenarios[0].Has(HistoryVerdictKind.Quarantined));
+    }
+
+    [Fact]
+    public void A_pull_request_reads_the_branch_it_targets_as_that_branch_was_recorded()
+    {
+        // The pull request that brings the new version: its own stream is empty, main's lines have no suite.
+        Record(null, 1, "PPP", Orders);
+        Record(null, 2, "PFP", Orders);
+
+        var verdicts = Read(3, "PFP", Orders, branch: "upgrade", against: "main");
+
+        Assert.Equal(2, verdicts.RunsRecorded);
+        Assert.Contains(HistoryVerdictKind.Failing, verdicts.Scenarios[1].Verdicts);
+    }
+
+    private static HistoryBuildResult Local(string? suite, int n, string results, string[] names, string folder, bool newlyFound = false) =>
+        HistoryRunBuilder.Build(Features(results, names), [], suite, null, At(n),
+            new HistoryBuildOptions { Durations = true, EarlierIds = newlyFound ? [ScenarioStableId.WithNoSuite] : [] }, HistoryRunBuilder.RunId(null, At(n), folder));
+
+    private void RecordLocal(string? suite, int n, string results, string[] names, string folder, bool? partial = false, bool newlyFound = false)
+    {
+        var built = Local(suite, n, results, names, folder, newlyFound);
+        Assert.Equal(HistoryAppendOutcome.Appended, HistoryLedgerWriter.Append(Ledger, built.Roster, built.Run with { Partial = partial }, "test").Outcome);
+    }
+
+    [Fact]
+    public void Off_CI_a_projects_runs_are_told_from_those_of_one_that_shares_most_of_its_names()
+    {
+        string[] functional = ["Handles the message", "Rejects a bad message", "Survives a restart"];
+        RecordLocal(null, 1, "PPP", Orders, "component");
+        RecordLocal(null, 2, "FFF", functional, "functional");
+        RecordLocal(null, 3, "PPP", Orders, "component");
+        RecordLocal(null, 4, "FFF", functional, "functional");
+        var (roster, run) = Local(Suite, 5, "PPP", Orders, "component", newlyFound: true);
+
+        var verdicts = HistoryAnalyzer.Analyse(HistoryLedgerReader.Read(Ledger, 50).Ledger!, roster, run, new HistoryAnalysisOptions { Window = 50, MinRuns = 2 });
+
+        Assert.Equal(2, verdicts.RunsRecorded);
+        Assert.All(verdicts.Scenarios, s => Assert.Equal([HistoryVerdictKind.Stable], s.Verdicts));
+    }
+
+    [Fact]
+    public void One_test_run_alone_after_the_upgrade_is_still_a_partial_run()
+    {
+        // The IDE's way: the first run of the new version is one test. Whole runs in front of it were recorded as partial, against another project's.
+        RecordLocal(null, 1, "PPP", Payments, "payments");
+        RecordLocal(null, 2, "PPP", Orders, "orders", partial: true);
+        RecordLocal(null, 3, "PPP", Orders, "orders", partial: true);
+        var (roster, run) = Local(Suite, 4, "P", [Orders[0]], "orders", newlyFound: true);
+
+        var verdicts = HistoryAnalyzer.Analyse(HistoryLedgerReader.Read(Ledger, 50).Ledger!, roster, run, new HistoryAnalysisOptions { Window = 50, MinRuns = 2 });
+
+        Assert.True(verdicts.Partial);
+        Assert.Equal(3, verdicts.PreviousFullCount);
+        Assert.Equal(2, verdicts.RunsRecorded);
+    }
+
+    [Fact]
+    public void A_branch_made_since_carries_no_earlier_ids_and_the_one_that_upgrades_does()
+    {
+        Record(null, 1, "PPP", Orders);
+        var ledger = HistoryLedgerReader.Read(Ledger, 50).Ledger!;
+        HistoryRun LineOf(HistoryBuildResult built) =>
+            HistoryBridges.ForWindow(built.Run, new[] { built.Run.Stream, "main" }.SelectMany(stream => ledger.PriorRuns(built.Run, stream, 50)).ToArray(), ledger.Roster);
+
+        Assert.Equal(3, LineOf(Built(Suite, 2, "PPP", Orders, newlyFound: true, "upgrade")).Aliases!.Count);
+
+        Record(Suite, 3, "PPP", Orders, newlyFound: true);
+        ledger = HistoryLedgerReader.Read(Ledger, 50).Ledger!;
+        Assert.Null(LineOf(Built(Suite, 4, "PPP", Orders, newlyFound: true, "later")).Aliases);
+    }
+
+    [Fact]
+    public void Everything_a_line_says_of_a_position_goes_with_the_position()
+    {
+        // A list a later release adds to the line is by position too: this fails until Keeping carries it.
+        string[] kept = ["Durations", "Calls", "ShapeSet", "ShapeOrdered", "CallSets", "Errors"];
+        string[] ofTheRun = ["ShapeTemplates", "Deps", "Unknown"];
+        Assert.Equal(kept.Concat(ofTheRun).Order(), typeof(HistoryRun).GetProperties(BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance)
+            .Where(p => p.PropertyType.IsGenericType && p.PropertyType.GetGenericTypeDefinition() == typeof(IReadOnlyList<>)).Select(p => p.Name).Order());
+
+        var built = Built(null, 1, "PFP", Orders, newlyFound: false);
+        var line = built.Run with
+        {
+            Calls = [1, 2, 3], ShapeSet = ["a", "b", "c"], ShapeOrdered = ["d", "e", "f"], CallSets = [[0], [1], [2]],
+            Bridge = new Dictionary<string, HistoryBridge> { ["9"] = new() { ShapeSet = ["x", "y", "z"], Calls = [4, 5, 6] } }
+        };
+
+        var two = line.Keeping([1, 2]);
+
+        Assert.Equal("FP", two.Results);
+        Assert.Equal([2, 3], two.Calls!);
+        Assert.Equal(["b", "c"], two.ShapeSet!);
+        Assert.Equal(["e", "f"], two.ShapeOrdered!);
+        Assert.Equal([1], two.CallSetAt(0)!);
+        Assert.Equal("boom", two.ErrorAt(0));
+        Assert.Equal(["y", "z"], two.Bridge!["9"].ShapeSet!);
+        Assert.Equal([5, 6], two.Bridge["9"].Calls!);
+        Assert.Equal(line, line.Keeping([0, 1, 2]) with { Durations = line.Durations, Calls = line.Calls, ShapeSet = line.ShapeSet, ShapeOrdered = line.ShapeOrdered, CallSets = line.CallSets, Errors = line.Errors, Bridge = line.Bridge });
+    }
+}

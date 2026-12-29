@@ -348,6 +348,10 @@ internal static partial class HistoryCommand
     /// <summary>Whether <paramref name="generator"/> names a Kronikol newer than this tool.</summary>
     private static bool NewerThanTool(string? generator) => HistoryVersions.Parse(generator) is { } version && HistoryVersions.Parse(Commands.Version) is { } tool && version > tool;
 
+    /// <summary>What brings a tool to the Kronikol that wrote what it reads.</summary>
+    private static string MoveTheTool(string? generator) =>
+        $"Install Kronikol.Tool {HistoryVersions.Parse(generator)}, or move the History action folder's VERSION file to it.";
+
     /// <summary>
     /// Folds every <c>History.run.json</c> under the inputs into the ledger: one line per run, eight shards
     /// of one run becoming one line, a run already recorded left alone. The runs are appended in the order they
@@ -421,13 +425,13 @@ internal static partial class HistoryCommand
         // bridged here from the fragment's raw calls, before the fold, which folds them as any bridge (Q18).
         fragments = fragments.Select(f => f.Fragment.RawCalls is null
             ? f
-            : (f.Path, f.Fragment with { Run = HistoryBridges.WithRules(f.Fragment.Run, f.Fragment.RawCalls, session.Ledger.RulesOf(f.Fragment.Run.Suite)) })).ToList();
+            : (f.Path, f.Fragment with { Run = HistoryBridges.WithRules(f.Fragment.Run, f.Fragment.RawCalls, session.Ledger.For(f.Fragment.Run, f.Fragment.Roster, LoadAliasesOrNull(ledger)).RulesOf(f.Fragment.Run.Suite)) })).ToList();
 
         // A newer Kronikol's fragment folds, its members carried as they were, but by this tool's rules: the History action
         // installs the tool its folder's VERSION file names, which a package upgrade does not move.
         var newest = fragments.Select(f => f.Fragment.Run.Generator).Where(g => NewerThanTool(g)).OrderBy(HistoryVersions.Parse).LastOrDefault();
         if (newest is not null)
-            error.WriteLine($"! a fragment newer than this tool, folded as this tool reads it: {fragments.Count(f => NewerThanTool(f.Fragment.Run.Generator))} written by Kronikol {newest}, this is Kronikol.Tool {Commands.Version}. Install Kronikol.Tool {newest}, or move the History action folder's VERSION file to it.");
+            error.WriteLine($"! a fragment newer than this tool, folded as this tool reads it: {fragments.Count(f => NewerThanTool(f.Fragment.Run.Generator))} written by Kronikol {newest}, this is Kronikol.Tool {Commands.Version}. {MoveTheTool(newest)}");
 
         // Attempts before shards: fragments in ONE reports directory that share a run id - the newest on
         // top, earlier ones retained under runs/ - are the same scenarios run again, and become one
@@ -448,7 +452,9 @@ internal static partial class HistoryCommand
         {
             var (roster, run, shapes) = foldedRun;
             var line = run;
-            var previous = LastFullRoster(session.Ledger, run);
+            // As the run reads it: with the runs its project recorded while Kronikol did not find its suite, where it is newly found (#194).
+            var asRead = session.Ledger.For(run, roster, LoadAliasesOrNull(ledger), run.PartialThreshold ?? 0.10);
+            var previous = LastFullRoster(asRead, run);
             // The ids Kronikol itself changed, which the line names (Q15): no rename to suggest, and no scenario missing.
             if (previous is not null && HistoryAliases.With(null, [line]) is { } own)
                 previous = own.Apply(previous);
@@ -495,10 +501,10 @@ internal static partial class HistoryCommand
                 line = line with { Partial = HistoryAnalyzer.IsPartial(roster, previous, line.PartialThreshold ?? 0.10) };
             }
 
-            // A fragment bridges every rule Kronikol keeps; the ledger's line keeps only those its window holds (#190 R0):
-            // its own stream's, and on a pull request its target's, which it is read against, as a run in process keeps
-            // (#192 R1; until then a pull request's first run kept no bridge its target needed).
-            line = HistoryBridges.ForWindow(line, session.Ledger.RulesBefore(line, new[] { line.Stream, target }.OfType<string>(), DefaultWindow));
+            // A fragment bridges every rule Kronikol keeps, and says every id its scenarios had; the ledger's line keeps only those its
+            // window needs (#190 R0): its own stream's, and on a pull request its target's, which it is read against, as a run in
+            // process keeps (#192 R1; until then a pull request's first run kept no bridge its target needed).
+            line = asRead.LineOf(line, new[] { line.Stream, target }.OfType<string>(), DefaultWindow, LoadAliasesOrNull(ledger));
 
             var result = session.Add(roster, line, shapes);
             var label = $"{run.Id}  {HistorySuites.Name(run.Suite)}  {Scenarios(line)}"

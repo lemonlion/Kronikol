@@ -1,0 +1,18 @@
+The suite each template recorded, on the packages of this tree, each project with a reference to an API that references a library.
+"-" where the runner does not run that framework: VSTest runs no TUnit, and a VSTest project started by itself runs no test.
+
+project                      dotnet test                  dotnet vstest                vstest.console               its own program             
+Shop.Tests.BDDfyXUnit3       Shop.Tests.BDDfyXUnit3       Shop.Tests.BDDfyXUnit3       Shop.Tests.BDDfyXUnit3       Shop.Tests.BDDfyXUnit3
+Shop.Tests.LightBddTUnit     -                            -                            -                            Shop.Tests.LightBddTUnit
+Shop.Tests.LightBddXUnit2    Shop.Tests.LightBddXUnit2    Shop.Tests.LightBddXUnit2    Shop.Tests.LightBddXUnit2    -
+Shop.Tests.LightBddXUnit3    Shop.Tests.LightBddXUnit3    Shop.Tests.LightBddXUnit3    Shop.Tests.LightBddXUnit3    Shop.Tests.LightBddXUnit3
+Shop.Tests.MSTest            Shop.Tests.MSTest            Shop.Tests.MSTest            Shop.Tests.MSTest            -
+Shop.Tests.NUnit4            Shop.Tests.NUnit4            Shop.Tests.NUnit4            Shop.Tests.NUnit4            -
+Shop.Tests.ReqnrollTUnit     -                            -                            -                            Shop.Tests.ReqnrollTUnit
+Shop.Tests.ReqnrollXUnit2    Shop.Tests.ReqnrollXUnit2    Shop.Tests.ReqnrollXUnit2    Shop.Tests.ReqnrollXUnit2    -
+Shop.Tests.ReqnrollXUnit3    Shop.Tests.ReqnrollXUnit3    Shop.Tests.ReqnrollXUnit3    Shop.Tests.ReqnrollXUnit3    Shop.Tests.ReqnrollXUnit3
+Shop.Tests.TUnit             -                            -                            -                            Shop.Tests.TUnit
+Shop.Tests.XUnit2            Shop.Tests.XUnit2            Shop.Tests.XUnit2            Shop.Tests.XUnit2            -
+Shop.Tests.XUnit3            Shop.Tests.XUnit3            Shop.Tests.XUnit3            Shop.Tests.XUnit3            Shop.Tests.XUnit3
+
+34 runs with a report, 0 of them under another name than the project's.

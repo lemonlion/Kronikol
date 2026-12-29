@@ -1,0 +1,33 @@
+== the ledger of sequence-ci-default.txt: kronikol query history --run gh:9004:1 (Orders' test failed in this run and the one before)
+history: 1 flaky (3 runs recorded in the main stream; flakiness and duration verdicts need 5)
+ledger: <scratch>\e3\s-ci-default\.kronikol\history.jsonl · stream main · run gh:9004:1
+this run is partial: 3 scenarios, the last full run had 3 — a filter answers for these 3 only
+ledger only — no report read; steps, calls and payloads need one (kronikol query failures <reports-dir> --run gh:9004:1, when the run is retained)
+3 runs recorded in the main stream; flakiness and duration verdicts need 5
+
+sid:73c0340d1133f653  Message Handler Tests › Handles the message
+  flaky              PPPP       failed 0 of the last 4 runs with a verdict, 0 flips, passed on retry 2 in this run
+1 scenario(s) with a verdict · history --run gh:9004:1 --sid <id> for one in full
+
+== the ledger of sequence-ci-assembly.txt: kronikol query history --run gh:9004:1 (Orders' test failed in this run and the one before)
+history: 1 still failing (3 runs recorded in the main stream; flakiness and duration verdicts need 5)
+ledger: <scratch>\e3\s-ci-assembly\.kronikol\history.jsonl · stream main · run gh:9004:1
+ledger only — no report read; steps, calls and payloads need one (kronikol query failures <reports-dir> --run gh:9004:1, when the run is retained)
+3 runs recorded in the main stream; flakiness and duration verdicts need 5
+
+sid:f30344778903d5e0  Message Handler Tests › Handles the message
+  failing            PPFF       failing since gh:9003:1 (abc3), 2 runs
+1 scenario(s) with a verdict · history --run gh:9004:1 --sid <id> for one in full
+
+== the first of them: kronikol history doctor
+env      KRONIKOL_HISTORY=(unset)
+ok       ledger <scratch>\e3\s-ci-default\.kronikol\history.jsonl · format v1 · written by Kronikol 5.35.2+ba664232d3e7669d41d96dfd4a2cd86e60c65b71
+ok       11 lines, none damaged
+ok       1 suite, 5 runs, 2 rosters
+         (no suite): 5 runs, streams main, 4 partial
+problem  runs recorded with no suite: set ReportConfigurationOptions.SuiteName so ids stay distinguishable
+ok       structure verified
+problem  merge=union attribute missing from <scratch>\e3\s-ci-default\.gitattributes - two branches that both appended will conflict; kronikol history init adds it
+ok       no quarantine list
+ok       no rename aliases
+doctor: 2 problem(s)

@@ -27,7 +27,7 @@ public sealed record HistoryStats(int LinesScanned, int LinesParsed, int RunsKep
 /// id and stream of every run line, which is what lets a run be read against its own stream's runs from
 /// before its own line however far back that is.
 /// </summary>
-public sealed class HistoryLedger
+public sealed partial class HistoryLedger
 {
     private readonly Dictionary<string, HistoryRoster> _rosters;
     private readonly Dictionary<string, List<HistoryRun>> _runs;
@@ -73,6 +73,12 @@ public sealed class HistoryLedger
     /// </summary>
     internal IHistoryHeldLines? Held { get; init; }
 
+    /// <summary>How many of each suite's last runs the read kept; 0 for all.</summary>
+    internal int Window { get; init; }
+
+    /// <summary>What the prunes of the file left to say of its suites, each once for every one that said it, as two branches of a repository do.</summary>
+    internal IReadOnlyList<HistoryPrunedSuite> Pruned { get; init; } = [];
+
     /// <summary>What the read cost.</summary>
     public HistoryStats Stats { get; }
 
@@ -93,11 +99,12 @@ public sealed class HistoryLedger
 
     /// <summary>The runs of a suite in append order, oldest first; empty when it has none.</summary>
     public IReadOnlyList<HistoryRun> Runs(string? suite) =>
-        _runs.TryGetValue(SuiteKey(suite), out var runs) ? runs : [];
+        _found is { } found && string.Equals(found.Suite, suite, StringComparison.Ordinal) ? RunsOf(found)
+            : _runs.TryGetValue(SuiteKey(suite), out var runs) ? runs : [];
 
     /// <summary>The roster with a hash, or null.</summary>
     public HistoryRoster? Roster(string hash) =>
-        _rosters.TryGetValue(hash, out var roster) ? roster : Held?.Roster(hash);
+        _rosters.TryGetValue(hash, out var roster) ? roster : _found?.Roster(hash) ?? Held?.Roster(hash);
 
     /// <summary>Every roster the ledger holds.</summary>
     public IReadOnlyCollection<HistoryRoster> Rosters => _rosters.Values;
@@ -150,26 +157,32 @@ public sealed class HistoryLedger
     /// <param name="stream">The stream it is read against.</param>
     /// <param name="window">How many runs, 0 for all.</param>
     /// <param name="endedBy">For a run the ledger has no line for: only runs that had ended by then, however far back they are.</param>
-    internal IReadOnlyList<HistoryRun> PriorRuns(HistoryRun run, string stream, int window, DateTimeOffset? endedBy = null)
+    /// <param name="andItself">With the run itself, the last of them.</param>
+    internal IReadOnlyList<HistoryRun> PriorRuns(HistoryRun run, string stream, int window, DateTimeOffset? endedBy = null, bool andItself = false)
     {
-        var prior = NewestBefore(run, stream, window, endedBy).ToList();
+        List<HistoryRun> prior = [.. andItself ? new[] { run } : [], .. AsRecorded(run, stream, andItself ? window - 1 : window, endedBy)];
         prior.Reverse();
+        _found?.Judge(prior, this);
         return prior;
     }
 
     /// <summary><see cref="PriorRuns"/>, the newest first and each parsed when it is come to, for whoever wants the first that will do.</summary>
-    internal IEnumerable<HistoryRun> NewestBefore(HistoryRun run, string stream, int window, DateTimeOffset? endedBy = null)
+    internal IEnumerable<HistoryRun> NewestBefore(HistoryRun run, string stream, int window, DateTimeOffset? endedBy = null) =>
+        // Whether a run from before a suite was found was partial is judged from the oldest of them on.
+        _found is null ? AsRecorded(run, stream, window, endedBy) : PriorRuns(run, stream, window, endedBy).Reverse();
+
+    private IEnumerable<HistoryRun> AsRecorded(HistoryRun run, string stream, int window, DateTimeOffset? endedBy)
     {
         if (!_lines.TryGetValue(SuiteKey(run.Suite), out var lines))
             yield break;
 
-        string?[]? source = null;
+        var source = new LineSource(_found?.File ?? this);
         var found = 0;
         foreach (var place in PlacesBefore(lines, run, stream, endedBy))
         {
             HistoryRun? earlier;
             lock (_gate)
-                earlier = LineAt(SuiteKey(run.Suite), lines, place, ref source);
+                earlier = LineAt(SuiteKey(run.Suite), lines, place, source);
             if (earlier is null || (endedBy is { } limit && earlier.At > limit))
                 continue;
             yield return earlier;
@@ -185,7 +198,7 @@ public sealed class HistoryLedger
     /// </summary>
     internal IReadOnlySet<string> RulesBefore(HistoryRun run, IEnumerable<string> streams, int window) =>
         _lines.TryGetValue(SuiteKey(run.Suite), out var lines)
-            ? streams.Distinct(StringComparer.Ordinal).SelectMany(stream => PlacesBefore(lines, run, stream).Take(window))
+            ? streams.Distinct(StringComparer.Ordinal).SelectMany(stream => PlacesBefore(lines, run, stream).Where(place => _found?.IsAt(place) != false).Take(window))
                 .Where(lines.Made.ContainsKey).Select(place => HistoryBridge.RuleKey(lines.Made[place].Version, lines.Made[place].Hash)).ToHashSet(StringComparer.Ordinal)
             : new HashSet<string>(StringComparer.Ordinal);
 
@@ -216,7 +229,7 @@ public sealed class HistoryLedger
     /// </summary>
     internal IReadOnlyList<HistoryRule> RulesOf(string? suite)
     {
-        return _lines.TryGetValue(SuiteKey(suite), out var lines) ? HistoryBridges.Compiled(lines.Rules, lines.Templates.GetValueOrDefault) : [];
+        return _lines.TryGetValue(SuiteKey(suite), out var lines) ? HistoryBridges.Compiled(lines.Rules, lines.TemplatesOf) : [];
     }
 
     // ── The lines that are a run's own (#230). Found by the index, so a line the read let go is found too, and only a line that is
@@ -253,10 +266,7 @@ public sealed class HistoryLedger
         if (PlaceOf(suite, id) is var place && place < 0)
             return null;
         lock (_gate)
-        {
-            string?[]? source = null;
-            return LineAt(SuiteKey(suite), _lines[SuiteKey(suite)], place, ref source);
-        }
+            return LineAt(SuiteKey(suite), _lines[SuiteKey(suite)], place, new LineSource(_found?.File ?? this));
     }
 
     /// <summary>
@@ -276,10 +286,10 @@ public sealed class HistoryLedger
         lock (_gate)
         {
             var attempts = new List<HistoryRun>();
-            string?[]? source = null;
+            var source = new LineSource(_found?.File ?? this);
             for (var ordinal = 0; ordinal < lines.Entries.Count; ordinal++)
                 if (HistoryRunBuilder.IsEarlierAttempt(lines.Entries[ordinal].Id, run.Id) && !lines.Repeats.Contains(ordinal)
-                    && LineAt(SuiteKey(run.Suite), lines, ordinal, ref source) is { } attempt)
+                    && LineAt(SuiteKey(run.Suite), lines, ordinal, source) is { } attempt)
                     attempts.Add(attempt);
             return [.. attempts.OrderBy(attempt => HistoryRunBuilder.AttemptOf(attempt.Id))];
         }
@@ -297,11 +307,11 @@ public sealed class HistoryLedger
         lock (_gate)
         {
             var found = new List<HistoryRun>();
-            string?[]? source = null;
+            var source = new LineSource(_found?.File ?? this);
             for (var ordinal = 0; ordinal < lines.Entries.Count; ordinal++)
                 if (!lines.Repeats.Contains(ordinal)
                     && (!lines.Ends.TryGetValue(ordinal, out var ended) || ended.ToUnixTimeSeconds() == second)
-                    && LineAt(SuiteKey(suite), lines, ordinal, ref source) is { } run && run.At.ToUnixTimeSeconds() == second)
+                    && LineAt(SuiteKey(suite), lines, ordinal, source) is { } run && run.At.ToUnixTimeSeconds() == second)
                     found.Add(run);
             return found;
         }
@@ -310,12 +320,19 @@ public sealed class HistoryLedger
     /// <summary>
     /// A run line as parsed: kept from the read, or from the source read again, at most once for a request (<paramref name="source"/>).
     /// </summary>
-    private HistoryRun? LineAt(string suiteKey, HistorySuiteLines lines, int ordinal, ref string?[]? source)
+    private HistoryRun? LineAt(string suiteKey, HistorySuiteLines lines, int ordinal, LineSource source)
     {
         if (lines.Unreadable.Contains(ordinal))
             return null;
         if (lines.Parsed.TryGetValue(ordinal, out var run))
             return run;
+        if (lines.Found is { } found)
+        {
+            if (found.Read(ordinal, source) is { } its)
+                return lines.Parsed[ordinal] = its;
+            lines.Unreadable.Add(ordinal);
+            return null;
+        }
         if (Held is { } held)
         {
             if (held.Run(suiteKey, ordinal) is { } read)
@@ -323,29 +340,38 @@ public sealed class HistoryLedger
             lines.Unreadable.Add(ordinal);
             return null;
         }
-        source ??= Reload(suiteKey) ?? [];
-        return ParseOnDemand(lines, ordinal, source);
+        return ParseOnDemand(lines, ordinal, source.Of(suiteKey));
     }
 
-    /// <summary>A suite's run lines by their place among its runs, from the source read again; null when it cannot be.</summary>
-    private string?[]? Reload(string suiteKey)
+    /// <summary>The ledger's source read again, once for a request and only when a line the read let go is wanted: each suite's run lines by their place among its runs.</summary>
+    internal sealed class LineSource(HistoryLedger file)
     {
-        if (ReloadCounter.Value is { } counter)
-            Interlocked.Increment(ref counter.Value);
-        if (_reload?.Invoke() is not { } raw)
-            return null;
+        private readonly Dictionary<string, string?[]> _suites = new(StringComparer.Ordinal);
+        private string[]? _raw;
 
-        var found = new List<string?>();
-        foreach (var text in raw)
+        public string?[] Of(string suiteKey)
         {
-            var line = text.TrimEnd('\r');
-            if (line.Length == 0)
-                continue;
-            var (kind, _, suite, _, _) = HistoryJson.PeekRun(line);
-            if (kind == HistoryLineKind.Run && string.Equals(SuiteKey(suite), suiteKey, StringComparison.Ordinal))
-                found.Add(line);
+            if (_suites.TryGetValue(suiteKey, out var lines))
+                return lines;
+            if (_raw is null)
+            {
+                if (ReloadCounter.Value is { } counter)
+                    Interlocked.Increment(ref counter.Value);
+                _raw = file._reload?.Invoke() ?? [];
+            }
+
+            var found = new List<string?>();
+            foreach (var text in _raw)
+            {
+                var line = text.TrimEnd('\r');
+                if (line.Length == 0)
+                    continue;
+                var (kind, _, suite, _, _) = HistoryJson.PeekRun(line);
+                if (kind == HistoryLineKind.Run && string.Equals(SuiteKey(suite), suiteKey, StringComparison.Ordinal))
+                    found.Add(line);
+            }
+            return _suites[suiteKey] = found.ToArray();
         }
-        return found.ToArray();
     }
 
     private HistoryRun? ParseOnDemand(HistorySuiteLines lines, int ordinal, string?[] source)
@@ -371,7 +397,18 @@ public sealed class HistoryLedger
     }
 
     /// <summary>Whether the file holds a run line of the suite, in the read's window or before it.</summary>
-    internal bool HasLinesOf(string? suite) => _lines.ContainsKey(SuiteKey(suite));
+    internal bool HasLinesOf(string? suite) => _lines.TryGetValue(SuiteKey(suite), out var lines) && lines.Found?.HasLines() != false;
+
+    /// <summary>The runs of the suite a reading is for (<see cref="For"/>), as many of the last as the read kept, oldest first.</summary>
+    private List<HistoryRun> RunsOf(FoundSuite found)
+    {
+        lock (_gate)
+        {
+            var source = new LineSource(found.File);
+            return Enumerable.Range(0, found.Lines.Entries.Count).Reverse().Where(ordinal => !found.Lines.Repeats.Contains(ordinal))
+                .Select(ordinal => LineAt(SuiteKey(found.Suite), found.Lines, ordinal, source)).OfType<HistoryRun>().Take(Window > 0 ? Window : int.MaxValue).Reverse().ToList();
+        }
+    }
 
     /// <summary>The key a suite is stored under.</summary>
     public static string SuiteKey(string? suite) => suite ?? "";
@@ -393,6 +430,35 @@ internal interface IHistoryHeldLines
     HistoryRun? Run(string suiteKey, int place);
 }
 
+/// <summary>What a peek says of a run line.</summary>
+/// <param name="Id">The run's id.</param>
+/// <param name="Stream">The branch stream it belongs to.</param>
+/// <param name="Line">Which of the file's lines it is, which orders the runs of two suites.</param>
+/// <param name="Roster">The hash of the roster it names.</param>
+/// <param name="RosterFromBefore">The same, on a line without a suite that a Kronikol wrote which did not find every project's (#194); null on any other.</param>
+/// <param name="HasAliases">Whether it says what its scenarios' ids were before (<see cref="HistoryRun.Aliases"/>).</param>
+/// <param name="Commit">The commit it tested, where <paramref name="RosterFromBefore"/> is there.</param>
+/// <param name="IsNamedFromBefore">On a line of a suite, whether a Kronikol wrote it that did not find every project's, and so found this one; null where the line does not name its writer.</param>
+internal readonly record struct HistoryRunEntry(string? Id, string Stream, int Line = 0, string? Roster = null, string? RosterFromBefore = null, bool HasAliases = false, bool? IsNamedFromBefore = null, string? Commit = null)
+{
+    /// <summary>What a search of a run line's text says, beside what a peek did.</summary>
+    public static HistoryRunEntry Of(string? id, string? branch, bool isUnnamed, int number, string line) => Of(id, branch, isUnnamed, number, line, HistoryJson.HasAliases(line));
+
+    /// <summary>The same by a search of its bytes: what is asked of stands ahead of the arrays that are the bulk of the line, where Kronikol wrote it.</summary>
+    public static HistoryRunEntry Of(string? id, string? branch, bool isUnnamed, int number, ReadOnlySpan<byte> line)
+    {
+        var head = line.IndexOf("\"results\":"u8) is > 0 and var end && line[..end].IndexOf("\"roster\":"u8) > 0 ? line[..end] : line;
+        return Of(id, branch, isUnnamed, number, System.Text.Encoding.UTF8.GetString(head), line.IndexOf("\"aliases\":{"u8) >= 0);
+    }
+
+    private static HistoryRunEntry Of(string? id, string? branch, bool isUnnamed, int number, string head, bool hasAliases)
+    {
+        var fromBefore = isUnnamed ? HistoryJson.PeekRosterFromBefore(head) : null;
+        return new HistoryRunEntry(id, branch is { Length: > 0 } ? branch : HistoryRun.LocalStream, number, HistoryJson.PeekRoster(head), fromBefore, hasAliases,
+            isUnnamed ? null : HistoryJson.PeekIsFromBefore(head), fromBefore is null ? null : HistoryJson.PeekCommit(head));
+    }
+}
+
 /// <summary>
 /// Every run line of one suite as the reader scanned it, in append order: its id and its stream, which
 /// cost a peek, and the run itself once the line has been parsed. Small beside the lines themselves, so
@@ -400,8 +466,14 @@ internal interface IHistoryHeldLines
 /// </summary>
 internal sealed class HistorySuiteLines
 {
-    /// <summary>The id and stream of each run line, by its place among the suite's runs.</summary>
-    public List<(string? Id, string Stream)> Entries { get; } = [];
+    /// <summary>What a peek said of each run line, by its place among the suite's runs.</summary>
+    public List<HistoryRunEntry> Entries { get; } = [];
+
+    /// <summary>
+    /// For a suite that is newly found, whose lines without a suite are among these, and for a run that has none: what reads each
+    /// (<see cref="HistoryLedger.For"/>). One that is another project's reads as no run.
+    /// </summary>
+    public HistoryLedger.FoundSuite? Found { get; init; }
 
     /// <summary>When each line says its run ended, by the same place; a line that says it after its stream, or not at all, has none here.</summary>
     public Dictionary<int, DateTimeOffset> Ends { get; } = [];
@@ -432,10 +504,11 @@ internal sealed class HistorySuiteLines
     /// one a killed writer left, which is no line of the run. <paramref name="isWhole"/> says of the line at a place whether it can be read
     /// to its end, and is asked only when an id comes again.
     /// </summary>
-    public bool Take(string? id, string? branch, DateTimeOffset? at, Func<int, bool> isWhole)
+    public bool Take(HistoryRunEntry entry, DateTimeOffset? at, Func<int, bool> isWhole)
     {
         var place = Entries.Count;
-        Entries.Add((id, branch is { Length: > 0 } ? branch : HistoryRun.LocalStream));
+        var id = entry.Id;
+        Entries.Add(entry);
         if (at is { } ended)
             Ends[place] = ended;
         if (id is null || _standsFor.TryAdd(id, place))
@@ -456,11 +529,29 @@ internal sealed class HistorySuiteLines
 
     private readonly Dictionary<string, Queue<(int Version, string? Hash)?>> _lastRules = new(StringComparer.Ordinal);
 
+    /// <summary>The places of the last <paramref name="window"/> lines of each branch, 0 for all, among those that <paramref name="isRead"/>, the newest first.</summary>
+    public IEnumerable<int> Latest(int window, Func<int, bool> isRead)
+    {
+        var read = new Dictionary<string, int>(StringComparer.Ordinal);
+        for (var place = Entries.Count - 1; place >= 0; place--)
+        {
+            var before = read.GetValueOrDefault(Entries[place].Stream);
+            if ((window > 0 && before >= window) || !isRead(place))
+                continue;
+            read[Entries[place].Stream] = before + 1;
+            yield return place;
+        }
+    }
+
     /// <summary>The rules the last lines of each branch were fingerprinted under, each once: the built-in version, and the hash of the consumer's patterns or null.</summary>
-    public IReadOnlyList<(int Version, string? Hash)> Rules => _lastRules.Values.SelectMany(branch => branch).OfType<(int Version, string? Hash)>().Distinct().ToList();
+    public IReadOnlyList<(int Version, string? Hash)> Rules =>
+        Found?.Rules() ?? _lastRules.Values.SelectMany(branch => branch).OfType<(int Version, string? Hash)>().Distinct().ToList();
 
     /// <summary>The consumer's patterns by their hash, from the first line that recorded each.</summary>
     public Dictionary<string, IReadOnlyList<HistoryShapeTemplate>> Templates { get; } = new(StringComparer.Ordinal);
+
+    /// <summary>The consumer's patterns of a hash, of whichever kind of line the suite has.</summary>
+    public IReadOnlyList<HistoryShapeTemplate>? TemplatesOf(string hash) => Found is { } found ? found.TemplatesOf(hash) : Templates.GetValueOrDefault(hash);
 
     /// <summary>Takes the rule of the line taken last, by a search of its text (<see cref="HistoryJson.PeekRule(string)"/>).</summary>
     public void TakeRule(string line)
@@ -623,6 +714,7 @@ public static class HistoryLedgerReader
         var others = 0;
         var known = new HistoryKnown();
         var dropped = new HistoryDropped();
+        var pruned = new List<HistoryPrunedSuite>();
 
         foreach (var raw in lines)
         {
@@ -680,7 +772,7 @@ public static class HistoryLedgerReader
                     // Every run line is indexed by id and stream, which the peek already paid for: what a
                     // run is read against is a stream's runs before its own line, not the suite's last ones.
                     var suiteLines = index[key];
-                    if (!suiteLines.Take(id, branch, at, _ => IsWhole(runLines[(key, id!)])))
+                    if (!suiteLines.Take(HistoryRunEntry.Of(id, branch, suite is null, scanned, line), at, _ => IsWhole(runLines[(key, id!)])))
                         break;
                     if (id is not null)
                         runLines[(key, id)] = line;
@@ -693,6 +785,11 @@ public static class HistoryLedgerReader
                 case HistoryLineKind.Dropped:
                     if (TryParse(line, ref parsed, ref damaged)?.Dropped is { } ids)
                         dropped.Take(ids);
+                    break;
+
+                case HistoryLineKind.Other when HistoryJson.IsPrunedLine(line):
+                    if (TryParse(line, ref parsed, ref damaged)?.Pruned is { } left)
+                        pruned.AddRange(left);
                     break;
 
                 case HistoryLineKind.Other:
@@ -732,7 +829,7 @@ public static class HistoryLedgerReader
 
         watch.Stop();
         var stats = new HistoryStats(scanned, parsed, runs.Values.Sum(r => r.Count), rosters.Count, damaged, watch.Elapsed, shapes.Count) { OtherLines = others };
-        return new HistoryReadResult(new HistoryLedger(version, generator, rosters, runs, stats, shapes, index, reload) { Known = known, Dropped = dropped }, HistoryReadOutcome.Read, null);
+        return new HistoryReadResult(new HistoryLedger(version, generator, rosters, runs, stats, shapes, index, reload) { Known = known, Dropped = dropped, Window = window, Pruned = pruned }, HistoryReadOutcome.Read, null);
     }
 
     /// <summary>Whether a line can be read to its end: one a killed writer left half written cannot, though its id can be peeked.</summary>

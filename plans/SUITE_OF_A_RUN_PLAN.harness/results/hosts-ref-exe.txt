@@ -1,0 +1,8 @@
+project                          exit suite recorded                   entry assembly                 deps first of APP_CONTEXT_DEPS_FILES
+Shop.Tests.BDDfyXUnit3           0    Shop.Tests.BDDfyXUnit3           Shop.Tests.BDDfyXUnit3         3    Shop.Tests.BDDfyXUnit3.deps.json  base=test dir: True  process: Shop.Tests.BDDfyXUnit3.exe
+Shop.Tests.LightBddTUnit         0    Shop.Tests.LightBddTUnit         Shop.Tests.LightBddTUnit       3    Shop.Tests.LightBddTUnit.deps.json  base=test dir: True  process: Shop.Tests.LightBddTUnit.exe
+Shop.Tests.LightBddXUnit3        0    Shop.Tests.LightBddXUnit3        Shop.Tests.LightBddXUnit3      3    Shop.Tests.LightBddXUnit3.deps.json  base=test dir: True  process: Shop.Tests.LightBddXUnit3.exe
+Shop.Tests.ReqnrollTUnit         0    Shop.Tests.ReqnrollTUnit         Shop.Tests.ReqnrollTUnit       3    Shop.Tests.ReqnrollTUnit.deps.json  base=test dir: True  process: Shop.Tests.ReqnrollTUnit.exe
+Shop.Tests.ReqnrollXUnit3        0    Shop.Tests.ReqnrollXUnit3        Shop.Tests.ReqnrollXUnit3      3    Shop.Tests.ReqnrollXUnit3.deps.json  base=test dir: True  process: Shop.Tests.ReqnrollXUnit3.exe
+Shop.Tests.TUnit                 0    Shop.Tests.TUnit                 Shop.Tests.TUnit               3    Shop.Tests.TUnit.deps.json  base=test dir: True  process: Shop.Tests.TUnit.exe
+Shop.Tests.XUnit3                0    Shop.Tests.XUnit3                Shop.Tests.XUnit3              3    Shop.Tests.XUnit3.deps.json  base=test dir: True  process: Shop.Tests.XUnit3.exe

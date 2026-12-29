@@ -1,0 +1,4 @@
+5.35.2 named another: single file, TUnit Shop.Tests.TUnit: Shop.Lone.Api
+42 host shapes. The prototype names the test project in 42. 5.35.2 names it in 21, names none in 20 and another in 1.
+A name 5.35.2 had that the prototype changes: single file, TUnit Shop.Tests.TUnit: Shop.Lone.Api -> Shop.Tests.TUnit
+Kronikol.Tests  Total: 44, Errors: 0, Failed: 0, Skipped: 0, Not Run: 0, Time: 1.592s

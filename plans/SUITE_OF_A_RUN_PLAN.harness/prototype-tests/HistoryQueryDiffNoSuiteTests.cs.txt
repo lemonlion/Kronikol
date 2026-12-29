@@ -1,0 +1,76 @@
+// Copy to tests/Kronikol.Tests/Tool/HistoryQueryDiffNoSuiteTests.cs once prototype.diff is applied.
+using Kronikol.Reports;
+using Kronikol.Query;
+
+namespace Kronikol.Tests.Tool;
+
+/// <summary>
+/// <c>query diff</c> of a report that names no suite and one that does (#194): written before and after the release that finds the
+/// project's suite. It refused the pair, exit 2, and a baseline kept from the release before was no baseline.
+/// </summary>
+public class HistoryQueryDiffNoSuiteTests : IDisposable
+{
+    private readonly string _dir = Directory.CreateTempSubdirectory("kronikol-diff-no-suite").FullName;
+
+    public void Dispose()
+    {
+        try { Directory.Delete(_dir, recursive: true); } catch (IOException) { } catch (UnauthorizedAccessException) { }
+    }
+
+    private static string Scenario(string? suite, string name, string result, string extra = "", string? outline = null, Dictionary<string, string>? values = null, string? keyName = null) =>
+        $$"""{"id":"{{name}}","name":"{{name}}","result":"{{result}}","durationSeconds":0.1,"stableId":"{{ScenarioStableId.Compute(suite, "Orders", keyName ?? name, outline, values)}}"{{extra}},"steps":[],"httpInteractions":[]}""";
+
+    private string Report(string file, string? suite, string first, string wrongId = "")
+    {
+        var rows = new Dictionary<string, string> { ["size"] = "2" };
+        var path = Path.Combine(_dir, file);
+        File.WriteAllText(path, $$"""
+            {"kronikolVersion":"5.36.0","formatVersion":1,"suite":{{(suite is null ? "null" : $"\"{suite}\"")}},"startTime":"2026-12-27T10:00:00Z","endTime":"2026-12-27T10:01:00Z","features":[{"name":"Orders","scenarios":[
+            {{Scenario(suite, "Pays by card", first)}},
+            {{Scenario(suite, "Packs 2", "Passed", ""","outlineId":"Packs <size>","keyedByOutline":true,"exampleValues":{"size":"2"}""", "Packs <size>", rows, "Packs <size>")}},
+            {{Scenario(suite, "PDFs are kept", "Passed", ""","stableIdName":"Pdfs are kept" """, null, null, "Pdfs are kept")}}{{wrongId}}
+            ]}]}
+            """);
+        return path;
+    }
+
+    private (int Exit, string Out, string Error) Diff(string left, string right)
+    {
+        var (@out, error) = (new StringWriter(), new StringWriter());
+        return (QueryCommand.Run(["diff", left, right], @out, error), @out.ToString(), error.ToString());
+    }
+
+    [Theory]
+    [InlineData(null, "Orders.Tests", "old")]
+    [InlineData("Orders.Tests", null, "new")]
+    public void A_report_without_a_suite_is_compared_with_one_that_has_it(string? old, string? now, string side)
+    {
+        var (exit, text, error) = Diff(Report("old.json", old, "Passed"), Report("new.json", now, "Failed"));
+
+        Assert.Equal((0, ""), (exit, error));
+        Assert.Contains($"! the {side} report names no suite: the scenarios of Orders.Tests are matched by the ids they have without theirs", text, StringComparison.Ordinal);
+        Assert.Contains("Pays by card", text, StringComparison.Ordinal);
+        Assert.DoesNotContain("Packs 2", text, StringComparison.Ordinal);
+        Assert.DoesNotContain("PDFs are kept", text, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void One_scenario_is_compared_across_the_two_as_the_runs_are()
+    {
+        var (@out, error) = (new StringWriter(), new StringWriter());
+
+        QueryCommand.Run(["diff", Report("old.json", null, "Passed"), Report("new.json", "Orders.Tests", "Failed"), "--body", "s0/i0"], @out, error);
+
+        // It gets as far as the call, which these files hold none of; it stopped at the scenario, "computed under different suites".
+        Assert.DoesNotContain("different suites", error.ToString(), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void A_file_whose_ids_cannot_be_computed_again_is_refused_as_before()
+    {
+        var (exit, _, error) = Diff(Report("old.json", null, "Passed"), Report("new.json", "Orders.Tests", "Passed", """,{"id":"x","name":"Pays by post","result":"Passed","durationSeconds":0.1,"stableId":"0123456789abcdef","steps":[],"httpInteractions":[]}"""));
+
+        Assert.Equal(2, exit);
+        Assert.Contains("The ids were computed under different suites", error, StringComparison.Ordinal);
+    }
+}

@@ -67,6 +67,34 @@ internal static class HistoryBridges
     }
 
     /// <summary>
+    /// The run with only those of its scenarios' earlier ids (<see cref="HistoryRun.Aliases"/>) that a reader of the ledger needs: the ones
+    /// <paramref name="recorded"/> holds, the rosters of the runs that are still read, and the ones <paramref name="renames"/> lead those to,
+    /// where no line has <paramref name="said"/> them. So they go on one line of a suite and not on each, whichever branch it is of, and none
+    /// is written once those runs are read no more.
+    /// </summary>
+    public static HistoryRun WithIdsFor(HistoryRun run, IEnumerable<HistoryRoster> recorded, IReadOnlySet<string> said, HistoryAliases? renames)
+    {
+        ArgumentNullException.ThrowIfNull(run);
+        ArgumentNullException.ThrowIfNull(recorded);
+        ArgumentNullException.ThrowIfNull(said);
+        if (run.Aliases is not { Count: > 0 } aliases)
+            return run;
+
+        var needed = recorded.SelectMany(roster => roster.Ids).ToHashSet(StringComparer.Ordinal);
+        // A scenario that was renamed with the upgrade was recorded under its first id and never under the one it was renamed to, so
+        // this run is the only one to say what that one is now.
+        foreach (var id in renames is null ? [] : needed.ToArray())
+        {
+            var next = id;
+            while (renames!.Mappings.TryGetValue(next, out var renamed) && needed.Add(renamed))
+                next = renamed;
+        }
+
+        var kept = aliases.Where(pair => needed.Contains(pair.Key) && !said.Contains(pair.Key)).ToDictionary(pair => pair.Key, pair => pair.Value, StringComparer.Ordinal);
+        return kept.Count == aliases.Count ? run : run with { Aliases = kept.Count > 0 ? kept : null };
+    }
+
+    /// <summary>
     /// The run with each bridge's calls held in memory again, looked up by hash (a line read from a ledger names them
     /// only), so a writer that builds a line from it can write them.
     /// </summary>

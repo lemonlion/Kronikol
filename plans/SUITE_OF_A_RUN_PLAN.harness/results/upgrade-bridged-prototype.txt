@@ -1,0 +1,63 @@
+
+==== run 5, FAILED, suite Orders.Api.Tests, partial False
+the run says: 1 still failing, 1 quarantined (4 runs recorded in the main stream; flakiness and duration verdicts need 5)
+-- kronikol history gate report-5 --history history.jsonl: exit 0
+   history: 1 still failing, 1 quarantined (4 runs recorded in the main stream; flakiness and duration verdicts need 5)
+   ledger: <scratch>\e3\up1\prototype\history.jsonl · stream main · run gh:9005:1
+   advisory: 4 runs recorded in the main stream; flakiness and duration verdicts need 5; flaky, duration-regression and behaviour-change do not trip the gate yet
+   new-failures: 0
+   flaky: 0
+   duration-regression: 0
+   behaviour-change: 0
+   quarantined: 1
+     s0  Message Handler Tests › Handles the message  failing — failing since gh:9002:1 (abc2), 4 runs; quarantined: flaky since the upgrade of the queue
+   pass rate 0.50
+   gate: passed
+-- kronikol history gate report-5 --history history.jsonl: exit 0
+   history: 1 still failing (4 runs recorded in the main stream; flakiness and duration verdicts need 5)
+   ledger: <scratch>\e3\up1\prototype\history.jsonl · stream main · run gh:9005:1
+   advisory: 4 runs recorded in the main stream; flakiness and duration verdicts need 5; flaky, duration-regression and behaviour-change do not trip the gate yet
+   new-failures: 0
+   flaky: 0
+   duration-regression: 0
+   behaviour-change: 0
+   quarantined: 0
+   already-failing: 1
+     s0  Message Handler Tests › Handles the message  failing — failing since gh:9002:1 (abc2), 4 runs
+   pass rate 0.50
+   gate: passed
+-- kronikol query diff report-4 report-5: exit 0
+   ! old: mergeable-format report
+   ! new: mergeable-format report
+   ! the old report names no suite: the scenarios of Orders.Api.Tests are matched by the ids they have without theirs
+   - report-4\TestRunReport.krkl  2026-12-28T01:07:17Z  2 scenarios, 1 failed
+   + prototype\report-5\TestRunReport.krkl  2026-12-28T01:07:56Z  2 scenarios, 1 failed
+   
+   Slower (1):
+     s0 0.83s → 2.54s  Handles the message
+
+==== run 6, FAILED, suite Orders.Api.Tests, partial False
+the run says: 1 still failing, 1 quarantined (against 5 earlier runs on main)
+
+==== run 7, passed, suite Orders.Api.Tests, partial False
+the run says: 1 fixed, 1 quarantined (against 6 earlier runs on main)
+-- kronikol query history report-7 --history history.jsonl: exit 0
+   ! mergeable-format report
+   history: 1 fixed, 1 quarantined (against 6 earlier runs on main)
+   ledger: <scratch>\e3\up1\prototype\history.jsonl · stream main · run gh:9007:1
+   
+   s0  Message Handler Tests › Handles the message
+     fixed              PFFFFFP    failed the previous 5 runs, passing now; quarantined: flaky since the upgrade of the queue
+     also: quarantined
+   1 scenario(s) with a verdict · history s3 for one in full
+-- kronikol history verify --history history.jsonl: exit 0
+   verified <scratch>\e3\up1\prototype\history.jsonl: no findings
+
+the lines 5.35.2 wrote are as they were: True
+gh:9001:1    suite=None               PP aliases=0 by 5.35.2
+gh:9002:1    suite=None               FP aliases=0 by 5.35.2
+gh:9003:1    suite=None               FP aliases=0 by 5.35.2
+gh:9004:1    suite=None               FP aliases=0 by 5.35.2
+gh:9005:1    suite=Orders.Api.Tests   FP aliases=2 by 5.35.2
+gh:9006:1    suite=Orders.Api.Tests   FP aliases=0 by 5.35.2
+gh:9007:1    suite=Orders.Api.Tests   PP aliases=0 by 5.35.2

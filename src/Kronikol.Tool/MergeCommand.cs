@@ -300,7 +300,6 @@ internal static class MergeCommand
         }
 
         var branch = CiMetadataDetector.PullRequestTarget(getEnvironmentVariable);
-        var runs = HistoryRunsOf(merged, ledger);
         History.HistoryQuarantineList? quarantine = null;
         History.HistoryAliases? aliases = null;
         try
@@ -312,6 +311,7 @@ internal static class MergeCommand
         {
             error.WriteLine($"The quarantine or alias file beside {full} could not be read and was ignored: {exception.Message}");
         }
+        var runs = HistoryRunsOf(merged, ledger, aliases);
 
         exit = 0;
         // A pull request build reads against the branch it targets, as the shards' own runs did.
@@ -333,7 +333,7 @@ internal static class MergeCommand
     /// for one that expired, which names the scenario it came from.
     /// </para>
     /// </summary>
-    internal static IReadOnlyList<History.SuiteRun> HistoryRunsOf(MergeableReport merged, History.HistoryLedger? ledger = null)
+    internal static IReadOnlyList<History.SuiteRun> HistoryRunsOf(MergeableReport merged, History.HistoryLedger? ledger = null, History.HistoryAliases? aliases = null)
     {
         // The order the run builder and every writer put a report's features in, so that a row is the scenario's sN.
         var (rows, row) = (new List<(Feature Feature, int First)>(), 0);
@@ -354,11 +354,20 @@ internal static class MergeCommand
             var built = History.HistoryRunBuilder.Build(features,
                 several ? [.. merged.Interactions.Where(i => scenarios.Contains(i.TestId) || i.ExpiredFromTestId is { } from && scenarios.Contains(from))] : merged.Interactions,
                 its.Suite, its.CiMetadata, new DateTimeOffset(its.EndTime.ToUniversalTime()),
-                new History.HistoryBuildOptions { ServiceId = merged.ServiceId, ShapeRules = History.HistoryShapeRules.Create(merged.ShapeTemplates) },
+                new History.HistoryBuildOptions
+                {
+                    ServiceId = merged.ServiceId, ShapeRules = History.HistoryShapeRules.Create(merged.ShapeTemplates),
+                    // What its scenarios' ids were while no release found its suite, as its own report says that none did (#194).
+                    EarlierIds = ScenarioStableId.RulesBefore(its.FoundSince is not null)
+                },
                 its.RunIds.Count > 0 ? its.RunIds[^1] : null);
-            var run = built.Run with { Ids = its.RunIds.Count > 0 ? its.RunIds : null, CiId = History.HistoryRunBuilder.CiRunId(its.CiMetadata) };
+            var run = built.Run with
+            {
+                Ids = its.RunIds.Count > 0 ? its.RunIds : null,
+                CiId = History.HistoryRunBuilder.CiRunId(its.CiMetadata)
+            };
             if (ledger is not null)
-                run = ReportHistory.Bridged(ReportHistory.FoundIn(ledger, built.Roster, run), built.RawCalls, ledger);
+                run = ReportHistory.Bridged(ReportHistory.FoundIn(ledger, built.Roster, run), built.Roster, built.RawCalls, ledger, aliases);
             runs.Add(new History.SuiteRun(new History.HistoryFragment(History.HistoryFormat.Version, built.Roster, run, built.Shapes),
                 [.. suite.SelectMany(r => Enumerable.Range(r.First, r.Feature.Scenarios.Length))], HasCalls: true));
         }

@@ -110,6 +110,15 @@ public static class ScenarioStableId
     internal static string? SuiteOf(string? reportSuite, Feature feature) => feature.Suite ?? reportSuite;
 
     /// <summary>
+    /// The id a scenario had in a run whose suite was not found: what <see cref="Compute"/> gives without one. A run whose suite is newly
+    /// found (<see cref="RunSuite.IsNewlyFound(string?)"/>, #194) writes these beside its own, as it does those of an earlier rule.
+    /// </summary>
+    internal static string WithNoSuite(string? suite, Feature feature, Scenario scenario) => For(null, FeatureKey(feature), scenario);
+
+    /// <summary>The earlier ways a run's ids are given by: every kept one, and the one without a suite where the run's was <paramref name="newlyFound"/>. Null for the kept ones alone.</summary>
+    internal static IReadOnlyList<Func<string?, Feature, Scenario, string>>? RulesBefore(bool newlyFound) => newlyFound ? [.. EarlierRules, WithNoSuite] : null;
+
+    /// <summary>
     /// The ways earlier releases computed an id that this one no longer does, each kept while a run made by it can still be
     /// in a history window: a run writes the ids they give its scenarios beside its own (<see cref="History.HistoryRun.Aliases"/>),
     /// so a change to what an id is computed from does not cut a scenario's history (#192 R1, Q15), and the old computation

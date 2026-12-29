@@ -490,8 +490,16 @@ public class QueryTestIdTests : IDisposable
         [nameof(ScenarioEntry.SuiteShown)] = "suite, as a line of text says it where the report holds several",
         [nameof(ScenarioEntry.InSuite)] = "suite, as a line of text says it where the report holds several",
         [nameof(ScenarioEntry.LegacyLabels)] = "labels as a report before 5.0.0 wrote them, merged into tags",
-        [nameof(ScenarioEntry.LegacyCategories)] = "categories as a report before 5.0.0 wrote them, merged into tags"
+        [nameof(ScenarioEntry.LegacyCategories)] = "categories as a report before 5.0.0 wrote them, merged into tags",
+        [nameof(ScenarioEntry.FeatureStableIdName)] = WhatItsIdIsFrom,
+        [nameof(ScenarioEntry.OutlineId)] = WhatItsIdIsFrom,
+        [nameof(ScenarioEntry.KeyedByOutline)] = WhatItsIdIsFrom,
+        [nameof(ScenarioEntry.StableIdName)] = WhatItsIdIsFrom,
+        [nameof(ScenarioEntry.StableIdOutlineId)] = WhatItsIdIsFrom,
+        [nameof(ScenarioEntry.StableIdExampleValues)] = WhatItsIdIsFrom
     };
+
+    private const string WhatItsIdIsFrom = "what the id was computed from, for the one it has under another suite; the row has the id";
 
     internal static IReadOnlyList<string> Unaccounted(Type type, IReadOnlyDictionary<string, string> projected, IReadOnlyDictionary<string, string> excluded) =>
         // Internal ones too: a member a patch adds is made internal here, so it adds no public surface (NotATest).

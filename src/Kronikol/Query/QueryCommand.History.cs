@@ -44,7 +44,7 @@ public static partial class QueryCommand
             runs = [runs.First(run => run.PositionOf(row) >= 0)];
 
         var described = runs;
-        runs = ReportHistory.InLedger(ledger, runs);
+        runs = ReportHistory.InLedger(ledger, runs, HistoryAliases.Beside(ledgerPath));
 
         // Under --count the text answer is one bare number, so the caveats go to stderr - the same rule
         // WriteProvenance applies to the provenance notes.
@@ -60,6 +60,8 @@ public static partial class QueryCommand
                 Refuse(error, RefusalKinds.Ambiguous, $"{Path.GetFileName(index.Path)} holds {runs.Count} suites, and an earlier run is one suite's — name it with --suite: {string.Join(", ", runs.Select(run => HistorySuites.Name(run.Run.Suite)))}.");
                 return 2;
             }
+            // Among those its project recorded without a suite too (#194).
+            ledger = ledger.For(runs[0].Run, runs[0].Roster, HistoryAliases.Beside(ledgerPath));
             if (ReportHistory.ResolveRun(ledger, runs[0].Run.Suite, options.Branch, wanted, error) is not { } other)
                 return 2;
             options.RunResolvedTo(other.Id);
@@ -175,12 +177,21 @@ public static partial class QueryCommand
         {
             suite = ledger.Suites[0];
         }
+        else if (ledger.Suites.OfType<string>().ToArray() is [var only] && ledger.LatestRun(only) is { } last && ledger.For(last, aliases: HistoryAliases.Beside(ledgerPath)).IsOneProjects)
+        {
+            // The runs without a suite are all its project's, from before Kronikol found it, and are read among its own (#194).
+            suite = only;
+        }
         else
         {
             Refuse(error, RefusalKinds.Ambiguous, $"{ledgerPath} holds {ledger.Suites.Count} suites — name one with --suite: {string.Join(", ", ledger.Suites.Select(HistorySuites.Name))}.");
             return 2;
         }
 
+        // Among those its project recorded without a suite too (#194): its past, and the newest itself where that was run on the earlier package, on a
+        // branch without the upgrade or after it was taken back.
+        if (ledger.LatestRun(suite) is { } newest)
+            ledger = ledger.For(newest, aliases: HistoryAliases.Beside(ledgerPath));
         HistoryRun? run;
         if (options.Run is { } wanted)
         {
@@ -215,6 +226,7 @@ public static partial class QueryCommand
             return 1;
         }
 
+        run = ledger.Judged(run);
         var shapes = run.ShapesHash is { } hash ? ledger.Shapes(hash) : null;
         var quarantine = ReportHistory.LoadQuarantine(ledgerPath, writer);
         var aliases = ReportHistory.LoadAliases(ledgerPath, writer);
@@ -231,7 +243,9 @@ public static partial class QueryCommand
         HistorySubject? one = null;
         if (options.Sid is { } sid)
         {
-            one = subjects.FirstOrDefault(s => string.Equals(s.StableId, sid, StringComparison.OrdinalIgnoreCase));
+            // By the id it has now, or the one it had before its suite was found, which every report of that time shows (#194).
+            one = subjects.FirstOrDefault(s => string.Equals(s.StableId, sid, StringComparison.OrdinalIgnoreCase))
+                  ?? subjects.FirstOrDefault(s => ledger.RunsThatSay(run).Any(saying => saying.Aliases?.GetValueOrDefault(sid.ToLowerInvariant()) == s.StableId));
             if (one is null)
             {
                 Refuse(error, RefusalKinds.NotFound, $"sid:{sid} is not in run {run.Id} — `history {reading.RunArgs}` lists what is, and the run that has it is the one to name.");
@@ -515,11 +529,10 @@ internal static class ReportHistory
             if (!TryBuildEach(index, null, TextWriter.Null, out var runs))
                 return null;
             HistoryQuarantineList? quarantine = null;
-            HistoryAliases? aliases = null;
             try { quarantine = HistoryQuarantineList.Load(HistoryQuarantineList.PathBeside(path)); } catch (Exception e) when (IsBenign(e)) { }
-            try { aliases = HistoryAliases.Load(HistoryAliases.PathBeside(path)); } catch (Exception e) when (IsBenign(e)) { }
+            var aliases = HistoryAliases.Beside(path);
             // A pull request build reads against the branch it targets, as the run itself did.
-            return HistorySuites.Analyse(ledger, InLedger(ledger, runs), new HistoryAnalysisOptions { Branch = CiMetadataDetector.PullRequestTarget(getEnv) }, quarantine, aliases);
+            return HistorySuites.Analyse(ledger, InLedger(ledger, runs, aliases), new HistoryAnalysisOptions { Branch = CiMetadataDetector.PullRequestTarget(getEnv) }, quarantine, aliases);
         }
         catch (Exception exception) when (IsBenign(exception))
         {
@@ -595,11 +608,11 @@ internal static class ReportHistory
     }
 
     /// <summary>Each run as the ledger holds it (<see cref="FindInLedger"/>), bridged to the patterns its suite's lines were recorded under.</summary>
-    public static IReadOnlyList<SuiteRun> InLedger(HistoryLedger ledger, IReadOnlyList<SuiteRun> runs) => [.. runs.Select(each =>
+    public static IReadOnlyList<SuiteRun> InLedger(HistoryLedger ledger, IReadOnlyList<SuiteRun> runs, HistoryAliases? aliases) => [.. runs.Select(each =>
     {
         var (run, shapes, hasCalls) = (each.Run, each.Shapes, each.HasCalls);
         FindInLedger(ledger, each.Roster, ref run, ref shapes, ref hasCalls);
-        return each with { Fragment = each.Fragment with { Run = Bridged(run, each.Fragment.RawCalls, ledger), Shapes = shapes }, HasCalls = hasCalls };
+        return each with { Fragment = each.Fragment with { Run = Bridged(run, each.Roster, each.Fragment.RawCalls, ledger, aliases), Shapes = shapes }, HasCalls = hasCalls };
     })];
 
     /// <summary>What a line that says behaviour verdicts are off adds: nothing where no run has its calls, the suites where some do; null where all do.</summary>
@@ -751,6 +764,9 @@ internal static class ReportHistory
             Ids = ids.Count > 0 ? ids : null,
             CiId = HistoryRunBuilder.CiRunId(ci),
             Suite = suite,
+            // Its own part's: by the version of another project's report, a project's on an earlier package read as one this version found none for (#194).
+            Generator = (index.SeveralSuites ? index.SuiteParts.Find(part => string.Equals(part.Suite, suite, StringComparison.Ordinal))?.KronikolVersion : null) ?? index.KronikolVersion,
+            Aliases = EarlierIds(index, scenarios, suite),
             Partial = null,
             At = at,
             Branch = ci?.Branch,
@@ -773,12 +789,27 @@ internal static class ReportHistory
     }
 
     /// <summary>
-    /// <paramref name="run"/> bridged to the consumer's earlier patterns the lines of its suite in <paramref name="ledger"/>
-    /// were fingerprinted under, from the fragment's raw calls: a run that only wrote its fragment could not know them
-    /// (#192 R1, Q18). The run as it is without raw calls, which one that read its ledger has no need of.
+    /// The ids the scenarios of one of a report's suites had while no release found it, to the ones they have, which the run's fragment has as its
+    /// aliases (<see cref="HistoryRun.Aliases"/>); null where the report does not say that none did (<see cref="ReportIndex.SuiteFoundSince"/>, #194).
+    /// A scenario whose own id does not come out of what the file says of it is left out: the other would be no better than a guess.
     /// </summary>
-    public static HistoryRun Bridged(HistoryRun run, HistoryRawCalls? rawCalls, HistoryLedger ledger) =>
-        rawCalls is null ? run : HistoryBridges.WithRules(run, rawCalls, ledger.RulesOf(run.Suite));
+    private static IReadOnlyDictionary<string, string>? EarlierIds(ReportIndex index, IReadOnlyList<ScenarioEntry> scenarios, string? suite)
+    {
+        if (suite is null || (!index.SeveralSuites ? index.SuiteFoundSince : index.SuiteParts.Find(part => string.Equals(part.Suite, suite, StringComparison.Ordinal))?.FoundSince) is null)
+            return null;
+        var ids = new Dictionary<string, string>(StringComparer.Ordinal);
+        foreach (var scenario in scenarios.Where(s => string.Equals(s.StableIdUnder(suite), s.StableId, StringComparison.Ordinal)))
+            ids[scenario.StableIdUnder(null)] = scenario.StableId;
+        return ids.Count > 0 ? ids : null;
+    }
+
+    /// <summary>
+    /// <paramref name="run"/> bridged to the consumer's earlier patterns the lines of its suite in <paramref name="ledger"/>, those its project
+    /// recorded without one among them (#194), were fingerprinted under, from the fragment's raw calls: a run that only wrote its fragment
+    /// could not know them (#192 R1, Q18). The run as it is without raw calls, which one that read its ledger has no need of.
+    /// </summary>
+    public static HistoryRun Bridged(HistoryRun run, HistoryRoster roster, HistoryRawCalls? rawCalls, HistoryLedger ledger, HistoryAliases? aliases) =>
+        rawCalls is null ? run : HistoryBridges.WithRules(run, rawCalls, ledger.For(run, roster, aliases).RulesOf(run.Suite));
 
     /// <summary>
     /// How many of a suite's newest runs a read of the ledger keeps for a report: the window, and the lines the report is itself, so the

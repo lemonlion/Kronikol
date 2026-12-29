@@ -1,0 +1,24 @@
+run 1 Orders   passed says: nothing changed (0 runs recorded in the main stream; flakiness and duration verdicts need 5)
+run 1 Payments passed says: nothing changed (0 runs recorded in the main stream; flakiness and duration verdicts need 5)
+run 2 Orders   passed says: nothing changed (1 run recorded in the main stream; flakiness and duration verdicts need 5)
+run 2 Payments passed says: nothing changed (1 run recorded in the main stream; flakiness and duration verdicts need 5)
+run 3 Orders   FAILED says: 1 broke (2 runs recorded in the main stream; flakiness and duration verdicts need 5)
+        Handles the message broke passed in gh:9002:1 (abc2), failing now
+run 3 Payments passed says: nothing changed (2 runs recorded in the main stream; flakiness and duration verdicts need 5)
+run 4 Orders   FAILED says: 1 still failing (3 runs recorded in the main stream; flakiness and duration verdicts need 5)
+        Handles the message failing failing since gh:9003:1 (abc3), 2 runs
+run 4 Payments passed says: nothing changed (3 runs recorded in the main stream; flakiness and duration verdicts need 5)
+run 5 Orders   passed says: 1 fixed (4 runs recorded in the main stream; flakiness and duration verdicts need 5)
+        Handles the message fixed failed the previous 2 runs, passing now
+run 5 Payments passed says: nothing changed (4 runs recorded in the main stream; flakiness and duration verdicts need 5)
+--- the ledger at the end
+gh:9001:1                    suite=Orders.Api.Tests     partial=False Handles the message=P, Rejects a bad message=P
+gh:9001:1                    suite=Payments.Api.Tests   partial=False Handles the message=P, Retries twice=P
+gh:9002:1                    suite=Orders.Api.Tests     partial=False Handles the message=P, Rejects a bad message=P
+gh:9002:1                    suite=Payments.Api.Tests   partial=False Handles the message=P, Retries twice=P
+gh:9003:1                    suite=Orders.Api.Tests     partial=False Handles the message=F, Rejects a bad message=P
+gh:9003:1                    suite=Payments.Api.Tests   partial=False Handles the message=P, Retries twice=P
+gh:9004:1                    suite=Orders.Api.Tests     partial=False Handles the message=F, Rejects a bad message=P
+gh:9004:1                    suite=Payments.Api.Tests   partial=False Handles the message=P, Retries twice=P
+gh:9005:1                    suite=Orders.Api.Tests     partial=False Handles the message=P, Rejects a bad message=P
+gh:9005:1                    suite=Payments.Api.Tests   partial=False Handles the message=P, Retries twice=P

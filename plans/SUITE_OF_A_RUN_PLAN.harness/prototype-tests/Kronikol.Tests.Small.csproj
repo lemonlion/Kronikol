@@ -1,0 +1,31 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- The prototype's facts and the core suite's history facts, without the 620 classes beside them. The assembly has the core suite's
+       name, which is the one Kronikol and its tool show their internals to. Builds only on a tree the prototype was applied to. -->
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <AssemblyName>Kronikol.Tests</AssemblyName>
+    <RootNamespace>Kronikol.Tests</RootNamespace>
+    <OutputType>Exe</OutputType>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <IsPackable>false</IsPackable>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+    <RunSettingsFilePath></RunSettingsFilePath>
+    <Core>$(MSBuildThisFileDirectory)../../../tests/Kronikol.Tests/</Core>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="$(Core)History/*.cs" />
+    <Compile Include="$(Core)Reports/RunSuiteTests.cs" />
+    <Compile Include="$(Core)Tool/History*.cs" />
+    <Compile Include="$(Core)CultureRun.cs;$(Core)ContentionScale.cs;$(Core)ReportFile.cs;$(Core)ReportHtml.cs;$(Core)Reports/CssRules.cs" />
+    <Compile Include="$(Core)Parties/PartiesBlockTests.cs" />
+    <Compile Include="BridgeCost.cs" />
+    <Compile Include="HostShapes.cs" />
+    <Using Include="Xunit" />
+    <PackageReference Include="xunit.v3" Version="3.2.2" />
+    <PackageReference Include="YamlDotNet" Version="16.3.0" />
+    <PackageReference Include="AngleSharp" Version="1.5.0" />
+    <ProjectReference Include="../../../src/Kronikol/Kronikol.csproj" />
+    <ProjectReference Include="../../../src/Kronikol.Tool/Kronikol.Tool.csproj" />
+  </ItemGroup>
+</Project>
