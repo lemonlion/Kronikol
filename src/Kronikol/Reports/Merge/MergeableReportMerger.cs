@@ -66,7 +66,7 @@ public static class MergeableReportMerger
             EndTime = ran.Max(r => r.EndTime),
             Features = features,
             Diagrams = MergeDiagrams(reports),
-            ComponentRelationships = MergeRelationships(reports),
+            ComponentRelationships = MergeRelationships(reports, several),
             InternalFlowSegments = MergeMap(reports.Select(r => r.InternalFlowSegments)),
             WholeTestFlow = MergeMap(reports.Select(r => r.WholeTestFlow)),
             WholeTestVisualization = reports
@@ -803,33 +803,10 @@ public static class MergeableReportMerger
     /// every shard that was the same runner's output twice: that was the case in which one label read
     /// "16 calls across 6 tests" for a run that made 8 across 3.
     /// </remarks>
-    private static ComponentRelationship[] MergeRelationships(IReadOnlyList<MergeableReport> reports)
-    {
-        var byKey = new Dictionary<(string, string, string), ComponentRelationship>();
-
-        foreach (var rel in reports.SelectMany(r => r.ComponentRelationships))
-        {
-            var key = (rel.Caller, rel.Service, rel.Protocol);
-            if (!byKey.TryGetValue(key, out var existing))
-            {
-                byKey[key] = rel with { Methods = new HashSet<string>(rel.Methods) };
-            }
-            else
-            {
-                var methods = new HashSet<string>(existing.Methods);
-                methods.UnionWith(rel.Methods);
-                byKey[key] = existing with
-                {
-                    Methods = methods,
-                    CallCount = existing.CallCount + rel.CallCount,
-                    TestCount = existing.TestCount + rel.TestCount,
-                    DependencyCategory = existing.DependencyCategory ?? rel.DependencyCategory
-                };
-            }
-        }
-
-        return byKey.Values.ToArray();
-    }
+    private static ComponentRelationship[] MergeRelationships(IReadOnlyList<MergeableReport> reports, bool several) =>
+        // A row for each suite, where there are several: added together here, nothing could tell again whose a call was (#153). A file that an earlier version merged
+        // from several has no suite on its rows, and is not given one.
+        ComponentRelationship.Summed(reports.SelectMany(report => report.ComponentRelationships.Select(rel => rel with { Suite = !several ? null : rel.Suite ?? (string.IsNullOrEmpty(report.Suite) ? null : report.Suite) })));
 
     private static Dictionary<string, T> MergeMap<T>(IEnumerable<Dictionary<string, T>> maps)
     {

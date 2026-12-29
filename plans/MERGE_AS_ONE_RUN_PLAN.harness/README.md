@@ -16,6 +16,9 @@ Merged reports and shards are not committed; the probes write them again.
 | `probes/accept.sh` | One suite run whole against the same suite in four shards, merged; a missing shard; a merge of a merge; an options file, good and bad | 7, 10 |
 | `probes/cases.ps1`, `probes/library.ps1` | Ten of the cases that broke the first design, over a `Kronikol.dll` loaded into PowerShell 7, with no build: the CI summary's server, a result that is a default, a shard beside its re-run, two half-run suites, shards that write their data file alone, `-o Specifications.html`, one agreed colour, one options object used twice, a report that cannot say, an output that throws | 2.7, 5, 6, 7, 10.2 |
 | `probes/server.ps1` | Where a merged CI summary takes its pictures: shards of a new and an old library, each written in a process of its own, merged by a new and an old tool. The published 5.37.1 beside 5.37.0: `results/server-5.37.1.txt` | 2.7, 16.1 |
+| `probes/landing.js` | Where a suite's heading ends on a merged `ComponentDiagram.html` by its link, by its address and after a reload, in Chromium, Firefox or WebKit: `results/landing-5.45.0.txt`, with and without the script that holds it | 16.5 |
+| `probes/py/mini.py` | A small test project of chosen classes against the built library, one process a part: under a minute to build where the whole core test project took 8 to 13 on the loaded machine | 16 |
+| `probes/tpl_check.sh` | What CI does to the twelve project templates, in four lanes and with a template folder of its own, so that the machine's `dotnet new` list is not touched. For a release that moves their pins, as 5.43.0 did | 16.4 |
 | `prototype.diff` | The second design: R1 without the old shards of its item 4, R2 without the table of changed defaults, R3 without the two `--no-` flags and the guard. `results/cost.txt` was measured on the first design | 5, 6, 7, 10 |
 | `results/` | What each printed | |
 

@@ -6322,18 +6322,7 @@ public static class ReportGenerator
             ["endTime"] = endTime.ToUniversalTime().ToString("yyyy-MM-ddTHH:mm:ssZ", CultureInfo.InvariantCulture),
             ["features"] = BuildFeaturesJsonModel(features, diagramLookup, logLookup, fullStepDetail: true, durations, stepPaths, annotations, suite, payloads, warmUp),
             ["wholeTestVisualization"] = wholeTestVisualization.ToString(),
-            ["componentRelationships"] = (componentRelationships ?? []).Select(r => new
-            {
-                r.Caller,
-                r.Service,
-                r.Protocol,
-                // Ordinal, as the component diagram lists them: in the machine culture's order, shards of one run
-                // written on different machines disagreed.
-                Methods = r.Methods.OrderBy(m => m, StringComparer.Ordinal).ToArray(),
-                r.CallCount,
-                r.TestCount,
-                r.DependencyCategory
-            }).ToArray(),
+            ["componentRelationships"] = (componentRelationships ?? []).Select(MapRelationshipJson).ToArray(),
             ["internalFlowSegments"] = internalFlowSegmentData ?? new Dictionary<string, object>(),
             ["wholeTestFlow"] = (wholeTestFlow ?? new Dictionary<string, Merge.WholeTestFlowFragment>())
                 .ToDictionary(kvp => kvp.Key, kvp => (object)new
@@ -6375,6 +6364,24 @@ public static class ReportGenerator
     {
         if (runIds is { Count: > 0 })
             data["runIds"] = runIds;
+    }
+
+    /// <summary>One connection of the component diagram as the mergeable file holds it: with its suite first where the report holds several (#153).</summary>
+    private static Dictionary<string, object?> MapRelationshipJson(Kronikol.ComponentDiagram.ComponentRelationship relationship)
+    {
+        var row = new Dictionary<string, object?>();
+        if (relationship.Suite is { } suite)
+            row["suite"] = suite;
+        row["caller"] = relationship.Caller;
+        row["service"] = relationship.Service;
+        row["protocol"] = relationship.Protocol;
+        // Ordinal, as the component diagram lists them: in the machine culture's order, shards of one run
+        // written on different machines disagreed.
+        row["methods"] = relationship.Methods.OrderBy(m => m, StringComparer.Ordinal).ToArray();
+        row["callCount"] = relationship.CallCount;
+        row["testCount"] = relationship.TestCount;
+        row["dependencyCategory"] = relationship.DependencyCategory;
+        return row;
     }
 
     /// <summary>
@@ -8363,6 +8370,7 @@ public static class ReportGenerator
                             ["service"] = new Dictionary<string, object?> { ["type"] = "string", ["description"] = "The component that received them" },
                             ["protocol"] = new Dictionary<string, object?> { ["type"] = "string", ["description"] = "How they talked (HTTP, SQL, a message bus)" },
                             ["methods"] = new Dictionary<string, object?> { ["type"] = "array", ["description"] = "The distinct operation labels seen on this edge, sorted", ["items"] = new Dictionary<string, object?> { ["type"] = "string" } },
+                            ["suite"] = new Dictionary<string, object?> { ["type"] = "string", ["description"] = "Present only in a merged report that holds several suites' features: the suite whose tests made the calls. There each row counts one suite's, and the whole diagram's numbers are the sums over the rows of one caller, service and protocol. A row without one there is of reports that named none" },
                             ["callCount"] = new Dictionary<string, object?> { ["type"] = "integer", ["description"] = "How many calls crossed this edge" },
                             ["testCount"] = new Dictionary<string, object?> { ["type"] = "integer", ["description"] = "How many scenarios used it" },
                             ["dependencyCategory"] = new Dictionary<string, object?> { ["type"] = new[] { "string", "null" }, ["description"] = "The category the service was classified as, when one was resolved" }

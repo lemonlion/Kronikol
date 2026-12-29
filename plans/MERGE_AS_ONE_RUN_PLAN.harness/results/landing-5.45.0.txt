@@ -1,0 +1,12 @@
+landing.js on the ComponentDiagram.html of forty merged projects, 2026-12-29, in a window of 1280 x 720: how far down the window the heading of suite 27 and of suite 40 (the last) stands
+once every diagram near the window is drawn. 0 is the top; the last suite cannot stand there, as the page ends below it.
+
+5.45.0:
+  chromium: link 27: 0; link 40: 435 at the end; address 27: 0; address 40: 435 at the end; reload 27: 0; reload 40: 435 at the end
+  firefox: link 27: 0; link 40: 435 at the end; address 27: 0; address 40: 435 at the end; reload 27: 0; reload 40: 435 at the end
+  webkit: link 27: 0; link 40: 449 at the end; address 27: 0; address 40: 449 at the end; reload 27: 0; reload 40: 449 at the end
+
+The same page without suite-links-script.js:
+  chromium: link 27: 0; link 40: 1200; address 27: 0; address 40: 1200; reload 27: 853; reload 40: 2053
+  firefox: link 27: 0; link 40: 1200; address 27: 0; address 40: 1200; reload 27: 686; reload 40: 1886
+  webkit: link 27: 278; link 40: 1422; address 27: 278; address 40: 1422; reload 27: 278; reload 40: 1422

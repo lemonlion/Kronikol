@@ -282,7 +282,8 @@ public static class MergedRunOutputs
             {
                 using var scope = ReportGenerator.ScopeReportsDirectory(directory);
                 ComponentDiagramReportGenerator.WriteComponentDiagramReport(MergeableReportRenderer.DrawnRelationships(report, options),
-                    options with { ComponentDiagramOptions = componentOptions, PlantUmlRendering = PlantUmlRendering.BrowserJs });
+                    options with { ComponentDiagramOptions = componentOptions, PlantUmlRendering = PlantUmlRendering.BrowserJs },
+                    MergeableReportRenderer.DrawnSuites(report, options));
             });
         }
         if (options.GenerateCtrfReport)

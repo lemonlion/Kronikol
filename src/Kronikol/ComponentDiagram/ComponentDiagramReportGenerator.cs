@@ -26,9 +26,9 @@ public static class ComponentDiagramReportGenerator
 
     /// <summary>
     /// Writes the page of <paramref name="relationships"/> already counted: a run's, from its calls, and a merge's, the sum of what each run counted
-    /// under its own filter, which its calls no longer show.
+    /// under its own filter, which its calls no longer show. After the whole come the diagrams of <paramref name="suites"/>, where a merge holds several.
     /// </summary>
-    internal static ComponentDiagramResult WriteComponentDiagramReport(ComponentRelationship[] relationships, ReportConfigurationOptions reportOptions)
+    internal static ComponentDiagramResult WriteComponentDiagramReport(ComponentRelationship[] relationships, ReportConfigurationOptions reportOptions, IReadOnlyList<SuiteDiagram>? suites = null)
     {
         var options = reportOptions.ComponentDiagramOptions ?? new ComponentDiagramOptions();
         options.DependencyColors ??= reportOptions.DependencyColors;
@@ -61,7 +61,14 @@ public static class ComponentDiagramReportGenerator
             ? null
             : GetImageSource(plantUml, plantUmlServerBaseUrl, imageFormat, localDiagramRenderer, directory, options.FileName);
 
-        var html = GenerateHtml(plantUml, options.Title, imgSrc, imageFormat, useBrowserJs, reportOptions);
+        // Each titled by its suite, as it may be read or saved by itself. A name is one line in the source, whatever the report calls the suite.
+        var each = (suites ?? []).Select((suite, i) =>
+        {
+            var source = ComponentDiagramGenerator.GeneratePlantUml(suite.Relationships, options with { Title = string.Join(' ', suite.Heading.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries)) }, useC4: UsesC4(reportOptions.PlantUmlRendering));
+            return (suite.Heading, PlantUml: source, ImgSrc: useBrowserJs ? null : GetImageSource(source, plantUmlServerBaseUrl, imageFormat, localDiagramRenderer, directory, $"{options.FileName}-{i + 1}"));
+        }).ToList();
+
+        var html = GenerateHtml(plantUml, options.Title, imgSrc, useBrowserJs, reportOptions, each);
         var htmlPath = Path.Combine(directory, $"{options.FileName}.html");
         File.WriteAllText(htmlPath, html);
         // This writer resolves its own directory and never passes through ReportGenerator.WriteFile, so
@@ -188,27 +195,36 @@ public static class ComponentDiagramReportGenerator
         return $"{plantUmlServerBaseUrl}/{formatPath}/{encoded}";
     }
 
+    /// <summary>One suite's diagram on the page of a merge of several: the heading it stands under, and its connections with its own counts.</summary>
+    internal sealed record SuiteDiagram(string Heading, ComponentRelationship[] Relationships);
+
     private static string GenerateHtml(
         string plantUml,
         string title,
         string? imgSrc,
-        PlantUmlImageFormat imageFormat,
-        bool useBrowserJs = false,
-        ReportConfigurationOptions? reportOptions = null)
+        bool useBrowserJs,
+        ReportConfigurationOptions? reportOptions,
+        IReadOnlyList<(string Heading, string PlantUml, string? ImgSrc)> suites)
     {
         // The title is text: written as it was, a "<" in it drew a tag and a quote ended the alt attribute.
         var encodedTitle = System.Net.WebUtility.HtmlEncode(title);
 
         // Diagram rendering: browser SVG or server <img>
-        string diagramHtml;
-        if (useBrowserJs)
+        string DiagramHtml(string source, string id, string? picture, string alt) => useBrowserJs
+            ? $"<div class=\"plantuml-browser\" id=\"{id}\" data-plantuml-z=\"{InternalFlow.InternalFlowHtmlGenerator.CompressToBase64(source)}\" data-diagram-type=\"plantuml\"></div>"
+            : $"""<img src="{picture}" alt="{alt}" style="max-width: 100%;" />""";
+        var diagramHtml = DiagramHtml(plantUml, "comp-diagram", imgSrc, encodedTitle);
+
+        // A merge of several suites: a line that leads to each one's diagram, and the diagrams under their names. Nothing is added for one.
+        var (suiteStyles, suiteLinks, suiteDiagrams) = ("", "", "");
+        if (suites.Count > 0)
         {
-            var compressed = InternalFlow.InternalFlowHtmlGenerator.CompressToBase64(plantUml);
-            diagramHtml = $"<div class=\"plantuml-browser\" id=\"comp-diagram\" data-plantuml-z=\"{compressed}\" data-diagram-type=\"plantuml\"></div>";
-        }
-        else
-        {
-            diagramHtml = $"""<img src="{imgSrc}" alt="{encodedTitle}" style="max-width: 100%;" />""";
+            suiteStyles = "\n            h2 { color: #333; margin-top: 3rem; overflow-wrap: anywhere; }\n            .suites { color: #333; line-height: 1.6; }\n            .suites a { overflow-wrap: anywhere; }";
+            var taken = new HashSet<string>(StringComparer.Ordinal);
+            var named = suites.Select((suite, i) => (Name: System.Net.WebUtility.HtmlEncode(suite.Heading), Id: SuiteAddress(suite.Heading, taken), Diagram: DiagramHtml(suite.PlantUml, $"comp-diagram-{i + 1}", suite.ImgSrc, System.Net.WebUtility.HtmlEncode(suite.Heading)))).ToList();
+            suiteLinks = "\n        <p class=\"suites\">Each suite by itself: " + string.Join(", ", named.Select(suite => $"<a href=\"#{suite.Id}\">{suite.Name}</a>")) + "</p>";
+            suiteDiagrams = string.Concat(named.Select(suite => $"\n        <h2 id=\"{suite.Id}\">{suite.Name}</h2>\n        <div class=\"diagram-image\">\n            {suite.Diagram}\n        </div>"))
+                + $"\n        <script>\n{ReportGenerator.LoadResource("suite-links-script.js")}</script>";
         }
 
         var contextMenuStyles = "";
@@ -237,18 +253,30 @@ public static class ComponentDiagramReportGenerator
                             h1 { color: #333; }
                             .diagram-image { margin: 1rem 0; text-align: center; }
                             .diagram-image img { max-width: 100%; height: auto; }
-                            {{contextMenuStyles}}
+                            {{contextMenuStyles}}{{suiteStyles}}
                         </style>
                         {{contextMenuScripts}}
                     </head>
                     <body>
-                        <h1>{{encodedTitle}}</h1>
+                        <h1>{{encodedTitle}}</h1>{{suiteLinks}}
                         <div class="diagram-image">
                             {{diagramHtml}}
-                        </div>
+                        </div>{{suiteDiagrams}}
                     </body>
                 </html>
                 """;
+    }
+
+    /// <summary>
+    /// The address of a suite's diagram on the page: its name, with a dash for what an address does not hold as it is written. Not its place among the others,
+    /// as a link that somebody keeps is to lead to the same suite once another project is merged. Of names that would give one address, each has its own.
+    /// </summary>
+    private static string SuiteAddress(string name, HashSet<string> taken)
+    {
+        var address = "suite-" + System.Text.RegularExpressions.Regex.Replace(name, @"[^\p{L}\p{Nd}._-]+", "-").Trim('-');
+        while (!taken.Add(address))
+            address += "-2";
+        return address;
     }
 
     private static string SanitizeKey(string name) =>

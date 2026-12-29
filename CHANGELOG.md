@@ -4,6 +4,23 @@ All notable changes to this project will be documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/), and this project adheres to [Semantic Versioning](https://semver.org/).
 
+## [5.45.0] - 2026-12-29
+
+A minor (5.44.0 to 5.45.0): a merge of several test projects draws each project's component diagram as well as the whole, in
+`ComponentDiagram.html`. The last release for #153 (`plans/MERGE_AS_ONE_RUN_PLAN.md` R4), and closes it.
+
+### Added
+
+- **`ComponentDiagram.html` of a merge of several suites has a diagram for each suite under the whole one**, headed by the suite's name and
+  with that suite's own calls and tests counted. A line at the top leads to each, and so does its address, which is its name
+  (`ComponentDiagram.html#suite-Orders.Tests`). Nine projects made one diagram, in which nobody could tell whose a call was. A suite that called
+  nothing has none, and a project that names no suite stands last, under "no suite".
+- **A merged data file says whose each connection is**: a row of `componentRelationships` has a `suite`, as a feature has, and a row stands for one
+  suite's calls. An earlier version that merges such a file adds the rows up to what it read before. A file merged by an earlier version cannot say, and
+  what it holds is in the whole diagram alone.
+
+One suite's shards, and reports that name no suite, make the page and the file they made before.
+
 ## [5.44.0] - 2026-12-29
 
 A minor (5.43.1 to 5.44.0): a merged report of several test projects can be filtered by project, in the page and on the command line

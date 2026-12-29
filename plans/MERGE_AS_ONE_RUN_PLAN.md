@@ -1,6 +1,6 @@
 # Merge as one run plan: #153
 
-**Written:** 2026-12-28, at 5.35.2 (`main` at `895980fe`). **Status: executing.** Green-lit in full the same day, on the owner's word ("Go with
+**Written:** 2026-12-28, at 5.35.2 (`main` at `895980fe`). **Status: done**, 2026-12-29, as 5.37.1, 5.38.4, 5.41.0, 5.43.0 and 5.45.0. Green-lit in full on the day it was written, on the owner's word ("Go with
 your recommendations and implement the plan in full"), so every question of section 13 is answered as recommended. Section 16 is the record: what
 shipped, and where it differs from the sections above it, which stand as they were written.
 
@@ -574,6 +574,23 @@ On `main` after 5.42.3, a minor.
   the control had failed for a reason of the lab's, and their facts were made to hold what they say. 2,800 random worlds of suites, shards, re-runs, lost
   shards, copies and merges of merges agree with an answer worked out from section 7 alone, by code that knows which test each row is. One suite whole and in
   four shards: the same bytes of `Specifications.yml`, `.md` and `ComponentDiagram.html`, and the same elements of `Specifications.html`.
+
+### 16.5 R4, 5.45.0: a diagram for each suite
+
+On `main` after 5.44.0, a minor, over #152's 5.40.1.
+
+- **A row for each suite** in `componentRelationships`, as section 8 has it. The report's own Components tab sums them: #152's second release filters it by suite.
+- **On `ComponentDiagram.html`** the whole stands first, then each suite under its name, those that name none last, as "no suite", which is what the report calls
+  them. A line at the top leads to each. The drawing is titled by its suite, as it may be saved by itself.
+- **A suite's link stays where it leads.** The page draws a diagram as it comes near the window, so those above a heading are drawn after the jump and push it
+  down: the link of the last of ten suites left the reader at the eighth, in Chromium, Firefox and WebKit alike (of forty: `results/landing-5.45.0.txt`). No fact had said so; a look at the finished page
+  did. The heading is held until the reader moves (`suite-links-script.js`), as the report holds a landing since 5.42.1. Its address is the suite's name
+  (`#suite-Orders.Tests`) and not its number, so a link that somebody keeps holds when another project is merged.
+- **Not done, by Q6:** a party's kind for each suite. No team has met it. Two projects that stub each other's services still leave the kind of both unknown,
+  with a `PartyDisagreement` for each: #300. Two faults of a parameterised test's table that the work turned up are filed as well: #298, an object of a class for an
+  argument in a merged report, and #299, a row without calls in any report.
+- **Checked:** 13 facts in a new class and 13 cases in the browser. 37 deliberate breaks, each caught, ten of them after a fact was added or sharpened for them. The ten projects of 2.1
+  merged: 31 rows of ten suites for 27 connections, which 5.35.2 adds up to the diagram it draws of the ten reports themselves (T41).
 
 ## Appendix A. Where each option goes
 
