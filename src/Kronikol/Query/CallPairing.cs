@@ -104,7 +104,7 @@ internal static class CallPairing
                                 || string.Equals(entry.Method, "POST", StringComparison.OrdinalIgnoreCase));
             var content = needsBody && entry.BodyHash is { } hash ? (_cache ??= new BodyCache(index)).Raw(hash) : null;
             var call = CallOperation.Untemplated(entry.Method, entry.Uri, entry.DependencyCategory, content, queryKeys: true);
-            var exact = call.Operation ?? (call.Head is { } head ? InteractionShape.StatementHead(head, null) : null);
+            var exact = call.Operation ?? (call.Head is null ? null : CallOperation.HeadOf(call, null));
             return _keys[entry] = (exact, CallOperation.Key(call, rules));
         }
 

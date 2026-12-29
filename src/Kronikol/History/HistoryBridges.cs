@@ -135,16 +135,16 @@ internal static class HistoryBridges
     /// <summary>
     /// A position of <paramref name="run"/> under <paramref name="bridge"/>: the bridge's own value where it has one, the
     /// run's where it holds the run's (<paramref name="ownLines"/> are the run's calls at the position, already spelled out).
-    /// A bridge with fingerprints of its own and no calls leaves them unnamed: the run's are another rule's.
+    /// A bridge with fingerprints of its own and no calls leaves them unnamed, but where its fingerprint is the run's: then the rule
+    /// makes the same of the position, and the run's calls are its calls.
     /// </summary>
     public static Cell CellAt(HistoryRun run, HistoryBridge bridge, int position, IReadOnlyList<string>? ownLines)
     {
         static string? At(IReadOnlyList<string> list, int i) => i >= 0 && i < list.Count ? list[i] : null;
-        var lines = bridge.CallSets is { } callSets
-            ? position >= 0 && position < callSets.Count && callSets[position] is { } calls && bridge.Shapes is { } shapes
-                ? calls.Select(shapes.At).OfType<string>().ToArray()
-                : null
-            : bridge.ShapeSet is null ? ownLines : null;
+        var own = bridge.ShapeSet is not { } sets || string.Equals(At(sets, position), run.ShapeSetAt(position), StringComparison.Ordinal);
+        var lines = bridge.CallSets is { } callSets && position >= 0 && position < callSets.Count && callSets[position] is { } calls && bridge.Shapes is { } shapes
+            ? calls.Select(shapes.At).OfType<string>().ToArray()
+            : own ? ownLines : null;
         return new Cell(
             bridge.ShapeSet is { } set ? At(set, position) : run.ShapeSetAt(position),
             bridge.ShapeOrdered is { } ordered ? At(ordered, position) : run.ShapeOrderedAt(position),
@@ -171,16 +171,26 @@ internal static class HistoryBridges
         if (ownCalls is not null && cells.Select((c, i) => c.Calls is { } n && i < ownCalls.Count && n != ownCalls[i]).Any(differs => differs))
             calls = cells.Select((c, i) => c.Calls ?? (i < ownCalls.Count ? ownCalls[i] : 0)).ToArray();
 
-        var shapes = HistoryShapes.Create(cells.SelectMany(c => c.Lines ?? []));
-        var index = shapes.Calls.Select((line, n) => (line, n)).ToDictionary(p => p.line, p => p.n, StringComparer.Ordinal);
-        return new HistoryBridge
+        var entry = new HistoryBridge
         {
             ShapeSet = cells.Select(c => c.Set ?? "").ToArray(),
             ShapeOrdered = cells.Select(c => c.Ordered ?? "").ToArray(),
-            ShapesHash = shapes.Hash,
-            CallSets = cells.Select(c => (IReadOnlyList<int>?)c.Lines?.Select(line => index[line]).OrderBy(n => n).ToArray()).ToArray(),
             Deps = deps is { Count: > 0 } ? deps : null,
-            Calls = calls,
+            Calls = calls
+        };
+        // One that cannot name a position names none (Under).
+        return cells.Any(c => c.Lines is null && c.Set is { Length: > 0 }) ? entry : Named(entry, cells.Select(c => c.Lines ?? []).ToArray());
+    }
+
+    /// <summary>The bridge with the calls of each position, as a shapes line of the rule's own and the indices into it.</summary>
+    private static HistoryBridge Named(HistoryBridge bridge, IReadOnlyList<IReadOnlyList<string>> lines)
+    {
+        var shapes = HistoryShapes.Create(lines.SelectMany(l => l));
+        var index = shapes.Calls.Select((line, n) => (line, n)).ToDictionary(p => p.line, p => p.n, StringComparer.Ordinal);
+        return bridge with
+        {
+            ShapesHash = shapes.Hash,
+            CallSets = lines.Select(l => (IReadOnlyList<int>?)l.Select(line => index[line]).OrderBy(n => n).ToArray()).ToArray(),
             Shapes = shapes
         };
     }
@@ -296,13 +306,18 @@ internal static class HistoryBridges
         var set = new string[positions.Count];
         var ordered = new string[positions.Count];
         var counts = new int[positions.Count];
-        var lines = new string[positions.Count][];
+        // A rule before 13 writes text of the test's own into some lines. A bridge to one that did so here names no calls: the ledger would
+        // hold that text for as long as the bridge is needed. None, and not all but those: every Kronikol before 5.38.0 takes a position that
+        // is left out for one that made no calls, and a bridge that names none for one whose calls are the run's own, as most of them are.
+        var tells = positions.Any(calls => calls.Any(call => InteractionShape.TellsWhatWasSent(call, rules, version, heads)));
+        var lines = new IReadOnlyList<string>[positions.Count];
         var differs = false;
         for (var i = 0; i < positions.Count; i++)
         {
             var calls = InteractionShape.Calls(positions[i], rules, version, heads);
             (set[i], ordered[i], counts[i]) = InteractionShape.Fingerprint(calls);
-            lines[i] = calls.Select(c => c.ToString()).Distinct(StringComparer.Ordinal).ToArray();
+            if (!tells)
+                lines[i] = calls.Select(c => c.ToString()).Distinct(StringComparer.Ordinal).ToArray();
             differs |= !string.Equals(set[i], ownSet[i], StringComparison.Ordinal) || !string.Equals(ordered[i], ownOrdered[i], StringComparison.Ordinal);
         }
 
@@ -310,19 +325,15 @@ internal static class HistoryBridges
         if (!differs)
             return entry;
 
-        var shapes = HistoryShapes.Create(lines.SelectMany(l => l));
-        var index = shapes.Calls.Select((line, position) => (line, position)).ToDictionary(p => p.line, p => p.position, StringComparer.Ordinal);
-        return entry with
+        entry = entry with
         {
             ShapeSet = set,
             ShapeOrdered = ordered,
-            ShapesHash = shapes.Hash,
-            CallSets = lines.Select(l => (IReadOnlyList<int>)l.Select(line => index[line]).OrderBy(i => i).ToArray()).ToArray(),
             // A call one rule records and the other does not moves the count with the order, so only a changed position can
             // count differently.
-            Calls = ownCalls is not null && !counts.SequenceEqual(ownCalls) ? counts : null,
-            Shapes = shapes
+            Calls = ownCalls is not null && !counts.SequenceEqual(ownCalls) ? counts : null
         };
+        return tells ? entry : Named(entry, lines);
     }
 
     /// <summary>

@@ -16,6 +16,21 @@ namespace Kronikol.History;
 /// <param name="Status">The response's status code or text, or null when no response was captured.</param>
 internal sealed record HistoryRawCall(string Caller, string Service, string Method, string Path, string? Operation, string? Head, string? Status)
 {
+    /// <summary>The statement as rule 13 reads it, a marker for each value in it (<see cref="StatementReading"/>), when that differs from <see cref="Head"/>.</summary>
+    public string? Head13 { get; init; }
+
+    /// <summary>The label rule 13 reads, without what some trackers put behind the operation (<see cref="StatementReading.Label"/>), when that differs from <see cref="Method"/>.</summary>
+    public string? Method13 { get; init; }
+
+    /// <summary>Whether <see cref="Head"/> can hold what the test sent, where <see cref="Head13"/> has a marker.</summary>
+    public bool Tells12 { get; init; }
+
+    /// <summary>The same of the first line rules 6 and 7 read (<see cref="Head7"/>).</summary>
+    public bool Tells7 { get; init; }
+
+    /// <summary>Whether it is a user action, which rule 13 reads as no call and the older ones keyed by its label.</summary>
+    public bool UserAction { get; init; }
+
     /// <summary>The callee as rule 6 named it, when that differs: a host named by its address was <c>localhost:{port}</c>.</summary>
     public string? Service6 { get; init; }
 

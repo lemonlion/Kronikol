@@ -114,6 +114,13 @@ public class ShapeGuardTests
         ];
     }
 
+    // A click an ingest recorded: 13 reads no call in it (#246 R4), where 12 and earlier keyed it by its label.
+    private static RequestResponseLog[] Clicked() =>
+    [
+        new RequestResponseLog("t", "c", "Click \"Order\"", null, new Uri("ui://web/"), [], "web", "User", RequestResponseType.Request, Guid.NewGuid(), Guid.NewGuid(),
+            TrackingIgnore: false) { IsUserAction = true }
+    ];
+
     /// <summary>One capture of each form, in the order the pins list them.</summary>
     private static readonly (string Name, RequestResponseLog[] Logs)[] Corpus =
     [
@@ -188,6 +195,8 @@ public class ShapeGuardTests
         ("redis unanswered", UnansweredRedisCommand()),
         ("proxy failure", ProxyFailure()),
         ("tcptap closed before the reply", ClosedBeforeTheReply()),
+        ("a statement whose first line leaves a literal open", [.. Call("c", "Insert", "sql://db/Orders/Notes", "SqlServer", "INSERT INTO Notes VALUES ('first line\nsecond')", DependencyCategories.SqlServer, "OK")]),
+        ("a user action", Clicked())
     ];
 
     /// <summary>
@@ -250,7 +259,9 @@ public class ShapeGuardTests
             "TestCaller>BlobStorage Upload /orders/receipt.json -",
             "TestCaller>Redis Get /user:{n} GET user:{n} -",
             "Caller>Application Send /IMediator/Send 500",
-            ""
+            "",
+            "TestCaller>SqlServer Insert /Orders/Notes INSERT INTO Notes VALUES ('first line OK",
+            "User>web Click \"Order\" / -"
         ],
         [7] =
         [
@@ -305,7 +316,9 @@ public class ShapeGuardTests
             "TestCaller>BlobStorage Upload /orders/receipt.json -",
             "TestCaller>Redis Get /user:{n} GET user:{n} -",
             "Caller>Application Send /IMediator/Send 500",
-            ""
+            "",
+            "TestCaller>SqlServer Insert /Orders/Notes INSERT INTO Notes VALUES ('first line OK",
+            "User>web Click \"Order\" / -"
         ],
         [8] =
         [
@@ -360,7 +373,9 @@ public class ShapeGuardTests
             "TestCaller>BlobStorage Upload /orders/receipt.json -",
             "TestCaller>Redis Get /db0/user:{n} GET user:{n} -",
             "Caller>Application Send /IMediator/Send 500",
-            ""
+            "",
+            "TestCaller>SqlServer Insert /Orders/Notes INSERT INTO Notes VALUES ('first line OK",
+            "User>web Click \"Order\" / -"
         ],
         [9] =
         [
@@ -415,7 +430,9 @@ public class ShapeGuardTests
             "TestCaller>BlobStorage Upload /orders/receipt.json -",
             "TestCaller>Redis Get /db0/user:{n} GET user:{n} -",
             "Caller>Application Send /IMediator/Send 500",
-            ""
+            "",
+            "TestCaller>SqlServer Insert /Orders/Notes INSERT INTO Notes VALUES ('first line OK",
+            "User>web Click \"Order\" / -"
         ],
         [10] =
         [
@@ -470,7 +487,9 @@ public class ShapeGuardTests
             "TestCaller>BlobStorage Upload /orders/receipt.json -",
             "TestCaller>Redis Get /db0/user:{n} GET user:{n} -",
             "Caller>Application Send /IMediator/Send 500",
-            ""
+            "",
+            "TestCaller>SqlServer Insert /Orders/Notes INSERT INTO Notes VALUES ('first line OK",
+            "User>web Click \"Order\" / -"
         ],
         [11] =
         [
@@ -525,7 +544,9 @@ public class ShapeGuardTests
             "TestCaller>BlobStorage Upload /orders/receipt.json !HttpRequestException",
             "TestCaller>Redis Get /db0/user:{n} GET user:{n} -",
             "Caller>Application Send /IMediator/Send 500",
-            ""
+            "",
+            "TestCaller>SqlServer Insert /Orders/Notes INSERT INTO Notes VALUES ('first line OK",
+            "User>web Click \"Order\" / -"
         ],
         [12] =
         [
@@ -580,7 +601,66 @@ public class ShapeGuardTests
             "TestCaller>BlobStorage Upload /orders/receipt.json !HttpRequestException",
             "TestCaller>Redis Get /db0/user:{n} GET user:{n} !RedisConnectionException",
             "Caller>Application Send /IMediator/Send !InvalidOperationException",
-            "TestCaller>Redis Get /db0/cart:{n} !IOException"
+            "TestCaller>Redis Get /db0/cart:{n} !IOException",
+            "TestCaller>SqlServer Insert /Orders/Notes INSERT INTO Notes VALUES ('first line OK",
+            "User>web Click \"Order\" / -"
+        ],
+        [13] =
+        [
+            "TestCaller>TargetService POST /api/items/{n}?b&expand 200",
+            "TestCaller>orders-host:8080 GET /orders/{n} 200",
+            "TestCaller>Api PUT /relative/{n} 204",
+            "TestCaller>Files GET /a%2Fb/c d/café/{bin} 200",
+            "TestCaller>Api POST /graphql query GetUser 200",
+            "TestCaller>Api POST /graphql query { menu } 200",
+            "TestCaller>Api GET /graphql?query query Menu 200",
+            "TestCaller>Api POST /graphql batch 200",
+            "TestCaller>Database INSERT INTO Orders /app/Orders INSERT INTO [Orders] ([Total]) VALUES ({n}) OK",
+            "TestCaller>Database INSERT INTO Audit /app/Audit INSERT INTO [Audit] VALUES ({n}) OK",
+            "TestCaller>Database Select /OrdersDb/Users SELECT [u].[Id] FROM [dbo].[Users] AS [u] WHERE [u].[Id] = {n} OK",
+            "TestCaller>TestDB SELECT FROM Users /localhost/TestDb/Users SELECT * FROM Users WHERE Id = {n} OK",
+            "TestCaller>SQL Server SELECT FROM breakfasts /analytics/breakfasts SELECT id, name FROM breakfasts OK",
+            "TestCaller>PostgreSQL SELECT FROM breakfasts /analytics/breakfasts SELECT id, name FROM breakfasts WHERE name = '{s}' OK",
+            "TestCaller>Analytics INSERT INTO events /analytics/events INSERT INTO events (name) VALUES ('{s}') OK",
+            "TestCaller>Redis Get /db0/user:{n} {v} OK",
+            "TestCaller>Redis Get /{n}/user:{n} {v} OK",
+            "TestCaller>MongoDB Find ← testcollection /testdb/testcollection {\"find\":\"{v}\",\"filter\":{\"_id\":\"{v}\",\"n\":{n},\"ok\":{b}}} 200",
+            "TestCaller>CosmosDB Create /dbs/mydb/colls/orders/docs {\"id\":\"{v}\",\"total\":{n}} 201",
+            "TestCaller>CosmosDB Query /dbs/mydb/colls/orders/docs SELECT * FROM c WHERE c.id = @id 200",
+            "TestCaller>BigQuery Query /myproject SELECT name FROM ds.t WHERE id = {n} 200",
+            "TestCaller>Spanner SELECT FROM Users /Users SELECT * FROM Users WHERE Id = {n} -",
+            "TestCaller>DynamoDB PutItem /Users {\"TableName\":\"{v}\",\"Item\":{\"id\":{\"S\":\"{v}\"}}} 200",
+            "TestCaller>Elasticsearch Search → orders /orders {\"query\":{\"match\":{\"name\":\"{v}\"}}} 200",
+            "TestCaller>Bigtable ReadRows ← my-table /my-table -",
+            "TestCaller>AtlasDataApi insertOne → orders /orders_db/orders {\"document\":{\"name\":\"{v}\"}} 200",
+            "TestCaller>S3 GetObject /my-bucket/path/to/file.json 200",
+            "TestCaller>BlobStorage Upload /mycontainer/myblob.txt 201",
+            "TestCaller>CloudStorage Download → my-bucket/file.txt /my-bucket/file.txt 200",
+            "TestCaller>ServiceBus Send → orders-queue /orders-queue/ -",
+            "TestCaller>SQS SendMessage /orders-queue 200",
+            "TestCaller>SNS Publish /my-topic 200",
+            "TestCaller>EventBridge PutEvents [OrderCreated] /default/ 200",
+            "TestCaller>EventHubs Send → telemetry /telemetry -",
+            "TestCaller>Kafka Produce → orders-topic /orders-topic -",
+            "TestCaller>PubSub Publish → my-topic /my-topic -",
+            "TestCaller>StorageQueue Receive ← my-queue /my-queue 200",
+            "TestCaller>MassTransit Send OrderCreated /orders -",
+            "TestCaller>GrpcService SayHello /greet.Greeter/SayHello 200",
+            "Caller>Application Send /IMediator/Send 200",
+            "data-insights>mongo Find ← Trial /data-insights-Development/Trial {\"find\":\"{v}\"} OK",
+            "web>graphql POST /sidekick?x query { me } 201",
+            "TestCaller>BigQuery Read /sales 200",
+            "TestCaller>BigQuery Other /projects/shop/unknown 200",
+            "TestCaller>BigQuery Insert /upload/bigquery/v2/projects/shop/jobs?uploadType&upload_id !HttpRequestException",
+            "TestCaller>Oracle SELECT FROM breakfasts /FREEPDB1/breakfasts SELECT id, name FROM breakfasts OK",
+            "TestCaller>BlobStorage CreateContainer /orders 201",
+            "TestCaller>StorageQueue Other /orders 200",
+            "TestCaller>BlobStorage Upload /orders/receipt.json !HttpRequestException",
+            "TestCaller>Redis Get /db0/user:{n} {v} !RedisConnectionException",
+            "Caller>Application Send /IMediator/Send !InvalidOperationException",
+            "TestCaller>Redis Get /db0/cart:{n} !IOException",
+            "TestCaller>SqlServer Insert /Orders/Notes INSERT INTO Notes VALUES ('{s}') OK",
+            "",
         ]
     };
 

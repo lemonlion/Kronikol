@@ -1,0 +1,85 @@
+Written by the product at R4 on 20bd5f3a3 (acceptance/Program.cs), 2026-12-29, beside 5.42.0's on a machine busy with other work: sizes and counts do not
+depend on that, times move by a factor of two.
+
+# the plan's cases (cases)
+ok    a value past the cut, CosmosDB: one call with another there: True (rule 12: False)
+      13: {"path":"{v}","text":"{v}"}
+      12: {"path":"{v}","text":"alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha al.
+ok    a literal over two lines, SqlServer: one call with another there: True (rule 12: False)
+      13: INSERT INTO notes (id, body) VALUES ({n}, '{s}')
+      12: INSERT INTO notes (id, body) VALUES ({n}, 'alpha one,
+ok    a doubled quote, then the line ends, SqlServer: one call with another there: True (rule 12: False)
+      13: UPDATE t SET a = '{s}'
+      12: UPDATE t SET a = '{s}''s alpha,
+ok    a double-quoted value compared, over lines, CosmosDB: one call with another there: True (rule 12: False)
+      13: SELECT * FROM c WHERE c.name = "{v}"
+      12: SELECT * FROM c WHERE c.name = "alpha one,
+ok    a quote escaped by a backslash, MySQL: one call with another there: True (rule 12: False)
+      13: SELECT * FROM t WHERE Name = '{s}' AND Deleted = {n}
+      12: SELECT * FROM t WHERE Name = '{s}'Brien' AND Deleted = {n}
+ok    what stands behind it, MySQL: one call with another there: False (rule 12: False)
+      13: SELECT * FROM t WHERE Name = '{s}' AND Deleted = {n}
+      12: SELECT * FROM t WHERE Name = '{s}'Brien' AND Deleted = {n}
+ok    a name with an apostrophe, SqlServer: one call with another there: False (rule 12: False)
+      13: SELECT [Owner's Name], Alpha FROM t
+      12: SELECT [Owner's Name], Alpha FROM t
+ok    an apostrophe in a comment, SqlServer: one call with another there: False (rule 12: False)
+      13: SELECT {n} -- the owner's alpha
+      12: SELECT {n} -- the owner's alpha
+ok    an apostrophe in a tag before the query, SqlServer: one call with another there: False (rule 12: False)
+      13: -- the owner's alpha
+      12: -- the owner's alpha
+ok    a statement over lines, nothing open, SqlServer: one call with another there: True (rule 12: True)
+      13: SELECT a, '{s}'
+      12: SELECT a, '{s}'
+ok    a quoted name the cut leaves open, PostgreSQL: one call with another there: False (rule 12: False)
+      13: SELECT a, a, a, a, a, a, a, a, a, a, a, a, a, a, a, a, a, a, a, a, a, a, a, a, a, a, a, a, a, a, a, a, a, a, a, a, a, a,.
+      12: SELECT a, a, a, a, a, a, a, a, a, a, a, a, a, a, a, a, a, a, a, a, a, a, a, a, a, a, a, a, a, a, a, a, a, a, a, a, a, a,.
+
+# the stand-in shard's statements (statements)
+59,078 statements, read in 4,428 ms: rule 13 keys 6,031 otherwise than 12, 6,031 of them where 12 can have written what was sent; 8 distinct keys before, 4 now
+    1,547  13: Delete {"path":"{v}","text":"{v}","mode":{n}}
+           12: Delete {"path":"{v}","text":"namespace Example.Documents, a file the suite wrote for one of its cases, which opens as every oth.
+    1,534  13: Write {"path":"{v}","text":"{v}","mode":{n}}
+           12: Write {"path":"{v}","text":"namespace Example.Documents, a file the suite wrote for one of its cases, which opens as every oth.
+    1,505  13: List {"path":"{v}","text":"{v}","mode":{n}}
+           12: List {"path":"{v}","text":"namespace Example.Documents, a file the suite wrote for one of its cases, which opens as every oth.
+    1,445  13: Read {"path":"{v}","text":"{v}","mode":{n}}
+           12: Read {"path":"{v}","text":"namespace Example.Documents, a file the suite wrote for one of its cases, which opens as every oth.
+
+# the move from rule 12 to 13: three runs by 5.42.0, then two by this version (move)
+run 1 by 5.42.0, rule 12: 0 of 2,436 behaviour-changed, 0 runs before it; nothing changed (0 runs recorded in the main stream; flakiness and duration verdicts need 5); Appended
+run 2 by 5.42.0, rule 12: 0 of 2,436 behaviour-changed, 1 runs before it; nothing changed (1 run recorded in the main stream; flakiness and duration verdicts need 5); Appended
+run 3 by 5.42.0, rule 12: 0 of 2,436 behaviour-changed, 2 runs before it; nothing changed (2 runs recorded in the main stream; flakiness and duration verdicts need 5); Appended
+lines of the ledger that hold what the shard sent: 1
+run 4 by 5.44.0, rule 13: 0 of 2,436 behaviour-changed, 3 runs before it; nothing changed (3 runs recorded in the main stream; flakiness and duration verdicts need 5); Appended
+run 5 by 5.44.0, rule 13: 0 of 2,436 behaviour-changed, 4 runs before it; nothing changed (4 runs recorded in the main stream; flakiness and duration verdicts need 5); Appended
+of the 3 lines this version added: 0
+pruned to 3 runs: 2387490 bytes, lines that hold it: 1; no findings
+pruned to 2 runs: 1487487 bytes, lines that hold it: 0; no findings
+
+# the end of the run and its fragment (shard), 5.42.0 and this version in turn
+5.42.0, 2,436 scenarios, 59,078 calls; the end of the run up to its fragment on the disk
+  read its ledger, no templates               1,909,521 bytes   5,376, 6,394, 2,861 ms, median 5,376; of the processor 2,281 at the least   1,042 MB allocated
+  read its ledger, its templates edited       1,909,786 bytes   5,511, 6,987, 3,593 ms, median 5,511; of the processor 2,984 at the least   1,405 MB allocated
+  read no ledger, no templates                1,909,521 bytes   3,601, 4,321, 4,474 ms, median 4,321; of the processor 2,031 at the least   1,017 MB allocated
+  read no ledger, with templates             33,355,125 bytes   6,358, 5,599, 8,329 ms, median 6,358; of the processor 2,641 at the least   1,632 MB allocated
+this version, 2,436 scenarios, 59,078 calls; the end of the run up to its fragment on the disk
+  read its ledger, no templates               2,419,769 bytes   6,277, 8,495, 4,887 ms, median 6,277; of the processor 2,906 at the least   1,152 MB allocated
+  read its ledger, its templates edited       2,420,048 bytes   5,572, 5,228, 7,254 ms, median 5,572; of the processor 3,172 at the least   1,350 MB allocated
+  read no ledger, no templates                2,419,769 bytes   4,927, 5,412, 4,397 ms, median 4,927; of the processor 2,641 at the least   1,130 MB allocated
+  read no ledger, with templates             34,390,084 bytes   5,073, 7,876, 4,905 ms, median 5,073; of the processor 2,938 at the least   1,744 MB allocated
+5.42.0, 2,436 scenarios, 59,078 calls; the end of the run up to its fragment on the disk
+  read its ledger, no templates               1,909,521 bytes   3,378, 5,142, 2,672 ms, median 3,378; of the processor 2,219 at the least   1,038 MB allocated
+  read its ledger, its templates edited       1,909,786 bytes   5,813, 4,699, 6,927 ms, median 5,813; of the processor 3,156 at the least   1,405 MB allocated
+  read no ledger, no templates                1,909,521 bytes   3,617, 3,086, 4,308 ms, median 3,617; of the processor 2,016 at the least   1,017 MB allocated
+  read no ledger, with templates             33,355,125 bytes   4,665, 4,339, 2,924 ms, median 4,339; of the processor 2,234 at the least   1,631 MB allocated
+this version, 2,436 scenarios, 59,078 calls; the end of the run up to its fragment on the disk
+  read its ledger, no templates               2,419,769 bytes   3,973, 3,789, 3,906 ms, median 3,906; of the processor 2,844 at the least   1,150 MB allocated
+  read its ledger, its templates edited       2,420,048 bytes   6,231, 4,506, 4,691 ms, median 4,691; of the processor 3,125 at the least   1,350 MB allocated
+  read no ledger, no templates                2,419,769 bytes   4,190, 8,107, 4,344 ms, median 4,344; of the processor 2,484 at the least   1,130 MB allocated
+  read no ledger, with templates             34,390,084 bytes   7,460, 5,281, 6,194 ms, median 6,194; of the processor 2,844 at the least   1,745 MB allocated
+
+# statements grown from a grammar of nine engines that shares no code with it, by their own database's name and as SQL (a lab of the reviews)
+150000 statements: 59 read otherwise than made, 0 that hold what was sent, 0 whose rule 12 line holds it unsaid
+100000 statements as SQL: 4870 read otherwise than made, 128 that hold what was sent, 7 whose rule 12 line holds it unsaid

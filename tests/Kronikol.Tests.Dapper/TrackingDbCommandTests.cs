@@ -46,7 +46,7 @@ public class TrackingDbCommandTests : IDisposable
         using var cmd = CreateCommand("SELECT * FROM Users WHERE Id = 1");
         cmd.ExecuteReader();
 
-        HistoryGuard.Pin(GetLogsForTest(), 12,
+        HistoryGuard.Pin(GetLogsForTest(), 13,
             "TestCaller>TestDB SELECT FROM Users /localhost/TestDb/Users SELECT * FROM Users WHERE Id = {n} -");
     }
 

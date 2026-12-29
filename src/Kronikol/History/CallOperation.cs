@@ -26,23 +26,34 @@ internal static partial class CallOperation
 
     /// <summary>
     /// What <see cref="Of"/> keys a call by before any rule is applied: the path, and the statement's first line or the
-    /// GraphQL operation. A fragment carries these (<see cref="HistoryRawCall"/>), so a call is keyed later under rules
-    /// the run did not know.
+    /// GraphQL operation; and the statement as rule 13 reads it, where that is not that line (<see cref="StatementReading"/>). A
+    /// fragment carries these (<see cref="HistoryRawCall"/>), so a call is keyed later under rules the run did not know.
     /// </summary>
-    internal static (string Path, string? Head, string? Operation) Untemplated(string? method, string uri, string? dependencyCategory, string? requestContent, bool queryKeys)
+    internal static (string Path, string? Head, string? Operation, StatementReading.Reading Read) Untemplated(string? method, string uri, string? dependencyCategory, string? requestContent, bool queryKeys,
+        StatementHeads? heads = null)
     {
         ArgumentNullException.ThrowIfNull(uri);
         var path = PathOf(uri, dependencyCategory, queryKeys);
         if (DependencyCategories.IsStatementShaped(dependencyCategory) && !string.IsNullOrWhiteSpace(requestContent))
-            return (path, InteractionShape.StatementLine(DocumentQuery(requestContent) ?? WithoutSetPrologue(requestContent)), null);
+        {
+            var (head, read) = heads?.Read(requestContent, dependencyCategory, method) ?? Statement(requestContent, dependencyCategory, method);
+            return (path, head, null, read);
+        }
 
         if (string.Equals(method, "GET", StringComparison.OrdinalIgnoreCase))
-            return (path, null, GraphQlOperationReader.FromQueryString(uri)?.Label);
+            return (path, null, GraphQlOperationReader.FromQueryString(uri)?.Label, default);
         if (!string.Equals(method, "POST", StringComparison.OrdinalIgnoreCase))
-            return (path, null, null);
+            return (path, null, null, default);
         if (GraphQlOperationReader.FromBody(requestContent) is { } operation)
-            return (path, null, operation.Label);
-        return (path, null, GraphQlOperationReader.IsBatch(requestContent) ? "batch" : null);
+            return (path, null, operation.Label, default);
+        return (path, null, GraphQlOperationReader.IsBatch(requestContent) ? "batch" : null, default);
+    }
+
+    /// <summary>The head of a statement-shaped call's content as rules 8 to 12 read it, and what rule 13 reads where that is something else.</summary>
+    internal static (string Head, StatementReading.Reading Read) Statement(string content, string? dependencyCategory, string? method, StringBuilder? buffer = null)
+    {
+        var head = InteractionShape.StatementLine(DocumentQuery(content) ?? WithoutSetPrologue(content));
+        return (head, StatementReading.Of(content, dependencyCategory, method, head, buffer: buffer));
     }
 
     /// <summary>
@@ -58,14 +69,18 @@ internal static partial class CallOperation
     /// The parts of an <see cref="Untemplated"/> call under <paramref name="rules"/>, its head from <paramref name="heads"/>
     /// when the caller keys many calls, or some calls under many rules.
     /// </summary>
-    internal static (string Target, string? Operation) Parts((string Path, string? Head, string? Operation) call, HistoryShapeRules? rules, StatementHeads? heads = null)
+    internal static (string Target, string? Operation) Parts((string Path, string? Head, string? Operation, StatementReading.Reading Read) call, HistoryShapeRules? rules, StatementHeads? heads = null)
     {
         var path = InteractionShape.Template(call.Path, rules);
-        return (call.Head is null ? path : path + " " + (heads?.Of(call.Head, rules) ?? InteractionShape.StatementHead(call.Head, rules)), call.Operation);
+        return (call.Head is null ? path : path + " " + HeadOf(call, rules, heads), call.Operation);
     }
 
+    /// <summary>The templated head of an <see cref="Untemplated"/> statement.</summary>
+    internal static string HeadOf((string Path, string? Head, string? Operation, StatementReading.Reading Read) call, HistoryShapeRules? rules, StatementHeads? heads = null) =>
+        call.Read.Text is { } read ? heads?.Of(read, rules, read: true) ?? InteractionShape.ReadHead(read, rules) : heads?.Of(call.Head!, rules) ?? InteractionShape.StatementHead(call.Head!, rules);
+
     /// <summary>The key of an <see cref="Untemplated"/> call under <paramref name="rules"/>, its head from <paramref name="heads"/> when given.</summary>
-    internal static string Key((string Path, string? Head, string? Operation) call, HistoryShapeRules? rules, StatementHeads? heads = null)
+    internal static string Key((string Path, string? Head, string? Operation, StatementReading.Reading Read) call, HistoryShapeRules? rules, StatementHeads? heads = null)
     {
         var (target, operation) = Parts(call, rules, heads);
         return operation is null ? target : target + " " + operation;

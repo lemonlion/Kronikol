@@ -266,6 +266,11 @@ public static class HistoryJson
             if (call.Unanswered10) writer.WriteBoolean("unanswered10", true);
             if (call.Absent11) writer.WriteBoolean("absent11", true);
             if (call.Unanswered11) writer.WriteBoolean("unanswered11", true);
+            if (call.Head13 is not null) writer.WriteString("head13", call.Head13);
+            if (call.Method13 is not null) writer.WriteString("method13", call.Method13);
+            if (call.Tells12) writer.WriteBoolean("tells12", true);
+            if (call.Tells7) writer.WriteBoolean("tells7", true);
+            if (call.UserAction) writer.WriteBoolean("userAction", true);
             if (call.Status11 is not null) writer.WriteString("status11", call.Status11);
             writer.WriteEndObject();
         }
@@ -312,6 +317,11 @@ public static class HistoryJson
                 Unanswered10 = call.TryGetProperty("unanswered10", out var unanswered10) && unanswered10.ValueKind == JsonValueKind.True,
                 Absent11 = call.TryGetProperty("absent11", out var absent11) && absent11.ValueKind == JsonValueKind.True,
                 Unanswered11 = call.TryGetProperty("unanswered11", out var unanswered11) && unanswered11.ValueKind == JsonValueKind.True,
+                Head13 = Text(call, "head13"),
+                Method13 = Text(call, "method13"),
+                Tells12 = call.TryGetProperty("tells12", out var tells12) && tells12.ValueKind == JsonValueKind.True,
+                Tells7 = call.TryGetProperty("tells7", out var tells7) && tells7.ValueKind == JsonValueKind.True,
+                UserAction = call.TryGetProperty("userAction", out var userAction) && userAction.ValueKind == JsonValueKind.True,
                 Status11 = Text(call, "status11")
             });
         }

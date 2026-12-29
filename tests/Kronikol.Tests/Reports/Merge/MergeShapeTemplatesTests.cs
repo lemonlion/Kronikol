@@ -108,6 +108,15 @@ public class MergeShapeTemplatesTests : IDisposable
     }
 
     [Fact]
+    public void Merge_history_bridges_the_rule_that_read_a_data_file_as_it_does_and_no_older_one()
+    {
+        // What a rule before 12 recorded otherwise is in no data file, and a bridge to one would say that nothing was (#246).
+        var run = Assert.Single(MergeCommand.HistoryRunsOf(MergeableReportMerger.Merge([Shard("a", null, Get("a", "http://cache/cache/abc-1"))]))).Run;
+
+        Assert.Equal(["12"], run.Bridge?.Keys);
+    }
+
+    [Fact]
     public void Merge_history_bridges_the_rules_its_window_was_recorded_under()
     {
         // As query history bridges a run it rebuilds from a report (R1): an edit of the rules between the window's runs and

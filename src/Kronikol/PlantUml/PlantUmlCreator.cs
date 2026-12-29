@@ -1848,7 +1848,7 @@ public static partial class PlantUmlCreator
     [GeneratedRegex(@"(?:\r?\n\r?\n…truncated \(\d+ chars total\)|\s…\[bulk string truncated: [^\]]*\]|" + Tracking.CaptureFootnote.Pattern + @")\s*$")]
     private static partial Regex TruncationMarkerRegex();
 
-    private static (string Body, string? Marker) SplitTruncationMarker(string content)
+    internal static (string Body, string? Marker) SplitTruncationMarker(string content)
     {
         var match = TruncationMarkerRegex().Match(content);
         return match.Success

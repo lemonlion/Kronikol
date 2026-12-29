@@ -110,7 +110,7 @@ public class EventBridgeTrackingMessageHandlerTests : IDisposable
         using var invoker = CreateInvoker(MakeOptions());
         await invoker.SendAsync(MakePutEventsRequest(), CancellationToken.None);
 
-        HistoryGuard.Pin(GetLogsFromThisTest(), 12,
+        HistoryGuard.Pin(GetLogsFromThisTest(), 13,
             "TestCaller>EventBridge PutEvents [OrderCreated] /default/ 200");
     }
 

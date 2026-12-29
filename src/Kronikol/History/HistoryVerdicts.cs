@@ -289,13 +289,19 @@ public sealed record ScenarioHistory
     /// </summary>
     public bool DurationP95IsRaw { get; init; }
 
-    /// <summary>The set fingerprint in the previous run that recorded one.</summary>
+    /// <summary>
+    /// The set fingerprint in the previous run that recorded one; <see cref="ShapeSet"/> where it made the same calls under another rule,
+    /// whose own fingerprint of them is another.
+    /// </summary>
     public required string? PreviousShapeSet { get; init; }
 
     /// <summary>The set fingerprint now.</summary>
     public required string? ShapeSet { get; init; }
 
-    /// <summary>The call count in the previous run that recorded one.</summary>
+    /// <summary>
+    /// The call count in the previous run that recorded one. Where that run counted under another rule, <see cref="Calls"/> if it made as many,
+    /// and null if not: how many this run's rule would have counted there is not known.
+    /// </summary>
     public required int? PreviousCalls { get; init; }
 
     /// <summary>The call count now.</summary>

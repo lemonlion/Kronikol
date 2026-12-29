@@ -301,6 +301,11 @@ public static class HistoryLedgerWriter
             return lines;
         }
 
+        // Every Kronikol before 5.38.0 takes a position with no list for one that made no calls, and would say of each that it is gone. So
+        // where a shard left some out, on a version whose calls the run's rule may not name, the line names none.
+        if (run.CallSets is { } sets && sets.Where((set, i) => set is null && run.ShapeSetAt(i) is { Length: > 0 }).Any())
+            (run, shapes) = (run with { ShapesHash = null, CallSets = null }, null);
+
         // Its own calls, and those of its bridges, each list once, and only what a reader does not find in the file.
         var present = (run.Bridge?.Values.Select(b => b.ShapesHash) ?? []).Append(run.ShapesHash).OfType<string>().Distinct(StringComparer.Ordinal)
             .Where(hash => index.Shapes(hash) is not null).ToHashSet(StringComparer.Ordinal);
@@ -941,9 +946,12 @@ public static class HistoryFold
     /// </summary>
     private static string OldestGenerator(IEnumerable<HistoryRun> runs) => HistoryVersions.Oldest(runs.Select(r => r.OldestGenerator ?? r.Generator)) ?? "";
 
-    /// <summary>The Kronikol that recorded the newest of the lines being folded, as a run line names it (#192 R1).</summary>
+    /// <summary>
+    /// The newest Kronikol of the lines being folded, as a run line names it (#192 R1), whichever of them ended last: beside
+    /// <see cref="OldestGenerator"/> it says that the run is of two.
+    /// </summary>
     private static string? NewestGenerator(IEnumerable<HistoryRun> runs) =>
-        runs.Where(r => r.Generator is not null).OrderBy(r => r.At).LastOrDefault()?.Generator;
+        runs.Where(r => r.Generator is not null).OrderBy(r => HistoryVersions.Parse(r.Generator)).ThenBy(r => r.At).LastOrDefault()?.Generator;
 
     /// <summary>
     /// The consumer's patterns of the rule the fold records (<paramref name="foldRule"/>), from a line made under it; with

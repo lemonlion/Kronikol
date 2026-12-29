@@ -303,9 +303,10 @@ public class InteractionShapeTests
         // call is drawn, the server and the service its data source names (CLIENT_FLOORS_PLAN.md F26); 6 to 9 are kept. 11: what the Blob Storage
         // and Storage Queues handlers name against Azurite (#125 R2); 6 to 10 are kept. 12: a call that threw is answered where
         // it had no answer, a made-up 500 is the exception's type, and TcpTap records a command whose connection closed before
-        // its reply (#232); 6 to 11 are kept.
-        Assert.Equal(12, InteractionShape.Version);
-        Assert.Equal([6, 7, 8, 9, 10, 11, 12], InteractionShape.KeptVersions);
+        // its reply (#232); 6 to 11 are kept. 13: a value a statement's head leaves open is a value, and a user action is no call
+        // (#246 R4); 6 to 12 are kept.
+        Assert.Equal(13, InteractionShape.Version);
+        Assert.Equal([6, 7, 8, 9, 10, 11, 12, 13], InteractionShape.KeptVersions);
     }
 
     [Fact]

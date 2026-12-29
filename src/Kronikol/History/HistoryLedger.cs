@@ -1005,8 +1005,10 @@ public static class HistoryLedgerReader
             // Asked only of a run a Kronikol recorded in the smaller form: before 3.17.0 no run recorded its calls, and one of
             // those written smaller since still has fingerprints nobody can name. And of its own calls: what an earlier rule made of
             // them can hold what a later one keeps out of a ledger, so a bridge may give its fingerprints alone, and so may a shard on
-            // a later Kronikol than another's, which the run is recorded with under a rule both know.
-            if (run.CallSets is not null || run.OldestGenerator is not null || !HistorySmallerLines.MayBe(run)
+            // a later Kronikol than another's, which the run is recorded with under a rule both know. Of several shards that is known where the line
+            // names two versions, and can be so under any rule before 13 where some are named: a tool before that named the version of the shard that
+            // ended last.
+            if (run.CallSets is not null || run.OldestGenerator is not null || (run.Shards > 1 && run.ShapeVersion is < 13 && run.ShapeSet?.Any(known.Sets.ContainsKey) == true) || !HistorySmallerLines.MayBe(run)
                 || (run.ShapeSet ?? []).Where(f => f.Length > 0 && !known.Sets.ContainsKey(f)).Distinct(StringComparer.Ordinal).ToList() is not { Count: > 0 } silent)
                 continue;
             namesAreGone = !tornNames;
