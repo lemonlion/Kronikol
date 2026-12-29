@@ -122,16 +122,26 @@ public abstract class PlaywrightTestBase : IAsyncLifetime
     /// every offset on its way, so a check made while it runs can find its target on screen and pass
     /// on a scroll that then carries the target away.
     /// </summary>
-    protected async Task WaitForScrollToSettleAsync() =>
-        await Page.WaitForFunctionAsync(
-            """
-            () => {
-                const now = performance.now(), last = window.__scrollSettle;
-                if (!last || last.y !== scrollY) { window.__scrollSettle = { y: scrollY, since: now }; return false; }
-                return now - last.since >= 500;
+    protected Task WaitForScrollToSettleAsync() => HeldStillAsync(Page, "scrollY", 500, 10000);
+
+    /// <summary>
+    /// Waits until <paramref name="read"/>, an expression the page works out, has given one value for <paramref name="stillMs"/>, over
+    /// three looks at the least. Null is a page that is not ready. The time counts from this call: what an earlier wait saw says nothing
+    /// of a page that has yet to begin to move (<see cref="HeldStillTests"/>).
+    /// </summary>
+    protected static Task HeldStillAsync(IPage page, string read, int stillMs, int timeoutMs) =>
+        page.WaitForFunctionAsync(
+            $$"""
+            ([wait, still]) => {
+                const seen = {{read}}, now = performance.now(), last = window.__heldStillFor;
+                if (seen === null || !last || last.wait !== wait || last.seen !== seen) {
+                    window.__heldStillFor = seen === null ? null : { wait, seen, since: now, looks: 1 };
+                    return false;
+                }
+                return ++last.looks >= 3 && now - last.since >= still;
             }
             """,
-            null, new() { PollingInterval = 200, Timeout = 10000 });
+            new object[] { Guid.NewGuid().ToString("N"), stillMs }, new() { PollingInterval = 200, Timeout = timeoutMs });
 
     /// <summary>
     /// Waits two animation frames, the time a change takes to reach layout and paint, and fails when they do not come

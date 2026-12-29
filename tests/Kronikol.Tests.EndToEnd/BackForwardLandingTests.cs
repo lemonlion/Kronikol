@@ -50,13 +50,8 @@ public class BackForwardLandingTests : BackForwardTestBase
         return (read[0], double.Parse(read[1], System.Globalization.CultureInfo.InvariantCulture));
     }
 
-    private static Task DrawnAndStillAsync(IPage page) => page.WaitForFunctionAsync("""
-        () => {
-            const k = scrollY + '|' + document.documentElement.scrollHeight, now = performance.now(), last = window.__drawnStill;
-            if (window._plantumlRendering || !last || last.k !== k) { window.__drawnStill = { k, since: now }; return false; }
-            return now - last.since >= 800;
-        }
-        """, null, new() { PollingInterval = 200, Timeout = 60000 });
+    private static Task DrawnAndStillAsync(IPage page) =>
+        HeldStillAsync(page, "window._plantumlRendering ? null : scrollY + '|' + document.documentElement.scrollHeight", 800, 60000);
 
     /// <summary>The linked scenario's title, and the height of the one above it, written down as the link puts it: by the end of the arrival a slow machine has drawn the diagram.</summary>
     private const string WhereTheLinkPutsIt = """

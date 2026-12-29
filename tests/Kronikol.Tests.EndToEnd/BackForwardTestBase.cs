@@ -78,16 +78,7 @@ public abstract class BackForwardTestBase : PlaywrightTestBase
     }
 
     /// <summary>Waits until <paramref name="page"/> has held one scroll offset for half a second (WaitForScrollToSettleAsync, for any page).</summary>
-    protected static Task ScrollSettledAsync(IPage page) =>
-        page.WaitForFunctionAsync(
-            """
-            () => {
-                const now = performance.now(), last = window.__scrollSettle;
-                if (!last || last.y !== scrollY) { window.__scrollSettle = { y: scrollY, since: now }; return false; }
-                return now - last.since >= 500;
-            }
-            """,
-            null, new() { PollingInterval = 200, Timeout = 10000 });
+    protected static Task ScrollSettledAsync(IPage page) => HeldStillAsync(page, "scrollY", 500, 10000);
 
     /// <summary>Runs a reader's action that goes somewhere, and waits until the page has arrived.</summary>
     protected Task ActAsync(Func<Task> action) => ActAsync(Page, action);
@@ -178,20 +169,19 @@ public abstract class BackForwardTestBase : PlaywrightTestBase
         page.Locator(selector).First.EvaluateAsync<bool>(
             "el => { const r = (el.querySelector(':scope > summary') || el).getBoundingClientRect(); return r.top >= 0 && r.bottom <= innerHeight; }");
 
-    /// <summary>Scrolls a page as a reader does, with the wheel, and waits until it has held one position for half a second.</summary>
+    /// <summary>
+    /// Scrolls a page as a reader does, with the wheel, and waits until it has moved, where it has room to, and then held one
+    /// position for half a second: a starved machine can take longer than that to begin.
+    /// </summary>
     protected static async Task WheelAsync(IPage page, int deltaY)
     {
         var size = page.ViewportSize;
         await page.Mouse.MoveAsync((size?.Width ?? 1280) / 2f, (size?.Height ?? 700) / 2f);
+        var from = await page.EvaluateAsync<double?>(
+            "down => (down ? scrollY + innerHeight < document.documentElement.scrollHeight - 1 : scrollY > 0) ? scrollY : null", deltaY > 0);
         await page.Mouse.WheelAsync(0, deltaY);
-        await page.WaitForFunctionAsync(
-            """
-            () => {
-                const now = performance.now(), last = window.__scrollSettle;
-                if (!last || last.y !== scrollY) { window.__scrollSettle = { y: scrollY, since: now }; return false; }
-                return now - last.since >= 500;
-            }
-            """,
-            null, new() { PollingInterval = 200, Timeout = 10000 });
+        if (from is not null)
+            await page.WaitForFunctionAsync("from => scrollY !== from", from, new() { PollingInterval = 200, Timeout = 10000 });
+        await ScrollSettledAsync(page);
     }
 }

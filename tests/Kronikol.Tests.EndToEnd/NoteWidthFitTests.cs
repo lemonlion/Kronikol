@@ -28,18 +28,16 @@ public class NoteWidthFitTests : PlaywrightTestBase
 
     /// <summary>Waits until every picture of the diagram is drawn and decorated, nothing is drawing, and the pictures
     /// have stayed the same for a second and a half (a correction pass draws them again).</summary>
-    private Task SettledAsync() => Page.WaitForFunctionAsync("""
-        () => {
+    private Task SettledAsync() => HeldStillAsync(Page, """
+        (() => {
             var c = document.querySelector('[data-diagram-type="plantuml"]');
             var parts = Array.from(c.querySelectorAll(':scope > .puml-fragment'));
             var boxes = parts.length ? parts : [c];
             var ready = !c._noteRendering && !window._plantumlRendering
                 && boxes.every(b => b.querySelector(':scope > svg .note-hover-rect'));
-            var first = boxes[0].querySelector(':scope > svg');
-            if (!ready || window.__settledSvg !== first) { window.__settledSvg = ready ? first : null; window.__settled = 0; return false; }
-            return ++window.__settled >= 8;
-        }
-        """, null, new() { Timeout = 120000, PollingInterval = 200 });
+            return ready ? boxes[0].querySelector(':scope > svg') : null;
+        })()
+        """, 1500, 120000);
 
     /// <summary>The diagram's column and the width its widest picture is drawn at.</summary>
     private async Task<(double Column, double Drawn, int Parts)> WidthsAsync()
