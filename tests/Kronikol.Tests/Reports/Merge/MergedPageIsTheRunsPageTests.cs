@@ -191,8 +191,8 @@ public class MergedPageIsTheRunsPageTests : IDisposable
     [Theory]
     [InlineData("httpInteractions")]
     [InlineData("diagrams")]
-    // With neither, nothing in the file says that the failing one called anything. (The one with internal flow shows that, and a table of rows says nothing where no row has a diagram, in a run's page as in a merge's.)
-    [InlineData("httpInteractions diagrams", "Refuses a missing order")]
+    // With neither, nothing in the file says that the failing one called anything, nor any row of the two tables (#299). The one with internal flow shows that it did.
+    [InlineData("httpInteractions diagrams", "Adds a line", "Reads an order", "Refuses a missing order")]
     public void A_scenario_with_a_diagram_or_with_calls_is_not_said_to_have_called_nothing(string leftOut, params string[] alsoSaid)
     {
         Assert.Equal([.. alsoSaid, Silent], SaidToHaveCalledNothing(MergedWithout(leftOut, _ => true)));

@@ -4329,8 +4329,9 @@ public static class ReportGenerator
         body.Append("</tbody></table>");
         body.Append("</div>"); // close param-table-wrapper
 
-        // Detail panels (steps, failure) — rendered below the parameter table
-        var hasAnyDetail = scenarios.Any(s => s.Steps is { Length: > 0 } || s.BackgroundSteps is { Length: > 0 } || s.Result == ExecutionResult.Failed);
+        // Detail panels (steps, attachments, failure) — rendered below the parameter table
+        var hasAnyDetail = scenarios.Any(s => s.Steps is { Length: > 0 } || s.BackgroundSteps is { Length: > 0 } || s.Result == ExecutionResult.Failed
+            || s.Attachments is { Length: > 0 } || !string.IsNullOrWhiteSpace(s.Description));
         if (hasAnyDetail)
         {
             body.Append($"<div class=\"param-detail-panels\">");
@@ -4412,6 +4413,16 @@ public static class ReportGenerator
                 (w?.ActivityHtml ?? "") == firstActivity && (w?.FlameHtml ?? "") == firstFlame);
         }
 
+        // A row that made no calls says so where a plain scenario would (#299): its calls decide, and not whether it or another row has a diagram. The line
+        // stands in the row's own element among the diagrams, which selectRow shows with the row.
+        bool CalledNothing(int ri) => testsWithCalls is not null && !testsWithCalls.Contains(scenarios[ri].Id);
+        void AppendRowsThatCalledNothing(Func<int, bool> says)
+        {
+            for (var ri = 0; ri < scenarios.Length; ri++)
+                if (says(ri))
+                    body.Append($"<div id=\"{prefix}-diagram-{ri}\"{(ri == 0 ? "" : " style=\"display:none\"")}>{NoInteractionsMarkerHtml}</div>");
+        }
+
         // Diagrams
         var hasAnySeqDiagrams = scenarios.Any(s => diagramsByTestId[s.Id].Any());
         var hasDiagramContent = hasAnySeqDiagrams || hasAnyWholeTestFlow;
@@ -4446,6 +4457,7 @@ public static class ReportGenerator
                             foreach (var s in scenarios)
                                 foreach (var diagram in firstDiagrams)
                                     searchIndexPieces[s.Id].Add(diagram.CodeBehind);
+                        AppendRowsThatCalledNothing(CalledNothing);
                     }
                 }
                 else
@@ -4456,8 +4468,6 @@ public static class ReportGenerator
                         var display = ri == 0 ? "" : " style=\"display:none\"";
                         body.Append($"<div id=\"{prefix}-diagram-{ri}\"{display}>");
                         var diagrams = diagramsByTestId[s.Id].ToArray();
-                        if (diagrams.Length == 0 && testsWithCalls is not null && !testsWithCalls.Contains(s.Id))
-                            body.Append(NoInteractionsMarkerHtml);
                         if (diagrams.Length > 0)
                         {
                             RenderDiagramsForScenario(body, diagrams, isPlantUmlBrowser, isInlineSvg, lazyLoadImages, ref plantUmlBrowserCounter, diagramDataMap, toggles.RawPlantUmlOpen);
@@ -4465,6 +4475,8 @@ public static class ReportGenerator
                                 foreach (var diagram in diagrams)
                                     searchIndexPieces[s.Id].Add(diagram.CodeBehind);
                         }
+                        if (CalledNothing(ri))
+                            body.Append(NoInteractionsMarkerHtml);
                         body.Append("</div>");
                     }
                 }
@@ -4542,6 +4554,10 @@ public static class ReportGenerator
 
             body.Append("</details>");
         }
+
+        // With a flow of its own a row shows what it did, as a plain scenario does.
+        if (!hasAnySeqDiagrams)
+            AppendRowsThatCalledNothing(ri => CalledNothing(ri) && wholeTestContents[ri] is null);
 
         body.Append("</details>");
     }

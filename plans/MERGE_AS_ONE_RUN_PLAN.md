@@ -588,7 +588,7 @@ On `main` after 5.44.0, a minor, over #152's 5.40.1.
   (`#suite-Orders.Tests`) and not its number, so a link that somebody keeps holds when another project is merged.
 - **Not done, by Q6:** a party's kind for each suite. No team has met it. Two projects that stub each other's services still leave the kind of both unknown,
   with a `PartyDisagreement` for each: #300. Two faults of a parameterised test's table that the work turned up are filed as well: #298, an object of a class for an
-  argument in a merged report, and #299, a row without calls in any report.
+  argument in a merged report, and #299, a row without calls in any report (fixed in 5.45.2).
 - **Checked:** 13 facts in a new class and 13 cases in the browser. 37 deliberate breaks, each caught, ten of them after a fact was added or sharpened for them. The ten projects of 2.1
   merged: 31 rows of ten suites for 27 connections, which 5.35.2 adds up to the diagram it draws of the ten reports themselves (T41).
 

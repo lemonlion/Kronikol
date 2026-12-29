@@ -4,6 +4,19 @@ All notable changes to this project will be documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/), and this project adheres to [Semantic Versioning](https://semver.org/).
 
+## [5.45.2] - 2026-12-29
+
+A patch (5.45.1 to 5.45.2): two things a table of a parameterised test left out, in a run's report and a merged one alike. Closes #299, found while building #153.
+
+### Fixed
+
+- **A row that made no calls says so.** A plain scenario without a call has the line "No interactions captured for this scenario."
+  (`ShowNoInteractionsMarker`, on by default). A row had it only where another row of its test had a diagram and it had none itself. So a theory whose rows
+  call nothing said nothing at all, and neither did a row whose diagram holds step bars or assertion notes and no arrow: a reader could not tell a row whose
+  calls were not captured from one that made none. A row is asked what a plain scenario is asked now, whether it made a call.
+- **A row's attachments and description are shown whatever its steps.** The part of the page that holds them was written only where some row of the test had steps or
+  failed. An attachment of a theory without steps whose rows all passed was in the data file and nowhere on the page.
+
 ## [5.45.1] - 2026-12-29
 
 A patch (5.45.0 to 5.45.1): bug fixes, with nothing new to call (`plans/HISTORY_SIZE_PLAN.md` R4, the last release for #246). History's
