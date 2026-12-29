@@ -317,9 +317,13 @@ public class OnDemandRenderingTests : PlaywrightTestBase
         // from a fresh cache (ReportTestHelper.WholePipeline).
         lock (ReportTestHelper.WholePipeline)
         {
+        // Its own calls and nobody else's: the process's log holds every test's, and Node draws each diagram as the report is
+        // written, so in CI's longest lane this took 8 to 13 minutes, with the lock held (2 seconds on its own).
+        using var ownCalls = RequestResponseLogger.IsolateForTests();
         DefaultDiagramsFetcher.Reset();
         RequestResponseLogger.LogPair("Order", order, HttpMethod.Post, new Uri("http://orders-api/orders"), "OrdersApi", "Test", statusCode: HttpStatusCode.Created);
         RequestResponseLogger.LogPair("Order", order, HttpMethod.Get, new Uri("http://stock-api/stock"), "StockApi", "OrdersApi");
+        Assert.All(RequestResponseLogger.RequestAndResponseLogs, call => Assert.Equal(order, call.TestId));
 
         ReportGenerator.CreateStandardReportsWithDiagrams(
             [new Feature { DisplayName = "Orders", Scenarios = [new Scenario { Id = order, DisplayName = "Order", Result = ExecutionResult.Passed }] }],
