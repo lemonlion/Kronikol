@@ -1,0 +1,24 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    Reads the calls of reports that real suites wrote, by the last two fingerprint rules. Another
+    checkout is read with -p:Kronikol=<its folder>.
+  -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net10.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <IsPackable>false</IsPackable>
+    <AssemblyName>Kronikol.Tests.PlantUml.Ikvm</AssemblyName>
+    <RootNamespace>HistorySizeSweep</RootNamespace>
+    <InvariantGlobalization>true</InvariantGlobalization>
+    <NoWarn>$(NoWarn);CS1591</NoWarn>
+    <Kronikol Condition="'$(Kronikol)' == ''">../../..</Kronikol>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="$(Kronikol)/src/Kronikol/Kronikol.csproj" />
+  </ItemGroup>
+
+</Project>

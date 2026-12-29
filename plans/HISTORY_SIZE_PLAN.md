@@ -879,3 +879,6 @@ Acceptance (`r4-acceptance.txt`): the plan's eleven cases; the stand-in shard on
 scenarios changed, no word of what it sent in the lines it wrote, and the old text gone with the last run under rule 12; its fragment 2.42 MB, under the
 2.5 the plan allows. 150,000 statements of nine databases grown from a grammar that shares no code with it read as made, and no text in one. With the
 database not named, 1 in 780 of them holds some. 298 mutants, each caught: 45 of the first 273 were noticed by nothing and have a fact each now.
+
+Read after the release over the 2,010 reports real suites had left on the machine, BreakfastProvider's among them (`sweep.txt`): of 36,316 statements 149 have
+another key than under rule 12. They are numbers with a fraction, the booleans that LINQ writes into Cosmos DB's statements, and one broken body of a test.

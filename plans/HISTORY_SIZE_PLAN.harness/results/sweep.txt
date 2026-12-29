@@ -1,0 +1,38 @@
+Written on 2026-12-29 by sweep/ at 5.45.1, over every report under the owner's code folder and temp folder that a test suite wrote, BreakfastProvider's among
+them, and none that this plan's own labs made. Keys only: what was sent stays on the machine.
+
+2010 reports (146 files were none); 36316 calls with a statement, 36167 with one key under both rules, 149 with another, 11 such pairs of keys
+SqlServer 28802, SQL 5626, CosmosDB 1437, ClickHouse 160, MongoDB 112, BigQuery 95, Spanner 84
+[30] CosmosDB
+   12: SELECT VALUE root FROM root WHERE ((false OR (root["EntityType"] = "{v}")) AND (true OR (root["EntityId"] = "{v}")))
+   13: SELECT VALUE root FROM root WHERE (({b} OR (root["EntityType"] = "{v}")) AND ({b} OR (root["EntityId"] = "{v}")))
+[21] BigQuery
+   12: {"rows":[{"insertId":"{v}","json":{"usage_id":"{v}","ingredient_name":"{v}","quantity_used":{n}.{n},"unit":"{v}","recipe…
+   13: {"rows":[{"insertId":"{v}","json":{"usage_id":"{v}","ingredient_name":"{v}","quantity_used":{n},"unit":"{v}","recipe_nam…
+[21] BigQuery
+   12: {"rows":[{"insertId":"{v}","json":{"waste_id":"{v}","ingredient_name":"{v}","quantity_wasted":{n}.{n},"unit":"{v}","reci…
+   13: {"rows":[{"insertId":"{v}","json":{"waste_id":"{v}","ingredient_name":"{v}","quantity_wasted":{n},"unit":"{v}","recipe_n…
+[18] CosmosDB
+   12: SELECT VALUE root FROM root WHERE ((true OR (root["EntityType"] = null)) AND (false OR (root["EntityId"] = "{v}")))
+   13: SELECT VALUE root FROM root WHERE (({b} OR (root["EntityType"] = null)) AND ({b} OR (root["EntityId"] = "{v}")))
+[12] CosmosDB
+   12: SELECT VALUE root FROM root WHERE ((false OR (root["entityType"] = "{v}")) AND (true OR (root["entityId"] = "{v}")))
+   13: SELECT VALUE root FROM root WHERE (({b} OR (root["entityType"] = "{v}")) AND ({b} OR (root["entityId"] = "{v}")))
+[12] CosmosDB
+   12: SELECT VALUE root FROM root WHERE ((true OR (root["EntityType"] = null)) AND (true OR (root["EntityId"] = "{v}")))
+   13: SELECT VALUE root FROM root WHERE (({b} OR (root["EntityType"] = null)) AND ({b} OR (root["EntityId"] = "{v}")))
+[9] BigQuery
+   12: { "query": "SELECT
+   13: { "query": "{v}"
+[8] CosmosDB
+   12: SELECT VALUE root FROM root WHERE ((true OR (root["entityType"] = null)) AND (false OR (root["entityId"] = "{v}")))
+   13: SELECT VALUE root FROM root WHERE (({b} OR (root["entityType"] = null)) AND ({b} OR (root["entityId"] = "{v}")))
+[7] BigQuery
+   12: {"rows":[{"insertId":"{v}","json":{"calculation_id":"{v}","recipe_name":"{v}","ingredients":"{v}","total_cost":{n}.{n},"…
+   13: {"rows":[{"insertId":"{v}","json":{"calculation_id":"{v}","recipe_name":"{v}","ingredients":"{v}","total_cost":{n},"curr…
+[7] ClickHouse
+   12: SELECT station, avg(prep_seconds) AS avg_prep_seconds, quantile({n}.{n})(prep_seconds) AS p95_prep_seconds, count() AS t…
+   13: SELECT station, avg(prep_seconds) AS avg_prep_seconds, quantile({n})(prep_seconds) AS p95_prep_seconds, count() AS timin…
+[4] CosmosDB
+   12: SELECT VALUE root FROM root WHERE ((true OR (root["entityType"] = null)) AND (true OR (root["entityId"] = "{v}")))
+   13: SELECT VALUE root FROM root WHERE (({b} OR (root["entityType"] = null)) AND ({b} OR (root["entityId"] = "{v}")))
