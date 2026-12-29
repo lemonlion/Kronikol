@@ -16,7 +16,7 @@ function reset_filters() {
     var cw = document.getElementById('custom-duration-wrap');
     if (cw) cw.style.display = 'none';
     for (var i = 0; i < c.items.length; i++) c.items[i].dur = false;
-    // Clear the chips of tags (Happy paths with them) and dependencies. The modes reset to the report's
+    // Clear the chips of suites, tags (Happy paths with them) and dependencies. The modes reset to the report's
     // SEEDED defaults, not a literal (a hard-coded 'AND' would silently un-configure a report generated with an OR default).
     for (var family in FILTER_CHIP_ROWS) filter_chips(family).forEach(function(b) { set_chip_state(b, 'off'); });
     _tagMode = _tagModeDefault;
@@ -26,7 +26,7 @@ function reset_filters() {
     // and each row's ways (5.10.0), which the rows' Clear keeps; sync_group_clears below shows them
     _chipWays.tag = _tagWaysDefault;
     _chipWays.dependency = _depWaysDefault;
-    for (var i = 0; i < c.items.length; i++) { c.items[i].tag = false; c.items[i].dep = false; }
+    for (var i = 0; i < c.items.length; i++) { c.items[i].su = false; c.items[i].tag = false; c.items[i].dep = false; }
     sync_happy_paths();
     sync_group_clears();
     // Clear deep-search state (chip + in-flight queries)

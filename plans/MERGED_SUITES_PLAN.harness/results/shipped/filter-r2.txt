@@ -1,0 +1,14 @@
+Random checks of the filters' page in the bundled Chromium (probes/filter), on R2's code over 5.42.3.
+
+rnd.js, seeds 1 to 6 and 101 to 106: chips, statuses, a tag, suite: queries and links on a merge of three to nine projects, what shows held against the data file
+checks 540 bad 0
+walk.js, seeds 1 to 6: 24 random changes each, then Back through all of them and Forward again; the address, the chips, the field, the search, the tab and what shows
+checks 240 bad 0
+nf.js, seeds 1 to 16: Next Failure through filters, sorts, links, tabs, Back, Forward, closed rules and long tables; the count, the button, and what a press shows held against
+which test failed in the data file and the page's order
+checks 510 bad 0 (presses 180 to a data-driven test 100 far down its table 12 on from a hidden one 13 with none on show 29)
+
+A search on the page of one project with 2,000 tests and 400 tags: walks of the whole document to ask whether there are several projects
+before R2          1 (1 ms)
+R2 as first built  1,644 (380 to 402 ms in four runs)
+R2                 0

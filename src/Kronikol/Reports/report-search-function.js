@@ -116,7 +116,9 @@ if (typeof document !== 'undefined') {
 // feature:pancake is a scenario of a feature whose name holds "pancake" (quotes and commas as dep:), and a - right
 // before any qualifier negates it as !! does, -dep:payment as GitHub's search writes it (SEARCH_PLAN 4.4); tag: and
 // status: are words of the advanced search, as @ and $ are (advanced-search.js), and stay in the rest.
-var SEARCH_QUALIFIER = /(^|[\s(])(!!\s*|not\s+|-)?(dep|dependency|duration|is|feature):("[^"]*"|[^\s()"]+)/gi;
+// suite:orders is a scenario of a test project whose name holds "orders" (quotes and commas as dep:), in a merged report of
+// several (#152); on any other page it is no key, and the text it was.
+var SEARCH_QUALIFIER = /(^|[\s(])(!!\s*|not\s+|-)?(dep|dependency|duration|is|feature|suite):("[^"]*"|[^\s()"]+)/gi;
 var DURATION_UNIT = { ms: 1, s: 1000, m: 60000, min: 60000 };
 // a name's letters and digits, in every alphabet: until 5.2.7 only a to z and 0 to 9 were kept, so dep:Ödeme matched
 // Deme Service and a name in other letters (支付) was no name at all
@@ -166,6 +168,39 @@ function qualifier_feature_name(d) {
     }
     return d.featureName;
 }
+// the test projects of a merged report of several, each as a query's name is compared with it, and none of any other report's,
+// where suite: is no key: kept beside what else the page is read for once
+function page_suites() {
+    var c = typeof fc === 'function' ? fc() : null;
+    if (!c) return new Set();
+    if (!c.suiteNames) c.suiteNames = new Set((c.suites || []).map(function (s) { return qualifier_feature_text(s || 'no suite'); }));
+    return c.suiteNames;
+}
+// whether the page holds several test projects' features, and suite: is a key
+function several_suites() { return page_suites().size > 0; }
+// the page's features as a query can name them: by name, and in a merged report of several projects with the project after it
+function page_features() {
+    var c = typeof fc === 'function' ? fc() : null;
+    if (!c) return new Set();
+    if (!c.featureNames) {
+        c.featureNames = new Set();
+        c.items.forEach(function (d) { c.featureNames.add(qualifier_feature_name(d)); c.featureNames.add(d.featureWhole); });
+    }
+    return c.featureNames;
+}
+// the names a value asks for any of. A comma ends one, but for a comma that is in a whole name there is (known gives those), as the
+// query builder writes a name as it stands: suite:"Payments, nightly" is one project's, and no other's called Payments. No more words
+// are tried together than a name there is has: a pasted list of 1,200 held the page for ten seconds
+function qualifier_names(value, known) {
+    var parts = value.split(','), names = [], most = 0;
+    if (parts.length > 1) known().forEach(function (n) { most = Math.max(most, n.split(',').length); });
+    for (var i = 0, end; i < parts.length; i = end) {
+        end = i + 1;
+        for (var j = Math.min(parts.length, i + most); j > end; j--) if (known().has(qualifier_feature_text(parts.slice(i, j).join(',')))) end = j;
+        names.push(qualifier_feature_text(parts.slice(i, end).join(',')));
+    }
+    return names.filter(Boolean);
+}
 // one qualifier as a test of a scenario; null when it cannot be read, and it stays text
 function search_qualifier(key, value, negated, percentiles) {
     key = key.toLowerCase();
@@ -200,13 +235,22 @@ function search_qualifier(key, value, negated, percentiles) {
         if (!/^happy(-?paths?)?$/.test(value.toLowerCase())) return null;
         test = function (d) { return !!d.isHappy; };
     } else if (key === 'feature') {
-        var parts = value.split(',').map(qualifier_feature_text).filter(Boolean);
+        var parts = qualifier_names(value, page_features);
         if (!parts.length) return null;
         // feature:"Messages (Orders.Tests)", as the builder writes it, is one project's of several that have a Messages; what
         // only a suite's name holds is no part of a feature's, so a match begins in the name
         test = function (d) {
             var name = qualifier_feature_name(d);
             return parts.some(function (p) { var at = d.featureWhole.indexOf(p); return at >= 0 && at < name.length; });
+        };
+    } else if (key === 'suite') {
+        // a project's whole name is that project, though another's begins with it as Shop.Tests.EndToEnd does with Shop.Tests, and
+        // anything else is a part of a name
+        var all = page_suites(), whose = qualifier_names(value, page_suites);
+        if (!whose.length) return null;
+        test = function (d) {
+            var suite = qualifier_feature_text(feature_suite(d.f));
+            return whose.some(function (w) { return all.has(w) ? suite === w : suite.indexOf(w) >= 0; });
         };
     }
     if (!test) return null;
@@ -220,8 +264,10 @@ function split_search_qualifiers(input, statuses) {
     var quals = [], bad = [], inGroup = [], percentiles = {};
     var box = document.querySelector('.duration-filters');
     if (box) ['p50', 'p90', 'p95', 'p99'].forEach(function (k) { var v = parseFloat(box.getAttribute('data-' + k)); if (!isNaN(v)) percentiles[k] = v; });
+    var suites = several_suites();
     SEARCH_QUALIFIER.lastIndex = 0;
     var rest = input.replace(SEARCH_QUALIFIER, function (all, lead, negated, key, value, offset) {
+        if (key.toLowerCase() === 'suite' && !suites) return all;
         var place = qualifier_place(input, offset + lead.length);
         if (place === 'quoted') return all;
         var q = place === 'top' ? search_qualifier(key, value, !!negated, percentiles) : null;

@@ -1,3 +1,4 @@
+using Kronikol.History;
 
 namespace Kronikol.Query;
 
@@ -241,10 +242,12 @@ public static partial class QueryCommand
     {
         // An address narrows the listing to one scenario. It used to be parsed and thrown away, so an
         // agent that had narrowed got the whole run back with nothing saying it had not been narrowed.
-        var scope = index.Scenarios.AsEnumerable();
+        if (!TryOfSuite(index, options, error, out var whole))
+            return 2;
+        var scope = whole.AsEnumerable();
         if (options.Positional.Count > 0)
         {
-            if (!TryScenario(index, options, error, out var one, out var step))
+            if (!TryScenario(index, options, error, out var one, out var step) || !TryAmong(whole, one, options, error))
                 return 2;
 
             scope = [one];
@@ -277,8 +280,8 @@ public static partial class QueryCommand
         {
             writer.Note("no scenarios matched");
             NoteWarmedOut();
-            var notATest = index.Scenarios.Count(s => s.NotATest);
-            writer.Footer($"{index.Scenarios.Count - notATest} scenarios in the report" + (notATest > 0 ? $" · {notATest} not a test" : ""));
+            var notATest = whole.Count(s => s.NotATest);
+            writer.Footer($"{whole.Count - notATest} scenarios in the {(options.SuiteOverride is null ? "report" : "suite")}" + (notATest > 0 ? $" · {notATest} not a test" : ""));
             return 0;
         }
 
@@ -353,6 +356,34 @@ public static partial class QueryCommand
         scenario.NotATest ? QueryWriter.WithMember(item, "notATest", true)
         // Nor is its result a verdict where the report says that it is a default, and neither is said where it is not so.
         : scenario.ResultDefaulted ? QueryWriter.WithMember(item, "resultDefaulted", true) : item;
+
+    /// <summary>
+    /// What a listing of scenarios is over: all of the report's, or with <c>--suite</c> those of one test project of a merged report
+    /// that holds several (#152, plans/MERGED_SUITES_PLAN.md 6). A suite the report does not hold is refused, naming those it does.
+    /// </summary>
+    private static bool TryOfSuite(ReportIndex index, QueryOptions options, TextWriter error, out IReadOnlyList<ScenarioEntry> scenarios)
+    {
+        scenarios = index.Scenarios;
+        if (options.SuiteOverride is not { } name)
+            return true;
+        var suite = HistorySuites.Asked(name);
+        if (!ReportHistory.Holds(index, suite, error))
+            return false;
+        scenarios = [.. index.Scenarios.Where(s => string.Equals(s.Suite, suite, StringComparison.Ordinal))];
+        return true;
+    }
+
+    /// <summary>The project that was asked for, as a hint has to ask for it again; nothing where none was.</summary>
+    private static string OfTheSuite(QueryOptions options) => options.SuiteOverride is { } suite ? $" --suite {QueryOptions.Quote(suite)}" : "";
+
+    /// <summary>Whether the scenario asked for by its address is one of the suite asked for beside it; refused where not.</summary>
+    private static bool TryAmong(IReadOnlyList<ScenarioEntry> scenarios, ScenarioEntry one, QueryOptions options, TextWriter error)
+    {
+        if (options.SuiteOverride is not { } name || scenarios.Contains(one))
+            return true;
+        Refuse(error, RefusalKinds.NotFound, $"{one.Address} is a scenario of {HistorySuites.Name(one.Suite)}, and --suite {HistorySuites.Name(HistorySuites.Asked(name))} was asked for.");
+        return false;
+    }
 
     private static bool Matches(ScenarioEntry scenario, QueryOptions options) =>
         MatchesBesidesTime(scenario, options)

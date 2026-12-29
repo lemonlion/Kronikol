@@ -126,6 +126,115 @@ public class MergedSuitesQueryTests : IDisposable
         Assert.All(Items(verb, unnamed), row => Assert.Equal(JsonValueKind.Null, row.GetProperty("suite").ValueKind));
     }
 
+    // ─── --suite on the verbs that list scenarios (plans/MERGED_SUITES_PLAN.md 6) ──
+
+    private string[] Addresses(params string[] args) => [.. Items(args).Select(row => row.GetProperty("address").GetString()!)];
+
+    [Fact]
+    public void A_listing_of_one_project_is_its_scenarios_under_the_reports_addresses()
+    {
+        var (merged, _, _, _) = Three();
+
+        Assert.Equal(["s1", "s2"], Addresses("scenarios", merged, "--suite", Orders));
+        Assert.Equal(["s3"], Addresses("scenarios", merged, "--suite", Payments));
+        Assert.Equal(["s0"], Addresses("scenarios", merged, "--suite", "(no suite)"));
+        Assert.Equal(["s2"], Addresses("scenarios", merged, "--suite", Orders, "--result", "Passed"));
+        Assert.Equal(["s1"], Addresses("failures", merged, "--suite", Orders));
+        Assert.Equal(["s1"], Addresses("repro", merged, "--suite", Orders));
+        Assert.Empty(Addresses("failures", merged, "--suite", Payments));
+        Assert.Equal("2", Query("scenarios", merged, "--suite", Orders, "--count").Out.Trim());
+        Assert.Equal("0", Query("failures", merged, "--suite", Payments, "--count").Out.Trim());
+        // What is said of the run is said of the project that was asked for.
+        Assert.Contains("1 scenarios, all passed", Query("failures", merged, "--suite", Payments).Out, StringComparison.Ordinal);
+        Assert.Contains("nothing failed", Query("repro", merged, "--suite", Payments).Out, StringComparison.Ordinal);
+        Assert.Contains("2 scenarios in the suite", Query("scenarios", merged, "--suite", Orders, "--grep", "nothing has this name").Out, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void The_assertions_of_one_project_are_its_own()
+    {
+        Scenario Asserts(string id, bool failed) => S("Handles the message", failed: failed, id: id) with
+        {
+            Steps = [new ScenarioStep { Keyword = "Then", Text = $"the status is 201 in {id}", Status = failed ? ExecutionResult.Failed : ExecutionResult.Passed, IsAssertion = true }]
+        };
+        var merged = Merge("asserted", Shard("a", Orders, Asserts("o", failed: true)), Shard("b", Payments, Asserts("p", failed: false)));
+
+        Assert.Equal([Orders, Payments], Items("assertions", merged).Select(row => row.GetProperty("suite").GetString()));
+        Assert.Equal([Payments], Items("assertions", merged, "--suite", Payments).Select(row => row.GetProperty("suite").GetString()));
+        Assert.Contains("nothing failed", Query("assertions", merged, "--suite", Payments, "--failed").Out, StringComparison.Ordinal);
+    }
+
+    [Theory]
+    [InlineData("scenarios")]
+    [InlineData("failures")]
+    [InlineData("repro")]
+    [InlineData("assertions")]
+    public void A_project_the_report_does_not_hold_is_refused_naming_those_it_does(string verb)
+    {
+        var (merged, orders, _, unnamed) = Three();
+
+        foreach (var (report, holds) in new[] { (merged, "(no suite), Orders.Tests, Payments.Tests"), (orders, Orders), (unnamed, "(no suite)") })
+        {
+            var said = Query(verb, report, "--suite", "Stock.Tests");
+            Assert.Equal(2, said.Exit);
+            Assert.Contains($"No suite Stock.Tests in {Path.GetFileName(report)}. It holds: {holds}.", said.Err, StringComparison.Ordinal);
+        }
+        Assert.Equal(0, Query(verb, orders, "--suite", Orders).Exit);
+        // One asked for by its address has to be the project's.
+        var another = Query(verb, merged, "s3", "--suite", Orders);
+        Assert.Equal(2, another.Exit);
+        Assert.Contains("s3 is a scenario of Payments.Tests, and --suite Orders.Tests was asked for.", another.Err, StringComparison.Ordinal);
+        Assert.Equal(0, Query(verb, merged, "s1", "--suite", Orders).Exit);
+    }
+
+    /// <summary>
+    /// Two projects' tests can have one id, as a host that counts them gives it, and a merge numbers the later one. Beside --suite the id is that project's
+    /// own, as its own report has it; until then the answer was that several scenarios have it.
+    /// </summary>
+    [Fact]
+    public void A_test_id_is_looked_up_in_the_project_asked_for()
+    {
+        var (merged, _, _, _) = Three();
+
+        Assert.Contains("2 scenarios answer to id t-1", Query("scenarios", merged, "id:t-1").Err, StringComparison.Ordinal);
+        foreach (var verb in new[] { "scenarios", "failures", "repro" })
+            Assert.Equal(["s1"], Addresses(verb, merged, "id:t-1", "--suite", Orders));
+        Assert.Equal(["s3"], Addresses("scenarios", merged, "id:t-1", "--suite", Payments));
+        Assert.Equal(0, Query("assertions", merged, "id:t-1", "--suite", Payments).Exit);
+
+        // One the project does not have is refused as before: as another's, or as nobody's.
+        Assert.Contains("2 scenarios answer to id t-1", Query("scenarios", merged, "id:t-1", "--suite", "(no suite)").Err, StringComparison.Ordinal);
+        Assert.Contains("No scenario with id t-9", Query("scenarios", merged, "id:t-9", "--suite", Orders).Err, StringComparison.Ordinal);
+    }
+
+    /// <summary>What a listing of one project says to ask next is of that project, and can be pasted: a shell ends a command at an ampersand.</summary>
+    [Fact]
+    public void What_to_ask_next_is_of_the_project_asked_for()
+    {
+        const string research = "R&D.Tests";
+        var merged = Merge("research", Shard("a", research, S("Test 1")), Shard("b", Orders, S("Test 1", failed: true)));
+
+        Assert.Contains("1 scenarios, all passed · next: scenarios --suite \"R&D.Tests\"", Query("failures", merged, "--suite", research).Out, StringComparison.Ordinal);
+        Assert.Contains("next: failures --suite \"R&D.Tests\" · scenarios --suite \"R&D.Tests\"", Query("repro", merged, "--suite", research).Out, StringComparison.Ordinal);
+        Assert.DoesNotContain("services", Query("failures", merged, "--suite", research).Out, StringComparison.Ordinal);
+        // Without it, as before.
+        Assert.Contains("all passed · next: scenarios · services", Query("failures", Merge("green", Shard("c", research, S("Test 1")))).Out, StringComparison.Ordinal);
+    }
+
+    /// <summary>The next page is asked for in the same project.</summary>
+    [Fact]
+    public void The_next_page_of_one_project_is_that_projects()
+    {
+        var merged = Merge("paged", Shard("a", Orders, [.. Enumerable.Range(1, 5).Select(i => S($"Test {i}"))]), Shard("b", Payments, S("Test 1")));
+        var root = JsonDocument.Parse(Query("scenarios", merged, "--suite", Orders, "--limit", "2", "--json").Out).RootElement;
+
+        string[] next = [.. root.GetProperty("next").EnumerateArray().Skip(1).Select(a => a.GetString()!)];
+
+        Assert.Contains("--suite", next);
+        Assert.Equal(["s2", "s3"], JsonDocument.Parse(Query(next).Out).RootElement.GetProperty("items").EnumerateArray().Select(row => row.GetProperty("address").GetString()));
+        Assert.Equal(5, root.GetProperty("total").GetInt32());
+    }
+
     /// <summary>One id that fits several scenarios is answered with the list of them, which has to tell them apart.</summary>
     [Fact]
     public void The_list_of_what_an_id_fits_says_whose_each_is()

@@ -749,6 +749,7 @@
             if (i < 1) return;
             var k = p.substring(0, i), v = p.substring(i + 1);
             if (k === 'status') decode(v).split(',').forEach(function (s) { out['status:' + s] = '1'; });
+            else if (k === 'suites') v.split(',').forEach(function (s) { out['suite:' + decode(s)] = '1'; });
             else if (k === 'deps' || k === 'depx') decode(v).split(',').forEach(function (s) { out['dep:' + s] = k; });
             else if (k === 'tags' || k === 'tagx' || k === 'cats') v.split(',').forEach(function (s) { out['tag:' + decode(s)] = k; });
             else if (k === 'hp' || k === 'hpx') out.hp = k;

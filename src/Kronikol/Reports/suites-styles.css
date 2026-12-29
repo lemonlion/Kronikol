@@ -8,6 +8,9 @@
         }
         /* a column gets as narrow as its words allow, and a word that may break anywhere allows everything */
         .feature-summary-table .feature-suite { overflow-wrap: break-word; }
+        /* among the search's suggestions and beside its results a project's name is read to its end: two that begin alike differ there */
+        .search-option-wraps .search-option-label, .search-side-name.wraps { white-space: normal; overflow: visible; overflow-wrap: anywhere; }
+        .search-option-wraps .search-option-detail { flex: none; }
         .history-suites-wrap { overflow-x: auto; }
         .history-suites { border-collapse: collapse; margin: 8px 0 12px; }
         .history-suites th, .history-suites td { text-align: left; padding: 4px 16px 4px 0; border-bottom: 1px solid var(--kron-hairline); overflow-wrap: break-word; }

@@ -24,6 +24,7 @@ Usage:
 Only in the real tool (not missing from the report — missing from this fallback):
     values (aggregation), interactions, flow, assertions, annotations, body, note,
     diagram, compare, diff, and the extended --path grammar ([*], ..name, ['a.b'], .length()).
+    An option that is not above, such as --suite or --json, is refused.
 """
 
 import base64
@@ -734,6 +735,11 @@ COMMANDS = {
 }
 
 
+# The options each command has here; the tool has more. And the commands that take the report alone.
+OPTIONS = {"grep": ("--values",), "http": ("--keys", "--path", "--out")}
+WHOLE = ("summary", "failures")
+
+
 def main():
     # Piped on Windows, Python writes the console's code page, which has no arrows: every `http` line crashed.
     for stream in (sys.stdout, sys.stderr):
@@ -746,8 +752,17 @@ def main():
         print(__doc__)
         sys.exit(2)
 
+    command, args = sys.argv[1], sys.argv[3:]
+    # Dropped without a word, --suite gave every project's failures as one's. What grep looks for, its first, is no option.
+    for arg in args[1:] if command == "grep" else args:
+        if arg.startswith("--") and arg not in OPTIONS.get(command, ()):
+            die(f"{arg} is not in this fallback: install the tool (dotnet tool install -g Kronikol.Tool), or ask without it.")
+    # Nor is an address: `failures <report> s1` gave every failure as that scenario's.
+    if args and command in WHOLE:
+        die(f"{command} takes only the report in this fallback, not {args[0]}: read one scenario with `steps <report> s3`, or install "
+            "the tool (dotnet tool install -g Kronikol.Tool).")
     path, report = load(sys.argv[2])
-    COMMANDS[sys.argv[1]](path, report, sys.argv[3:])
+    COMMANDS[command](path, report, args)
 
 
 if __name__ == "__main__":

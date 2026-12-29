@@ -1,7 +1,7 @@
 # Merged suites plan: #152
 
 **Written:** 2026-12-27, at 5.35.2 (main at `895980fe`). **Status: green-lit in full 2026-12-28, every question of section 12 at its
-recommendation. R1 shipped as 5.40.1, #152 closed; R2 to follow. The record is section 15, with what was built otherwise than planned.** An
+recommendation. R1 shipped as 5.40.1, #152 closed; R2 as 5.44.0. Complete. The record is section 15, with what was built otherwise than planned.** An
 independent review of the plan broke several rules of its first version, each by a run or in the source; the design below has its corrections, and §8 says
 which of them the prototype has.
 
@@ -580,12 +580,61 @@ Built as §5 says, on a main that has #230. The prototype was a guide, and none 
   is made of a rule somebody has thought of.
 - **Looking at it.** The pages were looked at in light, dark and at a phone's width, which no fact had asked for: the names cut at any letter were found there.
 
-**Tests.** - 197 cases in six new classes of core facts. Of the 150 there were before the reviews, 130 fail on 5.37.0's code. 22 cases of the search's own tests, and 13 facts in the browser.
+**Tests.**
+
+- 197 cases in six new classes of core facts. Of the 150 there were before the reviews, 130 fail on 5.37.0's code. 22 cases of the search's own tests, and 13 facts in the browser.
 - 121 deliberate breaks of the code and the page's scripts, each caught.
 - Projects, runs, re-runs and merges made at random. What the merge, its gate and its queries say of each project is held against what the last release says of
   that project's own report: 90 worlds and 120 merges against 5.38.1, and 160 and 320 against 5.37.0 on the way, without a difference.
 - An independent review of the code, repeated on what it led to, and one of the texts. The code's found that the gate over a merge could pass a test that
   had just broken, where the projects' reports were of two runs or one of them held no test. That and what else they found is fixed, each fault with its fact.
+
+### 15.2 R2, shipped as 5.44.0 (2026-12-29)
+
+Built as §6 says. What differs, and why:
+
+| Where | What was built |
+|---|---|
+| `suite:` | A project's whole name is that project alone, and anything else a part of a name. §6 had it like `feature:`, a part of a name always: over `Shop.Tests`, `Shop.Tests.EndToEnd` and `Shop.Tests.SearchEngine`, which is how a repository names its test projects, there was then no way to ask for the first but to leave every other out by name, and the sidebar said 9, 4 and 2 of 9 results. It could not have waited for a later release: a link keeps its `suite:`, and would have meant something else |
+| A comma | A comma in the whole name of a feature or a project there is separates nothing. The query builder writes a name as it stands, and `feature:"Runs, then stops"` had asked for two since 5.11.0 |
+| A link to a project the report does not hold | Shows none, and a chip that names it. A link kept from a merge of all the projects, opened on one of some of them, showed the others' tests under its filter. Tags and dependencies are read as before: one that is not here chooses nothing |
+| `--suite` | On `repro` and `assertions` too, which list scenarios as the two that §6 means do. An `id:` beside it is that project's, as a host that counts its tests gives every project a `0-1001` |
+| The row | A name goes on to the next line after a dot, in the chips, the sidebar and the suggestions: names that begin alike were cut to the same text |
+
+**What the review found.** One reviewer that had not seen the work, against the built tool, with worlds of its own (names with commas, quotes, brackets, names inside
+names, forty projects): the two rows on `suite:` and the comma, which would have held the release, and smaller faults. Those that are older than the row, as
+Next Failure going through failures that a filter hid, are under Fixed in the changelog. 180 random filters, 158 random steps of Back and Forward and 35,000 random queries had no fault.
+Its measure of the sidebar's counts (97 ms a drawing with 40 projects) led to a worse one on the page of one project: whether there were several was asked by
+walking the document, 1,644 times in a search of 2,000 tests with 400 tags, 380 ms. The page is read once for it now.
+
+Read again with what it had found put right, it found faults of the fixes: *Next Failure* forgot its place when a filter hid the failure it stood on, or a link
+went to a hidden one, and began again; its count was of tests in the page as written and of cards after any filter; and `feature:` with a pasted list of 1,200 words held
+the page for ten seconds, as every way of joining them was tried for a name with commas. Reading what was written for those found three more, older than the row: *Next
+Failure* went to what is no test, left a failure in a closed rule where nobody saw it, and a tag called `constructor` had no count. And random walks of *Next
+Failure* found a fourth: a sort moves the failure the count stands on, and the count stood still. A third reading had nothing to hold the release: a failed row far down
+a long table was chosen and out of sight, as it was for a link to it; the sidebar, told to make one row of two names that are one to a query, did so for two tags that
+were not, as a tag with a double quote in its name could not be asked for at all; and a data-driven group of what is no test was a failure to go to.
+
+**Left as they are.** The Summary table is no list the filters touch, on any page. The count of a chip has the scenarios that are no tests in it, as a tag's has. Where a
+project is called `no suite`, `--suite "no suite"` gives those that name none; and the link the "No suite" chip writes opens a project called `__none__` in a report that holds
+one. Two rows of a data-driven test with the same values share
+one id, so the address after a press can name the first of them, which passed, as such a link does everywhere. The search's files weigh 1.1 KB more as written and
+0.4 KB compressed, under both of their ceilings still, the first by a few bytes: whoever adds to them next has that to choose.
+
+**Deliberate breaks.** 91, each caught, each run with a copy of the test programs to itself. Two runs of one class in one folder write the same files, and one that failed for that
+had been taken for a break that is caught. Looked at again, three had a fact written for them: the chip for the projects without a name was not known as one, `suite:`
+was among the builder's keys on every page, and a row of the sidebar could go on inside a word.
+
+**Tests.**
+
+- 31 cases in the browser, 44 of the search's own tests, and 19 of the page's markup, the verbs and the skill's script. Those for what the review and
+  the random checks found failed first.
+- 91 deliberate breaks, each caught.
+- Random checks of the page: chips, statuses, `suite:` queries and links over 12 merges of three to nine projects, what shows held against the data file, 540 of
+  them; 240 steps of Back and Forward through random changes of the filters, the search and the tab; and 510 steps of *Next Failure* over 16 merges, through
+  filters, sorts, links, tabs, Back, closed rules and long tables, 180 of them presses. None wrong.
+- An independent review of the built release, three times over. It found that `suite:` could not ask for a project whose name begins another's, which is how
+  most repositories name their test projects, and most of what is under Fixed.
 
 ## Appendix A. Harness
 

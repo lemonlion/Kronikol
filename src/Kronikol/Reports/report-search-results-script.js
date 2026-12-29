@@ -256,7 +256,9 @@
         if (o.title) b.title = o.title;
         if (o.dot) b.appendChild(el('span', 'search-side-dot status-' + o.dot.toLowerCase()));
         else if (o.icon) b.appendChild(el('span', 'search-side-icon search-side-icon-' + o.icon));
-        b.appendChild(el('span', 'search-side-name', o.name));
+        var name = el('span', 'search-side-name' + (o.wraps ? ' wraps' : ''), o.name);
+        if (o.wraps) go_on_after_dots(name);
+        b.appendChild(name);
         if (o.count !== undefined && o.count !== null) {
             var c = el('span', o.pill ? 'search-side-pill' : 'search-side-count', String(o.count) + (o.growing ? '…' : ''));
             var hid = el('span', 'search-visually-hidden', o.pill ? ' results' : '');
@@ -304,12 +306,13 @@
         into.appendChild(places);
         // STATUS, TAGS, DEPENDENCIES: the search narrowed, each counted over its results (Q9)
         facetStatus(r, into);
+        if (several_suites()) facetNames(r, into, 'suite', 'Suites', 'More suites…');
         facetNames(r, into, 'tag', 'Tags', 'More tags…');
         facetNames(r, into, 'dep', 'Dependencies', 'More dependencies…');
         // ADVANCED: a key written into the search, the builder open at its values (G29)
         into.appendChild(sideHeading('Advanced'));
         var adv = el('ul', 'search-side-list');
-        [['Feature', 'feature:'], ['Tag', 'tag:'], ['Dependency', 'dep:'], ['Status', 'status:'], ['Duration', 'duration:'], ['Happy paths', 'is:happy']].forEach(function (a) {
+        [['Feature', 'feature:']].concat(several_suites() ? [['Suite', 'suite:']] : [], [['Tag', 'tag:'], ['Dependency', 'dep:'], ['Status', 'status:'], ['Duration', 'duration:'], ['Happy paths', 'is:happy']]).forEach(function (a) {
             adv.appendChild(sideRow({ name: a[0], icon: 'plus', title: a[1] === 'is:happy' ? 'Only the happy paths' : 'Write ' + a[1] + ' into the search',
                 act: function () {
                     var q = applied(), text = (q ? q + ' ' : '') + a[1];
@@ -365,7 +368,7 @@
     // the spans of the query (advanced-search.js's searchQuerySpans), each with the depth of brackets it stands in, and
     // whether an or stands outside every bracket: || or a legacy tag expression's or, which binds looser than a space
     function spansOf(q) {
-        var sp = typeof searchQuerySpans === 'function' ? searchQuerySpans(q, {}) : [], depth = 0, or = false;
+        var sp = typeof searchQuerySpans === 'function' ? searchQuerySpans(q, { suites: several_suites() }) : [], depth = 0, or = false;
         sp.forEach(function (s) {
             var t = s.kind === 'operator' ? q.substring(s.start, s.end).trim().toLowerCase() : '';
             if (t === ')') depth = Math.max(0, depth - 1);
@@ -391,14 +394,14 @@
             var op = b >= 0 && sp[b].kind === 'operator' ? q.substring(sp[b].start, sp[b].end).trim().toLowerCase() : '';
             var neg = op === '-' || op === '!!' || op === 'not', text = q.substring(v.start, v.end);
             out.push({ key: sp[k].key, value: text.charAt(0) === '"' ? text.slice(1, -1) : text, neg: neg, start: neg ? sp[b].start : sp[k].start, end: v.end,
-                whole: v.kind === 'value' && (sp[k].key === 'dep' || (sp[k].depth === 0 && !read.or)) });
+                whole: v.kind === 'value' && (sp[k].key === 'dep' || sp[k].key === 'suite' || (sp[k].depth === 0 && !read.or)) });
         }
         return out;
     }
     // where the query has key:value narrowing the whole search: 'in', 'out' when it leaves those out, else 'off'
     function rowState(q, key, value) {
-        var v = value.toLowerCase(), st = 'off';
-        qualifiersOf(q).forEach(function (x) { if (x.whole && x.key === key && x.value.toLowerCase() === v) st = x.neg ? 'out' : 'in'; });
+        var v = plain(value), st = 'off';
+        qualifiersOf(q).forEach(function (x) { if (x.whole && x.key === key && plain(x.value) === v) st = x.neg ? 'out' : 'in'; });
         return st;
     }
     // the query without each qualifier of key that a row stands for and pick(x) chooses: an operator each leaves dangling
@@ -446,6 +449,8 @@
         });
         return out + q.substring(at);
     }
+    // a value as two are compared: without its case, and its double quotes, which written() leaves out
+    function plain(v) { return v.replace(/"/g, '').toLowerCase(); }
     // a value as the query writes it: in quotes where a space, a quote, a bracket, a comma or an operator would end it
     function written(v) { return /^[^\s"(),&|!]+$/.test(v) && v.charAt(0) !== '-' ? v : '"' + v.replace(/"/g, '') + '"'; }
     // the execution results, one at a time in the search; a history verdict (status:flaky) is not one of them
@@ -454,13 +459,13 @@
     // narrowed to goes as one goes in. A tag: or status: is read inside the boolean expression, so a query with an or
     // outside every bracket goes in one first
     function narrowTo(key, value, to) {
-        var v = value.toLowerCase();
+        var v = plain(value);
         var q = without(applied(), key, function (x) {
-            var w = x.value.toLowerCase();
+            var w = plain(x.value);
             return w === v || (key === 'status' && to === 'in' && !x.neg && RESULTS.indexOf(w) >= 0);
         });
         if (to !== 'off') {
-            if (key !== 'dep') { q = advancedForm(q); if (spansOf(q).or) q = '(' + q + ')'; }
+            if (key !== 'dep' && key !== 'suite') { q = advancedForm(q); if (spansOf(q).or) q = '(' + q + ')'; }
             q = (q ? q + ' ' : '') + (to === 'out' ? '-' : '') + key + ':' + written(key === 'status' ? v : value);
         }
         // the search run again with its new query, one entry, on its first page
@@ -485,21 +490,24 @@
     }
     // the tags or the dependencies the results carry, most first, and any the query names besides
     function facetNames(r, into, key, title, moreText) {
-        var q = applied(), counts = {};
+        // names that are one to a query are one row (no plain objects: a tag can be called constructor)
+        var q = applied(), counts = Object.create(null), spelt = Object.create(null);
         r.all.forEach(function (x) {
-            if (key === 'tag') tag_names(x.item.el).forEach(function (t) { counts[t] = (counts[t] || 0) + 1; });
-            else x.item.deps.forEach(function (d) { counts[d] = (counts[d] || 0) + 1; });
+            var its = key === 'suite' ? [feature_suite(x.item.f)] : key === 'tag' ? tag_names(x.item.el) : x.item.deps;
+            new Set(Array.from(its, function (name) { var p = plain(name); return spelt[p] = spelt[p] || name; }))
+                .forEach(function (name) { counts[name] = (counts[name] || 0) + 1; });
         });
         var names = Object.keys(counts);
         qualifiersOf(q).forEach(function (x) {
-            var v = x.value.toLowerCase();
-            if (x.whole && x.key === key && !names.some(function (n) { return n.toLowerCase() === v; })) names.push(x.value);
+            var v = plain(x.value);
+            if (x.whole && x.key === key && !(v in spelt)) names.push(spelt[v] = x.value);
         });
-        // a dependency's row counts what its click keeps: dep: matches a name inside a name, as Orders does Orders Archive
-        // (5.12.0: until then a row counted its own name, and its click kept more than it said)
-        if (key === 'dep' && typeof qualifier_name === 'function') names.forEach(function (name) {
-            var w = qualifier_name(name);
-            if (w) counts[name] = r.all.filter(function (x) { return Array.from(x.item.deps || []).some(function (d) { return qualifier_name(d).indexOf(w) >= 0; }); }).length;
+        // a row counts what its click keeps: dep:Orders is Orders Archive too, and the query can name part of a name, or several
+        // (a tag's or a project's own row is itself alone)
+        names.forEach(function (name) {
+            if (key !== 'dep' && name in counts) return;
+            var keeps = search_qualifier(key, name.replace(/"/g, ''), false, {});
+            if (keeps) counts[name] = r.all.filter(function (x) { return keeps(x.item); }).length;
         });
         var rows = names.map(function (name) { return { name: name, n: counts[name] || 0, st: rowState(q, key, name) }; });
         if (!rows.length) return;
@@ -509,7 +517,7 @@
         var top = moreOpen[key] ? rows : rows.slice(0, 10);
         top.forEach(function (x) {
             var term = key + ':' + written(x.name);
-            list.appendChild(sideRow({ name: x.name, count: x.n, pressed: true, current: x.st !== 'off',
+            list.appendChild(sideRow({ name: x.name, wraps: key === 'suite', count: x.n, pressed: true, current: x.st !== 'off',
                 title: x.st === 'in' ? 'Take ' + term + ' out of the search' : x.st === 'out' ? 'Stop leaving these out of the search' : 'Narrow the search to the scenarios with ' + x.name + ' (' + term + ')',
                 act: function () { narrowTo(key, x.name, x.st === 'off' ? 'in' : 'off'); },
                 // Exclude: -key:value, which leaves them out of the search (G28), on a row that is off; a row that is on, or
@@ -619,7 +627,7 @@
         }
         item('Search syntax tips', 'How to write a search', function () { if (window.kronikol_search) window.kronikol_search.open({ tips: true }); });
         item('Export results as HTML', 'Download a copy of this report holding only the results', function () { export_search('html'); });
-        item('Export results as CSV', 'Download the results as a CSV file: feature, scenario, status' + ($('details.feature[data-suite]') ? ', duration in milliseconds and suite' : ' and duration in milliseconds'),
+        item('Export results as CSV', 'Download the results as a CSV file: feature, scenario, status' + (several_suites() ? ', duration in milliseconds and suite' : ' and duration in milliseconds'),
             function () { export_search('csv'); });
         kebab.addEventListener('click', function () { menu.hidden = !menu.hidden; kebab.setAttribute('aria-expanded', String(!menu.hidden)); });
         kebabWrap = el('span', 'search-kebab-wrap');
@@ -636,6 +644,7 @@
         is: 'is: takes happy',
         status: 'a status is passed, failed, skipped or bypassed, or one of this report’s history verdicts',
         feature: 'a feature is part of a feature’s name',
+        suite: 'a suite is part of a test project’s name',
         tag: 'a tag is a tag’s name'
     };
     var IN_GROUP = 'a qualifier inside a group that !! or not negates cannot narrow the search';

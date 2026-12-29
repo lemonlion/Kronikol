@@ -349,6 +349,13 @@ public class SearchBuilderTests : PlaywrightTestBase
         var names = await OptionNames();
         Assert.Contains("tag:smoke, 2 scenarios, Tags", names);
         Assert.DoesNotContain(names, n => n.StartsWith("tag:regression", StringComparison.Ordinal));
+
+        // The row's chip for the tests without one is no tag that a query can ask for.
+        await Expect(Page.Locator(".tag-toggle[data-none]")).ToHaveCountAsync(1);
+        await Input.FillAsync("tag:");
+        names = await OptionNames();
+        Assert.Contains("tag:smoke, 2 scenarios, Tags", names);
+        Assert.DoesNotContain(names, n => n.Contains("no suite", StringComparison.Ordinal) || n.Contains("ntagged", StringComparison.Ordinal));
     }
 
     // QB12

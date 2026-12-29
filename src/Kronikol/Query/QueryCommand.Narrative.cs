@@ -1,3 +1,4 @@
+using Kronikol.History;
 using Kronikol.Reports;
 using Kronikol.Tracking;
 
@@ -30,10 +31,12 @@ public static partial class QueryCommand
     {
         // `failures` prints step addresses (`s1/1.1`) and used to refuse to take one back: the positional
         // was parsed and discarded, so the whole run came back looking like the narrowed answer.
-        var scope = index.Scenarios.AsEnumerable();
+        if (!TryOfSuite(index, options, error, out var whole))
+            return 2;
+        var scope = whole.AsEnumerable();
         if (options.Positional.Count > 0)
         {
-            if (!TryScenario(index, options, error, out var one, out var step))
+            if (!TryScenario(index, options, error, out var one, out var step) || !TryAmong(whole, one, options, error))
                 return 2;
 
             scope = [one];
@@ -56,20 +59,22 @@ public static partial class QueryCommand
             // Counted, not inferred from the absence of failures. A scenario that was skipped did not
             // pass, and saying it did is the one line here that ends an investigation.
             // The run's tests: a scenario that is not a test (an ingest's fold) is named apart (plans/RUN_WINDOW_PLAN.md R1).
-            var tests = index.Scenarios.Where(s => !s.NotATest).ToList();
-            var notATest = index.Scenarios.Count - tests.Count;
+            var tests = whole.Where(s => !s.NotATest).ToList();
+            var notATest = whole.Count - tests.Count;
             var passed = tests.Count(s => s.Result.Equals("Passed", StringComparison.OrdinalIgnoreCase));
             // A bypassed scenario ran: a step of it was skipped over while the steps after it ran.
             var bypassed = tests.Count(s => s.Result.Equals("Bypassed", StringComparison.OrdinalIgnoreCase));
             var notRun = tests.Count - passed - bypassed;
             var notATestText = notATest > 0 ? $" · {notATest} not a test" : "";
+            // Of the project that was asked for; services has every project's calls and no way to ask for one's.
+            var next = OfTheSuite(options) is { Length: > 0 } its ? "scenarios" + its : "scenarios · services";
             writer.Footer(passed == tests.Count
-                ? $"{tests.Count} scenarios, all passed{notATestText} · next: scenarios · services"
+                ? $"{tests.Count} scenarios, all passed{notATestText} · next: {next}"
                 : $"{tests.Count} scenarios: {passed} passed"
                   + (notRun > 0 ? $", {notRun} did not run" : "")
                   + (bypassed > 0 ? $", {bypassed} bypassed" : "")
                   + notATestText
-                  + " · next: scenarios · services");
+                  + $" · next: {next}");
             return 0;
         }
 
@@ -332,17 +337,19 @@ public static partial class QueryCommand
     /// </remarks>
     private static int Repro(ReportIndex index, QueryOptions options, QueryWriter writer, TextWriter error)
     {
+        if (!TryOfSuite(index, options, error, out var whole))
+            return 2;
         IReadOnlyList<ScenarioEntry> scope;
         if (options.Positional.Count > 0)
         {
-            if (!TryScenario(index, options, error, out var one))
+            if (!TryScenario(index, options, error, out var one) || !TryAmong(whole, one, options, error))
                 return 2;
             scope = [one];
         }
         else
         {
             // the run's failed tests, as failures counts them: a scenario that is not a test is no failure of the run's
-            scope = index.Scenarios.Where(s => s.Failed && !s.NotATest).ToList();
+            scope = whole.Where(s => s.Failed && !s.NotATest).ToList();
         }
 
         if (options.Count)
@@ -354,8 +361,8 @@ public static partial class QueryCommand
         if (scope.Count == 0)
         {
             writer.Note("nothing failed");
-            var notATest = index.Scenarios.Count(s => s.NotATest);
-            writer.Footer($"{index.Scenarios.Count - notATest} scenarios{(notATest > 0 ? $" · {notATest} not a test" : "")} · next: failures · scenarios");
+            var notATest = whole.Count(s => s.NotATest);
+            writer.Footer($"{whole.Count - notATest} scenarios{(notATest > 0 ? $" · {notATest} not a test" : "")} · next: failures{OfTheSuite(options)} · scenarios{OfTheSuite(options)}");
             return 0;
         }
 
@@ -542,11 +549,13 @@ public static partial class QueryCommand
 
     private static int Assertions(ReportIndex index, QueryOptions options, QueryWriter writer, TextWriter error)
     {
-        var scope = index.Scenarios.AsEnumerable();
+        if (!TryOfSuite(index, options, error, out var whole))
+            return 2;
+        var scope = whole.AsEnumerable();
         string? stepScope = null;
         if (options.Positional.Count > 0)
         {
-            if (!TryScenario(index, options, error, out var one, out stepScope))
+            if (!TryScenario(index, options, error, out var one, out stepScope) || !TryAmong(whole, one, options, error))
                 return 2;
             scope = [one];
         }
@@ -577,7 +586,7 @@ public static partial class QueryCommand
             // Either way, if the report says scenarios failed, the answer must not read as "nothing did".
             var tracked = scope.Sum(s => s.AllSteps().Count(row => row.Step.IsAssertion
                                                                    && (stepScope is null || Address.PathCoveredBy(row.Path, stepScope))));
-            var failedScenarios = index.Scenarios.Count(s => s.Failed);
+            var failedScenarios = whole.Count(s => s.Failed);
             var still = failedScenarios > 0
                 ? $" · {failedScenarios} scenario{(failedScenarios == 1 ? "" : "s")} failed — `failures` has the message and the failing step"
                 : "";
@@ -882,7 +891,17 @@ public static partial class QueryCommand
             return TryStableId(index, address.StableId!, error, out scenario);
 
         if (address.Kind == AddressKind.TestId)
+        {
+            // Two projects' tests can have one id, 0-1001 in every host that counts them, and a merge numbers the later one. Beside --suite it
+            // is the one that project has; where it has none or several, what every other lookup says of the id is said (#152).
+            if (options.SuiteOverride is { } name && HistorySuites.Asked(name) is var suite
+                && index.Scenarios.Where(s => string.Equals(s.Suite, suite, StringComparison.Ordinal) && (s.Id == address.TestId || IsNumberedFrom(s.Id, address.TestId!))).ToList() is [var its])
+            {
+                scenario = its;
+                return true;
+            }
             return TryTestId(index, address.TestId!, error, out scenario);
+        }
 
         // A call, diagram or note address was read as its scenario, so `steps s0/i3` answered for all of s0 with
         // nothing said (#184's audit): the wider answer this method exists to refuse.

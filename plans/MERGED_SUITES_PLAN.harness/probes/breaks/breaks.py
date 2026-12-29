@@ -28,7 +28,7 @@ def m(number, facts, what, path, old, new):
 
 open(SRC + 'Kronikol/Mutant.cs', 'w', encoding='utf-8', newline='').write('''namespace Kronikol;
 
-internal static class Mutant
+public static class Mutant
 {
     private static readonly int Number = int.TryParse(Environment.GetEnvironmentVariable("KRON_MUTANT"), out var n) ? n : 0;
 
