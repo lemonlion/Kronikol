@@ -4,6 +4,8 @@
 // leaves out always means none of them), a chip with data-none stands for the scenarios with none, and the row's Clear
 // shows while one of its chips is set. Happy paths is the Happy Path chip under another face: Show, Only or Hide. A
 // category is one more tag (plans/TAGS_PLAN.md §4.8), and the Tags row's start mode is the report's TagFilterMode.
+// A merged report of several test projects has a Suites row too (#152, plans/MERGED_SUITES_PLAN.md 6), a chip a project: a
+// scenario is of one, so its chips only go on and off, and a second one adds its project's scenarios.
 var _tagModeDefault = '__TAG_MODE_DEFAULT__';
 var _tagMode = _tagModeDefault;
 // A row is two-way, its chips on or off, unless it is three-way (5.10.0, plans/REPORT_UI_FIXES_PLAN.md I1): while its own
@@ -22,6 +24,7 @@ var CHIP_WAYS_TITLES = {
     3: "Three-way chips: a click shows only a chip's scenarios, a second leaves them out (red), a third shows every scenario again. Click for two-way chips."
 };
 var FILTER_CHIP_ROWS = {
+    suite: { active: 'suite-active', exclude: 'suite-exclude' },
     tag: { active: 'tag-active', exclude: 'tag-exclude' },
     dependency: { active: 'dependency-active', exclude: 'dependency-exclude' }
 };
@@ -57,6 +60,35 @@ function set_chip_state(b, s) {
     b.setAttribute('aria-pressed', s === 'in' ? 'true' : s === 'out' ? 'mixed' : 'false');
     // a set chip always shows, in a long Tags row that starts without it too
     if (s !== 'off' && b.hidden) { b.hidden = false; sync_tag_more(); }
+    if (s === 'off' && b.hasAttribute('data-absent')) b.parentNode.removeChild(b);
+}
+// A test project's name is one long word, and two that begin alike differ at their ends: it goes on to the next line after a dot
+function go_on_after_dots(el) {
+    var texts = [], walk = document.createTreeWalker(el, 4);
+    while (walk.nextNode()) texts.push(walk.currentNode);
+    texts.forEach(function (t) {
+        for (var at = t.data.indexOf('.'); at >= 0 && at < t.data.length - 1; at = t.data.indexOf('.')) {
+            t = t.splitText(at + 1);
+            t.parentNode.insertBefore(document.createElement('wbr'), t);
+        }
+    });
+}
+// A link can name a test project the report holds no test of, as one kept from a merge that had it does (#152). It asks for no test that
+// is here, and showing every other project's would pass them off as its own: so it has a chip, for as long as it is on, that keeps none.
+function absent_suite_chip(value) {
+    var none = value === '__none__', row = filter_box_root().querySelector('.suite-filters .fltr-controls'), like = row && row.querySelector('.suite-toggle');
+    if (!like) return null;
+    var chip = like.cloneNode(false), name = none ? 'No suite' : value;
+    chip.className = 'suite-toggle' + (none ? ' suite-none' : '');
+    if (none) chip.setAttribute('data-none', '1'); else chip.removeAttribute('data-none');
+    chip.setAttribute('data-suite', value);
+    chip.setAttribute('data-scenarios', '0');
+    chip.setAttribute('data-absent', '1');
+    chip.title = none ? 'Every report of this one names its suite. Click: off.' : 'This report holds no test of ' + name + '. Click: off.';
+    chip.textContent = name;
+    go_on_after_dots(chip);
+    row.insertBefore(chip, row.querySelector('.group-clear'));
+    return chip;
 }
 // A long Tags row starts with the tags the most scenarios carry (plans/TAGS_PLAN.md §4.8, Q9). Its More chip shows the
 // chips the row starts without and hides them again, all but those that are set; it counts the ones still hidden.
@@ -126,8 +158,20 @@ function filter_tags() {
     sync_group_clears();
     update_url_hash();
 }
+// the scenarios of any of the projects chosen; a scenario's is its feature's, and none where that one names none
+function filter_suites() {
+    var c = fc(), sets = chip_sets('suite');
+    for (var i = 0; i < c.items.length; i++) {
+        var suite = c.items[i].f.getAttribute('data-suite');
+        c.items[i].su = !chip_match(new Set(suite ? [suite] : []), sets, false);
+    }
+    applyVisibility(c);
+    sync_group_clears();
+    update_url_hash();
+}
 function filter_row(family) {
-    if (family === 'tag') filter_tags();
+    if (family === 'suite') filter_suites();
+    else if (family === 'tag') filter_tags();
     else filter_dependencies();
 }
 // a row's switch says ANY or ALL; the mode underneath stays OR or AND, which the link writes
@@ -194,11 +238,14 @@ function cycle_chip(chip, toExclude) {
     var family = chip_family(chip), s = chip_state(chip), next;
     if (row_ways(family) === 2) next = s === 'off' ? 'in' : 'off';
     else next = toExclude ? (s === 'out' ? 'off' : 'out') : (s === 'off' ? 'in' : s === 'in' ? 'out' : 'off');
+    var held = chip === document.activeElement;
     set_chip_state(chip, next);
     filter_row(family);
+    // the chip of a project that is not here goes as it is taken off: the focus it had goes to the row's first
+    if (held && !chip.isConnected) filter_chips(family)[0].focus();
 }
 (function () {
-    var CHIPS = '.filtering-box .tag-toggle, .filtering-box .dependency-toggle';
+    var CHIPS = '.filtering-box .suite-toggle, .filtering-box .tag-toggle, .filtering-box .dependency-toggle';
     document.addEventListener('click', function (e) {
         var t = e.target;
         if (!t || !t.closest) return;
@@ -222,8 +269,8 @@ function cycle_chip(chip, toExclude) {
         }
         var clear = t.closest('.filtering-box .group-clear');
         if (clear) {
-            var row = clear.closest('.tag-filters, .dependency-filters');
-            var family = row.classList.contains('tag-filters') ? 'tag' : 'dependency';
+            var row = clear.closest('.suite-filters, .tag-filters, .dependency-filters');
+            var family = row.classList.contains('suite-filters') ? 'suite' : row.classList.contains('tag-filters') ? 'tag' : 'dependency';
             filter_chips(family).forEach(function (b) { set_chip_state(b, 'off'); });
             filter_row(family);
             // the first chip that shows: a long Tags row can start without its first

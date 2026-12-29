@@ -53,11 +53,11 @@
     function remeasure() { needs = null; queue(); }
 
     // ---- the filters on, counted on Filters (F6), as More filters counted them until SEARCH_PLAN ----
-    // each status, each tag or dependency chip set either way, one for the duration threshold, a percentile or a
+    // each status, each suite, tag or dependency chip set either way, one for the duration threshold, a percentile or a
     // custom value, and one for the filter field's text (5.12.0: the field is back in the box, which is mostly closed):
     // read from the controls, never from the readout
     function filtersOn() {
-        var n = box.querySelectorAll('.status-toggle.status-active, .tag-toggle.tag-active, .tag-toggle.tag-exclude, '
+        var n = box.querySelectorAll('.status-toggle.status-active, .suite-toggle.suite-active, .tag-toggle.tag-active, .tag-toggle.tag-exclude, '
             + '.dependency-toggle.dependency-active, .dependency-toggle.dependency-exclude').length;
         var dur = $('#duration-threshold', box);
         if ($('.percentile-btn.percentile-active', box) || (dur && dur.value)) n += 1;
@@ -313,6 +313,8 @@
     }
     // what the filters leave showing changes the empty state, the bar's copy and the count
     doc.addEventListener('kron-filter-change', function () { if (!box) return; emptyState(); hooks.sync(); hooks.paint(); });
+    // an address put on, by Back or a link, can change the controls and nothing on show: until then the count stayed as it was
+    doc.addEventListener('kron-filters-applied', function () { if (box) hooks.paint(); });
     // after the report's own start, which reads the filters from the link
     if (doc.readyState === 'loading') doc.addEventListener('DOMContentLoaded', function () { setTimeout(start, 0); });
     else setTimeout(start, 0);

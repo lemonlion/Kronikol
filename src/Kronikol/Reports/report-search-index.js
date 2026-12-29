@@ -1277,7 +1277,8 @@ function kronSearchWorkerMain(self) {
         for (var j = 0; j < c.items.length; j++) {
             var newSr = answered(ch, c.items[j], j);
             if (c.items[j][flag] !== newSr) { c.items[j][flag] = newSr; changed = true; }
-            if (ch.shallowHidden) {
+            // what the field's own qualifiers leave out is on show neither way, and was counted with the rest
+            if (ch.shallowHidden && !(ch.name === 'f' && c.items[j].q)) {
                 if (ch.shallowHidden[j] && !newSr) added++;
                 if (!ch.shallowHidden[j] && newSr) removed++;
             }

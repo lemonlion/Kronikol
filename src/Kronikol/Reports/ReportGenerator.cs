@@ -1792,7 +1792,7 @@ public static class ReportGenerator
         // Jump to failure
         // A scenario that is not a test is no failure of the run's and has no test time (plans/RUN_WINDOW_PLAN.md R1).
         var hasFailures = features.SelectMany(f => f.Scenarios).Any(s => s.Result == ExecutionResult.Failed && !s.NotATest);
-        var failureCount = features.SelectMany(f => f.Scenarios).Count(s => s.Result == ExecutionResult.Failed && !s.NotATest);
+        var failedCards = 0; // what Next Failure goes through: a data-driven test is one, however many of its rows failed
         var jumpToFailureFunction = LoadResource("report-jump-to-failure-function.js");
 
         // Duration filter
@@ -2038,7 +2038,7 @@ public static class ReportGenerator
         // header's right-hand controls (plans/SEARCH_PLAN.md 4.2, A3); the query builder the search opens, and the button
         // that reaches it from anywhere down a phone's page (Q7)
         body.Append($"<div class=\"title-line\"><h1>{System.Net.WebUtility.HtmlEncode(title)}</h1><div class=\"title-actions\">{SearchBox}{ThemeSwitchButton}</div></div>");
-        body.Append(SearchDialog).Append(SearchFab);
+        body.Append(WithSuiteForm(SearchDialog, FeatureSuites.Several(features))).Append(SearchFab);
 
         // The features table, the Features tab's Summary view (S4), and the column its duration group starts at.
         var featureTable = new StringBuilder();
@@ -2202,9 +2202,9 @@ public static class ReportGenerator
         body.Append($"""
                  <div class="filtering-box" id="filtering-box" role="region" aria-label="Filters" tabindex="-1" hidden>
                     <div class="filtering-box-header"><h2>Filtering</h2><div class="filtering-box-export"><span class="filter-readout" aria-hidden="true" title="{FiltersLeaveShowing}">{readoutText}</span><button class="export-btn" onclick="clear_all_filters()" title="{clearTitle}">Clear All</button><button class="export-btn" onclick="export_html()" title="Download a copy of this report holding only the features the filters show">Export <span class="wide-only">Filtered </span>HTML</button><button class="export-btn" onclick="export_csv()" title="Download the scenarios the filters show as a CSV file: feature, scenario, status{(severalSuites ? ", duration in milliseconds and suite" : " and duration in milliseconds")}">Export <span class="wide-only">Filtered </span>CSV</button>{FiltersClose}</div></div>
-                    {FilterField}
+                    {WithSuiteForm(FilterField, severalSuites)}
                     <div class="filters" id="filter-rows">
-                    {FilterHelp}
+                    {WithSuiteForm(FilterHelp, severalSuites)}
                     <div class="filter-row">
                  """);
 
@@ -2258,6 +2258,17 @@ public static class ReportGenerator
             body.Append("""<div class="happy-filters"><span class="happy-filters-label">Happy paths</span><span class="fltr-controls" role="group" aria-label="Happy paths"><button type="button" class="happy-seg" data-hp="off" aria-pressed="true" title="Happy-path scenarios and the rest">Show</button><button type="button" class="happy-seg" data-hp="in" aria-pressed="false" title="Only the scenarios tagged as happy paths">Only</button><button type="button" class="happy-seg" data-hp="out" aria-pressed="false" title="Leave out the scenarios tagged as happy paths">Hide</button></span></div>""");
 
         body.Append("</div>"); // close filter-row
+
+        // Suites: whose the scenarios are, in a merged report of several test projects (#152, plans/MERGED_SUITES_PLAN.md 6). A
+        // scenario is of one, so the row needs neither an ANY / ALL switch nor a third state: a second chip adds its project's.
+        if (severalSuites)
+        {
+            body.Append("""<div class="suite-filters"><span class="suite-filters-label">Suites</span><span class="fltr-controls">""");
+            foreach (var project in features.GroupBy(f => f.Suite).OrderBy(g => g.Key is null).ThenBy(g => g.Key, StringComparer.Ordinal))
+                body.Append(FilterChip("suite", project.Key ?? "__none__", project.Key ?? "No suite", project.Sum(f => f.Scenarios.Length), none: project.Key is null));
+            body.Append(GroupClear("suite"));
+            body.Append("</span></div>");
+        }
 
         // Tags: each scenario's effective tags, its feature's and then its own, with Happy Path for a happy path pinned
         // first (D9, plans/TAGS_PLAN.md §4.8). A category is one more tag. One chip per tag, spelled as the report first
@@ -2341,7 +2352,7 @@ public static class ReportGenerator
         body.Append(FoldGroup("features", features.Length, toggles.FeaturesExpanded));
         body.Append(FoldGroup("scenarios", features.Sum(f => f.Scenarios.Length), toggles.ScenariosExpanded));
         body.Append("""<span class="tools-spacer"></span>""");
-        if (hasFeatureTable) body.Append(FeaturesSortGroup(durationCol));
+        if (hasFeatureTable) body.Append(FeaturesSortGroup(durationCol, severalSuites));
         if (isPlantUmlBrowser) body.Append(ToolsGear);
         body.Append("</div>");
         body.Append("""<div class="toolbar-right" id="display-settings">""");
@@ -2667,6 +2678,7 @@ public static class ReportGenerator
                 if (group is not null)
                 {
                     renderedGroupKeys.Add(groupKey!);
+                    if (group.Scenarios.Any(s => s.Result == ExecutionResult.Failed) && !group.Scenarios.All(s => s.NotATest)) failedCards++;
                     var groupPrefix = $"pgrp{paramGroupCounter++}";
                     RenderParameterizedGroup(body, group, groupPrefix, diagramsByTestId, scenarioDependencies,
                         scenarioDiagramSearchTerms,
@@ -2702,6 +2714,7 @@ public static class ReportGenerator
                 }
 
                 var failed = scenario.Result == ExecutionResult.Failed;
+                if (failed && !scenario.NotATest) failedCards++;
                 var skipped = scenario.Result == ExecutionResult.Skipped;
                 var depsAttr = scenarioDependencies.TryGetValue(scenario.Id, out var deps) && deps.Count > 0
                     ? $" data-dependencies=\"{System.Net.WebUtility.HtmlEncode(string.Join(",", deps.OrderBy(d => d)))}\""
@@ -2967,7 +2980,7 @@ public static class ReportGenerator
         // Jump-to-failure button (only when there are failures)
         if (hasFailures)
         {
-            body.Append($"""<button class="jump-to-failure" onclick="jump_to_next_failure()" title="Go to the next failed scenario; the count says which one of how many">Next Failure <span class="failure-counter" id="failure-counter">(0/{failureCount})</span></button>""");
+            body.Append($"""<button class="jump-to-failure" onclick="jump_to_next_failure()" title="Go to the next failed scenario; the count says which one of how many">Next Failure <span class="failure-counter" id="failure-counter">(0/{failedCards})</span></button>""");
         }
 
         // Back-to-top FAB (#10)
@@ -3357,11 +3370,14 @@ public static class ReportGenerator
     /// 5.10.0, plans/REPORT_UI_FIXES_PLAN.md I1). The chip for the scenarios with none carries <c>data-none</c> and a
     /// reserved value, which the link writes. Its title counts the scenarios it picks out, then says what a click does in
     /// the row's start ways (D49); the count is <c>data-scenarios</c> too, from which the script rebuilds the title when the
-    /// row's ways change.
+    /// row's ways change. A suite's chip has no other ways, says what a second one does, and its name, one long word for an
+    /// assembly's, goes on to the next line after a dot.
     /// </summary>
     private static string FilterChip(string family, string value, string label, int scenarios, bool none = false, bool more = false) =>
         string.Create(CultureInfo.InvariantCulture,
-            $"<button type=\"button\" class=\"{family}-toggle{(none ? $" {family}-none" : "")}\" data-{family}=\"{System.Net.WebUtility.HtmlEncode(value)}\"{(none ? " data-none=\"1\"" : "")}{(more ? " data-more=\"1\" hidden" : "")} data-scenarios=\"{scenarios}\" aria-pressed=\"false\" title=\"{ScenarioCount(scenarios)}. {ChipClicksIn(ChipWaysDefault)}\">{System.Net.WebUtility.HtmlEncode(label)}</button>");
+            $"<button type=\"button\" class=\"{family}-toggle{(none ? $" {family}-none" : "")}\" data-{family}=\"{System.Net.WebUtility.HtmlEncode(value)}\"{(none ? " data-none=\"1\"" : "")}{(more ? " data-more=\"1\" hidden" : "")} data-scenarios=\"{scenarios}\" aria-pressed=\"false\" title=\"{ScenarioCount(scenarios)}. {(family == "suite" ? SuiteChipClicks : ChipClicksIn(ChipWaysDefault))}\">{(family == "suite" ? FeatureSuites.Html(label) : System.Net.WebUtility.HtmlEncode(label))}</button>");
+
+    private const string SuiteChipClicks = "Click: only these, with those of any other suite that is on. Click again: off.";
 
     /// <summary>A filter row's start ways: two-way, a chip on or off (5.10.0, plans/REPORT_UI_FIXES_PLAN.md C2, C13).</summary>
     private const string ChipWaysDefault = "2";
@@ -3420,11 +3436,11 @@ public static class ReportGenerator
     /// <summary>
     /// What Clear All clears (5.0.0, plans/OPTION_C_PLAN.md D49): the filter field's text, with the qualifiers in it (5.11.0
     /// adds tag:, status: and feature: to dep:, duration: and is:), and every row the box has, in their order: Status
-    /// always, then Duration, Happy paths, Tags and Dependencies where the box has them. The search is no filter and stays
+    /// always, then Duration, Happy paths, Suites, Tags and Dependencies where the box has them. The search is no filter and stays
     /// (5.12.0).
     /// </summary>
     private static string ClearAllTitle(Feature[] features, bool hasDurations, bool hasDependencies) =>
-        "Clear every filter: the filter text with its tag:, status:, feature:, dep:, duration: and is: terms, and the "
+        $"Clear every filter: the filter text with its tag:, status:, feature:, {(FeatureSuites.Several(features) ? "suite:, " : "")}dep:, duration: and is: terms, and the "
         + Listed(FilterRows(features, hasDurations, hasDependencies, "statuses"));
 
     /// <summary>The rows the filter box has, in their order, the first named <paramref name="status"/>.</summary>
@@ -3434,6 +3450,7 @@ public static class ReportGenerator
         var rows = new List<string> { status };
         if (hasDurations) rows.Add("duration");
         if (runs.Any(s => s.IsHappyPath)) rows.Add("happy paths");
+        if (FeatureSuites.Several(features)) rows.Add("suites");
         if (features.Any(f => f.Scenarios.Any(s => s.IsHappyPath || ScenarioTags.Effective(f, s).Length > 0))) rows.Add("tags");
         if (hasDependencies) rows.Add("dependencies");
         return rows;
@@ -3555,6 +3572,16 @@ public static class ReportGenerator
         """<div class="filter-search"><span class="search-field"><input id="searchbar" autocomplete="off" placeholder="Filter... (@tag, $status, dep:, duration:, &&, ||, !!)" oninput="search_scenarios()" title="Filter the scenarios by the words in their names, descriptions, tags, steps and errors, and, once a word has three letters, their payloads, SQL and diagrams. Combine words with &amp;&amp; (and), || (or) and !! (not); tag:, status:, feature:, dep:, duration: and is:happy narrow by tag, status, feature, dependency, time and happy path; ? shows the syntax" /></span>"""
         + """<button type="button" class="search-help-toggle" onclick="toggle_search_help()" title="How to write a filter: words, &quot;phrases&quot;, tag:, status:, feature:, dep:, duration:, is:happy, &amp;&amp;, ||, !! and parentheses">?</button></div>""";
 
+    /// <summary>
+    /// The search's and the filter's words on how a query is written, with <c>suite:</c> beside <c>feature:</c> on a page that
+    /// holds several suites' features (#152, plans/MERGED_SUITES_PLAN.md 6); on any other it is no form, and none of them names it.
+    /// </summary>
+    private static string WithSuiteForm(string html, bool severalSuites) => !severalSuites ? html : html
+        .Replace("feature:, dep:", "feature:, suite:, dep:", StringComparison.Ordinal)
+        .Replace("status, feature, dependency", "status, feature, suite, dependency", StringComparison.Ordinal)
+        .Replace("<code>feature:</code>, <code>dep:</code>", "<code>feature:</code>, <code>suite:</code>, <code>dep:</code>", StringComparison.Ordinal)
+        .Replace("<tr><td><code>dep:name</code></td>", "<tr><td><code>suite:name</code></td><td>The test project the scenario is from, by its name or a part of one; commas for any of several</td><td><code>suite:orders</code>, <code>suite:orders,payments</code></td></tr><tr><td><code>dep:name</code></td>", StringComparison.Ordinal);
+
     /// <summary>The filter field's syntax, shown and hidden by its ?: the forms the search's tips show, and what the filter
     /// reads.</summary>
     private const string FilterHelp =
@@ -3613,9 +3640,11 @@ public static class ReportGenerator
     /// in; each other option names the table column it sorts on, so a report without step or duration columns offers
     /// only what it has (the preview sorted on fixed column numbers, and called the report's own order Feature A-Z).
     /// </summary>
-    private static string FeaturesSortGroup(int? durationCol)
+    private static string FeaturesSortGroup(int? durationCol, bool severalSuites)
     {
         var options = new StringBuilder("<option value=\"order\">Report order</option><option value=\"name\" data-col=\"0\">Feature A–Z</option>"
+            // each test project's features together (#152)
+            + (severalSuites ? "<option value=\"suite\">Suite A–Z</option>" : "")
             + "<option value=\"failed\" data-col=\"3\">Failures first</option><option value=\"scenarios\" data-col=\"1\">Most scenarios</option>");
         if (durationCol is { } d)
             options.Append(CultureInfo.InvariantCulture, $"<option value=\"duration\" data-col=\"{d}\">Slowest total</option><option value=\"average\" data-col=\"{d + 1}\">Slowest average</option><option value=\"longest\" data-col=\"{d + 2}\">Longest scenario</option>");
@@ -4046,7 +4075,7 @@ public static class ReportGenerator
         var happyPathClass = isGroupHappyPath ? " happy-path" : "";
         var happyPathBadge = isGroupHappyPath ? " <span class=\"label\">Happy Path</span>" : "";
 
-        body.Append($"<details class=\"scenario scenario-parameterized{happyPathClass}\"{(toggles.ScenariosExpanded ? " open" : "")} data-status=\"{overallStatus}\"{(scenarios.Length > 1 ? string.Create(CultureInfo.InvariantCulture, $" data-runs=\"{scenarios.Length}\"") : "")}{depsAttr}{searchAttr}{durationAttr}{tagsAttr}{groupHistoryAttr} id=\"{anchorId}\" tabindex=\"0\">");
+        body.Append($"<details class=\"scenario scenario-parameterized{happyPathClass}\"{(toggles.ScenariosExpanded ? " open" : "")} data-status=\"{overallStatus}\"{(scenarios.Length > 1 ? string.Create(CultureInfo.InvariantCulture, $" data-runs=\"{scenarios.Length}\"") : "")}{(scenarios.All(s => s.NotATest) ? " data-not-a-test=\"1\"" : "")}{depsAttr}{searchAttr}{durationAttr}{tagsAttr}{groupHistoryAttr} id=\"{anchorId}\" tabindex=\"0\">");
         body.Append($"<summary class=\"h3{(hasFailure ? " failed" : hasSkipped ? " skipped" : "")}\">{encodedGroupName}{happyPathBadge}{groupTagBadges}{summaryText}{durationBadge}{groupHistoryBadge}<button class=\"copy-scenario-name\" title=\"Copy scenario name\" data-scenario-name=\"{encodedGroupName}\" onclick=\"copy_scenario_name(this, event)\">&#128203;</button><a class=\"scenario-link\" href=\"#{anchorId}\" title=\"Link to this scenario\" onclick=\"event.stopPropagation()\">&#128279;</a></summary>");
 
         // Parameter table — where both views exist, the configured default picks which one

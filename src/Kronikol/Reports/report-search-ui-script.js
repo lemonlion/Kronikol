@@ -33,7 +33,7 @@
         var statuses = [];
         var c = typeof fc === 'function' ? fc() : null;
         if (c) c.items.forEach(function (i) { if (i.verdicts) i.verdicts.forEach(function (v) { if (statuses.indexOf(v) < 0) statuses.push(v); }); });
-        return { statuses: statuses, percentiles: percentiles() };
+        return { statuses: statuses, percentiles: percentiles(), suites: several_suites() };
     }
     var CLASS = { key: 'q-key', value: 'q-value', operator: 'q-op', unreadable: 'q-bad', phrase: 'q-phrase' };
     // a value being written at the caret (status:fla on its way to flaky) is a value, not yet unreadable
@@ -138,10 +138,13 @@
         { key: 'tag:', about: 'A tag the scenario or its feature has' },
         { key: 'dep:', about: 'A dependency the scenario calls' },
         { key: 'feature:', about: 'Part of the feature\'s name' },
+        { key: 'suite:', about: 'The test project the scenario is from' },
         { key: 'duration:', about: 'The scenario\'s own time, such as >2s or >p90' },
         { key: 'is:happy', about: 'Happy paths' }
     ];
-    var HEADINGS = { status: 'Statuses', tag: 'Tags', dep: 'Dependencies', dependency: 'Dependencies', feature: 'Features', duration: 'Durations', is: 'Happy paths' };
+    // (suite: where there are several projects)
+    function keys() { return KEYS.filter(function (k) { return k.key !== 'suite:' || several_suites(); }); }
+    var HEADINGS = { suite: 'Suites', status: 'Statuses', tag: 'Tags', dep: 'Dependencies', dependency: 'Dependencies', feature: 'Features', duration: 'Durations', is: 'Happy paths' };
     // the word at the caret: back to a space or a bracket, quotes kept together
     function wordAt(value, caret) {
         var start = caret, quoted = false;
@@ -195,7 +198,8 @@
     function build() {
         var value = input.value, caret = input.selectionStart === null ? value.length : input.selectionStart;
         var draft = value.trim(), at = wordAt(value, caret), groups = [];
-        var keyed = /^(-?)(status|tag|dep|dependency|feature|duration|is):(.*)$/i.exec(at.word);
+        var keyed = /^(-?)(status|tag|dep|dependency|feature|suite|duration|is):(.*)$/i.exec(at.word);
+        if (keyed && keyed[2].toLowerCase() === 'suite' && !several_suites()) keyed = null;
 
         if (!draft) {
             if (recent.length) groups.push({ name: 'Recent', rows: recent.map(function (q) {
@@ -203,7 +207,7 @@
             }) });
             var failed = $$('details.scenario[data-status="Failed"]').slice(0, 5);
             if (failed.length) groups.push({ name: 'Jump to', rows: failed.map(scenarioRow) });
-            groups.push({ name: 'Narrow by', rows: KEYS.map(keyRow) });
+            groups.push({ name: 'Narrow by', rows: keys().map(keyRow) });
             return groups;
         }
 
@@ -247,8 +251,8 @@
         // narrow by: the keys the word at the caret starts
         if (at.word && !/:/.test(at.word)) {
             var w = at.word.replace(/^-/, '').toLowerCase();
-            var keys = KEYS.filter(function (k) { return k.key.indexOf(w) === 0 && k.key !== w; });
-            if (keys.length) groups.push({ name: 'Narrow by', rows: keys.map(keyRow) });
+            var starting = keys().filter(function (k) { return k.key.indexOf(w) === 0 && k.key !== w; });
+            if (starting.length) groups.push({ name: 'Narrow by', rows: starting.map(keyRow) });
         }
         return groups.filter(function (g) { return g.rows.length; });
     }
@@ -291,9 +295,16 @@
             if (r < 0) return;
             rows.push({ r: r, o: optionFor('value', minus + key + ':' + value, count(n), heading, 'Autocomplete', function () {
                 complete(minus + key + ':' + value + ' ');
-            }, { completes: true }) });
+            }, { completes: true, wraps: key === 'suite' }) });
         }
-        if (key === 'status') {
+        var row = { tag: 'tag', suite: 'suite', dep: 'dependency', dependency: 'dependency' }[key];
+        if (row) {
+            // its row's chips, and of those for none the projects' alone
+            filter_chips(row).forEach(function (chip) {
+                var none = chip.hasAttribute('data-none'), name = none ? 'no suite' : chip.getAttribute('data-' + row);
+                if (!chip.hasAttribute('data-absent') && (!none || row === 'suite')) add(name, chipCount(chip), quoteValue(name));
+            });
+        } else if (key === 'status') {
             ['Passed', 'Failed', 'Skipped', 'Bypassed'].forEach(function (st) {
                 var n = all.filter(function (s) { return statusOf(s) === st; }).length;
                 if (n) add(st.toLowerCase(), n, st.toLowerCase());
@@ -301,16 +312,6 @@
             var c = typeof fc === 'function' ? fc() : null, verdicts = {};
             if (c) c.items.forEach(function (i) { if (i.verdicts) i.verdicts.forEach(function (v) { verdicts[v] = (verdicts[v] || 0) + 1; }); });
             Object.keys(verdicts).sort().forEach(function (v) { add(v, verdicts[v], v); });
-        } else if (key === 'tag') {
-            $$('.filtering-box .tag-toggle[data-tag]:not([data-none])').forEach(function (chip) {
-                var name = chip.getAttribute('data-tag');
-                add(name, chipCount(chip), quoteValue(name));
-            });
-        } else if (key === 'dep' || key === 'dependency') {
-            $$('.filtering-box .dependency-toggle[data-dependency]:not([data-none])').forEach(function (chip) {
-                var name = chip.getAttribute('data-dependency');
-                add(name, chipCount(chip), quoteValue(name));
-            });
         } else if (key === 'feature') {
             // each offered by its name, as the key finds it: what only its suite's name holds is no part of it
             $$('details.feature').forEach(function (f) {
@@ -361,7 +362,7 @@
                 li.id = 'search-opt-' + (++seq);
                 li.setAttribute('role', 'option');
                 li.setAttribute('aria-selected', 'false');
-                li.className = 'search-option search-option-' + o.kind;
+                li.className = 'search-option search-option-' + o.kind + (o.wraps ? ' search-option-wraps' : '');
                 // each option's name ends with its group: a group inside a listbox is poorly supported (G12)
                 li.setAttribute('aria-label', o.label + (o.detail ? ', ' + o.detail : '') + (o.hiddenNote ? ', hidden by the filters' : '') + ', ' + o.group);
                 var icon = doc.createElement('span');
@@ -373,6 +374,7 @@
                 if (o.kind === 'search' || o.kind === 'scope' || o.kind === 'recent' || o.kind === 'value' || o.kind === 'key') colour(label, o.label);
                 else if (o.kind === 'scenario' || o.kind === 'feature') bold(label, o.label, jumpWords);
                 else label.textContent = o.label;
+                if (o.wraps) go_on_after_dots(label);
                 li.appendChild(label);
                 if (o.detail) {
                     var detail = doc.createElement('span');

@@ -554,7 +554,8 @@ internal sealed class QueryOptions
         string.Join(" ", args.Select(Quote));
 
     internal static string Quote(string arg) =>
-        arg.Length > 0 && !arg.AsSpan().ContainsAny(" \t\"'")
+        // a space or a quote ends a token, and a command ends or goes elsewhere at one of the others: --suite R&D.Tests, --where $.a>5
+        arg.Length > 0 && !arg.AsSpan().ContainsAny(" \t\"'&|;<>()")
             ? arg
             : "\"" + arg.Replace("\\", "\\\\").Replace("\"", "\\\"") + "\"";
 }

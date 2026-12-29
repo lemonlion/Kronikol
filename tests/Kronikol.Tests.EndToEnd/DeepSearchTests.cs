@@ -182,6 +182,19 @@ public class DeepSearchTests : PlaywrightTestBase
         await WaitForDeepDone(1, 0);
     }
 
+    /// <summary>What the search says it found is on show: a qualifier beside the word can leave it out, and it was counted all the same.</summary>
+    [Fact]
+    public async Task What_a_qualifier_leaves_out_is_not_said_to_be_found()
+    {
+        await Page.GotoReportAsync(GenerateDeepReport("DeepSearchQualified.html"));
+        await Page.Locator("details.feature").First.WaitForAsync();
+
+        await FillSearchBar(PayloadNeedle + " duration:>50m");
+
+        await WaitForDeepDone(0, 0);
+        Assert.Equal(0, await GetVisibleScenarioCount());
+    }
+
     [Fact]
     public async Task Header_only_text_is_found()
     {

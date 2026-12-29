@@ -452,6 +452,56 @@ public class FallbackScriptTests : IDisposable
         Assert.Contains("E11000 duplicate key error collection: shop.prices", Tool("http", report, "s1/i1"));
     }
 
+    /// <summary>An option it does not have was dropped without a word, so <c>failures --suite Orders.Tests</c> gave every project's failures as that one's.</summary>
+    [Theory]
+    [InlineData("failures", "--suite", "Orders.Tests")]
+    [InlineData("summary", "--json")]
+    [InlineData("grep", "refund", "--count")]
+    [InlineData("http", "s0/i0", "--body")]
+    public void It_refuses_an_option_it_does_not_have(string command, params string[] args)
+    {
+        Assert.SkipWhen(!PythonProbe.IsAvailable, "no python on PATH");
+
+        var (output, error, exit) = PythonProbe.RunFull(ScriptPath, [command, OptionReport(), .. args]);
+
+        Assert.Equal(2, exit);
+        Assert.Equal("", output.Trim());
+        Assert.Contains($"{args.First(a => a.StartsWith("--", StringComparison.Ordinal))} is not in this fallback", error, StringComparison.Ordinal);
+    }
+
+    /// <summary>An address was dropped the same way, so <c>failures report s1</c> listed every failure as that scenario's.</summary>
+    [Theory]
+    [InlineData("failures")]
+    [InlineData("summary")]
+    public void It_refuses_an_address_where_it_takes_none(string command)
+    {
+        Assert.SkipWhen(!PythonProbe.IsAvailable, "no python on PATH");
+
+        var (output, error, exit) = PythonProbe.RunFull(ScriptPath, command, OptionReport(), "s0");
+
+        Assert.Equal(2, exit);
+        Assert.Equal("", output.Trim());
+        Assert.Contains($"{command} takes only the report in this fallback", error, StringComparison.Ordinal);
+    }
+
+    /// <summary>What it is asked to look for is no option, whatever it begins with.</summary>
+    [Fact]
+    public void What_grep_looks_for_can_begin_with_two_dashes()
+    {
+        Assert.SkipWhen(!PythonProbe.IsAvailable, "no python on PATH");
+
+        Assert.Equal(0, PythonProbe.RunFull(ScriptPath, "grep", OptionReport(), "--handles").Exit);
+    }
+
+    private string OptionReport()
+    {
+        var path = Path.Combine(_directory, "options.json");
+        File.WriteAllText(path, ReportGenerator.GenerateMergeableReportJson(
+            [new Feature { DisplayName = "Messages", Scenarios = [new Scenario { Id = "t-1", DisplayName = "Handles the message", Result = ExecutionResult.Failed, ErrorMessage = "Expected 201" }] }],
+            new DateTime(2026, 12, 1, 9, 0, 0, DateTimeKind.Utc), new DateTime(2026, 12, 1, 9, 1, 0, DateTimeKind.Utc), null, null, null, null, WholeTestFlowVisualization.None, null, suite: "Orders.Tests"));
+        return path;
+    }
+
     [Fact]
     public void It_prints_its_arrows_through_a_pipe_whatever_the_console_code_page()
     {

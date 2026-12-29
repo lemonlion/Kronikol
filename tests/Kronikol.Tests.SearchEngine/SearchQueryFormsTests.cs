@@ -61,6 +61,20 @@ public class SearchQueryFormsTests
         Keeps(ids, query);
     }
 
+    /// <summary>A query writes a name between two double quotes and has no way to write one in it, so a tag is found without its own, as a feature is.</summary>
+    [Theory]
+    [InlineData("tag:\"say hi now\"", "quoted,plain")]
+    [InlineData("@\"say hi now\"", "quoted,plain")]
+    [InlineData("-tag:\"say hi now\"", "other")]
+    [InlineData("tag:\"say hi\"", "")]
+    public void A_tag_is_found_without_the_double_quotes_in_its_name(string query, string kept)
+    {
+        static PageScenario Of(string name, string tag) => new(name, "Passed", [tag], [], []);
+        using var page = new SearchPage([new PageFeature("Messages", null, [], [Of("quoted", "Say \"hi\" now"), Of("plain", "say hi now"), Of("other", "waves")])]);
+
+        Assert.Equal(kept, string.Join(",", page.Search(query).Kept));
+    }
+
     // L3: the name is read as the text it was, and the field says it could not be read
     [Theory]
     [InlineData("status:400", "S9", "status:400")]

@@ -60,14 +60,19 @@
     }
 
     // the cards and the table's rows in one order: the option names the column it sorts on (none: the page's own order),
-    // the feature's name A to Z, every other column largest first, a tie kept in the page's order
+    // the feature's name A to Z, every other column largest first, a tie kept in the page's order; and in a merged report of
+    // several test projects by the project, those that name none last, each project's features in the page's order (#152)
     function sortBy(select) {
         if (!pairs || !pairs.length) return;
         var opt = select.options[select.selectedIndex];
         var col = opt && opt.hasAttribute('data-col') ? parseInt(opt.getAttribute('data-col'), 10) : -1;
         var sorted = pairs.slice().sort(function (a, b) {
             var d = 0;
-            if (col === 0) d = cell(a, 0).localeCompare(cell(b, 0), undefined, { numeric: true, sensitivity: 'base' });
+            if (opt && opt.value === 'suite') {
+                var x = a.card.getAttribute('data-suite') || '', y = b.card.getAttribute('data-suite') || '';
+                // two names a reader's alphabet takes for one, Orders.Tests and orders.tests, are two projects all the same
+                d = !x - !y || x.localeCompare(y, undefined, { numeric: true, sensitivity: 'base' }) || (x < y ? -1 : x > y ? 1 : 0);
+            } else if (col === 0) d = cell(a, 0).localeCompare(cell(b, 0), undefined, { numeric: true, sensitivity: 'base' });
             else if (col > 0) d = (parseFloat(cell(b, col)) || 0) - (parseFloat(cell(a, col)) || 0);
             return d || a.order - b.order;
         });
@@ -127,6 +132,8 @@
             }
             if (note && note._card && note._card.parentNode === parent && note.nextElementSibling !== note._card)
                 parent.insertBefore(note, note._card);
+            // Next Failure goes by this order, so its count says anew which one of how many
+            count_failures();
         }
         placing = setTimeout(step, 0);
     }

@@ -17,6 +17,8 @@ the prototype on it. A CI provider's environment is set by hand: every CI row is
 | `probes/decode.py` | A page's body out of its compressed frame, and the lines two pages differ in | 8 |
 | `probes/fixture/` | Writes the files of `tests/Kronikol.Tests/TestData/MergedSuites`: three projects' reports, and their merge by the release named in its project file, which kept no suite | 10 (T5) |
 | `probes/breaks/` | R1's deliberate breaks. `breaks.py <root of a worktree>` puts them into its source, each behind `KRON_MUTANT=<number>`, so one build holds them all; `run.py <root> <groups> <parallel>` runs each against the facts of its group, and against the others where those pass | 15 |
+| `probes/breaks/breaks-r2.py`, `run-r2.py` | The same for R2, whose facts are in the core tests, the search's own and the browser's | 15.2 |
+| `probes/filter/` | Random checks of R2's page, by the reviewer of it and brought to the rule its review led to: `rnd.py <seed>` merges random projects and holds `--suite` against the data file, `rnd.js <seed>...` does the same for what a page shows, `walk.js <seed>...` goes Back and Forward through random changes of rnd.py's pages 1 to 4, and `nf.js <seed>...` presses Next Failure on the merges of `nf.py <seed>...`, with rules, data-driven tests and what is no test in them. `W` names a folder to work in, `TOOL` a built tool, `PLAYWRIGHT` a playwright-core | 15.2 |
 | `probes/worlds/` | Projects, runs, re-runs and merges made at random, by the reviewer of the code. What a merge, its gate and its query say of each project is held against what 5.37.0 says of that project's own report: `history.py`, `reruns.py`, and `stale.py`, where one project's report is of the run before. `merge.py` holds what a merge has against its shards. Each takes the first and the last seed, and `W`, `NEW` and `BASE` name a folder to work in and the two built tools | 15 |
 | `prototype/r1.diff` | R1 as measured, on `895980fe`; never in `src/` | 5 |
 | `results/two-projects-named-5.35.2.txt`, `two-projects-no-suite-5.35.2.txt` | Record, merge and every reader over the two real projects | 2.1, 2.5 |
@@ -25,7 +27,7 @@ the prototype on it. A CI provider's environment is set by hand: every CI row is
 | `results/versions.txt` | §5.7's rows | 5.7 |
 | `results/review-5.35.2.txt`, `review-first-prototype.txt`, `review-final-prototype.txt` | The review's cases on 5.35.2, on the version it read, and on the last one | 8 |
 | `results/repository-suite-prototype.txt` | What the repository's own core suite says of the prototype | 8, 10 |
-| `results/shipped/` | The breaks, the worlds, the two real projects and the files of one suite's merges, by the release's own build | 15 |
+| `results/shipped/` | The breaks, the worlds, the two real projects and the files of one suite's merges, by the release's own build; `breaks-r2.txt` and `filter-r2.txt` are R2's | 15 |
 | `shots/` | The merged pages of nine projects, on 5.35.2 and on the prototype | 2.3, 5.5 |
 
 **Reading a case.** `own run` is the line the project's own report leads with. A row is its address, `stableId`, feature, scenario and

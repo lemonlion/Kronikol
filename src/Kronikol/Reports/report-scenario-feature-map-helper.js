@@ -6,7 +6,12 @@ function fc() {
     var items = [];
     var fMap = new Map();
     var runs = 0, testFeatures = 0;
+    // the test projects a merged report of several holds, as their features name them ('' for those that named none), and none in any
+    // other report (#152): read here once, as a page of one has no such feature to find and a look for one walks all of it
+    var suites = [];
     for (var fi = 0; fi < features.length; fi++) {
+        var whose = features[fi].getAttribute('data-suite');
+        if (whose !== null && suites.indexOf(whose) < 0) suites.push(whose);
         var sc = features[fi].getElementsByClassName('scenario');
         var featureRuns = 0;
         for (var si = 0; si < sc.length; si++) {
@@ -31,7 +36,7 @@ function fc() {
         }
         if (featureRuns > 0) testFeatures++;
     }
-    _filterCache = { items: items, features: features, scenarios: scenarios, fMap: fMap, runs: runs, testFeatures: testFeatures, shown: null };
+    _filterCache = { items: items, features: features, scenarios: scenarios, fMap: fMap, runs: runs, testFeatures: testFeatures, suites: suites, shown: null };
     return _filterCache;
 }
 // A scenario's tags as its data-tags attribute carries them (5.0.0, plans/TAGS_PLAN.md §4.9): its feature's and its
@@ -42,13 +47,14 @@ function tag_names(el) {
     if (!raw) return [];
     return raw.split(',').filter(Boolean).map(function (t) { try { return decodeURIComponent(t); } catch (e) { return t; } });
 }
-// The names @tag compares a scenario's against: the same tags, in lower case.
+// The names @tag compares a scenario's against: the same tags, in lower case, and one with double quotes in it without them as
+// well, as a query writes a name between two and has no way to write one in it.
 function search_tags(el) {
     var tags = new Set();
-    tag_names(el).forEach(function (t) { tags.add(t.trim().toLowerCase()); });
+    tag_names(el).forEach(function (t) { t = t.trim().toLowerCase(); tags.add(t); tags.add(t.replace(/"/g, '')); });
     return tags;
 }
-// Every filter has a flag of its own on each scenario: the tags (with Happy paths), dependencies, status, the filter
+// Every filter has a flag of its own on each scenario: the suite, the tags (with Happy paths), dependencies, status, the filter
 // field, duration and the field's qualifiers. The search's own flags (xq, xs: report-search-function.js's
 // run_search_query) are no filter's and never hide a scenario. A scenario shows while no flag hides it, a rule or a feature while one of its
 // scenarios shows. While an address's filters are put on together (apply_url_hash), the scenarios are shown or hidden
@@ -64,7 +70,7 @@ function release_visibility() {
 }
 function applyVisibility(c) {
     if (_visibilityHold > 0) { _visibilityHeld = c; return; }
-    show_items(c, function (d) { return d.tag || d.dep || d.st || d.sr || d.dur || d.q; });
+    show_items(c, function (d) { return d.su || d.tag || d.dep || d.st || d.sr || d.dur || d.q; });
     filter_readout(c);
 }
 // Each scenario shown or hidden as hidden(item) says, then each rule and feature by whether a scenario of it shows: the

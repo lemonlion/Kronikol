@@ -32,7 +32,7 @@ public class ShippedSearchFunctionTests : IDisposable
         var window = globalThis;
         var __bar = { value: '', classList: { toggle: function () {} }, setAttribute: function () {}, removeAttribute: function () {} };
         var __scenarios = [];
-        var __feature = { style: {}, getElementsByClassName: function () { return __scenarios; } };
+        var __feature = { style: {}, getAttribute: function () { return null; }, getElementsByClassName: function () { return __scenarios; } };
         var document = {
             getElementById: function (id) { return id === 'searchbar' ? __bar : null; },
             getElementsByClassName: function (name) { return name === 'scenario' ? __scenarios : name === 'feature' ? [__feature] : []; },

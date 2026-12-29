@@ -465,7 +465,7 @@
         /* The filter rows (5.0.0, S5 and S6). Each row is a label in a 92 px column and 8 px, then its controls in a
            wrapping flex of their own, so a second line of chips stays in the control column and the label sits on the
            first chip's baseline. Every boxed control is 28 px: a 16 px line, 5 px of padding each side and the border. */
-        .status-filters, .duration-filters, .happy-filters, .tag-filters, .dependency-filters { display: flex; align-items: baseline; column-gap: 0; margin-top: 10px; }
+        .status-filters, .duration-filters, .happy-filters, .suite-filters, .tag-filters, .dependency-filters { display: flex; align-items: baseline; column-gap: 0; margin-top: 10px; }
         .filter-row > .status-filters, .filter-row > .duration-filters, .filter-row > .happy-filters { margin-top: 0; }
         .filter-row > .status-filters { flex: none; flex-wrap: nowrap; }
         .filter-row > .duration-filters, .filter-row > .happy-filters { flex-basis: 100%; }
@@ -474,12 +474,12 @@
            The 92px is a minimum, which both engines size the row from: Firefox takes a flex item's max-content
            contribution from its width, so a 92px basis over a width that was its text's sized the Status group from the
            text, and its buttons ran 50px past the group and under Duration (the preview's round 6) */
-        .status-filters-label, .duration-filters-label, .happy-filters-label, .tag-filters-label, .dependency-filters-label {
+        .status-filters-label, .duration-filters-label, .happy-filters-label, .suite-filters-label, .tag-filters-label, .dependency-filters-label {
             flex: 0 0 auto; width: auto; min-width: 92px; white-space: nowrap; margin-right: 8px; color: var(--kron-label);
             font-size: var(--kron-fs-label); font-weight: 600; line-height: 16px; letter-spacing: var(--kron-label-track); text-transform: uppercase;
         }
         .fltr-controls { display: flex; flex: 1 1 0; flex-wrap: wrap; align-items: baseline; min-width: 0; row-gap: 6px; }
-        .tag-filters .fltr-controls, .dependency-filters .fltr-controls { column-gap: 6px; }
+        .suite-filters .fltr-controls, .tag-filters .fltr-controls, .dependency-filters .fltr-controls { column-gap: 6px; }
         .filter-row > .status-filters > .fltr-controls, .happy-filters > .fltr-controls { flex: none; flex-wrap: nowrap; }
 
         /* Status, Duration and Happy paths: segmented radio groups, the chosen segment drawn over its neighbours' edge */
@@ -494,20 +494,21 @@
             position: relative; z-index: 1; border-color: var(--kron-selected-edge); background: var(--kron-selected); color: var(--kron-selected-ink); font-weight: 600;
         }
 
-        /* Tags and Dependencies: word chips. Has is the row's active class, has not its exclude class, a red
+        /* Suites, Tags and Dependencies: word chips. Has is the row's active class, has not its exclude class, a red
            tint with no strike through the name; a chip for the scenarios with none is in italics. */
-        .tag-toggle, .dependency-toggle, .tag-more {
+        .suite-toggle, .tag-toggle, .dependency-toggle, .tag-more {
             position: relative; padding: 5px 10px; border: 1px solid var(--kron-control-border); border-radius: 999px;
             background: var(--kron-card); color: var(--kron-ink-quiet); font: var(--kron-fs-control)/16px var(--kron-font); cursor: pointer;
         }
-        .tag-toggle:hover, .dependency-toggle:hover, .tag-more:hover { background: var(--kron-hover); }
-        .tag-toggle.tag-active, .dependency-toggle.dependency-active {
+        .suite-toggle { max-width: 100%; text-align: left; overflow-wrap: anywhere; }
+        .suite-toggle:hover, .tag-toggle:hover, .dependency-toggle:hover, .tag-more:hover { background: var(--kron-hover); }
+        .suite-toggle.suite-active, .tag-toggle.tag-active, .dependency-toggle.dependency-active {
             z-index: 1; border-color: var(--kron-selected-edge); background: var(--kron-selected); color: var(--kron-selected-ink);
         }
         .tag-toggle.tag-exclude, .dependency-toggle.dependency-exclude {
             border-color: var(--kron-exclude-edge); background: var(--kron-exclude-soft); color: var(--kron-exclude-ink);
         }
-        .tag-none, .dependency-none { font-style: italic; }
+        .suite-none, .tag-none, .dependency-none { font-style: italic; }
         /* a long Tags row's More chip shows the chips it starts without (plans/TAGS_PLAN.md §4.8): a control, not a
            filter, so its edge is dashed and its name in the accent */
         .tag-more { border-style: dashed; color: var(--kron-accent); }
@@ -532,7 +533,7 @@
         .group-clear:hover { text-decoration: underline; }
         .group-clear[hidden] { display: none; }
 
-        .status-toggle:focus-visible, .percentile-btn:focus-visible, .happy-seg:focus-visible, .tag-toggle:focus-visible,
+        .status-toggle:focus-visible, .percentile-btn:focus-visible, .happy-seg:focus-visible, .suite-toggle:focus-visible, .tag-toggle:focus-visible,
         .dependency-toggle:focus-visible, .tag-mode-toggle:focus-visible, .dep-mode-toggle:focus-visible,
         .tag-ways-toggle:focus-visible, .dep-ways-toggle:focus-visible,
         .tag-more:focus-visible, .group-clear:focus-visible { outline: 2px solid var(--kron-accent); outline-offset: 1px; }
@@ -565,8 +566,8 @@
             .status-toggle { padding-left: 4px; padding-right: 4px; }
         }
         @container (max-width: 430px) {
-            .status-filters, .duration-filters, .happy-filters, .tag-filters, .dependency-filters { flex-wrap: wrap; }
-            .status-filters-label, .duration-filters-label, .happy-filters-label, .tag-filters-label,
+            .status-filters, .duration-filters, .happy-filters, .suite-filters, .tag-filters, .dependency-filters { flex-wrap: wrap; }
+            .status-filters-label, .duration-filters-label, .happy-filters-label, .suite-filters-label, .tag-filters-label,
             .dependency-filters-label { flex-basis: 100%; width: auto; margin: 0 8px 2px 0; }
             .fltr-controls { flex-basis: 100%; }
             .wide-only { display: none; }
@@ -656,6 +657,15 @@
         .jump-to-failure:hover {
             background: color-mix(in srgb, var(--kron-fail-solid) 86%, #000);
         }
+
+        /* the filters show no failure to go to */
+        .jump-to-failure[aria-disabled="true"] {
+            background: var(--kron-card);
+            color: var(--kron-muted);
+            box-shadow: inset 0 0 0 1px var(--kron-hairline);
+            cursor: default;
+        }
+        .jump-to-failure[aria-disabled="true"] .failure-counter { color: inherit; }
 
         .failure-counter {
             margin-left: 0.3em;
@@ -2126,7 +2136,7 @@
             /* every filter control at the touch height, ANY / ALL and a row's Clear among them (5.0.0's #6; from 5.9.1 at
                768 px and below, as the wiki says, where it stood in the 480 px block and left those three out:
                plans/REPORT_UI_FIXES_PLAN.md E1, E19) */
-            .status-toggle, .percentile-btn, .happy-seg, .tag-toggle, .dependency-toggle, .tag-more,
+            .status-toggle, .percentile-btn, .happy-seg, .suite-toggle, .tag-toggle, .dependency-toggle, .tag-more,
             .tag-mode-toggle, .dep-mode-toggle, .tag-ways-toggle, .dep-ways-toggle, .group-clear { min-height: 36px; }
             /* an export button keeps the card's type and padding (5.0.0) and only grows to the touch height */
             .export-btn { min-height: 36px; }
@@ -2162,7 +2172,7 @@
 
             .diagram-toggle-btn { min-height: 34px; }
         
-            /* #5 Long chip names are cut with an ellipsis inside the box */
+            /* #5 Long chip names are cut with an ellipsis inside the box, but for a suite's: two assemblies' names differ at their ends */
             .tag-toggle, .dependency-toggle {
                 max-width: 100%;
                 overflow: hidden;

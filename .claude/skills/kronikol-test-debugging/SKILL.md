@@ -214,7 +214,8 @@ matters.
   - `! mergeable-format report` — the superset format written for `kronikol merge`. Every shard of a
     sharded build produces one, so this does not mean you are looking at a merged run. A merge of several
     test projects is known by the project after its names, `[Orders.Tests]`: two projects can have a feature and
-    a test of one name, so say whose it is when you report one. `history --suite Orders.Tests` reads that project alone.
+    a test of one name, so say whose it is when you report one. `--suite Orders.Tests` keeps `scenarios`,
+    `failures`, `repro`, `assertions` and `history` to that project.
 
   On `diff` these are **prefixed with the side they belong to** — `! new: 1 scenario(s) recorded no
   result…` — because which run was degraded decides how to read the verdict: a defaulted scenario in the

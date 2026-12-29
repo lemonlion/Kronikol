@@ -1,0 +1,93 @@
+The deliberate breaks of R2 (probes/breaks/breaks-r2.py), each run against the facts of its group: number, whether one failed, the group, the first that did, what is broken.
+
+301	caught	row	A_report_of_one_project_has_none_of_it	the row is in every page
+302	caught	row	The_filter_box_has_a_chip_a_project_with_its_number_of_tests	there is no row
+303	caught	row	The_filter_box_has_a_chip_a_project_with_its_number_of_tests	No suite is where its name sorts
+304	caught	row	The_filter_box_has_a_chip_a_project_with_its_number_of_tests	a chip counts features
+305	caught	row	The_filter_box_has_a_chip_a_project_with_its_number_of_tests	No suite is a project of that name
+306	caught	row	The_filter_box_has_a_chip_a_project_with_its_number_of_tests	the row has no Clear
+307	caught	row	The_filter_box_has_a_chip_a_project_with_its_number_of_tests	Clear All's title leaves suite: out
+308	caught	row	The_filter_box_has_a_chip_a_project_with_its_number_of_tests	the button's rows leave the suites out
+309	caught	row	The_page_says_how_to_ask_for_a_project	the words on a query do not name suite:
+310	caught	row	A_report_of_one_project_has_none_of_it	the words name suite: on every page
+311	caught	row	A_report_of_one_project_has_none_of_it	Sort has Suite on every page
+312	caught	row	The_page_says_how_to_ask_for_a_project	Sort has no Suite
+321	caught	verbs	The_next_page_of_one_project_is_that_projects	--suite keeps nothing out
+322	caught	verbs	A_project_the_report_does_not_hold_is_refused_naming_those_it_does	a suite the report does not hold is taken
+323	caught	verbs	A_project_the_report_does_not_hold_is_refused_naming_those_it_does	another project's scenario is taken by its address
+324	caught	verbs	A_test_id_is_looked_up_in_the_project_asked_for	the unnamed suite cannot be asked for
+325	caught	verbs	A_listing_of_one_project_is_its_scenarios_under_the_reports_addresses	the footer counts the whole report
+326	caught	verbs	What_to_ask_next_is_of_the_project_asked_for	failures lists every project's
+341	caught	page	Next_Failure_goes_through_the_failures_on_show	a chip hides nothing
+342	caught	page	A_chip_shows_its_projects_scenarios_and_a_second_one_adds_its_own	No suite shows nothing
+343	caught	page	The_component_diagram_of_one_project_is_a_chip_away	the suite counts for nothing in what is shown
+344	caught	page	The_choice_is_in_the_address_and_in_Back_and_Forward	Clear All leaves the suite in force
+345	caught	page	A_chip_shows_its_projects_scenarios_and_a_second_one_adds_its_own	the count on Filters leaves the suites out
+346	caught	page	Clear_and_Clear_All_take_it_off	the row's Clear clears another
+347	caught	page	A_link_to_a_project_the_report_does_not_hold_shows_none_and_names_it	the address does not say the suites
+348	caught	page	A_link_to_a_project_the_report_does_not_hold_shows_none_and_names_it	the address is not read for the suites
+349	caught	page	A_link_to_a_project_the_report_does_not_hold_shows_none_and_names_it	a second chip is no step of its own for Back
+350	caught	page	Sort_by_suite_puts_each_projects_features_together	Sort puts the unnamed first
+351	caught	jint	A_projects_whole_name_is_that_project_alone	suite: wants the whole name
+352	caught	jint	On_a_page_of_one_suite_the_key_is_text	suite: is a key on every page
+353	caught	page	The_search_suggests_and_counts_the_projects	the Search tab's sidebar has no suites
+354	caught	page	A_row_of_the_sidebar_is_one_projects	the sidebar counts none for several names in one
+356	caught	page	The_search_suggests_and_counts_the_projects	the builder does not name the key
+357	caught	page	In_a_report_of_one_project_the_builder_has_no_projects_to_offer	the builder suggests suites on every page
+358	caught	page	The_search_suggests_and_counts_the_projects	the builder suggests a name nobody has
+359	caught	jint	The_builder_colours_the_key_where_it_is_one	the builder colours the key on every page
+360	caught	jint	The_builder_colours_the_key_where_it_is_one	a bare suite: is a key on every page
+361	caught	jint	A_suite_with_no_name_is_text_and_marks_the_field	a suite with no name finds everything
+362	caught	jint	A_projects_whole_name_is_that_project_alone	a project's whole name is a part of another's
+363	caught	jint	A_qualifier_is_unreadable_where_the_search_marks_the_field_for_it	a comma of a name ends it
+364	caught	jint	A_comma_of_a_features_name_separates_nothing	a feature's name with its project after it is no name there is
+365	caught	page	Whether_a_page_has_several_projects_is_read_once_and_not_looked_for_again	the page is walked for a project at every question
+366	caught	page	A_row_of_the_sidebar_is_one_projects	a row with a quote in its name cannot be switched off
+367	caught	page	A_long_name_is_read_to_its_end	the sidebar cuts a project's name
+368	caught	page	A_long_name_is_read_to_its_end	a suggestion cuts a project's name
+369	caught	page	A_long_name_is_read_to_its_end	a suggestion's name goes on inside a word
+370	caught	page	Sort_by_suite_keeps_two_projects_apart_whose_names_differ_in_case_alone	Sort mixes two projects whose names differ in case
+371	caught	page	A_link_to_a_project_the_report_does_not_hold_shows_none_and_names_it	a link to an absent project shows every other's tests
+372	caught	page	A_link_to_a_project_the_report_does_not_hold_shows_none_and_names_it	an absent project's chip stays when it is taken off
+373	caught	page	A_link_to_a_project_the_report_does_not_hold_shows_none_and_names_it	an absent project is suggested
+374	caught	page	A_link_to_a_project_the_report_does_not_hold_shows_none_and_names_it	the keyboard's place goes with an absent project's chip
+376	caught	page	The_count_on_Filters_follows_Back_where_the_same_tests_stay_on_show	the count on Filters is what it was before Back
+377	caught	page	Next_Failure_goes_through_the_failures_on_show	Next Failure goes through what the filters hide
+378	caught	page	Next_Failure_goes_through_the_failures_on_show	Next Failure looks like one to press with nowhere to go
+379	caught	page	Next_Failure_goes_through_the_failures_on_show	Next Failure's count is of before the filter
+380	caught	deep	What_a_qualifier_leaves_out_is_not_said_to_be_found	what a qualifier leaves out is said to be found
+381	caught	row	The_filter_box_has_a_chip_a_project_with_its_number_of_tests	a chip's name does not go on after a dot
+382	caught	row	The_filter_box_has_a_chip_a_project_with_its_number_of_tests	a suite's chip says a click shows only its own
+383	caught	verbs	A_test_id_is_looked_up_in_the_project_asked_for	a test id beside --suite is every project's
+384	caught	verbs	A_test_id_is_looked_up_in_the_project_asked_for	a test id beside --suite is not known as a merge numbered it
+385	caught	verbs	What_to_ask_next_is_of_the_project_asked_for	what to ask next leaves the suite out
+386	caught	verbs	What_to_ask_next_is_of_the_project_asked_for	an ampersand goes to the shell unquoted
+387	caught	jump	A_press_goes_on_from_a_failure_the_filters_hide	a press begins again where a filter hides the failure last shown
+388	caught	jump	Jump_to_failure_counter_updates	there is no first failure to go to
+389	caught	jump	What_is_no_test_is_no_failure_to_go_to	what is no test is a failure to go to
+390	caught	jump	A_data_driven_test_is_one_failure_and_its_first_failed_row_is_shown_from_any_tab	a data-driven test's failure is not shown from another tab
+391	caught	jump	A_data_driven_test_is_one_failure_and_its_first_failed_row_is_shown_from_any_tab	the failed row is chosen in the table nobody sees
+392	caught	jump	A_failure_in_a_closed_rule_is_shown	a failure in a closed rule is not shown
+393	caught	jump	A_failed_row_far_down_a_long_table_is_on_the_screen	the failed row is not chosen
+394	caught	jump	A_press_goes_on_from_a_failure_the_filters_hide	a test that passed is where the count is
+395	caught	jump	With_no_failure_on_show_the_button_says_so	the button does not say why it is off
+396	caught	jump	With_no_failure_on_show_the_button_says_so	the button looks as it does with failures to go to
+397	caught	jint	A_long_list_of_names_is_read_at_once	every way of joining a pasted list is tried
+398	caught	jint	A_projects_whole_name_is_that_project_alone	the name with the most commas is not known
+399	caught	tab	A_tag_called_constructor_is_counted	a tag called constructor is not counted
+400	caught	page	Sort_by_suite_keeps_two_projects_apart_whose_names_differ_in_case_alone	two names that are one to a query are two rows
+401	caught	page	A_link_to_a_project_the_report_does_not_hold_shows_none_and_names_it	an absent project's name goes on inside a word
+402	caught	page	A_long_name_is_read_to_its_end	a row of the sidebar goes on inside a word
+403	caught	jump	A_data_driven_test_is_one_failure_and_its_first_failed_row_is_shown_from_any_tab	the page counts the failed rows of a data-driven test
+404	caught	jump	What_is_no_test_is_no_failure_to_go_to	the page counts what is no test
+405	caught	jump	The_count_is_by_the_order_the_features_are_sorted_in	Next Failure's count is of the order before a sort
+406	caught	page	In_a_report_of_one_project_the_builder_has_no_projects_to_offer	the builder names the key on every page
+407	caught	build	After_tag_colon_the_tags_show_with_their_chips_counts	the builder suggests a tag nobody has
+408	caught	page	A_row_of_the_sidebar_is_one_projects	what the query names has a second row
+409	caught	page	A_long_name_is_read_to_its_end	a project's name is cut where it is chosen by
+410	caught	jump	A_failed_row_far_down_a_long_table_is_on_the_screen	a failed row far down a long table is out of sight
+411	caught	jump	A_failed_row_far_down_a_long_table_is_on_the_screen	a link to a row far down a long table does not show it
+412	caught	jint	A_tag_is_found_without_the_double_quotes_in_its_name	a tag with double quotes in its name cannot be asked for
+413	caught	tags	Tags_that_are_one_to_a_query_are_one_row_that_counts_what_its_click_keeps	a result with two spellings of a tag counts twice
+414	caught	jump	What_is_no_test_is_no_failure_to_go_to	the page counts a data-driven group of what is no test
+415	caught	jump	What_is_no_test_is_no_failure_to_go_to	a data-driven group of what is no test is a failure to go to

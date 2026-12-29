@@ -219,6 +219,41 @@ public partial class SearchResultsTests
         Assert.Equal(["Pancakes without flour are rejected"], await TitlesAsync());
     }
 
+    /// <summary>A tag can be called what every object of a script has: its count read "function Object() { [native code] }1".</summary>
+    [Fact]
+    public async Task A_tag_called_constructor_is_counted()
+    {
+        await OpenBakeryAsync("Tab_R8b.html", features: [new Feature { DisplayName = "Bread", Scenarios = [new Scenario { Id = "b1", DisplayName = "Bread rises", Result = ExecutionResult.Passed, Duration = TimeSpan.FromMilliseconds(10), Tags = ["constructor"] }] }]);
+        await SearchAsync("bread");
+
+        Assert.Equal("1", await SideCountAsync("Tags", "constructor"));
+    }
+
+    /// <summary>
+    /// A query writes a name between two double quotes and has no way to write one in it, so a tag is found without its own. And two tags that are one to a
+    /// query are one row, which counts each result once, as its click keeps it.
+    /// </summary>
+    [Fact]
+    public async Task Tags_that_are_one_to_a_query_are_one_row_that_counts_what_its_click_keeps()
+    {
+        static Scenario Of(string id, params string[] tags) => new() { Id = id, DisplayName = $"Bread {id} rises", Result = ExecutionResult.Passed, Duration = TimeSpan.FromMilliseconds(10), Tags = tags };
+        await OpenBakeryAsync("Tab_R8c.html", features: [new Feature { DisplayName = "Bread", Scenarios = [Of("b1", "say \"hi\" now"), Of("b2", "say hi now"), Of("b3", "Ärger", "ärger"), Of("b4", "ärger")] }]);
+        await SearchAsync("bread");
+        var tags = await Page.EvaluateAsync<string[]>("""
+            () => Array.from(Array.from(document.querySelectorAll('#panel-search .search-side-heading')).find(h => h.textContent === 'Tags').nextElementSibling.querySelectorAll('.search-side-name')).map(n => n.textContent)
+            """);
+        Assert.Equal(2, tags.Length);
+
+        foreach (var tag in tags)
+        {
+            Assert.Equal("2", await SideCountAsync("Tags", tag));
+            await ClickSideAsync(tag);
+            Assert.Equal("2 results", await CountAsync());
+            await ClickSideAsync(tag);
+            Assert.Equal("4 results", await CountAsync());
+        }
+    }
+
     // R9
     [Fact]
     public async Task More_tags_shows_the_rest_in_place()

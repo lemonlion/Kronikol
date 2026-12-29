@@ -579,11 +579,8 @@ internal static class ReportHistory
     {
         runs = [];
         var asked = suite is null ? null : HistorySuites.Asked(suite);
-        if (suite is not null && (index.SeveralSuites || !string.IsNullOrEmpty(index.Suite)) && !index.Suites.Contains(asked, StringComparer.Ordinal))
-        {
-            QueryCommand.Refuse(error, RefusalKinds.NotFound, $"No suite {HistorySuites.Name(asked)} in {Path.GetFileName(index.Path)}. It holds: {string.Join(", ", index.Suites.Select(HistorySuites.Name))}.");
+        if (suite is not null && (index.SeveralSuites || !string.IsNullOrEmpty(index.Suite)) && !Holds(index, asked, error))
             return false;
-        }
 
         if (!index.SeveralSuites)
         {
@@ -605,6 +602,15 @@ internal static class ReportHistory
         }
         runs = each;
         return true;
+    }
+
+    /// <summary>Whether a report holds a suite's scenarios; refused, naming those it does hold, where not.</summary>
+    public static bool Holds(ReportIndex index, string? suite, TextWriter error)
+    {
+        if (index.Suites.Contains(suite, StringComparer.Ordinal))
+            return true;
+        QueryCommand.Refuse(error, RefusalKinds.NotFound, $"No suite {HistorySuites.Name(suite)} in {Path.GetFileName(index.Path)}. It holds: {string.Join(", ", index.Suites.Select(HistorySuites.Name))}.");
+        return false;
     }
 
     /// <summary>Each run as the ledger holds it (<see cref="FindInLedger"/>), bridged to the patterns its suite's lines were recorded under.</summary>

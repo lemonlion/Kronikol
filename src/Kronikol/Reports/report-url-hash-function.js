@@ -75,6 +75,14 @@ function filtered_out_note(hidden, anchor, noun, show) {
     jump_into_view(note, 'center');
     return note;
 }
+// What to bring into view for a row of a data-driven test: its card, or the row itself where it stands further down its table
+// than the window reaches from the card's title.
+function row_or_card(row, card) {
+    return row.getBoundingClientRect().bottom - card.getBoundingClientRect().top > room_under_the_bar() ? row : card;
+}
+function room_under_the_bar() {
+    return window.innerHeight - (parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--kron-nav-h')) || 0);
+}
 // Opens and centres the scenario (or example row) an anchor names, and returns it: the one way to a scenario, for every
 // link, the address and Next Failure's Back (5.2.0: a failure cluster's link had a way of its own, S16). With keepScroll
 // it only opens what holds it, for a page about to be put back where the reader was (a reload, a return by Back).
@@ -99,7 +107,7 @@ function reveal_url_anchor(anchor, keepScroll) {
     var target = el;
     if (el.tagName === 'TR') {
         el.click();
-        target = el.closest('details.scenario-parameterized') || el;
+        target = row_or_card(el, el.closest('details.scenario-parameterized') || el);
     }
     if (!keepScroll) jump_into_view(target);
     return target;
@@ -142,7 +150,7 @@ function jump_into_view(target, block) {
     if (typeof window.kronikol_measure_bar === 'function') window.kronikol_measure_bar();
     let_go_of_landing();
     var give_back = lay_out(target);
-    var room = window.innerHeight - (parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--kron-nav-h')) || 0);
+    var room = room_under_the_bar();
     target.scrollIntoView({ behavior: 'instant', block: block || (target.getBoundingClientRect().height > room ? 'start' : 'center') });
     var top = target.getBoundingClientRect().top, height = window.innerHeight;
     hold_landing(target, function () { return in_this_window(top, height); }, give_back);
@@ -225,7 +233,8 @@ function hold_landing(el, top, over) {
 // dependencies left out, tags= and tagx= for the tags chosen and left out, tagmode=, and hpx=1 for Happy paths Hide. The
 // tags' names are percent-encoded one by one and joined with commas, so a comma inside a name stays in it. A chip for
 // the scenarios with none is written by its reserved value (__none__, __untagged__), and a 4.x link's
-// __uncategorized__ is read as __untagged__.
+// __uncategorized__ is read as __untagged__. suites= is the test projects chosen in a merged report of several, written as
+// the tags are (#152).
 //
 // The search's own query rides with them as search= (5.12.0), though it filters nothing: q= is the filter field's, as it
 // was until 5.11.0, and a 5.11.0 link's q= on the Search tab, which was its search, is read as search= (the navigation
@@ -241,6 +250,7 @@ function url_hash_filters() {
     if (statuses.length > 0) parts.push('status=' + statuses.join(','));
     function list(key, values) { if (values.length > 0) parts.push(key + '=' + encodeURIComponent(values.join(','))); }
     function names(key, values) { if (values.length > 0) parts.push(key + '=' + values.map(encodeURIComponent).join(',')); }
+    names('suites', chip_values('suite', 'in'));
     list('deps', chip_values('dependency', 'in'));
     list('depx', chip_values('dependency', 'out'));
     if (_depMode !== _depModeDefault) parts.push('depmode=' + _depMode);
@@ -340,6 +350,7 @@ function apply_url_hash(hash) {
                 var b = find_chip(family, v);
                 if (!b && family === 'dependency' && v === '(no interactions)') b = find_chip(family, '__none__');
                 if (!b && family === 'tag' && v === '__uncategorized__') b = find_chip(family, '__untagged__');
+                if (!b && family === 'suite') b = absent_suite_chip(v);
                 if (b) set_chip_state(b, state);
             });
             return true;
@@ -349,6 +360,9 @@ function apply_url_hash(hash) {
             if (params.tagstates === '2' || params.tagstates === '3') _chipWays.tag = params.tagstates;
             if (params.depstates === '2' || params.depstates === '3') _chipWays.dependency = params.depstates;
             sync_ways();
+        });
+        step(function() {
+            if (chips('suite', tagNames(raw.suites), 'in')) filter_suites();
         });
         step(function() {
             var deps = chips('dependency', split(params.deps), 'in') | chips('dependency', split(params.depx), 'out');
@@ -377,6 +391,8 @@ function apply_url_hash(hash) {
         }
     } finally {
         release_visibility();
+        // the controls are the address's now, whether or not a scenario shows or hides for it: what counts them reads them again
+        document.dispatchEvent(new CustomEvent('kron-filters-applied'));
     }
     // Last, because a filter pass can collapse what the anchor has to open, and the scroll has to
     // land on the layout the filters produced rather than the one they replaced.

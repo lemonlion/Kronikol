@@ -329,6 +329,19 @@ public class SearchApartTests : PlaywrightTestBase
         await Expect(Count).ToHaveTextAsync("18");
     }
 
+    // a row that the query names, with several dependencies in it, said 0 beside the results it kept
+    [Fact]
+    public async Task A_row_for_several_dependencies_counts_the_results_it_keeps()
+    {
+        await OpenAsync("Apart_DepSeveral.html", more: true);
+        await FillSearchBar("Scenario dep:clickhouse,payment", toSearchTab: true);
+        await SidebarSettledAsync();
+        var kept = await Count.TextContentAsync();
+        Assert.InRange(int.Parse(kept!, System.Globalization.CultureInfo.InvariantCulture), 7, 29);
+
+        await Expect(Row("clickhouse,payment").Locator(".search-side-count")).ToHaveTextAsync(kept!);
+    }
+
     // the sidebar's row, its Exclude with it, whose own control is Row(name). The name is found inside the row: an inner
     // locator is read from the row down, so Row(name), which starts at .search-sidebar, matches nothing in it
     private ILocator SideRow(string name) => Page.Locator(".search-sidebar .search-side-row")

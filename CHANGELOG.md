@@ -4,6 +4,58 @@ All notable changes to this project will be documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/), and this project adheres to [Semantic Versioning](https://semver.org/).
 
+## [5.44.0] - 2026-12-29
+
+A minor (5.43.1 to 5.44.0): a merged report of several test projects can be filtered by project, in the page and on the command line
+(`plans/MERGED_SUITES_PLAN.md` R2). It follows #152, whose fix (5.40.1) names the project of every feature. A report of one project has none of it.
+
+### Added
+
+- **A Suites row among the filters** of a merged report that holds several test projects, with a chip for each. A click shows that project's
+  scenarios, a second chip adds another project's, and "No suite" stands for the reports that named none. The row goes with the other filters: the
+  count on Filters, Clear, Clear All, Back and Forward, and the page's address, as `suites=Orders.Tests`, so a filtered view can be linked. A link to
+  a project that is not among them shows no scenario, and a chip that names it, where it could have shown every other project's. With one project
+  chosen, the Components tab's Filtered view draws what that project's tests called. The merged Specifications page (5.43.0) has the row too.
+- **`suite:orders`** in the filter field and in the search keeps the scenarios of the projects whose name holds `orders`. A project's whole name keeps
+  that project's alone, also where another's begins with it, as `Shop.Tests.EndToEnd` does with `Shop.Tests`. The query builder suggests the projects,
+  and the Search tab's sidebar lists them with their counts. In a report of one project it is not a key, and is searched as text, as it was.
+- **Sort by Suite** in the Features tab puts each project's features together.
+- **`--suite NAME`** on `kronikol query scenarios`, `failures`, `repro` and `assertions` keeps to one project of a merged report. A name the report does
+  not hold is refused with exit 2, naming those it does. Beside it, an `id:` that tests of two projects have means that project's, in `query history` too.
+
+### Fixed
+
+Found on the way, and older than the above:
+
+- **Next Failure goes through the failures on show**, on from the one it last showed. It went to those a filter hid as well: the counter moved, and
+  nothing else did. Where the filters show none the button says so. Its count is of what a press goes to, in the order the features are sorted in: a
+  data-driven test is one, whatever the number of its rows that failed, and what is no test, as a stack's start-up is none, is not one.
+- **Next Failure shows a data-driven test's failure from every tab**, with its first failed row chosen. From the Timeline, the Search tab or the Summary
+  a press showed nothing. A failure in a rule that the report starts closed is shown too: its rule stayed shut round it.
+- **A failed row far down a long table is on the screen**, for a press on *Next Failure* and for the row's own link. Both stopped at the top of the
+  table, with nothing but passed rows to see.
+- **A comma in a feature's name no longer splits what the query builder writes.** `feature:"Runs, then stops"` found every feature with `runs`
+  in its name.
+- **What the filter field says it found** (`+9 more found in payloads & diagrams`) leaves out what a qualifier beside the words leaves out.
+- **The number on Filters follows Back** also where the filter that goes had hidden nothing.
+- **The search's sidebar** counts what `dep:a,b` keeps, where it said 0; and a tag called `constructor` has a count, where it had a line of code.
+- **A tag with a double quote in its name can be searched for**, `tag:"say hi now"` for `say "hi" now`, as a query has no way to write one inside a name.
+  Its row in the sidebar counted a result that its click did not find.
+- **What `kronikol query` prints to ask next can be pasted** where a name in it holds `&`, `|`, `;`, `<`, `>` or a round bracket: it is quoted now.
+- **The debugging skill's `query.py` refuses an option it does not have**, and an address where it takes none. It dropped both without a word, so
+  `failures --suite Orders.Tests` listed every project's failures, and `failures <report> s3` every scenario's.
+
+### Tests
+
+- 31 cases in the browser, 44 of the search's own tests, and 19 of the page's markup, the verbs and the skill's script. Those for what the review and
+  the random checks found failed first.
+- 91 deliberate breaks, each caught.
+- Random checks of the page: chips, statuses, `suite:` queries and links over 12 merges of three to nine projects, what shows held against the data file, 540 of
+  them; 240 steps of Back and Forward through random changes of the filters, the search and the tab; and 510 steps of *Next Failure* over 16 merges, through
+  filters, sorts, links, tabs, Back, closed rules and long tables, 180 of them presses. None wrong.
+- An independent review of the built release, three times over. It found that `suite:` could not ask for a project whose name begins another's, which is how
+  most repositories name their test projects, and most of what is under Fixed.
+
 ## [5.43.1] - 2026-12-29
 
 **A test project whose suite Kronikol could not find gets it, so each of its scenarios' ids changes once. Move the

@@ -423,7 +423,8 @@ function searchTokenQualifiers(input, statuses) {
  *                     a percentile not among them cannot be read; left out, p50, p90, p95 and p99 are read.
  * Returns the spans in order, each starting where the one before ends, from 0 to text.length (none for an empty
  * text). Each is { kind, start, end }, offsets in text with end exclusive; the spans of a qualifier also carry key,
- * its name: 'tag', 'status', 'dep', 'feature', 'duration' or 'is' (dependency: is 'dep', @ a tag and $ a status).
+ * its name: 'tag', 'status', 'dep', 'feature', 'suite', 'duration' or 'is' (dependency: is 'dep', @ a tag and $ a status);
+ * suite: is one where opts.suites says that the page holds several test projects', and else the text it was.
  * A kind is one of
  *   'text'        a word the search reads as text, one span a word, or the spaces between words
  *   'phrase'      a "quoted phrase"
@@ -440,7 +441,7 @@ function searchTokenQualifiers(input, statuses) {
 function searchQuerySpans(text, opts) {
     text = text === undefined || text === null ? '' : String(text);
     opts = opts || {};
-    var statuses = opts.statuses || null, percentiles = opts.percentiles || null;
+    var statuses = opts.statuses || null, percentiles = opts.percentiles || null, suites = !!opts.suites;
     var spans = [], quals = [], m;
     function add(kind, start, end, key) {
         if (end > start) spans.push(key ? { kind: kind, start: start, end: end, key: key } : { kind: kind, start: start, end: end });
@@ -449,7 +450,8 @@ function searchQuerySpans(text, opts) {
     // The search function's qualifiers, found and read as its SEARCH_QUALIFIER, qualifier_place and search_qualifier
     // read them (report-search-function.js): on their own, a !!, not or - before them; never in quotes; in a group a
     // !! or not negates, unread. SearchQuerySpansTests holds the two to one reading.
-    var re = /(^|[\s(])(!!\s*|not\s+|-)?(dep|dependency|duration|is|feature):("[^"]*"|[^\s()"]+)/gi;
+    var re = suites ? /(^|[\s(])(!!\s*|not\s+|-)?(dep|dependency|duration|is|feature|suite):("[^"]*"|[^\s()"]+)/gi
+        : /(^|[\s(])(!!\s*|not\s+|-)?(dep|dependency|duration|is|feature):("[^"]*"|[^\s()"]+)/gi;
     function placed(at) {
         var negated = [], quoted = false;
         for (var i = 0; i < at; i++) {
@@ -469,7 +471,7 @@ function searchQuerySpans(text, opts) {
     function readable(key, v) {
         if (v.charAt(0) === '"') v = v.slice(1, -1);
         if (key === 'dep') return v.split(',').some(function (w) { return w.toLowerCase().replace(/[^\p{L}\p{N}]/gu, '') !== ''; });
-        if (key === 'feature') return v.split(',').some(function (w) { return w.trim() !== ''; });
+        if (key === 'feature' || key === 'suite') return v.split(',').some(function (w) { return w.trim() !== ''; });
         if (key === 'is') return /^happy(-?paths?)?$/.test(v.toLowerCase());
         var range = /^(.+?)\.\.(.+)$/.exec(v), at = /^(>=|<=|>|<|=)?(.+)$/.exec(v);
         return range ? ms(range[1]) && ms(range[2]) : !!at && ms(at[2]);
@@ -539,8 +541,8 @@ function searchQuerySpans(text, opts) {
             add('key', t.start, t.valueStart, t.type);
             add(form && !form.readable ? 'unreadable' : 'value', t.valueStart, end, t.type);
         } else {
-            var bare = /^(-?)(tag|status|dep|dependency|duration|is|feature):$/.exec(t.value);
-            if (bare) {
+            var bare = /^(-?)(tag|status|dep|dependency|duration|is|feature|suite):$/.exec(t.value);
+            if (bare && (bare[2] !== 'suite' || suites)) {
                 var bareKey = bare[2] === 'dependency' ? 'dep' : bare[2], empty = forms[t.start + bare[1].length];
                 add('text', t.start, t.start + bare[1].length, bareKey);
                 add('key', t.start + bare[1].length, t.end, bareKey);
