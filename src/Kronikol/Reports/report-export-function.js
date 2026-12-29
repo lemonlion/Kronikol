@@ -120,6 +120,12 @@ function export_undrawn(feature) {
         el.removeAttribute('data-queued');
         if (ownSource) el.removeAttribute('data-plantuml');
     });
+    // nor is what this page is still to lay out (closed_at_once and opened_at_once, report-url-hash-function.js): the export's
+    // browser remembers no height, and nothing there would take the marks off
+    copy.querySelectorAll('details.scenario').forEach(function (el) {
+        el.classList.remove('kron-closed-at-once', 'kron-opened-at-once');
+        el.style.removeProperty('--kron-open-height');
+    });
     copy.querySelectorAll('[data-flame-rendered]').forEach(function (el) {
         if (!el.hasAttribute('data-flame') && !el.hasAttribute('data-flame-z')) return;
         el.innerHTML = '';

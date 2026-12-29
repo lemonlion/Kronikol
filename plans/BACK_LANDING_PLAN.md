@@ -382,20 +382,65 @@ much is WebKit's own, shows on a bare page (`bare-close.js`), and is fixed in it
 - **P5, from R1. A closed scenario counts at its title's line** until it is drawn:
   `.scenario:not([open]) { contain-intrinsic-size: auto calc(var(--kron-fs-body) * 1.5) }`. That is the row's own font
   size and line height, so a theme's type size carries over. An open one stays at 150 px: how tall it is, no one can say
-  beforehand. Its facts are `ScenarioInteractionTests.What_is_being_read_holds_still_as_the_closed_scenarios_round_it_are_drawn`
-  (three engines, 257 px on 5.35.2), the rule's own in `HeadersDetailsInterferenceReportTests`, and R16 with its scenarios
-  opened too, as closed ones no longer shift the page.
-- **P12. Once scenarios have been closed all at once, the closed ones are laid out for real.** A class on the root, set by the
-  Features tools' Collapse all and by the filter as it closes what it opened, and one rule: `content-visibility: visible` on
-  a closed scenario, and a `display` that differs from the open one's, which is what makes Safari lay the row out again. Both
-  orders come out right in all three engines, the features closed first included.
+  beforehand. On a phone (480 px and less) it counts at two lines, as most titles take two there. Up a list never seen, every 300 px
+  scrolled moved it by 97 more at one line and by 2 at two, through titles of 37 and of 57 letters (161 released), and by 194 and
+  75 through titles of 75, which take three (135 to 147 released).
+- **P12. Scenarios the page closes all at once are laid out for real, once** (`closed_at_once` in UH, called by the Features
+  tools' Collapse all and by the filter as it closes what it opened). A class on each card, with `content-visibility: visible`,
+  and in Safari a `display` that differs from the open one's, which is what makes it lay the row out again
+  (`@supports (-webkit-hyphens: none)`, true there and in neither of the others). A `ResizeObserver` takes the class off in the
+  frame after the card has been laid out, by when the browser has noted the height it closed at. For most that is the next
+  frame. One in a closed feature, or hidden by the filters or behind another tab, is laid out only once it shows, and the
+  observer hears of it then; it is told of a hidden one too, with no height, which does not count.
+  - **Its first form was a class on the root for good.** It gave the right heights, and the review found what it cost: with
+    diagrams drawn, Expand all after it took eight times as long (the change of `display` rebuilds each scenario's layout), and
+    on 2,000 scenarios every action after an emptied filter up to three times.
+  - **Only those the browser has laid out before,** as it has noted a height of no other. It says so of each with
+    `contentvisibilityautostatechange`; on a report scrolled through for twelve screens it had said it of 62 to 66 of 180, and every one
+    of the 45 to 50 that went on counting at their open height was among them, in three engines (`cvevents.js`). With all 2,000 laid
+    out again Collapse all took 268 to 417 ms, and 53 to 56 so.
+  - **An export goes without the class,** which one in a closed feature still carries: its browser remembers no height, and
+    nothing there would take it off.
+  - **Making the browser forget the old height cannot be done** (tried: the placeholder without `auto` for two frames, `heights.js`).
+    Chromium and Firefox went on counting 25,617 and 25,352 px where the page is 12,543. With `content-visibility: auto` a
+    placeholder computes to `auto` whatever the stylesheet says, in three engines, so the height the browser has noted goes first.
+- **P21. Scenarios the page opens all at once count at the height they had open** (`opened_at_once`, called by Expand all). By then
+  the browser has noted what each stands at closed, as P12 sees to it, and would count them all at that: the page at half its
+  height, End 756 to 3,630 px short of it, Page Up past a window unread. Until it lays one out each gets a `min-height`, which no
+  noted height goes before: what it had when it was last open, or where the page has not seen it so the placeholder of one never
+  seen. The page notes those heights for as long as a scenario is laid out, with a `ResizeObserver`: by the time everything closes one
+  can be hidden by the filters, or in a closed feature, and has none to ask for. One that was near the window for a frame alone is
+  asked as the browser skips it.
+  - **Not a card on the screen,** which is laid out as it is. The page asks the browser which those are (`checkVisibility` on what is
+    in the card), as what it has been told is a frame old, and nothing at all of cards in a feature that was closed over them.
+  - **One the page has only just closed counts as off the screen:** it is laid out by P12 wherever it stands, and on a page that
+    stalls Expand all can come before that is over (2 runs of 32 in WebKit, a busy machine, 13,299 px of 26,150).
+  - **An `IntersectionObserver` takes the height off as well,** beside the browser's word that it has laid a card out. That word does
+    not come for one in sight all the while, nor in Chromium for one it skips and lays out again at once: a mark stayed on one in
+    some 200 random steps. A new observer for each press: the last one still had to say which cards the closed list had brought on
+    the screen, and three lost their height (`quick.js`, every second round). And not before the browser has the card laid out, a
+    frame after it is on the screen: till then it counted at its closed height, the page shrank under the End key, and it stopped
+    225 to 1,851 px short of the end (`endjump.js`).
+  - **Not in a browser that says nothing of what it lays out** (Safari 17, Firefox 124), where it would stay on; not on paper, where
+    each is laid out and would have room under it; not in an export.
 - **Not from the start, for every closed scenario.** It would do away with F4's placeholder too, and rows would stand at
   their exact height with no memory needed. On 2,000 closed scenarios it costs 100 to 250 ms at each action that lays the
   page out (opening the features 161 to 407 ms, the theme 58 to 193, emptying the filter 89 to 321; `controls.js`, Chromium,
   a busy machine), which is what `content-visibility` was added to save.
-- **P13. The four buttons keep the reader's place.** With the heights right, the page shrinks to a tenth of its height at
-  once and the browser would leave the reader at its end. What is at the bar's foot stays there: the title of the scenario
-  being read comes under the bar as it closes, and otherwise the first title below the bar stays where it is.
+- **P13. The four buttons keep the reader's place** (`keepRead`). With the heights right, the page shrinks to a tenth of its
+  height at once and the browser would leave the reader at its end. What is read is the card at the first line under the bar, and
+  it stays where it is; where it closes with its title above the window, the title comes up under the bar, by the page's own
+  scroll. `scrollIntoView`, which brings a link's target, goes on to the page a report is framed in: it went down to the frame, and
+  a title was under the pointer in place of the button.
+  - **It asks the page what is at that point**, with `elementFromPoint`, and measures that card and what holds it. The first form
+    went through every card for the first title below the bar. Each title read in a scenario the browser skips had it laid out, 22 s
+    of them at the end of 2,000 scenarios, and a title in a closed feature has a box as well, so with the features closed it kept
+    a scenario no one could see, and the reader was thrown 7,500 to 13,900 px.
+  - **A line down, not the first pixel:** the last pixels of a feature that ends under the bar are read by no one, and kept its
+    title rather than the next. Nor is the border a feature ends with, where that is the line, or a closed card whose title the
+    bar covers: kept, it opened there and pushed the first title on the screen off it. By the title's words, which in a feature start
+    11 px further down their row than in a scenario.
+  - **At the top of the page nothing is kept:** nothing above it folds, and the top is the top, as in P20.
 
 ## 5. Facts
 
@@ -416,7 +461,7 @@ All in `BackForwardRestoreTests` unless said. Each also runs in Firefox and WebK
 | R29, a reload while the last one still puts the page back (Chromium; in all three from R2, which holds the place past the first frames) | P16 | green in Chromium, which loses what a page writes as it goes; 198 px in Firefox and WebKit |
 | R30, a place at a rule's title | P11 | 120 px |
 | R31, a report in a frame its page hides (Chromium, Firefox) | P14 | green, a guard on what R1 reads |
-| R32, Back from an address typed in while the page still scrolls (three engines) | P3: `leave` reads nothing where a fragment has scrolled the page | -20,410 px in Firefox; in WebKit Back left the report; green in Chromium |
+| R32, Back from an address typed in while the page still scrolls (three engines) | P3: `leave` reads nothing where a fragment has scrolled the page | -20,410 px in Firefox, -20,773 px in WebKit; green in Chromium |
 | `BackForwardLayerTests.L1`, changed | where the image stood on the screen, not how far the page was scrolled | green |
 
 R17 and R18 make the page move with padding on the feature, a change no browser anchors over, and a premise in the fact
@@ -453,6 +498,33 @@ R16 passes on R1 in every run tried, and needs no change until R3.
 | `ExportFilteredHtmlRenderingTests.A_height_the_page_holds_a_diagram_at_stays_out_of_the_export` | the export's reset | red |
 | `DeepLinkReportTests.Report_expands_scenario_from_hash_on_load`, changed | the height is asked after `lay_out` | red |
 | `Back_returns_to_the_diagram_it_left_after_a_diagram_above_it_draws`, its premise changed | it placed the page by the bar's foot before the bar was pinned, and passed on the old drift | |
+
+### 5.2b R3
+
+All in `ClosedScenarioHeightTests` unless said.
+
+| Fact | Pins | On 5.37.2 |
+|---|---|---|
+| What is being read holds still as the closed scenarios round it are drawn (three engines) | P5 | 257 px; 128 in Firefox and WebKit |
+| Scenarios closed all at once stand at their title's height and show it: in open features, in closed ones, hidden by the filter (seven rows), and are the browser's to skip again | P12 | 75 px too tall each; in WebKit no title |
+| The scenario a filter opened stands at its title's height once the filter is emptied | P12 | too tall |
+| Collapse all brings the title of what is being read under the bar (three engines) | P13 | 102 to 110 px above it |
+| Collapse all takes the last pixels of a feature for the end of it | P13 | -138 px |
+| Expand all keeps the first title below the bar where it is: in open features and closed ones (seven rows) | P13 | 418 to 18,804 px, gone from the window; green in one row of WebKit |
+| The fold buttons measure what is at the bar and not every card above it | P13 | no box is asked for |
+| Only the scenarios the browser has laid out are laid out again, the one a link opened among them (three engines) | P12 | nothing is |
+| At the top of the page the fold buttons keep the top, also as the header grows after | P13 | green, a guard |
+| A closed scenario counts at one line of its title, and at two on a phone | P5 | red |
+| Scenarios opened again all at once count at the height they had open, the End key ends at the end, and reading up from there holds still (three engines) | P21 | green; 12,994 to 13,405 px of 26,068 to 26,184 with P12 alone |
+| The same where a filter hid them as all closed (Chromium, WebKit), and where their features were closed in between | P21 | green; 35,300 px as first built |
+| The same right after they were closed, and none on the screen keeps it (three engines) | P21 | green |
+| Opened for the first time, after the closed list was read, they count as ones never seen; each has its own height once it is laid out, and none on paper | P21 | half the height |
+| One on the screen as all close has its height when all open again; a browser that does not say what it lays out is left to its own count | P21 | green |
+| Collapse all in a frame leaves the page round it where it is (three engines; scenarios, features) | P13 | green; 100 to 260 px as first built |
+| Expand all keeps the first title that can be read (the bar covers the one before it, or does not; scenarios, features), and does not take the line under a feature for what is read | P13 | red |
+| `HeadersDetailsInterferenceReportTests`, the rule's own | P5 | red |
+| `ExportFilteredHtmlRenderingTests.What_the_page_is_still_to_lay_out_is_not_marked_in_the_export` (closed, opened) | P12, P21 | no such mark |
+| R16, with its scenarios opened too, as closed ones no longer shift the page | | green |
 
 ### 5.3 Proofs to run at each release
 
@@ -708,6 +780,41 @@ otherwise once looked into: nothing is left to report. The questions as they wer
     time the browser speaks, nothing tells it from its own scroll, and the next one goes through.
   - **A fact raced on CI.** R34's row of the press listened for a press that Playwright tried twice; it grows and presses in one go
     now.
+
+- **R3 built** (@R3@), on R2. What building it changed:
+  - **Its first form was right in every fact and wrong for a large report.** The first independent review timed it on 2,000
+    scenarios: a press on a fold button held the page for up to 22.5 s, as every title above the reader was measured, and what
+    came after an emptied filter or a Collapse all took up to eight times as long, as the class that lays closed scenarios out was
+    there for good. It also threw the reader 7,500 to 13,900 px where the features were closed. All three facts had been written
+    on reports of 180 scenarios with their features open. Now the page is asked what is at the bar, and the class goes once a
+    scenario has been laid out (P12, P13).
+  - **Two frames were not enough either.** With the class taken off after two, a scenario in a closed feature kept its old
+    height until it was next drawn: the row "in closed features" had been there from the start and caught it. An observer hears
+    of it whenever it shows, and the row "hidden by the filter" showed that it is also told of what does not.
+  - **The second review** timed Collapse all again, 0.3 s on 2,000 open scenarios where the released report takes 8 ms: all of them
+    were laid out again, though the browser has noted a height only of those it had laid out before.
+  - **P20's question, asked here too:** at the top of the page a fold kept the first feature where it was, and what grew above it
+    later scrolled the page down. And an export kept the class of scenarios still waiting to show.
+  - **A third independent review**, of R3 alone and by a third agent, found two regressions no fact had. Expand all after Collapse
+    all counted the page at half its height (P21): P12 had made the browser note the closed heights, and nobody had asked what that
+    does to the way back. And in a frame Collapse all scrolled the page around the report (P13). Two smaller ones are in P13 as well
+    and one in P5. One stays: with diagrams drawn a fold takes longer in WebKit (24 of them, medians of two runs: Collapse all 339
+    and 407 ms released, 594 and 672 here; Expand all 328 and 372, 483 and 685), as the display that has it lay the rows out
+    again rebuilds them, and the released rows are the blank ones.
+  - **P21 took five forms.** A placeholder of its own did nothing at all, in three engines, and its fact said so. Heights asked for at
+    each skip, and then all in one go at the press, were simpler than an observer. The same reviewer, asked to read the fixes to its
+    own findings, found that the last loses those of every scenario a filter has hidden, and that a height was taken off a frame too
+    early. What is there now notes them while they are laid out.
+  - **A first pass after closing and opening 2,000 scenarios costs what a first reading does,** some 29 ms a step for 16 on the
+    next (`scrollwork.js`), in the released report too on its first. It was taken for a cost of P21 until that was asked.
+  - **CI's whole core suite and the search engine's own project** found what a list of classes had left out: the pinned bytes of the
+    search script, and a call from it to a function that is not there when it runs alone.
+  - **R32 went wrong in WebKit once in 36 runs on a loaded machine**: after Back the report was gone. It was the fact, not the
+    page. An address that a script writes with no user action takes the place of the entry it is on in WebKit until the page's own
+    load is over, and the drawing engine, fetched ahead, holds that load up: 1 to 4 s here, longer on a slow network. With the engine
+    nine seconds late it failed 6 times of 6, and not once when it waits for the load first, as it does now. A click, the page's own
+    entries and an address typed in add an entry all the same (`execution/before-load.js`). The one red run it had in WebKit on
+    5.35.2 was this, and stood in 5.1 as what that release did.
 
 ## Appendix A. Harness
 

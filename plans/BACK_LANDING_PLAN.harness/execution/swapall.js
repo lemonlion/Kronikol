@@ -11,8 +11,8 @@ for (const p of pages) {
     const from = read(a, f), n = page.split(from).length - 1, h = html.split(from).length - 1;
     if (n === 1) page = page.replace(from, () => read(b, f)); if (h === 1) html = html.replace(from, () => read(b, f));
     // (this one has a name filled in, so it is not in the page as it is in the sources)
-    const was = "forEach(function(d) { d.removeAttribute('open'); });\n    _openedBySearch = [];", is = "forEach(function(d) { d.removeAttribute('open'); });\n    closed_at_once(_openedBySearch);\n    _openedBySearch = [];";
-    if (n + h === 0 && f === 'report-search-function.js' && page.split(was).length === 2) { page = page.replace(was, () => is); continue; }
+    const was = "forEach(function(d) { d.removeAttribute('open'); });\n    _openedBySearch = [];", is = "forEach(function(d) { d.removeAttribute('open'); });\n    if (typeof closed_at_once === 'function') closed_at_once(_openedBySearch);\n    _openedBySearch = [];";
+    if (n + h === 0 && f === 'report-search-function.js' && read(b, f).includes('closed_at_once') && page.split(was).length === 2) { page = page.replace(was, () => is); continue; }
     if (n + h !== 1) said.push(f + ' found ' + n + '+' + h);
   }
   const bytes = Buffer.from(page, 'utf8'), packed = zlib.zstdCompressSync(bytes, { params: { [zlib.constants.ZSTD_c_compressionLevel]: 6 } }).toString('base64');

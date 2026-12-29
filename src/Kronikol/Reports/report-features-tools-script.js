@@ -182,9 +182,41 @@
         requestAnimationFrame(function () { queued = false; syncFolds(); });
     }
 
+    // What is being read stays where it is as the page grows, or shrinks to a tenth of its height, round it: the card at the
+    // first line under the bar (a line down, as the last pixels of a card that ends there are read by no one). Where it
+    // closes with its title above the window, the title is brought under the bar, as a link brings one, but by the page's own
+    // scroll: scrollIntoView goes on to scroll the page a report is framed in. Asked of the point, not of every card: a box
+    // read in a card the browser skips lays that one out, 22 s of them on 2,000 scenarios, and a title in a closed feature
+    // has a box as well.
+    function keepRead() {
+        // (at the top of the page nothing above it folds, and the top stays the top)
+        if (window.scrollY <= 0) return function () { };
+        var bar = document.querySelector('.toolbar-row.report-nav'), foot = bar ? bar.getBoundingClientRect().bottom : 0, read = [];
+        // where the words of a title start: a feature's stand further down their row than a scenario's
+        function words(card) { var title = card.firstElementChild; return title.getBoundingClientRect().top + parseFloat(getComputedStyle(title).paddingTop); }
+        for (var y = foot + 20; y < window.innerHeight && !read.length; y += 20) {
+            var at = document.elementFromPoint(window.innerWidth / 2, y);
+            var c = at && at.closest('details.scenario, details.rule, details.feature');
+            // (nor does anyone read the line a feature ends with, or a closed card whose title the bar covers)
+            if (c && (c.getBoundingClientRect().bottom < y + 2 || !c.open && words(c) < foot - 5)) continue;
+            // it, its rule and its feature, the outermost first
+            for (; c; c = c.parentElement.closest('details.rule, details.feature'))
+                read.unshift({ card: c, top: c.getBoundingClientRect().top, open: c.open });
+        }
+        return function () {
+            var closed = read.filter(function (r) { return r.open && !r.card.open; })[0], is = closed || read[read.length - 1];
+            if (!is) return;
+            var top = closed && closed.top < foot ? foot + 12 : is.top;
+            let_go_of_landing();
+            scroll_page_to(window.scrollY + is.card.getBoundingClientRect().top - top);
+            hold_landing(is.card, top);
+        };
+    }
+
     // expanding the scenarios opens what holds them too (their rule and feature), or an opened scenario would show nothing
     function fold(noun, opening) {
-        var all = document.querySelectorAll(FOLDS[noun]);
+        var all = document.querySelectorAll(FOLDS[noun]), kept = keepRead();
+        if (noun === 'scenarios') (opening ? opened_at_once : closed_at_once)([].filter.call(all, function (s) { return s.open !== opening; }));
         for (var i = 0; i < all.length; i++) {
             if (!opening) { all[i].removeAttribute('open'); continue; }
             all[i].setAttribute('open', '');
@@ -192,6 +224,7 @@
             for (var p = all[i].parentElement; p && p.id !== 'report-content'; p = p.parentElement)
                 if (p.tagName === 'DETAILS' && !p.open) p.setAttribute('open', '');
         }
+        kept();
         queueSync();
     }
 

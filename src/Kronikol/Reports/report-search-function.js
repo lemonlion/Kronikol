@@ -43,6 +43,7 @@ function forget_sections_revealed() {
 function close_opened_by_search() {
     forget_sections_revealed();
     _openedBySearch.forEach(function(d) { d.removeAttribute('open'); });
+    if (typeof closed_at_once === 'function') closed_at_once(_openedBySearch);
     _openedBySearch = [];
 }
 
