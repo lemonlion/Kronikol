@@ -297,8 +297,11 @@ public abstract class PlaywrightTestBase : IAsyncLifetime
     protected string GenerateMergedReport(string fileName, ReportConfigurationOptions? options = null) =>
         ReportTestHelper.GenerateMergedReport(TempDir, OutputDir, fileName, options);
 
-    protected string GenerateMergedRunOutputs(string folder) =>
-        ReportTestHelper.GenerateMergedRunOutputs(TempDir, OutputDir, folder);
+    protected string GenerateMergedRunOutputs(string folder, params string[] suites) =>
+        ReportTestHelper.GenerateMergedRunOutputs(TempDir, OutputDir, folder, suites);
+
+    protected string GenerateComponentDiagramOfSuites(string folder, int suites) =>
+        new Uri(ReportTestHelper.GenerateComponentDiagramOfSuites(TempDir, OutputDir, folder, suites)).AbsoluteUri;
 
     protected string GenerateReportWithStepTableToggle(string fileName) =>
         ReportTestHelper.GenerateReportWithStepTableToggle(TempDir, OutputDir, fileName);

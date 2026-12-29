@@ -182,9 +182,23 @@ public static partial class MergeableReportRenderer
     /// reads the first two of a call, so filtering relationships gives what filtering the calls they were counted from gave (#153).
     /// </summary>
     internal static ComponentRelationship[] DrawnRelationships(MergeableReport report, ReportConfigurationOptions options) =>
-        options.ComponentDiagramOptions?.ParticipantFilter is { } keep
-            ? report.ComponentRelationships.Where(r => keep(r.Caller) && keep(r.Service)).ToArray()
-            : report.ComponentRelationships;
+        // The whole's: the suites' rows of one connection as one.
+        ComponentRelationship.Summed(Kept(report, options).Select(rel => rel with { Suite = null }));
+
+    /// <summary>
+    /// Of a report of several suites, what each one's own diagram draws, under its name and in its order, those of reports that named none last. A suite that called
+    /// nothing, or nothing the filter keeps, has none.
+    /// </summary>
+    internal static IReadOnlyList<ComponentDiagramReportGenerator.SuiteDiagram> DrawnSuites(MergeableReport report, ReportConfigurationOptions options)
+    {
+        var kept = Kept(report, options).ToLookup(rel => rel.Suite ?? "", StringComparer.Ordinal);
+        return [.. report.Suites.OrderBy(part => part.Suite is null).ThenBy(part => part.Suite, StringComparer.Ordinal)
+            .Select(part => new ComponentDiagramReportGenerator.SuiteDiagram(part.Suite ?? FeatureSuites.Unnamed, [.. kept[part.Suite ?? ""]]))
+            .Where(suite => suite.Relationships.Length > 0)];
+    }
+
+    private static IEnumerable<ComponentRelationship> Kept(MergeableReport report, ReportConfigurationOptions options) =>
+        options.ComponentDiagramOptions?.ParticipantFilter is { } keep ? report.ComponentRelationships.Where(r => keep(r.Caller) && keep(r.Service)) : report.ComponentRelationships;
 
     /// <summary>
     /// The scenarios that made a call, for the line a scenario without one has. The file's calls say it, and where it holds none for a

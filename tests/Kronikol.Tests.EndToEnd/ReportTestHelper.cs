@@ -877,12 +877,12 @@ public static class ReportTestHelper
 
     /// <summary>
     /// The folder a merge of the two runners writes, report and all that stands beside it, with every test passed: the specifications of a red run are
-    /// blank, a merge's as a run's.
+    /// blank, a merge's as a run's. With <paramref name="suites"/>, a name for each runner, they are two test projects.
     /// </summary>
-    public static string GenerateMergedRunOutputs(string tempDir, string outputDir, string folder)
+    public static string GenerateMergedRunOutputs(string tempDir, string outputDir, string folder, params string[] suites)
     {
         var directory = Directory.CreateDirectory(Path.Combine(tempDir, folder)).FullName;
-        var merged = MergeableReportRenderer.MergeFiles(WriteTwoRunners(tempDir, ExecutionResult.Passed));
+        var merged = MergeableReportRenderer.MergeFiles(WriteTwoRunners(tempDir, ExecutionResult.Passed, suites));
         var html = MergeableReportRenderer.Render(merged, Path.Combine(directory, "TestRunReport.html"));
         MergedRunOutputs.Write(merged, html, null, merged.RunOptions(), TextWriter.Null, TextWriter.Null, _ => null);
 
@@ -891,8 +891,31 @@ public static class ReportTestHelper
         return directory;
     }
 
+    /// <summary>The <c>ComponentDiagram.html</c> of a merge of so many test projects, each with a service and a database of its own.</summary>
+    public static string GenerateComponentDiagramOfSuites(string tempDir, string outputDir, string folder, int suites)
+    {
+        var directory = Directory.CreateDirectory(Path.Combine(tempDir, folder)).FullName;
+        var start = new DateTime(2026, 1, 1, 10, 0, 0, DateTimeKind.Utc);
+        var files = Enumerable.Range(1, suites).Select(n =>
+        {
+            var file = Path.Combine(directory, $"suite-{n:00}.json");
+            File.WriteAllText(file, ReportGenerator.GenerateMergeableReportJson(
+                [new Feature { DisplayName = $"Feature {n}", Scenarios = [new Scenario { Id = $"s{n}", DisplayName = $"Test {n}", Result = ExecutionResult.Passed, Duration = TimeSpan.FromSeconds(1) }] }],
+                start, start.AddMinutes(1), diagramLookup: null,
+                [ new ComponentRelationship("Caller", $"Service{n}", "HTTP", new HashSet<string> { "GET" }, 1, 1, "http"), new ComponentRelationship($"Service{n}", $"Store{n}", "SQL", new HashSet<string> { "SELECT" }, 1, 1, "sql") ],
+                internalFlowSegmentData: null, wholeTestFlow: null, WholeTestFlowVisualization.None, ciMetadata: null, suite: $"Project{n:00}.Prüfung.Tests"));
+            return file;
+        }).ToArray();
+        var merged = MergeableReportRenderer.MergeFiles(files);
+        MergedRunOutputs.Write(merged, MergeableReportRenderer.Render(merged, Path.Combine(directory, "TestRunReport.html")), null, merged.RunOptions(), TextWriter.Null, TextWriter.Null, _ => null);
+
+        var page = Path.Combine(directory, "ComponentDiagram.html");
+        File.Copy(page, Path.Combine(outputDir, $"{folder}-ComponentDiagram.html"), true);
+        return page;
+    }
+
     /// <summary>The mergeable files of two runners: one with an order feature of two tests, the second of which ended as <paramref name="deletion"/>, and one that pays.</summary>
-    private static string[] WriteTwoRunners(string tempDir, ExecutionResult deletion)
+    private static string[] WriteTwoRunners(string tempDir, ExecutionResult deletion, params string[] suites)
     {
         var start = new DateTime(2026, 1, 1, 10, 0, 0, DateTimeKind.Utc);
 
@@ -938,7 +961,7 @@ public static class ReportTestHelper
             new[] { new DiagramAsCode("m1", "", PlantUmlSource), new DiagramAsCode("m2", "", PlantUmlSource) }.ToLookup(d => d.TestRuntimeId, d => d.CodeBehind),
             [ new ComponentRelationship("Caller", "OrderService", "HTTP", new HashSet<string> { "POST /api/orders" }, 2, 1, "http"),
               new ComponentRelationship("OrderService", "Database", "SQL", new HashSet<string> { "INSERT" }, 2, 1, "sql") ],
-            internalFlowSegmentData: null, wholeTestFlow: null, WholeTestFlowVisualization.None, ciMetadata: null);
+            internalFlowSegmentData: null, wholeTestFlow: null, WholeTestFlowVisualization.None, ciMetadata: null, suite: suites.ElementAtOrDefault(0));
 
         // Runner 2: the "Payment Feature".
         var runner2 = new[]
@@ -956,7 +979,7 @@ public static class ReportTestHelper
             runner2, start.AddMinutes(1), start.AddMinutes(4),
             new[] { new DiagramAsCode("m3", "", PlantUmlSource) }.ToLookup(d => d.TestRuntimeId, d => d.CodeBehind),
             [ new ComponentRelationship("Caller", "PaymentService", "HTTP", new HashSet<string> { "POST /api/pay" }, 1, 1, "http") ],
-            internalFlowSegmentData: null, wholeTestFlow: null, WholeTestFlowVisualization.None, ciMetadata: null);
+            internalFlowSegmentData: null, wholeTestFlow: null, WholeTestFlowVisualization.None, ciMetadata: null, suite: suites.ElementAtOrDefault(1));
 
         var file1 = Path.Combine(tempDir, "runner1.json");
         var file2 = Path.Combine(tempDir, "runner2.json");

@@ -361,7 +361,7 @@ public static partial class MergeableReportReader
             Methods: new HashSet<string>(ReadStringArray(r, "methods") ?? []),
             CallCount: r.TryGetProperty("callCount", out var cc) && cc.ValueKind == JsonValueKind.Number ? cc.GetInt32() : 0,
             TestCount: r.TryGetProperty("testCount", out var tc) && tc.ValueKind == JsonValueKind.Number ? tc.GetInt32() : 0,
-            DependencyCategory: GetString(r, "dependencyCategory"))).ToArray();
+            DependencyCategory: GetString(r, "dependencyCategory")) { Suite = GetString(r, "suite") is { Length: > 0 } suite ? suite : null }).ToArray();
     }
 
     private static Dictionary<string, WholeTestFlowFragment> ReadWholeTestFlow(JsonElement root)
