@@ -253,6 +253,9 @@ public static class HistoryRunBuilder
         }
     }
 
+    /// <summary>The run of CI an id is of, whichever attempt of it; the id itself where no provider's variables gave it.</summary>
+    internal static string CiRunOf(string id) => IsCiRunId(id) && id.LastIndexOf(':') is > 4 and var cut ? id[..cut] : id;
+
     /// <summary>Whether an id is of a form <see cref="CiRunId"/> gives.</summary>
     internal static bool IsCiRunId(string id) =>
         id.StartsWith("gh:", StringComparison.Ordinal) || id.StartsWith("ado:", StringComparison.Ordinal);

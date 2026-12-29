@@ -437,7 +437,7 @@ internal interface IHistoryHeldLines
 /// <param name="Roster">The hash of the roster it names.</param>
 /// <param name="RosterFromBefore">The same, on a line without a suite that a Kronikol wrote which did not find every project's (#194); null on any other.</param>
 /// <param name="HasAliases">Whether it says what its scenarios' ids were before (<see cref="HistoryRun.Aliases"/>).</param>
-/// <param name="Commit">The commit it tested, where <paramref name="RosterFromBefore"/> is there.</param>
+/// <param name="Commit">The commit it tested, where <paramref name="RosterFromBefore"/> is there, or on a line of a suite that a Kronikol wrote which finds every project's.</param>
 /// <param name="IsNamedFromBefore">On a line of a suite, whether a Kronikol wrote it that did not find every project's, and so found this one; null where the line does not name its writer.</param>
 internal readonly record struct HistoryRunEntry(string? Id, string Stream, int Line = 0, string? Roster = null, string? RosterFromBefore = null, bool HasAliases = false, bool? IsNamedFromBefore = null, string? Commit = null)
 {
@@ -454,8 +454,9 @@ internal readonly record struct HistoryRunEntry(string? Id, string Stream, int L
     private static HistoryRunEntry Of(string? id, string? branch, bool isUnnamed, int number, string head, bool hasAliases)
     {
         var fromBefore = isUnnamed ? HistoryJson.PeekRosterFromBefore(head) : null;
+        bool? isNamedFromBefore = isUnnamed ? null : HistoryJson.PeekIsFromBefore(head);
         return new HistoryRunEntry(id, branch is { Length: > 0 } ? branch : HistoryRun.LocalStream, number, HistoryJson.PeekRoster(head), fromBefore, hasAliases,
-            isUnnamed ? null : HistoryJson.PeekIsFromBefore(head), fromBefore is null ? null : HistoryJson.PeekCommit(head));
+            isNamedFromBefore, fromBefore is not null || isNamedFromBefore == false ? HistoryJson.PeekCommit(head) : null);
     }
 }
 

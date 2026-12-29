@@ -850,6 +850,252 @@ public class HistorySuiteFoundTests : IDisposable
     }
 
     [Fact]
+    public void A_run_without_a_suite_of_a_commit_the_suite_ran_on_is_another_projects()
+    {
+        // Each has a workflow of its own, and Returns is upgraded first. What has no suite on its commits from then on is Orders', which has three of its four tests by name,
+        // and fails one of them all along: a break of Returns' own passed for that.
+        TwoWorkflows();
+        string[] template = ["Responds", "Serves the docs", "Checks its health"], returns = [.. template, "Returns an order"], orders = [.. template, .. Orders];
+        for (var n = 1; n <= 8; n++)
+            Record(n % 2 == 1 && n >= 5 ? "Returns.Tests" : null, n, n % 2 == 1 ? "PPPP" : "FPPPPP", n % 2 == 1 ? returns : orders, newlyFound: n % 2 == 1 && n >= 5);
+
+        var broke = Read(9, "FPPP", returns, suite: "Returns.Tests");
+
+        Assert.Equal(["gh:9001:1", "gh:9003:1", "gh:9005:1", "gh:9007:1"], RunIds(broke));
+        Assert.Equal([HistoryVerdictKind.Broke], broke.Scenarios[0].Verdicts);
+        // Nor is the one of the commit it is upgraded with, which is recorded a minute before.
+        Record(null, 10, "FPPPPP", orders);
+        Assert.Equal(["gh:9001:1", "gh:9003:1", "gh:9005:1", "gh:9007:1"], RunIds(Read(9, "FPPP", returns, suite: "Returns.Tests")));
+    }
+
+    [Fact]
+    public void A_projects_own_runs_of_the_commit_it_got_its_suite_on_are_still_its_own()
+    {
+        // One commit, run every night, on a package whose version floats.
+        _commitOf = _ => 1;
+        for (var n = 1; n <= 3; n++)
+            Record(null, n, n == 1 ? "PPP" : "FPP", Orders);
+        Record(Suite, 4, "FPP", Orders, newlyFound: true);
+
+        var verdicts = Read(5, "FPP", Orders);
+
+        Assert.Equal(["gh:9001:1", "gh:9002:1", "gh:9003:1", "gh:9004:1"], RunIds(verdicts));
+        Assert.Contains("failing since gh:9002:1", verdicts.Scenarios[0].Evidence, StringComparison.Ordinal);
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void A_small_project_whose_every_test_a_larger_one_has_is_known_by_the_runs_that_hold_just_its_own(bool onOneCommit)
+    {
+        // In a workflow of its own, beside the larger one's or on other commits, and upgraded a commit after it. It passed for one copied from the other since: its known failure was a
+        // new one, and its runs were read as the larger one's.
+        if (onOneCommit) TwoWorkflows();
+        string[] smoke = ["Responds", "Serves the docs"], orders = [.. Enumerable.Range(1, 10).Select(i => $"Handles message {i}"), .. smoke];
+        for (var n = 1; n <= 6; n++)
+            Record(n == 6 ? Suite : null, n, n % 2 == 0 ? new string('P', 12) : n == 1 ? "PP" : "FP", n % 2 == 0 ? orders : smoke, newlyFound: n == 6);
+
+        var known = Read(7, "FP", smoke, suite: "A.Smoke.Tests");
+        Assert.Equal(["gh:9001:1", "gh:9003:1", "gh:9005:1"], RunIds(known));
+        Assert.Contains("failing since gh:9003:1", known.Scenarios[0].Evidence, StringComparison.Ordinal);
+
+        Record("A.Smoke.Tests", 7, "FP", smoke, newlyFound: true);
+        Assert.Equal(["gh:9002:1", "gh:9004:1", "gh:9006:1"], RunIds(Read(8, new string('P', 12), orders)));
+    }
+
+    [Fact]
+    public void One_run_of_a_few_tests_does_not_make_a_project_copied_since_one_that_was_there()
+    {
+        // Somebody ran two of Orders' tests by themselves, once. The project made later has just those two, by name.
+        string[] smoke = ["Responds", "Serves the docs"], orders = [.. Orders, .. smoke];
+        for (var n = 1; n <= 4; n++)
+            Record(n == 4 ? Suite : null, n, n == 2 ? "FP" : "PPPPP", n == 2 ? smoke : orders, newlyFound: n == 4, partial: n == 2);
+        Record("A.Smoke.Tests", 5, "PP", smoke, newlyFound: true);
+
+        Assert.Null(Held().LatestRun("A.Smoke.Tests")!.Aliases);
+        Assert.Equal(4, Read(6, "PPPPP", orders).RunsRecorded);
+    }
+
+    [Fact]
+    public void A_small_project_of_a_job_of_three_is_known_once_the_third_has_said_what_was_its()
+    {
+        // The larger one of the same names was upgraded first, so it has a line of its own beside the one without a suite, which holds the small one's tests still. That those are not the
+        // third project's is known once that one has run on this version too.
+        string[] smoke = ["Responds", "Serves the docs"], orders = [.. Orders, .. smoke], billing = ["Bills", "Refunds", "Reminds"];
+        for (var n = 1; n <= 4; n++)
+            RecordFolded(n, Built(null, n, n == 1 ? "PP" : "FP", smoke, false), Built(n == 4 ? Suite : null, n, "PPPPP", orders, newlyFound: n == 4), Built(null, n, "PPP", billing, false));
+        RecordFolded(5, Built(Suite, 5, "PPPPP", orders, newlyFound: true), Built("Billing.Tests", 5, "PPP", billing, newlyFound: true));
+
+        var known = Read(5, "FP", smoke, suite: "A.Smoke.Tests");
+
+        Assert.Equal("P??FF", known.Scenarios[0].Series);
+        Assert.Contains("failing since gh:9004:1", known.Scenarios[0].Evidence, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void A_suite_has_no_claim_to_a_line_of_a_run_it_has_a_line_of()
+    {
+        // Three of Orders' four tests have the names of all of the other's, so of a line with just those three it could be either's, but not where Orders ran beside it under its name.
+        string[] template = ["Responds", "Serves the docs", "Checks its health"], orders = [.. template, "Orders"];
+        for (var n = 1; n <= 5; n++)
+            RecordFolded(n, Built(n >= 4 ? Suite : null, n, "PPPP", orders, newlyFound: n >= 4), Built(null, n, n < 4 ? "PPP" : "FPP", template, false));
+        Record("Health.Tests", 6, "FPP", template, newlyFound: true);
+
+        var known = Read(7, "FPP", template, suite: "Health.Tests");
+
+        Assert.Equal("PPPFFFF", known.Scenarios[0].Series);
+        Assert.Contains("failing since gh:9004:1", known.Scenarios[0].Evidence, StringComparison.Ordinal);
+    }
+
+    [Theory]
+    [InlineData(6)]
+    [InlineData(4)]
+    public void A_larger_project_has_no_claim_to_the_run_of_a_small_one_beside_its_own(int upgradedAt)
+    {
+        // Four of Orders' six tests have the names of all of the other's. Each commit has a run of either, so the one that holds just the four is none of Orders', whether that one has its
+        // name yet or not.
+        TwoWorkflows();
+        string[] health = ["Responds", "Serves the docs", "Checks its health", "Says its version"], orders = [.. health, "Orders", "Cancels"];
+        for (var n = 1; n <= 6; n++)
+            Record(n % 2 == 0 && n >= upgradedAt ? Suite : n == 5 ? "Health.Tests" : null, n, n % 2 == 0 ? "PPPPPP" : n == 1 ? "PPPP" : "FPPP", n % 2 == 0 ? orders : health,
+                newlyFound: n % 2 == 0 && n >= upgradedAt || n == 5);
+
+        var known = Read(7, "FPPP", health, suite: "Health.Tests");
+
+        Assert.Equal(["gh:9001:1", "gh:9003:1", "gh:9005:1"], RunIds(known));
+        Assert.Contains("failing since gh:9003:1", known.Scenarios[0].Evidence, StringComparison.Ordinal);
+        Assert.Equal(["gh:9002:1", "gh:9004:1", "gh:9006:1"], RunIds(Read(8, "PPPPPP", orders)));
+    }
+
+    [Fact]
+    public void A_line_that_holds_a_projects_tests_twice_is_not_both_its_own_because_another_ran_elsewhere()
+    {
+        // Three projects of one template in a job. Orders has its name first and a line of its own from then on. The other two are twice on the line that is left, and one of them, which fails,
+        // is never upgraded: nobody says that it is there.
+        string[] template = ["Responds", "Serves the docs", "Checks its health"], orders = [.. template, "Orders"];
+        for (var n = 1; n <= 6; n++)
+            RecordFolded(n, Built(n >= 4 ? Suite : null, n, "PPPP", orders, newlyFound: n >= 4), Built(n == 6 ? "Health.Tests" : null, n, "PPP", template, newlyFound: n == 6), Built(null, n, "FPP", template, false));
+
+        Assert.Equal("?????PP", Read(7, "PPP", template, suite: "Health.Tests").Scenarios[0].Series);
+    }
+
+    [Fact]
+    public void A_run_of_a_commit_that_holds_just_what_another_suite_had_may_still_be_that_ones()
+    {
+        // One commit, run every night on a package whose version floats: Orders' run from the night before the upgrade has no suite, and its run of the night after has one. The project copied
+        // from it since has the same tests, and was not there.
+        _commitOf = n => n < 3 ? 1 : n;
+        Record(null, 1, "FPP", Orders);
+        Record(Suite, 2, "FPP", Orders, newlyFound: true);
+        Record(SqlServer, 3, "PPP", Orders, newlyFound: true);
+
+        Assert.Null(Held().LatestRun(SqlServer)!.Aliases);
+        Assert.Equal(["gh:9003:1"], RunIds(Read(4, "PPP", Orders, suite: SqlServer)));
+        Assert.Equal(["gh:9001:1", "gh:9002:1"], RunIds(Read(5, "FPP", Orders)));
+    }
+
+    [Fact]
+    public void A_ledger_with_another_projects_runs_on_the_suites_own_commits_needs_a_suite_named()
+    {
+        // The other one has a workflow of its own and no suite yet, and none but tests whose names this project has too.
+        TwoWorkflows();
+        for (var n = 1; n <= 6; n++)
+            Record(n % 2 == 1 && n >= 3 ? Suite : null, n, n % 2 == 1 ? "PPP" : "F", n % 2 == 1 ? Orders : Orders[..1], newlyFound: n % 2 == 1 && n >= 3, partial: n % 2 == 0);
+
+        Assert.Equal(2, Ask().Exit);
+        Assert.Equal(["gh:9001:1", "gh:9002:1", "gh:9003:1", "gh:9005:1"], RunIds(Read(7, "PPP", Orders)));
+    }
+
+    [Theory]
+    [InlineData("run-1", "run-2", 0)]
+    [InlineData("gh:9001:1", "gh:9001:2", 1)]
+    public void Two_runs_of_one_commit_are_told_apart_by_their_ids_whoever_gave_them(string one, string other, int read)
+    {
+        // On a CI whose runs the host names, all of them passed for one. A second attempt is the same run, which is no run beside it.
+        string[] template = ["Responds", "Serves the docs"], returns = [.. template, "Returns an order"], orders = [.. template, "Orders", "Cancels"];
+        void Ran(string id, string[] names, string results)
+        {
+            var built = By(HistoryRunBuilder.Build(Features(results, names), [], null, Ci(1), At(1), Options(newlyFound: false), id));
+            Assert.Equal(HistoryAppendOutcome.Appended, HistoryLedgerWriter.Append(Ledger, built.Roster, built.Run with { Id = id }, "test").Outcome);
+        }
+        Ran(one, returns, "PPP");
+        Ran(other, orders, "FPPP");
+
+        Assert.Equal(1 + read, Read(2, "PPP", returns, suite: "Returns.Tests").RunsRecorded);
+    }
+
+    [Fact]
+    public void What_else_is_on_a_line_is_no_third_projects_that_had_its_name_in_that_run()
+    {
+        // Health is made with the two tests a template puts into each service. Returns, never upgraded, has them too, and one by the name of the one Billing has. Orders and Billing have their
+        // names when that line is written: nobody says whose the test is, so nobody says that the line holds Health's tests alone.
+        string[] health = ["Responds", "Serves the docs"], orders = [.. Orders, .. health], billing = ["Bills"], returns = [.. health, "Bills"];
+        for (var n = 1; n <= 3; n++)
+            RecordFolded(n, Built(n == 3 ? Suite : null, n, "PPPPP", orders, newlyFound: n == 3), Built(n == 3 ? "Billing.Tests" : null, n, "P", billing, newlyFound: n == 3), Built(null, n, "PPP", returns, false));
+        Record("Health.Tests", 4, "PP", health, newlyFound: true);
+
+        Assert.Null(Held().LatestRun("Health.Tests")!.Aliases);
+    }
+
+    [Fact]
+    public void The_second_of_two_projects_of_the_same_tests_reads_its_runs_beside_the_named_ones_of_the_first()
+    {
+        // One against each database, in one job. The line without a suite is the second one's from the run on in which the first one has its own.
+        for (var n = 1; n <= 5; n++)
+            RecordFolded(n, Built(n >= 4 ? Suite : null, n, "PPP", Orders, newlyFound: n >= 4), Built(null, n, n < 3 ? "PPP" : "FPP", Orders, false));
+
+        var known = Read(6, "FPP", Orders, suite: SqlServer);
+
+        Assert.Equal("PP?FFF", known.Scenarios[0].Series);
+        Assert.Contains("failing since gh:9004:1", known.Scenarios[0].Evidence, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void A_name_an_older_Kronikol_found_says_nothing_of_the_other_runs_of_that_commit()
+    {
+        // Its tests are run twice on each commit: by their own program, where an older Kronikol found the suite, and in a job with another project under `dotnet test`, where it did not.
+        TwoWorkflows();
+        Record(Suite, 1, "PPP", Orders, by: Before);
+        RecordFolded(2, Built(null, 2, "FPP", Orders, false), Built(null, 2, "PPP", ["Bills", "Refunds", "Reminds"], false));
+        Record(Suite, 3, "FPP", Orders, newlyFound: true);
+
+        Assert.Equal(["gh:9001:1", "gh:9002:1", "gh:9003:1"], RunIds(Read(5, "FPP", Orders)));
+    }
+
+    [Fact]
+    public void Two_projects_of_the_same_tests_that_one_commit_upgraded_were_both_there()
+    {
+        // Each runs when its own files change, so no two runs from before are of one commit. What says that neither was copied from the other since is the commit that moved the package of both.
+        _commitOf = n => n == 6 ? 5 : n;
+        for (var n = 1; n <= 4; n++)
+            Record(null, n, n % 2 == 1 ? "PPP" : "FPP", Orders);
+        Record(Suite, 5, "PPP", Orders, newlyFound: true);
+        Record(SqlServer, 6, "FPP", Orders, newlyFound: true);
+
+        Assert.Equal(3, Held().LatestRun(SqlServer)!.Aliases!.Count);
+        Assert.Equal(["gh:9005:1"], RunIds(Read(7, "PPP", Orders)));
+    }
+
+    [Fact]
+    public void A_line_added_to_a_ledger_that_is_held_open_says_who_was_elsewhere()
+    {
+        // As `history record` and an import do: the runs of a repository are read and added one after the other, by one reading of the file.
+        TwoWorkflows();
+        string[] health = ["Responds", "Serves the docs", "Checks its health", "Says its version"], orders = [.. health, "Orders", "Cancels"];
+        for (var n = 1; n <= 3; n++)
+            Record(null, n, n % 2 == 0 ? "PPPPPP" : "FPPP", n % 2 == 0 ? orders : health);
+        var (its, run) = Built("Health.Tests", 5, "FPPP", health, newlyFound: true);
+        using var session = HistoryLedgerSession.Open(Ledger, "test", HistoryLockBudget.Patient);
+        string[] Reads() => RunIds(HistoryAnalyzer.Analyse(session.Ledger, its, run, new HistoryAnalysisOptions { Window = 50, MinRuns = 2 }));
+        Assert.Equal(["gh:9001:1", "gh:9003:1"], Reads());
+
+        var other = Built(Suite, 4, "PPPPPP", orders, newlyFound: true);
+        Assert.Equal(HistoryAppendOutcome.Appended, session.Add(other.Roster, session.Ledger.For(other.Run, other.Roster).LineOf(other.Run, [other.Run.Stream], 50, null) with { Partial = false }, other.Shapes).Outcome);
+
+        Assert.Equal(["gh:9001:1", "gh:9003:1"], Reads());
+    }
+
+    [Fact]
     public void Two_workflows_of_one_project_on_one_commit_are_both_its_own()
     {
         // All of its tests in one, and one of them alone in the other.
@@ -1821,11 +2067,12 @@ public class HistorySuiteFoundTests : IDisposable
     [Fact]
     public void The_second_copy_of_a_test_on_another_projects_line_is_that_ones_other_leg()
     {
-        // Orders runs on two frameworks, and once only the tests a template put into both projects. Returns has a workflow of its own, and one commit upgraded both.
+        // Orders ran on one framework at first, on two since, and once only the tests a template put into both projects. Returns has a workflow of its own, and one commit upgraded both.
         _commitOf = n => n == 6 ? 5 : n;
         string[] template = ["Responds", "Serves the docs"], orders = [.. Orders, .. template], returns = [.. template, "Returns an order"];
         HistoryBuildResult Leg(int n, string[] names) => Built(n == 5 ? Suite : null, n, new string('P', names.Length), names, newlyFound: n == 5);
         RecordFolded(1, Leg(1, orders), Leg(1, orders));
+        RecordFolded(10, Leg(10, orders));
         Record(null, 2, "FPP", returns);
         RecordFolded(3, Leg(3, template), Leg(3, template));
         Record(null, 4, "FPP", returns);

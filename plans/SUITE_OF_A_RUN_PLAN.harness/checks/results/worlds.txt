@@ -16,3 +16,19 @@ Seeds 0 to 7, 46 and 56 of each kind are the core suite's, and those the rules w
 A reader who had no part in the rules wrote random repositories of their own, with shards, re-runs of failed jobs, branches, renames, tests that come and go, quarantines,
 a ledger pruned on the way and projects that share tests: 201 repositories, 16,851 readings. No gate gave another exit code than with a name all along, but for what 5.6 says of a test
 two projects of one job have by one name: a failure of it that the ledger knew reads as new once.
+
+On the rules of the patch behind 5.43.1, where a sixth kind was added, seeds 100 to 159 of each kind again: 360 repositories, and the same one differs.
+
+  several projects of one template, a workflow for each    60 of 60 the same, from the run on in which each has its suite
+
+The reader's program (`reader/worlds.sh`), on 5.43.1 as released: 258 repositories, 22,569 readings, no gate with another exit code but over a test two projects of one job have by one name.
+Each workflow had a commit of its own there. Corrected (`apart` asks for the old way), and with six or nine in ten of the names in common, 5.43.1 and the patch behind it on the same 88 repositories
+of the four worst kinds (`When`, seeds 14100, 14400, 14500 and 14600 on), in 10,114 readings:
+
+                                              5.43.1      the patch
+  a gate that misses a break                      13              2
+  another project's results                      375             71
+  results of its own that are not read           325            143
+  a gate that fails on what was known            225            208
+
+What is left of the second is read before the last project has its suite. `When` says of each how long after an upgrade it is; `Look` and `Series` show one repository and one test of it.
