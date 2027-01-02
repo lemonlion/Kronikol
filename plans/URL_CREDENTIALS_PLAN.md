@@ -699,3 +699,7 @@ calls by default, so its run has templates, and it says first that the fragment 
 Red on 5.45.4's code: 10 cases. **Mutations:** 11, each caught (`mutations/r1-5.45.5.txt`); two were not at first, and have a fact each.
 **End to end:** `p1-lands/at-5.45.4/compare.txt`: the run line, its bridges, every shape and the card's `behaviour` are what the published 5.45.4 writes for
 the same 27 calls, with redaction on and off.
+
+**5.46.1, the same day**, mended what this release broke. `MessageTable.Split`, where the user info was taken off, also names the destination of a message whose address has it in the host's place, so the topic of
+`queue://invoices@eu-west` lost its name and the card's `behaviourHash` moved, which requirement 3 of section 4 rules out. None of the 27 calls of P1 is a message, and no fact asked. An independent
+review did. The user info is taken off in `MessageTable.Authority` now, which a card's hosts alone are made from.

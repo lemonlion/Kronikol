@@ -225,7 +225,13 @@ internal static class MessageTable
         scheme is not null && Rows.TryGetValue(scheme, out var row) && row.Destination == Place.Authority;
 
     /// <summary>The URI's authority as written, between <c>://</c> and the path, without its user info; null for a URI that has none.</summary>
-    internal static string? Authority(string uri) => Split(uri).Authority is { Length: > 0 } authority ? authority : null;
+    internal static string? Authority(string uri)
+    {
+        // user:password@ says who called, not where. Here and not in Split: a destination's name can hold an "@" (queue://invoices@eu-west).
+        var authority = Split(uri).Authority;
+        authority = authority[(authority.LastIndexOf('@') + 1)..];
+        return authority.Length > 0 ? authority : null;
+    }
 
     private static (string? Scheme, string Authority, string[] Segments) Split(string uri)
     {
@@ -236,7 +242,6 @@ internal static class MessageTable
         var rest = uri[(start + 3)..];
         var end = rest.IndexOfAny(['/', '?', '#']);
         var authority = end < 0 ? rest : rest[..end];
-        authority = authority[(authority.LastIndexOf('@') + 1)..];   // user:password@ says who called, not where
         var path = end < 0 ? "" : rest[end..];
         return (uri[..start].ToLowerInvariant(), authority, Segments(path));
     }

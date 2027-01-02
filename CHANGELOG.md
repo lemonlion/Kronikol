@@ -4,6 +4,22 @@ All notable changes to this project will be documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/), and this project adheres to [Semantic Versioning](https://semver.org/).
 
+## [5.46.1] - 2027-01-02
+
+A patch (5.46.0 to 5.46.1): mends a regression of 5.45.5, in the service card alone. Nothing new to call. Found by a review of #221's first release.
+
+### Fixed
+
+- **A message's topic in a service card is whole again.** 5.45.5 took a user name and password off an address's host, for the hosts in `service.json`, and did it in code that names a message's topic as well. Where the
+  destination stands in the place of a host, whatever stood before an `@` went with it: `queue://invoices@eu-west` was the topic `eu-west`. The card's `behaviourHash` moved with the topic, so a card of 5.45.5 or 5.46.0 can read
+  as another behaviour than one of 5.45.4 or of this release, where the service did the same. Topics and hash are what 5.45.4 wrote, and hosts are still without user names and passwords.
+
+### Tests
+
+- `MessageTableTests`: three destinations that hold an `@`, each red on 5.45.5.
+
+A project made from a template starts on 5.45.4, where it started on 5.42.3.
+
 ## [5.46.0] - 2027-01-02
 
 A minor (5.45.5 to 5.46.0): a new option and a new public type, with the bug fixes that go with them. R1 and R2 of

@@ -343,4 +343,15 @@ public class MessageTableTests
     [InlineData("https://h.example/a@b?c=d@e", "h.example")]
     public void An_authority_is_read_without_its_user_info(string uri, string authority) =>
         Assert.Equal(authority, MessageTable.Authority(uri));
+
+    /// <summary>
+    /// A destination that stands where a host would is read as it is written. An "@" can be part of a queue's name, and a message's topic is
+    /// part of what a card's behaviourHash is made of, which moved in 5.45.5 when user info was taken off here as well.
+    /// </summary>
+    [Theory]
+    [InlineData("queue://invoices@eu-west", "invoices@eu-west")]
+    [InlineData("servicebus://orders@emea/", "orders@emea")]
+    [InlineData("amqp://guest:guest@broker.example:5672", "guest:guest@broker.example:5672")]
+    public void A_destination_in_the_authority_keeps_what_stands_before_an_at_sign(string uri, string destination) =>
+        Assert.Equal(destination, MessageTable.Destination(uri));
 }
