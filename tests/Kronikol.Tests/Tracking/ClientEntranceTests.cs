@@ -71,6 +71,41 @@ public class ClientEntranceTests
         Assert.False(Review(tracker, log with { Uri = new("http://stub.test/") }).Bypassed);
     }
 
+    /// <summary>What a user clicked is logged as a request to the page it was on, and is no record of a call (#137), where a stub's own label is.</summary>
+    [Theory]
+    [InlineData("http://projector.test/")]
+    [InlineData("http://shop.test/")]
+    public async Task A_click_made_meanwhile_does_not_make_up_for_a_request_to_the_root(string page)
+    {
+        var (tracker, log) = await AnsweredInFront("http://projector.test/");
+
+        Assert.True(Review(tracker, log with { Method = "Click \"Pay\"", Uri = new(page), IsUserAction = true }).Bypassed);
+        // Under whatever name the stub gives the service: a run that writes each answer down lacks none.
+        Assert.False(Review(tracker, log with { Method = "Read the projections", Uri = new(page) }).Bypassed);
+    }
+
+    /// <summary>
+    /// A step's bar, an assertion's note and the Setup/Action boundary are logged as requests to the root of an address of Kronikol's own,
+    /// and are no record of a call (#137): a test that waits for two things at once draws one while the other's request is in the client.
+    /// </summary>
+    [Theory]
+    [InlineData("a bar's start")]
+    [InlineData("a bar's end")]
+    [InlineData("a boundary")]
+    public async Task A_marker_drawn_meanwhile_does_not_make_up_for_a_request_to_the_root(string drawn)
+    {
+        var (tracker, log) = await AnsweredInFront("http://projector.test/");
+        // As DefaultTrackingDiagramOverride logs them.
+        var marker = log with
+        {
+            TestName = log.TestId, Method = "", Uri = new("http://override.com"), ServiceName = "", CallerName = "",
+            IsOverrideStart = drawn == "a bar's start", IsOverrideEnd = drawn == "a bar's end", IsActionStart = drawn == "a boundary"
+        };
+
+        Assert.True(marker.IsDiagramMarker);
+        Assert.True(Review(tracker, marker).Bypassed);
+    }
+
     /// <summary>
     /// A status page asks two services at once, and each has a stub in front of Kronikol's handler: a third's record is one of theirs at
     /// the most. A request handed on to another client, which hands it on again, is one call all the way down, and one record.

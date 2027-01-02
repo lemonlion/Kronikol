@@ -78,7 +78,7 @@ public record TestTrackingMessageHandlerOptions
 
     /// <summary>
     /// Host names to exclude from tracking. Requests to these hosts are forwarded without logging.
-    /// Default: <c>["override.com"]</c> (ASP.NET Core TestServer's internal base address).
+    /// Default: <c>["override.com"]</c>, the address Kronikol gives the diagram markers it logs itself, which no client calls.
     /// Set to an empty collection to disable host-based filtering.
     /// </summary>
     public IReadOnlyCollection<string> ExcludedHosts { get; set; } = ["override.com"];

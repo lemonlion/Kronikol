@@ -79,6 +79,25 @@ public class FeatureSynthesizerTests
         Assert.Empty(result.Features);
     }
 
+    /// <summary>
+    /// The store gives a marker its test's id for a name, and a test's first record is usually a step's bar, so a host that hands the
+    /// store's log in had every scenario named by its id (#137). A name that only markers carry is still a name.
+    /// </summary>
+    [Theory]
+    [InlineData(true, "From log")]
+    [InlineData(false, "named-by-its-bar")]
+    public void A_test_is_named_by_a_call_and_not_by_the_bar_drawn_before_it(bool calls, string name)
+    {
+        RequestResponseLog Record(string testName, string uri, string service) =>
+            new(testName, "t1", HttpMethod.Get, null, new Uri(uri), [], service, "T", RequestResponseType.Request, Guid.NewGuid(), Guid.NewGuid(), false) { Timestamp = T0 };
+        var bar = Record(calls ? "t1" : name, "http://override.com", "") with { Method = "", CallerName = "", IsOverrideStart = true, MarkerKind = DiagramMarkerKind.Step };
+
+        var result = FeatureSynthesizer.Build(null, calls ? [bar, Record("From log", "http://a/", "A")] : [bar]);
+
+        Assert.Equal(name, Assert.Single(Assert.Single(result.Features).Scenarios).DisplayName);
+        Assert.Equal(name, result.TestNames["t1"]);
+    }
+
     [Fact]
     public void Start_records_carry_examples_block_fields_onto_scenarios()
     {

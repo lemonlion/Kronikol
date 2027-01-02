@@ -1,0 +1,12 @@
+The wiki's Jest recipe (Ingesting-From-Jest.md), run on 2027-01-02 with Node 25: a capture of 24 lines, 8 of them of a retried test's first attempt,
+and a tests file of 6 steps and 4 assertions.
+
+kronikol 5.45.4, as published:
+  Report diagnostics: 32 log entries across 2 test(s).
+  Replayed 32 interaction record(s) into 2 scenario(s).
+  Other: 8 interaction record(s) of earlier attempts of retried tests left out: [...]
+
+The release:
+  Report diagnostics: 16 log entries across 2 test(s), and 9 diagram markers.
+  Replayed 16 interaction record(s) into 2 scenario(s).
+  Other: 8 interaction record(s) of earlier attempts of retried tests left out: [...]

@@ -1,0 +1,40 @@
+The same suite on the release: 22 tests, all passed, DiagnosticMode = true, SeparateSetup = true.
+Console: Report diagnostics: 46 log entries across 4 test(s), and 85 diagram markers.
+
+
+Request/Response Log Summary
+46 total log entries across 4 distinct test ID(s).
+Not counted: 85 diagram markers (69 step bars, 16 Setup/Action boundaries). They are logged to draw the diagrams and are not calls.
+
+Entries per Service
+    Service | Count
+    Dessert Provider | 32
+    Cow Service | 8
+    Event broker | 6
+
+Entries per Test (top 50)
+    Test Name | Test ID | Count
+    Calling Create Cake Endpoint Successfully | 11240468-8b99-4ed2-8bff-40c182d7a480 | 12
+    The baked cake contains the requested milk | 1d0c20d3-5ea0-49b6-9c25-63461bb453ef | 12
+    The baked cake contains the requested flour | 8307d605-7179-414a-a6b5-d8a7a7a66185 | 12
+    Calling Create Cake Endpoint Without Eggs | ea4f140c-e11b-4888-b421-f158be53f144 | 10
+
+⚠ 18 Scenario(s) with No Log Entries
+    The Background step is the one that failed
+    This month's special muffins are baked
+    A valid apple cinnamon muffin request should return a fresh batch
+    Different muffin recipes should produce the expected batch
+    Different muffin recipes should produce the expected batch
+    Different muffin recipes should produce the expected batch
+    A batch of apple cinnamon muffins is baked for a picnic
+    A batch of apple cinnamon muffins is baked for breakfast
+    A scenario in a rule runs both Backgrounds
+    A scenario's own steps come after its Background
+    A BeforeStep hook ahead of the adapter's fails
+    A BeforeStep hook ahead of the adapter's fails on an inner step
+    An AfterScenario hook fails
+    An AfterScenario hook runs a step an AfterStep hook fails
+    An AfterStep hook fails on a scenario's own step
+    An AfterStep hook fails on an inner step
+    An inner argument does not convert
+    An inner step fails

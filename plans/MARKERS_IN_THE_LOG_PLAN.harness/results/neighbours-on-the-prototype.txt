@@ -1,0 +1,23 @@
+The facts and the classes that already test the code the prototype touches (BUILD_ARGS=-p:Neighbours=true), on the prototype.
+
+  MarkersAreNotCallsTests
+  DiagnosticReportGeneratorTests
+  ReportDiagnosticsTests
+  OrphanedCallsTests
+  ReportAttributionTests
+  TestRunReportDataTests
+  SequenceCollapserTests
+  PlantUmlCreatorTests
+  StepBoundaryDiagramTests
+  ComponentDiagramGeneratorTests
+  ComponentFlowSegmentBuilderTests
+  RelationshipStatsTests
+  IngestPipelineTests
+  InteractionMergerTests
+  MergeBeforeDropTests
+  TornLineToleranceTests
+  IngestAttributionTests
+  InternalFlowSegmentBuilderTests
+
+=== TEST EXECUTION SUMMARY ===
+   Kronikol.Tests  Total: 733, Errors: 0, Failed: 0, Skipped: 0, Not Run: 0, Time: 437.672s

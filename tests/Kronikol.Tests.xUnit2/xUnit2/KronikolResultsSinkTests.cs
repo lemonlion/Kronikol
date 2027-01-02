@@ -1,4 +1,6 @@
 using Kronikol.Reports;
+using Kronikol.Tests.Reports;
+using Kronikol.Tracking;
 using Kronikol.xUnit2;
 using Xunit.Abstractions;
 using static Kronikol.Tests.xUnit2.XunitMessages;
@@ -257,6 +259,58 @@ public class KronikolResultsSinkTests : IDisposable
             if (Directory.Exists(reports))
                 Directory.Delete(reports, recursive: true);
         }
+    }
+
+    /// <summary>
+    /// The adapter kept the run's diagnostics in a collector it scoped itself, which the generator takes for that of a host that prints them,
+    /// as <c>kronikol ingest</c> does. Nothing printed them: a screenshot that was never written was lost without a word, where every other
+    /// adapter's run says so (found beside #137).
+    /// </summary>
+    [Fact]
+    public void A_run_prints_what_its_report_lacks_as_every_other_adapters_does()
+    {
+        var id = Guid.NewGuid().ToString();
+        var scenario = new ScenarioInfo { Id = id, FeatureName = "Feature", ScenarioName = "Draws", MethodMatchKey = "Ns.Class.Draws" };
+        StepCollector.AddAttachment(id, Path.Combine(Path.GetTempPath(), id + ".png"), null);
+        var reports = Path.Combine(Path.GetTempPath(), "kronikol-sink-" + Guid.NewGuid().ToString("N"));
+
+        try
+        {
+            string console;
+            using (var scoped = new ThreadScopedConsole())
+            {
+                XUnit2ReportGenerator.Write([scenario], DateTime.UtcNow.AddSeconds(-1), DateTime.UtcNow,
+                    new ReportConfigurationOptions { ReportsFolderPath = reports, CompressTestRunReport = false }, "a reason",
+                    [new DiagnosticEntry(DiagnosticKind.Other, "what the sink found before the reports")]);
+                console = scoped.Text;
+            }
+
+            Assert.Contains("⚠ WARNING: 1 attachment(s) are not in the report: ", console);
+            // What was found before the reports were begun is in them still, and once.
+            using var data = System.Text.Json.JsonDocument.Parse(File.ReadAllText(Path.Combine(reports, "TestRunReport.json")));
+            var messages = data.RootElement.GetProperty("diagnostics").EnumerateArray().Select(d => d.GetProperty("message").GetString()!).ToArray();
+            Assert.Single(messages, "what the sink found before the reports");
+            Assert.Single(messages, m => m.StartsWith("1 attachment(s) are not in the report: ", StringComparison.Ordinal));
+        }
+        finally
+        {
+            if (Directory.Exists(reports))
+                Directory.Delete(reports, recursive: true);
+        }
+    }
+
+    /// <summary>
+    /// The adapter asks for Kronikol as a minimum, so any other package can bring a newer one beside it, and a method it does not find there is a run
+    /// with no report: the tests pass and nothing is said. So the one it writes its reports with, which is not public, keeps its signature.
+    /// </summary>
+    [Fact]
+    public void A_newer_Kronikol_still_has_the_method_this_adapter_writes_its_reports_with()
+    {
+        var method = typeof(ReportGenerator).GetMethod("CreateAdaptersReports", System.Reflection.BindingFlags.Static | System.Reflection.BindingFlags.NonPublic,
+            [typeof(Feature[]), typeof(DateTime), typeof(DateTime), typeof(ReportConfigurationOptions), typeof(IReadOnlyList<DiagnosticEntry>)]);
+
+        Assert.NotNull(method);
+        Assert.Equal(typeof(void), method.ReturnType);
     }
 
     [Fact]

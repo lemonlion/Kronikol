@@ -1,0 +1,58 @@
+Example.Api.Tests.Component.ReqNRoll.xUnit3 on 5.35.2 (895980fe), DiagnosticMode = true, SeparateSetup = true: 22 tests, all passed.
+Console: Report diagnostics: 200 log entries across 22 test(s).
+
+
+Request/Response Log Summary
+200 total log entries across 22 distinct test ID(s).
+
+Entries per Service
+    Service | Count
+    | 154
+    Dessert Provider | 32
+    Cow Service | 8
+    Event broker | 6
+
+Entries per Test (top 50)
+    Test Name | Test ID | Count
+    The baked cake contains the requested milk | bf0416b2-5303-4c00-9169-d53e6f9706c7 | 19
+    Calling Create Cake Endpoint Successfully | 0c447e28-6fbd-4cfd-b5ae-028344ffbfa6 | 19
+    The baked cake contains the requested flour | efd21280-e17a-485d-b07d-baedd4802d47 | 19
+    Calling Create Cake Endpoint Without Eggs | 941464d8-841c-4d40-9412-5130cd69d25c | 19
+    2ac6998c-8ad4-451b-9813-89e0c9c462ff | 2ac6998c-8ad4-451b-9813-89e0c9c462ff | 15
+    4c8d6ab7-1912-4b5a-bcd0-270da0164bd9 | 4c8d6ab7-1912-4b5a-bcd0-270da0164bd9 | 15
+    8a35e830-dbab-4cc2-880a-893d0b2367aa | 8a35e830-dbab-4cc2-880a-893d0b2367aa | 15
+    98fffbb7-75cd-4297-9401-2790a3561bdb | 98fffbb7-75cd-4297-9401-2790a3561bdb | 9
+    08159a33-0734-489d-84c1-c932860390cb | 08159a33-0734-489d-84c1-c932860390cb | 9
+    c2830e05-5d8f-4361-8e04-0c3d2836ab94 | c2830e05-5d8f-4361-8e04-0c3d2836ab94 | 9
+    14a5337b-a169-4220-857d-20aa100489a8 | 14a5337b-a169-4220-857d-20aa100489a8 | 7
+    cac4e10d-cd46-4a20-877c-92830c73edeb | cac4e10d-cd46-4a20-877c-92830c73edeb | 7
+    ea27409f-62ce-4c24-93b2-3e0faf9ee24d | ea27409f-62ce-4c24-93b2-3e0faf9ee24d | 7
+    fc3e766e-b972-47b5-9b8f-db426e273564 | fc3e766e-b972-47b5-9b8f-db426e273564 | 5
+    ce00ffd2-763a-428c-949d-8f6eba59209b | ce00ffd2-763a-428c-949d-8f6eba59209b | 5
+    3191bedc-8ad4-4074-a6ed-f80380b0d302 | 3191bedc-8ad4-4074-a6ed-f80380b0d302 | 5
+    fe6753c1-c241-497e-b050-e8f368769fbf | fe6753c1-c241-497e-b050-e8f368769fbf | 4
+    ef78dede-f837-474c-944f-82277b0cfd61 | ef78dede-f837-474c-944f-82277b0cfd61 | 4
+    bb6b439f-2c41-4167-97af-5f7d96674b4f | bb6b439f-2c41-4167-97af-5f7d96674b4f | 2
+    146b3e49-0cab-41e5-aa04-0bc05cf0d9c9 | 146b3e49-0cab-41e5-aa04-0bc05cf0d9c9 | 2
+    78356c4c-d244-41be-8b81-b718f1ca6bba | 78356c4c-d244-41be-8b81-b718f1ca6bba | 2
+    535561c8-bf97-4800-848d-58442627592a | 535561c8-bf97-4800-848d-58442627592a | 2
+
+⚠ 18 Scenario(s) with No Log Entries
+    The Background step is the one that failed
+    This month's special muffins are baked
+    A valid apple cinnamon muffin request should return a fresh batch
+    Different muffin recipes should produce the expected batch
+    Different muffin recipes should produce the expected batch
+    Different muffin recipes should produce the expected batch
+    A batch of apple cinnamon muffins is baked for a picnic
+    A batch of apple cinnamon muffins is baked for breakfast
+    A scenario in a rule runs both Backgrounds
+    A scenario's own steps come after its Background
+    A BeforeStep hook ahead of the adapter's fails
+    A BeforeStep hook ahead of the adapter's fails on an inner step
+    An AfterScenario hook fails
+    An AfterScenario hook runs a step an AfterStep hook fails
+    An AfterStep hook fails on a scenario's own step
+    An AfterStep hook fails on an inner step
+    An inner argument does not convert
+    An inner step fails

@@ -68,12 +68,15 @@ public static class DiagnosticReportGenerator
         sb.AppendLine("</table>");
 
         // Log summary
-        var distinctTestIds = logs.Select(l => l.TestId).Distinct().ToArray();
+        var summary = LogSummary.Of(logs, features);
+        var entries = summary.Entries;
         sb.AppendLine("<h2>Request/Response Log Summary</h2>");
-        sb.AppendLine($"<p>{logs.Length} total log entries across {distinctTestIds.Length} distinct test ID(s).</p>");
+        sb.AppendLine($"<p>{entries.Length} total log entries across {summary.TestIds} distinct test ID(s).</p>");
+        if (summary.MarkerCount > 0)
+            sb.AppendLine($"<p>{Escape(NotCounted(summary))}</p>");
 
         // Entries per service
-        var byService = logs.GroupBy(l => l.ServiceName).OrderByDescending(g => g.Count()).ToArray();
+        var byService = entries.GroupBy(l => l.ServiceName).OrderByDescending(g => g.Count()).ToArray();
         if (byService.Length > 0)
         {
             sb.AppendLine("<h3>Entries per Service</h3><table><tr><th>Service</th><th>Count</th></tr>");
@@ -83,20 +86,17 @@ public static class DiagnosticReportGenerator
         }
 
         // Entries per test
-        var byTest = logs.GroupBy(l => l.TestId).OrderByDescending(g => g.Count()).ToArray();
+        var byTest = entries.GroupBy(l => l.TestId).OrderByDescending(g => g.Count()).ToArray();
         if (byTest.Length > 0)
         {
             sb.AppendLine("<h3>Entries per Test (top 50)</h3><table><tr><th>Test Name</th><th>Test ID</th><th>Count</th></tr>");
             foreach (var g in byTest.Take(50))
-            {
-                var name = (g.FirstOrDefault(l => !l.IsDiagramMarker) ?? g.First()).TestName;
-                sb.AppendLine($"<tr><td>{Escape(name)}</td><td>{Escape(g.Key)}</td><td>{g.Count()}</td></tr>");
-            }
+                sb.AppendLine($"<tr><td>{Escape(g.First().TestName)}</td><td>{Escape(IdOrNone(g.Key))}</td><td>{g.Count()}</td></tr>");
             sb.AppendLine("</table>");
         }
 
         // Unknown entries breakdown
-        var unknownLogs = logs.Where(l => l.TestId == TestIdentityScope.UnknownTestId).ToArray();
+        var unknownLogs = entries.Where(l => l.TestId == TestIdentityScope.UnknownTestId).ToArray();
         if (unknownLogs.Length > 0)
         {
             var byServiceMethod = unknownLogs
@@ -119,9 +119,7 @@ public static class DiagnosticReportGenerator
         }
 
         // Unpaired requests
-        var requests = logs.Where(l => l.Type == RequestResponseType.Request && !l.IsDiagramMarker).ToArray();
-        var responseIds = logs.Where(l => l.Type == RequestResponseType.Response).Select(l => l.RequestResponseId).ToHashSet();
-        var unpaired = requests.Where(r => !responseIds.Contains(r.RequestResponseId)).ToArray();
+        var unpaired = summary.Unpaired;
         if (unpaired.Length > 0)
         {
             sb.AppendLine($"<h3 class=\"warn\">⚠ {unpaired.Length} Unpaired Request(s)</h3><table><tr><th>Test</th><th>Service</th><th>Method</th><th>URI</th></tr>");
@@ -133,23 +131,17 @@ public static class DiagnosticReportGenerator
         // Orphaned test IDs
         if (features.Length > 0)
         {
-            var scenarioIds = features.SelectMany(f => f.Scenarios).Select(s => s.Id).ToHashSet();
-            var orphaned = distinctTestIds.Where(id => !scenarioIds.Contains(id)).ToArray();
+            var orphaned = summary.Orphans;
             if (orphaned.Length > 0)
             {
                 sb.AppendLine($"<h3 class=\"warn\">⚠ {orphaned.Length} Orphaned Test ID(s)</h3>");
                 sb.AppendLine("<p>These test IDs appear in logs but don't match any feature scenario:</p><ul>");
-                foreach (var id in orphaned.Take(50))
-                {
-                    var name = logs.FirstOrDefault(l => l.TestId == id)?.TestName ?? "?";
-                    sb.AppendLine($"<li>{Escape(name)} ({Escape(id)})</li>");
-                }
+                foreach (var (id, name) in orphaned.Take(50))
+                    sb.AppendLine($"<li>{Escape(name is null ? $"{IdOrNone(id)} (diagram markers only)" : $"{(string.IsNullOrWhiteSpace(name) ? "?" : name)} ({IdOrNone(id)})")}</li>");
                 sb.AppendLine("</ul>");
             }
 
-            var testsWithNoDiagrams = features.SelectMany(f => f.Scenarios)
-                .Where(s => !logs.Any(l => l.TestId == s.Id && !l.IsDiagramMarker))
-                .ToArray();
+            var testsWithNoDiagrams = summary.WithoutEntries;
             if (testsWithNoDiagrams.Length > 0)
             {
                 sb.AppendLine($"<h3 class=\"warn\">⚠ {testsWithNoDiagrams.Length} Scenario(s) with No Log Entries</h3><ul>");
@@ -275,6 +267,17 @@ public static class DiagnosticReportGenerator
         sb.AppendLine("</body></html>");
         return sb.ToString();
     }
+
+    /// <summary>
+    /// What the page's counts leave out, and how many. Said, as a suite whose steps are tracked and whose clients are not has these and
+    /// nothing else, and as the counts held them until #137.
+    /// </summary>
+    private static string NotCounted(LogSummary summary) =>
+        $"Not counted: {summary.MarkerCount} diagram marker{(summary.MarkerCount == 1 ? "" : "s")} "
+        + $"({string.Join(", ", summary.Markers.Select(m => LogSummary.Describe(m.Kind, m.Count)))}). They are logged to draw the diagrams and are not calls.";
+
+    /// <summary>The id, or words for an empty one: a suite's own test-info fetcher can answer with one, and a capture's record can have none.</summary>
+    private static string IdOrNone(string? testId) => string.IsNullOrEmpty(testId) ? "no test id" : testId;
 
     private static void AppendRow(StringBuilder sb, string key, object? value)
     {

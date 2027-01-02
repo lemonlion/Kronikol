@@ -1,0 +1,47 @@
+On 5.35.2's source (895980fe).
+Kronikol 5.35.2.0, surfaces
+
+IN THE LOG: 148 records = 104 markers (Step 62, Phase 6, Assertion 36) + 44 others, of 23 calls and actions
+
+THE CONSOLE SAYS
+  Report diagnostics: 148 log entries across 8 test(s).
+  Warning: 1 unpaired request(s) detected (no matching response with same RequestResponseId).
+  Warning: 1 orphaned test ID(s) in logs do not match any feature scenario.
+
+THE PAGE SAYS
+  Request/Response Log Summary
+  148 total log entries across 8 distinct test ID(s).
+  Entries per Service
+  Service | Count |
+   | 104 |
+  Orders API | 40 |
+  Queue | 2 |
+  Stock API | 1 |
+  Web | 1 |
+  Entries per Test (top 50)
+  Test Name | Test ID | Count |
+  Order 1 is placed | 3f0c0001-id | 27 |
+  Order 2 is placed | 3f0c0002-id | 25 |
+  Order 3 is placed | 3f0c0003-id | 25 |
+  Order 4 is placed | 3f0c0004-id | 25 |
+  Order 5 is placed | 3f0c0005-id | 25 |
+  3f0c0006-id | 3f0c0006-id | 17 |
+  9999-not-enqueued | 9999-not-enqueued | 2 |
+  Unknown | unknown | 2 |
+  ⚠ Unknown Entries Breakdown (2 entries)
+  These log entries have test ID "unknown" — typically from background threads without test correlation.
+  Service | Method | Count | First Seen (UTC) | Last Seen (UTC) |
+  Queue | GET | 2 | 2026-12-27 22:33:04 | 2026-12-27 22:33:04 |
+  ⚠ 2 Unpaired Request(s)
+  Test | Service | Method | URI |
+  Order 1 is placed | Stock API | GET | http://stock/api/stock/7 |
+  Order 1 is placed | Web | Click "Place order" | http://web/ |
+  ⚠ 2 Orphaned Test ID(s)
+  These test IDs appear in logs but don't match any feature scenario:
+  9999-not-enqueued (9999-not-enqueued)
+  Unknown (unknown)
+  ⚠ 1 Scenario(s) with No Log Entries
+  Order 6 is placed
+
+AN INGEST OF 2 CALLS (4 lines) AND 1 TEST WITH 5 STEPS AND 1 ASSERTION
+  IngestResult.InteractionCount = 16   (kronikol ingest prints: Replayed 16 interaction record(s) into 1 scenario(s).)

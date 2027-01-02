@@ -65,7 +65,9 @@ public sealed class CaptureRedaction
 
     /// <summary>
     /// Optional last-stage hook. Receives the already header/content-redacted log and returns the log to
-    /// store, or <c>null</c> to drop the entry entirely.
+    /// store, or <c>null</c> to drop the entry entirely. It is handed the diagram markers as well
+    /// (<see cref="RequestResponseLog.IsDiagramMarker"/>), which have no service: a hook that keeps the calls of some
+    /// services alone has to return them too, or the step bars and assertion notes leave the diagrams.
     /// </summary>
     public Func<RequestResponseLog, RequestResponseLog?>? Custom { get; set; }
 

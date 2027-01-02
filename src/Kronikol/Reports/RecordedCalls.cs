@@ -10,7 +10,8 @@ namespace Kronikol.Reports;
 internal sealed class RecordedCalls(IEnumerable<RequestResponseLog> logs)
 {
     private readonly Dictionary<string, RequestResponseLog[]> _requests = logs
-        .Where(l => l is { Type: RequestResponseType.Request, Uri: not null, Timestamp: not null })
+        // A diagram marker is logged as a request to the root of an address of its own, and a user's click as one to the page's: neither is a call (#137).
+        .Where(l => l is { Type: RequestResponseType.Request, IsDiagramMarker: false, IsUserAction: false, Uri: not null, Timestamp: not null })
         .GroupBy(l => l.TestId, StringComparer.Ordinal)
         .ToDictionary(g => g.Key, g => g.OrderBy(l => l.Timestamp).ToArray(), StringComparer.Ordinal);
 

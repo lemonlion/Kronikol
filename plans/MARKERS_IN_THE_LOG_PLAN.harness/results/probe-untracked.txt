@@ -1,0 +1,27 @@
+On 5.35.2's source (895980fe).
+Kronikol 5.35.2.0, untracked
+IN THE LOG: 102 records, of them calls: 0
+  Report diagnostics: 102 log entries across 6 test(s).
+  Warning: InternalFlowSpanStore has 0 spans — activity diagrams will be empty.
+
+THE PAGE SAYS
+  Request/Response Log Summary
+  102 total log entries across 6 distinct test ID(s).
+  Entries per Service
+  Service | Count |
+   | 102 |
+  Entries per Test (top 50)
+  Test Name | Test ID | Count |
+  3f0c0001-id | 3f0c0001-id | 17 |
+  3f0c0002-id | 3f0c0002-id | 17 |
+  3f0c0003-id | 3f0c0003-id | 17 |
+  3f0c0004-id | 3f0c0004-id | 17 |
+  3f0c0005-id | 3f0c0005-id | 17 |
+  3f0c0006-id | 3f0c0006-id | 17 |
+  ⚠ 6 Scenario(s) with No Log Entries
+  Order 1 is placed
+  Order 2 is placed
+  Order 3 is placed
+  Order 4 is placed
+  Order 5 is placed
+  Order 6 is placed

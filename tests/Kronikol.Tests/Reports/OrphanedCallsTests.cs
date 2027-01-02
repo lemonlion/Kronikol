@@ -1,5 +1,6 @@
 using System.Net;
 using System.Text.Json;
+using Kronikol.Ingestion;
 using Kronikol.Reports;
 using Kronikol.Tracking;
 
@@ -83,13 +84,57 @@ public class OrphanedCallsTests : IDisposable
     }
 
     [Fact]
-    public void A_record_with_no_test_id_is_left_to_the_ingest_that_could_not_attribute_it()
+    public void A_captures_record_with_no_test_id_is_left_to_the_ingest_that_could_not_attribute_it()
     {
         // kronikol ingest records its unattributed records as a diagnostic of its own; counting them again under ''
-        // gave every kronikol query answer the same warning twice.
-        var found = OrphanedCalls.Find(Features("scenario-1"), [.. Pair(""), .. Pair("orphan-a")]);
+        // gave every kronikol query answer the same warning twice. What the process had logged itself the ingest counts
+        // nowhere, and it is kept beside the capture where ClearExistingLogs is off.
+        var ofTheCapture = Pair("").Select(l => l with { ReadFromRecord = true }).ToArray();
 
-        Assert.Equal([("orphan-a", 1)], found.TestIds);
+        Assert.Equal([("orphan-a", 1)], OrphanedCalls.Find(Features("scenario-1"), [.. ofTheCapture, .. Pair("orphan-a")], ofAnIngest: true).TestIds);
+        Assert.Equal([("", 1)], OrphanedCalls.Find(Features("scenario-1"), [.. ofTheCapture, .. Pair("")], ofAnIngest: true).TestIds);
+        // A host that replays a capture by hand has no ingest to say it.
+        Assert.Equal([("", 1)], OrphanedCalls.Find(Features("scenario-1"), ofTheCapture, ofAnIngest: false).TestIds);
+    }
+
+    [Fact]
+    public void An_ingest_tells_once_of_its_captures_records_with_no_test_id()
+    {
+        using var ownCalls = RequestResponseLogger.IsolateForTests();
+        var (request, response) = InteractionRecord.Pair("", null, "GET", "http://orders/1", "Orders", "Web", statusCode: "200", requestTimestamp: At, responseTimestamp: At.AddMilliseconds(20));
+        var options = IngestPipeline.DefaultOptions();
+        options.ReportsFolderPath = _dir;
+
+        var result = IngestPipeline.Run(new IngestRequest
+        {
+            Interactions = [request, response], Options = options,
+            TestRecords = [new() { Event = "start", TestId = "t1", TestName = "Pay by card", Timestamp = At }, new() { Event = "end", TestId = "t1", Status = "passed", Timestamp = At.AddSeconds(1) }]
+        });
+
+        var said = Assert.Single(result.Diagnostics, d => d.Kind == DiagnosticKind.UnattributedInteractions).Message;
+        Assert.StartsWith("2 interaction record(s) could not be attributed to a test", said, StringComparison.Ordinal);
+    }
+
+    /// <summary>
+    /// A suite's own test-info fetcher can answer with an empty id, and a run has no ingest to say so: the calls were in no scenario, and only
+    /// a console line, which <c>dotnet test</c> does not show, told of them (found beside #137).
+    /// </summary>
+    [Fact]
+    public void A_runs_own_calls_with_an_empty_test_id_are_recorded_as_a_diagnostic()
+    {
+        using var ownCalls = RequestResponseLogger.IsolateForTests();
+        foreach (var log in (RequestResponseLog[])[.. Pair("scenario-1"), .. Pair("", "/one"), .. Pair("", "/two"), .. Pair("orphan-a")])
+            RequestResponseLogger.Log(log);
+
+        ReportGenerator.CreateStandardReportsWithDiagrams(Features("scenario-1"), At.AddMinutes(-1).UtcDateTime, DateTime.UtcNow, new ReportConfigurationOptions
+        {
+            ReportsFolderPath = _dir, InternalFlowTracking = false, GenerateComponentDiagram = false, GenerateSpecificationsReport = false, GenerateSpecificationsData = false
+        });
+
+        using var document = JsonDocument.Parse(ReportFile.ReadAny(Path.Combine(_dir, "TestRunReport.json")));
+        var said = Assert.Single(document.RootElement.GetProperty("diagnostics").EnumerateArray(), d => d.GetProperty("kind").GetString() == "UnattributedInteractions");
+        Assert.StartsWith("3 calls carried a test id that no scenario of this run has, so no scenario and no background section shows them: 2 test ids, the most calls (2) under an empty id. ",
+            said.GetProperty("message").GetString(), StringComparison.Ordinal);
     }
 
     [Fact]

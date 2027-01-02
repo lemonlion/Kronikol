@@ -1,0 +1,4 @@
+On 5.35.2's source (895980fe).
+Kronikol 5.35.2.0, cost
+  72885 records (11493 markers in the issue's run), 1400 scenarios: walked again for each, 50,985,596 records looked at, 1828 ms of CPU; one pass, 0 ms
+  72885 records (11493 markers in the issue's run), 5000 scenarios: walked again for each, 182,185,136 records looked at, 6828 ms of CPU; one pass, 16 ms

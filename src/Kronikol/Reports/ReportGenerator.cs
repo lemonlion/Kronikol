@@ -158,6 +158,13 @@ public static class ReportGenerator
         CreateStandardReportsWithDiagramsInEnvironment(features, startRunTime, endRunTime, options, environment, Environment.GetEnvironmentVariable);
 
     /// <summary>
+    /// The same, with what an adapter <paramref name="found"/> before the reports were begun among the run's diagnostics. Kronikol.xUnit2 calls it,
+    /// and a package can move ahead of another: a parameter added here leaves the adapter of an earlier release without a report, so the signature stays.
+    /// </summary>
+    internal static void CreateAdaptersReports(Feature[] features, DateTime startRunTime, DateTime endRunTime, ReportConfigurationOptions options, IReadOnlyList<DiagnosticEntry> found) =>
+        CreateStandardReportsWithDiagramsInEnvironment(features, startRunTime, endRunTime, options, environment: null, Environment.GetEnvironmentVariable, found: found);
+
+    /// <summary>
     /// The same, with the process environment injected — for tests, the way
     /// <see cref="HistoryRunContext.Create"/> and <see cref="CiMetadataDetector"/> take theirs. What a run
     /// does about its predecessor depends on whether it is on CI and on <c>KRONIKOL_KEEP_RUNS</c>, and
@@ -184,7 +191,8 @@ public static class ReportGenerator
     // ciTitle: whose reports these are on an Azure DevOps build's page and in its artifacts; null is the project this process
     // tests, which an ingest's process does not.
     // runEnd: where what the run says at its end goes; null is where this process's lines reach the CI (RunEndOutput).
-    internal static void CreateStandardReportsWithDiagramsInEnvironment(Feature[] features, DateTime startRunTime, DateTime endRunTime, ReportConfigurationOptions options, RunEnvironment? environment, Func<string, string?> getEnv, Action<string>? beforeFirstWrite = null, IReadOnlyList<FlowSpan>? spans = null, string? historyBaseDirectory = null, AttachmentContext? attachments = null, IReadOnlyList<string>? ciTitle = null, RunEndOutput? runEnd = null)
+    // found: what an adapter found before the reports were begun, for the run's diagnostics (xUnit v2's).
+    internal static void CreateStandardReportsWithDiagramsInEnvironment(Feature[] features, DateTime startRunTime, DateTime endRunTime, ReportConfigurationOptions options, RunEnvironment? environment, Func<string, string?> getEnv, Action<string>? beforeFirstWrite = null, IReadOnlyList<FlowSpan>? spans = null, string? historyBaseDirectory = null, AttachmentContext? attachments = null, IReadOnlyList<string>? ciTitle = null, RunEndOutput? runEnd = null, IReadOnlyList<DiagnosticEntry>? found = null)
     {
         var previous = ActiveReportsDirectory.Value;
         ActiveReportsDirectory.Value = ResolveReportsDirectory(options);
@@ -194,6 +202,7 @@ public static class ReportGenerator
         // attribution mismatches, output failures — was a silent no-op and the JSON's diagnostics array was
         // always empty. The AsyncLocal keeps concurrent generations apart.
         var ownScope = ReportDiagnosticsScope.Current is null ? ReportDiagnosticsScope.Begin(new ReportDiagnosticsCollector()) : null;
+        ReportDiagnosticsScope.Current!.AddRange(found);
         // What this run writes, recorded where it is written, for the Run.json it ends with. Scoped like
         // the directory above and for the same reason: it has to reach the Parallel.Invoke workers.
         var runFiles = RunFileCollector.Begin(ActiveReportsDirectory.Value);
@@ -292,8 +301,9 @@ public static class ReportGenerator
                 $"{group.Calls} call{(group.Calls == 1 ? "" : "s")} arrived after '{group.ScenarioName}' ended and are listed as background calls",
                 group.ScenarioId);
         // Calls under an id no scenario has are in no scenario and not in the background section either: recorded
-        // here, before the outputs, so the data files, the labs page and kronikol query say so (F7).
-        if (OrphanedCalls.Describe(OrphanedCalls.Find(features, runLogs)) is { } orphaned)
+        // here, before the outputs, so the data files, the labs page and kronikol query say so (F7). Only an ingest hands in an
+        // attachment context.
+        if (OrphanedCalls.Describe(OrphanedCalls.Find(features, runLogs, ofAnIngest: attachmentContext is not null)) is { } orphaned)
             ReportDiagnosticsScope.Record(DiagnosticKind.UnattributedInteractions, orphaned);
         // And the calls made for a scenario and missing from it (#198), which until now only the console and the diagnostic page said.
         try

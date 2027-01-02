@@ -274,3 +274,9 @@ flip, a CLI flag and an end-to-end proof. The text as it stood is `git show a8ab
     that drops a tap's noise drops the tests' own calls with it, unless it is a `DropUnattributedWhen` (5.46.0), which is told why a
     call has no test. Not asking the older option about a contested call would put every host right at once, and changes what an
     existing option does (breaking, so only here). Recommendation: do it, or retire the older option.
+14. **Whether diagram markers stay in the public log** (from `MARKERS_IN_THE_LOG_PLAN.md` Q3, #137). A step's bar, an assertion's note and the
+    Setup/Action boundary are `RequestResponseLog`s of type `Request` to `http://override.com`, so every reader of `RequestAndResponseLogs` has to
+    leave them out, and six releases have each fixed one that did not. Two candidates: a type of their own beside the calls, or a log that hands
+    them out only when asked. Either breaks a host that replays the log into a capture file. `"override.com"` can leave `ExcludedHosts`' default
+    with it, since no client ever called that address. Recommendation: none yet. From 5.46.2 a fact compares every file of a run with its
+    markers and without, so a new output that takes one for a call fails a test.
