@@ -1,8 +1,11 @@
+using System.Collections.Specialized;
 using System.Globalization;
 using System.Data;
 using System.Data.Common;
 using System.Diagnostics.CodeAnalysis;
+using Google.Cloud.Spanner.Data;
 using Microsoft.AspNetCore.Http;
+using Kronikol.Reports;
 using Kronikol.Sql;
 using Kronikol.Tracking;
 
@@ -199,12 +202,9 @@ public class TrackingSpannerCommand : DbCommand
     {
         var op = SpannerOperationClassifier.ClassifySql(CommandText, CommandType);
 
-        var rawContent = BuildParameterizedContent();
-        var detailedContent = _options.LogSqlText ? CommandText : null;
-
-        // Both forms go to the tracker, which takes each phase's own: choosing one here, from the base verbosity, gave a
-        // Detailed phase the Raw content when the base was Raw, SQL text and parameters whatever LogSqlText said.
-        var (reqId, traceId) = _connection.Tracker.LogRequest(op, detailedContent, rawContent);
+        // The tracker takes each phase's own: choosing one here, from the base verbosity, gave a Detailed phase the Raw
+        // content when the base was Raw, SQL text and parameters whatever LogSqlText said.
+        var (reqId, traceId) = _connection.Tracker.LogRequestAt(op, NoteAt);
         return reqId == Guid.Empty ? null : (traceId, reqId);
     }
 
@@ -251,17 +251,29 @@ public class TrackingSpannerCommand : DbCommand
     private string? FormatScalar(object? result) =>
         _options.LogResponseContent ? SqlRowFormatter.ScalarText(result, 500) : null;
 
-    private string? BuildParameterizedContent()
+    // The statement and, under it, the parameters it was given: each cut where a cell is, and the line of them where it is long, at Detailed, the default, and whole
+    // at Raw.
+    private string? NoteAt(SpannerTrackingVerbosity verbosity)
     {
-        if (_inner.Parameters.Count == 0)
+        var raw = verbosity == SpannerTrackingVerbosity.Raw;
+        if (!raw && !_options.LogSqlText)
+            return null;
+        if (_options.MaxRequestRows <= 0 || (_inner.Parameters.Count == 0 && !ParameterCaptureHint.NamesASpannerParameter(CommandText)))
             return CommandText;
-
-        var paramStr = string.Join(", ", _inner.Parameters
-            .Cast<DbParameter>()
-            .Select(p => $"{p.ParameterName}={(p.Value is null or DBNull ? "" : SqlRowFormatter.ValueText(p.Value))}"));
-
-        return $"{CommandText}\n-- Parameters: {paramStr}";
+        return _connection.Tracker.Written(() => SqlRowFormatter.WithParameters(CommandText, SpannerRequestFormatter.List(
+            _inner.Parameters.Cast<DbParameter>().Select(p => SqlRowFormatter.Parameter(p.ParameterName, Plain(p.Value), raw ? null : SpannerValueText.MaxLength)),
+            _inner.Parameters.Count, raw ? int.MaxValue : SpannerRequestFormatter.MaxParametersLength)), () => CommandText);
     }
+
+    // The client's STRUCT has no text of its own: its fields by name, or their values alone where a name is missing or there twice.
+    private static object? Plain(object? value) => value switch
+    {
+        SpannerStruct fields when fields.Select(field => field.Name).Where(name => name.Length > 0).Distinct(StringComparer.Ordinal).Count() == fields.Count =>
+            fields.Aggregate(new OrderedDictionary(), (named, field) => { named.Add(field.Name, Plain(field.Value)); return named; }),
+        SpannerStruct fields => fields.Select(field => Plain(field.Value)).ToList(),
+        IReadOnlyCollection<SpannerStruct> structs => structs.Select(Plain).ToList(),
+        _ => value
+    };
 
     protected override void Dispose(bool disposing)
     {

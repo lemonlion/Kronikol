@@ -143,7 +143,11 @@ public sealed class CaptureRedaction
     /// <summary>Whether a header name is in the denylist.</summary>
     public bool IsSecretHeader(string name) => Headers.Contains(name);
 
-    private string? RedactContentText(string? content)
+    /// <summary>
+    /// A text put through <see cref="ContentPatterns"/> and nothing else. <see cref="Apply"/> asks it of a whole note, and who writes a note of a value
+    /// that is too long for it asks it of the value first (<see cref="Sql.SqlRowFormatter"/>).
+    /// </summary>
+    internal string? RedactContentText(string? content)
     {
         if (string.IsNullOrEmpty(content) || ContentPatterns.Count == 0)
             return content;

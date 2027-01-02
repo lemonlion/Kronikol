@@ -14,7 +14,7 @@ namespace Kronikol.Query;
 /// </summary>
 public static partial class QueryCommand
 {
-    private readonly record struct BodyRef(string Label, string Hash, int Length, string? Content);
+    private readonly record struct BodyRef(string Label, string Hash, int Length, string? Content, string? Category);
 
     /// <summary>
     /// Where a note goes: into the answer, or to stderr under <c>--count</c>, whose stdout is one token by
@@ -63,7 +63,7 @@ public static partial class QueryCommand
             case AddressKind.Body:
                 if (!TryBody(index, address, error, out var entry))
                     return false;
-                body = new BodyRef(entry.Hash, entry.Hash, entry.Length, PayloadReader.Read(index, entry.First));
+                body = new BodyRef(entry.Hash, entry.Hash, entry.Length, PayloadReader.Read(index, entry.First), FirstCarrier(index, entry)?.DependencyCategory);
                 return true;
 
             case AddressKind.Interaction:
@@ -83,7 +83,7 @@ public static partial class QueryCommand
                     Refuse(error, RefusalKinds.NotFound, $"{address} carries no body — 'interactions {scenario.Address}' shows which calls do.");
                     return false;
                 }
-                body = new BodyRef(address.ToString(), hash, interaction.BodyLength, PayloadReader.Read(index, interaction.Body));
+                body = new BodyRef(address.ToString(), hash, interaction.BodyLength, PayloadReader.Read(index, interaction.Body), interaction.DependencyCategory);
                 return true;
 
             default:
@@ -211,8 +211,8 @@ public static partial class QueryCommand
 
         // Read before the sides are described, since two bodies are told apart by their texts and not by their addresses.
         var (leftRef, rightRef) = AtOneLength(
-            new BodyRef($"{leftLabel} {oldAddress}", oldHash, oldInteraction.BodyLength, PayloadReader.Read(left, oldInteraction.Body)),
-            new BodyRef($"{rightLabel} {newAddress}", newHash, newInteraction.BodyLength, PayloadReader.Read(right, newInteraction.Body)));
+            new BodyRef($"{leftLabel} {oldAddress}", oldHash, oldInteraction.BodyLength, PayloadReader.Read(left, oldInteraction.Body), oldInteraction.DependencyCategory),
+            new BodyRef($"{rightLabel} {newAddress}", newHash, newInteraction.BodyLength, PayloadReader.Read(right, newInteraction.Body), newInteraction.DependencyCategory));
 
         writer.Data("left", CallSide(left, oldScenario, oldInteraction, leftRef.Hash));
         writer.Data("right", CallSide(right, match, newInteraction, rightRef.Hash));
@@ -332,6 +332,9 @@ public static partial class QueryCommand
         // The texts decide, never the addresses, which two reports can give to two bodies (#239).
         if (string.Equals(left.Content, right.Content, StringComparison.Ordinal))
         {
+            // What was recorded of the two is one text, and what was left out of them can differ still.
+            if (BodyCache.CappedAtCapture(left.Content, left.Category))
+                NoteSink(options, writer, error)("! both bodies were capped at capture time — the rest was never recorded, so what is identical is what was");
             if (options.Count)
             {
                 writer.Count(0);
@@ -355,6 +358,15 @@ public static partial class QueryCommand
         var rows = DiffBodies(left.Content, right.Content, out var notListed);
         var differences = rows.Count + notListed;
 
+        if (BodyCache.CappedAtCapture(left.Content, left.Category) || BodyCache.CappedAtCapture(right.Content, right.Category))
+        {
+            // Two batches whose first documents agree can still differ in how many more there were.
+            var before = Tracking.CaptureFootnote.Split(left.Content)?.Footnote;
+            var after = Tracking.CaptureFootnote.Split(right.Content)?.Footnote;
+            NoteSink(options, writer, error)("! a body was capped at capture time — the rest was never recorded, so this diff covers what was"
+                + (before != after ? $": {before ?? "(no footnote)"} → {after ?? "(no footnote)"}" : ""));
+        }
+
         if (options.Count)
         {
             writer.Count(differences);
@@ -365,14 +377,6 @@ public static partial class QueryCommand
         writer.Line($"+ {right.Label}  {right.Hash}  {QueryWriter.Size(Encoding.UTF8.GetByteCount(right.Content))}");
         if (call is not null)
             writer.Line(call);
-        if (BodyCache.CappedAtCapture(left.Content) || BodyCache.CappedAtCapture(right.Content))
-        {
-            // Two batches whose first documents agree can still differ in how many more there were.
-            var before = Tracking.CaptureFootnote.Split(left.Content)?.Footnote;
-            var after = Tracking.CaptureFootnote.Split(right.Content)?.Footnote;
-            writer.Note("! a body was capped at capture time — the rest was never recorded, so this diff covers what was"
-                + (before != after ? $": {before ?? "(no footnote)"} → {after ?? "(no footnote)"}" : ""));
-        }
         writer.Line();
         if (differences == 0)
         {

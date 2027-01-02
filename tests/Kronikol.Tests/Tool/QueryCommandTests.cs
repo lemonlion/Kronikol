@@ -1038,6 +1038,68 @@ public class QueryCommandTests : IDisposable
         Assert.Contains("... (3 more documents not shown) → ... (4 more documents not shown)", output);
     }
 
+    /// <summary>Two commits of twelve rows that differ in the eleventh, which neither note has; then the same two as JSON documents.</summary>
+    private string CappedAlikeReport()
+    {
+        var start = new DateTimeOffset(2026, 1, 1, 10, 0, 0, TimeSpan.Zero);
+        var logs = new List<RequestResponseLog>();
+        foreach (var (body, label) in new[] { ("INSERT Orders; INSERT Orders\n{Id: 1}\n... (2 more rows not shown)", "INSERT INTO Orders"), ("[{\"id\":1}]\n... (2 more documents not shown)", "Insert") })
+            for (var call = 0; call < 2; call++)
+                logs.AddRange(Pair("t0", "db", label, "spanner:///Orders", body, HttpStatusCode.OK, start.AddSeconds(logs.Count), responseBody: null)
+                    .Select(log => log with { DependencyCategory = label == "Insert" ? "MongoDB" : "Spanner" }));
+        return Write("CappedAlike.json", BuildFeatures(false), logs.ToArray());
+    }
+
+    [Theory]
+    [InlineData("s0/i0", "s0/i2")]
+    [InlineData("s0/i4", "s0/i6")]
+    public void Diff_says_of_two_bodies_capped_alike_that_they_were_capped(string one, string other)
+    {
+        // What was recorded of them is the same, and that is all that can be said: the rest of each was left out (#203, F15).
+        var output = Run("diff", CappedAlikeReport(), one, other);
+
+        Assert.Contains("byte-identical", output);
+        Assert.Contains("! both bodies were capped at capture time", output);
+        // By its address, a body's category is that of a call that carried it.
+        var hash = System.Text.RegularExpressions.Regex.Match(output, "b:[0-9a-f]+").Value;
+        Assert.Contains("! both bodies were capped at capture time", Run("diff", CappedAlikeReport(), hash, hash));
+
+        var (count, notes, exit) = RunFull("diff", CappedAlikeReport(), one, other, "--count");
+        Assert.Equal(("0", 0), (count.Trim(), exit));
+        Assert.Contains("capped at capture time", notes);
+
+        using var json = JsonDocument.Parse(Run("diff", CappedAlikeReport(), one, other, "--json"));
+        Assert.Contains("capped at capture time", json.RootElement.GetRawText());
+    }
+
+    /// <summary>Two writes that differ in the 600th character of a text, and two queries that differ in the 400th id of a list: each note stops before that.</summary>
+    [Theory]
+    [InlineData("INSERT Orders\n{Id: 1, Doc: xxxxx... (700 chars)}")]
+    [InlineData("SELECT @ids\n-- Parameters: ids=[1, 2, 3, ... (397 more)]")]
+    public void Diff_says_it_of_two_notes_that_read_alike_as_far_as_a_value_goes(string note)
+    {
+        var start = new DateTimeOffset(2026, 1, 1, 10, 0, 0, TimeSpan.Zero);
+        RequestResponseLog[] logs = [.. Enumerable.Range(0, 2).SelectMany(i => Pair("t0", "db", "INSERT INTO Orders", "spanner:///Orders", note, HttpStatusCode.OK, start.AddSeconds(i), responseBody: null))
+            .Select(log => log with { DependencyCategory = "Spanner" })];
+
+        var output = Run("diff", Write("CutAlike.json", BuildFeatures(false), logs), "s0/i0", "s0/i2");
+
+        Assert.Contains("byte-identical", output);
+        Assert.Contains("! both bodies were capped at capture time", output);
+    }
+
+    [Fact]
+    public void A_capped_text_body_says_so_where_it_is_shown_and_is_not_read_by_values()
+    {
+        var report = CappedAlikeReport();
+
+        Assert.Contains("this body was capped at capture time", Run("http", report, "s0/i0", "--body"));
+        // Nothing is read from a text, capped or whole: the two documents are what the count of capped bodies is about.
+        var values = Run("values", report, "--path", "$[*].id", "--request");
+        Assert.Contains("2 bodies were not JSON", values);
+        Assert.Contains("! 2 bodies were capped at capture time", values);
+    }
+
     // ─── The #168 audit (after 4.20.2) ──────────────
 
     /// <summary>One service named two ways by its callers (F7), calling one path written two ways.</summary>

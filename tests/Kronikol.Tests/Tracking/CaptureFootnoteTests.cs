@@ -1,5 +1,6 @@
 using System.Text.Json;
 using System.Text.RegularExpressions;
+using Kronikol.Query;
 using Kronikol.Reports;
 using Kronikol.Sql;
 using Kronikol.Tracking;
@@ -56,4 +57,37 @@ public class CaptureFootnoteTests
     {
         Assert.Equal(footnote, CaptureFootnote.Split(body)?.Footnote);
     }
+
+    // ─── A note that is text (#203) ───────────────────────────
+
+    /// <summary>A Spanner request's note, and its streamed answer's, are text that ends in a line saying what was left out. A reader is warned of it, and reads the text as it is.</summary>
+    [Theory]
+    [InlineData("INSERT Orders\n{OrderId: 1}\n... (4990 more rows not shown)")]
+    [InlineData("UPDATE T SET A = @a\n-- Parameters: a=1\nUPDATE T SET A = @a\n... (1 more statements' parameters not shown)")]
+    [InlineData("Read table: Orders\ncolumns Id\nkey (1)\n... (2 more keys not shown)")]
+    [InlineData("Read table: Orders\ncolumns Id\nkey (1)\n... (2 more keys not shown)\nlimit 50")]
+    [InlineData("3 rows [Id]\r\n{Id: 1}\n... (2 more)")]
+    // And one with a value, a list or a statement's parameters cut in it, whatever comes behind: two that differ past the cut read alike.
+    [InlineData("INSERT Orders\n{OrderId: 1, Doc: xxxx... (700 chars), Status: new}")]
+    [InlineData("SELECT @ids\n-- Parameters: ids=[1, 2, ... (398 more)], b=1")]
+    [InlineData("INSERT INTO T VALUES (@p0)\n-- Parameters: p0=1, p1=2, ... (998 more)")]
+    public void A_text_note_that_was_capped_says_so_and_stays_text(string note)
+    {
+        Assert.True(BodyCache.CappedAtCapture(note, "Spanner"));
+        // Any other text is what was sent, whatever its last line looks like (the #168 audit).
+        Assert.False(BodyCache.CappedAtCapture(note, "HTTP"));
+        Assert.False(BodyCache.CappedAtCapture(note, null));
+        Assert.Null(CaptureFootnote.Split(note));
+        Assert.Null(BodyCache.ParseJson(note));
+    }
+
+    [Theory]
+    [InlineData("INSERT Orders\n{OrderId: 1}")]
+    [InlineData("... (3 more rows not shown)")]
+    [InlineData("INSERT Orders\n{Note: ... (3 more rows not shown)}")]
+    [InlineData("and so on ... (3 more)")]
+    [InlineData("INSERT Orders; ... (5 more: 5 INSERT Orders)\n{OrderId: 1}")]
+    [InlineData("SELECT '... (many chars)'")]
+    [InlineData("... (3 more rows not shown)\nand then a line")]
+    public void A_text_that_only_mentions_such_a_line_was_not_capped(string note) => Assert.False(BodyCache.CappedAtCapture(note, "Spanner"));
 }

@@ -4,6 +4,7 @@ using System.Text.Json;
 using Kronikol.Constants;
 using Kronikol.PlantUml;
 using Kronikol.Reports;
+using Kronikol.Sql;
 
 namespace Kronikol.History;
 
@@ -146,8 +147,15 @@ internal static class StatementReading
             tells = refused;
         }
         other |= tells;
+        var sent = ReferenceEquals(statement, content) ? statement.IndexOf(SqlRowFormatter.ParametersMarker, StringComparison.Ordinal) : -1;
+        // What a statement was sent with is whatever a test sent, and no part of it: a quote in a parameter closed what another dialect had left open in
+        // the statement, and the value behind it went into the key.
+        if (sent >= 0 && !statement.AsSpan(0, sent).IsWhiteSpace())
+            statement = statement[..sent];
+        else
+            sent = -1;
 
-        var scan = new Scan(statement, DialectOf(category, statement), buffer?.Clear() ?? new StringBuilder(256));
+        var scan = new Scan(statement, DialectOf(category, statement), buffer?.Clear() ?? new StringBuilder(256)) { SentWithParameters = sent >= 0 };
         if (HoldsDocuments(category) ? statement.AsSpan().TrimStart() is ['{' or '[', ..] : OpensADocument(statement))
         {
             scan.Document();
@@ -406,6 +414,9 @@ internal static class StatementReading
         /// <summary>Whether a SET in front of the statement ends without a semicolon, which rule 12 looked for.</summary>
         public bool Unended { get; private set; }
 
+        /// <summary>Whether the note lists what the statement was sent with behind it, which is not read.</summary>
+        public bool SentWithParameters { get; init; }
+
         public readonly string Text => _to.ToString();
 
         private readonly bool Has(Dialect trait) => (dialect & trait) != 0;
@@ -599,7 +610,8 @@ internal static class StatementReading
             if (end == 0 && !other)
                 return;
             var rest = _text[end..].TrimStart();
-            var listed = rest.StartsWith("-- Parameters:");
+            // Rule 12 took the parameters' line for the statement of a batch that had nothing else behind its settings.
+            var listed = rest.IsEmpty && SentWithParameters;
             if (listed || other || Unended)
                 Differs(tells: listed || other);
             _at = _start = rest.IsEmpty || listed ? 0 : end;

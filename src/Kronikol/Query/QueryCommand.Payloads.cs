@@ -402,9 +402,7 @@ public static partial class QueryCommand
         {
             if (!TryBody(index, given, error, out entry))
                 return 2;
-            call = Address.TryParse(entry.Occurrences[0], out var first)
-                ? index.Scenario(first.Scenario)?.Interactions.FirstOrDefault(i => i.Ordinal == first.Interaction)
-                : null;
+            call = FirstCarrier(index, entry);
         }
         else if (given.Kind == AddressKind.Interaction)
         {
@@ -482,6 +480,11 @@ public static partial class QueryCommand
     private static string MoreCarriers(int carriers) =>
         $"  … {(carriers - MaxCarriersListed).ToString(System.Globalization.CultureInfo.InvariantCulture)} more: interactions --json gives every call's request and response bodyHash";
 
+    /// <summary>The first call that carried a body, for what only a call knows of it.</summary>
+    private static InteractionEntry? FirstCarrier(ReportIndex index, BodyEntry body) => Address.TryParse(body.Occurrences[0], out var first)
+        ? index.Scenario(first.Scenario)?.Interactions.FirstOrDefault(i => i.Ordinal == first.Interaction)
+        : null;
+
     /// <summary>
     /// The one place a payload is rendered, so every route to one offers the same four cheap views and the
     /// same escape to a file. <paramref name="category"/> is the dependency category of a call that carried it, and
@@ -495,7 +498,7 @@ public static partial class QueryCommand
             return 1;
         }
 
-        if (BodyCache.CappedAtCapture(body))
+        if (BodyCache.CappedAtCapture(body, category))
             writer.Note("! this body was capped at capture time — the rest was never recorded");
 
         if (options.Out is { } path)

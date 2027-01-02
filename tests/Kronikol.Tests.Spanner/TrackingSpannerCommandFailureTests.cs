@@ -153,3 +153,62 @@ internal sealed class EmptyFakeParameterCollection : DbParameterCollection
     protected override void SetParameter(int index, DbParameter value) => throw new IndexOutOfRangeException();
     protected override void SetParameter(string parameterName, DbParameter value) => throw new IndexOutOfRangeException();
 }
+
+/// <summary>A command that has parameters and changes one row.</summary>
+internal sealed class ParameterisedFakeDbCommand(params DbParameter[] parameters) : DbCommand
+{
+    [AllowNull]
+    public override string CommandText { get; set; } = "";
+    public override int CommandTimeout { get; set; } = 30;
+    public override CommandType CommandType { get; set; } = CommandType.Text;
+    public override bool DesignTimeVisible { get; set; }
+    public override UpdateRowSource UpdatedRowSource { get; set; }
+    protected override DbConnection? DbConnection { get; set; }
+    protected override DbTransaction? DbTransaction { get; set; }
+    protected override DbParameterCollection DbParameterCollection { get; } = new FakeParameters(parameters);
+
+    protected override DbDataReader ExecuteDbDataReader(CommandBehavior behavior) => throw new NotSupportedException();
+    public override int ExecuteNonQuery() => 1;
+    public override object? ExecuteScalar() => null;
+    public override void Prepare() { }
+    public override void Cancel() { }
+    protected override DbParameter CreateDbParameter() => throw new NotSupportedException();
+
+    private sealed class FakeParameters(DbParameter[] parameters) : DbParameterCollection
+    {
+        public override int Count => parameters.Length;
+        public override object SyncRoot => this;
+        public override System.Collections.IEnumerator GetEnumerator() => parameters.GetEnumerator();
+        protected override DbParameter GetParameter(int index) => parameters[index];
+        protected override DbParameter GetParameter(string parameterName) => throw new NotSupportedException();
+        public override int Add(object value) => throw new NotSupportedException();
+        public override void AddRange(Array values) => throw new NotSupportedException();
+        public override void Clear() => throw new NotSupportedException();
+        public override bool Contains(object value) => false;
+        public override bool Contains(string value) => false;
+        public override void CopyTo(Array array, int index) => parameters.CopyTo(array, index);
+        public override int IndexOf(object value) => -1;
+        public override int IndexOf(string parameterName) => -1;
+        public override void Insert(int index, object value) => throw new NotSupportedException();
+        public override void Remove(object value) => throw new NotSupportedException();
+        public override void RemoveAt(int index) => throw new NotSupportedException();
+        public override void RemoveAt(string parameterName) => throw new NotSupportedException();
+        protected override void SetParameter(int index, DbParameter value) => throw new NotSupportedException();
+        protected override void SetParameter(string parameterName, DbParameter value) => throw new NotSupportedException();
+    }
+}
+
+/// <summary>A parameter of no client's, for a fact about how it is read.</summary>
+internal abstract class FakeParameter : DbParameter
+{
+    [AllowNull]
+    public override string ParameterName { get; set; } = "status";
+    public override DbType DbType { get; set; }
+    public override ParameterDirection Direction { get; set; }
+    public override bool IsNullable { get; set; }
+    public override int Size { get; set; }
+    [AllowNull]
+    public override string SourceColumn { get; set; } = "";
+    public override bool SourceColumnNullMapping { get; set; }
+    public override void ResetDbType() { }
+}

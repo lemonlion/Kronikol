@@ -1,0 +1,73 @@
+# Kronikol.Extensions.Spanner 5.35.2+ba664232d3e7669d41d96dfd4a2cd86e60c65b71, Kronikol 5.35.2+ba664232d3e7669d41d96dfd4a2cd86e60c65b71
+# server: Google's Cloud Spanner emulator at 127.0.0.1:19310
+# Google.Cloud.Spanner.Data 5.12.0, EF Core provider 4.0.0, .NET 10.0.16
+
+######## Detailed
+
+== chunk: three rows read back, the first and second with 2 MB of text
+  the application read 3 rows
+  sent     strm  ExecuteStreamingSql { "sql": "SELECT Id, Name, Active FROM Everything WHERE Id \u003e 10 AND Id \u003c 20 ORDER BY Id", "queryOptions": { }, }
+  sent           the server streamed 4 message(s), 3 ending in a split value, 3 column(s)
+  proposed   3 rows [Id, Name, Active]
+             {Id: 11, Name: b x 500... (2000000 chars), Active: true}
+             {Id: 12, Name: c x 500... (2000000 chars), Active: true}
+             {Id: 13, Name: ddd, Active: true}
+  the trap   the first text now holds 2,000,000 characters in the client's own message; joined from the messages kept: 3 rows [Id, Name, Active]
+             {Id: 11, Name: b x 500... (2951468 chars), Active: true}
+             {Id: 12, Name: c x 500... (3902902 chars), Active: true}
+             {Id: 13, Name: ddd, Active: true}
+  request  [INSERT INTO Everything] spanner:///Everything
+             INSERT Everything
+  response [INSERT INTO Everything] spanner:///Everything
+             Committed at 2026-12-27T22:22:51.0665420+00:00
+  request  [INSERT INTO Everything] spanner:///Everything
+             INSERT Everything
+  response [INSERT INTO Everything] spanner:///Everything
+             Committed at 2026-12-27T22:22:51.3856590+00:00
+  request  [INSERT INTO Everything] spanner:///Everything
+             INSERT Everything
+  response [INSERT INTO Everything] spanner:///Everything
+             Committed at 2026-12-27T22:22:51.4785650+00:00
+  request  [SELECT FROM Everything] spanner:///Everything
+             SELECT Id, Name, Active FROM Everything WHERE Id > 10 AND Id < 20 ORDER BY Id
+  response [SELECT FROM Everything] spanner:///Everything
+             4 rows [Id, Name, Active]
+             {Id: 11, Name: bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb... (2000000 chars), Active: bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb... (951468 chars)}
+             {Id: true, Name: 12, Active: cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc... (2000000 chars)}
+             {Id: cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc... (1048576 chars), Name: cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc... (854326 chars), Active: true}
+             {Id: 13, Name: ddd, Active: true}
+
+######## Raw
+
+== chunk: three rows read back, the first and second with 2 MB of text
+  the application read 3 rows
+  sent     strm  ExecuteStreamingSql { "sql": "SELECT Id, Name, Active FROM Everything WHERE Id \u003e 110 AND Id \u003c 120 ORDER BY Id", "queryOptions": { }, }
+  sent           the server streamed 4 message(s), 3 ending in a split value, 3 column(s)
+  proposed   3 rows [Id, Name, Active]
+             {Id: 111, Name: b x 500... (2000000 chars), Active: true}
+             {Id: 112, Name: c x 500... (2000000 chars), Active: true}
+             {Id: 113, Name: ddd, Active: true}
+  the trap   the first text now holds 2,000,000 characters in the client's own message; joined from the messages kept: 3 rows [Id, Name, Active]
+             {Id: 111, Name: b x 500... (2951469 chars), Active: true}
+             {Id: 112, Name: c x 500... (3902904 chars), Active: true}
+             {Id: 113, Name: ddd, Active: true}
+  request  [Insert] spanner:///p222240113/Everything
+             INSERT Everything
+  response [Insert] spanner:///p222240113/Everything
+             { "commitTimestamp": "2026-12-27T22:22:52.513080Z" }
+  request  [Insert] spanner:///p222240113/Everything
+             INSERT Everything
+  response [Insert] spanner:///p222240113/Everything
+             { "commitTimestamp": "2026-12-27T22:22:53.135503Z" }
+  request  [Insert] spanner:///p222240113/Everything
+             INSERT Everything
+  response [Insert] spanner:///p222240113/Everything
+             { "commitTimestamp": "2026-12-27T22:22:53.772777Z" }
+  request  [Select] spanner:///p222240113/Everything
+             SELECT Id, Name, Active FROM Everything WHERE Id > 110 AND Id < 120 ORDER BY Id
+  response [Select] spanner:///p222240113/Everything
+             4 rows [Id, Name, Active]
+             {Id: 111, Name: bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb... (2000000 chars), Active: bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb... (951469 chars)}
+             {Id: true, Name: 112, Active: cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc... (2000000 chars)}
+             {Id: cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc... (1048576 chars), Name: cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc... (854328 chars), Active: true}
+             {Id: 113, Name: ddd, Active: true}

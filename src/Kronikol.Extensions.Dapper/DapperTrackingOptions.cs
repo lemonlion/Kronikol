@@ -17,7 +17,14 @@ public record DapperTrackingOptions
 
     public DapperTrackingVerbosity Verbosity { get; set; } = DapperTrackingVerbosity.Detailed;
     public Func<(string Name, string Id)?>? CurrentTestInfoFetcher { get; set; }
+
+    /// <summary>
+    /// Whether a statement's parameters stand under it, on a line of their own: <c>-- Parameters: id=7, name=null</c>. It takes effect
+    /// at Raw verbosity alone, the base one or a phase's: at Detailed, the default, a statement shows its placeholders and nothing of
+    /// what they stood for. Default: <c>false</c>.
+    /// </summary>
     public bool LogParameters { get; set; }
+
     public bool LogSqlText { get; set; } = true;
     public HashSet<DapperOperation> ExcludedOperations { get; set; } = [];
     /// <summary>

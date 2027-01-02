@@ -26,9 +26,22 @@ public record SpannerTrackingOptions
     /// <summary>
     /// Whether a statement's SQL text is a request's content at Detailed verbosity, through the ADO.NET command, the gRPC
     /// interceptor and the server observer alike. Raw verbosity always shows it, and Summarised never does. Default true.
+    /// With it off nothing that a call carried is shown at Detailed: a statement's parameters go with it, and a commit and a
+    /// read name their tables and leave out the rows, the columns and the keys.
     /// </summary>
     public bool LogSqlText { get; set; } = true;
-    [Obsolete("Raw verbosity now always includes parameters. This property is no longer used.")]
+
+    /// <summary>
+    /// The most that a request's note lists of what the call carried, at Detailed and at Raw verbosity: the rows a commit
+    /// writes and the keys it deletes, counted over the whole commit, since a client sends one mutation a row; the keys of a
+    /// read; and the statements of a batch whose parameters are shown. The last line says how many more there were. The
+    /// parameters of one statement are listed up to 10,000 characters. Default: 10. Set to 0 to leave out every value: a
+    /// statement then keeps its placeholders, and a commit and a read the names of their tables. Negative values are treated
+    /// as 0.
+    /// </summary>
+    public int MaxRequestRows { get; set; } = 10;
+
+    [Obsolete("A statement's parameters are recorded with it, unless MaxRequestRows is 0. This property is no longer used.")]
     public bool LogParameters { get; set; }
     public HashSet<SpannerOperation> ExcludedOperations { get; set; } = [];
     public SpannerTrackingVerbosity? SetupVerbosity { get; set; }

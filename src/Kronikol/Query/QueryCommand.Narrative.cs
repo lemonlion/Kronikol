@@ -186,8 +186,8 @@ public static partial class QueryCommand
         }, options.RerunArgs(), scenario => FailureRecord(index, scenario, deepLink),
             $"{failed.Count} failed · steps s? for the whole tree · grep \"<value>\" --values to trace a number");
 
-        if (NeedsParameterCaptureHint(index, failed))
-            writer.Note("! " + ParameterCaptureHint.Message);
+        foreach (var hint in ParameterCaptureHints(index, failed))
+            writer.Note("! " + hint);
 
         return 0;
     }
@@ -1074,33 +1074,36 @@ public static partial class QueryCommand
     }
 
     /// <summary>
-    /// Whether any failing scenario made a SQL call whose statement names placeholders it never fills in
-    /// (<see cref="ParameterCaptureHint"/>). The index holds no content — only a hash, a length and an
+    /// What to say of the SQL calls of the failing scenarios whose statements name placeholders they never fill in
+    /// (<see cref="ParameterCaptureHint"/>), each advice once. The index holds no content — only a hash, a length and an
     /// offset — so this is a payload read, and it is bounded on purpose: failing scenarios only,
-    /// SQL-shaped request interactions only, short statements only, and it stops at the first hit. A
+    /// SQL-shaped request interactions only, short statements only, and none once its advice is given. A
     /// green run opens nothing at all.
     /// </summary>
-    private static bool NeedsParameterCaptureHint(ReportIndex index, IReadOnlyList<ScenarioEntry> failed)
+    private static IReadOnlyCollection<string> ParameterCaptureHints(ReportIndex index, IReadOnlyList<ScenarioEntry> failed)
     {
         const int LongestStatementWorthReading = 8192;
+        var hints = new SortedSet<string>(StringComparer.Ordinal);
 
         foreach (var scenario in failed)
         {
             foreach (var interaction in scenario.Interactions)
             {
+                var hint = ParameterCaptureHint.MessageFor(interaction.DependencyCategory);
                 if (interaction.Type != "Request"
                     || interaction.BodyLength is 0 or > LongestStatementWorthReading
-                    || !ParameterCaptureHint.IsSqlShaped(interaction.DependencyCategory))
+                    || !ParameterCaptureHint.IsSqlShaped(interaction.DependencyCategory)
+                    || hints.Contains(hint))
                 {
                     continue;
                 }
 
-                if (ParameterCaptureHint.ContentLacksParameters(PayloadReader.Read(index, interaction.Body)))
-                    return true;
+                if (ParameterCaptureHint.Applies(interaction.DependencyCategory, PayloadReader.Read(index, interaction.Body)))
+                    hints.Add(hint);
             }
         }
 
-        return false;
+        return hints;
     }
 
     /// <summary>

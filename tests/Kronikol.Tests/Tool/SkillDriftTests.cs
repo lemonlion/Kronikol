@@ -295,9 +295,10 @@ public class SkillDriftTests
         foreach (Match match in Regex.Matches(ReportHtml.Read(file), @"\$?""! (.*)$", RegexOptions.Multiline))
             phrases.Add(Anchor(match.Groups[1].Value));
 
-        // The two the tool composes at run time, keyed on the stable half of each message.
+        // Those the tool composes at run time, keyed on the stable half of each message.
         phrases.Add("recorded no result");
         phrases.Add(Anchor(ParameterCaptureHint.Message));
+        phrases.Add(Anchor(ParameterCaptureHint.MessageFor(Kronikol.Constants.DependencyCategories.Spanner)));
 
         return phrases;
     }

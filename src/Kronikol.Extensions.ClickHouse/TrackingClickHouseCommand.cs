@@ -252,11 +252,7 @@ public class TrackingClickHouseCommand : DbCommand
         if (!_connection.Options.LogParameters || _inner.Parameters.Count == 0)
             return null;
 
-        var paramStr = string.Join(", ", _inner.Parameters
-            .Cast<DbParameter>()
-            .Select(p => $"{p.ParameterName}={(p.Value is null or DBNull ? "" : SqlRowFormatter.ValueText(p.Value))}"));
-
-        return paramStr;
+        return string.Join(", ", _inner.Parameters.Cast<DbParameter>().Select(p => SqlRowFormatter.Parameter(p.ParameterName, p.Value)));
     }
 
     protected override void Dispose(bool disposing)
