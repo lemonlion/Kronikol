@@ -71,7 +71,7 @@ public class TrackingOracleCommandResponseDetailTests : IDisposable
             while (reader.Read()) { }
         }
 
-        HistoryGuard.Pin(GetLogsForTest(), 13,
+        HistoryGuard.Pin(GetLogsForTest(), 14,
             "Caller>Oracle SELECT FROM breakfasts /XE/breakfasts SELECT id, name FROM breakfasts OK");
     }
 

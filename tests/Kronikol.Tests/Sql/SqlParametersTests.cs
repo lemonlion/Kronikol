@@ -62,7 +62,8 @@ public class SqlParametersTests
             (new Dictionary<int, Amount> { [7] = new(1) }, """{"7":1 EUR}"""),
             (new BitArray([true, false]), "[true,false]"),
             (new object[] { new byte[] { 1, 2 } }, "[[bytes: 2]]"),
-            (new ArrayList(), "[]")
+            (new ArrayList(), "[]"),
+            (new Counted(), "[1,2]")
         })
         {
             Assert.Equal(text, SqlRowFormatter.ValueText(value));
@@ -73,6 +74,14 @@ public class SqlParametersTests
         var endless = new ArrayList();
         endless.Add(endless);
         Assert.InRange(SqlRowFormatter.ValueText(endless).Length, 5, 40);
+    }
+
+    /// <summary>A list that says how many it has and is no <c>ICollection</c> of any kind, as a client's own can be.</summary>
+    private sealed class Counted : IReadOnlyCollection<int>
+    {
+        public int Count => 2;
+        public IEnumerator<int> GetEnumerator() => ((IEnumerable<int>)[1, 2]).GetEnumerator();
+        IEnumerator IEnumerable.GetEnumerator() => GetEnumerator();
     }
 
     private sealed record Amount(int Value)

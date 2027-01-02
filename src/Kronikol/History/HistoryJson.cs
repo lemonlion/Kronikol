@@ -238,43 +238,52 @@ public static class HistoryJson
     {
         var buffer = new ArrayBufferWriter<byte>();
         using (var writer = new Utf8JsonWriter(buffer, RawCallOptions))
-        {
-            writer.WriteStartObject();
-            writer.WriteString("caller", call.Caller);
-            writer.WriteString("service", call.Service);
-            writer.WriteString("method", call.Method);
-            writer.WriteString("path", call.Path);
-            if (call.Operation is not null) writer.WriteString("operation", call.Operation);
-            if (call.Head is not null) writer.WriteString("head", call.Head);
-            if (call.Status is not null) writer.WriteString("status", call.Status);
-            if (call.Service6 is not null) writer.WriteString("service6", call.Service6);
-            if (call.Method7 is not null) writer.WriteString("method7", call.Method7);
-            if (call.Path7 is not null) writer.WriteString("path7", call.Path7);
-            if (call.Head7 is not null) writer.WriteString("head7", call.Head7);
-            if (call.Absent7) writer.WriteBoolean("absent7", true);
-            if (call.Method8 is not null) writer.WriteString("method8", call.Method8);
-            if (call.Path8 is not null) writer.WriteString("path8", call.Path8);
-            if (call.Absent8) writer.WriteBoolean("absent8", true);
-            if (call.Unanswered8) writer.WriteBoolean("unanswered8", true);
-            if (call.Method9 is not null) writer.WriteString("method9", call.Method9);
-            if (call.Path9 is not null) writer.WriteString("path9", call.Path9);
-            if (call.Absent9) writer.WriteBoolean("absent9", true);
-            if (call.Unanswered9) writer.WriteBoolean("unanswered9", true);
-            if (call.Method10 is not null) writer.WriteString("method10", call.Method10);
-            if (call.Path10 is not null) writer.WriteString("path10", call.Path10);
-            if (call.Absent10) writer.WriteBoolean("absent10", true);
-            if (call.Unanswered10) writer.WriteBoolean("unanswered10", true);
-            if (call.Absent11) writer.WriteBoolean("absent11", true);
-            if (call.Unanswered11) writer.WriteBoolean("unanswered11", true);
-            if (call.Head13 is not null) writer.WriteString("head13", call.Head13);
-            if (call.Method13 is not null) writer.WriteString("method13", call.Method13);
-            if (call.Tells12) writer.WriteBoolean("tells12", true);
-            if (call.Tells7) writer.WriteBoolean("tells7", true);
-            if (call.UserAction) writer.WriteBoolean("userAction", true);
-            if (call.Status11 is not null) writer.WriteString("status11", call.Status11);
-            writer.WriteEndObject();
-        }
+            WriteRawCall(writer, call);
         return Encoding.UTF8.GetString(buffer.WrittenSpan);
+    }
+
+    private static void WriteRawCall(Utf8JsonWriter writer, HistoryRawCall call)
+    {
+        writer.WriteStartObject();
+        writer.WriteString("caller", call.Caller);
+        writer.WriteString("service", call.Service);
+        writer.WriteString("method", call.Method);
+        writer.WriteString("path", call.Path);
+        if (call.Operation is not null) writer.WriteString("operation", call.Operation);
+        if (call.Head is not null) writer.WriteString("head", call.Head);
+        if (call.Status is not null) writer.WriteString("status", call.Status);
+        if (call.Service6 is not null) writer.WriteString("service6", call.Service6);
+        if (call.Method7 is not null) writer.WriteString("method7", call.Method7);
+        if (call.Path7 is not null) writer.WriteString("path7", call.Path7);
+        if (call.Head7 is not null) writer.WriteString("head7", call.Head7);
+        if (call.Absent7) writer.WriteBoolean("absent7", true);
+        if (call.Method8 is not null) writer.WriteString("method8", call.Method8);
+        if (call.Path8 is not null) writer.WriteString("path8", call.Path8);
+        if (call.Absent8) writer.WriteBoolean("absent8", true);
+        if (call.Unanswered8) writer.WriteBoolean("unanswered8", true);
+        if (call.Method9 is not null) writer.WriteString("method9", call.Method9);
+        if (call.Path9 is not null) writer.WriteString("path9", call.Path9);
+        if (call.Absent9) writer.WriteBoolean("absent9", true);
+        if (call.Unanswered9) writer.WriteBoolean("unanswered9", true);
+        if (call.Method10 is not null) writer.WriteString("method10", call.Method10);
+        if (call.Path10 is not null) writer.WriteString("path10", call.Path10);
+        if (call.Absent10) writer.WriteBoolean("absent10", true);
+        if (call.Unanswered10) writer.WriteBoolean("unanswered10", true);
+        if (call.Absent11) writer.WriteBoolean("absent11", true);
+        if (call.Unanswered11) writer.WriteBoolean("unanswered11", true);
+        if (call.Head13 is not null) writer.WriteString("head13", call.Head13);
+        if (call.Method13 is not null) writer.WriteString("method13", call.Method13);
+        if (call.Tells12) writer.WriteBoolean("tells12", true);
+        if (call.Tells7) writer.WriteBoolean("tells7", true);
+        if (call.UserAction) writer.WriteBoolean("userAction", true);
+        if (call.Status11 is not null) writer.WriteString("status11", call.Status11);
+        if (call.Absent13) writer.WriteBoolean("absent13", true);
+        if (call.Before14 is { } before)
+        {
+            writer.WritePropertyName("before14");
+            WriteRawCall(writer, before);
+        }
+        writer.WriteEndObject();
     }
 
     /// <summary>
@@ -290,13 +299,39 @@ public static class HistoryJson
             return null;
 
         var calls = new List<HistoryRawCall>();
-        foreach (var call in callsElement.EnumerateArray())
+        foreach (var written in callsElement.EnumerateArray())
+        {
+            if (ParseRawCall(written) is not { } call)
+                return null;
+            calls.Add(call);
+        }
+
+        var order = new List<IReadOnlyList<int>>();
+        foreach (var position in orderElement.EnumerateArray())
+        {
+            if (position.ValueKind != JsonValueKind.Array)
+                return null;
+            var indices = new List<int>();
+            foreach (var index in position.EnumerateArray())
+            {
+                if (index.ValueKind != JsonValueKind.Number || !index.TryGetInt32(out var at) || at < 0 || at >= calls.Count)
+                    return null;
+                indices.Add(at);
+            }
+            order.Add(indices);
+        }
+        return new HistoryRawCalls(calls, order);
+
+        static HistoryRawCall? ParseRawCall(JsonElement call)
         {
             if (call.ValueKind != JsonValueKind.Object
                 || Text(call, "caller") is not { } caller || Text(call, "service") is not { } service
                 || Text(call, "method") is not { } method || Text(call, "path") is not { } path)
                 return null;
-            calls.Add(new HistoryRawCall(caller, service, method, path, Text(call, "operation"), Text(call, "head"), Text(call, "status"))
+            HistoryRawCall? before14 = null;
+            if (call.TryGetProperty("before14", out var then) && (before14 = ParseRawCall(then)) is null)
+                return null;
+            return new HistoryRawCall(caller, service, method, path, Text(call, "operation"), Text(call, "head"), Text(call, "status"))
             {
                 Service6 = Text(call, "service6"),
                 Method7 = Text(call, "method7"),
@@ -322,25 +357,11 @@ public static class HistoryJson
                 Tells12 = call.TryGetProperty("tells12", out var tells12) && tells12.ValueKind == JsonValueKind.True,
                 Tells7 = call.TryGetProperty("tells7", out var tells7) && tells7.ValueKind == JsonValueKind.True,
                 UserAction = call.TryGetProperty("userAction", out var userAction) && userAction.ValueKind == JsonValueKind.True,
-                Status11 = Text(call, "status11")
-            });
+                Status11 = Text(call, "status11"),
+                Absent13 = call.TryGetProperty("absent13", out var absent13) && absent13.ValueKind == JsonValueKind.True,
+                Before14 = before14
+            };
         }
-
-        var order = new List<IReadOnlyList<int>>();
-        foreach (var position in orderElement.EnumerateArray())
-        {
-            if (position.ValueKind != JsonValueKind.Array)
-                return null;
-            var indices = new List<int>();
-            foreach (var index in position.EnumerateArray())
-            {
-                if (index.ValueKind != JsonValueKind.Number || !index.TryGetInt32(out var at) || at < 0 || at >= calls.Count)
-                    return null;
-                indices.Add(at);
-            }
-            order.Add(indices);
-        }
-        return new HistoryRawCalls(calls, order);
 
         static string? Text(JsonElement element, string name) =>
             element.TryGetProperty(name, out var value) && value.ValueKind == JsonValueKind.String ? value.GetString() : null;

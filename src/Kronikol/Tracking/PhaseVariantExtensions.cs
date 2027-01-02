@@ -27,9 +27,20 @@ public static class PhaseVariantExtensions
         TVerbosity? setupVerbosity,
         TVerbosity? actionVerbosity,
         Func<TVerbosity, PhaseVariant> variantBuilder)
+        where TVerbosity : struct =>
+        log.AttachVariants(TestPhaseContext.Current, baseVerbosity, setupVerbosity, actionVerbosity, variantBuilder);
+
+    /// <summary><see cref="AttachVariants{TVerbosity}(RequestResponseLog, TVerbosity, TVerbosity?, TVerbosity?, Func{TVerbosity, PhaseVariant})"/> for a phase that is given (<see cref="PhaseConfiguration.PhaseOfAnswer"/>).</summary>
+    internal static void AttachVariants<TVerbosity>(
+        this RequestResponseLog log,
+        TestPhase phase,
+        TVerbosity baseVerbosity,
+        TVerbosity? setupVerbosity,
+        TVerbosity? actionVerbosity,
+        Func<TVerbosity, PhaseVariant> variantBuilder)
         where TVerbosity : struct
     {
-        if (TestPhaseContext.Current != TestPhase.Unknown) return;
+        if (phase != TestPhase.Unknown) return;
         if (!setupVerbosity.HasValue && !actionVerbosity.HasValue) return;
 
         log.SetupVariant = variantBuilder(setupVerbosity ?? baseVerbosity);

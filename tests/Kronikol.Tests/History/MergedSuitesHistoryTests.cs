@@ -46,8 +46,8 @@ public class MergedSuitesHistoryTests : MergedSuitesHistoryFacts
     {
         var (orders, _) = SevenRuns(Stories[story].Ran);
         var ledger = File.ReadAllText(_world.Ledger);
-        Assert.Contains("\"shapeVersion\":13,", ledger, StringComparison.Ordinal);
-        File.WriteAllText(_world.Ledger, ledger.Replace("\"shapeVersion\":13,", "\"shapeVersion\":12,", StringComparison.Ordinal));
+        Assert.Contains("\"shapeVersion\":14,", ledger, StringComparison.Ordinal);
+        File.WriteAllText(_world.Ledger, ledger.Replace("\"shapeVersion\":14,", "\"shapeVersion\":12,", StringComparison.Ordinal));
 
         var merged = Merge();
 

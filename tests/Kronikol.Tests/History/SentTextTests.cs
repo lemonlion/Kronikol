@@ -256,8 +256,8 @@ public class SentTextTests : IDisposable
     }
 
     [Theory]
-    [InlineData(12, 13, 12, 13)]
-    [InlineData(12, 12, 13, 13)]
+    [InlineData(12, InteractionShape.Version, 12, InteractionShape.Version)]
+    [InlineData(12, 12, InteractionShape.Version, InteractionShape.Version)]
     public void A_run_that_leaves_before_or_behind_the_last_of_a_rule_lets_go_of_what_its_bridge_names_once(params int[] rules)
     {
         // The set of the second scenario is one under both rules, so four runs and two bridges name it. Let go of twice, it left with the run that stays.
@@ -270,7 +270,7 @@ public class SentTextTests : IDisposable
 
         var ledger = HistoryLedgerReader.Read(Ledger, 0).Ledger!;
         var stays = Assert.Single(ledger.Runs("Suite"));
-        Assert.Equal(("gh:4:1", 13), (stays.Id, stays.ShapeVersion));
+        Assert.Equal(("gh:4:1", InteractionShape.Version), (stays.Id, stays.ShapeVersion));
         Assert.Equal([["Api>Db Query /Orders INSERT INTO T VALUES ('{s}') 200"], ["Api>Db Query /Orders SELECT {n} 200"]], stays.ShapeSet!.Select(ledger.CallsOf));
         Assert.Empty(HistoryLedgerReader.Verify(Ledger));
     }
@@ -369,6 +369,8 @@ public class SentTextTests : IDisposable
         Assert.True(InteractionShape.RawCalls(Call("INSERT INTO F VALUES (0x7A7173656E74, 1)")).Single().Tells12);
 
         var context = Run(1, Call("SELECT 1"));
+        // And what rule 14 knows of a call the earlier rules read otherwise: that it was not there, or the whole of what it was.
+        calls = [.. calls, calls[0] with { Absent13 = true }, calls[1] with { Before14 = calls[2] with { Status = null } }];
         var written = HistoryFragment.Write(context.Roster, context.Run, "5.99.0", context.Shapes, HistoryRawCalls.Create([calls, []]));
 
         Assert.Equal(calls, HistoryFragment.Parse(written).RawCalls!.At(0));
@@ -380,12 +382,28 @@ public class SentTextTests : IDisposable
         // Every Kronikol before 5.38.0 takes a position left out for one that made no calls, and a bridge that names none for one whose calls are the run's.
         var context = Run(1, Call($"INSERT INTO T VALUES ('{Sent}\nmore')"), Second(Call("SELECT 2")));
 
-        foreach (var (rule, bridge) in context.Run.Bridge!)
+        // 13 reads a statement as the current rule does, and what it recorded otherwise is none of these calls.
+        Assert.True(context.Run.Bridge!["13"].IsEmpty);
+        foreach (var (rule, bridge) in context.Run.Bridge.Where(pair => pair.Key != "13"))
         {
             Assert.True(bridge is { CallSets: null, ShapesHash: null, Shapes: null }, rule);
             Assert.NotEqual(context.Run.ShapeSet![0], bridge.ShapeSet![0]);
         }
         Assert.Equal(context.Run.ShapeSet![1], context.Run.Bridge["12"].ShapeSet![1]);
+    }
+
+    [Fact]
+    public void What_an_older_line_holds_of_a_call_is_what_the_call_was_then()
+    {
+        // The line of this statement holds what was sent under 12. One of a call that was not recorded before 14, or had no note then, was never written.
+        var call = Call($"INSERT INTO T VALUES ('{Sent}\nmore')");
+        bool Tells(RecordedBefore? before) => InteractionShape.TellsWhatWasSent(
+            InteractionShape.RawCalls(call.Select(log => log.Type == RequestResponseType.Request ? log with { RecordedBefore14 = before } : log)).Single(), null, 12, new StatementHeads());
+
+        Assert.True(Tells(null));
+        Assert.False(Tells(RecordedBefore.NotRecorded));
+        Assert.False(Tells(new RecordedBefore("Other", call[0].Uri) { WithoutContent = true }));
+        Assert.True(Tells(new RecordedBefore("Other", call[0].Uri)));
     }
 
     /// <summary>A shard of one call or none a scenario, by a Kronikol of a version and its rule.</summary>
@@ -411,7 +429,7 @@ public class SentTextTests : IDisposable
     public void A_run_of_two_versions_names_the_calls_the_rules_read_alike()
     {
         // Folded under 12, which the older shard's Kronikol wrote. The newer one's bridge to it names nothing, as one of its scenarios clicked.
-        var folded = Assert.Single(HistoryFold.Fold([Shard("5.38.0", 12, ("t1", Call("SELECT 1"))), Shard("5.99.0", 13, ("t2", Action($"Click \"{Sent}\"")), ("t3", Call("SELECT 3 FROM T")))]));
+        var folded = Assert.Single(HistoryFold.Fold([Shard("5.38.0", 12, ("t1", Call("SELECT 1"))), Shard("5.99.0", InteractionShape.Version, ("t2", Action($"Click \"{Sent}\"")), ("t3", Call("SELECT 3 FROM T")))]));
         Assert.Equal((12, "5.38.0"), (folded.Run.ShapeVersion, folded.Run.OldestGenerator));
 
         HistoryLedgerWriter.Append(Ledger, folded.Roster, folded.Run, "5.99.0", shapes: folded.Shapes);
@@ -426,7 +444,7 @@ public class SentTextTests : IDisposable
     [Fact]
     public void Shards_of_which_one_cannot_name_its_calls_are_folded_to_a_bridge_that_names_none()
     {
-        var folded = Assert.Single(HistoryFold.Fold([Shard("5.99.0", 13, ("t1", Call($"INSERT INTO T VALUES ('{Sent}\nmore')"))), Shard("5.99.0", 13, ("t2", Call("SELECT 1.5")))]));
+        var folded = Assert.Single(HistoryFold.Fold([Shard("5.99.0", InteractionShape.Version, ("t1", Call($"INSERT INTO T VALUES ('{Sent}\nmore')"))), Shard("5.99.0", InteractionShape.Version, ("t2", Call("SELECT 1.5")))]));
 
         // Not one that says of the first shard's scenario that it made no call.
         var bridge = folded.Run.Bridge!["12"];
@@ -440,7 +458,7 @@ public class SentTextTests : IDisposable
     public void A_run_of_two_versions_is_sound_whichever_shard_ended_last(int older, int newer)
     {
         // The line names the newest version, and the oldest beside it: that is how `verify` knows why a fingerprint has no calls. It named the shard's that ended last.
-        var folded = Assert.Single(HistoryFold.Fold([Shard("5.42.0", 12, older, ("t1", Call("SELECT 1"))), Shard("5.99.0", 13, newer, ("t2", Call($"INSERT INTO T VALUES ('{Sent}\nmore')")))]));
+        var folded = Assert.Single(HistoryFold.Fold([Shard("5.42.0", 12, older, ("t1", Call("SELECT 1"))), Shard("5.99.0", InteractionShape.Version, newer, ("t2", Call($"INSERT INTO T VALUES ('{Sent}\nmore')")))]));
         Assert.Equal(("5.99.0", "5.42.0"), (folded.Run.Generator, folded.Run.OldestGenerator));
 
         HistoryLedgerWriter.Append(Ledger, folded.Roster, folded.Run, "5.99.0", shapes: folded.Shapes);
@@ -453,7 +471,7 @@ public class SentTextTests : IDisposable
     public void A_run_of_two_versions_that_5_42_0_folded_is_sound_though_it_names_the_older_alone()
     {
         // Its `history record` wrote the version of the shard that ended last, and the oldest only beside another.
-        var folded = Assert.Single(HistoryFold.Fold([Shard("5.42.0", 12, ("t1", Call("SELECT 1"))), Shard("5.99.0", 13, ("t2", Call($"INSERT INTO T VALUES ('{Sent}\nmore')")))]));
+        var folded = Assert.Single(HistoryFold.Fold([Shard("5.42.0", 12, ("t1", Call("SELECT 1"))), Shard("5.99.0", InteractionShape.Version, ("t2", Call($"INSERT INTO T VALUES ('{Sent}\nmore')")))]));
         var line = folded.Run with { Generator = "5.42.0", OldestGenerator = null };
         Assert.Equal((2, 12), (line.Shards, line.ShapeVersion));
         HistoryLedgerWriter.Append(Ledger, folded.Roster, line, "5.42.0", shapes: folded.Shapes);
@@ -471,7 +489,7 @@ public class SentTextTests : IDisposable
     public void A_run_of_two_versions_for_an_older_shard_names_no_calls_rather_than_none_made()
     {
         // The older shard's Kronikol reads the larger lines, and takes a position with no list for a scenario that made no calls.
-        var folded = Assert.Single(HistoryFold.Fold([Shard("5.37.0", 12, ("t1", Call("SELECT 1"))), Shard("5.99.0", 13, ("t2", Action("Click \"x\"")))]));
+        var folded = Assert.Single(HistoryFold.Fold([Shard("5.37.0", 12, ("t1", Call("SELECT 1"))), Shard("5.99.0", InteractionShape.Version, ("t2", Action("Click \"x\"")))]));
         Assert.Equal((12, "5.37.0"), (folded.Run.ShapeVersion, folded.Run.OldestGenerator));
 
         HistoryLedgerWriter.Append(Ledger, folded.Roster, folded.Run, "5.99.0", shapes: folded.Shapes);

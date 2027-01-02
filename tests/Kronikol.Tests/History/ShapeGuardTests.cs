@@ -121,6 +121,18 @@ public class ShapeGuardTests
             TrackingIgnore: false) { IsUserAction = true }
     ];
 
+    // What the Spanner trackers record since 14 (#203 R3): a batch of DML whose statement failed, which had no status; a synchronous call, which was not
+    // recorded; and a batch of writes and the call that partitions a query, which had no address and no statement.
+    private static RequestResponseLog[] Spanner(string method, string uri, string content, OneOf<HttpStatusCode, string>? status = null, RecordedBefore? asked = null, RecordedBefore? answered = null)
+    {
+        var pair = Guid.NewGuid();
+        RequestResponseLog Log(RequestResponseType type, string? body) => new("t", "c", method, body, new Uri(uri), [], "Spanner", "TestCaller", type, Guid.NewGuid(), pair, TrackingIgnore: false,
+            StatusCode: type == RequestResponseType.Response ? status : null, DependencyCategory: DependencyCategories.Spanner);
+        return [Log(RequestResponseType.Request, content) with { RecordedBefore14 = asked }, Log(RequestResponseType.Response, null) with { RecordedBefore14 = answered }];
+    }
+
+    private static RecordedBefore Unnamed(string method) => new(method, new Uri("spanner:///unknown")) { WithoutContent = true };
+
     /// <summary>One capture of each form, in the order the pins list them.</summary>
     private static readonly (string Name, RequestResponseLog[] Logs)[] Corpus =
     [
@@ -196,7 +208,11 @@ public class ShapeGuardTests
         ("proxy failure", ProxyFailure()),
         ("tcptap closed before the reply", ClosedBeforeTheReply()),
         ("a statement whose first line leaves a literal open", [.. Call("c", "Insert", "sql://db/Orders/Notes", "SqlServer", "INSERT INTO Notes VALUES ('first line\nsecond')", DependencyCategories.SqlServer, "OK")]),
-        ("a user action", Clicked())
+        ("a user action", Clicked()),
+        ("spanner batch whose statement failed", Spanner("BatchDml", "spanner:///orders-db", "UPDATE Orders SET Status = @p0\n-- Parameters: p0=new\nUPDATE Missing SET A = 1", "Error", answered: RecordedBefore.NotRecorded)),
+        ("spanner synchronous call", Spanner("SELECT FROM Orders", "spanner:///Orders", "SELECT Status FROM Orders WHERE OrderId = @id", asked: RecordedBefore.NotRecorded)),
+        ("spanner batch of writes", Spanner("InsertOrUpdate Customers", "spanner:///Customers", "UPSERT Customers\n{CustomerId: cust-9}", asked: Unnamed("Other"))),
+        ("spanner partitioned query", Spanner("PartitionQuery", "spanner:///Orders", "SELECT OrderId FROM Orders", asked: Unnamed("PartitionQuery")))
     ];
 
     /// <summary>
@@ -261,7 +277,11 @@ public class ShapeGuardTests
             "Caller>Application Send /IMediator/Send 500",
             "",
             "TestCaller>SqlServer Insert /Orders/Notes INSERT INTO Notes VALUES ('first line OK",
-            "User>web Click \"Order\" / -"
+            "User>web Click \"Order\" / -",
+            "TestCaller>Spanner BatchDml /orders-db UPDATE Orders SET Status = @p0 -",
+            "",
+            "TestCaller>Spanner Other /unknown -",
+            "TestCaller>Spanner PartitionQuery /unknown -"
         ],
         [7] =
         [
@@ -318,7 +338,11 @@ public class ShapeGuardTests
             "Caller>Application Send /IMediator/Send 500",
             "",
             "TestCaller>SqlServer Insert /Orders/Notes INSERT INTO Notes VALUES ('first line OK",
-            "User>web Click \"Order\" / -"
+            "User>web Click \"Order\" / -",
+            "TestCaller>Spanner BatchDml /orders-db UPDATE Orders SET Status = @p0 -",
+            "",
+            "TestCaller>Spanner Other /unknown -",
+            "TestCaller>Spanner PartitionQuery /unknown -"
         ],
         [8] =
         [
@@ -375,7 +399,11 @@ public class ShapeGuardTests
             "Caller>Application Send /IMediator/Send 500",
             "",
             "TestCaller>SqlServer Insert /Orders/Notes INSERT INTO Notes VALUES ('first line OK",
-            "User>web Click \"Order\" / -"
+            "User>web Click \"Order\" / -",
+            "TestCaller>Spanner BatchDml /orders-db UPDATE Orders SET Status = @p0 -",
+            "",
+            "TestCaller>Spanner Other /unknown -",
+            "TestCaller>Spanner PartitionQuery /unknown -"
         ],
         [9] =
         [
@@ -432,7 +460,11 @@ public class ShapeGuardTests
             "Caller>Application Send /IMediator/Send 500",
             "",
             "TestCaller>SqlServer Insert /Orders/Notes INSERT INTO Notes VALUES ('first line OK",
-            "User>web Click \"Order\" / -"
+            "User>web Click \"Order\" / -",
+            "TestCaller>Spanner BatchDml /orders-db UPDATE Orders SET Status = @p0 -",
+            "",
+            "TestCaller>Spanner Other /unknown -",
+            "TestCaller>Spanner PartitionQuery /unknown -"
         ],
         [10] =
         [
@@ -489,7 +521,11 @@ public class ShapeGuardTests
             "Caller>Application Send /IMediator/Send 500",
             "",
             "TestCaller>SqlServer Insert /Orders/Notes INSERT INTO Notes VALUES ('first line OK",
-            "User>web Click \"Order\" / -"
+            "User>web Click \"Order\" / -",
+            "TestCaller>Spanner BatchDml /orders-db UPDATE Orders SET Status = @p0 -",
+            "",
+            "TestCaller>Spanner Other /unknown -",
+            "TestCaller>Spanner PartitionQuery /unknown -"
         ],
         [11] =
         [
@@ -546,7 +582,11 @@ public class ShapeGuardTests
             "Caller>Application Send /IMediator/Send 500",
             "",
             "TestCaller>SqlServer Insert /Orders/Notes INSERT INTO Notes VALUES ('first line OK",
-            "User>web Click \"Order\" / -"
+            "User>web Click \"Order\" / -",
+            "TestCaller>Spanner BatchDml /orders-db UPDATE Orders SET Status = @p0 -",
+            "",
+            "TestCaller>Spanner Other /unknown -",
+            "TestCaller>Spanner PartitionQuery /unknown -"
         ],
         [12] =
         [
@@ -603,7 +643,11 @@ public class ShapeGuardTests
             "Caller>Application Send /IMediator/Send !InvalidOperationException",
             "TestCaller>Redis Get /db0/cart:{n} !IOException",
             "TestCaller>SqlServer Insert /Orders/Notes INSERT INTO Notes VALUES ('first line OK",
-            "User>web Click \"Order\" / -"
+            "User>web Click \"Order\" / -",
+            "TestCaller>Spanner BatchDml /orders-db UPDATE Orders SET Status = @p0 -",
+            "",
+            "TestCaller>Spanner Other /unknown -",
+            "TestCaller>Spanner PartitionQuery /unknown -"
         ],
         [13] =
         [
@@ -661,6 +705,71 @@ public class ShapeGuardTests
             "TestCaller>Redis Get /db0/cart:{n} !IOException",
             "TestCaller>SqlServer Insert /Orders/Notes INSERT INTO Notes VALUES ('{s}') OK",
             "",
+            "TestCaller>Spanner BatchDml /orders-db UPDATE Orders SET Status = @p0 -",
+            "",
+            "TestCaller>Spanner Other /unknown -",
+            "TestCaller>Spanner PartitionQuery /unknown -"
+        ],
+        [14] =
+        [
+            "TestCaller>TargetService POST /api/items/{n}?b&expand 200",
+            "TestCaller>orders-host:8080 GET /orders/{n} 200",
+            "TestCaller>Api PUT /relative/{n} 204",
+            "TestCaller>Files GET /a%2Fb/c d/café/{bin} 200",
+            "TestCaller>Api POST /graphql query GetUser 200",
+            "TestCaller>Api POST /graphql query { menu } 200",
+            "TestCaller>Api GET /graphql?query query Menu 200",
+            "TestCaller>Api POST /graphql batch 200",
+            "TestCaller>Database INSERT INTO Orders /app/Orders INSERT INTO [Orders] ([Total]) VALUES ({n}) OK",
+            "TestCaller>Database INSERT INTO Audit /app/Audit INSERT INTO [Audit] VALUES ({n}) OK",
+            "TestCaller>Database Select /OrdersDb/Users SELECT [u].[Id] FROM [dbo].[Users] AS [u] WHERE [u].[Id] = {n} OK",
+            "TestCaller>TestDB SELECT FROM Users /localhost/TestDb/Users SELECT * FROM Users WHERE Id = {n} OK",
+            "TestCaller>SQL Server SELECT FROM breakfasts /analytics/breakfasts SELECT id, name FROM breakfasts OK",
+            "TestCaller>PostgreSQL SELECT FROM breakfasts /analytics/breakfasts SELECT id, name FROM breakfasts WHERE name = '{s}' OK",
+            "TestCaller>Analytics INSERT INTO events /analytics/events INSERT INTO events (name) VALUES ('{s}') OK",
+            "TestCaller>Redis Get /db0/user:{n} {v} OK",
+            "TestCaller>Redis Get /{n}/user:{n} {v} OK",
+            "TestCaller>MongoDB Find ← testcollection /testdb/testcollection {\"find\":\"{v}\",\"filter\":{\"_id\":\"{v}\",\"n\":{n},\"ok\":{b}}} 200",
+            "TestCaller>CosmosDB Create /dbs/mydb/colls/orders/docs {\"id\":\"{v}\",\"total\":{n}} 201",
+            "TestCaller>CosmosDB Query /dbs/mydb/colls/orders/docs SELECT * FROM c WHERE c.id = @id 200",
+            "TestCaller>BigQuery Query /myproject SELECT name FROM ds.t WHERE id = {n} 200",
+            "TestCaller>Spanner SELECT FROM Users /Users SELECT * FROM Users WHERE Id = {n} -",
+            "TestCaller>DynamoDB PutItem /Users {\"TableName\":\"{v}\",\"Item\":{\"id\":{\"S\":\"{v}\"}}} 200",
+            "TestCaller>Elasticsearch Search → orders /orders {\"query\":{\"match\":{\"name\":\"{v}\"}}} 200",
+            "TestCaller>Bigtable ReadRows ← my-table /my-table -",
+            "TestCaller>AtlasDataApi insertOne → orders /orders_db/orders {\"document\":{\"name\":\"{v}\"}} 200",
+            "TestCaller>S3 GetObject /my-bucket/path/to/file.json 200",
+            "TestCaller>BlobStorage Upload /mycontainer/myblob.txt 201",
+            "TestCaller>CloudStorage Download → my-bucket/file.txt /my-bucket/file.txt 200",
+            "TestCaller>ServiceBus Send → orders-queue /orders-queue/ -",
+            "TestCaller>SQS SendMessage /orders-queue 200",
+            "TestCaller>SNS Publish /my-topic 200",
+            "TestCaller>EventBridge PutEvents [OrderCreated] /default/ 200",
+            "TestCaller>EventHubs Send → telemetry /telemetry -",
+            "TestCaller>Kafka Produce → orders-topic /orders-topic -",
+            "TestCaller>PubSub Publish → my-topic /my-topic -",
+            "TestCaller>StorageQueue Receive ← my-queue /my-queue 200",
+            "TestCaller>MassTransit Send OrderCreated /orders -",
+            "TestCaller>GrpcService SayHello /greet.Greeter/SayHello 200",
+            "Caller>Application Send /IMediator/Send 200",
+            "data-insights>mongo Find ← Trial /data-insights-Development/Trial {\"find\":\"{v}\"} OK",
+            "web>graphql POST /sidekick?x query { me } 201",
+            "TestCaller>BigQuery Read /sales 200",
+            "TestCaller>BigQuery Other /projects/shop/unknown 200",
+            "TestCaller>BigQuery Insert /upload/bigquery/v2/projects/shop/jobs?uploadType&upload_id !HttpRequestException",
+            "TestCaller>Oracle SELECT FROM breakfasts /FREEPDB1/breakfasts SELECT id, name FROM breakfasts OK",
+            "TestCaller>BlobStorage CreateContainer /orders 201",
+            "TestCaller>StorageQueue Other /orders 200",
+            "TestCaller>BlobStorage Upload /orders/receipt.json !HttpRequestException",
+            "TestCaller>Redis Get /db0/user:{n} {v} !RedisConnectionException",
+            "Caller>Application Send /IMediator/Send !InvalidOperationException",
+            "TestCaller>Redis Get /db0/cart:{n} !IOException",
+            "TestCaller>SqlServer Insert /Orders/Notes INSERT INTO Notes VALUES ('{s}') OK",
+            "",
+            "TestCaller>Spanner BatchDml /orders-db UPDATE Orders SET Status = @p0 Error",
+            "TestCaller>Spanner SELECT FROM Orders /Orders SELECT Status FROM Orders WHERE OrderId = @id -",
+            "TestCaller>Spanner InsertOrUpdate Customers /Customers UPSERT Customers -",
+            "TestCaller>Spanner PartitionQuery /Orders SELECT OrderId FROM Orders -"
         ]
     };
 

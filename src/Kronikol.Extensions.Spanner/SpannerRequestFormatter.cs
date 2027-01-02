@@ -28,15 +28,22 @@ internal static class SpannerRequestFormatter
         maxRows = Math.Max(0, maxRows);
         return request switch
         {
-            ExecuteSqlRequest statement => maxRows > 0 && HasParameters(statement.Sql, statement.Params) ? SqlRowFormatter.WithParameters(statement.Sql, Parameters(statement.Params)) : statement.Sql,
+            ExecuteSqlRequest statement => Statement(statement.Sql, statement.Params, maxRows),
             ExecuteBatchDmlRequest batch => Batch(batch, maxRows),
-            CommitRequest commit => Commit(commit, maxRows),
-            ReadRequest read => Read(read, maxRows),
+            CommitRequest { Mutations.Count: 0 } => "Commit (no mutations)",
+            CommitRequest commit => Writes(commit.Mutations, maxRows),
+            BatchWriteRequest write => write.MutationGroups.SelectMany(group => group.Mutations).ToArray() is { Length: > 0 } mutations ? Writes(mutations, maxRows) : null,
+            ReadRequest read => Read(read.Table, read.Index, read.Columns, read.KeySet, read.Limit, maxRows),
+            PartitionQueryRequest query => Statement(query.Sql, query.Params, maxRows),
+            PartitionReadRequest read => Read(read.Table, read.Index, read.Columns, read.KeySet, 0, maxRows),
             _ => null
         };
     }
 
     // ─── Statements ──────────────────────────────────────────
+
+    private static string Statement(string sql, Struct? parameters, int maxRows) =>
+        maxRows > 0 && HasParameters(sql, parameters) ? SqlRowFormatter.WithParameters(sql, Parameters(parameters))! : sql;
 
     // Whether a statement has a line of them: one that names some and was sent without says so, since the server refuses it for that.
     private static bool HasParameters(string sql, Struct? parameters) => parameters is { Fields.Count: > 0 } || ParameterCaptureHint.NamesASpannerParameter(sql);
@@ -75,22 +82,19 @@ internal static class SpannerRequestFormatter
         return left > 0 ? $"{note}\n... ({left} more statements' parameters not shown)" : note;
     }
 
-    // ─── A commit ────────────────────────────────────────────
+    // ─── A commit, and a batch of writes ─────────────────────
 
-    private static string Commit(CommitRequest commit, int maxRows)
+    private static string Writes(IReadOnlyList<Mutation> mutations, int maxRows)
     {
-        if (commit.Mutations.Count == 0)
-            return "Commit (no mutations)";
-
-        var note = new StringBuilder(Names(commit));
+        var note = new StringBuilder(Names(mutations));
         if (maxRows == 0)
             return note.ToString();
 
         // Counted over the whole commit. A client sends one mutation a row, EF Core one an entity, so a count within each would never end a list.
         var (left, rows) = (maxRows, 0L);
         // A row says which mutation it is of where the commit has more than one kind.
-        var named = commit.Mutations.Select(Name).Distinct(StringComparer.Ordinal).Skip(1).Any();
-        foreach (var mutation in commit.Mutations)
+        var named = mutations.Select(Name).Distinct(StringComparer.Ordinal).Skip(1).Any();
+        foreach (var mutation in mutations)
         {
             rows += Rows(mutation);
             foreach (var line in left > 0 ? Lines(mutation).Take(left) : [])
@@ -112,16 +116,16 @@ internal static class SpannerRequestFormatter
 
     // Every mutation by name so far, and the rest by kind and count where that is shorter. All of them by name were 75,000 characters for a commit of 5,000
     // rows, which a report drew as 127 lines of one name.
-    private static string Names(CommitRequest commit)
+    private static string Names(IReadOnlyList<Mutation> mutations)
     {
         var line = new StringBuilder();
         var i = 0;
-        while (i < commit.Mutations.Count && (line.Length <= NamesLength || InteractionShape.TemplateStatement(line.ToString()).Length <= KeyLength))
-            line.Append(i == 0 ? "" : "; ").Append(Name(commit.Mutations[i++]));
-        if (i == commit.Mutations.Count)
+        while (i < mutations.Count && (line.Length <= NamesLength || InteractionShape.TemplateStatement(line.ToString()).Length <= KeyLength))
+            line.Append(i == 0 ? "" : "; ").Append(Name(mutations[i++]));
+        if (i == mutations.Count)
             return line.ToString();
 
-        var rest = commit.Mutations.Skip(i).Select(Name).ToArray();
+        var rest = mutations.Skip(i).Select(Name).ToArray();
         var counted = $"; ... ({rest.Length} more: {string.Join(", ", rest.GroupBy(name => name).Select(kind => $"{kind.Count()} {kind.Key}"))})";
         return counted.Length < rest.Sum(name => name.Length + 2L) ? line.Append(counted).ToString() : line.Append("; ").AppendJoin("; ", rest).ToString();
     }
@@ -148,7 +152,7 @@ internal static class SpannerRequestFormatter
     private static int Rows(Mutation mutation) => Written(mutation)?.Values.Count ?? Count(mutation.Delete?.KeySet);
 
     private static IEnumerable<string> Lines(Mutation mutation) =>
-        Written(mutation) is { } write ? write.Values.Select(row => SpannerValueText.Row(row, write.Columns)) : Keys(mutation.Delete?.KeySet);
+        Written(mutation) is { } write ? write.Values.Select(row => SpannerValueText.Row(row.Values, write.Columns)) : Keys(mutation.Delete?.KeySet);
 
     // ─── Keys ────────────────────────────────────────────────
 
@@ -178,22 +182,22 @@ internal static class SpannerRequestFormatter
 
     // ─── A read ──────────────────────────────────────────────
 
-    private static string Read(ReadRequest read, int maxRows)
+    private static string Read(string table, string index, IReadOnlyCollection<string> columns, KeySet? keySet, long limit, int maxRows)
     {
-        var note = new StringBuilder($"Read table: {read.Table}");
+        var note = new StringBuilder($"Read table: {table}");
         if (maxRows == 0)
             return note.ToString();
 
-        if (read.Index.Length > 0)
-            note.Append($"\nindex {read.Index}");
-        if (read.Columns.Count > 0)
-            note.Append($"\ncolumns {string.Join(", ", read.Columns)}");
-        foreach (var key in Keys(read.KeySet).Take(maxRows))
+        if (index.Length > 0)
+            note.Append($"\nindex {index}");
+        if (columns.Count > 0)
+            note.Append($"\ncolumns {string.Join(", ", columns)}");
+        foreach (var key in Keys(keySet).Take(maxRows))
             note.Append('\n').Append(key);
-        if (Count(read.KeySet) is var keys && keys > maxRows)
+        if (Count(keySet) is var keys && keys > maxRows)
             note.Append($"\n... ({keys - maxRows} more keys not shown)");
-        if (read.Limit > 0)
-            note.Append($"\nlimit {read.Limit.ToString(CultureInfo.InvariantCulture)}");
+        if (limit > 0)
+            note.Append($"\nlimit {limit.ToString(CultureInfo.InvariantCulture)}");
         return note.ToString();
     }
 }

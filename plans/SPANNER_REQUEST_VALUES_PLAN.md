@@ -1,8 +1,8 @@
 # Spanner request values plan: #203
 
 **Written:** 2026-12-27, at 5.35.2 (`main` at `895980fe`, whose `src/` is 5.35.2's). **Status: green-lit 2027-01-02** ("implement the
-plan in full, going with your recommendations"), so every question of §9 at its recommendation. **R1 is 5.47.0**, which closes #203; R2
-and R3 follow as patches. §11 has what building it changed: history's rule 13 came between (5.45.1), so R3's rule is 14, and building R1
+plan in full, going with your recommendations"), so every question of §9 at its recommendation. **Done: R1 is 5.47.0**, which closes #203,
+and R2 and R3 are 5.47.1. §11 has what building it changed: history's rule 13 came between (5.45.1), so R3's rule is 14, and building R1
 found F16 to F18.
 
 Evidence labels: **RUN** (measured here on the published 5.35.2 packages with the real client, Google.Cloud.Spanner.Data 5.12.0,
@@ -397,8 +397,8 @@ Numbers are those free today; the next free at the push.
 | | Version | Contents | Bump |
 |---|---|---|---|
 | **R1** | 5.47.0 | F1 to F5, F13, F15 to F18: what a call sent | Minor: a new option, and values recorded that were not. #168's R2 (4.20.0) is the precedent |
-| **R2** | 5.47.1 | F6 to F9, F14: what a call answered | Patch: bug fixes, nothing new to call |
-| **R3** | 5.47.2 | F10 to F12, under one history rule | Patch: bug fixes |
+| **R2** | 5.47.1, with R3 | F6 to F9, F14: what a call answered | Patch: bug fixes, nothing new to call |
+| **R3** | 5.47.1 | F10 to F12, under one history rule | Patch: bug fixes |
 
 R1 closes #203. If Q1 is (b), it still does: `Raw` has the parameters, and commits and reads have their values at both. If only one
 of R2 and R3 is wanted, take R3 for its failed batch.
@@ -518,6 +518,21 @@ this plan because its answer sets a default for every SQL package.
     suite's `HistoryShapeTemplates` can bring what stands further back into the key. One statement's parameters end at 10,000 characters.
   - Lists of the client's own types, a control character (which made a diagram draw the note as `[binary content]`), values cut alike in `query diff`,
     and an exception whose message cannot be read.
+- **2027-01-02, R2 and R3 built, and released as one patch (5.47.1).** The review below found that R2 alone would have moved history's keys, which only rule 14 can bridge.
+  - #252 had been filed for F9 by then. The observer looks for the request's own object, and then for an equal message of the same method, the one that was sent when the answer says its
+    call was. The in-process server hands one object to both callbacks (READ, in its assembly).
+  - The bridge is not the five or six fields of §5.7. A raw call can hold the whole call as rules 6 to 13 read it (`HistoryRawCall.Before14`), which the same code makes from the record as it
+    was (`RequestResponseLog.RecordedBefore14`), and a mark for a call that was not there.
+  - A data file does not say how a call was recorded before, so a merged run that makes one of these calls reads it as changed once. Keeping merged runs from rule 13 instead would have cost
+    every merging suite its verdicts until its window had moved on.
+  - Held to the real client on both servers (`results/r2-acceptance.txt`): a text of 2,000,000 characters in four messages is one value of 2,000,000, with resume tokens and without, where the
+    released code showed four rows for three. Of 1,000 observed pairs none is swapped, where 478 to 510 were.
+  - 103 deliberate breaks, each caught but one that changes nothing: the mark on an answer that had no status before and has none now.
+- **2027-01-02, an independent review of their first build**: nine findings. Eight are answered in the code or said in the changelog, and the largest was F14's. An answer that 5.35.2 dropped is
+  recorded now, and where it was a failure it gave its call a status that no rule had: 678 of 24,000 random calls moved. Such an answer is marked as none for the rules before 14. Further: a
+  `BatchWrite` left at its first failed group said that none was committed; a text in hundreds of pieces was joined whole for the 500 characters a note shows; a copy was paired without its
+  method; and a stream read on by a second call had its values under the wrong columns, which was so before. The ninth, that an answer should be written at its request's verbosity, holds only
+  where the phase it comes in is left out: a fact of 5.16.1 has it follow the phase it ends in otherwise. The other SQL trackers had the same gap there, and have the same rule now.
 
 ## Appendix A. Harness
 
@@ -536,4 +551,4 @@ requests of the real client and 2,000 random ones, with none broken. None of 40,
 > row but not a parameter, which carries its own name (`p0=…`), so redact those by value.
 >
 > The answers had faults of their own: a DML statement said `0 rows`, a value split over two messages corrupted the rows, and a batch
-> with a failed statement was drawn as a success. 5.47.1 and 5.47.2 fix those.
+> with a failed statement was drawn as a success. 5.47.1 fixes those.

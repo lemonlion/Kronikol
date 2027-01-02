@@ -18,6 +18,7 @@ What [`SPANNER_REQUEST_VALUES_PLAN.md`](../SPANNER_REQUEST_VALUES_PLAN.md) measu
 | `results/prototype-real-requests.txt` | R1's notes for the real client's requests, and the rules held on them |
 | `results/prototype-offline.txt` | The rules on random requests, the sizes of notes, and values at their edges |
 | `results/r1-acceptance.txt` | The probe on R1's build (`-p:OnBuild=true`), before its tag: the notes of §5.2 through the real client and EF Core, the keys and the guard |
+| `results/r2-acceptance.txt` | The probe on 5.47.1's build, R2 and R3, before its tag: against Google's emulator, where a value comes in four messages, with and without resume tokens; and the observers' 1,000 pairs, in process |
 | `results/requests.ndjson` | The requests the client sent, one a line, for the plan's facts to parse: the protobuf bytes in base64, each checked to read back equal, and the JSON to read |
 | `results/demo-breakfastprovider-5.14.0.txt` | The Spanner calls in the reference consumer's published report |
 | `probe/Picture.cs`, `picture/shot.js` | Make a report of the issue's calls with today's notes and with R1's, on the published package's page, and photograph its diagrams |

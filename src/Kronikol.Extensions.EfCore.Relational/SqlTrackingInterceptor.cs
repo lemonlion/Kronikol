@@ -192,7 +192,8 @@ public class SqlTrackingInterceptor : DbCommandInterceptor, ITrackingComponent, 
             && !PhaseConfiguration.ShouldTrack(_options.TrackDuringSetup, _options.TrackDuringAction))
             return;
 
-        var effectiveVerbosity = PhaseConfiguration.GetEffectiveVerbosity(_options.Verbosity, _options.SetupVerbosity, _options.ActionVerbosity);
+        var phase = PhaseConfiguration.PhaseOfAnswer(_open.Find(ids.RequestResponseId), _options.TrackDuringSetup, _options.TrackDuringAction);
+        var effectiveVerbosity = PhaseConfiguration.GetEffectiveVerbosity(phase, _options.Verbosity, _options.SetupVerbosity, _options.ActionVerbosity);
         var sqlOp = SqlOperationClassifier.Classify(command.CommandText, command.CommandType);
 
         var testInfo = IdentityOf(ids.RequestResponseId);
@@ -227,12 +228,12 @@ public class SqlTrackingInterceptor : DbCommandInterceptor, ITrackingComponent, 
         )
         {
             AttributionSource = testInfo.Value.Source,
-            Phase = TestPhaseContext.Current,
+            Phase = phase,
             Error = FailedSend.Describe(exception),
             RecordedBefore12 = before12
         };
 
-        log.AttachVariants(_options.Verbosity, _options.SetupVerbosity, _options.ActionVerbosity,
+        log.AttachVariants(phase, _options.Verbosity, _options.SetupVerbosity, _options.ActionVerbosity,
             v => BuildResponseVariantWithContent(command, sqlOp, v, exception.Message));
 
         Answer(ids.RequestResponseId, log);
@@ -733,7 +734,8 @@ public class SqlTrackingInterceptor : DbCommandInterceptor, ITrackingComponent, 
     private void LogCommandExecutedWithContentDirect(DbCommand command, Guid traceId, Guid requestResponseId,
         Func<SqlTrackingVerbosity, string?> contentAt)
     {
-        var effectiveVerbosity = PhaseConfiguration.GetEffectiveVerbosity(_options.Verbosity, _options.SetupVerbosity, _options.ActionVerbosity);
+        var phase = PhaseConfiguration.PhaseOfAnswer(_open.Find(requestResponseId), _options.TrackDuringSetup, _options.TrackDuringAction);
+        var effectiveVerbosity = PhaseConfiguration.GetEffectiveVerbosity(phase, _options.Verbosity, _options.SetupVerbosity, _options.ActionVerbosity);
         var sqlOp = SqlOperationClassifier.Classify(command.CommandText, command.CommandType);
 
         if (effectiveVerbosity == SqlTrackingVerbosity.Summarised && sqlOp.Operation == SqlOperation.Other)
@@ -773,10 +775,10 @@ public class SqlTrackingInterceptor : DbCommandInterceptor, ITrackingComponent, 
         )
         {
             AttributionSource = testInfo.Value.Source,
-            Phase = TestPhaseContext.Current
+            Phase = phase
         };
 
-        log.AttachVariants(_options.Verbosity, _options.SetupVerbosity, _options.ActionVerbosity,
+        log.AttachVariants(phase, _options.Verbosity, _options.SetupVerbosity, _options.ActionVerbosity,
             v => BuildResponseVariantWithContent(command, sqlOp, v, contentAt(v)));
 
         Answer(requestResponseId, log);

@@ -71,7 +71,7 @@ public class TrackingNpgsqlCommandResponseDetailTests : IDisposable
             while (reader.Read()) { }
         }
 
-        HistoryGuard.Pin(GetLogsForTest(), 13,
+        HistoryGuard.Pin(GetLogsForTest(), 14,
             "Caller>PostgreSQL SELECT FROM breakfasts /analytics/breakfasts SELECT id, name FROM breakfasts OK");
     }
 

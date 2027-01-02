@@ -93,6 +93,15 @@ internal sealed record HistoryRawCall(string Caller, string Service, string Meth
     /// with another before 12, a failure read as a success or a status the tracker made up.
     /// </summary>
     public string? Status11 { get; init; }
+
+    /// <summary>
+    /// The whole call as rules 6 to 13 read it, when its tracker recorded it otherwise before 14 (<see cref="Tracking.RequestResponseLog.RecordedBefore14"/>):
+    /// with another label or address, with no statement, or with no status. Those rules make their line from it and not from this call.
+    /// </summary>
+    public HistoryRawCall? Before14 { get; init; }
+
+    /// <summary>Whether rules 6 to 13 read no call here: its tracker did not record it before 14.</summary>
+    public bool Absent13 { get; init; }
 }
 
 /// <summary>

@@ -27,15 +27,24 @@ public static class PhaseConfiguration
     /// Falls back to <paramref name="defaultVerbosity"/> when no override
     /// is configured for the active phase, or the phase is <see cref="TestPhase.Unknown"/>.
     /// </summary>
-    public static T GetEffectiveVerbosity<T>(T defaultVerbosity, T? setupVerbosity, T? actionVerbosity) where T : struct
+    public static T GetEffectiveVerbosity<T>(T defaultVerbosity, T? setupVerbosity, T? actionVerbosity) where T : struct =>
+        GetEffectiveVerbosity(TestPhaseContext.Current, defaultVerbosity, setupVerbosity, actionVerbosity);
+
+    /// <summary>
+    /// The phase an answer is written for: the one it comes in, so a stream that is opened in a summarised phase and read in a detailed one lists its
+    /// rows; or, where the suite leaves that phase out, its request's. What is left out says nothing of how full a note is, and a suite does it to keep
+    /// what its calls carry out of the report.
+    /// </summary>
+    internal static TestPhase PhaseOfAnswer(OpenCall? call, bool trackDuringSetup, bool trackDuringAction) =>
+        call is null || ShouldTrack(trackDuringSetup, trackDuringAction) ? TestPhaseContext.Current : call.Request.Phase;
+
+    /// <summary>The verbosity of a phase that is given (<see cref="PhaseOfAnswer"/>).</summary>
+    internal static T GetEffectiveVerbosity<T>(TestPhase phase, T defaultVerbosity, T? setupVerbosity, T? actionVerbosity) where T : struct => phase switch
     {
-        return TestPhaseContext.Current switch
-        {
-            TestPhase.Setup => setupVerbosity ?? defaultVerbosity,
-            TestPhase.Action => actionVerbosity ?? defaultVerbosity,
-            _ => defaultVerbosity
-        };
-    }
+        TestPhase.Setup => setupVerbosity ?? defaultVerbosity,
+        TestPhase.Action => actionVerbosity ?? defaultVerbosity,
+        _ => defaultVerbosity
+    };
 
     /// <summary>
     /// The verbosities a call's notes may be drawn at: the one <see cref="GetEffectiveVerbosity{T}"/> returns, and each

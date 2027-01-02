@@ -98,6 +98,16 @@ public record RequestResponseLog(
     internal RecordedBefore? RecordedBefore12 { get; init; }
 
     /// <summary>
+    /// The call as the Spanner trackers recorded it before they read the failure a batch is answered with and the calls they missed or
+    /// misnamed (plans/SPANNER_REQUEST_VALUES_PLAN.md 5.7), when that differs. On a request: its method and address then, and that it had no
+    /// note (<see cref="RecordedBefore.WithoutContent"/>), or <see cref="RecordedBefore.Absent"/> when the call was not recorded. On a
+    /// response: <see cref="RecordedBefore.Absent"/> when it had no status, as a batch whose statement failed. History's rules 6 to 13 read it,
+    /// so a run still compares with runs fingerprinted under them (<see cref="Kronikol.History.InteractionShape"/>). Null for every call
+    /// recorded as before. Set by the trackers alone and never written out.
+    /// </summary>
+    internal RecordedBefore? RecordedBefore14 { get; init; }
+
+    /// <summary>
     /// The method is its author's own words (<see cref="MessageTracker"/>'s <c>protocol</c>), so the OTLP exporter takes no operation
     /// from it, whatever it says. Set by <c>MessageTracker</c> alone and never written out, so a reader of a data file reads the label as it reads any.
     /// </summary>
@@ -236,6 +246,9 @@ internal sealed record RecordedBefore(OneOf<HttpMethod, string> Method, Uri Uri,
     /// failure with. Null for a mark that says nothing about the status.
     /// </summary>
     public OneOf<HttpStatusCode, string>? Status { get; init; }
+
+    /// <summary>On a request: whether it had no content then, where it has some now.</summary>
+    public bool WithoutContent { get; init; }
 
     /// <summary>A response the tracker recorded then with <paramref name="status"/>.</summary>
     public static RecordedBefore AnsweredWith(OneOf<HttpStatusCode, string> status) => new("", new Uri("about:blank")) { Status = status };

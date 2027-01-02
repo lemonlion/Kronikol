@@ -4,6 +4,53 @@ All notable changes to this project will be documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/), and this project adheres to [Semantic Versioning](https://semver.org/).
 
+## [5.47.1] - 2027-01-02
+
+A patch (5.47.0 to 5.47.1): what a Spanner call's answer says, Spanner calls that failed and were drawn as successes, and calls that were missed or had no name. Nothing new to call or set. The last release of
+`plans/SPANNER_REQUEST_VALUES_PLAN.md` (#203).
+
+### Fixed: what a call answered
+
+- **A DML statement says how many rows it changed.** Through the gRPC interceptor, which is how an EF Core context is tracked, an `UPDATE` was answered `0 rows` whatever it did. The server gives the
+  number beside the rows, of which such a statement has none, and it was not read. It is `1 rows affected` now, as through the ADO.NET wrapper and the other SQL packages, and `at least 3 rows affected`
+  for partitioned DML, whose number is the least it can have been.
+- **A large value no longer shifts the ones behind it.** Spanner sends a value that is too large for one message in pieces, and each piece was taken for a value: three rows read as four, and what came
+  behind the split value stood under the next column's name. The pieces are joined as the protocol says, on a copy, so the application reads what it read. A stream that broke off is read on by another call,
+  from the middle of a row or of a value: its values are counted and no longer laid out as rows.
+- **A list in a row is its values**, `[red, blue]` and not `[2 items]`, and so is a `STRUCT`, which Spanner sends as a list.
+- **The server observers give an answer to the call it belongs to** (#252). They went by the method's name, so with two calls of one method in flight the failure of one could be drawn on the other. They go
+  by the request now, which the server hands on with its answer.
+- **An answer is its request's whatever phase or flow it comes in.** One that came in a phase the tracker leaves out, or where no test could be told, was dropped, and its request stood unanswered. Its note is
+  as full as its request's phase has them. So is that of a reader of the other SQL packages, Dapper's or EF Core's that is closed in a phase a suite leaves out, which listed its rows there.
+- A commit that is answered with a token, as one through a multiplexed session can be, is `Not committed yet: the client commits again`, where it was `Committed`.
+- A long stream is read as it comes and no longer held whole until it ends: only what a note can show is kept. A long value in a row is no longer cut within an emoji.
+
+### Fixed: calls that failed, and calls that were missed
+
+- **A batch with a statement that failed is a failed call.** Spanner answers such a batch as a call that went well, and says in the answer that a statement did not, which was never read. The application's
+  call threw, and the report showed `1 statement [1 row]`. Its status is `Error` now with the server's reason, and its note says how far the batch came, `1 of 3 statements [1 row]`, so `Failures.md`,
+  `kronikol query flow --errors-only` and history see it. The server observers, which never looked at an answer, see it too.
+- **A synchronous call on a `SpannerClient` is recorded**, as its asynchronous twin is. It left no record. The ADO.NET client and EF Core send asynchronous calls even for their synchronous methods, so this
+  concerns code that holds a `SpannerClient` itself.
+- **`BatchWrite` is named by its first mutation, as a commit is, and lists the rows it writes.** It was `Other` at `unknown`, with no note. One with a group that was not committed is a failed call,
+  `1 of 2 mutation groups committed`. Through the server observers it is one only where the server hands on the answer of a stream, which `Spanner.InMemoryEmulator` 1.0.20 does not.
+- **`PartitionQuery` and `PartitionRead` name their database and table**, and show the statement with its parameters or what is read. They were at `unknown`, with no note.
+- A suite's `ExcludedOperations` read these names: one that leaves out `Insert` leaves out a `BatchWrite` whose first mutation inserts, as it does a commit, and one that left `Other` out to be rid of `BatchWrite` gets it.
+
+### History
+
+- The fingerprint rule is 14 (13 since 5.45.1). It reads every call as rule 13 does but for the calls of the second list and a failure whose answer was dropped, and of those it knows how the earlier rules read
+  them. So a scenario is compared with its past by the rule of that past, and nothing reads as changed because of the upgrade, but for three things, each once. A service that is only called synchronously is a
+  new dependency. A `BatchWrite` that `ExcludedOperations` leaves out now is a call fewer. And in a report of `kronikol merge`, whose data files do not say how a call was recorded before, a scenario with one of
+  these calls reads as changed, and the verdict names the call.
+- A service card says `rules.operationKey` 14. Cards made under different rules are not compared by hash, and their `behaviourHash` differs for the number alone.
+
+### Tests
+
+- `SpannerAnswerTests` and `SpannerMissedCallTests`, and the history facts of every tracker hold rule 13's lines as they hold the earlier ones'. 103 deliberate breaks, each caught but one that changes nothing.
+  An independent review of the first build found nine faults its facts had not. The plan's probe, with the real client, was run on this build against the in-process server and against Google's emulator: a text of
+  2,000,000 characters in four messages is one value, and of 1,000 pairs of calls in flight none is swapped, where about 490 were.
+
 ## [5.47.0] - 2027-01-02
 
 A minor (5.46.2 to 5.47.0): a new option, `SpannerTrackingOptions.MaxRequestRows`, and values in a Spanner call's note that no release recorded before. Closes #203

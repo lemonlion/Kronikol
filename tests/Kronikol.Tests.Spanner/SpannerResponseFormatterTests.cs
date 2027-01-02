@@ -307,7 +307,7 @@ public class SpannerResponseFormatterTests
     }
 
     [Fact]
-    public void FormatPartialResultSets_ChunkedValues_CountsRowsCorrectly()
+    public void FormatPartialResultSets_counts_the_rows_that_span_messages()
     {
         // 3 columns, 6 values across 2 chunks = 2 rows
         var chunk1 = new PartialResultSet
@@ -335,6 +335,23 @@ public class SpannerResponseFormatterTests
             [chunk1, chunk2], SpannerResponseDetail.RowCountOnly, 5);
 
         Assert.Equal("2 rows", result);
+    }
+
+    [Fact]
+    public void FormatPartialResultSets_counts_a_value_that_spans_messages_once()
+    {
+        // `chunked_value` says the last value of a message goes on in the next: 3 columns and 7 values, of which two are one.
+        var chunks = new[]
+        {
+            new PartialResultSet
+            {
+                Metadata = new ResultSetMetadata { RowType = new StructType { Fields = { new[] { "A", "B", "C" }.Select(name => new StructType.Types.Field { Name = name }) } } },
+                Values = { Value.ForString("1"), Value.ForString("2"), Value.ForString("3"), Value.ForString("4") }, ChunkedValue = true
+            },
+            new PartialResultSet { Values = { Value.ForString("4"), Value.ForString("5"), Value.ForString("6") } }
+        };
+
+        Assert.Equal("2 rows [A, B, C]\n{A: 1, B: 2, C: 3}\n{A: 44, B: 5, C: 6}", SpannerResponseFormatter.FormatPartialResultSets(chunks, SpannerResponseDetail.FullRows, 5));
     }
 
     // ─── FormatRaw ──────────────────────────────────────────

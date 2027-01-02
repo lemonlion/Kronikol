@@ -71,7 +71,7 @@ public class TrackingSqlCommandResponseDetailTests : IDisposable
             while (reader.Read()) { }
         }
 
-        HistoryGuard.Pin(GetLogsForTest(), 13,
+        HistoryGuard.Pin(GetLogsForTest(), 14,
             "Caller>SQL Server SELECT FROM breakfasts /analytics/breakfasts SELECT id, name FROM breakfasts OK");
     }
 
@@ -208,6 +208,32 @@ public class TrackingSqlCommandResponseDetailTests : IDisposable
             }
 
             Assert.Contains("\"name\":\"Pancakes\"", GetLogsForTest().Last(l => l.Type == RequestResponseType.Response).Content);
+        }
+        finally
+        {
+            TestPhaseContext.Reset();
+        }
+    }
+
+    // A suite leaves a phase out to keep what its calls carry out of its report. A reader closed in one is its request's answer still, and as full as
+    // the phase it was opened in has its notes: it listed its rows there.
+    [Fact]
+    public void A_reader_opened_in_a_summarised_phase_and_closed_in_one_left_out_lists_no_rows()
+    {
+        _options.SetupVerbosity = SqlTrackingVerbosityLevel.Summarised;
+        _options.TrackDuringAction = false;
+        try
+        {
+            TestPhaseContext.Current = TestPhase.Setup;
+            using var cmd = new TrackingSqlCommand(new RowReaderFakeDbCommand(), _trackingConnection);
+            cmd.CommandText = "SELECT id, name FROM breakfasts";
+            using (var reader = cmd.ExecuteReader())
+            {
+                TestPhaseContext.Current = TestPhase.Action;
+                while (reader.Read()) { }
+            }
+
+            Assert.Equal("2 rows [id, name]", GetLogsForTest().Last(l => l.Type == RequestResponseType.Response).Content);
         }
         finally
         {
