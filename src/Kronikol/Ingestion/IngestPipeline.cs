@@ -378,7 +378,10 @@ public sealed record SetupWindow(
 public sealed record OtherRunWindow(string Name, DateTimeOffset Start, DateTimeOffset? End = null);
 
 /// <summary>Outcome of <see cref="IngestPipeline.Run"/>.</summary>
-/// <param name="InteractionCount">Interaction lines replayed into the store.</param>
+/// <param name="InteractionCount">
+/// Interaction lines replayed into the store: the capture's own, the diagram markers a .NET suite's capture holds among them. What the
+/// ingest draws from the steps and assertions of the tests file is none of them.
+/// </param>
 /// <param name="ScenarioCount">Scenarios in the synthesised model.</param>
 /// <param name="Features">The synthesised model.</param>
 /// <param name="ReportsDirectory">Where the report files were written.</param>
@@ -621,6 +624,8 @@ public static class IngestPipeline
         // capture draws its own bars keeps the top-level rows it had, and the Cucumber lane's scenarios are left as published.
         var barsInCapture = BarsInCapture(records);
         var trees = IngestStepTree.Build(current, barsInCapture, cucumber is null ? null : cucumber.TestNames.ContainsKey);
+        // The capture's lines, before the tests file's steps and assertions are drawn among them: those were counted too (#137).
+        var interactionCount = records.Count;
         AddDiagramMarkers(records, current, barsInCapture, trees);
         if (options.SeparateSetup)
         {
@@ -711,7 +716,7 @@ public static class IngestPipeline
         var scenarioCount = synthesised.Features.Sum(f => f.Scenarios.Length);
 
         if (scenarioCount == 0 && !request.AllowEmpty)
-            return new IngestResult(logs.Count, 0, synthesised.Features, reportsDirectory, synthesised.Start, synthesised.End, Generated: false)
+            return new IngestResult(interactionCount, 0, synthesised.Features, reportsDirectory, synthesised.Start, synthesised.End, Generated: false)
             {
                 Diagnostics = diagnostics.Entries,
                 WindowAttributedRecords = windowAttributedRecords,
@@ -757,7 +762,7 @@ public static class IngestPipeline
 
         DefaultDiagramsFetcher.Reset();
 
-        return new IngestResult(logs.Count, scenarioCount, synthesised.Features, reportsDirectory, synthesised.Start, synthesised.End, Generated: true)
+        return new IngestResult(interactionCount, scenarioCount, synthesised.Features, reportsDirectory, synthesised.Start, synthesised.End, Generated: true)
         {
             Diagnostics = diagnostics.Entries,
             WindowAttributedRecords = windowAttributedRecords,

@@ -1,0 +1,141 @@
+With no fault: 0 of 212 failed
+
+caught    the page counts services over the whole log: 4 of 212 failed
+              A_run_says_the_same_of_its_calls_with_its_markers_and_without_them
+              The_page_counts_the_calls_and_says_how_many_markers_it_left_out
+              The_pages_own_numbers_add_up
+              (the comparison names DiagnosticReport.html, DiagnosticReport.html)
+caught    the page counts tests over the whole log: 5 of 212 failed
+              A_run_says_the_same_of_its_calls_with_its_markers_and_without_them
+              Diagram_markers_are_not_unpaired_requests_and_do_not_name_a_test
+              The_page_counts_the_calls_and_says_how_many_markers_it_left_out
+              The_pages_own_numbers_add_up
+              (the comparison names DiagnosticReport.html, DiagnosticReport.html)
+caught    the page's total is the whole log's: 6 of 212 failed
+              A_run_says_the_same_of_its_calls_with_its_markers_and_without_them
+              A_run_that_captured_nothing_says_so_however_many_steps_it_drew
+              The_page_and_the_console_give_one_answer
+              The_page_counts_the_calls_and_says_how_many_markers_it_left_out
+              The_pages_own_numbers_add_up
+              (the comparison names DiagnosticReport.html, DiagnosticReport.html)
+caught    the page's unknown breakdown is over the whole log: 3 of 212 failed
+              A_run_says_the_same_of_its_calls_with_its_markers_and_without_them
+              The_page_counts_the_calls_and_says_how_many_markers_it_left_out
+              (the comparison names DiagnosticReport.html, DiagnosticReport.html)
+caught    the page names an orphan of markers by its id, twice: 2 of 212 failed
+              An_id_that_only_markers_carry_is_an_orphan_and_is_not_named_by_itself
+              Markers_with_an_empty_test_id_are_said_to_be_markers
+caught    an orphan with no name has a blank: 3 of 212 failed
+              An_orphan_has_the_first_name_its_calls_carry_or_a_question_mark
+caught    the page does not say what it left out: 7 of 212 failed
+              An_override_is_one_marker_however_much_of_it_was_logged
+              The_page_and_the_console_give_one_answer
+              The_page_counts_the_calls_and_says_how_many_markers_it_left_out
+caught    the console's total is the whole log's: 9 of 212 failed
+              A_run_says_the_same_of_its_calls_with_its_markers_and_without_them
+              A_run_that_captured_nothing_says_so_however_many_steps_it_drew
+              An_override_is_one_marker_however_much_of_it_was_logged
+              The_page_and_the_console_give_one_answer
+              (the comparison names console, console)
+caught    the console does not say what it left out: 7 of 212 failed
+              A_run_that_captured_nothing_says_so_however_many_steps_it_drew
+              An_override_is_one_marker_however_much_of_it_was_logged
+              The_page_and_the_console_give_one_answer
+caught    markers alone do not say that no test reached the report: 1 of 212 failed
+              Markers_alone_still_say_that_no_test_reached_the_report
+caught    a click is an unanswered request: 2 of 212 failed
+              Markers_and_user_actions_are_not_unpaired_requests
+              The_page_and_the_console_give_one_answer
+caught    a marker is an unanswered request: 6 of 212 failed
+              A_run_says_the_same_of_its_calls_with_its_markers_and_without_them
+              Diagram_markers_are_not_unpaired_requests_and_do_not_name_a_test
+              Markers_and_user_actions_are_not_unpaired_requests
+              Setup_action_boundary_marker_is_not_an_unpaired_request
+              The_page_and_the_console_give_one_answer
+              (the comparison names DiagnosticReport.html, console, DiagnosticReport.html, console)
+caught    an id that only markers carry is no orphan: 3 of 212 failed
+              An_id_that_only_markers_carry_is_an_orphan_and_is_not_named_by_itself
+              Markers_with_an_empty_test_id_are_said_to_be_markers
+              The_page_and_the_console_give_one_answer
+caught    the unknown id is an orphan: 5 of 212 failed
+              A_background_call_is_noted_and_is_not_an_orphan
+              A_call_with_an_empty_test_id_is_told_of_and_is_no_empty_cell
+              A_run_whose_calls_all_name_a_scenario_or_the_background_has_none
+              An_id_that_only_markers_carry_is_an_orphan_and_is_not_named_by_itself
+              The_page_and_the_console_give_one_answer
+caught    an empty id is told of by neither: 3 of 212 failed
+              A_call_with_an_empty_test_id_is_told_of_and_is_no_empty_cell
+              An_orphan_has_the_first_name_its_calls_carry_or_a_question_mark
+              Markers_with_an_empty_test_id_are_said_to_be_markers
+caught    an empty id is an empty cell: 3 of 212 failed
+              A_call_with_an_empty_test_id_is_told_of_and_is_no_empty_cell
+              An_orphan_has_the_first_name_its_calls_carry_or_a_question_mark
+              Markers_with_an_empty_test_id_are_said_to_be_markers
+caught    a run's diagnostics leave its calls with an empty id out: 2 of 212 failed
+              A_captures_record_with_no_test_id_is_left_to_the_ingest_that_could_not_attribute_it
+              A_runs_own_calls_with_an_empty_test_id_are_recorded_as_a_diagnostic
+caught    an ingest leaves the process's own such calls out with its capture's: 1 of 212 failed
+              A_captures_record_with_no_test_id_is_left_to_the_ingest_that_could_not_attribute_it
+caught    an ingest tells of its records with no id twice: 1 of 212 failed
+              An_ingest_tells_once_of_its_captures_records_with_no_test_id
+caught    a bar's two records are two markers: 4 of 212 failed
+              A_run_that_captured_nothing_says_so_however_many_steps_it_drew
+              An_override_is_one_marker_however_much_of_it_was_logged
+              The_page_counts_the_calls_and_says_how_many_markers_it_left_out
+caught    an override that was only closed is no marker: 3 of 212 failed
+              An_override_is_one_marker_however_much_of_it_was_logged
+caught    an orphan's name is its first call's, if that has none: 1 of 212 failed
+              An_orphan_has_the_first_name_its_calls_carry_or_a_question_mark
+caught    a scenario with only markers has entries: 13 of 212 failed
+              A_run_says_the_same_of_its_calls_with_its_markers_and_without_them
+              A_run_that_captured_nothing_says_so_however_many_steps_it_drew
+              A_scenario_with_only_diagram_markers_is_listed_as_having_no_log_entries
+              An_id_that_only_markers_carry_is_an_orphan_and_is_not_named_by_itself
+              An_override_is_one_marker_however_much_of_it_was_logged
+              Markers_with_an_empty_test_id_are_said_to_be_markers
+              The_page_counts_the_calls_and_says_how_many_markers_it_left_out
+              The_pages_own_numbers_add_up
+              (the comparison names DiagnosticReport.html, console, DiagnosticReport.html, console)
+caught    the ingest counts the markers it drew: 1 of 212 failed
+              An_ingest_counts_the_lines_it_replayed_and_not_the_bars_it_drew
+caught    the ingest counts the calls alone, which adds up to no file: 1 of 212 failed
+              An_ingest_counts_the_lines_it_replayed_and_not_the_bars_it_drew
+caught    a bar names a diagram's test: 1 of 212 failed
+              A_diagrams_test_name_is_a_calls_and_not_the_id_its_first_bar_carries
+caught    a marker makes up for a lost request to the root: 3 of 212 failed
+              A_marker_drawn_meanwhile_does_not_make_up_for_a_request_to_the_root
+caught    a click makes up for a lost request to the page it was on: 2 of 212 failed
+              A_click_made_meanwhile_does_not_make_up_for_a_request_to_the_root
+caught    a label at the service's own root is no record of a lost request: 1 of 212 failed
+              A_record_makes_up_for_a_request_where_it_is_the_same_call_made_while_that_was_in_the_client
+caught    a bar names a scenario the synthesizer makes: 1 of 212 failed
+              A_test_is_named_by_a_call_and_not_by_the_bar_drawn_before_it
+caught    a name that only markers carry is lost: 1 of 212 failed
+              A_test_is_named_by_a_call_and_not_by_the_bar_drawn_before_it
+caught    ELSEWHERE the component diagram draws markers: 2 of 212 failed
+              A_run_says_the_same_of_its_calls_with_its_markers_and_without_them
+              (the comparison names ComponentDiagram.html, ComponentDiagram.html, TestRunReport.json)
+caught    ELSEWHERE the data file lists markers as calls, as before 3.0.45: 5 of 212 failed
+              A_merged_call_keeps_the_phase_its_wire_half_carries
+              A_merged_call_takes_its_span_twins_phase_when_its_wire_half_has_none
+              A_run_says_the_same_of_its_calls_with_its_markers_and_without_them
+              The_pipeline_wires_window_attribution_and_phases_end_to_end
+              (the comparison names TestRunReport.json, service.json, TestRunReport.json, service.json)
+caught    ELSEWHERE the failures digest lists markers as calls: 1 of 212 failed
+              A_run_says_the_same_of_its_calls_with_its_markers_and_without_them
+              (the comparison names Failures.jsonl, Failures.md)
+caught    ELSEWHERE the history line's calls hold markers: 2 of 212 failed
+              A_run_says_the_same_of_its_calls_with_its_markers_and_without_them
+              (the comparison names History.run.json, History.run.json)
+caught    ELSEWHERE a scenario with markers alone has calls on the page: 2 of 212 failed
+              A_run_says_the_same_of_its_calls_with_its_markers_and_without_them
+              (the comparison names TestRunReport.html, Specifications.html, TestRunReport.html)
+caught    ELSEWHERE a marker of nobody's is a background call on the page: 2 of 212 failed
+              A_run_says_the_same_of_its_calls_with_its_markers_and_without_them
+              (the comparison names TestRunReport.html, TestRunReport.html)
+caught    ELSEWHERE a flame chart has a line for each marker, as before 3.31.4: 2 of 212 failed
+              A_run_says_the_same_of_its_calls_with_its_markers_and_without_them
+              (the comparison names TestRunReport.html, Specifications.html, TestRunReport.html, TestRunReport.json)
+SURVIVED  ELSEWHERE a marker is a call to a party with no name: 0 of 212 failed
+
+38 of 39 caught.

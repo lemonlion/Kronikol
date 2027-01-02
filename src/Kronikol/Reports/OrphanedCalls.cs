@@ -17,24 +17,32 @@ internal sealed record OrphanedCallSummary(int Calls, IReadOnlyList<(string Test
 /// entry; a console line, which <c>dotnet test</c> does not show at its default verbosity, was once the only trace.
 /// </summary>
 /// <remarks>
-/// A call the tracking ignores is drawn under no id, so it is not one of these. Nor is a record with no test id at
-/// all: that is <c>kronikol ingest</c>'s record it could not attribute, which the ingest reports itself.
+/// A call the tracking ignores is drawn under no id, so it is not one of these. Nor, in an ingest, is a record of the capture with no
+/// test id at all: <c>kronikol ingest</c> could not attribute it, and reports it itself. What a process logged itself has an empty id where
+/// its test-info fetcher answered with one, and nothing else says so.
 /// </remarks>
 internal static class OrphanedCalls
 {
-    public static OrphanedCallSummary Find(IReadOnlyList<Feature> features, IEnumerable<RequestResponseLog?> logs)
+    /// <param name="features">The run's scenarios.</param>
+    /// <param name="logs">The run's records.</param>
+    /// <param name="ofAnIngest">Whether an ingest writes the report, which reports its capture's records with no test id itself.</param>
+    public static OrphanedCallSummary Find(IReadOnlyList<Feature> features, IEnumerable<RequestResponseLog?> logs, bool ofAnIngest = false)
     {
         var scenarioIds = features.SelectMany(f => f.Scenarios ?? []).Select(s => s.Id).ToHashSet(StringComparer.Ordinal);
         var byId = logs
-            .Where(l => l is not null && !l.IsDiagramMarker && !l.TrackingIgnore && !string.IsNullOrEmpty(l.TestId)
-                && l.TestId != TestIdentityScope.UnknownTestId && !scenarioIds.Contains(l.TestId))
-            .GroupBy(l => l!.TestId, StringComparer.Ordinal)
+            .Where(l => l is not null && !l.IsDiagramMarker && !l.TrackingIgnore && NamesNoScenario(l.TestId, scenarioIds)
+                && !(ofAnIngest && l.ReadFromRecord && string.IsNullOrEmpty(l.TestId)))
+            .GroupBy(l => l!.TestId ?? "", StringComparer.Ordinal)
             .Select(g => (TestId: g.Key, Calls: g.Select(l => l!.RequestResponseId).Distinct().Count()))
             .OrderByDescending(x => x.Calls)
             .ThenBy(x => x.TestId, StringComparer.Ordinal)
             .ToArray();
         return new OrphanedCallSummary(byId.Sum(x => x.Calls), byId);
     }
+
+    /// <summary>An id that should name a scenario and names none: the unknown one is background by definition.</summary>
+    internal static bool NamesNoScenario(string? testId, IReadOnlySet<string> scenarioIds) =>
+        testId != TestIdentityScope.UnknownTestId && !scenarioIds.Contains(testId ?? "");
 
     /// <summary>The diagnostic's message, or null when there is nothing to say.</summary>
     public static string? Describe(OrphanedCallSummary found)
@@ -44,7 +52,7 @@ internal static class OrphanedCalls
 
         var (topId, topCalls) = found.TestIds[0];
         return $"{Count(found.Calls, "call")} carried a test id that no scenario of this run has, so no scenario and no " +
-            $"background section shows them: {Count(found.TestIds.Count, "test id")}, the most calls ({topCalls}) under '{topId}'. " +
+            $"background section shows them: {Count(found.TestIds.Count, "test id")}, the most calls ({topCalls}) under {(topId.Length == 0 ? "an empty id" : $"'{topId}'")}. " +
             "Calls like these come from a test that is not tracked, a test-info fetcher that answers with an id the adapter " +
             "does not report, or a TestIdentityScope or test-id header set to some other id, such as a request or correlation id.";
     }

@@ -46,18 +46,15 @@ public static class XUnit2ReportGenerator
     internal static void Write(IReadOnlyList<ScenarioInfo> scenarios, DateTime startRunTime, DateTime endRunTime,
         ReportConfigurationOptions options, string whyDefaulted, IReadOnlyList<DiagnosticEntry>? diagnostics = null)
     {
-        // The generator records into the collector in scope, or scopes one of its own when there is none.
-        var collector = ReportDiagnosticsScope.Current is null ? new ReportDiagnosticsCollector() : null;
-        using var scope = collector is null ? null : ReportDiagnosticsScope.Begin(collector);
-        foreach (var entry in diagnostics ?? [])
-            ReportDiagnosticsScope.Current!.Add(entry);
-
+        // Handed over, and not put in a collector scoped here: the generator takes one that is in scope for a host's, which prints what it
+        // holds, as kronikol ingest does, and would print nothing of this run's itself.
+        var found = new List<DiagnosticEntry>(diagnostics ?? []);
         var defaulted = scenarios.Where(s => s.ResultDefaulted).ToArray();
         if (defaulted.Length > 0)
-            ReportDiagnosticsScope.Record(DiagnosticKind.ResultDefaulted,
+            found.Add(new DiagnosticEntry(DiagnosticKind.ResultDefaulted,
                 $"{defaulted.Length} scenario(s) recorded no result and were reported as {ExecutionResult.Passed}: "
-                + $"{whyDefaulted}. First: {string.Join(", ", defaulted.Take(3).Select(s => s.ScenarioName))}.");
+                + $"{whyDefaulted}. First: {string.Join(", ", defaulted.Take(3).Select(s => s.ScenarioName))}."));
 
-        ReportGenerator.CreateStandardReportsWithDiagrams(scenarios.ToFeatures(), startRunTime, endRunTime, options);
+        ReportGenerator.CreateAdaptersReports(scenarios.ToFeatures(), startRunTime, endRunTime, options, found);
     }
 }

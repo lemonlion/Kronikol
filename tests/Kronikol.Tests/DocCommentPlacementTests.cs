@@ -56,6 +56,17 @@ public class DocCommentPlacementTests
     public void DiagnosticMode_names_the_page_it_writes() =>
         Assert.Contains("DiagnosticReport.html", Summary("Kronikol", "P:Kronikol.ReportConfigurationOptions.DiagnosticMode"));
 
+    // It said that the default is an address of ASP.NET Core's TestServer, as #24 was answered. No test host has it: it is that of Kronikol's
+    // own markers (#137).
+    [Fact]
+    public void ExcludedHosts_says_whose_address_its_default_is()
+    {
+        var summary = Summary("Kronikol", "P:Kronikol.Tracking.TestTrackingMessageHandlerOptions.ExcludedHosts");
+
+        Assert.Contains("the address Kronikol gives the diagram markers it logs itself", summary);
+        Assert.DoesNotContain("TestServer", summary);
+    }
+
     [Fact]
     public void HistoryRunContext_Append_carries_its_own_summary()
     {

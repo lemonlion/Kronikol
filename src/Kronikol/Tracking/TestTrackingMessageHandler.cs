@@ -166,7 +166,7 @@ public class TestTrackingMessageHandler : DelegatingHandler, ITrackingComponent
             Volatile.Write(ref _listenerStarted, true);
         }
 
-        // Skip tracking entirely for excluded hosts (e.g. ASP.NET Core TestServer's internal "override.com")
+        // Skip tracking entirely for excluded hosts (TestTrackingMessageHandlerOptions.ExcludedHosts)
         if (IsExcluded(request.RequestUri))
         {
             return await base.SendAsync(request, cancellationToken).ConfigureAwait(false);

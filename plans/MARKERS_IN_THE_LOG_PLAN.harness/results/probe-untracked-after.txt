@@ -1,0 +1,17 @@
+On the prototype.
+Kronikol 5.35.2.0, untracked
+IN THE LOG: 102 records, of them calls: 0
+  Report diagnostics: 0 log entries across 0 test(s), and 54 diagram markers.
+  Warning: InternalFlowSpanStore has 0 spans — activity diagrams will be empty.
+
+THE PAGE SAYS
+  Request/Response Log Summary
+  0 total log entries across 0 distinct test ID(s).
+  Not counted: 54 diagram markers (30 step bars, 18 assertion notes, 6 Setup/Action boundaries). They are drawn on the diagrams and are not calls.
+  ⚠ 6 Scenario(s) with No Log Entries
+  Order 1 is placed
+  Order 2 is placed
+  Order 3 is placed
+  Order 4 is placed
+  Order 5 is placed
+  Order 6 is placed

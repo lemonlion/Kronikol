@@ -1,0 +1,805 @@
+diff --git a/src/Kronikol/ComponentDiagram/ComponentDiagramGenerator.cs b/src/Kronikol/ComponentDiagram/ComponentDiagramGenerator.cs
+index 8e07576e..ef2f4e56 100644
+--- a/src/Kronikol/ComponentDiagram/ComponentDiagramGenerator.cs
++++ b/src/Kronikol/ComponentDiagram/ComponentDiagramGenerator.cs
+@@ -76,9 +76,7 @@ private static IEnumerable<RequestResponseLog> DrawnCalls(IEnumerable<RequestRes
+     {
+         var filtered = logs.Where(log =>
+             !log.TrackingIgnore &&
+-            !log.IsOverrideStart &&
+-            !log.IsOverrideEnd &&
+-            !log.IsActionStart &&
++            !log.IsDiagramMarker &&
+             log.Type == RequestResponseType.Request);
+ 
+         if (participantFilter is not null)
+diff --git a/src/Kronikol/ComponentDiagram/ComponentFlowSegmentBuilder.cs b/src/Kronikol/ComponentDiagram/ComponentFlowSegmentBuilder.cs
+index 798a5b5e..051ad977 100644
+--- a/src/Kronikol/ComponentDiagram/ComponentFlowSegmentBuilder.cs
++++ b/src/Kronikol/ComponentDiagram/ComponentFlowSegmentBuilder.cs
+@@ -152,7 +152,7 @@ public static Dictionary<string, RelationshipStats> ComputeRelationshipStats(
+         // Group request logs by (Caller, Service)
+         var requestLogs = logs
+             .Where(l => l.Type == RequestResponseType.Request
+-                        && !l.TrackingIgnore && !l.IsOverrideStart && !l.IsOverrideEnd && !l.IsActionStart
++                        && !l.TrackingIgnore && !l.IsDiagramMarker
+                         && l.Timestamp.HasValue)
+             .ToArray();
+ 
+@@ -405,7 +405,7 @@ public static TestCallOrdering[] BuildCallOrdering(RequestResponseLog[] logs)
+ 
+         return logs
+             .Where(l => l.Type == RequestResponseType.Request
+-                        && !l.TrackingIgnore && !l.IsOverrideStart && !l.IsOverrideEnd && !l.IsActionStart
++                        && !l.TrackingIgnore && !l.IsDiagramMarker
+                         && l.Timestamp.HasValue)
+             .GroupBy(l => l.TestId)
+             .Select(g =>
+@@ -495,7 +495,7 @@ public static ErrorCorrelation[] ComputeErrorCorrelations(
+ 
+         // For each test, collect the set of relKeys that had errors
+         var testErrorSets = new Dictionary<string, HashSet<string>>();
+-        foreach (var req in logs.Where(l => l.Type == RequestResponseType.Request && !l.TrackingIgnore && !l.IsOverrideStart && !l.IsOverrideEnd && !l.IsActionStart))
++        foreach (var req in logs.Where(l => l.Type == RequestResponseType.Request && !l.TrackingIgnore && !l.IsDiagramMarker))
+         {
+             if (responseLookup.TryGetValue(req.RequestResponseId, out var res) && InteractionStatus.Failed(res))
+             {
+diff --git a/src/Kronikol/DefaultDiagramsFetcher.cs b/src/Kronikol/DefaultDiagramsFetcher.cs
+index 8f9c6e9a..5ccb3444 100644
+--- a/src/Kronikol/DefaultDiagramsFetcher.cs
++++ b/src/Kronikol/DefaultDiagramsFetcher.cs
+@@ -177,7 +177,7 @@ private static PlantUmlCreator.PlantUmlForTest[] GetPlantUmlPerTestIdIsolated(Di
+                     var placeholder = RenderErrorPlantUml(cause);
+                     result.Add(new PlantUmlCreator.PlantUmlForTest(
+                         group.Key,
+-                        testLogs.FirstOrDefault()?.TestName ?? group.Key,
++                        testLogs.FirstOrDefault(l => !l.IsDiagramMarker)?.TestName ?? group.Key,
+                         [(placeholder, PlantUmlTextEncoder.Encode(placeholder))],
+                         testLogs,
+                         []));
+diff --git a/src/Kronikol/Ingestion/IngestPipeline.cs b/src/Kronikol/Ingestion/IngestPipeline.cs
+index 598aa3d8..b7412c5e 100644
+--- a/src/Kronikol/Ingestion/IngestPipeline.cs
++++ b/src/Kronikol/Ingestion/IngestPipeline.cs
+@@ -659,8 +659,11 @@ private static IngestResult RunCore(IngestRequest request, ReportConfigurationOp
+ 
+         var scenarioCount = synthesised.Features.Sum(f => f.Scenarios.Length);
+ 
++        // The replay's own markers are no lines of the capture: a step or an assertion of the tests file is drawn as two of them.
++        var interactionCount = logs.Count(l => !l.IsDiagramMarker);
++
+         if (scenarioCount == 0 && !request.AllowEmpty)
+-            return new IngestResult(logs.Count, 0, synthesised.Features, reportsDirectory, synthesised.Start, synthesised.End, Generated: false)
++            return new IngestResult(interactionCount, 0, synthesised.Features, reportsDirectory, synthesised.Start, synthesised.End, Generated: false)
+             {
+                 Diagnostics = diagnostics.Entries,
+                 WindowAttributedRecords = windowAttributedRecords,
+@@ -702,7 +705,7 @@ private static IngestResult RunCore(IngestRequest request, ReportConfigurationOp
+ 
+         DefaultDiagramsFetcher.Reset();
+ 
+-        return new IngestResult(logs.Count, scenarioCount, synthesised.Features, reportsDirectory, synthesised.Start, synthesised.End, Generated: true)
++        return new IngestResult(interactionCount, scenarioCount, synthesised.Features, reportsDirectory, synthesised.Start, synthesised.End, Generated: true)
+         {
+             Diagnostics = diagnostics.Entries,
+             WindowAttributedRecords = windowAttributedRecords,
+diff --git a/src/Kronikol/PlantUml/PlantUmlCreator.cs b/src/Kronikol/PlantUml/PlantUmlCreator.cs
+index cb803d37..4bf6b798 100644
+--- a/src/Kronikol/PlantUml/PlantUmlCreator.cs
++++ b/src/Kronikol/PlantUml/PlantUmlCreator.cs
+@@ -169,8 +169,8 @@ internal static IEnumerable<PlantUmlForTest> GetPlantUmlImageTagsPerTestIdCore(
+         {
+             var traces = testTraces.ToList();
+ 
+-            // A boundary drawn before a test's first call carries the test's id as its name.
+-            var testName = (testTraces.FirstOrDefault(t => !t.IsActionStart) ?? testTraces.First()).TestName;
++            // A marker drawn before a test's first call carries the test's id as its name.
++            var testName = (testTraces.FirstOrDefault(t => !t.IsDiagramMarker) ?? testTraces.First()).TestName;
+             var results = CreatePlantUml(
+                 traces, 
+                 requestPreFormattingProcessor,
+@@ -288,7 +288,7 @@ private static PlantUmlResult[] CreatePlantUml(
+         var actionStartIndex = BoundaryIndex(tracesForTest);
+         var hasSetupTraces = hasActionStart && tracesForTest
+             .Take(actionStartIndex)
+-            .Any(t => !t.IsOverrideStart && !t.IsOverrideEnd && !t.IsActionStart);
++            .Any(t => !t.IsDiagramMarker);
+         var setupPartitionClosed = false;
+         var effectiveColor = setupHighlightColor ?? DiagramLook.SetupFill;
+         var partitionLine = highlightSetup ? $"partition {effectiveColor} Setup" : "partition Setup";
+@@ -302,7 +302,7 @@ private static PlantUmlResult[] CreatePlantUml(
+         for (var i = actionStartIndex - 1; i >= 0; i--)
+         {
+             var t = tracesForTest[i];
+-            if (!t.IsOverrideStart && !t.IsOverrideEnd && !t.IsActionStart)
++            if (!t.IsDiagramMarker)
+             {
+                 lastSetupTraceIndex = i;
+                 break;
+@@ -1381,7 +1381,7 @@ private static string CreateEntitiesPlantUml(
+         var declared = new List<(string Alias, int Start, int End)>();
+ 
+         var relevantTraces = tracesForTest
+-            .Where(x => x is { IsOverrideStart: false, IsOverrideEnd: false, IsActionStart: false })
++            .Where(x => !x.IsDiagramMarker)
+             .ToList();
+ 
+         // A diagram made only of injected markers (step bars / assertion notes — a test that asserted
+diff --git a/src/Kronikol/PlantUml/SequenceCollapser.cs b/src/Kronikol/PlantUml/SequenceCollapser.cs
+index e15d0052..eb8a28d7 100644
+--- a/src/Kronikol/PlantUml/SequenceCollapser.cs
++++ b/src/Kronikol/PlantUml/SequenceCollapser.cs
+@@ -84,7 +84,7 @@ public static Result Apply(List<RequestResponseLog> traces, bool collapse, int t
+             var pendingResponses = new HashSet<Guid>();
+             foreach (var entry in output)
+             {
+-                var isMarker = entry.IsOverrideStart || entry.IsOverrideEnd || entry.IsActionStart;
++                var isMarker = entry.IsDiagramMarker;
+                 if (isMarker)
+                 {
+                     capped.Add(entry);
+@@ -169,11 +169,11 @@ private static List<Unit> ToUnits(List<RequestResponseLog> traces)
+         for (var i = 0; i < traces.Count; i++)
+         {
+             var current = traces[i];
+-            var isMarker = current.IsOverrideStart || current.IsOverrideEnd || current.IsActionStart;
++            var isMarker = current.IsDiagramMarker;
+             if (!isMarker && current.Type == RequestResponseType.Request && i + 1 < traces.Count)
+             {
+                 var next = traces[i + 1];
+-                var nextIsMarker = next.IsOverrideStart || next.IsOverrideEnd || next.IsActionStart;
++                var nextIsMarker = next.IsDiagramMarker;
+                 if (!nextIsMarker && next.Type == RequestResponseType.Response && next.RequestResponseId == current.RequestResponseId)
+                 {
+                     units.Add(new Unit([current, next], KeyFor(current, next)));
+diff --git a/src/Kronikol/Reports/DiagnosticReportGenerator.cs b/src/Kronikol/Reports/DiagnosticReportGenerator.cs
+index c0a6c9f9..6bf02924 100644
+--- a/src/Kronikol/Reports/DiagnosticReportGenerator.cs
++++ b/src/Kronikol/Reports/DiagnosticReportGenerator.cs
+@@ -68,12 +68,15 @@ internal static string BuildHtml(
+         sb.AppendLine("</table>");
+ 
+         // Log summary
+-        var distinctTestIds = logs.Select(l => l.TestId).Distinct().ToArray();
++        var summary = LogSummary.Of(logs, features);
++        var entries = summary.Entries;
+         sb.AppendLine("<h2>Request/Response Log Summary</h2>");
+-        sb.AppendLine($"<p>{logs.Length} total log entries across {distinctTestIds.Length} distinct test ID(s).</p>");
++        sb.AppendLine($"<p>{entries.Length} total log entries across {summary.TestIds} distinct test ID(s).</p>");
++        if (summary.MarkerCount > 0)
++            sb.AppendLine($"<p>{Escape(NotCounted(summary))}</p>");
+ 
+         // Entries per service
+-        var byService = logs.GroupBy(l => l.ServiceName).OrderByDescending(g => g.Count()).ToArray();
++        var byService = entries.GroupBy(l => l.ServiceName).OrderByDescending(g => g.Count()).ToArray();
+         if (byService.Length > 0)
+         {
+             sb.AppendLine("<h3>Entries per Service</h3><table><tr><th>Service</th><th>Count</th></tr>");
+@@ -83,20 +86,17 @@ internal static string BuildHtml(
+         }
+ 
+         // Entries per test
+-        var byTest = logs.GroupBy(l => l.TestId).OrderByDescending(g => g.Count()).ToArray();
++        var byTest = entries.GroupBy(l => l.TestId).OrderByDescending(g => g.Count()).ToArray();
+         if (byTest.Length > 0)
+         {
+             sb.AppendLine("<h3>Entries per Test (top 50)</h3><table><tr><th>Test Name</th><th>Test ID</th><th>Count</th></tr>");
+             foreach (var g in byTest.Take(50))
+-            {
+-                var name = (g.FirstOrDefault(l => !l.IsDiagramMarker) ?? g.First()).TestName;
+-                sb.AppendLine($"<tr><td>{Escape(name)}</td><td>{Escape(g.Key)}</td><td>{g.Count()}</td></tr>");
+-            }
++                sb.AppendLine($"<tr><td>{Escape(g.First().TestName)}</td><td>{Escape(g.Key)}</td><td>{g.Count()}</td></tr>");
+             sb.AppendLine("</table>");
+         }
+ 
+         // Unknown entries breakdown
+-        var unknownLogs = logs.Where(l => l.TestId == TestIdentityScope.UnknownTestId).ToArray();
++        var unknownLogs = entries.Where(l => l.TestId == TestIdentityScope.UnknownTestId).ToArray();
+         if (unknownLogs.Length > 0)
+         {
+             var byServiceMethod = unknownLogs
+@@ -119,9 +119,7 @@ internal static string BuildHtml(
+         }
+ 
+         // Unpaired requests
+-        var requests = logs.Where(l => l.Type == RequestResponseType.Request && !l.IsDiagramMarker).ToArray();
+-        var responseIds = logs.Where(l => l.Type == RequestResponseType.Response).Select(l => l.RequestResponseId).ToHashSet();
+-        var unpaired = requests.Where(r => !responseIds.Contains(r.RequestResponseId)).ToArray();
++        var unpaired = summary.Unpaired;
+         if (unpaired.Length > 0)
+         {
+             sb.AppendLine($"<h3 class=\"warn\">⚠ {unpaired.Length} Unpaired Request(s)</h3><table><tr><th>Test</th><th>Service</th><th>Method</th><th>URI</th></tr>");
+@@ -133,23 +131,17 @@ internal static string BuildHtml(
+         // Orphaned test IDs
+         if (features.Length > 0)
+         {
+-            var scenarioIds = features.SelectMany(f => f.Scenarios).Select(s => s.Id).ToHashSet();
+-            var orphaned = distinctTestIds.Where(id => !scenarioIds.Contains(id)).ToArray();
++            var orphaned = summary.Orphans;
+             if (orphaned.Length > 0)
+             {
+                 sb.AppendLine($"<h3 class=\"warn\">⚠ {orphaned.Length} Orphaned Test ID(s)</h3>");
+                 sb.AppendLine("<p>These test IDs appear in logs but don't match any feature scenario:</p><ul>");
+-                foreach (var id in orphaned.Take(50))
+-                {
+-                    var name = logs.FirstOrDefault(l => l.TestId == id)?.TestName ?? "?";
+-                    sb.AppendLine($"<li>{Escape(name)} ({Escape(id)})</li>");
+-                }
++                foreach (var (id, name) in orphaned.Take(50))
++                    sb.AppendLine(name is null ? $"<li>{Escape(id)} (diagram markers only)</li>" : $"<li>{Escape(name)} ({Escape(id)})</li>");
+                 sb.AppendLine("</ul>");
+             }
+ 
+-            var testsWithNoDiagrams = features.SelectMany(f => f.Scenarios)
+-                .Where(s => !logs.Any(l => l.TestId == s.Id && !l.IsDiagramMarker))
+-                .ToArray();
++            var testsWithNoDiagrams = summary.WithoutEntries;
+             if (testsWithNoDiagrams.Length > 0)
+             {
+                 sb.AppendLine($"<h3 class=\"warn\">⚠ {testsWithNoDiagrams.Length} Scenario(s) with No Log Entries</h3><ul>");
+@@ -286,6 +278,14 @@ internal static string BuildHtml(
+         return sb.ToString();
+     }
+ 
++    /// <summary>
++    /// What the counts above and below leave out, and how many. Until 5.35.3 a marker was counted as an entry, a step's bar as two, of a
++    /// service with no name; and a suite with its steps tracked and none of its clients has these and nothing else.
++    /// </summary>
++    private static string NotCounted(LogSummary summary) =>
++        $"Not counted: {summary.MarkerCount} diagram marker{(summary.MarkerCount == 1 ? "" : "s")} "
++        + $"({string.Join(", ", summary.Markers.Select(m => LogSummary.Describe(m.Kind, m.Count)))}). They are drawn on the diagrams and are not calls.";
++
+     private static void AppendRow(StringBuilder sb, string key, object? value)
+     {
+         sb.AppendLine($"<tr><td><code>{Escape(key)}</code></td><td>{Escape(value?.ToString() ?? "<null>")}</td></tr>");
+diff --git a/src/Kronikol/Reports/LogSummary.cs b/src/Kronikol/Reports/LogSummary.cs
+new file mode 100644
+index 00000000..b670dd93
+--- /dev/null
++++ b/src/Kronikol/Reports/LogSummary.cs
+@@ -0,0 +1,83 @@
++using Kronikol.Tracking;
++
++namespace Kronikol.Reports;
++
++/// <summary>
++/// A run's log as everything that reports on the log itself reads it: the console's lines (<see cref="ReportDiagnostics"/>) and
++/// <c>DiagnosticReport.html</c> (<see cref="DiagnosticReportGenerator"/>). Each had these rules written out for itself, and a fix to one
++/// left the other as it was, so one run was given two sets of numbers (#137).
++/// </summary>
++/// <remarks>
++/// <para>Most records are the halves of calls, and a user action is a record of its own. The rest are diagram markers
++/// (<see cref="RequestResponseLog.IsDiagramMarker"/>): step bars, assertion notes, the Setup/Action boundary. They are drawn and nothing
++/// was called, so no count of entries holds them: a suite whose steps are tracked and whose clients are not reads 0.</para>
++/// <para>A marker is still a sign that its test ran, so an id that only markers carry is an orphan when no scenario has it.</para>
++/// </remarks>
++internal sealed class LogSummary
++{
++    /// <summary>The records that are not markers, in the log's order.</summary>
++    public required RequestResponseLog[] Entries { get; init; }
++
++    /// <summary>How many test ids the entries carry, the unknown one among them.</summary>
++    public required int TestIds { get; init; }
++
++    /// <summary>The markers by kind, the most of a kind first. A bar's two records are one marker.</summary>
++    public required (DiagramMarkerKind Kind, int Count)[] Markers { get; init; }
++
++    /// <summary>The requests nobody answered. A user action has no answer by design, and is not one of them.</summary>
++    public required RequestResponseLog[] Unpaired { get; init; }
++
++    /// <summary>
++    /// The ids in the log that name none of the run's scenarios (<see cref="OrphanedCalls.NamesNoScenario"/>), each with the name its
++    /// entries carry, or null when only markers carry it: a marker is given the test's id for its name.
++    /// </summary>
++    public required (string TestId, string? Name)[] Orphans { get; init; }
++
++    /// <summary>The scenarios that no entry names, whether or not a marker does.</summary>
++    public required Scenario[] WithoutEntries { get; init; }
++
++    public int MarkerCount => Markers.Sum(m => m.Count);
++
++    public static LogSummary Of(RequestResponseLog[] logs, Feature[] features)
++    {
++        var entries = logs.Where(l => !l.IsDiagramMarker).ToArray();
++        var answered = entries.Where(l => l.Type == RequestResponseType.Response).Select(l => l.RequestResponseId).ToHashSet();
++        var names = new Dictionary<string, string>(StringComparer.Ordinal);
++        foreach (var entry in entries)
++            names.TryAdd(entry.TestId ?? "", entry.TestName);
++
++        var scenarios = features.SelectMany(f => f.Scenarios ?? []).ToArray();
++        var scenarioIds = scenarios.Select(s => s.Id).ToHashSet(StringComparer.Ordinal);
++
++        return new LogSummary
++        {
++            Entries = entries,
++            TestIds = names.Count,
++            Markers = logs.Where(l => l.IsOverrideStart || l.IsActionStart)
++                .GroupBy(l => l.MarkerKind)
++                .Select(g => (Kind: g.Key, Count: g.Count()))
++                .OrderByDescending(m => m.Count).ThenBy(m => m.Kind)
++                .ToArray(),
++            Unpaired = entries.Where(l => l.Type == RequestResponseType.Request && !l.IsUserAction && !answered.Contains(l.RequestResponseId)).ToArray(),
++            Orphans = logs.Select(l => l.TestId).Distinct()
++                .Where(id => OrphanedCalls.NamesNoScenario(id, scenarioIds))
++                .Select(id => (id, names.GetValueOrDefault(id)))
++                .ToArray(),
++            WithoutEntries = scenarios.Where(s => !names.ContainsKey(s.Id)).ToArray()
++        };
++    }
++
++    /// <summary>What <paramref name="count"/> markers of a kind are called: <c>3 step bars</c>.</summary>
++    public static string Describe(DiagramMarkerKind kind, int count)
++    {
++        var (one, many) = kind switch
++        {
++            DiagramMarkerKind.Step => ("step bar", "step bars"),
++            DiagramMarkerKind.Assertion => ("assertion note", "assertion notes"),
++            DiagramMarkerKind.Row => ("example row", "example rows"),
++            DiagramMarkerKind.Phase => ("Setup/Action boundary", "Setup/Action boundaries"),
++            _ => ("custom fragment", "custom fragments")
++        };
++        return $"{count} {(count == 1 ? one : many)}";
++    }
++}
+diff --git a/src/Kronikol/Reports/OrphanedCalls.cs b/src/Kronikol/Reports/OrphanedCalls.cs
+index 222bd703..f85d50ed 100644
+--- a/src/Kronikol/Reports/OrphanedCalls.cs
++++ b/src/Kronikol/Reports/OrphanedCalls.cs
+@@ -26,8 +26,7 @@ public static OrphanedCallSummary Find(IReadOnlyList<Feature> features, IEnumera
+     {
+         var scenarioIds = features.SelectMany(f => f.Scenarios ?? []).Select(s => s.Id).ToHashSet(StringComparer.Ordinal);
+         var byId = logs
+-            .Where(l => l is not null && !l.IsDiagramMarker && !l.TrackingIgnore && !string.IsNullOrEmpty(l.TestId)
+-                && l.TestId != TestIdentityScope.UnknownTestId && !scenarioIds.Contains(l.TestId))
++            .Where(l => l is not null && !l.IsDiagramMarker && !l.TrackingIgnore && NamesNoScenario(l.TestId, scenarioIds))
+             .GroupBy(l => l!.TestId, StringComparer.Ordinal)
+             .Select(g => (TestId: g.Key, Calls: g.Select(l => l!.RequestResponseId).Distinct().Count()))
+             .OrderByDescending(x => x.Calls)
+@@ -36,6 +35,13 @@ public static OrphanedCallSummary Find(IReadOnlyList<Feature> features, IEnumera
+         return new OrphanedCallSummary(byId.Sum(x => x.Calls), byId);
+     }
+ 
++    /// <summary>
++    /// An id that should name a scenario and names none. The unknown one is background by definition, and an empty one is a record
++    /// <c>kronikol ingest</c> could not attribute and reports itself.
++    /// </summary>
++    internal static bool NamesNoScenario(string? testId, IReadOnlySet<string> scenarioIds) =>
++        !string.IsNullOrEmpty(testId) && testId != TestIdentityScope.UnknownTestId && !scenarioIds.Contains(testId);
++
+     /// <summary>The diagnostic's message, or null when there is nothing to say.</summary>
+     public static string? Describe(OrphanedCallSummary found)
+     {
+diff --git a/src/Kronikol/Reports/ReportDiagnostics.cs b/src/Kronikol/Reports/ReportDiagnostics.cs
+index 99b09f2c..64d38e5a 100644
+--- a/src/Kronikol/Reports/ReportDiagnostics.cs
++++ b/src/Kronikol/Reports/ReportDiagnostics.cs
+@@ -37,38 +37,26 @@ internal static string[] Analyse(RequestResponseLog[] logs, Feature[] features,
+ 
+         var warnings = new List<string>();
+ 
+-        var distinctTestIds = logs.Select(l => l.TestId).Distinct().ToArray();
++        var summary = LogSummary.Of(logs, features);
+ 
+-        warnings.Add($"Report diagnostics: {logs.Length} log entries across {distinctTestIds.Length} test(s).");
++        warnings.Add($"Report diagnostics: {summary.Entries.Length} log entries across {summary.TestIds} test(s)"
++            + (summary.MarkerCount > 0 ? $", and {summary.MarkerCount} diagram marker{(summary.MarkerCount == 1 ? "" : "s")}." : "."));
+ 
++        // The whole log, markers too: a step's bar is as good a sign as a call that tests ran.
+         if (features.Length == 0 && logs.Length > 0)
+             warnings.Add("Warning: Logs were recorded but no test contexts were provided — reports will be empty. " +
+                 "Ensure DiagrammedTestRun.TestContexts.Enqueue(TestContext.Current) is called in every test's DisposeAsync().");
+ 
+-        var unpairedCount = CountUnpairedRequests(logs);
+-        if (unpairedCount > 0)
+-            warnings.Add($"Warning: {unpairedCount} unpaired request(s) detected (no matching response with same RequestResponseId).");
++        if (summary.Unpaired.Length > 0)
++            warnings.Add($"Warning: {summary.Unpaired.Length} unpaired request(s) detected (no matching response with same RequestResponseId).");
+ 
+-        var background = logs.Count(l => l.AttributionSource == AttributionSource.Expired && !l.IsDiagramMarker);
++        var background = summary.Entries.Count(l => l.AttributionSource == AttributionSource.Expired);
+         if (background > 0)
+             warnings.Add($"Info: {background} interaction(s) carried a scenario's identity after that scenario had ended " +
+                 "and are listed as background calls, not the scenario's (see the report's Background calls section).");
+ 
+-        if (features.Length > 0)
+-        {
+-            var scenarioIds = features
+-                .SelectMany(f => f.Scenarios)
+-                .Select(s => s.Id)
+-                .ToHashSet();
+-
+-            var orphanedTestIds = distinctTestIds
+-                // The unknown identity is background by definition, not an orphan: the section above says so.
+-                .Where(id => id != TestIdentityScope.UnknownTestId && !scenarioIds.Contains(id))
+-                .ToArray();
+-
+-            if (orphanedTestIds.Length > 0)
+-                warnings.Add($"Warning: {orphanedTestIds.Length} orphaned test ID(s) in logs do not match any feature scenario.");
+-        }
++        if (features.Length > 0 && summary.Orphans.Length > 0)
++            warnings.Add($"Warning: {summary.Orphans.Length} orphaned test ID(s) in logs do not match any feature scenario.");
+ 
+         // Only a run that draws activity diagrams has anything to say about the span store: with the
+         // feature off (kronikol ingest turns it off, there being no in-process spans to show) an empty
+@@ -121,19 +109,4 @@ internal static string[] Analyse(RequestResponseLog[] logs, Feature[] features,
+ 
+         return warnings.ToArray();
+     }
+-
+-    private static int CountUnpairedRequests(RequestResponseLog[] logs)
+-    {
+-        // Diagram markers (step bars, assertion notes, the Setup/Action boundary) and user actions are
+-        // single records by design — counting them as unpaired turned every healthy run into a warning.
+-        var requests = logs
+-            .Where(l => l.Type == RequestResponseType.Request && !l.IsDiagramMarker && !l.IsUserAction)
+-            .ToArray();
+-        var responseIds = logs
+-            .Where(l => l.Type == RequestResponseType.Response)
+-            .Select(l => l.RequestResponseId)
+-            .ToHashSet();
+-
+-        return requests.Count(r => !responseIds.Contains(r.RequestResponseId));
+-    }
+ }
+diff --git a/src/Kronikol/Reports/ReportGenerator.cs b/src/Kronikol/Reports/ReportGenerator.cs
+index c9bde8ea..7c85b79a 100644
+--- a/src/Kronikol/Reports/ReportGenerator.cs
++++ b/src/Kronikol/Reports/ReportGenerator.cs
+@@ -2741,7 +2741,7 @@ internal static string GenerateHtmlReportCore(DefaultDiagramsFetcher.DiagramAsCo
+                     // especially as those notes are hidden by default in the browser.
+                     if (showNoInteractionsMarker && hasSequenceDiagrams
+                         && !(trackedLogs ?? RequestResponseLogger.RequestAndResponseLogs)
+-                            .Any(l => l.TestId == scenario.Id && !l.TrackingIgnore && !l.IsOverrideStart && !l.IsOverrideEnd && !l.IsActionStart))
++                            .Any(l => l.TestId == scenario.Id && !l.TrackingIgnore && !l.IsDiagramMarker))
+                     {
+                         body.Append(NoInteractionsMarkerHtml);
+                     }
+diff --git a/src/Kronikol/Tracking/TestTrackingMessageHandler.cs b/src/Kronikol/Tracking/TestTrackingMessageHandler.cs
+index 0facb940..cc931b3f 100644
+--- a/src/Kronikol/Tracking/TestTrackingMessageHandler.cs
++++ b/src/Kronikol/Tracking/TestTrackingMessageHandler.cs
+@@ -150,7 +150,7 @@ protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage
+             Volatile.Write(ref _listenerStarted, true);
+         }
+ 
+-        // Skip tracking entirely for excluded hosts (e.g. ASP.NET Core TestServer's internal "override.com")
++        // Skip tracking entirely for excluded hosts (TestTrackingMessageHandlerOptions.ExcludedHosts)
+         if (request.RequestUri is not null && _excludedHosts.Count > 0 &&
+             _excludedHosts.Contains(request.RequestUri.Host, StringComparer.OrdinalIgnoreCase))
+         {
+diff --git a/src/Kronikol/Tracking/TestTrackingMessageHandlerOptions.cs b/src/Kronikol/Tracking/TestTrackingMessageHandlerOptions.cs
+index 977fbaf5..20c8e7a0 100644
+--- a/src/Kronikol/Tracking/TestTrackingMessageHandlerOptions.cs
++++ b/src/Kronikol/Tracking/TestTrackingMessageHandlerOptions.cs
+@@ -78,7 +78,8 @@ public record TestTrackingMessageHandlerOptions
+ 
+     /// <summary>
+     /// Host names to exclude from tracking. Requests to these hosts are forwarded without logging.
+-    /// Default: <c>["override.com"]</c> (ASP.NET Core TestServer's internal base address).
++    /// Default: <c>["override.com"]</c>, the address Kronikol gives the diagram markers it logs itself, which no client calls: until
++    /// 5.35.3 this said it was ASP.NET Core TestServer's own (#24), which is <c>http://localhost/</c>.
+     /// Set to an empty collection to disable host-based filtering.
+     /// </summary>
+     public IReadOnlyCollection<string> ExcludedHosts { get; set; } = ["override.com"];
+diff --git a/tests/Kronikol.Tests/Reports/MarkersAreNotCallsTests.cs b/tests/Kronikol.Tests/Reports/MarkersAreNotCallsTests.cs
+new file mode 100644
+index 00000000..78bb2106
+--- /dev/null
++++ b/tests/Kronikol.Tests/Reports/MarkersAreNotCallsTests.cs
+@@ -0,0 +1,315 @@
++using System.Net;
++using System.Text.Json;
++using System.Text.Json.Nodes;
++using System.Text.RegularExpressions;
++using Kronikol.Ingestion;
++using Kronikol.PlantUml;
++using Kronikol.Reports;
++using Kronikol.Tracking;
++
++namespace Kronikol.Tests.Reports;
++
++/// <summary>
++/// A diagram marker (a step's bar, an assertion's note, the Setup/Action boundary) is logged beside the calls and is not one of
++/// them (#137, and #24 before it, plans/MARKERS_IN_THE_LOG_PLAN.md). The console's lines and DiagnosticReport.html report on the log
++/// itself, each by rules of its own, and gave one run two sets of numbers. These facts hold the numbers, hold the two to one answer,
++/// and compare everything a run writes with its markers and without them, which catches the next reader that takes a marker for a call.
++/// </summary>
++[Collection("DiagramsFetcher")]
++public class MarkersAreNotCallsTests : IDisposable
++{
++    private static readonly DateTime At = new(2026, 12, 27, 10, 0, 0, DateTimeKind.Utc);
++    private readonly string _root = Directory.CreateTempSubdirectory("kronikol-markers").FullName;
++
++    public MarkersAreNotCallsTests() => TrackingComponentRegistry.Clear();
++
++    public void Dispose()
++    {
++        TrackingComponentRegistry.Clear();
++        Directory.Delete(_root, recursive: true);
++    }
++
++    // ─── The numbers ───────────────────────────────────────────
++
++    [Fact]
++    public void The_page_counts_the_calls_and_says_how_many_markers_it_left_out()
++    {
++        var (features, logs) = ARun();
++
++        var page = Page(logs, features);
++
++        Assert.Equal(43, logs.Length);
++        Assert.Contains("<p>12 total log entries across 3 distinct test ID(s).</p>", page);
++        Assert.Contains("17 diagram markers", page);
++        Assert.Contains("10 step bars, 3 assertion notes, 3 Setup/Action boundaries, 1 custom fragment", page);
++        Assert.Contains("Unknown Entries Breakdown (2 entries)", page);
++        Assert.Equal([("Orders", 8), ("Queue", 2), ("Stock", 1), ("Web", 1)], Rows(page, "Entries per Service").Select(r => (r[0], int.Parse(r[1]))).Order());
++        Assert.Equal([("Ada orders", 6), ("Ben orders", 4), ("Unknown", 2)], Rows(page, "Entries per Test (top 50)").Select(r => (r[0], int.Parse(r[2]))).Order());
++    }
++
++    [Fact]
++    public void The_pages_own_numbers_add_up()
++    {
++        var (features, logs) = ARun();
++
++        var page = Page(logs, features);
++
++        var total = int.Parse(Regex.Match(page, @"<p>(\d+) total log entries").Groups[1].Value);
++        Assert.Equal(total, Rows(page, "Entries per Service").Sum(r => int.Parse(r[1])));
++        Assert.Equal(total, Rows(page, "Entries per Test (top 50)").Sum(r => int.Parse(r[2])));
++        // A scenario is in the table of tests with entries or in the list of those with none, never in both.
++        Assert.Contains("<li>Cy looks</li>", page);
++        Assert.DoesNotContain(Rows(page, "Entries per Test (top 50)"), r => r[1] == features[0].Scenarios[2].Id);
++    }
++
++    [Fact]
++    public void A_run_that_captured_nothing_says_so_however_many_steps_it_drew()
++    {
++        // Steps tracked and no client: the console said "27 log entries across 3 test(s)" of a run that captured nothing.
++        var (features, logs) = ARun(calls: false);
++
++        Assert.NotEmpty(logs);
++        Assert.Contains("Report diagnostics: 0 log entries across 0 test(s), and 15 diagram markers.", ConsoleLinesOf(logs, features));
++        Assert.Contains("<p>0 total log entries across 0 distinct test ID(s).</p>", Page(logs, features));
++    }
++
++    [Fact]
++    public void A_run_without_markers_reads_as_it_did()
++    {
++        var (features, logs) = ARun();
++        logs = [.. logs.Where(l => !l.IsDiagramMarker)];
++
++        Assert.Contains("Report diagnostics: 12 log entries across 3 test(s).", ConsoleLinesOf(logs, features));
++        Assert.DoesNotContain("diagram marker", Page(logs, features));
++    }
++
++    // ─── One log, one answer ───────────────────────────────────
++
++    [Fact]
++    public void The_page_and_the_console_give_one_answer()
++    {
++        var (features, logs) = ARun();
++
++        var page = Page(logs, features);
++        var console = string.Join('\n', ConsoleLinesOf(logs, features));
++
++        // One request nobody answered: a click has no answer by design. One id no scenario has: the unknown one is background.
++        foreach (var (onThePage, onTheConsole) in new[]
++                 {
++                     (@"<p>(\d+) total log entries", @"Report diagnostics: (\d+) log entries"),
++                     (@"across (\d+) distinct test ID", @"across (\d+) test\(s\)"),
++                     (@"(\d+) diagram markers", @"and (\d+) diagram markers"),
++                     (@"(\d+) Unpaired Request", @"(\d+) unpaired request"),
++                     (@"(\d+) Orphaned Test ID", @"(\d+) orphaned test ID")
++                 })
++            Assert.Equal((onThePage, Number(page, onThePage)), (onThePage, Number(console, onTheConsole)));
++        Assert.Equal(1, Number(page, @"(\d+) Unpaired Request"));
++        Assert.Equal(1, Number(page, @"(\d+) Orphaned Test ID"));
++
++        static int Number(string text, string pattern) => int.Parse(Regex.Match(text, pattern) is { Success: true } m ? m.Groups[1].Value : "-1");
++    }
++
++    [Fact]
++    public void An_id_that_only_markers_carry_is_an_orphan_and_is_not_named_by_itself()
++    {
++        // A test that ran its steps and never reached the report: its bars are the one sign of it.
++        var (features, logs) = ARun();
++
++        var list = Regex.Match(Page(logs, features), "<p>These test IDs appear in logs.*?</ul>", RegexOptions.Singleline).Value;
++
++        var orphan = Assert.Single(Regex.Matches(list, "<li>(.*?)</li>")).Groups[1].Value;
++        Assert.Equal(1, Regex.Count(orphan, "never-enqueued"));
++        Assert.Contains("diagram markers only", orphan);
++    }
++
++    [Fact]
++    public void A_record_with_no_test_id_is_no_orphan()
++    {
++        // What kronikol ingest could not attribute has an empty id, and the ingest says so itself. OrphanedCalls never counted it.
++        var (features, logs) = ARun(orphan: false);
++        logs = [.. logs, logs.First(l => !l.IsDiagramMarker) with { TestId = "", TestName = "" }];
++
++        Assert.DoesNotContain("Orphaned Test ID", Page(logs, features));
++        Assert.DoesNotContain(ConsoleLinesOf(logs, features), l => l.Contains("orphaned", StringComparison.Ordinal));
++    }
++
++    // ─── The readers beside them ───────────────────────────────
++
++    [Fact]
++    public void An_ingest_counts_the_lines_it_replayed_and_not_the_bars_it_drew()
++    {
++        using var _ = RequestResponseLogger.IsolateForTests();
++        var (request, response) = InteractionRecord.Pair("i1", null, "GET", "http://orders/1", "Orders", "Web", statusCode: "200",
++            requestTimestamp: At.AddSeconds(1), responseTimestamp: At.AddSeconds(2));
++        TestRunRecord Event(string name, string? text = null) => new() { Event = name, TestId = "i1", TestName = "Ingested", Text = text, Status = "passed", Timestamp = At };
++        var options = IngestPipeline.DefaultOptions();
++        options.ReportsFolderPath = Path.Combine(_root, "ingest");
++
++        var result = IngestPipeline.Run(new IngestRequest
++        {
++            Interactions = [request, response],
++            TestRecords = [Event("start"), Event("step", "a basket"), Event("step", "it is paid"), Event("assertion", "total is 3"), Event("end")],
++            Options = options
++        });
++
++        Assert.Equal(2, result.InteractionCount);
++    }
++
++    [Fact]
++    public void A_diagrams_test_name_is_a_calls_and_not_the_id_its_first_bar_carries()
++    {
++        var (features, logs) = ARun();
++        var ada = features[0].Scenarios[0];
++
++        Assert.True(logs.First(l => l.TestId == ada.Id).IsDiagramMarker);
++        Assert.Equal("Ada orders", PlantUmlCreator.GetPlantUmlImageTagsPerTestId(logs).Single(d => d.TestId == ada.Id).TestName);
++    }
++
++    // ─── Every output, with the markers and without ────────────
++
++    /// <summary>
++    /// What a run's files say that the markers may change, each with its reason. A file that is not here says the same of a run whether
++    /// its markers were logged or not, byte for byte, so an output added later is held to that until someone writes it down here.
++    /// </summary>
++    private static readonly Dictionary<string, Func<string, string>?> MayDiffer = new()
++    {
++        ["TestRunReport.html"] = null, // draws the markers; what else it says is the data file's
++        ["Specifications.html"] = null, // the same
++        ["TestRunReport.json"] = WithoutDiagrams, // carries the diagrams' source
++        ["service.json"] = text => Regex.Replace(text, "\"[0-9a-f]{64}\"", "\"\""), // carries the data file's hash
++        // Says how many markers there are. The rest of the page is the process's: its spans, its components, other tests' among them.
++        ["DiagnosticReport.html"] = text => Regex.Replace(LogSections(text), "<p>[^<]*diagram markers[^<]*</p>\\r?\\n", ""),
++    };
++
++    [Fact]
++    public void A_run_says_the_same_of_its_calls_with_its_markers_and_without_them()
++    {
++        var (features, logs) = ARun(orphan: false);
++
++        // At times of their own, so that no span another test makes meanwhile falls in a call's.
++        logs = [.. logs.Select((log, i) => log with { Timestamp = At.AddMilliseconds(i) })];
++
++        var with = Run("with", features, logs);
++        var without = Run("without", features, [.. logs.Where(l => !l.IsDiagramMarker)]);
++
++        Assert.Equal(without.Keys, with.Keys);
++        // The outputs that report calls are among them: an empty comparison would hold too.
++        foreach (var expected in new[] { "console", "ComponentDiagram.html", "DiagnosticReport.html", "Failures.md", "History.run.json", "TestRunReport.json", "ctrf-report.json", "service.json" })
++            Assert.Contains(expected, with.Keys);
++        var differ = with.Keys.Where(file => with[file] != without[file]).ToArray();
++        Assert.True(differ.Length == 0, "These say something else of a run once its markers are left out of the log, so they take a marker for a call:\n"
++            + string.Join("\n", differ.Select(f => $"{f}: {FirstDifference(with[f], without[f])}")));
++    }
++
++    private Dictionary<string, string> Run(string name, Feature[] features, RequestResponseLog[] logs)
++    {
++        var folder = Path.Combine(_root, name);
++        using var _ = RequestResponseLogger.IsolateForTests();
++        foreach (var log in logs)
++            RequestResponseLogger.Log(log);
++        ReportGenerator.CreateStandardReportsWithDiagrams(features, At, At.AddSeconds(5), new ReportConfigurationOptions
++        {
++            ReportsFolderPath = folder, DiagnosticMode = true, SeparateSetup = true, CompressTestRunReport = false, GenerateComponentDiagram = true,
++            GenerateCtrfReport = true, GenerateSpecificationsMarkdown = true, HistoryFilePath = Path.Combine(_root, name + ".jsonl"), HistoryRunId = "the-run",
++            ServiceId = "Orders"
++        });
++
++        var files = new SortedDictionary<string, string>(StringComparer.Ordinal);
++        foreach (var file in Directory.GetFiles(folder, "*", SearchOption.AllDirectories))
++        {
++            var key = Path.GetRelativePath(folder, file).Replace('\\', '/');
++            if (!MayDiffer.TryGetValue(key, out var leftOver))
++                files[key] = File.ReadAllText(file);
++            else if (leftOver is not null)
++                files[key] = leftOver(File.ReadAllText(file));
++        }
++        // The lines a run prints of its log, asked for and not captured: the console is the process's, and other tests' runs print to it.
++        files["console"] = string.Join('\n', ConsoleLinesOf(logs, features).Where(l => !l.Contains("assertion argument")).Select(l => Regex.Replace(l, @", and \d+ diagram markers", "")));
++        return new(files);
++    }
++
++    private static string LogSections(string page) =>
++        page[page.IndexOf("<h2>Request/Response Log Summary", StringComparison.Ordinal)..page.IndexOf("<h2>Activity Spans", StringComparison.Ordinal)];
++
++    private static string WithoutDiagrams(string json)
++    {
++        var root = JsonNode.Parse(json, documentOptions: new JsonDocumentOptions { MaxDepth = 1024 })!;
++        foreach (var scenario in root["features"]!.AsArray().SelectMany(f => f!["scenarios"]!.AsArray()))
++            scenario!.AsObject().Remove("diagrams");
++        return root.ToJsonString();
++    }
++
++    private static string FirstDifference(string a, string b)
++    {
++        var at = Enumerable.Range(0, Math.Min(a.Length, b.Length)).FirstOrDefault(i => a[i] != b[i], Math.Min(a.Length, b.Length));
++        return $"at {at}, with <{Around(a, at)}>, without <{Around(b, at)}>";
++        static string Around(string s, int at) => s[Math.Max(0, at - 40)..Math.Min(s.Length, at + 60)].ReplaceLineEndings(" ");
++    }
++
++    // ─── A run ─────────────────────────────────────────────────
++
++    /// <summary>
++    /// Three scenarios of three steps and an assertion each, logged as an adapter logs them. Ada's and Ben's make two calls, Cy's makes
++    /// none, and Ben's failed. Ada's also has a request nobody answered and a click. One call is nobody's, and one fragment. With the bar
++    /// of a test that reached no report: 12 entries, and 17 markers of 31 records.
++    /// </summary>
++    private static (Feature[] Features, RequestResponseLog[] Logs) ARun(bool calls = true, bool orphan = true)
++    {
++        using var _ = RequestResponseLogger.IsolateForTests();
++        var run = Guid.NewGuid().ToString("N")[..8];
++        var scenarios = new List<Scenario>();
++        foreach (var name in new[] { "Ada orders", "Ben orders", "Cy looks" })
++        {
++            var id = $"{name[..3].Trim()}-{run}";
++            using (TestIdentityScope.Begin(name, id))
++            {
++                foreach (var (keyword, text) in new[] { ("Given", "a basket"), ("When", "it is paid"), ("Then", "it ships") })
++                {
++                    StepCollector.StartStep(id, keyword, text, null, null);
++                    if (calls && keyword != "Then" && name != "Cy looks")
++                        RequestResponseLogger.LogPair(name, id, HttpMethod.Post, new Uri("http://orders/api"), "Orders", "Test", "{}", "{}", HttpStatusCode.OK);
++                    if (keyword == "Then")
++                        Track.That(() => { }, "total.Should().Be(3)");
++                    StepCollector.CompleteStep(id, passed: true);
++                }
++            }
++            scenarios.Add(new Scenario
++            {
++                Id = id, DisplayName = name, Steps = StepCollector.GetSteps(id),
++                Result = name == "Ben orders" ? ExecutionResult.Failed : ExecutionResult.Passed, ErrorMessage = name == "Ben orders" ? "it did not ship" : null
++            });
++        }
++
++        if (calls)
++        {
++            RequestResponseLogger.Log(One("Ada orders", scenarios[0].Id, HttpMethod.Get, "http://stock/7", "Stock", "Orders"));
++            var click = One("Ada orders", scenarios[0].Id, "Click \"Pay\"", "http://web/", "Web", "User");
++            click.IsUserAction = true;
++            RequestResponseLogger.Log(click);
++            RequestResponseLogger.LogPair(TestIdentityScope.UnknownTestName, TestIdentityScope.UnknownTestId, HttpMethod.Get, new Uri("http://queue/"), "Queue", "Orders", null, "", HttpStatusCode.OK);
++            DefaultTrackingDiagramOverride.InsertPlantUml(TestIdentityScope.UnknownTestId, "note over queue : warm");
++        }
++        if (calls && orphan)
++        {
++            StepCollector.StartStep($"never-enqueued-{run}", "Given", "a step", null, null);
++            StepCollector.CompleteStep($"never-enqueued-{run}", passed: true);
++        }
++
++        return ([new Feature { DisplayName = "Orders", Scenarios = [.. scenarios] }], RequestResponseLogger.RequestAndResponseLogs);
++
++        static RequestResponseLog One(string name, string id, OneOf<HttpMethod, string> method, string uri, string service, string caller) =>
++            new(name, id, method, null, new Uri(uri), [], service, caller, RequestResponseType.Request, Guid.NewGuid(), Guid.NewGuid(), false);
++    }
++
++    private static string Page(RequestResponseLog[] logs, Feature[] features) =>
++        DiagnosticReportGenerator.BuildHtml(logs, features, new ReportConfigurationOptions(), components: []);
++
++    private static string[] ConsoleLinesOf(RequestResponseLog[] logs, Feature[] features) =>
++        ReportDiagnostics.Analyse(logs, features, includeSourceDiscovery: false, internalFlowTracking: false, suppliedSpans: null, components: []);
++
++    private static string[][] Rows(string page, string heading)
++    {
++        var table = Regex.Match(page, Regex.Escape($"<h3>{heading}</h3>") + "<table>(.*?)</table>", RegexOptions.Singleline).Groups[1].Value;
++        return [.. Regex.Matches(table, "<tr>((?:<td>.*?</td>)+)</tr>").Select(row => Regex.Matches(row.Groups[1].Value, "<td>(.*?)</td>").Select(c => WebUtility.HtmlDecode(c.Groups[1].Value)).ToArray())];
++    }
++}

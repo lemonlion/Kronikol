@@ -84,7 +84,7 @@ public static class SequenceCollapser
             var pendingResponses = new HashSet<Guid>();
             foreach (var entry in output)
             {
-                var isMarker = entry.IsOverrideStart || entry.IsOverrideEnd || entry.IsActionStart;
+                var isMarker = entry.IsDiagramMarker;
                 if (isMarker)
                 {
                     capped.Add(entry);
@@ -169,11 +169,11 @@ public static class SequenceCollapser
         for (var i = 0; i < traces.Count; i++)
         {
             var current = traces[i];
-            var isMarker = current.IsOverrideStart || current.IsOverrideEnd || current.IsActionStart;
+            var isMarker = current.IsDiagramMarker;
             if (!isMarker && current.Type == RequestResponseType.Request && i + 1 < traces.Count)
             {
                 var next = traces[i + 1];
-                var nextIsMarker = next.IsOverrideStart || next.IsOverrideEnd || next.IsActionStart;
+                var nextIsMarker = next.IsDiagramMarker;
                 if (!nextIsMarker && next.Type == RequestResponseType.Response && next.RequestResponseId == current.RequestResponseId)
                 {
                     units.Add(new Unit([current, next], KeyFor(current, next)));

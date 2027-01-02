@@ -1,0 +1,60 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- The facts of the plan and the page's and the console's own, without the rest of Kronikol.Tests: builds in a fraction of the time.
+       The assembly takes that project's name, which Kronikol shows its internals to. -->
+  <PropertyGroup>
+    <AssemblyName>Kronikol.Tests</AssemblyName>
+    <RootNamespace>Kronikol.Tests</RootNamespace>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net10.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <LangVersion>preview</LangVersion>
+    <IsPackable>false</IsPackable>
+    <GenerateDocumentationFile>false</GenerateDocumentationFile>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="Microsoft.NET.Test.Sdk" Version="18.5.1" />
+    <PackageReference Include="xunit.v3" Version="3.2.2" />
+    <Using Include="Xunit" />
+    <ProjectReference Include="..\..\..\src\Kronikol\Kronikol.csproj" />
+    <Compile Include="Collection.cs" />
+    <Compile Include="..\..\..\tests\Kronikol.Tests\Reports\MarkersAreNotCallsTests.cs" />
+    <Compile Include="..\..\..\tests\Kronikol.Tests\Reports\ARunWithoutItsMarkersTests.cs" />
+    <Compile Include="..\..\..\tests\Kronikol.Tests\Reports\WholeRunComparisonCollection.cs" />
+    <Compile Include="..\..\..\tests\Kronikol.Tests\Reports\DiagnosticReportGeneratorTests.cs" />
+    <Compile Include="..\..\..\tests\Kronikol.Tests\Reports\ReportDiagnosticsTests.cs" />
+    <!-- The readers found while building it, with what their classes need (the plan, section 12). -->
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+    <PackageReference Include="Microsoft.AspNetCore.Mvc.Testing" Version="10.*" />
+    <PackageReference Include="YamlDotNet" Version="16.3.0" />
+    <PackageReference Include="AngleSharp" Version="1.5.0" />
+    <Compile Include="..\..\..\tests\Kronikol.Tests\Reports\DiagnosticPage.cs" />
+    <Compile Include="..\..\..\tests\Kronikol.Tests\Tracking\LostCallContract.cs" />
+    <Compile Include="..\..\..\tests\Kronikol.Tests\Tracking\ClientEntranceTests.cs" />
+    <Compile Include="..\..\..\tests\Kronikol.Tests\Ingestion\FeatureSynthesizerTests.cs" />
+    <Compile Include="..\..\..\tests\Kronikol.Tests\ReportPayloadText.cs" />
+    <Compile Include="..\..\..\tests\Kronikol.Tests\CultureRun.cs" />
+    <Compile Include="..\..\..\tests\Kronikol.Tests\ContentionScale.cs" />
+    <Compile Include="..\..\..\tests\Kronikol.Tests\ReportHtml.cs" />
+    <Compile Include="..\..\..\tests\Kronikol.Tests\ReportFile.cs" />
+    <Compile Include="..\..\..\tests\Kronikol.Tests\Ingestion\IngestAttributionTests.cs" />
+    <Compile Include="..\..\..\tests\Kronikol.Tests\Reports\OrphanedCallsTests.cs" />
+  </ItemGroup>
+  <!-- With BUILD_ARGS=-p:Neighbours=true: the classes that already test the code the prototype touches. -->
+  <ItemGroup Condition="'$(Neighbours)' == 'true'">
+    <Compile Include="..\..\..\tests\Kronikol.Tests\Reports\ReportAttributionTests.cs" />
+    <Compile Include="..\..\..\tests\Kronikol.Tests\Reports\TestRunReportDataTests.cs" />
+    <Compile Include="..\..\..\tests\Kronikol.Tests\PlantUml\SequenceCollapserTests.cs" />
+    <Compile Include="..\..\..\tests\Kronikol.Tests\PlantUml\PlantUmlCreatorTests.cs" />
+    <Compile Include="..\..\..\tests\Kronikol.Tests\PlantUml\StepBoundaryDiagramTests.cs" />
+    <Compile Include="..\..\..\tests\Kronikol.Tests\ComponentDiagram\ComponentDiagramGeneratorTests.cs" />
+    <Compile Include="..\..\..\tests\Kronikol.Tests\ComponentDiagram\ComponentFlowSegmentBuilderTests.cs" />
+    <Compile Include="..\..\..\tests\Kronikol.Tests\ComponentDiagram\RelationshipStatsTests.cs" />
+    <Compile Include="..\..\..\tests\Kronikol.Tests\Ingestion\IngestPipelineTests.cs" />
+    <Compile Include="..\..\..\tests\Kronikol.Tests\Ingestion\InteractionMergerTests.cs" />
+    <Compile Include="..\..\..\tests\Kronikol.Tests\Ingestion\MergeBeforeDropTests.cs" />
+    <Compile Include="..\..\..\tests\Kronikol.Tests\Ingestion\TornLineToleranceTests.cs" />
+    <Compile Include="..\..\..\tests\Kronikol.Tests\InternalFlow\InternalFlowSegmentBuilderTests.cs" />
+  </ItemGroup>
+</Project>

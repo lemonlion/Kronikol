@@ -169,8 +169,8 @@ public static partial class PlantUmlCreator
         {
             var traces = testTraces.ToList();
 
-            // A boundary drawn before a test's first call carries the test's id as its name.
-            var testName = (testTraces.FirstOrDefault(t => !t.IsActionStart) ?? testTraces.First()).TestName;
+            // A marker drawn before a test's first call carries the test's id as its name.
+            var testName = (testTraces.FirstOrDefault(t => !t.IsDiagramMarker) ?? testTraces.First()).TestName;
             var results = CreatePlantUml(
                 traces, 
                 requestPreFormattingProcessor,
@@ -229,7 +229,7 @@ public static partial class PlantUmlCreator
         for (var i = 0; i < traces.Count; i++)
         {
             var trace = traces[i];
-            if (trace.IsOverrideStart || trace.IsOverrideEnd || trace.IsActionStart)
+            if (trace.IsDiagramMarker)
                 continue;
 
             var skip = (i > actionStartIndex ? trace.ActionVariant : trace.SetupVariant) is { Skip: true };
@@ -321,7 +321,7 @@ public static partial class PlantUmlCreator
         var leftOut = LeftOut(tracesForTest, actionStartIndex);
         var hasSetupTraces = hasActionStart && tracesForTest
             .Take(actionStartIndex)
-            .Where((t, i) => !t.IsOverrideStart && !t.IsOverrideEnd && !t.IsActionStart && !leftOut.Contains(i))
+            .Where((t, i) => !t.IsDiagramMarker && !leftOut.Contains(i))
             .Any();
         var setupPartitionClosed = false;
         var effectiveColor = setupHighlightColor ?? DiagramLook.SetupFill;
@@ -336,7 +336,7 @@ public static partial class PlantUmlCreator
         for (var i = actionStartIndex - 1; i >= 0; i--)
         {
             var t = tracesForTest[i];
-            if (!t.IsOverrideStart && !t.IsOverrideEnd && !t.IsActionStart)
+            if (!t.IsDiagramMarker)
             {
                 lastSetupTraceIndex = i;
                 break;
@@ -1415,7 +1415,7 @@ public static partial class PlantUmlCreator
         var declared = new List<(string Alias, int Start, int End)>();
 
         var relevantTraces = tracesForTest
-            .Where(x => x is { IsOverrideStart: false, IsOverrideEnd: false, IsActionStart: false })
+            .Where(x => !x.IsDiagramMarker)
             .ToList();
 
         // A diagram made only of injected markers (step bars / assertion notes — a test that asserted

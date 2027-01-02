@@ -180,7 +180,12 @@ public static class FeatureSynthesizer
             if (string.IsNullOrWhiteSpace(log.TestId) || log.IsActionStart)
                 continue;
             var acc = Get(log.TestId);
-            acc.Name ??= string.IsNullOrWhiteSpace(log.TestName) || log.TestName == TestIdentityScope.UnknownTestName ? null : log.TestName;
+            var logged = string.IsNullOrWhiteSpace(log.TestName) || log.TestName == TestIdentityScope.UnknownTestName ? null : log.TestName;
+            // The store gives a marker its test's id for a name, and a test's first record is usually a step's bar (#137).
+            if (log.IsDiagramMarker)
+                acc.MarkerName ??= logged;
+            else
+                acc.Name ??= logged;
             acc.HasLogs = true;
             if (log.Timestamp is { } ts)
             {
@@ -205,7 +210,7 @@ public static class FeatureSynthesizer
             var acc = byTest[testId];
             if (!acc.HasEnd)
                 defaultedResults++;
-            var name = acc.Name ?? testId;
+            var name = acc.Name ?? acc.MarkerName ?? testId;
             names[testId] = name;
 
             // An earlier attempt makes no tag (plans/TAGS_PLAN.md §4.6): the attempt number carries it.
@@ -625,6 +630,9 @@ public static class FeatureSynthesizer
     {
         public string TestId { get; } = testId;
         public string? Name { get; set; }
+
+        /// <summary>What the test's markers are named, for a test that nothing else names.</summary>
+        public string? MarkerName { get; set; }
         public string? Feature { get; set; }
         public string? FeatureDescription { get; set; }
         public string? Description { get; set; }

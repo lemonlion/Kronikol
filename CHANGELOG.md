@@ -4,6 +4,54 @@ All notable changes to this project will be documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/), and this project adheres to [Semantic Versioning](https://semver.org/).
 
+## [5.46.2] - 2027-01-02
+
+A patch (5.46.1 to 5.46.2): bug fixes in what a run says of its own log, with nothing new to call or set (`plans/MARKERS_IN_THE_LOG_PLAN.md`). Closes #137.
+
+### Fixed
+
+- **`DiagnosticReport.html` and the console count calls, and not the markers drawn beside them (#137).** A step's bar, an assertion's note and the line
+  between Setup and Action are logged as requests that nothing answers. The page listed them as the entries of a service with no name, the largest
+  one on Kronikol's own Reqnroll example, and a test that made no call by its id. The totals and both tables leave them out now, and the page and the
+  console say how many there are. A suite whose steps are tracked and whose clients are not reads `0 log entries`, where it read as if it had
+  captured something.
+- **The page and the console agree.** Each had its own copy of the rules, and the page also listed a user action as an unpaired request and the
+  unknown test id as an orphan. Both take one reading of the log now. The page's list of orphaned ids says which are carried by markers alone, and
+  shows an empty one as `no test id`.
+- **`kronikol ingest` says `Replayed N interaction record(s)` of the capture's lines**, and so does `IngestResult.InteractionCount`. They also counted the
+  bars and notes drawn from the tests file: a capture of 4 lines with 5 steps and an assertion read 16.
+- **The warning about a request that a stub answered is not silenced by a step's bar or a click.** `Warning: N HTTP client(s) sent requests and none
+  reached Kronikol's handler` (5.42.2) is not said of a request the run has a record of. For a request to a service's root, a marker drawn or a
+  user's click made while it was under way passed for one.
+- **`FeatureSynthesizer.Build` names a test by its calls.** Handed a run's own log, whose first record of a test is usually a step's bar, it named every
+  such scenario by its id. So did `PlantUmlForTest.TestName`.
+- **Calls with an empty test id are among the run's diagnostics.** A suite's own test-info fetcher can answer with one. The calls are in no scenario. The
+  console and the diagnostic page said so, and the report, its data files and `kronikol query` did not.
+- **`Kronikol.xUnit2` prints what its report lacks, as the other adapters do:** `⚠ WARNING: N attachment(s) are not in the report`, which the report itself has
+  said since 4.27.2, and what could not be handed to Azure DevOps (5.38.1).
+
+### Changed behaviour
+
+- The page's and the console's numbers fall for a run with markers in its log: step bars, assertion notes, Setup/Action boundaries, injected fragments. The
+  console's line then ends `, and N diagram markers.` For a run without them it is as it was. `Replayed N` falls where the tests file has steps
+  or assertions.
+
+### Documentation
+
+- `ExcludedHosts` said that `override.com`, its default, is an address of ASP.NET Core's TestServer, as #24 was answered. It is the one Kronikol gives its
+  own markers. No client calls it, and the default that 2.28.23 added for #24 changed nothing. It stays.
+- `CaptureRedaction.Custom` is handed the markers too, and now says so: a hook that keeps the calls of some services alone drops every step bar.
+
+`DiagnosticReport.html` and the console's lines change, so the Kronikol4J ledger has the entry.
+
+### Tests
+
+- `ARunWithoutItsMarkersTests` writes a run twice, from its log with the markers and without them, and holds each file to say the same of its calls: one
+  run with a failure and one without, the data file a merge reads, and the pages' text, flows and flame charts. So an output that comes to take a
+  marker for a call there fails it. `MarkersAreNotCallsTests` holds the numbers and sets the page and the console side by side, and a browser
+  fact reads a run's page as it is painted. Thirty-nine deliberate breaks, 38 caught and the
+  other without effect.
+
 ## [5.46.1] - 2027-01-02
 
 A patch (5.46.0 to 5.46.1): mends a regression of 5.45.5, in the service card alone. Nothing new to call. Found by a review of #221's first release.

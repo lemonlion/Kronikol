@@ -177,7 +177,7 @@ public static class DefaultDiagramsFetcher
                     var placeholder = RenderErrorPlantUml(cause);
                     result.Add(new PlantUmlCreator.PlantUmlForTest(
                         group.Key,
-                        testLogs.FirstOrDefault()?.TestName ?? group.Key,
+                        testLogs.FirstOrDefault(l => !l.IsDiagramMarker)?.TestName ?? group.Key,
                         [(placeholder, PlantUmlTextEncoder.Encode(placeholder))],
                         testLogs,
                         []));

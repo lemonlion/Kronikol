@@ -76,9 +76,7 @@ public static partial class ComponentDiagramGenerator
     {
         var filtered = logs.Where(log =>
             !log.TrackingIgnore &&
-            !log.IsOverrideStart &&
-            !log.IsOverrideEnd &&
-            !log.IsActionStart &&
+            !log.IsDiagramMarker &&
             log.Type == RequestResponseType.Request);
 
         if (participantFilter is not null)

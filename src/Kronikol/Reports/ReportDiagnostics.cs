@@ -47,38 +47,26 @@ public static class ReportDiagnostics
 
         var warnings = new List<string>();
 
-        var distinctTestIds = logs.Select(l => l.TestId).Distinct().ToArray();
+        var summary = LogSummary.Of(logs, features);
 
-        warnings.Add($"Report diagnostics: {logs.Length} log entries across {distinctTestIds.Length} test(s).");
+        warnings.Add($"Report diagnostics: {summary.Entries.Length} log entries across {summary.TestIds} test(s)"
+            + (summary.MarkerCount > 0 ? $", and {summary.MarkerCount} diagram marker{(summary.MarkerCount == 1 ? "" : "s")}." : "."));
 
+        // The whole log, markers too: a step's bar is as good a sign as a call that tests ran.
         if (features.Length == 0 && logs.Length > 0)
             warnings.Add("Warning: Logs were recorded but no test contexts were provided — reports will be empty. " +
                 "Ensure DiagrammedTestRun.TestContexts.Enqueue(TestContext.Current) is called in every test's DisposeAsync().");
 
-        var unpairedCount = CountUnpairedRequests(logs);
-        if (unpairedCount > 0)
-            warnings.Add($"Warning: {unpairedCount} unpaired request(s) detected (no matching response with same RequestResponseId).");
+        if (summary.Unpaired.Length > 0)
+            warnings.Add($"Warning: {summary.Unpaired.Length} unpaired request(s) detected (no matching response with same RequestResponseId).");
 
-        var background = logs.Count(l => l.AttributionSource == AttributionSource.Expired && !l.IsDiagramMarker);
+        var background = summary.Entries.Count(l => l.AttributionSource == AttributionSource.Expired);
         if (background > 0)
             warnings.Add($"Info: {background} interaction(s) carried a scenario's identity after that scenario had ended " +
                 "and are listed as background calls, not the scenario's (see the report's Background calls section).");
 
-        if (features.Length > 0)
-        {
-            var scenarioIds = features
-                .SelectMany(f => f.Scenarios)
-                .Select(s => s.Id)
-                .ToHashSet();
-
-            var orphanedTestIds = distinctTestIds
-                // The unknown identity is background by definition, not an orphan: the section above says so.
-                .Where(id => id != TestIdentityScope.UnknownTestId && !scenarioIds.Contains(id))
-                .ToArray();
-
-            if (orphanedTestIds.Length > 0)
-                warnings.Add($"Warning: {orphanedTestIds.Length} orphaned test ID(s) in logs do not match any feature scenario.");
-        }
+        if (features.Length > 0 && summary.Orphans.Length > 0)
+            warnings.Add($"Warning: {summary.Orphans.Length} orphaned test ID(s) in logs do not match any feature scenario.");
 
         // Only a run that draws activity diagrams has anything to say about the span store: with the
         // feature off (kronikol ingest turns it off, there being no in-process spans to show) an empty
@@ -129,20 +117,5 @@ public static class ReportDiagnostics
         }
 
         return warnings.ToArray();
-    }
-
-    private static int CountUnpairedRequests(RequestResponseLog[] logs)
-    {
-        // Diagram markers (step bars, assertion notes, the Setup/Action boundary) and user actions are
-        // single records by design — counting them as unpaired turned every healthy run into a warning.
-        var requests = logs
-            .Where(l => l.Type == RequestResponseType.Request && !l.IsDiagramMarker && !l.IsUserAction)
-            .ToArray();
-        var responseIds = logs
-            .Where(l => l.Type == RequestResponseType.Response)
-            .Select(l => l.RequestResponseId)
-            .ToHashSet();
-
-        return requests.Count(r => !responseIds.Contains(r.RequestResponseId));
     }
 }

@@ -1,0 +1,4 @@
+The plan's facts with the page's and the console's own (facts/), on the prototype (../prototype.patch).
+
+=== TEST EXECUTION SUMMARY ===
+   Kronikol.Tests  Total: 63, Errors: 0, Failed: 0, Skipped: 0, Not Run: 0, Time: 28.276s

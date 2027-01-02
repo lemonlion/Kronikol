@@ -152,7 +152,7 @@ public static class ComponentFlowSegmentBuilder
         // Group request logs by (Caller, Service)
         var requestLogs = logs
             .Where(l => l.Type == RequestResponseType.Request
-                        && !l.TrackingIgnore && !l.IsOverrideStart && !l.IsOverrideEnd && !l.IsActionStart
+                        && !l.TrackingIgnore && !l.IsDiagramMarker
                         && l.Timestamp.HasValue)
             .ToArray();
 
@@ -405,7 +405,7 @@ public static class ComponentFlowSegmentBuilder
 
         return logs
             .Where(l => l.Type == RequestResponseType.Request
-                        && !l.TrackingIgnore && !l.IsOverrideStart && !l.IsOverrideEnd && !l.IsActionStart
+                        && !l.TrackingIgnore && !l.IsDiagramMarker
                         && l.Timestamp.HasValue)
             .GroupBy(l => l.TestId)
             .Select(g =>
@@ -495,7 +495,7 @@ public static class ComponentFlowSegmentBuilder
 
         // For each test, collect the set of relKeys that had errors
         var testErrorSets = new Dictionary<string, HashSet<string>>();
-        foreach (var req in logs.Where(l => l.Type == RequestResponseType.Request && !l.TrackingIgnore && !l.IsOverrideStart && !l.IsOverrideEnd && !l.IsActionStart))
+        foreach (var req in logs.Where(l => l.Type == RequestResponseType.Request && !l.TrackingIgnore && !l.IsDiagramMarker))
         {
             if (responseLookup.TryGetValue(req.RequestResponseId, out var res) && InteractionStatus.Failed(res))
             {
