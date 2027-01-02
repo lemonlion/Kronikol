@@ -1,0 +1,27 @@
+<!-- The facts of this plan, and the existing ones that touch the changed code, without building the core test project.
+     Its assembly name gives it Kronikol's internals. Copy the folder out of the repository, then:
+     dotnet build -p:Repo=<worktree> -p:Bin=<folder with Kronikol.dll and Kronikol.Tool.dll>; to run the same facts on another
+     build, copy that build's Kronikol.dll into the output and run them again. -->
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework><ImplicitUsings>enable</ImplicitUsings><Nullable>enable</Nullable>
+    <AssemblyName>Kronikol.Tests</AssemblyName><IsTestProject>true</IsTestProject><EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="Stubs.cs" />
+    <Compile Include="$(Repo)/tests/Kronikol.Tests/Tool/DrawnAssertionsTests.cs" />
+    <Compile Include="$(Repo)/tests/Kronikol.Tests/Tool/ConfidentNegativeTests.cs" />
+    <Compile Include="$(Repo)/tests/Kronikol.Tests/Tool/PayloadReaderNotesTests.cs" />
+    <Compile Include="$(Repo)/tests/Kronikol.Tests/Tool/QueryDiagramVerbTests.cs" />
+    <Compile Include="$(Repo)/tests/Kronikol.Tests/Tool/QueryCompletenessTests.cs" />
+    <Compile Include="$(Repo)/tests/Kronikol.Tests/Tool/QueryStepMarksTests.cs" />
+    <Compile Include="$(Repo)/tests/Kronikol.Tests/PlantUml/PlantUmlCreatorTests.cs" />
+    <Using Include="Xunit" />
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+    <Reference Include="Kronikol"><HintPath>$(Bin)/Kronikol.dll</HintPath></Reference>
+    <Reference Include="Kronikol.Tool"><HintPath>$(Bin)/Kronikol.Tool.dll</HintPath></Reference>
+    <PackageReference Include="Microsoft.NET.Test.Sdk" Version="18.3.0" />
+    <PackageReference Include="xunit" Version="2.9.3" />
+    <PackageReference Include="xunit.runner.visualstudio" Version="2.8.2"><PrivateAssets>all</PrivateAssets></PackageReference>
+  </ItemGroup>
+</Project>

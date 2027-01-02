@@ -4,6 +4,58 @@ All notable changes to this project will be documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/), and this project adheres to [Semantic Versioning](https://semver.org/).
 
+## [5.46.3] - 2027-01-02
+
+A patch (5.46.2 to 5.46.3): bug fixes in `kronikol query`, in the diagrams of tests that do several things at once, and in the notes that quote long text,
+with nothing new to call or set. R1 of `plans/DRAWN_FACTS_PLAN.md`: the second half of #206.
+
+### Fixed
+
+- **`kronikol query assertions` lists every tracked assertion.** An assertion is a row of the step list only when Kronikol has a step open as it runs,
+  and the verb listed the rows. On a suite of plain xUnit, NUnit, MSTest or TUnit tests it said *this report tracks no assertions*, or listed the few that
+  a step held (13 of BreakfastProvider's 896), and with `--failed` it answered *no assertion failed* over five red notes. The others are read from the
+  sequence diagrams, which hold each one whole: its text, result, message and source line. So it is right for reports already written, Kronikol4J's among
+  them, and needs no new run. A row keeps its step's address. One that no step holds has the address of the note that draws it, `s3/d0/n4`, which
+  `assertions` and `note` both take, and a null `path` in `--json`.
+- **`grep` finds them too**, with and without `--number`, as assertions are one of the places it looks by default. `steps s3` says how many assertions are
+  in its diagram alone, and how many of those failed.
+- **An empty answer says what was looked at.** It named `IncludeTrackedAssertionsInStepList`, which is on by default and is never the reason a report has
+  none. `assertions s3 --failed`, where `s3` passed and another scenario failed at an assertion, said that one had failed "without reaching a tracked
+  assertion", and with `--suite` it said *nothing failed* of a run whose other suites did.
+- **What parallel flows of one test log at the same moment is all drawn.** An assertion's note, a step's bar, a row's band and an inserted fragment are
+  each two records, and the diagram took the first for the start of a block that hides what is in it. Of 400 assertions made by eight flows at once it
+  drew 345 to 365, and a call logged between the two records was not drawn either.
+- **A section a test opens with `StartOverride` lasts until its `EndOverride`.** It ended at the first assertion, step, row or inserted fragment in it, and
+  the calls after that one were drawn. A test that has one of these in such a section now draws fewer calls: the ones the section is there to hide.
+- **A failed assertion's message is drawn as it was written.** Its markup was not escaped, as its label's has been since #210: a `~` vanished, and two
+  addresses on one line were drawn in italics without their slashes. `kronikol ingest` draws it so too.
+- **A line that a long text is broken at is text.** An assertion's note and a step's bar are broken at 110 characters, and a line that began with `==`, `*`,
+  `#` or `|` where it was broken was read as a heading, a bullet, a numbered item or a table: an assertion on `(m.Status == "Processed")` lost the `==` and
+  had the rest of it drawn large and bold.
+- **A long value in an assertion's note is broken whatever it holds.** One `[`, `<` or `\` in it kept it on one line, so a list of ids in JSON, some XML or a
+  path drew a note thousands of pixels wide.
+- **Text between a `/'` and a `'/` that ends its line is drawn**, in a payload's note as well. PlantUML takes it for a comment, so of `a /' b '/` only the
+  *a* was there.
+- **The `<font>` tags of a captured page are in what is read of it.** `kronikol query note` and `grep`, the page's *Copy box text* and the box a long payload
+  scrolls in took them for a divider of Kronikol's own: the tag was gone, a stray `~` was in its place, and the box drew the rest of the line in its colour.
+- An assertion whose expression leaves no words (a comment, an empty text) has the same text in the step list as in its note, where the row had none.
+- An assertion whose tracker was given a file and no line is printed with the file alone, where `failures`, `steps` and `Failures.md` wrote `OrderTests.cs:`.
+- `scripts/query.py`, the skill's fallback, read a key of a step that no report has (`isAssertion`; the mark is `assertion`).
+
+A diagram changes only where something was missing from it, where a section hides what it should, where a line holds what PlantUML takes for a comment,
+where a failed assertion's message holds markup, and where an assertion or a step is long enough to be broken. The Kronikol4J ledger has the entry. The wiki pages that sent readers to the option were
+corrected on the day this was made, before the release.
+
+### Tests
+
+- `DrawnAssertionsTests`, 114 cases, and new ones in `NoteCopyFidelityTests` and `PlantUmlStatementLengthTests`, 88 of which fail on 5.46.2;
+  `AssertionsAtOnceTests`, a case of `CapturedTextEscapeTests` and one of `LongPayloadScrollTests` in the browser; `PayloadReaderNotesTests` holds a note's
+  number to be the same whichever notes are asked for; and `FallbackScriptTests` holds every key the fallback reads to the report's schema. 92
+  deliberate breaks of the change, each caught by one of these, and some 16,000 random assertions, 4,000 of them ingested, each listed once and drawn within its width.
+- An independent reader tried to break three builds of it in turn. The first had nine faults, one of them a failed assertion that was left out, and the
+  second seven. Each has a fact here.
+- Two facts of `ConfidentNegativeTests` change: they held the verb to naming the option.
+
 ## [5.46.2] - 2027-01-02
 
 A patch (5.46.1 to 5.46.2): bug fixes in what a run says of its own log, with nothing new to call or set (`plans/MARKERS_IN_THE_LOG_PLAN.md`). Closes #137.

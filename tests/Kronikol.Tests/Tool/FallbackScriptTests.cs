@@ -1,4 +1,5 @@
 using System.Net;
+using System.Text.Json;
 using System.Text.RegularExpressions;
 using Kronikol.Query;
 using Kronikol.Reports;
@@ -76,6 +77,42 @@ public class FallbackScriptTests : IDisposable
 
         Assert.True(claimed.Count == 0,
             "query.py lists as unimplemented commands it actually has: " + string.Join(", ", claimed));
+    }
+
+    /// <summary>
+    /// A key the data file does not have reads as none, and nothing fails: <c>steps</c> asked a step for <c>isAssertion</c>, which no
+    /// report has ever had (the mark is <c>assertion</c>), until #206.
+    /// </summary>
+    [Fact]
+    public void Every_key_it_reads_is_one_a_report_has()
+    {
+        var schemaPath = ReportGenerator.GenerateTestRunReportSchema($"Fallback_{Guid.NewGuid():N}.schema.json", DataFormat.Json);
+        using var schema = JsonDocument.Parse(ReportHtml.Read(schemaPath));
+        File.Delete(schemaPath);
+        var known = new HashSet<string>(StringComparer.Ordinal);
+        void Collect(JsonElement element)
+        {
+            if (element.ValueKind == JsonValueKind.Array)
+                foreach (var item in element.EnumerateArray())
+                    Collect(item);
+            if (element.ValueKind != JsonValueKind.Object)
+                return;
+            foreach (var property in element.EnumerateObject())
+            {
+                if (property.Name == "properties" && property.Value.ValueKind == JsonValueKind.Object)
+                    known.UnionWith(property.Value.EnumerateObject().Select(p => p.Name));
+                Collect(property.Value);
+            }
+        }
+        Collect(schema.RootElement);
+        Assert.Contains("assertion", known);
+
+        // What it reads of a Run.json, to find the runs a folder keeps.
+        string[] ofTheManifest = ["at", "files", "run"];
+        var read = Regex.Matches(ReportHtml.Read(ScriptPath), @"\.get\(""([A-Za-z]+)""").Select(m => m.Groups[1].Value).Distinct().ToList();
+
+        Assert.True(read.Count > 20, "the keys query.py reads were not found, so this proves nothing");
+        Assert.Empty(read.Except(known).Except(ofTheManifest));
     }
 
     // ─── Agreement with the real tool ──────────────────────────

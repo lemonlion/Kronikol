@@ -364,6 +364,17 @@ public static partial class PlantUmlCreator
                 continue;
             }
 
+            // A step bar, an assertion note, a row band and a fragment somebody inserts are whole in their first half and stand in
+            // for nothing between the two, so they open no block and their second half closes none. Two flows of one test log theirs
+            // interleaved: taken for blocks, the second one's was ignored, a call logged between the halves was not drawn, and one
+            // logged inside a block a test had opened itself ended that block (#206). A test can give its own block any kind.
+            if (trace.IsOverrideEnd && trace.IsWhole)
+            {
+                if (!currentlyOverriding)
+                    builder.Append(trace.PlantUml ?? "");
+                continue;
+            }
+
             if (trace.IsOverrideEnd)
             {
                 currentlyOverriding = false;
@@ -393,7 +404,7 @@ public static partial class PlantUmlCreator
                         builder.OpenPartition(partitionLine);
                     }
                 }
-                currentlyOverriding = true;
+                currentlyOverriding = !trace.IsWhole;
                 builder.Append(trace.PlantUml ?? "");
                 continue;
             }
@@ -691,6 +702,7 @@ public static partial class PlantUmlCreator
 
         var contentStart = ContentStart(line);
         var trailingBackslash = OddTrailingBackslash(line);
+        var commentEnd = ClosingCommentQuote(line);
         for (var i = 0; i < line.Length; i++)
         {
             var c = line[i];
@@ -744,6 +756,7 @@ public static partial class PlantUmlCreator
             }
 
             if (i == trailingBackslash
+                || i == commentEnd
                 || c == '~'
                 || (c == '%' && IsBuiltinCall(line, i))
                 || (c == '<' && OpensGuillemets(line, i)))
@@ -822,6 +835,17 @@ public static partial class PlantUmlCreator
         var run = 0;
         while (end - run - 1 >= 0 && line[end - run - 1] == '\\') run++;
         return run % 2 == 1 ? end - 1 : -1;
+    }
+
+    /// <summary>
+    /// The index of the <c>'</c> of a <c>'/</c> that ends the line after a <c>/'</c>: the preprocessor takes what is between for a comment wherever
+    /// the <c>/'</c> stands, and <c>a /' b '/</c> was drawn <c>a</c> (measured, #206; with text after the <c>'/</c> it is drawn whole). -1 when the
+    /// line does not end that way.
+    /// </summary>
+    private static int ClosingCommentQuote(ReadOnlySpan<char> line)
+    {
+        var end = line.TrimEnd().Length;
+        return end >= 4 && line[end - 1] == '/' && line[end - 2] == '\'' && line[..(end - 2)].IndexOf("/'") >= 0 ? end - 2 : -1;
     }
 
     /// <summary>
@@ -919,6 +943,16 @@ public static partial class PlantUmlCreator
     }
 
     /// <summary>
+    /// <see cref="EscapeContinuationStart"/> for text that keeps its author's markup: bold that opens the line is theirs. Creole takes a <c>**</c> for
+    /// bold where another closes it and for a bullet where none does (measured: <c>**x** y</c> draws x bold, <c>**x y</c> and <c>** x**</c> an item).
+    /// </summary>
+    internal static string EscapeAuthoredContinuationStart(string line) =>
+        OpensBold().IsMatch(line) ? line : EscapeContinuationStart(line);
+
+    [GeneratedRegex(@"^[ \t]*\*\*(?=\S).*?\*\*", RegexOptions.CultureInvariant)]
+    private static partial Regex OpensBold();
+
+    /// <summary>
     /// A note body in pieces of at most <paramref name="maxLength"/> characters, for diagrams of their own,
     /// cut between lines the way the browser's splitter cuts one (<c>chunkString</c> in
     /// <c>plantuml-browser-render-script.js</c>). Until 3.30.1 the cut fell at exactly
@@ -987,13 +1021,15 @@ public static partial class PlantUmlCreator
         // A block note draws a backslash as written except before `t` (a tab) and before a `~` it then takes with it; a
         // zero-width space parts them, as it does in a payload note (§12.5, §12.6: `C:\temp` drew `C:` and a tab).
         var backslashPair = line.Contains("\\t", StringComparison.Ordinal) || line.Contains("\\~", StringComparison.Ordinal);
-        if (head is null && trailingBackslash < 0 && !loneReturn && !backslashPair) return line;
+        var commentEnd = ClosingCommentQuote(line);
+        if (head is null && trailingBackslash < 0 && commentEnd < 0 && !loneReturn && !backslashPair) return line;
 
         var sb = new StringBuilder(line.Length + 16);
         for (var i = 0; i < line.Length; i++)
         {
             if (i == contentStart && head is not null) sb.Append(head);
             else if (i == trailingBackslash) sb.Append(CodePoint('\\'));
+            else if (i == commentEnd) sb.Append(CodePoint('\''));
             else if (line[i] == '\r' && i < line.Length - 1) sb.Append(CodePoint('\r'));
             else if (line[i] == '\\' && i + 1 < line.Length && line[i + 1] is 't' or '~') sb.Append('\\').Append("<U+200B>");
             else sb.Append(line[i]);
@@ -1073,10 +1109,16 @@ public static partial class PlantUmlCreator
     /// space keeps the decoded backslash from reading the next character (a step bar's doc string and cells use the same
     /// form, §12.5; measured in all four statement kinds on both engines, §12.6). Its other markup still styles it.
     /// </summary>
-    internal static string EscapeOneLineMarkup(string text)
+    /// <param name="text">The text, which ends the statement it is written into.</param>
+    /// <param name="asBefore">As a release before the one that escapes a comment's end wrote it, which a bar read back from a capture is compared with.</param>
+    internal static string EscapeOneLineMarkup(string text, bool asBefore = false)
     {
         var escaped = EscapeLoaderMarkup(text);
-        return string.IsNullOrEmpty(escaped) || !escaped.Contains('\\') ? escaped : escaped.Replace("\\", "<U+005C><U+200B>");
+        if (string.IsNullOrEmpty(escaped))
+            return escaped;
+        if (!asBefore && ClosingCommentQuote(escaped) is >= 0 and var end)
+            escaped = escaped[..end] + CodePoint('\'') + escaped[(end + 1)..];
+        return escaped.Contains('\\') ? escaped.Replace("\\", "<U+005C><U+200B>") : escaped;
     }
 
     /// <summary>The characters XML 1.0 cannot hold: the C0 controls but a tab, a line feed and a carriage return, U+FFFE and U+FFFF.</summary>

@@ -1,0 +1,40 @@
+== the published 5.35.2 Kronikol.dll
+Total tests: 327  Passed: 312  Failed: 15 
+Tool.DrawnAssertionsTests.A_call_logged_between_the_halves_of_an_assertion_is_drawn
+Tool.DrawnAssertionsTests.A_diagram_split_in_parts_lists_each_assertion_once
+Tool.DrawnAssertionsTests.A_report_with_no_assertion_says_how_to_get_them_and_names_no_option
+Tool.DrawnAssertionsTests.A_test_with_no_steps_lists_every_assertion_it_made
+Tool.DrawnAssertionsTests.An_assertion_under_a_step_is_listed_once_at_its_step
+Tool.DrawnAssertionsTests.An_assertion_with_no_source_line_is_matched_by_its_text
+Tool.DrawnAssertionsTests.Failed_lists_a_failed_assertion_no_step_holds_and_never_says_none_failed
+Tool.DrawnAssertionsTests.Grep_finds_the_text_and_the_message_of_an_assertion_no_step_holds
+Tool.DrawnAssertionsTests.One_line_asserting_in_a_step_and_out_of_it_is_two_assertions
+Tool.DrawnAssertionsTests.Text_the_note_escapes_or_wraps_is_listed_as_the_step_list_has_it(expression: "query.Should().Be(\"SELECT * FROM Or
+Tool.DrawnAssertionsTests.Text_the_note_escapes_or_wraps_is_listed_as_the_step_list_has_it(expression: "text.Should().Contain(\"**bold** //p
+Tool.DrawnAssertionsTests.Text_the_note_escapes_or_wraps_is_listed_as_the_step_list_has_it(expression: "token.Should().Be(\"aaaaaaaaaaaaaaaa
+Tool.DrawnAssertionsTests.The_address_it_prints_is_the_note_that_draws_the_assertion
+Tool.DrawnAssertionsTests.Two_assertions_logged_at_once_are_both_drawn
+Tool.DrawnAssertionsTests.With_the_step_list_option_off_every_assertion_is_still_listed
+
+== the prototype
+Total tests: 327  Passed: 325  Failed: 2 
+Tool.ConfidentNegativeTests.A_run_that_tracks_no_assertions_says_that_rather_than_that_none_failed
+Tool.ConfidentNegativeTests.The_option_is_only_blamed_when_it_could_be_the_cause
+
+
+== the core suite's PlantUml namespace on the prototype (R1 and R2 together)
+ Kronikol.Tests Total: 1135, Errors: 0, Failed: 0, Skipped: 0, Not Run: 0, Time: 329.179s
+
+== its Tool namespace, but for QueryScriptEndToEndTests, which builds query.cs over and over and did not finish on the loaded machine
+ Kronikol.Tests Total: 1420, Errors: 0, Failed: 8, Skipped: 1, Not Run: 0, Time: 187.901s
+Tool.ConfidentNegativeTests.A_run_that_tracks_no_assertions_says_that_rather_than_that_none_failed
+Tool.ConfidentNegativeTests.The_option_is_only_blamed_when_it_could_be_the_cause
+Tool.CountFlagTests.Every_verb_that_takes_count_is_held_to_it
+Tool.DrawnAssertionsTests.An_assertion_with_no_source_line_is_matched_by_its_text
+Tool.QueryCultureTests.Every_verb_is_held_to_it
+Tool.QueryTestIdTests.Every_fact_the_engine_holds_about_a_scenario_reaches_its_row_or_is_excluded_for_a_reason
+Tool.SkillDriftTests.Every_query_verb_has_an_entry_in_the_flag_reference
+Tool.SkillDriftTests.The_json_row_names_every_verb_that_takes_json
+
+The first two pin the false premise (section 10). DrawnAssertionsTests' one had a wrong expectation about capitals in this build, corrected
+since: it passes above. The other five are guards that a new verb and a new fact about a scenario must satisfy, which R2's prototype does not yet.

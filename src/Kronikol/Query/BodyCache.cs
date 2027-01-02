@@ -96,3 +96,16 @@ internal sealed class BodyCache(ReportIndex index) : IDisposable
         _stream.Dispose();
     }
 }
+
+/// <summary>
+/// Reads diagrams for a verb that may not need one: nothing is opened until the first is asked for, so a listing that the steps
+/// answer alone costs what it did (#206).
+/// </summary>
+internal sealed class DiagramReader(ReportIndex index) : IDisposable
+{
+    private BodyCache? _cache;
+
+    public string? Read(Slice slice) => (_cache ??= new BodyCache(index)).ReadSlice(slice);
+
+    public void Dispose() => _cache?.Dispose();
+}

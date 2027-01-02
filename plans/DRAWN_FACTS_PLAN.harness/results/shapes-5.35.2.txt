@@ -1,0 +1,38 @@
+$ kronikol query assertions .
+✓ s11/0.0   Response status code should be OK
+     at Shapes.cs:80
+1 assertions
+
+$ kronikol query assertions Reports --failed
+no assertion failed — 1 tracked, all passed
+5 scenarios failed without reaching a tracked assertion — `failures` has the message
+
+$ kronikol query assertions Reports --count
+1
+
+$ kronikol query grep Reports Before
+"Before" is not in bodies, uris, steps, assertions, names, errors
+--in bodies,uris,steps,assertions,names,errors,headers,notes widens the search · notes are searched last because they are the expensive one
+
+$ kronikol query trace Reports s1/i0
+trace 19f3f418… — 2 calls across 1 scenario
+  +0 ms     s1/i0     Orders Api   GET /orders/1                                      OK       span f20cb413
+  +109 ms   s1/i1     Stock Service GET /stock/1                                       OK       span d24cab5c
+parent span ids are not captured — this is the chronology of the trace, not its tree
+
+$ kronikol query sizes .
+TestRunReport.krkl: 7,754 bytes on disk, 68,388 as JSON, 68,388 decoded · formatVersion 3
+part                          stored       decoded  share
+steps                            381           381   0.6%  0 of them keys holding null or nothing
+calls                         30,813        30,813  45.1%  everything in a call but its body
+bodies                           925           925   1.4%  28 bodies, 28 distinct: 617 decoded
+diagrams                      25,255        25,255  36.9%
+annotations                        0             0   0.0%
+internal-flow segments             0             0   0.0%
+whole-test flow                    0             0   0.0%
+whitespace                         0             0   0.0%  outside strings
+other                         11,014        11,014  16.1%
+
+The 10 largest of 12 scenarios, decoded:
+s5            13,221  19.3%  Shapes Tests / Assertions from parallel tasks
+

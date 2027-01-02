@@ -274,10 +274,34 @@ internal static class DiagramWidth
             // markJoins: an assertion note IS copied back out, unlike a label or a step bar, so its
             // breaks have to be reversible. The pieces come back already carrying their markers.
             var pieces = WrapLines(line, MaxNoteTextLineChars, markJoins: true);
-            foreach (var piece in pieces)
-                wrapped.Add(PlantUmlCreator.EscapePreprocessorLine(piece));
+            // A line the wrap starts is the middle of somebody's sentence, so what creole reads at a line's start is text there as well: an
+            // assertion on `(m.Status == "Open")` lost its `==` and had the rest drawn as a heading (#206). The author's own line starts are theirs.
+            for (var i = 0; i < pieces.Count; i++)
+                wrapped.Add(PlantUmlCreator.EscapePreprocessorLine(i == 0 ? pieces[i] : PlantUmlCreator.EscapeAuthoredContinuationStart(pieces[i])));
         }
 
+        return string.Join("\n", wrapped);
+    }
+
+    /// <summary>
+    /// Captured text as the body of a block note, after a <paramref name="prefix"/> that is Kronikol's own: an assertion's label, and the message it
+    /// failed with. <see cref="WrapBlockNoteBody"/>'s text holds markup its author wrote; this holds none, and is drawn as it was captured.
+    /// <para>
+    /// Each line is broken first and its pieces are escaped after that. The other way round, a token with one character of markup in it was never
+    /// broken, because the wrap cuts no word that holds a tag: a URL with a <c>~</c>, 710 px wide, drew 3 584. And a cut that fell between an
+    /// escape's <c>~</c> and its character left the break in the text that is read back (#206).
+    /// </para>
+    /// </summary>
+    internal static string WrapCapturedNoteText(string prefix, string text)
+    {
+        // The loader's escapes come after creole's, which leaves the breaks a one-line statement ends at: a reader of the note's lines would take
+        // them for line ends.
+        static string Escaped(string piece) => PlantUmlCreator.EscapeLoaderMarkup(PlantUmlCreator.EscapeCreoleMarkup(piece));
+
+        var wrapped = new List<string>();
+        foreach (var line in (prefix + text).Replace("\r\n", "\n").Replace('\r', '\n').Split('\n'))
+            WrapOneLine(line, MaxNoteTextLineChars, wrapped, markJoins: true, escape: piece =>
+                wrapped.Count == 0 && piece.StartsWith(prefix, StringComparison.Ordinal) ? prefix + Escaped(piece[prefix.Length..]) : Escaped(piece));
         return string.Join("\n", wrapped);
     }
 
@@ -317,12 +341,17 @@ internal static class DiagramWidth
     internal static string ElideCell(string cell, int budget = MaxTableCellChars) =>
         cell.Length <= budget ? cell : cell[..(budget - 1)] + "…";
 
-    /// <summary>Appends <paramref name="line"/> to <paramref name="into"/>, broken between its atoms.</summary>
-    private static void WrapOneLine(string line, int budget, List<string> into, bool markJoins = false)
+    /// <summary>
+    /// Appends <paramref name="line"/> to <paramref name="into"/>, broken between its atoms. With <paramref name="escape"/> the line is captured text,
+    /// which holds no markup and so can be cut in any word, and each piece goes through it before its marker is added.
+    /// </summary>
+    private static void WrapOneLine(string line, int budget, List<string> into, bool markJoins = false, Func<string, string>? escape = null)
     {
+        string Written(string piece) => escape is null ? piece : escape(piece);
+
         if (line.Length <= budget)
         {
-            into.Add(line);
+            into.Add(Written(line));
             return;
         }
 
@@ -341,12 +370,12 @@ internal static class DiagramWidth
             // inside a token or loses one between words.
             if (started && current.Length + 1 + atom.Length > budget)
             {
-                into.Add(current + spaceJoin);
+                into.Add(Written(current.ToString()) + spaceJoin);
                 current.Clear();
                 started = false;
             }
 
-            if (atom.Length <= budget || !CanSplit(atom))
+            if (atom.Length <= budget || (escape is null && !CanSplit(atom)))
             {
                 if (started) current.Append(' ');
                 current.Append(atom);
@@ -356,25 +385,17 @@ internal static class DiagramWidth
 
             // A word no line could hold and no space in it to break at. Cutting it is the only way to
             // bound the width, and it is safe precisely because CanSplit ruled out markup. The pieces
-            // are whole lines rather than words, so no space is introduced into the middle of a word.
-            if (started)
-            {
-                into.Add(current + spaceJoin);
-                current.Clear();
-                started = false;
-            }
-
+            // are whole lines rather than words, so no space is introduced into the middle of a word. The
+            // line before it has been written, as nothing fits beside a word like this.
             for (var at = 0; at < atom.Length;)
             {
                 var length = Math.Min(budget, atom.Length - at);
-                // Never between the two halves of a character written as two code units (an emoji, say): each half
-                // alone draws as U+FFFD.
-                if (length > 1 && at + length < atom.Length && char.IsHighSurrogate(atom[at + length - 1]))
-                    length--;
+                if (at + length < atom.Length)
+                    length -= HeldBack(atom, at, at + length, isCaptured: escape is not null, isJoined: markJoins);
                 var piece = atom.Substring(at, length);
                 at += length;
                 if (at < atom.Length)
-                    into.Add(piece + hardJoin);
+                    into.Add(Written(piece) + hardJoin);
                 else
                     current.Append(piece); // the tail carries on, so the next atom can join it
             }
@@ -382,7 +403,32 @@ internal static class DiagramWidth
         }
 
         if (started)
-            into.Add(current.ToString());
+            into.Add(Written(current.ToString()));
+    }
+
+    /// <summary>
+    /// How many of the characters before <paramref name="end"/>, where a line that starts at <paramref name="start"/> is about to be cut, belong on the
+    /// next one, as they mean something only with what follows them: the first half of a character written as two code units (an emoji, say), each
+    /// half of which alone draws as U+FFFD; a captured <c>&lt;</c>, which is escaped by what follows it, and which a reader that joins the two lines
+    /// again would take for the start of a code point or a tag; and, where a reader does join them, the <c>~</c> an author escapes the next character
+    /// with, a run of them whole, as it joins no line that ends in one. A step's bar is never joined, and an earlier release's has to be known by its
+    /// breaks (<see cref="StepBarPlantUml.DrawsStep"/>).
+    /// </summary>
+    private static int HeldBack(string word, int start, int end, bool isCaptured, bool isJoined)
+    {
+        if (end - start < 2)
+            return 0;
+        if (char.IsHighSurrogate(word[end - 1]))
+            return 1;
+        if (isCaptured)
+            return word[end - 1] == '<' ? 1 : 0;
+        if (!isJoined)
+            return 0;
+
+        var tildes = 0;
+        while (tildes < end - start && word[end - 1 - tildes] == '~')
+            tildes++;
+        return tildes < end - start ? tildes : 0;
     }
 
     /// <summary>

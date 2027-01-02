@@ -1,0 +1,2 @@
+3271 characters in all; its span section:
+Activity Spans 18 total span(s) in InternalFlowSpanStore. Discovered Activity Sources Source Spans Status Repro.Orders 9 ✓ tracked Microsoft.AspNetCore 6 ✓ tracked System.Net.Http 3 ✓ tracked

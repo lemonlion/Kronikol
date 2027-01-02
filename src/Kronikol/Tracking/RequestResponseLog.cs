@@ -131,6 +131,14 @@ public record RequestResponseLog(
     /// </summary>
     public DiagramMarkerKind MarkerKind { get; set; }
 
+    /// <summary>
+    /// A half of a fragment that is whole in its first half (<see cref="DefaultTrackingDiagramOverride.InsertPlantUml(string, string, DiagramMarkerKind)"/>),
+    /// not of a block that stands in for the calls inside it, which two records of the same shape also write, whatever its kind. Set by what
+    /// inserts and never written out, so a pair read back from a capture goes by its kind: a step's, an assertion's and a row's are whole, and
+    /// a <see cref="DiagramMarkerKind.Custom"/> one is taken for a block, as it always was.
+    /// </summary>
+    internal bool IsWhole { get; init; }
+
     public string? PlantUml { get; set; }
     public string[]? FocusFields { get; set; }
     public DateTimeOffset? Timestamp { get; set; }
@@ -280,7 +288,7 @@ public enum DiagramMarkerKind
     /// <summary>The bar that opens a Gherkin step. Already structured in the report's <c>steps</c>.</summary>
     Step,
 
-    /// <summary>A tracked assertion's note. Already structured as an assertion sub-step.</summary>
+    /// <summary>A tracked assertion's note. An assertion sub-step as well when Kronikol had a step open as it ran, and otherwise the only record of it.</summary>
     Assertion,
 
     /// <summary>The band marking which row of a tabular input the following calls belong to.</summary>

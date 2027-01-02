@@ -5638,8 +5638,9 @@ public static class ReportGenerator
 
     /// <summary>
     /// One scenario-level annotation: a diagram marker that carries information found nowhere else in the
-    /// data file. Step and assertion markers are deliberately excluded — those are already structured in
-    /// <c>steps</c>, and repeating them would be duplication rather than disclosure.
+    /// data file. Step and assertion markers are deliberately excluded: a step is in <c>steps</c>, and so is an
+    /// assertion Kronikol had one open for; any other assertion is in the diagram's source, its note whole, where
+    /// <c>kronikol query assertions</c> reads it (#206).
     /// </summary>
     internal sealed record ScenarioAnnotation(int Index, DiagramMarkerKind Kind, string Text);
 
@@ -8511,7 +8512,7 @@ public static class ReportGenerator
                                         ["annotations"] = new Dictionary<string, object?>
                                         {
                                             ["type"] = "array",
-                                            ["description"] = "Diagram markers that carry information found nowhere else: which row of a tabular input was in flight, and fragments the test author injected. Step and assertion markers are excluded — those are already structured in steps.",
+                                            ["description"] = "Diagram markers that carry information found nowhere else: which row of a tabular input was in flight, and fragments the test author injected. Step and assertion markers are excluded: a step is in steps, and so is an assertion Kronikol had a step open for; any other assertion is a note in diagrams alone, which kronikol query assertions lists too.",
                                             ["items"] = new Dictionary<string, object?>
                                             {
                                                 ["type"] = "object",

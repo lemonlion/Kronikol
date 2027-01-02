@@ -454,6 +454,18 @@ public class FailuresDigestGeneratorTests
         }
     ];
 
+    [Fact]
+    public void A_failing_step_whose_file_is_known_and_its_line_is_not_names_the_file_alone()
+    {
+        var features = WithSteps();
+        features[0].Scenarios[2].Steps![1].SourceLine = null;
+
+        var markdown = Generate(features, CallLogs()).Markdown;
+
+        Assert.Contains("(OrderTests.cs)", markdown);
+        Assert.DoesNotContain("OrderTests.cs:", markdown);
+    }
+
     private static Feature[] WithSteps()
     {
         var features = OneFailure();

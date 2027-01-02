@@ -1969,12 +1969,17 @@
     window._stripNoteEmphasis = function(line) {
         var cr = /\r$/.test(line) ? '\r' : '';
         var peeled = peelEmphasis(cr ? line.slice(0, -1) : line);
-        return peeled.indent + peeled.content.replace(NOTE_FONT_TAG, '') + cr;
+        return peeled.indent + withoutFontTags(peeled.content) + cr;
     };
     // A form body's grey `&` after each field (PlantUmlCreator.FormatFormFieldLines): Kronikol's markup, which the copies
-    // and the box drop, keeping the `&` (5.4.0; the copies kept it as text before).
-    var NOTE_FONT_TAG = /<\/?font\b[^>]*>/g;
-    var NOTE_FONT_TAIL = /^([\s\S]*?)<font color="([^"]*)">([\s\S]*)$/;
+    // and the box drop, keeping the `&` (5.4.0; the copies kept it as text before). A font tag of the payload's own has its
+    // escape's `~` before it and is text: it went as the divider's does and left the `~` behind, and the box drew the rest
+    // of its line in the tag's colour (#206).
+    var NOTE_FONT_TAG = /(~?)<\/?font\b[^>]*>/g;
+    var NOTE_FONT_TAIL = /^([\s\S]*?[^~]|)<font color="([^"]*)">([\s\S]*)$/;
+    function withoutFontTags(line) {
+        return line.replace(NOTE_FONT_TAG, function(tag, escaped) { return escaped ? tag : ''; });
+    }
 
     var _measureCtx = null;
     // A line's painted width in the note's face: the widest line by characters is not the widest drawn (bold, a smaller
@@ -2016,7 +2021,7 @@
         var widest = '', widestPx = -1;
         for (var i = 0; i < bodyLines.length; i++) {
             // a form body's divider markup paints in its own ink: it never reaches the clear row
-            var line = bodyLines[i].replace(/\r$/, '').replace(NOTE_FONT_TAG, '');
+            var line = withoutFontTags(bodyLines[i].replace(/\r$/, ''));
             var peeled = peelEmphasis(line);
             var px = paintedWidth(peeled.indent + shownNoteLine(peeled.content, yaml), peeled.tags, base);
             if (px > widestPx) { widestPx = px; widest = line; }
@@ -2132,7 +2137,7 @@
             var divider = NOTE_FONT_TAIL.exec(p.content);
             return {
                 indent: p.indent, tags: p.tags, text: shownNoteLine(divider ? divider[1] : p.content, record.yaml),
-                tail: divider ? { color: divider[2], text: shownNoteLine(divider[3].replace(NOTE_FONT_TAG, ''), record.yaml) } : null
+                tail: divider ? { color: divider[2], text: shownNoteLine(withoutFontTags(divider[3]), record.yaml) } : null
             };
         });
     }

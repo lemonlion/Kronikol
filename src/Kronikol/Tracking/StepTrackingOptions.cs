@@ -18,6 +18,6 @@ public record StepTrackingOptions
     /// <summary>Whether to insert step delimiter hnotes into sequence diagrams when top-level steps start. Default: true.</summary>
     public bool ShowStepDelimiters { get; set; } = true;
 
-    /// <summary>Whether tracked assertions (via Track.That) appear as sub-steps in the report step list. Default: true.</summary>
+    /// <summary>Whether a tracked assertion is also a sub-step of the step Kronikol has open as it runs. One made while it has none open is in the sequence diagram alone, whatever this says, and <c>kronikol query assertions</c> lists every one either way. Default: true.</summary>
     public bool IncludeTrackedAssertionsInStepList { get; set; } = true;
 }

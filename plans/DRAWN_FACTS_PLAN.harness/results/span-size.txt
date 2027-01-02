@@ -1,0 +1,5 @@
+1711 spans recorded, 2139 captured
+without spans                        5,059,780 bytes as JSON   +0.0%     267,711 compressed   +0.0%
+as proposed                          5,454,676 bytes as JSON   +7.8%     307,849 compressed  +15.0%
+without span ids                     5,406,768 bytes as JSON   +6.9%     294,214 compressed   +9.9%
+without span and trace ids           5,329,773 bytes as JSON   +5.3%     289,450 compressed   +8.1%

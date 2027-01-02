@@ -1,0 +1,92 @@
+$ kronikol query assertions Reports
+✓ s0/d0/n3 Response status code should be OK
+     at Tests.cs:92
+✗ s0/d0/n4 Body should contain "41 left"
+     Expected body "{"id":4,"stock":"40 left"}" to contain "41 left".
+     at Tests.cs:94
+✓ s1/d0/n3 First response should not be null
+     at Tests.cs:72
+✓ s1/d0/n4 First response status code should be OK
+     at Tests.cs:73
+✓ s1/d0/n5 Body should contain "10 left"
+     at Tests.cs:75
+✓ s2/d0/n3 First response status code should be OK
+     at Tests.cs:82
+✓ s2/d0/n7 Second response status code should be OK
+     at Tests.cs:84
+✓ s3/d0/n3 Response status code should be OK
+     at Shapes.cs:60
+✓ s4/d0/n3 Response status code should be OK
+     at Shapes.cs:60
+✓ s5/d0/n12 Response status code should be OK
+     at Shapes.cs:69
+✓ s5/d0/n13 Response status code should be OK
+     at Shapes.cs:69
+✓ s5/d0/n14 Response status code should be OK
+     at Shapes.cs:69
+✓ s5/d0/n15 Response status code should be OK
+     at Shapes.cs:69
+✓ s6/d0/n3 Markup should contain "**stars** //slashes//"
+     at Shapes.cs:38
+✗ s6/d0/n4 Long token should be new string('a', 299) + "b"
+     Expected longToken to be the same string, but they differ at index 299: ↓ (actual) "…aaaaaaaaaaa" "…aaaaaaaaaab" ↑ (expected).
+     at Shapes.cs:40
+✗ s7/d0/n3 Actual should be equivalent to '{ id = 5, stock = 51 left, note = x }'
+     Expected property actual.stock to be "51 left", but "50 left" differs near "0 l" (index 1). Expected prope … about the order of items in byte arrays - Without automatic conversion.
+     at Shapes.cs:30
+✗ s8/d0/n0 Total should be 5, "the test wants a failure"
+     Expected total to be 5 because the test wants a failure, but found 4.
+     at Shapes.cs:21
+✓ s9/d0/n0 Total should be 4
+     at Shapes.cs:14
+✗ s10/d0/n3 Response status code should be Accepted
+     Expected response.StatusCode to be HttpStatusCode.Accepted {value: 202}, but found HttpStatusCode.OK {value: 200}.
+     at Shapes.cs:49
+✓ s10/d0/n4 Response headers should be empty
+     at Shapes.cs:50
+✓ s11/0.0  Response status code should be OK
+     at Shapes.cs:80
+✓ s11/d0/n0 Before should be 1
+     at Shapes.cs:77
+✓ s11/d0/n5 After should be 2
+     at Shapes.cs:83
+23 assertions · … marks cut text — note s7/d0/n3 prints the message whole
+
+$ kronikol query assertions Reports --failed
+✗ s0/d0/n4 Body should contain "41 left"
+     Expected body "{"id":4,"stock":"40 left"}" to contain "41 left".
+     at Tests.cs:94
+✗ s6/d0/n4 Long token should be new string('a', 299) + "b"
+     Expected longToken to be the same string, but they differ at index 299: ↓ (actual) "…aaaaaaaaaaa" "…aaaaaaaaaab" ↑ (expected).
+     at Shapes.cs:40
+✗ s7/d0/n3 Actual should be equivalent to '{ id = 5, stock = 51 left, note = x }'
+     Expected property actual.stock to be "51 left", but "50 left" differs near "0 l" (index 1). Expected prope … about the order of items in byte arrays - Without automatic conversion.
+     at Shapes.cs:30
+✗ s8/d0/n0 Total should be 5, "the test wants a failure"
+     Expected total to be 5 because the test wants a failure, but found 4.
+     at Shapes.cs:21
+✗ s10/d0/n3 Response status code should be Accepted
+     Expected response.StatusCode to be HttpStatusCode.Accepted {value: 202}, but found HttpStatusCode.OK {value: 200}.
+     at Shapes.cs:49
+5 assertions · … marks cut text — note s7/d0/n3 prints the message whole
+
+$ kronikol query assertions Reports --count
+23
+
+$ kronikol query grep Reports Before
+s11/d0/n0 assertion  Before should be 1
+1 hits
+
+$ kronikol query assertions r-5.11.0
+✓ s1/d0/n3 First response should not be null
+     at Tests.cs:72
+✓ s1/d0/n4 First response status code should be OK
+     at Tests.cs:73
+✓ s1/d0/n5 Body should contain "10 left"
+     at Tests.cs:75
+✓ s2/d0/n3 First response status code should be OK
+     at Tests.cs:82
+✓ s2/d0/n7 Second response status code should be OK
+     at Tests.cs:84
+5 assertions
+

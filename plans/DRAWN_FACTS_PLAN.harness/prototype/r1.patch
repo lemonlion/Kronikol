@@ -1,0 +1,813 @@
+diff --git a/src/Kronikol/PlantUml/PlantUmlCreator.cs b/src/Kronikol/PlantUml/PlantUmlCreator.cs
+index cb803d37..fc7aa40e 100644
+--- a/src/Kronikol/PlantUml/PlantUmlCreator.cs
++++ b/src/Kronikol/PlantUml/PlantUmlCreator.cs
+@@ -330,6 +330,13 @@ private static PlantUmlResult[] CreatePlantUml(
+                 continue;
+             }
+ 
++            // A step bar, an assertion note and a row band are whole in their first half and stand for nothing between the
++            // two: two flows of one test log theirs interleaved, and taken for blocks, one's note was ignored and a call
++            // logged between the halves was not drawn (#206).
++            var isNarration = trace.MarkerKind is DiagramMarkerKind.Step or DiagramMarkerKind.Assertion or DiagramMarkerKind.Row;
++            if (trace.IsOverrideEnd && isNarration)
++                continue;
++
+             if (trace.IsOverrideEnd)
+             {
+                 currentlyOverriding = false;
+@@ -347,9 +354,7 @@ private static PlantUmlResult[] CreatePlantUml(
+                     // BDD adapters emit the GIVEN step bar before the first setup call); past
+                     // the last real setup trace it belongs to the imminent action and closes
+                     // the partition like the boundary override does.
+-                    var isNarrationMarker = trace.MarkerKind
+-                        is DiagramMarkerKind.Step or DiagramMarkerKind.Assertion or DiagramMarkerKind.Row;
+-                    if (!isNarrationMarker || traceIndex > lastSetupTraceIndex)
++                    if (!isNarration || traceIndex > lastSetupTraceIndex)
+                     {
+                         builder.ClosePartition();
+                         setupPartitionClosed = true;
+@@ -359,7 +364,7 @@ private static PlantUmlResult[] CreatePlantUml(
+                         builder.OpenPartition(partitionLine);
+                     }
+                 }
+-                currentlyOverriding = true;
++                currentlyOverriding = !isNarration;
+                 builder.Append(trace.PlantUml ?? "");
+                 continue;
+             }
+diff --git a/src/Kronikol/Query/DrawnAssertions.cs b/src/Kronikol/Query/DrawnAssertions.cs
+new file mode 100644
+index 00000000..dce8954a
+--- /dev/null
++++ b/src/Kronikol/Query/DrawnAssertions.cs
+@@ -0,0 +1,107 @@
++using System.Globalization;
++using System.Text.RegularExpressions;
++using Kronikol.Tracking;
++
++namespace Kronikol.Query;
++
++/// <summary>A tracked assertion as a diagram's note draws it (#206).</summary>
++/// <param name="Address">The note's address, <c>sN/dK/nJ</c>, which <c>note</c> reads.</param>
++/// <param name="Text">The assertion as the note words it, without its mark.</param>
++/// <param name="Failed">Whether the note's mark is the failing one.</param>
++/// <param name="Message">Why it failed; null for one that passed.</param>
++/// <param name="SourceFile">The bare file name the assertion was written in, when its tracker knew.</param>
++/// <param name="SourceLine">Its line.</param>
++internal sealed record DrawnAssertion(string Address, string Text, bool Failed, string? Message, string? SourceFile, int? SourceLine);
++
++/// <summary>
++/// The tracked assertions a scenario's diagrams draw and its steps do not hold (#206). An assertion becomes a row of the
++/// step list only when a step is open as it runs (<c>Track.LogAssertion</c>), so a test with no steps, or one asserting
++/// before its first step or after its last, has its assertions in the diagram alone. The file holds them there whole: the
++/// text, the result, the failure message and the source line, which this reads back.
++/// </summary>
++internal static partial class DrawnAssertions
++{
++    /// <summary>The stereotype every assertion note opens with, in process, from an ingest and from Kronikol4J.</summary>
++    internal const string Stereotype = "<<assertionNote>>";
++
++    /// <summary>What <paramref name="scenario"/>'s diagrams draw and no step of it holds, in the order they are drawn.</summary>
++    internal static List<DrawnAssertion> OutsideSteps(ScenarioEntry scenario, Func<Slice, string?> read)
++    {
++        var drawn = new List<DrawnAssertion>();
++        for (var d = 0; d < scenario.Diagrams.Count; d++)
++            if (read(scenario.Diagrams[d]) is { } diagram && diagram.Contains(Stereotype, StringComparison.Ordinal))
++                drawn.AddRange(Read(diagram, $"{scenario.Address}/d{d}"));
++        return drawn.Count == 0 ? drawn : Unlisted(drawn, scenario.AllSteps().Select(s => s.Step).Where(s => s.IsAssertion));
++    }
++
++    internal static IEnumerable<DrawnAssertion> Read(string diagram, string diagramAddress)
++    {
++        foreach (var note in PayloadReader.NoteBlocks(diagram, Stereotype))
++        {
++            var text = note.Text;
++            var failed = text.StartsWith(Track.FailSymbol, StringComparison.Ordinal);
++            if (!failed && !text.StartsWith(Track.PassSymbol, StringComparison.Ordinal))
++                continue;
++
++            // A failing note is its label, then the message from the next line on. A passing one is its label alone, which
++            // a report from before the marked line joins (3.0.86) holds on several lines.
++            var lineEnd = failed ? text.IndexOf('\n') : -1;
++            var label = Label(lineEnd < 0 ? text : text[..lineEnd]);
++            var message = lineEnd < 0 ? null : text[(lineEnd + 1)..].Trim();
++            var source = note.Comment is { } comment ? SourceComment().Match(comment) : Match.Empty;
++            yield return new DrawnAssertion($"{diagramAddress}/n{note.Index}", label, failed,
++                string.IsNullOrEmpty(message) ? null : message,
++                source.Success ? source.Groups[1].Value : null,
++                source.Success && int.TryParse(source.Groups[2].Value, NumberStyles.None, CultureInfo.InvariantCulture, out var line) ? line : null);
++        }
++    }
++
++    /// <summary>
++    /// <paramref name="drawn"/> less the ones a step row holds, each row accounting for one note. A row is told from its
++    /// result, its source line and its text; one whose text the note words otherwise, by its result and source line.
++    /// </summary>
++    internal static List<DrawnAssertion> Unlisted(List<DrawnAssertion> drawn, IEnumerable<StepEntry> rows)
++    {
++        var left = new List<DrawnAssertion>(drawn);
++        var unmatched = new List<StepEntry>();
++        foreach (var row in rows)
++        {
++            var at = left.FindIndex(d => SamePlace(d, row) && Words(d.Text) == Words(row.Text));
++            if (at < 0)
++                unmatched.Add(row);
++            else
++                left.RemoveAt(at);
++        }
++
++        foreach (var row in unmatched)
++        {
++            var at = row.SourceFile is null ? -1 : left.FindIndex(d => SamePlace(d, row));
++            if (at >= 0)
++                left.RemoveAt(at);
++        }
++
++        return left;
++    }
++
++    private static bool SamePlace(DrawnAssertion drawn, StepEntry row) =>
++        drawn.Failed == row.Failed && drawn.SourceLine == row.SourceLine
++        && string.Equals(drawn.SourceFile, row.SourceFile, StringComparison.Ordinal);
++
++    // An ingest's row carries the mark its note does, an in-process row does not.
++    private static string Label(string text)
++    {
++        var trimmed = text.Trim();
++        return trimmed.StartsWith(Track.PassSymbol, StringComparison.Ordinal) || trimmed.StartsWith(Track.FailSymbol, StringComparison.Ordinal)
++            ? trimmed[1..].Trim()
++            : trimmed;
++    }
++
++    private static string Words(string text) => Spaces().Replace(Label(text), " ").ToUpperInvariant();
++
++    [GeneratedRegex(@"\s+")]
++    private static partial Regex Spaces();
++
++    /// <summary>The comment <c>Track</c> writes under an assertion's note: its file and line, drawn nowhere.</summary>
++    [GeneratedRegex(@"^'__\^\*__:(.+):L(\d+)\s*$")]
++    private static partial Regex SourceComment();
++}
+diff --git a/src/Kronikol/Query/PayloadReader.cs b/src/Kronikol/Query/PayloadReader.cs
+index cb07b39b..eec08213 100644
+--- a/src/Kronikol/Query/PayloadReader.cs
++++ b/src/Kronikol/Query/PayloadReader.cs
+@@ -237,36 +237,31 @@ public static string Pretty(string body)
+     /// a rendering of a payload rather than a copy of it, so when what the user saw in the HTML cannot be
+     /// found in the captured content, this is where it is.
+     /// </summary>
+-    public static List<(int Index, string Text)> Notes(string diagram)
++    public static List<(int Index, string Text)> Notes(string diagram) =>
++        NoteBlocks(diagram, wanted: null).ConvertAll(note => (note.Index, note.Text));
++
++    /// <summary>
++    /// The same blocks with the PlantUML comment on the line under one, which nothing draws (an assertion's source line,
++    /// #206); null when there is none. With <paramref name="wanted"/>, only the notes whose directive line holds it, numbered
++    /// among all of them: a diagram's payload notes are most of a report, and reading them back costs a decode each.
++    /// </summary>
++    internal static List<(int Index, string Text, string? Comment)> NoteBlocks(string diagram, string? wanted)
+     {
+-        var notes = new List<(int, string)>();
+-        var lines = diagram.ReplaceLineEndings("\n").Split('\n');
++        var notes = new List<(int, string, string?)>();
+         var current = new StringBuilder();
++        var index = 0;
+         var inNote = false;
++        var keep = false;
++        // The note a comment on this line would belong to: the one the line before closed.
++        var closed = -1;
+ 
+-        foreach (var line in lines)
++        foreach (var line in diagram.AsSpan().EnumerateLines())
+         {
+-            var trimmed = line.TrimStart();
+-
+-            if (!inNote && IsNoteOpener(trimmed))
++            if (closed >= 0)
+             {
+-                // A colon anywhere on the directive line marks PlantUML's one-line form (the rule the
+-                // browser render script and the search normalizer use): its text follows a spaced
+-                // " : ", while a step-delimiter bar's unspaced colon (#black:<color:white>…, or the
+-                // styled body form's ">>: ") is a bar, not a payload note — it must neither be
+-                // extracted nor flip the reader into note mode and swallow the notes after it.
+-                // A directive line without any colon is a block note running to `end note`.
+-                if (trimmed.Contains(':'))
+-                {
+-                    var colon = trimmed.IndexOf(" : ", StringComparison.Ordinal);
+-                    if (colon >= 0)
+-                        notes.Add((notes.Count, NoteSourceText.Decode(trimmed[(colon + 3)..].Trim())));
+-                    continue;
+-                }
+-
+-                inNote = true;
+-                current.Clear();
+-                continue;
++                if (line.StartsWith("'"))
++                    notes[closed] = notes[closed] with { Item3 = line.ToString() };
++                closed = -1;
+             }
+ 
+             if (inNote)
+@@ -276,12 +271,45 @@ public static string Pretty(string body)
+                 {
+                     // The note as it is drawn: 3.30.1 writes what PlantUML would act on as code points, and a line
+                     // the width bound cut is joined again, so a search finds what the reader saw.
+-                    notes.Add((notes.Count, NoteSourceText.Decode(current.ToString().TrimEnd())));
++                    if (keep)
++                    {
++                        notes.Add((index, NoteSourceText.Decode(current.ToString().TrimEnd()), null));
++                        closed = notes.Count - 1;
++                    }
++                    index++;
+                     inNote = false;
+-                    continue;
+                 }
+-                current.Append(line).Append('\n');
++                else if (keep)
++                    current.Append(line).Append('\n');
++                continue;
+             }
++
++            var trimmed = line.TrimStart();
++            if (!IsNoteOpener(trimmed))
++                continue;
++
++            keep = wanted is null || trimmed.Contains(wanted, StringComparison.Ordinal);
++
++            // A colon anywhere on the directive line marks PlantUML's one-line form (the rule the
++            // browser render script and the search normalizer use): its text follows a spaced
++            // " : ", while a step-delimiter bar's unspaced colon (#black:<color:white>…, or the
++            // styled body form's ">>: ") is a bar, not a payload note — it must neither be
++            // extracted nor flip the reader into note mode and swallow the notes after it.
++            // A directive line without any colon is a block note running to `end note`.
++            if (trimmed.Contains(':'))
++            {
++                var colon = trimmed.IndexOf(" : ", StringComparison.Ordinal);
++                if (colon >= 0)
++                {
++                    if (keep)
++                        notes.Add((index, NoteSourceText.Decode(trimmed[(colon + 3)..].Trim().ToString()), null));
++                    index++;
++                }
++                continue;
++            }
++
++            inNote = true;
++            current.Clear();
+         }
+ 
+         return notes;
+@@ -296,12 +324,12 @@ public static string Pretty(string body)
+     /// stereotype — the event notes Kronikol emits open with <c>note&lt;&lt;eventNote&gt;&gt; right</c>,
+     /// no space after <c>note</c>, which a bare <c>StartsWith("note ")</c> misses.
+     /// </summary>
+-    private static bool IsNoteOpener(string trimmed)
++    private static bool IsNoteOpener(ReadOnlySpan<char> trimmed)
+     {
+         var i = 0;
+         if (i < trimmed.Length && (trimmed[i] == 'h' || trimmed[i] == 'r'))
+             i++;
+-        if (!trimmed.AsSpan(i).StartsWith("note", StringComparison.Ordinal))
++        if (!trimmed[i..].StartsWith("note", StringComparison.Ordinal))
+             return false;
+         i += 4;
+         return i < trimmed.Length && (trimmed[i] == ' ' || trimmed[i] == '<');
+diff --git a/src/Kronikol/Query/QueryCommand.Narrative.cs b/src/Kronikol/Query/QueryCommand.Narrative.cs
+index eecc555e..8647ddf0 100644
+--- a/src/Kronikol/Query/QueryCommand.Narrative.cs
++++ b/src/Kronikol/Query/QueryCommand.Narrative.cs
+@@ -551,12 +551,28 @@ private static int Assertions(ReportIndex index, QueryOptions options, QueryWrit
+         // `assertions` prints one address per assertion, under a JSON field literally named `address`.
+         // Feeding one back used to return every assertion in the scenario: the verb that printed the
+         // address could not use it, and answered with a strictly wider set at exit 0.
+-        var rows = new List<(ScenarioEntry Scenario, string Path, StepEntry Step)>();
+-        foreach (var scenario in scope)
+-        foreach (var (path, _, step) in scenario.AllSteps())
+-            if (step.IsAssertion && (!options.Failed || step.Failed)
+-                && (stepScope is null || Address.PathCoveredBy(path, stepScope)))
+-                rows.Add((scenario, path, step));
++        var tracked = new List<AssertionRow>();
++        BodyCache? cache = null;
++        try
++        {
++            foreach (var scenario in scope)
++            {
++                foreach (var (path, _, step) in scenario.AllSteps())
++                    if (step.IsAssertion && (stepScope is null || Address.PathCoveredBy(path, stepScope)))
++                        tracked.Add(new AssertionRow(scenario, $"{scenario.Address}/{path}", path, step.Text, step.Failed, step.FailureMessage, step.SourceFile, step.SourceLine));
++
++                // What no step holds is drawn all the same (#206), and has no step address to be scoped by.
++                if (stepScope is null && scenario.Diagrams.Count > 0)
++                    foreach (var drawn in DrawnAssertions.OutsideSteps(scenario, slice => (cache ??= new BodyCache(index)).ReadSlice(slice)))
++                        tracked.Add(new AssertionRow(scenario, drawn.Address, null, drawn.Text, drawn.Failed, drawn.Message, drawn.SourceFile, drawn.SourceLine));
++            }
++        }
++        finally
++        {
++            cache?.Dispose();
++        }
++
++        var rows = options.Failed ? tracked.Where(row => row.Failed).ToList() : tracked;
+ 
+         if (options.Count)
+         {
+@@ -568,34 +584,29 @@ private static int Assertions(ReportIndex index, QueryOptions options, QueryWrit
+         {
+             // "no assertions failed" was printed over a run with fifteen failures, and the remedy named an
+             // option that was already on. Two different states were being answered with one sentence, and
+-            // the one the reader is in decides what to do next: a report that tracks no assertions at all
+-            // (the option), against a report that tracks them and had none fail (the failure was not at an
++            // the one the reader is in decides what to do next: a report that tracks no assertions at all,
++            // against a report that tracks them and had none fail (the failure was not at an
+             // assertion - the test threw first, which is a per-failure fact, not a per-project one).
+             // Either way, if the report says scenarios failed, the answer must not read as "nothing did".
+-            var tracked = scope.Sum(s => s.AllSteps().Count(row => row.Step.IsAssertion
+-                                                                   && (stepScope is null || Address.PathCoveredBy(row.Path, stepScope))));
+             var failedScenarios = index.Scenarios.Count(s => s.Failed);
+             var still = failedScenarios > 0
+                 ? $" · {failedScenarios} scenario{(failedScenarios == 1 ? "" : "s")} failed — `failures` has the message and the failing step"
+                 : "";
+ 
+-            if (tracked == 0)
++            if (tracked.Count == 0)
+             {
+-                writer.Note("this report tracks no assertions");
+-                writer.Footer("assertions reach the data file only when IncludeTrackedAssertionsInStepList is on" + still);
++                writer.Note(options.Positional.Count == 0
++                    ? "no tracked assertions: no step of this report holds one, and no diagram draws one"
++                    : $"no tracked assertions in {options.Positional[0]}");
++                writer.Footer("the Kronikol.AssertionTracking package tracks a test's assertions ([assembly: TrackAssertions]), and Track.That one at a time" + still);
+             }
+-            else if (options.Failed)
++            else
+             {
+-                writer.Note($"no assertion failed — {tracked} tracked, all passed");
++                writer.Note($"no assertion failed — {tracked.Count} tracked, all passed");
+                 writer.Footer(failedScenarios > 0
+-                    ? $"{failedScenarios} scenario{(failedScenarios == 1 ? "" : "s")} failed without reaching a tracked assertion — `failures` has the message"
++                    ? $"{failedScenarios} scenario{(failedScenarios == 1 ? "" : "s")} failed without a failed tracked assertion — `failures` has the message"
+                     : "nothing failed");
+             }
+-            else
+-            {
+-                writer.Note("no tracked assertions in this scope");
+-                writer.Footer($"the report holds {tracked}{still}");
+-            }
+ 
+             return 0;
+         }
+@@ -603,36 +614,42 @@ private static int Assertions(ReportIndex index, QueryOptions options, QueryWrit
+         var noticed = false;
+         writer.Page(rows, options.Offset, options.PageSize(200, writer, "assertions"), "assertions", row =>
+         {
+-            var mark = row.Step.Failed ? "✗" : "✓";
+-            writer.Line($"{mark} {row.Scenario.Address}/{row.Path,-5} {QueryWriter.OneLine(row.Step.Text, 100)}");
+-            if (row.Step.FailureMessage is { } message)
++            var mark = row.Failed ? "✗" : "✓";
++            writer.Line($"{mark} {row.Address,-8} {QueryWriter.OneLine(row.Text, 100)}");
++            if (row.Message is { } message)
+             {
+                 // A list: both ends kept, and the footer names the view that prints the message whole.
+                 var cut = writer.Cut(message, 180);
+                 if (!noticed && cut.Length != QueryWriter.Flat(message).Length)
+                 {
+                     noticed = true;
+-                    writer.CutNotice($"… marks cut text — steps {row.Scenario.Address} prints the message whole");
++                    writer.CutNotice($"… marks cut text — {(row.Path is null ? $"note {row.Address}" : $"steps {row.Scenario.Address}")} prints the message whole");
+                 }
+                 writer.Line($"     {cut}");
+             }
+-            if (row.Step.SourceFile is { } file)
+-                writer.Line($"     at {file}:{row.Step.SourceLine}");
++            if (row.SourceFile is { } file)
++                writer.Line($"     at {file}:{row.SourceLine}");
+         }, options.RerunArgs(), row => new
+         {
+-            address = $"{row.Scenario.Address}/{row.Path}",
++            address = row.Address,
+             scenario = row.Scenario.Name,
+             path = row.Path,
+-            text = row.Step.Text,
+-            passed = !row.Step.Failed,
+-            message = row.Step.FailureMessage,
+-            sourceFile = row.Step.SourceFile,
+-            sourceLine = row.Step.SourceLine
++            text = row.Text,
++            passed = !row.Failed,
++            message = row.Message,
++            sourceFile = row.SourceFile,
++            sourceLine = row.SourceLine
+         });
+ 
+         return 0;
+     }
+ 
++    /// <summary>
++    /// One tracked assertion as <c>assertions</c> lists it: a step's, at its step address, or one no step holds, at the
++    /// address of the note that draws it, which has no <paramref name="Path"/> (#206).
++    /// </summary>
++    private sealed record AssertionRow(ScenarioEntry Scenario, string Address, string? Path, string Text, bool Failed, string? Message, string? SourceFile, int? SourceLine);
++
+     private static int Annotations(ReportIndex index, QueryOptions options, QueryWriter writer, TextWriter error)
+     {
+         if (!TryScenario(index, options, error, out var scenario, out var addressedStep))
+diff --git a/src/Kronikol/Query/QueryCommand.NumberGrep.cs b/src/Kronikol/Query/QueryCommand.NumberGrep.cs
+index 444d920b..3665b209 100644
+--- a/src/Kronikol/Query/QueryCommand.NumberGrep.cs
++++ b/src/Kronikol/Query/QueryCommand.NumberGrep.cs
+@@ -80,6 +80,11 @@ bool Matches(double value) => wanted.Any(n =>
+                 }
+             }
+ 
++            if (targets.Contains("assertions"))
++                foreach (var drawn in DrawnAssertions.OutsideSteps(scenario, cache.ReadSlice))
++                    if ((TokenIn(drawn.Text) ?? (drawn.Message is { } why ? TokenIn(why) : null)) is { } found)
++                        hits.Add($"{drawn.Address,-9} assertion  {QueryWriter.OneLine(drawn.Message ?? drawn.Text, 100)}{Approx(found)}");
++
+             if (targets.Contains("uris"))
+                 foreach (var interaction in scenario.Interactions)
+                     if (TokenIn(interaction.Uri) is { } token)
+diff --git a/src/Kronikol/Query/QueryCommand.Search.cs b/src/Kronikol/Query/QueryCommand.Search.cs
+index 10d2e19a..300a3d28 100644
+--- a/src/Kronikol/Query/QueryCommand.Search.cs
++++ b/src/Kronikol/Query/QueryCommand.Search.cs
+@@ -88,6 +88,13 @@ internal static int Grep(ReportIndex index, QueryOptions options, QueryWriter wr
+                 }
+             }
+ 
++            // An assertion no step holds is an assertion all the same, and this target is in the default set (#206).
++            if (targets.Contains("assertions"))
++                foreach (var drawn in DrawnAssertions.OutsideSteps(scenario, cache.ReadSlice))
++                    if (drawn.Text.Contains(needle, StringComparison.OrdinalIgnoreCase)
++                        || (drawn.Message?.Contains(needle, StringComparison.OrdinalIgnoreCase) ?? false))
++                        hits.Add($"{drawn.Address,-9} assertion  {QueryWriter.OneLine(drawn.Message ?? drawn.Text, 110)}");
++
+             if (targets.Contains("names")
+                 && (scenario.Name.Contains(needle, StringComparison.OrdinalIgnoreCase)
+                     || scenario.FeatureName.Contains(needle, StringComparison.OrdinalIgnoreCase)))
+diff --git a/tests/Kronikol.Tests/Tool/DrawnAssertionsTests.cs b/tests/Kronikol.Tests/Tool/DrawnAssertionsTests.cs
+new file mode 100644
+index 00000000..e1970933
+--- /dev/null
++++ b/tests/Kronikol.Tests/Tool/DrawnAssertionsTests.cs
+@@ -0,0 +1,359 @@
++using System.Text.Json;
++using Kronikol.PlantUml;
++using Kronikol.Query;
++using Kronikol.Reports;
++using Kronikol.Tracking;
++
++namespace Kronikol.Tests.Tool;
++
++/// <summary>
++/// #206: <c>query assertions</c> counted the assertion rows of the step list, and an assertion is a row only when a step is
++/// open as it runs. A run of plain tests read "this report tracks no assertions" with every one drawn, a run with one
++/// assertion under a step listed that one, and <c>--failed</c> said none had failed over five red notes. The verb reads the
++/// ones no step holds from the diagrams, which hold them whole, and lists each assertion once.
++/// </summary>
++public class DrawnAssertionsTests : IDisposable
++{
++    private static readonly DateTime Start = new(2026, 1, 1, 10, 0, 0, DateTimeKind.Utc);
++    private readonly string _directory = Directory.CreateTempSubdirectory("kronikol-drawn-assertions").FullName;
++
++    public void Dispose()
++    {
++        try { Directory.Delete(_directory, recursive: true); } catch (IOException) { } catch (UnauthorizedAccessException) { }
++    }
++
++    /// <summary>Runs <paramref name="test"/> as one test, through the calls a woven test makes, and writes its data file.</summary>
++    private string Record(Action<string> test, ExecutionResult result = ExecutionResult.Passed, int maxEncodedLength = int.MaxValue)
++    {
++        var testId = "drawn-" + Guid.NewGuid().ToString("N");
++        RequestResponseLog[] logs;
++        ScenarioStep[] steps;
++        using (RequestResponseLogger.IsolateForTests())
++        using (TestIdentityScope.Begin("Places an order", testId))
++        {
++            test(testId);
++            logs = RequestResponseLogger.RequestAndResponseLogs;
++            steps = StepCollector.GetSteps(testId);
++            StepCollector.ClearSteps(testId);
++        }
++
++        var diagrams = PlantUmlCreator.GetPlantUmlImageTagsPerTestId(logs, maxEncodedDiagramLength: maxEncodedLength, clientSideSplitting: maxEncodedLength == int.MaxValue)
++            .SelectMany(t => t.PlantUmls.Select(p => new DefaultDiagramsFetcher.DiagramAsCode(t.TestId, "", p.PlainText))).ToArray();
++        Feature[] features =
++        [
++            new Feature
++            {
++                DisplayName = "Orders",
++                Scenarios = [new Scenario { Id = testId, DisplayName = "Places an order", Result = result, Duration = TimeSpan.FromSeconds(1), Steps = steps.Length > 0 ? steps : null }]
++            }
++        ];
++        var written = ReportGenerator.GenerateTestRunReportData(features, Start, Start.AddMinutes(5),
++            "Drawn_" + Guid.NewGuid().ToString("N")[..8] + ".json", DataFormat.Json, diagrams, logs);
++        var path = Path.Combine(_directory, Guid.NewGuid().ToString("N") + ".json");
++        File.Move(written, path);
++        return path;
++    }
++
++    private static (string Output, string Error) Run(params string[] args)
++    {
++        var output = new StringWriter();
++        var error = new StringWriter();
++        var exit = QueryCommand.Run(args, output, error);
++        Assert.True(exit == 0, $"exit {exit}: {error}");
++        return (output.ToString(), error.ToString());
++    }
++
++    private static JsonElement[] Items(string report, params string[] args)
++    {
++        using var json = JsonDocument.Parse(Run(["assertions", report, .. args, "--json", "--max-bytes", "0"]).Output);
++        return json.RootElement.GetProperty("items").EnumerateArray().Select(i => i.Clone()).ToArray();
++    }
++
++    private static void Call(string testId, string path = "/orders") =>
++        RequestResponseLogger.LogPair("Places an order", testId, HttpMethod.Get, new Uri("http://orders" + path), "Orders Api", "Test",
++            statusCode: System.Net.HttpStatusCode.OK, responseContent: "{\"id\":1}");
++
++    [Fact]
++    public void A_test_with_no_steps_lists_every_assertion_it_made()
++    {
++        var report = Record(id =>
++        {
++            Call(id);
++            Track.AssertionPassed("response.Should().NotBeNull()", "/src/OrderTests.cs", 12);
++            Track.AssertionFailed("total.Should().Be(5)", "Expected total to be 5, but found 4.\nWith a second line.", "/src/OrderTests.cs", 13);
++        }, ExecutionResult.Failed);
++
++        var items = Items(report);
++
++        Assert.Equal(["Response should not be null", "Total should be 5"], items.Select(i => i.GetProperty("text").GetString()));
++        Assert.Equal([true, false], items.Select(i => i.GetProperty("passed").GetBoolean()));
++        Assert.Equal([12, 13], items.Select(i => i.GetProperty("sourceLine").GetInt32()));
++        Assert.All(items, i => Assert.Equal("OrderTests.cs", i.GetProperty("sourceFile").GetString()));
++        Assert.All(items, i => Assert.Equal(JsonValueKind.Null, i.GetProperty("path").ValueKind));
++        Assert.Equal(JsonValueKind.Null, items[0].GetProperty("message").ValueKind);
++        Assert.Equal("Expected total to be 5, but found 4.\nWith a second line.", items[1].GetProperty("message").GetString());
++        Assert.Equal("2", Run("assertions", report, "--count").Output.Trim());
++    }
++
++    [Fact]
++    public void The_address_it_prints_is_the_note_that_draws_the_assertion()
++    {
++        var report = Record(id =>
++        {
++            Call(id);
++            Track.AssertionPassed("response.Should().NotBeNull()", "/src/OrderTests.cs", 12);
++        });
++
++        var address = Assert.Single(Items(report)).GetProperty("address").GetString()!;
++
++        Assert.Contains("Response should not be null", Run("note", report, address).Output, StringComparison.Ordinal);
++    }
++
++    [Fact]
++    public void Failed_lists_a_failed_assertion_no_step_holds_and_never_says_none_failed()
++    {
++        // One assertion under a step is enough to hide the rest: the verb said "no assertion failed — 1 tracked, all passed".
++        var report = Record(id =>
++        {
++            StepCollector.StartStep(id, "When", "the order is placed", null, null);
++            Track.AssertionPassed("response.Should().NotBeNull()", "/src/OrderTests.cs", 12);
++            StepCollector.CompleteStep(id, true);
++            Track.AssertionFailed("total.Should().Be(5)", "Expected total to be 5, but found 4.", "/src/OrderTests.cs", 20);
++        }, ExecutionResult.Failed);
++
++        var output = Run("assertions", report, "--failed").Output;
++
++        Assert.Contains("✗", output, StringComparison.Ordinal);
++        Assert.Contains("Total should be 5", output, StringComparison.Ordinal);
++        Assert.Contains("OrderTests.cs:20", output, StringComparison.Ordinal);
++        Assert.DoesNotContain("no assertion failed", output, StringComparison.Ordinal);
++    }
++
++    [Fact]
++    public void An_assertion_under_a_step_is_listed_once_at_its_step()
++    {
++        var report = Record(id =>
++        {
++            Track.AssertionPassed("before.Should().Be(1)", "/src/OrderTests.cs", 10);
++            StepCollector.StartStep(id, "When", "the order is placed", null, null);
++            Track.AssertionPassed("during.Should().Be(2)", "/src/OrderTests.cs", 12);
++            StepCollector.CompleteStep(id, true);
++            Track.AssertionPassed("after.Should().Be(3)", "/src/OrderTests.cs", 14);
++        });
++
++        var items = Items(report);
++
++        Assert.Equal(["During should be 2", "Before should be 1", "After should be 3"], items.Select(i => i.GetProperty("text").GetString()));
++        Assert.Equal(["0.0", null, null], items.Select(i => i.GetProperty("path").GetString()));
++    }
++
++    [Fact]
++    public void One_line_asserting_in_a_step_and_out_of_it_is_two_assertions()
++    {
++        // A helper both call: the same source line, told apart by its text, and by count where the text is the same.
++        void Helper(string text) => Track.AssertionPassed(text, "/src/Helper.cs", 7);
++        var report = Record(id =>
++        {
++            Helper("first.Should().Be(1)");
++            StepCollector.StartStep(id, "When", "the order is placed", null, null);
++            Helper("second.Should().Be(2)");
++            Helper("same.Should().Be(3)");
++            StepCollector.CompleteStep(id, true);
++            Helper("same.Should().Be(3)");
++        });
++
++        Assert.Equal(["Second should be 2", "Same should be 3", "First should be 1", "Same should be 3"], Items(report).Select(i => i.GetProperty("text").GetString()));
++    }
++
++    [Fact]
++    public void With_the_step_list_option_off_every_assertion_is_still_listed()
++    {
++        var before = StepCollector.Options;
++        string report;
++        try
++        {
++            StepCollector.Options = before with { IncludeTrackedAssertionsInStepList = false };
++            report = Record(id =>
++            {
++                StepCollector.StartStep(id, "When", "the order is placed", null, null);
++                Track.AssertionPassed("response.Should().NotBeNull()", "/src/OrderTests.cs", 12);
++                StepCollector.CompleteStep(id, true);
++            });
++        }
++        finally
++        {
++            StepCollector.Options = before;
++        }
++
++        Assert.Equal("Response should not be null", Assert.Single(Items(report)).GetProperty("text").GetString());
++    }
++
++    [Theory]
++    [InlineData("text.Should().Contain(\"**bold** //path// <b>tag</b> ~~struck~~\")")]
++    [InlineData("query.Should().Be(\"SELECT * FROM Orders WHERE Id = 1 -- by id, a line far past the width a note is wrapped at, so that it is cut into marked pieces\")")]
++    [InlineData("token.Should().Be(\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\")")]
++    public void Text_the_note_escapes_or_wraps_is_listed_as_the_step_list_has_it(string expression)
++    {
++        // Under a step the row holds the text and the note draws it: were the two told apart, it would be listed twice.
++        var inStep = Record(id =>
++        {
++            StepCollector.StartStep(id, "When", "the order is placed", null, null);
++            Track.AssertionPassed(expression, "/src/OrderTests.cs", 12);
++            StepCollector.CompleteStep(id, true);
++        });
++        var outside = Record(_ => Track.AssertionPassed(expression, "/src/OrderTests.cs", 12));
++
++        var row = Assert.Single(Items(inStep)).GetProperty("text").GetString();
++
++        Assert.Equal(row, Assert.Single(Items(outside)).GetProperty("text").GetString());
++    }
++
++    [Fact]
++    public void An_assertion_with_no_source_line_is_matched_by_its_text()
++    {
++        var report = Record(id =>
++        {
++            StepCollector.StartStep(id, "When", "the order is placed", null, null);
++            Track.AssertionPassed("the order is in the outbox");
++            StepCollector.CompleteStep(id, true);
++            Track.AssertionPassed("the outbox is empty again");
++        });
++
++        // The step row keeps the words as they were given here, where a run capitalises both.
++        Assert.Equal(["the order is in the outbox", "the outbox is empty again"], Items(report).Select(i => i.GetProperty("text").GetString()!.ToLowerInvariant()));
++    }
++
++    [Fact]
++    public void A_diagram_split_in_parts_lists_each_assertion_once()
++    {
++        var report = Record(id =>
++        {
++            for (var i = 0; i < 30; i++)
++            {
++                Call(id, $"/orders/{i}?{Guid.NewGuid():N}{Guid.NewGuid():N}");
++                Track.AssertionPassed($"order{i}.Should().Be({i})", "/src/OrderTests.cs", 100 + i);
++            }
++        }, maxEncodedLength: 1500);
++
++        var items = Items(report);
++
++        Assert.True(items.Select(i => i.GetProperty("address").GetString()!.Split('/')[1]).Distinct().Count() > 1, "the diagram was not split, so this proves nothing");
++        Assert.Equal(Enumerable.Range(100, 30), items.Select(i => i.GetProperty("sourceLine").GetInt32()));
++    }
++
++    [Fact]
++    public void Grep_finds_the_text_and_the_message_of_an_assertion_no_step_holds()
++    {
++        var report = Record(id =>
++        {
++            Call(id);
++            Track.AssertionFailed("total.Should().Be(5)", "Expected total to be 5, but found 4173.", "/src/OrderTests.cs", 13);
++        });
++
++        // The row, not the word: a miss says "is not in … assertions" too.
++        var hit = $"{Assert.Single(Items(report)).GetProperty("address").GetString(),-9} assertion";
++        Assert.Contains(hit, Run("grep", report, "total should be").Output, StringComparison.Ordinal);
++        Assert.Contains(hit, Run("grep", report, "but found 4173").Output, StringComparison.Ordinal);
++        Assert.Contains(hit, Run("grep", report, "4,173.00", "--number").Output, StringComparison.Ordinal);
++        Assert.DoesNotContain(hit, Run("grep", report, "total should be", "--in", "steps").Output, StringComparison.Ordinal);
++    }
++
++    [Fact]
++    public void A_report_with_no_assertion_says_how_to_get_them_and_names_no_option()
++    {
++        var output = Run("assertions", Record(id => Call(id))).Output;
++
++        Assert.Contains("no tracked assertions", output, StringComparison.Ordinal);
++        Assert.Contains("Kronikol.AssertionTracking", output, StringComparison.Ordinal);
++        // On by default, and no reason for a run to hold none: an assertion it keeps out of the steps is still drawn.
++        Assert.DoesNotContain("IncludeTrackedAssertionsInStepList", output, StringComparison.Ordinal);
++    }
++
++    [Fact]
++    public void A_step_address_still_answers_for_that_step_alone()
++    {
++        var report = Record(id =>
++        {
++            StepCollector.StartStep(id, "When", "the order is placed", null, null);
++            Track.AssertionPassed("during.Should().Be(2)", "/src/OrderTests.cs", 12);
++            StepCollector.CompleteStep(id, true);
++            Track.AssertionPassed("after.Should().Be(3)", "/src/OrderTests.cs", 14);
++        });
++
++        Assert.Equal("During should be 2", Assert.Single(Items(report, "s0/0")).GetProperty("text").GetString());
++    }
++
++    // ─── What the diagram draws (the source the verb reads) ────
++
++    /// <summary>
++    /// A marker is two records, and two flows of one test log theirs interleaved. The builder took the first half for the
++    /// start of a block that stands in for what is inside it, so the second flow's note was ignored: 400 assertions made by
++    /// eight flows at once drew 345 to 365.
++    /// </summary>
++    [Fact]
++    public void Two_assertions_logged_at_once_are_both_drawn()
++    {
++        var a = Halves("a.Should().Be(1)");
++        var b = Halves("b.Should().Be(2)");
++
++        var drawn = Draw([a.Start, b.Start, a.End, b.End]);
++
++        Assert.Contains("A should be 1", drawn, StringComparison.Ordinal);
++        Assert.Contains("B should be 2", drawn, StringComparison.Ordinal);
++    }
++
++    [Fact]
++    public void A_call_logged_between_the_halves_of_an_assertion_is_drawn()
++    {
++        var a = Halves("a.Should().Be(1)");
++        RequestResponseLog[] call;
++        using (RequestResponseLogger.IsolateForTests())
++        {
++            Call(TestId, "/between");
++            call = RequestResponseLogger.RequestAndResponseLogs;
++        }
++
++        var drawn = Draw([a.Start, .. call, a.End]);
++
++        Assert.Contains("/between", drawn, StringComparison.Ordinal);
++    }
++
++    [Fact]
++    public void A_block_a_test_overrides_still_stands_in_for_the_calls_inside_it()
++    {
++        RequestResponseLog[] logs;
++        using (RequestResponseLogger.IsolateForTests())
++        {
++            Call(TestId, "/before");
++            DefaultTrackingDiagramOverride.StartOverride(TestId, "note over orders : a retry loop");
++            Call(TestId, "/inside");
++            DefaultTrackingDiagramOverride.EndOverride(TestId);
++            Call(TestId, "/after");
++            logs = RequestResponseLogger.RequestAndResponseLogs;
++        }
++
++        var drawn = Draw(logs);
++
++        Assert.Contains("a retry loop", drawn, StringComparison.Ordinal);
++        Assert.Contains("/before", drawn, StringComparison.Ordinal);
++        Assert.Contains("/after", drawn, StringComparison.Ordinal);
++        Assert.DoesNotContain("/inside", drawn, StringComparison.Ordinal);
++    }
++
++    private const string TestId = "two-flows-of-one-test";
++
++    private static (RequestResponseLog Start, RequestResponseLog End) Halves(string expression)
++    {
++        using (RequestResponseLogger.IsolateForTests())
++        using (TestIdentityScope.Begin("Places an order", TestId))
++        {
++            Track.AssertionPassed(expression);
++            var halves = RequestResponseLogger.RequestAndResponseLogs;
++            Assert.Equal(2, halves.Length);
++            return (halves[0], halves[1]);
++        }
++    }
++
++    private static string Draw(RequestResponseLog[] logs) =>
++        string.Join("\n", PlantUmlCreator.GetPlantUmlImageTagsPerTestId(logs, clientSideSplitting: true).SelectMany(t => t.PlantUmls.Select(p => p.PlainText)));
++}

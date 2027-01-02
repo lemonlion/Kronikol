@@ -420,33 +420,29 @@ public static class Track
             failureMessage = string.Join("\n", gathered);
         }
 
-        // If there's an active step, record this assertion as a sub-step
-        if (StepCollector.HasActiveStep(testId))
-        {
-            var assertionText = AssertionExpressionFormatter.Format(expression, resolvedValues)
-                                ?? expression ?? "assertion";
-            StepCollector.AddAssertionSubStep(testId, assertionText, passed,
-                failureMessage, SourceFileName(callerFilePath), callerLineNumber);
-        }
-
+        // One wording for the step row and the note: an expression the formatter leaves nothing of was a row with no text.
         var formatted = AssertionExpressionFormatter.Format(expression, resolvedValues);
         if (string.IsNullOrEmpty(formatted))
-            formatted = expression ?? "assertion";
+            formatted = string.IsNullOrEmpty(expression) ? "assertion" : expression;
+
+        // With a step open this assertion is a sub-step of it as well. With none, its note is all there is of it, which is
+        // where kronikol query reads it from (Query.DrawnAssertions, #206).
+        if (StepCollector.HasActiveStep(testId))
+            StepCollector.AddAssertionSubStep(testId, formatted, passed,
+                failureMessage, SourceFileName(callerFilePath), callerLineNumber);
 
         var color = passed ? PassColor : FailColor;
         var symbol = passed ? PassSymbol : FailSymbol;
 
-        // The note is the reader's sentence: capitalise it the way the step list is capitalised. Its code is code, not
-        // markup anyone wrote, so its creole is escaped as a payload's is: a type argument <b>, two "" or two URLs'
-        // // on one line styled the text instead of drawing it (#210, Q9). The step list keeps the label as it is.
-        var label = PlantUml.PlantUmlCreator.EscapeCreoleMarkup(Reports.StepText.CapitaliseIfEnabled(formatted) ?? formatted);
+        // The note is the reader's sentence: capitalise it the way the step list is capitalised, which keeps the label as it is.
+        var label = Reports.StepText.CapitaliseIfEnabled(formatted) ?? formatted;
 
-        // The assertion note's body never passes through FormatNoteContent, so it is the one note class
-        // that misses the unbreakable-run bound — an assertion diff quoting a token, a connection string
-        // or minified JSON has no whitespace for `skinparam wrapWidth` to break at, and the note simply
-        // grows (measured: a 1200-character run drew 8003px).
-        var noteContent = PlantUml.DiagramWidth.WrapBlockNoteBody(
-            passed ? $"{symbol} {label}" : $"{symbol} {label}\n{failureMessage}");
+        // The note's code is code, not markup anyone wrote, and its message is text a library composed out of the values it
+        // compared. Both are escaped as a payload is: a type argument <b>, two "" or two URLs' // on one line styled the text
+        // instead of drawing it (#210, Q9), and a message lost its ~ (#206). And both are broken to a width, as this body never
+        // passes through FormatNoteContent: a token, a connection string or minified JSON has no whitespace for
+        // `skinparam wrapWidth` to break at, and the note simply grows (measured: a 1200-character run drew 8003px).
+        var noteContent = PlantUml.DiagramWidth.WrapCapturedNoteText($"{symbol} ", passed ? label : $"{label}\n{failureMessage}");
 
         var plantUml = $"hnote across <<assertionNote>> {color}\n{noteContent}\nend note";
 

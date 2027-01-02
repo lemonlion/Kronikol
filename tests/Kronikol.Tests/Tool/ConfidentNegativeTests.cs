@@ -7,7 +7,7 @@ namespace Kronikol.Tests.Tool;
 /// Two answers that were confidently wrong about a report that contradicted them, both at exit 0.
 ///
 /// <para><c>assertions --failed</c> printed <c>no assertions failed</c> on a run with fifteen failures,
-/// and blamed <c>IncludeTrackedAssertionsInStepList</c> — an option that is frequently already on. Both
+/// and blamed <c>IncludeTrackedAssertionsInStepList</c>, an option that is on by default. Both
 /// halves are wrong at once: the sentence asserts something about the run's failures that the report
 /// denies on the line above, and the remedy names a switch the reader may have set already. The trigger
 /// is per-failure, not per-project: a suite can track assertions perfectly and still have failures that
@@ -37,7 +37,8 @@ public class ConfidentNegativeTests : IDisposable
         var output = Run("assertions", FailingReport(withTrackedAssertions: false), "--failed");
 
         Assert.DoesNotContain("no assertions failed", output, StringComparison.Ordinal);
-        Assert.Contains("tracks no assertions", output, StringComparison.Ordinal);
+        Assert.DoesNotContain("no assertion failed", output, StringComparison.Ordinal);
+        Assert.Contains("no tracked assertions", output, StringComparison.Ordinal);
     }
 
     /// <summary>
@@ -57,16 +58,17 @@ public class ConfidentNegativeTests : IDisposable
     }
 
     /// <summary>
-    /// The remedy was printed unconditionally, so a project that had already switched the option on was
-    /// told to switch it on. It is only the answer when the report holds no tracked assertion at all.
+    /// The remedy named the option on every empty answer, and from 3.5.0 where the report held no tracked assertion. It is on by
+    /// default, and off it leaves an assertion out of the steps and in the diagram, which the verb reads too: it is never the
+    /// reason a report has none (#206).
     /// </summary>
     [Fact]
-    public void The_option_is_only_blamed_when_it_could_be_the_cause()
+    public void The_option_is_never_blamed()
     {
         Assert.DoesNotContain("IncludeTrackedAssertionsInStepList",
             Run("assertions", FailingReport(withTrackedAssertions: true), "--failed"), StringComparison.Ordinal);
 
-        Assert.Contains("IncludeTrackedAssertionsInStepList",
+        Assert.DoesNotContain("IncludeTrackedAssertionsInStepList",
             Run("assertions", FailingReport(withTrackedAssertions: false, "NoTracked.json"), "--failed"), StringComparison.Ordinal);
     }
 

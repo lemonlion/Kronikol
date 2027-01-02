@@ -84,6 +84,11 @@ public static partial class QueryCommand
                 }
             }
 
+            if (targets.Contains("assertions"))
+                foreach (var drawn in DrawnAssertions.OutsideSteps(scenario, cache.ReadSlice))
+                    if ((TokenIn(drawn.Text) ?? (drawn.Message is { } why ? TokenIn(why) : null)) is { } found)
+                        hits.Add($"{drawn.Address,-9} assertion  {QueryWriter.OneLine(drawn.Message ?? drawn.Text, 100)}{Approx(found)}");
+
             if (targets.Contains("uris"))
                 foreach (var interaction in scenario.Interactions)
                     if (TokenIn(interaction.Uri) is { } token)

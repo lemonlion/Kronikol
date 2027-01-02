@@ -1,0 +1,18 @@
+CPU seconds of one Debug build of the prototype, asked with and without the assertions target; best of three, on a busy machine.
+
+== 107,687,905 bytes of JSON: BreakfastProvider's xUnit lane twenty times over, every body made distinct; 17,920 assertions, 45 MB of diagrams
+summary (scan only)          cpu min   2.45 s of [2.56, 2.66, 2.45]
+grep, without assertions     cpu min   2.97 s of [2.97, 3.05, 3.2]
+grep, defaults               cpu min   3.75 s of [4.34, 3.75, 4.19]
+assertions --count           cpu min   3.64 s of [3.72, 3.64, 3.64]
+
+== the same with a reader that decoded every note of a diagram, not only the assertions' (rejected)
+summary (scan only)          cpu min   2.53 s of [2.78, 2.53]
+grep, without assertions     cpu min   3.06 s of [3.08, 3.06]
+grep, defaults               cpu min   5.97 s of [5.98, 5.97]
+assertions --count           cpu min   5.62 s of [5.62, 5.67]
+
+== the lane itself: 303,053 bytes compressed, 5.4 MB of JSON, 896 assertions
+grep, without assertions     cpu min   0.66 s of [1.08, 0.81, 0.66]
+grep, defaults               cpu min   1.02 s of [1.14, 1.02, 1.05]
+assertions --count           cpu min   0.94 s of [1.31, 1.12, 0.94]

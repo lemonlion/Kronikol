@@ -1,0 +1,877 @@
+diff --git a/src/Kronikol.Extensions.Otlp/OtlpSpan.cs b/src/Kronikol.Extensions.Otlp/OtlpSpan.cs
+index bbd788d7..49bb3448 100644
+--- a/src/Kronikol.Extensions.Otlp/OtlpSpan.cs
++++ b/src/Kronikol.Extensions.Otlp/OtlpSpan.cs
+@@ -125,5 +125,10 @@ public sealed record OtlpSpan
+     /// <c>@opentelemetry/instrumentation-graphql</c>), else its service, else none, which the diagram calls Unknown.
+     /// </summary>
+     public FlowSpan ToFlowSpan() =>
+-        new(TraceId, SpanId, ParentSpanId, Name, ScopeName ?? ServiceName ?? "", StartTime.UtcDateTime, EndTime - StartTime, ServiceName);
++        new(TraceId, SpanId, ParentSpanId, Name, ScopeName ?? ServiceName ?? "", StartTime.UtcDateTime, EndTime - StartTime, ServiceName)
++        {
++            Kind = Kind is OtlpSpanKind.Unspecified ? null : Kind.ToString(),
++            Status = StatusCode is OtlpStatusCode.Unset ? null : StatusCode.ToString(),
++            StatusDescription = StatusMessage,
++        };
+ }
+diff --git a/src/Kronikol/InternalFlow/FlowSpan.cs b/src/Kronikol/InternalFlow/FlowSpan.cs
+index a59eaacd..84861383 100644
+--- a/src/Kronikol/InternalFlow/FlowSpan.cs
++++ b/src/Kronikol/InternalFlow/FlowSpan.cs
+@@ -34,6 +34,15 @@ public sealed record FlowSpan(
+     TimeSpan Duration,
+     string? Service = null)
+ {
++    /// <summary>The span's kind as OpenTelemetry names it (<c>Server</c>, <c>Client</c>, <c>Producer</c>, <c>Consumer</c>, <c>Internal</c>), or null when its recorder gave none. Nothing draws it; the data file records it (#206).</summary>
++    public string? Kind { get; init; }
++
++    /// <summary>How it ended, <c>Ok</c> or <c>Error</c>, or null (or <c>Unset</c>) when nobody said.</summary>
++    public string? Status { get; init; }
++
++    /// <summary>Why, on a span that ended in error, when its recorder said.</summary>
++    public string? StatusDescription { get; init; }
++
+     /// <summary>The in-process span this one was made from, which a segment hands back as <see cref="InternalFlowSegment.Spans"/>.</summary>
+     internal Activity? Activity { get; private init; }
+ 
+@@ -51,6 +60,9 @@ public static FlowSpan From(Activity activity)
+             activity.Duration)
+         {
+             Activity = activity,
++            Kind = activity.Kind.ToString(),
++            Status = activity.Status.ToString(),
++            StatusDescription = activity.StatusDescription,
+         };
+     }
+ 
+diff --git a/src/Kronikol/InternalFlow/RecordedFlow.cs b/src/Kronikol/InternalFlow/RecordedFlow.cs
+new file mode 100644
+index 00000000..a1599ed3
+--- /dev/null
++++ b/src/Kronikol/InternalFlow/RecordedFlow.cs
+@@ -0,0 +1,81 @@
++using System.Diagnostics;
++using Kronikol.Reports;
++using Kronikol.Tracking;
++
++namespace Kronikol.InternalFlow;
++
++/// <summary>One span as the data file records it (#206): what the popup draws it from, and its kind and status, which it does not draw.</summary>
++internal sealed record RecordedSpan(
++    string TraceId, string SpanId, string Source, string Name, string? Kind, DateTime StartedAt, double DurationMs,
++    int? Parent, string? Status, string? StatusDescription, string? Service);
++
++/// <summary>A source's spans over the run: how many were captured and how many a scenario holds.</summary>
++internal sealed record RecordedSource(string Name, int Captured, int InScenarios);
++
++/// <summary>
++/// The run's internal flow as data (#206): each scenario's spans once, each call's by their place in that list, and what
++/// was captured over the run. The page draws the same segments as markup and the data file recorded none of it, so
++/// <c>kronikol query</c>, which reads the file alone, could answer nothing about a span.
++/// </summary>
++internal sealed record RecordedFlow(
++    int Captured, string? Granularity, IReadOnlyList<RecordedSource> Sources,
++    IReadOnlyDictionary<string, IReadOnlyList<RecordedSpan>> ByScenario,
++    IReadOnlyDictionary<Guid, (int[] Spans, int LeftOut)> ByCall)
++{
++    /// <param name="logs">The calls the segments were built from.</param>
++    /// <param name="calls">The calls' segments, <c>iflow-{RequestResponseId}</c>.</param>
++    /// <param name="tests">The whole-test segments, <c>iflow-test-{TestId}</c>; null when the report draws none.</param>
++    /// <param name="captured">Every span captured or supplied, before the granularity filter.</param>
++    internal static RecordedFlow Of(
++        RequestResponseLog[] logs,
++        IReadOnlyDictionary<string, InternalFlowSegment> calls,
++        IReadOnlyDictionary<string, InternalFlowSegment>? tests,
++        IReadOnlyList<FlowSpan> captured,
++        string? granularity)
++    {
++        var byScenario = new Dictionary<string, IReadOnlyList<RecordedSpan>>(StringComparer.Ordinal);
++        var byCall = new Dictionary<Guid, (int[], int)>();
++        // An activity becomes a new FlowSpan each time the store is read, so a span is told by its activity when it has one.
++        var held = new HashSet<object>(ReferenceEqualityComparer.Instance);
++        static object Identity(FlowSpan span) => (object?)span.Activity ?? span;
++
++        foreach (var test in calls.Values.GroupBy(s => s.TestId, StringComparer.Ordinal))
++        {
++            var spans = new HashSet<FlowSpan>(ReferenceEqualityComparer.Instance);
++            foreach (var segment in test)
++                spans.UnionWith(segment.FlowSpans);
++            if (tests is not null && tests.TryGetValue($"iflow-test-{test.Key}", out var whole))
++                spans.UnionWith(whole.FlowSpans);
++
++            var ordered = spans.OrderBy(s => s.StartTimeUtc).ToArray();
++            held.UnionWith(ordered.Select(Identity));
++            var place = new Dictionary<FlowSpan, int>(ReferenceEqualityComparer.Instance);
++            var byId = new Dictionary<(string, string), int>();
++            for (var i = 0; i < ordered.Length; i++)
++            {
++                place[ordered[i]] = i;
++                byId.TryAdd((ordered[i].TraceId, ordered[i].SpanId), i);
++            }
++
++            if (ordered.Length > 0)
++                byScenario[test.Key] = ordered.Select((s, i) => Record(s,
++                    s.ParentSpanId is { } parent && byId.TryGetValue((s.TraceId, parent), out var at) && at != i ? at : null)).ToArray();
++
++            foreach (var segment in test)
++                if (segment.FlowSpans.Length > 0 || segment.SpansLeftOut > 0)
++                    byCall[segment.RequestResponseId] = (segment.FlowSpans.Select(s => place[s]).ToArray(), segment.SpansLeftOut);
++        }
++
++        var sources = captured.GroupBy(s => s.Source.Length > 0 ? s.Source : "Unknown", StringComparer.Ordinal)
++            .Select(g => new RecordedSource(g.Key, g.Count(), g.Count(s => held.Contains(Identity(s)))))
++            .OrderByDescending(s => s.Captured).ThenBy(s => s.Name, StringComparer.Ordinal)
++            .ToArray();
++        return new RecordedFlow(captured.Count, granularity, sources, byScenario, byCall);
++    }
++
++    private static RecordedSpan Record(FlowSpan span, int? parent) => new(
++        span.TraceId, span.SpanId, span.Source.Length > 0 ? span.Source : "Unknown", span.Name,
++        span.Kind is null or "Internal" ? null : span.Kind,
++        span.StartTimeUtc, Math.Round(span.Duration.TotalMilliseconds, 4), parent,
++        span.Status is null or "Unset" ? null : span.Status, span.StatusDescription, span.Service);
++}
+diff --git a/src/Kronikol/Query/QueryCommand.Payloads.cs b/src/Kronikol/Query/QueryCommand.Payloads.cs
+index 65ec6d27..5af2839e 100644
+--- a/src/Kronikol/Query/QueryCommand.Payloads.cs
++++ b/src/Kronikol/Query/QueryCommand.Payloads.cs
+@@ -349,6 +349,8 @@ private static int Http(ReportIndex index, QueryOptions options, QueryWriter wri
+                         + (pair.Other.BodyHash is { } counterpartHash ? $" · {QueryWriter.Size(pair.Other.BodyLength)} {counterpartHash}" : ""));
+         if (interaction.ActivityTraceId is { } trace)
+             writer.Line($"trace {trace}" + (interaction.ActivitySpanId is { } span ? $" span {span}" : "") + "   (W3C — matches your OTel traces and app logs)");
++        if (index.InternalFlow is not null && interaction.Type == "Request")
++            writer.Line(interaction.Spans.Length == 0 ? "spans: none" : $"spans: {interaction.Spans.Length} · spans {address}");
+         foreach (var (name, value) in new[]
+                  {
+                      ("phase", interaction.Phase), ("kind", interaction.MetaType),
+diff --git a/src/Kronikol/Query/QueryCommand.Spans.cs b/src/Kronikol/Query/QueryCommand.Spans.cs
+new file mode 100644
+index 00000000..e7439485
+--- /dev/null
++++ b/src/Kronikol/Query/QueryCommand.Spans.cs
+@@ -0,0 +1,246 @@
++using System.Globalization;
++using Kronikol.InternalFlow;
++
++namespace Kronikol.Query;
++
++/// <summary>
++/// <c>spans</c>: what the activity diagrams hold (#206). Run-wide, what was captured by source and the calls that hold no
++/// span, by why; for a scenario, its calls with how many each holds; for a call, its spans as the tree its popup draws.
++/// </summary>
++public static partial class QueryCommand
++{
++    private static int Spans(ReportIndex index, QueryOptions options, QueryWriter writer, TextWriter error)
++    {
++        if (index.InternalFlow is not { } flow)
++        {
++            Refuse(error, RefusalKinds.Unsupported, ReportScanner.RecordsSpans(index)
++                ? "This report holds no spans: it was written with InternalFlowTracking off."
++                : $"This report records no spans: Kronikol {index.KronikolVersion?.Split('+')[0] ?? "of an unknown version"} drew them in TestRunReport.html alone.");
++            error.WriteLine("From 5.37.0 the data file records them. Re-run the suite on a current Kronikol, with InternalFlowTracking on, its default.");
++            return 2;
++        }
++
++        if (options.Positional.Count == 0)
++            return RunSpans(index, flow, options, writer);
++
++        if (Address.TryParse(options.Positional[0], out var address) && address.Kind == AddressKind.Interaction)
++        {
++            if (index.Scenario(address.Scenario) is not { } holder)
++            {
++                Refuse(error, RefusalKinds.NotFound, $"No scenario s{address.Scenario} — the report has {index.Scenarios.Count}.");
++                return 2;
++            }
++            if (holder.Interactions.FirstOrDefault(i => i.Ordinal == address.Interaction) is not { } given)
++            {
++                Refuse(error, RefusalKinds.NotFound, $"No interaction i{address.Interaction} in {holder.Address} — it has {holder.Interactions.Count}.");
++                return 2;
++            }
++            // A call's spans are on its request; its response's address names the same call.
++            var request = given.Type == "Response" ? FindRequest(holder, given) ?? given : given;
++            return CallSpans(index, holder, request, options, writer);
++        }
++
++        if (!TryScenario(index, options, error, out var scenario, out var scope))
++            return 2;
++        return ScenarioSpans(index, scenario, scope, options, writer);
++    }
++
++    private static int RunSpans(ReportIndex index, InternalFlowEntry flow, QueryOptions options, QueryWriter writer)
++    {
++        var calls = AllInteractions(index).ToList();
++        var holding = calls.Count(c => c.Request.Spans.Length > 0);
++        var inCalls = index.Scenarios.Sum(s => s.Interactions.SelectMany(i => i.Spans).Distinct().Count());
++        var inScenarios = index.Scenarios.Sum(s => s.Spans.Count);
++        if (options.Count)
++        {
++            writer.Count(flow.Captured);
++            return 0;
++        }
++
++        writer.Data("captured", flow.Captured);
++        writer.Data("inScenarios", inScenarios);
++        writer.Data("inCalls", inCalls);
++        writer.Data("granularity", flow.Granularity);
++        writer.Data("calls", new { total = calls.Count, withSpans = holding });
++        writer.Line($"{flow.Captured} spans captured · {inScenarios} in a scenario, {inCalls} of them in a call · {holding} of {calls.Count} calls hold some"
++                    + (flow.Granularity is { } g ? $" · granularity {g}" : ""));
++
++        // Why a call holds none: what a reader checking an integration has to be told, since most of a suite's calls to a
++        // database or a queue carry no trace and never will, and a service call that holds none is a finding.
++        var none = calls.Where(c => c.Request.Spans.Length == 0).ToList();
++        if (none.Count > 0)
++        {
++            var traces = index.Scenarios.SelectMany(s => s.Spans).Select(s => s.TraceId).ToHashSet(StringComparer.Ordinal);
++            string Why((ScenarioEntry Scenario, InteractionEntry Request, InteractionEntry? Response) c) =>
++                c.Request.SpansLeftOut > 0 ? "left out: another test's call could claim them"
++                : c.Request.ActivityTraceId is not { Length: > 0 } trace ? "no trace id recorded"
++                : !traces.Contains(trace) ? "no span captured on its trace"
++                : "its trace has spans, none in its time";
++            var reasons = none.GroupBy(Why, StringComparer.Ordinal).OrderByDescending(r => r.Count()).ThenBy(r => r.Key, StringComparer.Ordinal).ToList();
++            writer.Line($"{none.Count} calls hold none:");
++            foreach (var reason in reasons)
++                writer.Line($"  {reason.Count(),5}  {reason.Key}: " + QueryWriter.OneLine(string.Join(", ", reason.GroupBy(c => c.Request.ServiceName, StringComparer.Ordinal)
++                    .OrderByDescending(s => s.Count()).ThenBy(s => s.Key, StringComparer.Ordinal).Select(s => $"{s.Key} {s.Count()}")), 150));
++            writer.Data("withoutSpans", reasons.Select(r => new { reason = r.Key, calls = r.Count(),
++                services = r.GroupBy(c => c.Request.ServiceName, StringComparer.Ordinal).OrderByDescending(s => s.Count()).ThenBy(s => s.Key, StringComparer.Ordinal).Select(s => new { service = s.Key, calls = s.Count() }) }));
++        }
++
++        writer.Line();
++        writer.Line($"{"source",-44} {"captured",8} {"drawn",6} {"errors",6} {"median",9} {"max",9}");
++        var bySource = index.Scenarios.SelectMany(s => s.Spans).GroupBy(s => s.Source, StringComparer.Ordinal).ToDictionary(g => g.Key, g => g.ToList(), StringComparer.Ordinal);
++        writer.Page(flow.Sources, options.Offset, options.PageSize(100, writer, "sources"), "sources", source =>
++        {
++            var held = bySource.GetValueOrDefault(source.Name) ?? [];
++            writer.Line($"{QueryWriter.OneLine(source.Name, 44),-44} {source.Captured,8} {source.InScenarios,6} {held.Count(s => s.Failed),6} {QueryWriter.Duration(Median(held)),9} {QueryWriter.Duration(held.Count == 0 ? null : held.Max(s => s.DurationMs)),9}");
++        }, options.RerunArgs(), source =>
++        {
++            var held = bySource.GetValueOrDefault(source.Name) ?? [];
++            return new { source = source.Name, captured = source.Captured, inScenarios = source.InScenarios, errors = held.Count(s => s.Failed), medianMs = Median(held), maxMs = held.Count == 0 ? (double?)null : held.Max(s => s.DurationMs) };
++        }, whenComplete: "spans sN for a scenario's calls, spans sN/iM for one call's tree");
++        return 0;
++    }
++
++    private static double? Median(List<SpanEntry> spans)
++    {
++        if (spans.Count == 0)
++            return null;
++        var sorted = spans.Select(s => s.DurationMs).Order().ToArray();
++        return sorted.Length % 2 == 1 ? sorted[sorted.Length / 2] : (sorted[sorted.Length / 2 - 1] + sorted[sorted.Length / 2]) / 2;
++    }
++
++    private static int ScenarioSpans(ReportIndex index, ScenarioEntry scenario, string? scope, QueryOptions options, QueryWriter writer)
++    {
++        var calls = AllInteractions(index, scenario)
++            .Where(c => scope is null || Address.PathCoveredBy(c.Request.StepPath, scope))
++            .Where(c => options.Service is not { } service || c.Request.ServiceName.Contains(service, StringComparison.OrdinalIgnoreCase))
++            .ToList();
++        if (options.Count)
++        {
++            writer.Count(calls.Sum(c => c.Request.Spans.Length));
++            return 0;
++        }
++
++        writer.Line($"{scenario.Address}  {QueryWriter.OneLine(scenario.Name, 90)}  [{scenario.Result}]");
++        var inCalls = scenario.Interactions.SelectMany(i => i.Spans).ToHashSet();
++        writer.Line($"{scenario.Spans.Count} spans · {inCalls.Count} in its calls");
++        if (scope is null && scenario.Spans.Count > inCalls.Count)
++            writer.Line($"{scenario.Spans.Count - inCalls.Count} in no call: " + QueryWriter.OneLine(string.Join(", ", scenario.Spans.Where((_, i) => !inCalls.Contains(i))
++                .GroupBy(s => s.Source, StringComparer.Ordinal).OrderByDescending(g => g.Count()).Select(g => $"{g.Key} {g.Count()}")), 150));
++        writer.Line();
++        writer.Page(calls, options.Offset, options.PageSize(200, writer, "calls"), "calls", call =>
++        {
++            var spans = call.Request.Spans.Select(i => scenario.Spans[i]).ToList();
++            var failed = spans.Count(s => s.Failed);
++            writer.Line($"{call.Request.Address(scenario),-9} {call.Request.ServiceName,-18} {QueryWriter.OneLine(call.Request.Summary(), 50),-50} {spans.Count,4} span{(spans.Count == 1 ? " " : "s")}"
++                        + (failed > 0 ? $"  {failed} failed" : "")
++                        + (call.Request.SpansLeftOut > 0 ? $"  {call.Request.SpansLeftOut} left out" : "")
++                        + (spans.Count > 0 ? "  " + QueryWriter.OneLine(string.Join(", ", spans.GroupBy(s => s.Source, StringComparer.Ordinal).Select(g => $"{g.Key} {g.Count()}")), 100) : ""));
++        }, options.RerunArgs(), call => new
++        {
++            address = call.Request.Address(scenario),
++            service = call.Request.ServiceName,
++            summary = call.Request.Summary(),
++            spans = call.Request.Spans.Length,
++            failed = call.Request.Spans.Count(i => scenario.Spans[i].Failed),
++            leftOut = call.Request.SpansLeftOut,
++            sources = call.Request.Spans.Select(i => scenario.Spans[i].Source).Distinct(StringComparer.Ordinal).ToArray()
++        }, whenComplete: $"{calls.Count} calls · spans {scenario.Address}/iN for one call's tree");
++        return 0;
++    }
++
++    private static int CallSpans(ReportIndex index, ScenarioEntry scenario, InteractionEntry request, QueryOptions options, QueryWriter writer)
++    {
++        if (options.Count)
++        {
++            writer.Count(request.Spans.Length);
++            return 0;
++        }
++
++        var tree = SpanTree(scenario, request);
++        writer.Line($"{request.Address(scenario)}  {QueryWriter.OneLine(request.CallerName, 40)} → {QueryWriter.OneLine(request.ServiceName, 40)}  {QueryWriter.OneLine(request.Summary(), 80)}"
++                    + (FindResponse(scenario, request) is { } response && StatusOf(response).Text is { } status ? $"  {status}" : "")
++                    + (request.DurationMs is { } took ? $"  {QueryWriter.Duration(took)}" : ""));
++        writer.Line($"{request.Spans.Length} span{(request.Spans.Length == 1 ? "" : "s")}"
++                    + (tree.Count == request.Spans.Length ? "" : $", drawn as {tree.Count} steps (a transport's span folds into the call it carries)")
++                    + (request.SpansLeftOut > 0 ? $" · {request.SpansLeftOut} left out: a call of another test could claim them" : ""));
++        if (tree.Count == 0)
++        {
++            writer.Footer(request.ActivityTraceId is null ? "the call records no W3C trace id, so no span could join it" : $"no span captured in the call's time is on its trace, {request.ActivityTraceId}");
++            return 0;
++        }
++
++        writer.Line();
++        var callAt = ParseTimestamp(request.Timestamp);
++        writer.Page(tree, options.Offset, options.PageSize(500, writer, "steps"), "steps", row =>
++        {
++            var offset = callAt is { } at ? $"{(row.Span.StartedAt - at).TotalMilliseconds:+0;-0;+0} ms" : "";
++            writer.Line($"  {offset,9} {QueryWriter.Duration(row.Span.DurationMs),9}  {new string(' ', row.Depth * 2)}{QueryWriter.OneLine(row.Span.Source, 60)} · {QueryWriter.OneLine(row.Span.Name, 120)}"
++                        + (row.Span.Kind is { } kind ? $"  ({kind})" : "")
++                        + (row.Span.Status is { } s ? $"  {(row.Span.Failed ? "✗ " : "")}{s}" + (row.Span.StatusDescription is { Length: > 0 } why ? $": {QueryWriter.OneLine(why, 160)}" : "") : ""));
++        }, options.RerunArgs(), row => new
++        {
++            depth = row.Depth, source = row.Span.Source, name = row.Span.Name, kind = row.Span.Kind ?? "Internal",
++            startedAt = row.Span.StartedAt, durationMs = row.Span.DurationMs,
++            status = row.Span.Status, statusDescription = row.Span.StatusDescription, service = row.Span.Service,
++            traceId = row.Span.TraceId, spanId = row.Span.SpanId
++        });
++        return 0;
++    }
++
++    /// <summary>A call's spans in the order and at the depth its popup draws them, folds and all: the renderer's own tree.</summary>
++    internal static List<(int Depth, SpanEntry Span)> SpanTree(ScenarioEntry scenario, InteractionEntry request)
++    {
++        var entries = new Dictionary<FlowSpan, SpanEntry>(ReferenceEqualityComparer.Instance);
++        var flow = request.Spans.Select(i =>
++        {
++            var e = scenario.Spans[i];
++            var span = new FlowSpan(e.TraceId ?? "", i.ToString(CultureInfo.InvariantCulture), e.Parent?.ToString(CultureInfo.InvariantCulture), e.Name, e.Source,
++                e.StartedAt.UtcDateTime, TimeSpan.FromMilliseconds(e.DurationMs), e.Service);
++            entries[span] = e;
++            return span;
++        }).ToArray();
++
++        var rows = new List<(int, SpanEntry)>();
++        void Add(InternalFlowRenderer.SpanNode node, int depth)
++        {
++            rows.Add((depth, entries[node.Span]));
++            foreach (var child in node.Children)
++                Add(child, depth + 1);
++        }
++        foreach (var root in InternalFlowRenderer.BuildSpanTree(flow))
++            Add(root, 0);
++        return rows;
++    }
++}
++
++/// <summary>A span of a scenario, as the data file records it (#206).</summary>
++internal sealed class SpanEntry
++{
++    public string Source { get; set; } = "";
++    public string Name { get; set; } = "";
++    public string? Kind { get; set; }
++    public DateTimeOffset StartedAt { get; set; }
++    public double DurationMs { get; set; }
++    public int? Parent { get; set; }
++    public string? Status { get; set; }
++    public string? StatusDescription { get; set; }
++    public string? Service { get; set; }
++    public string? TraceId { get; set; }
++    public string? SpanId { get; set; }
++    public bool Failed => Status == "Error";
++}
++
++/// <summary>The root <c>internalFlow</c> block: what the run captured.</summary>
++internal sealed class InternalFlowEntry
++{
++    public int Captured { get; set; }
++    public string? Granularity { get; set; }
++    public List<SpanSourceEntry> Sources { get; } = [];
++}
++
++internal sealed class SpanSourceEntry
++{
++    public string Name { get; set; } = "";
++    public int Captured { get; set; }
++    public int InScenarios { get; set; }
++}
+diff --git a/src/Kronikol/Query/QueryCommand.Trace.cs b/src/Kronikol/Query/QueryCommand.Trace.cs
+index e7629b2d..3f3b95d7 100644
+--- a/src/Kronikol/Query/QueryCommand.Trace.cs
++++ b/src/Kronikol/Query/QueryCommand.Trace.cs
+@@ -143,7 +143,9 @@ private static int Trace(ReportIndex index, QueryOptions options, QueryWriter wr
+         if (leak is not null)
+             writer.Note(leak);
+ 
+-        writer.Footer("parent span ids are not captured — this is the chronology of the trace, not its tree");
++        writer.Footer(index.InternalFlow is not null
++            ? "the calls on this trace, in time order · spans sN/iM for the spans behind one, as a tree"
++            : "this is the chronology of the trace, not its tree: the data file records no span's parent (TestRunReport.html draws them)");
+         return 0;
+     }
+ 
+diff --git a/src/Kronikol/Query/QueryCommand.cs b/src/Kronikol/Query/QueryCommand.cs
+index 07133fb9..5b078a55 100644
+--- a/src/Kronikol/Query/QueryCommand.cs
++++ b/src/Kronikol/Query/QueryCommand.cs
+@@ -287,6 +287,7 @@ private static int Dispatch(string command, ReportIndex index, QueryOptions opti
+             "note" => Note(index, options, writer, error),
+             "diagram" => Diagram(index, options, writer, error),
+             "grep" => Grep(index, options, writer, error),
++            "spans" => Spans(index, options, writer, error),
+             "trace" => Trace(index, options, writer, error),
+             "compare" => Compare(index, options, writer, error),
+             "diff" => Diff(index, options, writer, error, getEnv),
+diff --git a/src/Kronikol/Query/ReportIndex.cs b/src/Kronikol/Query/ReportIndex.cs
+index 0042c24a..cc4ef08e 100644
+--- a/src/Kronikol/Query/ReportIndex.cs
++++ b/src/Kronikol/Query/ReportIndex.cs
+@@ -104,6 +104,9 @@ internal void SettleAssertionMarks()
+     /// </summary>
+     public List<History.HistoryShapeTemplate> ShapeTemplates { get; } = [];
+ 
++    /// <summary>What the run captured of internal flow (#206), or null when the file records none.</summary>
++    public InternalFlowEntry? InternalFlow { get; set; }
++
+     /// <summary>Every distinct body in the file, keyed by its <c>b:</c> address.</summary>
+     public Dictionary<string, BodyEntry> Bodies { get; } = [];
+ 
+@@ -262,6 +265,9 @@ internal void FoldLegacyTags()
+     public List<AttachmentEntry> Attachments { get; } = [];
+     public List<Slice> Diagrams { get; } = [];
+ 
++    /// <summary>The scenario's spans in the order they started; a call and a child name one by its place here (#206).</summary>
++    internal List<SpanEntry> Spans { get; } = [];
++
+     public string Address => "s" + Ordinal;
+     public bool Failed => Result.Equals("Failed", StringComparison.OrdinalIgnoreCase);
+ 
+@@ -378,6 +384,10 @@ internal sealed class InteractionEntry
+     public string? TestDouble { get; set; }
+     public bool IsUserAction { get; set; }
+ 
++    /// <summary>The call's spans, by their place in its scenario's (#206); on its request.</summary>
++    internal int[] Spans { get; set; } = [];
++    internal int SpansLeftOut { get; set; }
++
+     /// <summary>The <c>b:</c> address of this interaction's body, or null when it carried none.</summary>
+     public string? BodyHash { get; set; }
+     public int BodyLength { get; set; }
+diff --git a/src/Kronikol/Query/ReportScanner.cs b/src/Kronikol/Query/ReportScanner.cs
+index a2f481e5..05d9ad62 100644
+--- a/src/Kronikol/Query/ReportScanner.cs
++++ b/src/Kronikol/Query/ReportScanner.cs
+@@ -69,6 +69,11 @@ internal static bool CarriesInteractions(ReportIndex index) =>
+     internal static bool MarksWarmUp(ReportIndex index) =>
+         AtLeast(index.KronikolVersion, WarmUpSince) || index.Scenarios.Any(s => s.WarmUpSeconds is not null);
+ 
++    /// <summary>The first Kronikol whose data file records internal flow (#206): one it wrote without the block had tracking off.</summary>
++    private static readonly Version SpansSince = new(5, 35, 2);
++
++    internal static bool RecordsSpans(ReportIndex index) => AtLeast(index.KronikolVersion, SpansSince);
++
+     private static bool AtLeast(string? kronikolVersion, Version floor)
+     {
+         if (string.IsNullOrWhiteSpace(kronikolVersion))
+@@ -216,6 +221,9 @@ private sealed class Walker(ReportIndex index)
+         private ReportDiagnosticEntry? _diagnostic;
+         private ReportPartyEntry? _party;
+         private (string? Pattern, string? Placeholder)? _template;
++        private readonly List<int> _callSpans = [];
++        private SpanEntry? _span;
++        private SpanSourceEntry? _source;
+         private string _featureName = "";
+         private string[] _featureTags = [];
+         private readonly List<string> _pendingFeatureTags = [];
+@@ -353,6 +361,9 @@ private static Dictionary<string, string> BuildKnownNames()
+                 "pipelineUrl", "repository", "runId", "runAttempt", "os", "runtime",
+                 // Who each party is (#190).
+                 "serviceId", "parties", "kindSource", "note", "callerDependencyCategory", "attributionSource",
++                // Internal flow as data (#206).
++                "internalFlow", "captured", "granularity", "sources", "inScenarios", "spans", "spansLeftOut", "source", "startedAt",
++                "parent", "statusDescription", "service", "spanId",
+                 // The run's templating rules (#192).
+                 "shapeTemplates", "pattern", "placeholder",
+                 "background", "interactions",
+@@ -491,6 +502,19 @@ private void Enter()
+             {
+                 _template = (null, null);
+             }
++            // Internal flow as data (#206): the root block, its sources, and a scenario's spans.
++            else if (_path.Count == 2 && _path[1] == "internalFlow")
++            {
++                index.InternalFlow = new InternalFlowEntry();
++            }
++            else if (_path.Count == 4 && At("internalFlow", "sources", "#"))
++            {
++                _source = new SpanSourceEntry();
++            }
++            else if (At("spans", "#") && _scenario is not null && _interaction is null)
++            {
++                _span = new SpanEntry();
++            }
+             else if (InStepArray())
+             {
+                 var step = new StepEntry();
+@@ -527,6 +551,9 @@ private void Leave()
+                     // as a first call (until 4.16.3).
+                     if (_interaction.WarmUp is { Kind: not ("first" or "waited") })
+                         _interaction.WarmUp = null;
++                    if (_callSpans.Count > 0)
++                        _interaction.Spans = _callSpans.ToArray();
++                    _callSpans.Clear();
+                     _scenario.Interactions.Add(_interaction);
+                     RecordBody(_interaction, _scenario);
+                 }
+@@ -574,6 +601,17 @@ private void Leave()
+                     index.ShapeTemplates.Add(new History.HistoryShapeTemplate(pattern, template.Placeholder ?? ""));
+                 _template = null;
+             }
++            else if (_path.Count == 4 && At("internalFlow", "sources", "#"))
++            {
++                if (_source is not null)
++                    index.InternalFlow?.Sources.Add(_source);
++                _source = null;
++            }
++            else if (At("spans", "#") && _span is not null)
++            {
++                _scenario?.Spans.Add(_span);
++                _span = null;
++            }
+             else if (InStepArray() && _stepStack.Count > 0)
+             {
+                 _stepStack.RemoveAt(_stepStack.Count - 1);
+@@ -728,6 +766,44 @@ private void Value(ref Utf8JsonReader reader, long windowStart)
+                 }
+             }
+ 
++            if (index.InternalFlow is { } flow && _path.Count >= 2 && _path[1] == "internalFlow")
++            {
++                if (_source is not null)
++                    switch (key)
++                    {
++                        case "name": _source.Name = reader.TokenType == JsonTokenType.String ? reader.GetString() ?? "" : ""; break;
++                        case "captured": _source.Captured = Int(ref reader); break;
++                        case "inScenarios": _source.InScenarios = Int(ref reader); break;
++                    }
++                else if (_path.Count == 2)
++                    switch (key)
++                    {
++                        case "captured": flow.Captured = Int(ref reader); break;
++                        case "granularity": flow.Granularity = reader.TokenType == JsonTokenType.String ? reader.GetString() : null; break;
++                    }
++                return;
++            }
++
++            if (_span is not null)
++            {
++                var text = reader.TokenType == JsonTokenType.String ? reader.GetString() : null;
++                switch (key)
++                {
++                    case "source": _span.Source = text ?? ""; break;
++                    case "name": _span.Name = text ?? ""; break;
++                    case "kind": _span.Kind = text; break;
++                    case "startedAt": _span.StartedAt = DateTimeOffset.TryParse(text, CultureInfo.InvariantCulture, DateTimeStyles.AssumeUniversal, out var at) ? at : default; break;
++                    case "durationMs": _span.DurationMs = reader.TokenType == JsonTokenType.Number && reader.TryGetDouble(out var took) ? took : 0; break;
++                    case "parent": _span.Parent = reader.TokenType == JsonTokenType.Number && reader.TryGetInt32(out var parent) ? parent : null; break;
++                    case "status": _span.Status = text; break;
++                    case "statusDescription": _span.StatusDescription = text; break;
++                    case "service": _span.Service = text; break;
++                    case "traceId": _span.TraceId = text; break;
++                    case "spanId": _span.SpanId = text; break;
++                }
++                return;
++            }
++
+             if (_template is { } rule && _path.Count == 3)
+             {
+                 var text = reader.TokenType == JsonTokenType.String ? reader.GetString() : null;
+@@ -851,6 +927,13 @@ private void Interaction(InteractionEntry interaction, string key, ref Utf8JsonR
+                 return;
+             }
+ 
++            if (At("httpInteractions", "#", "spans"))
++            {
++                if (reader.TokenType == JsonTokenType.Number && reader.TryGetInt32(out var place))
++                    _callSpans.Add(place);
++                return;
++            }
++
+             // Only the call's own members from here, as a scenario's since 4.16.3: an object under a call, such as a
+             // testDouble a capturer wrote as one, has members of its own, and a serviceName there renamed the call (#190).
+             if (!At("httpInteractions", "#") && !InBackgroundCall())
+@@ -895,6 +978,7 @@ private void Interaction(InteractionEntry interaction, string key, ref Utf8JsonR
+                 case "activitySpanId": interaction.ActivitySpanId = reader.GetString(); break;
+                 case "capturedBy": interaction.CapturedBy = reader.GetString(); break;
+                 case "testDouble": interaction.TestDouble = reader.TokenType == JsonTokenType.String ? reader.GetString() : null; break;
++                case "spansLeftOut": interaction.SpansLeftOut = Int(ref reader); break;
+                 case "isUserAction": interaction.IsUserAction = reader.TokenType == JsonTokenType.True; break;
+                 case "durationMs":
+                     interaction.DurationMs = reader.TokenType == JsonTokenType.Number && reader.TryGetDouble(out var ms) ? ms : null;
+@@ -1040,6 +1124,9 @@ private void Scenario(ScenarioEntry scenario, string key, ref Utf8JsonReader rea
+             }
+         }
+ 
++        private static int Int(ref Utf8JsonReader reader) =>
++            reader.TokenType == JsonTokenType.Number && reader.TryGetInt32(out var value) ? value : 0;
++
+         private static string? Meaningful(string? value, string neutral) =>
+             value is null || value == neutral ? null : value;
+ 
+diff --git a/src/Kronikol/Query/ReportSizes.cs b/src/Kronikol/Query/ReportSizes.cs
+index 11c3cd73..5060a363 100644
+--- a/src/Kronikol/Query/ReportSizes.cs
++++ b/src/Kronikol/Query/ReportSizes.cs
+@@ -24,9 +24,9 @@ internal sealed class ReportSizes
+ {
+     /// <summary>The parts, in the order the verb prints them.</summary>
+     internal static readonly string[] PartNames =
+-        ["steps", "calls", "bodies", "diagrams", "annotations", "internal-flow segments", "whole-test flow", "whitespace", "other"];
++        ["steps", "calls", "bodies", "diagrams", "annotations", "spans", "internal-flow segments", "whole-test flow", "whitespace", "other"];
+ 
+-    private const int Steps = 0, Calls = 1, Bodies = 2, Diagrams = 3, Annotations = 4, InternalFlow = 5, WholeTestFlow = 6, Whitespace = 7, Other = 8;
++    private const int Steps = 0, Calls = 1, Bodies = 2, Diagrams = 3, Annotations = 4, Spans = 5, InternalFlow = 6, WholeTestFlow = 7, Whitespace = 8, Other = 9;
+ 
+     private readonly long[] _stored = new long[PartNames.Length];
+     private readonly long[] _wrapperStored = new long[PartNames.Length];
+@@ -276,6 +276,7 @@ private void Property(ref Utf8JsonReader reader, long bytes)
+                 {
+                     "features" => (Other, Role.Features),
+                     "background" => (Calls, Role.Background),
++                    "internalFlow" => (Spans, Role.Plain),
+                     "internalFlowSegments" => (InternalFlow, Role.Plain),
+                     "wholeTestFlow" => (WholeTestFlow, Role.Plain),
+                     _ => (Other, Role.Plain)
+@@ -287,6 +288,7 @@ private void Property(ref Utf8JsonReader reader, long bytes)
+                     "httpInteractions" => (Calls, Role.Interactions),
+                     "diagrams" => (Diagrams, Role.Diagrams),
+                     "annotations" => (Annotations, Role.Plain),
++                    "spans" => (Spans, Role.Plain),
+                     _ => (Other, Role.Plain)
+                 },
+                 Role.Background => name == "interactions" ? (Calls, Role.Interactions) : (Calls, Role.Plain),
+diff --git a/src/Kronikol/Query/VerbTable.cs b/src/Kronikol/Query/VerbTable.cs
+index dd39376d..91e64bf8 100644
+--- a/src/Kronikol/Query/VerbTable.cs
++++ b/src/Kronikol/Query/VerbTable.cs
+@@ -191,6 +191,12 @@ public static readonly (string Name, string? Caption)[] Groups =
+             ["--step", "--service", "--errors-only", "--count"], Json: false,
+             ["  flow         <report> s3 [--step 2] [--service X] [--errors-only]"]),
+ 
++        new("spans", "Narrative",
++            "What the activity diagrams hold: the spans the run captured, by source, and the calls with none and why; a scenario's calls; one call's spans as a tree.",
++            ["<report>", "<report> s3", "<report> s3/2", "<report> s3/i47"],
++            ["--service", "--count", "--offset", "--limit", "--json"], Json: true,
++            ["  spans        <report> [s3 | s3/i47]          the spans behind the calls: by source, by call, or one call's as a tree"]),
++
+         new("annotations", "Narrative",
+             "The example-row markers and injected diagram fragments of one scenario.",
+             ["<report> s3"],
+diff --git a/src/Kronikol/Reports/ReportGenerator.cs b/src/Kronikol/Reports/ReportGenerator.cs
+index c9bde8ea..c41875e7 100644
+--- a/src/Kronikol/Reports/ReportGenerator.cs
++++ b/src/Kronikol/Reports/ReportGenerator.cs
+@@ -396,6 +396,11 @@ private static void CreateStandardReportsWithDiagramsCore(Feature[] features, Da
+             }
+         }
+ 
++        // The same segments as data, for the data file (#206).
++        var recordedFlow = perBoundarySegments is null || trackedLogs is null ? null : RecordedFlow.Of(trackedLogs, perBoundarySegments, wholeTestSegments,
++            suppliedSpans ?? InternalFlowSpanStore.GetSpans().Select(FlowSpan.From).ToArray(),
++            suppliedSpans is null || options.InternalFlowSpanGranularity == InternalFlowSpanGranularity.Manual ? options.InternalFlowSpanGranularity.ToString() : null);
++
+         var ciMetadata = CiMetadataDetector.Detect(getEnv);
+ 
+         // Cross-run history: resolved, read and analysed once, before any output is written, so the
+@@ -590,7 +595,7 @@ string BuildFlowScript(InternalFlowTab startTab) =>
+                 Add($"{options.HtmlTestRunReportFileName}.{testRunDataExtension}", () =>
+                 {
+                     var model = BuildRunMergeableModel(features, startRunTime, endRunTime, diagrams, dataLogs, perBoundarySegments, wholeTestSegments, ciMetadata, options, reportDiagnostics, suite, environment, attribution.Value, suppliedSpans?.Count, warmUp,
+-                        compressPayloads: !compressed && options.CompressTestRunReportPayloads, parties: parties, shapeTemplates: RunsTemplates(options));
++                        compressPayloads: !compressed && options.CompressTestRunReportPayloads, parties: parties, shapeTemplates: RunsTemplates(options), flow: recordedFlow);
+                     if (compressed)
+                         WriteCompressedReport(model, $"{options.HtmlTestRunReportFileName}.{testRunDataExtension}");
+                     else
+@@ -602,7 +607,7 @@ string BuildFlowScript(InternalFlowTab startTab) =>
+             else
+             {
+                 Add($"{options.HtmlTestRunReportFileName}.{testRunDataExtension}", () => GenerateTestRunReportData(features, startRunTime, endRunTime, $"{options.HtmlTestRunReportFileName}.{testRunDataExtension}", options.TestRunReportDataFormat, diagrams, dataLogs, reportDiagnostics, options.TestRunReportFullStepDetail, ciMetadata, suite, environment, attribution.Value, options.CompressTestRunReportPayloads, warmUp,
+-                    compressedFile: WritesCompressedReport(options), parties: parties, shapeTemplates: RunsTemplates(options)));
++                    compressedFile: WritesCompressedReport(options), parties: parties, shapeTemplates: RunsTemplates(options), flow: recordedFlow));
+             }
+         }
+ #pragma warning restore CS0618
+@@ -5357,7 +5362,7 @@ public static string GenerateTestRunReportData(Feature[] features, DateTime star
+     internal static string GenerateTestRunReportData(Feature[] features, DateTime startTime, DateTime endTime, string fileName, DataFormat format, DefaultDiagramsFetcher.DiagramAsCode[]? diagrams, RequestResponseLog[]? trackedLogs, IReadOnlyList<DiagnosticEntry>? diagnostics, bool fullStepDetail, CiMetadata? ciMetadata, string? suite, RunEnvironment? environment,
+         (Dictionary<string, List<string?>> StepPaths, Dictionary<string, List<ScenarioAnnotation>> Annotations)? attribution,
+         bool compressPayloads = false, WarmUpResult? warmUp = null, bool compressedFile = false, PartyTable? parties = null,
+-        IReadOnlyList<HistoryShapeTemplate>? shapeTemplates = null)
++        IReadOnlyList<HistoryShapeTemplate>? shapeTemplates = null, RecordedFlow? flow = null)
+     {
+         var diagramLookup = diagrams?.ToLookup(d => d.TestRuntimeId, d => d.CodeBehind);
+         // Diagram markers belong to the diagram, not the interaction list: exported as-is they read as
+@@ -5371,9 +5376,9 @@ internal static string GenerateTestRunReportData(Feature[] features, DateTime st
+         return format switch
+         {
+             // Every payload as text: the file is compressed whole (plans/REPORT_FORMAT_PLAN.md 4.2, Q14).
+-            DataFormat.Json when compressedFile => WriteCompressedReport(BuildTestRunReportModel(features, startTime, endTime, diagramLookup, logLookup, diagnostics, fullStepDetail, durations, stepPaths, annotations, ciMetadata, suite, environment, compressPayloads: false, warmUp, parties, shapeTemplates), fileName),
++            DataFormat.Json when compressedFile => WriteCompressedReport(BuildTestRunReportModel(features, startTime, endTime, diagramLookup, logLookup, diagnostics, fullStepDetail, durations, stepPaths, annotations, ciMetadata, suite, environment, compressPayloads: false, warmUp, parties, shapeTemplates, flow), fileName),
+             // Streamed for the reason the mergeable file is (plans/LARGE_SHARDS_MERGE_PLAN.md 5.6).
+-            DataFormat.Json => WriteFile(stream => SerializeReportJson(BuildTestRunReportModel(features, startTime, endTime, diagramLookup, logLookup, diagnostics, fullStepDetail, durations, stepPaths, annotations, ciMetadata, suite, environment, compressPayloads, warmUp, parties, shapeTemplates), stream), fileName),
++            DataFormat.Json => WriteFile(stream => SerializeReportJson(BuildTestRunReportModel(features, startTime, endTime, diagramLookup, logLookup, diagnostics, fullStepDetail, durations, stepPaths, annotations, ciMetadata, suite, environment, compressPayloads, warmUp, parties, shapeTemplates, flow), stream), fileName),
+             DataFormat.Xml => WriteFile(GenerateTestRunReportXml(features, startTime, endTime, diagramLookup, logLookup, diagnostics, durations, stepPaths, annotations, ciMetadata, suite, environment, warmUp, parties, shapeTemplates), fileName),
+             DataFormat.Yaml => WriteFile(GenerateTestRunReportYaml(features, startTime, endTime, diagramLookup, logLookup, diagnostics, durations, stepPaths, annotations, ciMetadata, suite, environment, warmUp, parties, shapeTemplates), fileName),
+             _ => throw new ArgumentOutOfRangeException(nameof(format))
+@@ -5725,7 +5730,7 @@ internal static Dictionary<Guid, double> ComputeInteractionDurations(RequestResp
+     /// The standard data file's model: what <see cref="SerializeReportJson(Dictionary{string, object}, Stream)"/> writes as JSON, and a compressed report
+     /// streams into its file (plans/REPORT_FORMAT_PLAN.md 4.5).
+     /// </summary>
+-    private static Dictionary<string, object?> BuildTestRunReportModel(Feature[] features, DateTime startTime, DateTime endTime, ILookup<string, string>? diagramLookup, ILookup<string, RequestResponseLog>? logLookup, IReadOnlyList<DiagnosticEntry>? diagnostics = null, bool fullStepDetail = true, IReadOnlyDictionary<Guid, double>? durations = null, IReadOnlyDictionary<string, List<string?>>? stepPaths = null, IReadOnlyDictionary<string, List<ScenarioAnnotation>>? annotations = null, CiMetadata? ciMetadata = null, string? suite = null, RunEnvironment? environment = null, bool compressPayloads = false, WarmUpResult? warmUp = null, PartyTable? parties = null, IReadOnlyList<HistoryShapeTemplate>? shapeTemplates = null)
++    private static Dictionary<string, object?> BuildTestRunReportModel(Feature[] features, DateTime startTime, DateTime endTime, ILookup<string, string>? diagramLookup, ILookup<string, RequestResponseLog>? logLookup, IReadOnlyList<DiagnosticEntry>? diagnostics = null, bool fullStepDetail = true, IReadOnlyDictionary<Guid, double>? durations = null, IReadOnlyDictionary<string, List<string?>>? stepPaths = null, IReadOnlyDictionary<string, List<ScenarioAnnotation>>? annotations = null, CiMetadata? ciMetadata = null, string? suite = null, RunEnvironment? environment = null, bool compressPayloads = false, WarmUpResult? warmUp = null, PartyTable? parties = null, IReadOnlyList<HistoryShapeTemplate>? shapeTemplates = null, RecordedFlow? flow = null)
+     {
+         var payloads = new ReportPayloads(compressPayloads);
+         // Resolved ONCE and used for both the key and the ids under it. Writing `suite ?? RunSuite.Current`
+@@ -5755,8 +5760,9 @@ internal static Dictionary<Guid, double> ComputeInteractionDurations(RequestResp
+ 
+         AddPartiesJson(data, parties);
+         AddShapeTemplatesJson(data, shapeTemplates);
++        AddInternalFlowJson(data, flow);
+ 
+-        data["features"] = BuildFeaturesJsonModel(features, diagramLookup, logLookup, fullStepDetail, durations, stepPaths, annotations, resolvedSuite, payloads, warmUp);
++        data["features"] = BuildFeaturesJsonModel(features, diagramLookup, logLookup, fullStepDetail, durations, stepPaths, annotations, resolvedSuite, payloads, warmUp, flow);
+         data["background"] = MapBackgroundJson(BackgroundAttribution.Summarise(logLookup?[TestIdentityScope.UnknownTestId], features), durations, payloads);
+         data["diagnostics"] = MapDiagnosticsJson(diagnostics);
+         // Known only once every payload is written; the key keeps its place at the top of the file.
+@@ -5770,7 +5776,7 @@ internal static Dictionary<Guid, double> ComputeInteractionDurations(RequestResp
+     /// and the enriched "mergeable" JSON. Keeping a single source of truth ensures the mergeable
+     /// format remains a strict superset that the merge reader can parse.
+     /// </summary>
+-    private static object[] BuildFeaturesJsonModel(Feature[] features, ILookup<string, string>? diagramLookup, ILookup<string, RequestResponseLog>? logLookup, bool fullStepDetail = false, IReadOnlyDictionary<Guid, double>? durations = null, IReadOnlyDictionary<string, List<string?>>? stepPaths = null, IReadOnlyDictionary<string, List<ScenarioAnnotation>>? annotations = null, string? suite = null, ReportPayloads? payloads = null, WarmUpResult? warmUp = null)
++    private static object[] BuildFeaturesJsonModel(Feature[] features, ILookup<string, string>? diagramLookup, ILookup<string, RequestResponseLog>? logLookup, bool fullStepDetail = false, IReadOnlyDictionary<Guid, double>? durations = null, IReadOnlyDictionary<string, List<string?>>? stepPaths = null, IReadOnlyDictionary<string, List<ScenarioAnnotation>>? annotations = null, string? suite = null, ReportPayloads? payloads = null, WarmUpResult? warmUp = null, RecordedFlow? flow = null)
+     {
+         Func<ScenarioStep, object> stepMapper = fullStepDetail ? MapStepJsonFull : MapStepJson;
+         return features.OrderBy(f => f.DisplayName).Select(f => (object)WithStableIdName(f, new Dictionary<string, object?>
+@@ -5860,8 +5866,10 @@ private static object[] BuildFeaturesJsonModel(Feature[] features, ILookup<strin
+                 {
+                     var paths = stepPaths is not null && stepPaths.TryGetValue(s.Id, out var p) ? p : null;
+                     scenario["httpInteractions"] = logLookup[s.Id]
+-                        .Select((l, i) => MapLogJson(l, durations, paths is not null && i < paths.Count ? paths[i] : null, payloads, warmUp))
++                        .Select((l, i) => MapLogJson(l, durations, paths is not null && i < paths.Count ? paths[i] : null, payloads, warmUp, flow))
+                         .ToArray();
++                    if (flow is not null && flow.ByScenario.TryGetValue(s.Id, out var spans))
++                        scenario["spans"] = spans.Select(MapSpanJson).ToArray();
+                     scenario["annotations"] = (annotations is not null && annotations.TryGetValue(s.Id, out var a) ? a : [])
+                         .Select(x => (object)new { x.Index, Kind = x.Kind.ToString(), x.Text })
+                         .ToArray();
+@@ -5909,7 +5917,8 @@ private static object[] BuildFeaturesJsonModel(Feature[] features, ILookup<strin
+         WarmUpResult? warmUp = null,
+         bool compressPayloads = false,
+         PartyTable? parties = null,
+-        IReadOnlyList<HistoryShapeTemplate>? shapeTemplates = null)
++        IReadOnlyList<HistoryShapeTemplate>? shapeTemplates = null,
++        RecordedFlow? flow = null)
+     {
+         var diagramLookup = diagrams?.ToLookup(d => d.TestRuntimeId, d => d.CodeBehind);
+ 
+@@ -5959,7 +5968,7 @@ private static object[] BuildFeaturesJsonModel(Feature[] features, ILookup<strin
+             relationships, internalFlowSegmentData, wholeTestFlow,
+             options.WholeTestFlowVisualization, ciMetadata, diagnostics, trackedLogs,
+             stepPathsOverride: attribution?.StepPaths, annotationsOverride: attribution?.Annotations,
+-            suite: suite, environment: environment, compressPayloads: compressPayloads, warmUp: warmUp, parties: parties, shapeTemplates: shapeTemplates);
++            suite: suite, environment: environment, compressPayloads: compressPayloads, warmUp: warmUp, parties: parties, shapeTemplates: shapeTemplates, flow: flow);
+     }
+ 
+     /// <summary>
+@@ -6025,7 +6034,8 @@ internal static string GenerateMergeableReportJson(
+         bool compressPayloads = false,
+         WarmUpResult? warmUp = null,
+         PartyTable? parties = null,
+-        IReadOnlyList<HistoryShapeTemplate>? shapeTemplates = null)
++        IReadOnlyList<HistoryShapeTemplate>? shapeTemplates = null,
++        RecordedFlow? flow = null)
+     {
+         var payloads = new ReportPayloads(compressPayloads);
+         // A merge hands in the shards' marks, None included, and never has them recomputed here.
+@@ -6061,7 +6071,7 @@ internal static string GenerateMergeableReportJson(
+             ["suite"] = suite,
+             ["startTime"] = startTime.ToUniversalTime().ToString("yyyy-MM-ddTHH:mm:ssZ", CultureInfo.InvariantCulture),
+             ["endTime"] = endTime.ToUniversalTime().ToString("yyyy-MM-ddTHH:mm:ssZ", CultureInfo.InvariantCulture),
+-            ["features"] = BuildFeaturesJsonModel(features, diagramLookup, logLookup, fullStepDetail: true, durations, stepPaths, annotations, suite, payloads, warmUp),
++            ["features"] = BuildFeaturesJsonModel(features, diagramLookup, logLookup, fullStepDetail: true, durations, stepPaths, annotations, suite, payloads, warmUp, flow),
+             ["wholeTestVisualization"] = wholeTestVisualization.ToString(),
+             ["componentRelationships"] = (componentRelationships ?? []).Select(r => new
+             {
+@@ -6096,6 +6106,7 @@ internal static string GenerateMergeableReportJson(
+ 
+         AddPartiesJson(data, parties);
+         AddShapeTemplatesJson(data, shapeTemplates);
++        AddInternalFlowJson(data, flow);
+ 
+         return data;
+     }
+@@ -6181,7 +6192,7 @@ private static string FormatInstant(DateTimeOffset instant) =>
+     /// OpenTelemetry and application logs, which capture path produced it, and the derived duration —
+     /// so a reader of the JSON is never told less than a reader of the diagram.
+     /// </summary>
+-    private static object MapLogJson(RequestResponseLog log, IReadOnlyDictionary<Guid, double>? durations = null, string? stepPath = null, ReportPayloads? payloads = null, WarmUpResult? warmUp = null) => new InteractionJson
++    private static object MapLogJson(RequestResponseLog log, IReadOnlyDictionary<Guid, double>? durations = null, string? stepPath = null, ReportPayloads? payloads = null, WarmUpResult? warmUp = null, RecordedFlow? flow = null) => new InteractionJson
+     {
+         Type = log.Type.ToString(),
+         Method = MethodText(log.Method),
+@@ -6212,9 +6223,39 @@ private static string FormatInstant(DateTimeOffset instant) =>
+             ? MapWarmUpJson(mark)
+             : null,
+         StepPath = stepPath,
+-        TestDouble = log.TestDouble
++        TestDouble = log.TestDouble,
++        Spans = log.Type == RequestResponseType.Request && flow is not null && flow.ByCall.TryGetValue(log.RequestResponseId, out var ofCall) && ofCall.Spans.Length > 0 ? ofCall.Spans : null,
++        SpansLeftOut = log.Type == RequestResponseType.Request && flow is not null && flow.ByCall.TryGetValue(log.RequestResponseId, out var left) && left.LeftOut > 0 ? left.LeftOut : null
+     };
+ 
++    /// <summary>The root <c>internalFlow</c> block (#206): what the run captured, by source. Written whenever the run drew internal flow, so a file without it says so.</summary>
++    private static void AddInternalFlowJson(Dictionary<string, object?> data, RecordedFlow? flow)
++    {
++        if (flow is null)
++            return;
++        data["internalFlow"] = new { flow.Captured, flow.Granularity, Sources = flow.Sources.Select(s => new { s.Name, s.Captured, s.InScenarios }).ToArray() };
++    }
++
++    /// <summary>One span in the data file: its place in the list is what a call and a child name it by.</summary>
++    private static object MapSpanJson(RecordedSpan span)
++    {
++        var json = new Dictionary<string, object?> { ["source"] = span.Source, ["name"] = span.Name };
++        if (span.Kind is { } kind) json["kind"] = kind;
++        json["startedAt"] = span.StartedAt.ToUniversalTime().ToString("yyyy-MM-ddTHH:mm:ss.fffffffZ", CultureInfo.InvariantCulture);
++        json["durationMs"] = span.DurationMs;
++        if (span.Parent is { } parent) json["parent"] = parent;
++        if (span.Status is { } status) json["status"] = status;
++        if (span.StatusDescription is { Length: > 0 } why) json["statusDescription"] = why;
++        if (span.Service is { } service) json["service"] = service;
++        if (!OmitTraceIdForMeasuring) json["traceId"] = span.TraceId;
++        if (!OmitSpanIdForMeasuring) json["spanId"] = span.SpanId;
++        return json;
++    }
++
++    // Prototype only: what each id costs the file is measured by leaving it out.
++    private static readonly bool OmitSpanIdForMeasuring = Environment.GetEnvironmentVariable("KRONIKOL_206_NO_SPAN_ID") == "1";
++    private static readonly bool OmitTraceIdForMeasuring = Environment.GetEnvironmentVariable("KRONIKOL_206_NO_TRACE_ID") == "1";
++
+     /// <summary>
+     /// A call's record in the JSON data files. A class rather than an anonymous type only so <see cref="WarmUp"/> can be
+     /// left out of a call that has none (plans/WARM_UP_PLAN.md 4.4): every other member is written as it always was, in
+@@ -6255,6 +6296,14 @@ private sealed class InteractionJson
+         /// <summary>What answered the call in its service's place (#190): the call's last member, and only on a marked call.</summary>
+         [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+         public string? TestDouble { get; init; }
++
++        /// <summary>The call's spans, by their place in its scenario's <c>spans</c> (#206), and only on a request that has some.</summary>
++        [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
++        public int[]? Spans { get; init; }
++
++        /// <summary>Spans of the call's time that a call of another test could claim too, so neither has them (#87).</summary>
++        [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
++        public int? SpansLeftOut { get; init; }
+     }
+ 
+     /// <summary>A call's warm-up mark in the JSON data files: <c>first</c> names the run's first call only on a call that waited.</summary>

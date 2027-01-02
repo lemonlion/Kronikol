@@ -181,7 +181,7 @@ internal static class VerbTable
 
         new("assertions", "Narrative",
             "Every tracked assertion as a flat list, with its result, message and source location.",
-            ["<report>", "<report> s3", "<report> s3/2"],
+            ["<report>", "<report> s3", "<report> s3/2", "<report> s3/d0/n4"],
             ["--failed", "--suite", "--count", "--offset", "--limit", "--json"], Json: true,
             ["  assertions   <report> [s3] [--failed] [--suite NAME]  flat assertion list with results and source locations"]),
 

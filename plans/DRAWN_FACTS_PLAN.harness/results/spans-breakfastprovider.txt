@@ -1,0 +1,13 @@
+2139 spans captured · 1711 in a scenario, 1707 of them in a call · 692 of 1399 calls hold some · granularity AutoInstrumentation
+707 calls hold none:
+    516  no trace id recorded: CosmosDB 262, Reporting Database (SQL Server) 189, Breakfast Database (SQL Server) 31, MongoDB 16, BigQuery 15, Breakfast Provider 3
+    191  its trace has spans, none in its time: Breakfast Provider 75, Google Cloud Pub/Sub 43, Kafka Broker 40, Event Grid 33
+
+source                                       captured  drawn errors    median       max
+BreakfastProvider.Api                            1110    730      0      3 ms   13.17 s
+Microsoft.AspNetCore                              688    640     11      2 ms   13.23 s
+System.Net.Http                                   189    189      6     95 ms    600 ms
+Grpc.Net.Client                                    90     90      0     80 ms    2.28 s
+Kronikol.Grpc                                      50     50      0     88 ms    1.06 s
+ClickHouse.Driver                                  12     12      0      3 ms    2.98 s
+spans sN for a scenario's calls, spans sN/iM for one call's tree

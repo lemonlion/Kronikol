@@ -1,0 +1,3 @@
+popups 692: same tree 692, different 0 (BreakfastProvider xUnit lane, in memory, 5.35.2 with the prototype)
+popups 28: same tree 28, different 0 (probes/repro with Shapes.cs)
+calls with spans in the file but no popup: 0 in both

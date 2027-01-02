@@ -1,0 +1,18 @@
+Eight reports of BreakfastProvider's CI run 52089274371 (2026-12-27, Kronikol 5.14.0).
+
+lane                    drawn 5.35.2 lists    prototype lists
+reqnroll-in-memory        888          888                888
+lightbdd-in-memory        836          836                836
+bddfy-in-memory           903          637                903
+xunit-in-memory           896           13                896
+nunit-in-memory           896           13                896
+tunit-in-memory           895           13                895
+xunit-in-docker           890           13                890
+xunit-external-sut        775           11                775
+
+BDDfy: 77 of its 212 scenarios lose some, all of them with steps.
+TUnit: 127 of 693 popups hold a span of the source TUnit ('test body' 127, 'test case' 122), each in a test that made one call of its own.
+
+{"lane": "bddfy-in-memory", "version": "5.14.0+", "scenarios": 212, "assertionNotes": 903, "assertionSteps": 637, "calls": 1409, "callsWithSegment": 695, "spansOverCalls": 2421, "maxPerCall": 72, "iflowGzipB64": 75732, "iflowJson": 668188, "std_json": 5668317, "sources": [["Microsoft.AspNetCore", 803], ["BreakfastProvider.Api", 789], ["Unknown", 338], ["Experimental.System.Net.Http.Connections", 236], ["Grpc.Net.Client", 144], ["Kronikol.Grpc", 88], ["ClickHouse.Driver", 23]]}
+{"lane": "xunit-in-memory", "version": "5.14.0+", "scenarios": 212, "assertionNotes": 896, "assertionSteps": 13, "calls": 1409, "callsWithSegment": 692, "spansOverCalls": 2404, "maxPerCall": 73, "iflowGzipB64": 69136, "iflowJson": 581050, "std_json": 5482529, "sources": [["Microsoft.AspNetCore", 795], ["BreakfastProvider.Api", 789], ["Unknown", 338], ["Experimental.System.Net.Http.Connections", 228], ["Grpc.Net.Client", 143], ["Kronikol.Grpc", 88], ["ClickHouse.Driver", 23]]}
+{"lane": "tunit-in-memory", "version": "5.14.0+", "scenarios": 212, "assertionNotes": 895, "assertionSteps": 13, "calls": 1413, "callsWithSegment": 693, "spansOverCalls": 2463, "maxPerCall": 50, "iflowGzipB64": 70112, "iflowJson": 591564, "std_json": 4974053, "sources": [["BreakfastProvider.Api", 871], ["Microsoft.AspNetCore", 832], ["Experimental.System.Net.Http.Connections", 258], ["TUnit", 249], ["Grpc.Net.Client", 144], ["Kronikol.Grpc", 86], ["ClickHouse.Driver", 23]]}

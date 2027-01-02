@@ -500,6 +500,8 @@ public sealed record InteractionRecord
             TraceId = traceId,
             RequestResponseId = requestResponseId,
             MarkerKind = kind,
+            // The line does not say how the fragment was put in. Kronikol puts a step's, an assertion's and a row's in whole.
+            IsWhole = kind is DiagramMarkerKind.Step or DiagramMarkerKind.Assertion or DiagramMarkerKind.Row,
         };
     }
 
@@ -541,15 +543,18 @@ public sealed record InteractionRecord
             ? $"\n'__^*__:{file}:L{line}"
             : "";
 
-    /// <summary>The assertion note Kronikol's assertion tracking draws: green ✓ / red ✗ <c>hnote across &lt;&lt;assertionNote&gt;&gt;</c>.</summary>
+    /// <summary>
+    /// The assertion note Kronikol's assertion tracking draws: green ✓ / red ✗ <c>hnote across &lt;&lt;assertionNote&gt;&gt;</c>. The text
+    /// keeps the markup its author gave it, as a step's does; the message is captured, and drawn as it was written.
+    /// </summary>
     public static string AssertionNotePlantUml(string? text, bool passed, string? message)
     {
         var color = passed ? Track.PassColor : Track.FailColor;
         var symbol = passed ? Track.PassSymbol : Track.FailSymbol;
-        var body = $"{symbol} {Reports.StepText.CapitaliseIfEnabled(text) ?? "assertion"}";
+        var body = Kronikol.PlantUml.DiagramWidth.WrapBlockNoteBody($"{symbol} {Reports.StepText.CapitaliseIfEnabled(text) ?? "assertion"}");
         if (!passed && !string.IsNullOrWhiteSpace(message))
-            body += "\n" + message!.Trim();
-        return $"hnote across <<assertionNote>> {color}\n{Kronikol.PlantUml.DiagramWidth.WrapBlockNoteBody(body)}\nend note";
+            body += "\n" + Kronikol.PlantUml.DiagramWidth.WrapCapturedNoteText("", message!.Trim());
+        return $"hnote across <<assertionNote>> {color}\n{body}\nend note";
     }
 
     private RequestResponseLog OverrideLog(string testName, string testId, bool isStart, string? plantUml, DiagramMarkerKind kind) =>
@@ -558,6 +563,7 @@ public sealed record InteractionRecord
         {
             IsOverrideStart = isStart,
             IsOverrideEnd = !isStart,
+            IsWhole = true,
             MarkerKind = kind,
             PlantUml = plantUml is null ? null : $"\n{plantUml}\n\n",
             Timestamp = Timestamp,

@@ -237,38 +237,31 @@ internal static partial class PayloadReader
     /// a rendering of a payload rather than a copy of it, so when what the user saw in the HTML cannot be
     /// found in the captured content, this is where it is.
     /// </summary>
-    public static List<(int Index, string Text)> Notes(string diagram)
+    public static List<(int Index, string Text)> Notes(string diagram) =>
+        NoteBlocks(diagram, wanted: null, out _).ConvertAll(note => (note.Index, note.Text));
+
+    /// <summary>Whether a note is wanted, by the line that opens it.</summary>
+    internal delegate bool NoteFilter(ReadOnlySpan<char> opener);
+
+    /// <summary>
+    /// The same blocks, each with the PlantUML comment on the line under it, which nothing draws (an assertion's source line,
+    /// #206), or null where there is none. With <paramref name="wanted"/>, only the notes it takes, still numbered among all of
+    /// them: a diagram's payload notes are most of a report, and reading one back costs a decode. <c>Steps</c> is how many step bars are drawn
+    /// before a note, and <paramref name="bars"/> how many there are.
+    /// </summary>
+    internal static List<(int Index, string Text, string? Comment, int Steps)> NoteBlocks(string diagram, NoteFilter? wanted, out int bars)
     {
-        var notes = new List<(int, string)>();
-        var lines = diagram.ReplaceLineEndings("\n").Split('\n');
+        bars = 0;
+        var notes = new List<(int Index, string Text, string? Comment, int Steps)>();
         var current = new StringBuilder();
+        var index = 0;
         var inNote = false;
+        var keep = false;
+        // The line before this one closed the last note of the list, so a comment here is that note's.
+        var justClosed = false;
 
-        foreach (var line in lines)
+        foreach (var line in diagram.AsSpan().EnumerateLines())
         {
-            var trimmed = line.TrimStart();
-
-            if (!inNote && IsNoteOpener(trimmed))
-            {
-                // A colon anywhere on the directive line marks PlantUML's one-line form (the rule the
-                // browser render script and the search normalizer use): its text follows a spaced
-                // " : ", while a step-delimiter bar's unspaced colon (#black:<color:white>…, or the
-                // styled body form's ">>: ") is a bar, not a payload note — it must neither be
-                // extracted nor flip the reader into note mode and swallow the notes after it.
-                // A directive line without any colon is a block note running to `end note`.
-                if (trimmed.Contains(':'))
-                {
-                    var colon = trimmed.IndexOf(" : ", StringComparison.Ordinal);
-                    if (colon >= 0)
-                        notes.Add((notes.Count, NoteSourceText.Decode(trimmed[(colon + 3)..].Trim())));
-                    continue;
-                }
-
-                inNote = true;
-                current.Clear();
-                continue;
-            }
-
             if (inNote)
             {
                 // Only a whole line closes the note, as in the engine: a captured "end notes follow" is text.
@@ -276,12 +269,51 @@ internal static partial class PayloadReader
                 {
                     // The note as it is drawn: 3.30.1 writes what PlantUML would act on as code points, and a line
                     // the width bound cut is joined again, so a search finds what the reader saw.
-                    notes.Add((notes.Count, NoteSourceText.Decode(current.ToString().TrimEnd())));
+                    if (keep)
+                        notes.Add((index, NoteSourceText.Decode(current.ToString().TrimEnd()), null, bars));
+                    justClosed = keep;
+                    index++;
                     inNote = false;
-                    continue;
                 }
-                current.Append(line).Append('\n');
+                else if (keep)
+                {
+                    current.Append(line).Append('\n');
+                }
+                continue;
             }
+
+            if (justClosed && line.StartsWith("'"))
+                notes[^1] = notes[^1] with { Comment = line.ToString() };
+            justClosed = false;
+
+            var trimmed = line.TrimStart();
+            if (!IsNoteOpener(trimmed))
+                continue;
+            if (trimmed.StartsWith(StepBarPlantUml.LegacyPrefix) || trimmed.StartsWith(StepBarPlantUml.RichPrefix))
+                bars++;
+
+            keep = wanted is null || wanted(trimmed);
+
+            // A colon anywhere on the directive line marks PlantUML's one-line form (the rule the
+            // browser render script and the search normalizer use): its text follows a spaced
+            // " : ", while a step-delimiter bar's unspaced colon (#black:<color:white>…, or the
+            // styled body form's ">>: ") is a bar, not a payload note — it must neither be
+            // extracted nor flip the reader into note mode and swallow the notes after it.
+            // A directive line without any colon is a block note running to `end note`.
+            if (trimmed.Contains(':'))
+            {
+                var colon = trimmed.IndexOf(" : ", StringComparison.Ordinal);
+                if (colon >= 0)
+                {
+                    if (keep)
+                        notes.Add((index, NoteSourceText.Decode(trimmed[(colon + 3)..].Trim().ToString()), null, bars));
+                    index++;
+                }
+                continue;
+            }
+
+            inNote = true;
+            current.Clear();
         }
 
         return notes;
@@ -296,12 +328,12 @@ internal static partial class PayloadReader
     /// stereotype — the event notes Kronikol emits open with <c>note&lt;&lt;eventNote&gt;&gt; right</c>,
     /// no space after <c>note</c>, which a bare <c>StartsWith("note ")</c> misses.
     /// </summary>
-    private static bool IsNoteOpener(string trimmed)
+    private static bool IsNoteOpener(ReadOnlySpan<char> trimmed)
     {
         var i = 0;
         if (i < trimmed.Length && (trimmed[i] == 'h' || trimmed[i] == 'r'))
             i++;
-        if (!trimmed.AsSpan(i).StartsWith("note", StringComparison.Ordinal))
+        if (!trimmed[i..].StartsWith("note", StringComparison.Ordinal))
             return false;
         i += 4;
         return i < trimmed.Length && (trimmed[i] == ' ' || trimmed[i] == '<');

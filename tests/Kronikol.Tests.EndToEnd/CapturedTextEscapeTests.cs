@@ -1,3 +1,4 @@
+using Kronikol.Ingestion;
 using Kronikol.Reports;
 using Microsoft.Playwright;
 
@@ -160,6 +161,22 @@ public class CapturedTextEscapeTests : PlaywrightTestBase
     ];
 
     private static readonly string[] StepBarCells = ["~/.bashrc", "%date()", "&#39;", "~~w~~"];
+
+    [Fact]
+    public async Task A_failed_assertions_message_is_painted_as_written()
+    {
+        // The label has been escaped since #210, and the message after it was not (#206): a ~ vanished, and the slashes of two
+        // addresses on one line were read as italics.
+        string[] message = [.. StepBarLines, "Expected url to be \"http://a/b\", but \"http://a/c\" differs", "**not bold** and __not underlined__", "the last line"];
+        var note = InteractionRecord.AssertionNotePlantUml("The page is right", passed: false, string.Join("\n", message));
+
+        var painted = await RenderAlone($"@startuml\nactor Tests\nparticipant Svc\nTests -> Svc: a call\n{note}\n@enduml");
+
+        AssertNoErrorPicture(painted);
+        Assert.Contains("✗ The page is right", painted);
+        foreach (var line in message)
+            Assert.Contains(Collapse(line), painted);
+    }
 
     [Fact]
     public async Task A_step_bars_doc_string_and_table_cells_are_painted_as_written()

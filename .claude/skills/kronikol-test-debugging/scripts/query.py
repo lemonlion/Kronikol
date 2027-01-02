@@ -450,7 +450,7 @@ def cmd_steps(_path, report, args):
     has_a_result = any(r[2].get("status") is not None for r in walk_steps(scenario))
     for path, raw_depth, step in rows:
         depth = raw_depth - base
-        mark = "✗" if step.get("status") == "Failed" else "?" if has_a_result and step.get("status") is None and not step.get("isAssertion") else " "
+        mark = "✗" if step.get("status") == "Failed" else "?" if has_a_result and step.get("status") is None and not step.get("assertion") else " "
         keyword = (step.get("keyword") or "").strip()
         calls = sorted(i for key, found in by_step.items() if key is not None and covered_by(key, path) for i in found)
         span = f"  [i{calls[0]}-i{calls[-1]}] {len(calls)} calls" if len(calls) > 1 else (f"  [i{calls[0]}]" if calls else "")
