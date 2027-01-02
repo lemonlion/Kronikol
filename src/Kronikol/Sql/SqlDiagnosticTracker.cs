@@ -147,7 +147,8 @@ public abstract class SqlDiagnosticTracker : ITrackingComponent
         if (call is null && !PhaseConfiguration.ShouldTrack(_options.TrackDuringSetup, _options.TrackDuringAction))
             return;
 
-        var effectiveVerbosity = PhaseConfiguration.GetEffectiveVerbosity(
+        var phase = PhaseConfiguration.PhaseOfAnswer(call, _options.TrackDuringSetup, _options.TrackDuringAction);
+        var effectiveVerbosity = PhaseConfiguration.GetEffectiveVerbosity(phase,
             _options.Verbosity, _options.SetupVerbosity, _options.ActionVerbosity);
 
         var testInfo = IdentityOf(call);
@@ -181,11 +182,11 @@ public abstract class SqlDiagnosticTracker : ITrackingComponent
             DependencyCategory: _options.DependencyCategory)
         {
             AttributionSource = testInfo.Value.Source,
-            Phase = TestPhaseContext.Current,
+            Phase = phase,
             Error = exception is null ? null : FailedSend.Describe(exception)
         };
 
-        log.AttachVariants(_options.Verbosity, _options.SetupVerbosity, _options.ActionVerbosity,
+        log.AttachVariants(phase, _options.Verbosity, _options.SetupVerbosity, _options.ActionVerbosity,
             v =>
             {
                 var vContent = v == SqlTrackingVerbosityLevel.Summarised && !_options.LogResponseContent
@@ -322,7 +323,8 @@ public abstract class SqlDiagnosticTracker : ITrackingComponent
         if (call is null && !PhaseConfiguration.ShouldTrack(_options.TrackDuringSetup, _options.TrackDuringAction))
             return;
 
-        var effectiveVerbosity = PhaseConfiguration.GetEffectiveVerbosity(
+        var phase = PhaseConfiguration.PhaseOfAnswer(call, _options.TrackDuringSetup, _options.TrackDuringAction);
+        var effectiveVerbosity = PhaseConfiguration.GetEffectiveVerbosity(phase,
             _options.Verbosity, _options.SetupVerbosity, _options.ActionVerbosity);
 
         var testInfo = IdentityOf(call);
@@ -356,11 +358,11 @@ public abstract class SqlDiagnosticTracker : ITrackingComponent
             DependencyCategory: _options.DependencyCategory)
         {
             AttributionSource = testInfo.Value.Source,
-            Phase = TestPhaseContext.Current,
+            Phase = phase,
             Error = exception is null ? null : FailedSend.Describe(exception)
         };
 
-        log.AttachVariants(_options.Verbosity, _options.SetupVerbosity, _options.ActionVerbosity,
+        log.AttachVariants(phase, _options.Verbosity, _options.SetupVerbosity, _options.ActionVerbosity,
             v =>
             {
                 var vContent = v == SqlTrackingVerbosityLevel.Summarised && !_options.LogResponseContent
@@ -419,7 +421,8 @@ public abstract class SqlDiagnosticTracker : ITrackingComponent
         if (call is null && !PhaseConfiguration.ShouldTrack(_options.TrackDuringSetup, _options.TrackDuringAction))
             return;
 
-        var effectiveVerbosity = PhaseConfiguration.GetEffectiveVerbosity(
+        var phase = PhaseConfiguration.PhaseOfAnswer(call, _options.TrackDuringSetup, _options.TrackDuringAction);
+        var effectiveVerbosity = PhaseConfiguration.GetEffectiveVerbosity(phase,
             _options.Verbosity, _options.SetupVerbosity, _options.ActionVerbosity);
 
         var testInfo = IdentityOf(call);
@@ -451,12 +454,12 @@ public abstract class SqlDiagnosticTracker : ITrackingComponent
             DependencyCategory: _options.DependencyCategory)
         {
             AttributionSource = testInfo.Value.Source,
-            Phase = TestPhaseContext.Current,
+            Phase = phase,
             Error = exception is null ? null : FailedSend.Describe(exception),
             RecordedBefore12 = before12
         };
 
-        log.AttachVariants(_options.Verbosity, _options.SetupVerbosity, _options.ActionVerbosity,
+        log.AttachVariants(phase, _options.Verbosity, _options.SetupVerbosity, _options.ActionVerbosity,
             v =>
             {
                 var vContent = v == SqlTrackingVerbosityLevel.Summarised && !_options.LogResponseContent

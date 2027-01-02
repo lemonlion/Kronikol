@@ -52,22 +52,23 @@ internal static class SqlRowFormatter
         result is null or DBNull ? "null" : Cut(ValueText(result), maxValueLen);
 
     /// <summary>How much of a value the suite's redaction is asked about before the value is cut: far more than is shown, and not a text of any length.</summary>
-    private const int RedactedLength = 65_536;
+    internal const int RedactedLength = 65_536;
 
     /// <summary>
     /// A text cut at <paramref name="maxValueLen"/>, with its full length after it. A suite's content patterns
     /// (<see cref="CaptureRedaction.ContentPatterns"/>) go over it first: what is left of a key or a token once it is cut is no match for a pattern
-    /// that describes all of it, and stood in the report.
+    /// that describes all of it, and stood in the report. Where no more is held of a text than its beginning, <see cref="RedactedLength"/> of it is as good as
+    /// all, and <paramref name="fullLength"/> is how long it is.
     /// </summary>
-    internal static string Cut(string text, int maxValueLen)
+    internal static string Cut(string text, int maxValueLen, long? fullLength = null)
     {
         // MaxValueDisplayLength is a plain int: a negative one cuts at nothing, where the range it made threw into the application's own call until 5.11.1.
-        var (length, full) = (Math.Max(0, maxValueLen), text.Length);
+        var (length, full) = (Math.Max(0, maxValueLen), fullLength ?? text.Length);
         if (full <= length)
             return text;
         if (RequestResponseLogger.Redaction is { ContentPatterns.Count: > 0 } redaction)
         {
-            text = redaction.RedactContentText(full > RedactedLength ? text[..RedactedLength] : text)!;
+            text = redaction.RedactContentText(text.Length > RedactedLength ? text[..RedactedLength] : text)!;
             if (text.Length <= length && full <= RedactedLength)
                 return text;
             length = Math.Min(length, text.Length);

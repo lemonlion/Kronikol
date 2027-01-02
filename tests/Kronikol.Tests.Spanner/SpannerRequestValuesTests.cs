@@ -178,7 +178,8 @@ public class SpannerRequestValuesTests
     [Fact]
     public void With_no_rows_asked_for_every_note_is_the_one_5_45_4_wrote()
     {
-        foreach (var (method, request) in Sent)
+        // But for the calls that had no note until 5.47.1 (SpannerMissedCallTests).
+        foreach (var (method, request) in Sent.Where(s => s.Request is not (BatchWriteRequest or PartitionQueryRequest)))
         {
             Assert.Equal((method, NoteBefore(request)), (method, Note(request, 0)));
             // Negative is none, as it is for a response's rows.

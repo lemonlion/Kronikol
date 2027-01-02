@@ -15,15 +15,18 @@ internal sealed class TrackingAsyncStreamReader<TResponse> : IAsyncStreamReader<
     private readonly SpannerOperationInfo _opInfo;
     private readonly Guid _reqId;
     private readonly Guid _traceId;
-    private readonly List<PartialResultSet> _chunks = [];
-    private bool _logged;
+    private readonly int? _groups;
+    private SpannerRowCollector? _rows;
+    private string? _failure;
+    private int _answered, _committed;
+    private bool _logged, _ended;
 
     public TrackingAsyncStreamReader(
         IAsyncStreamReader<TResponse> inner,
         SpannerTracker tracker,
         SpannerTrackingOptions options,
         SpannerOperationInfo opInfo,
-        Guid reqId, Guid traceId)
+        Guid reqId, Guid traceId, SpannerRowCollector? rows = null, object? sent = null)
     {
         _inner = inner;
         _tracker = tracker;
@@ -31,6 +34,9 @@ internal sealed class TrackingAsyncStreamReader<TResponse> : IAsyncStreamReader<
         _opInfo = opInfo;
         _reqId = reqId;
         _traceId = traceId;
+        _groups = (sent as BatchWriteRequest)?.MutationGroups.Count;
+        var resumed = sent is ExecuteSqlRequest { ResumeToken.IsEmpty: false } or ReadRequest { ResumeToken.IsEmpty: false };
+        _rows = options.LogResponseContent ? rows ?? new SpannerRowCollector(options.MaxResponseRows, resumed) : null;
     }
 
     public TResponse Current => _inner.Current;
@@ -49,18 +55,44 @@ internal sealed class TrackingAsyncStreamReader<TResponse> : IAsyncStreamReader<
             if (!_logged)
             {
                 _logged = true;
-                _chunks.Clear();
                 _tracker.LogFailure(_opInfo, _reqId, _traceId, ex, answeredSince12: ex is not RpcException);
             }
             throw;
         }
 
         // Outside the try, so that what Kronikol fails on is never taken for the read's own failure.
+        _ended = !hasNext;
         if (!hasNext)
             LogIfNotAlreadyLogged();
-        else if (_options.LogResponseContent && _inner.Current is PartialResultSet message)
-            _chunks.Add(message);
+        else if (_rows is not null && _inner.Current is PartialResultSet message)
+            Read(_rows, message);
+        else if (_inner.Current is BatchWriteResponse written)
+            Read(written);
         return hasNext;
+    }
+
+    // A batch of writes is committed group by group, and each message says of some of them how that went.
+    private void Read(BatchWriteResponse written)
+    {
+        _answered += written.Indexes.Count;
+        if (SpannerResponseFormatter.FailureIn(written) is { } failure)
+            _failure ??= failure;
+        else
+            _committed += written.Indexes.Count;
+    }
+
+    // Each message as it arrives, before the client has it: what is left unread of the rows is left out of the note, and the stream goes on.
+    private void Read(SpannerRowCollector rows, PartialResultSet message)
+    {
+        try
+        {
+            rows.Add(message);
+        }
+        catch (Exception ex)
+        {
+            _rows = null;
+            _tracker.NotWritten(ex);
+        }
     }
 
     /// <summary>
@@ -74,17 +106,11 @@ internal sealed class TrackingAsyncStreamReader<TResponse> : IAsyncStreamReader<
         LogStreamResponse();
     }
 
-    private void LogStreamResponse()
-    {
-        if (!_options.LogResponseContent || _chunks.Count == 0)
-        {
-            _tracker.LogResponse(_opInfo, _reqId, _traceId, null);
-            return;
-        }
+    // Each note is made at the detail its own verbosity resolves to, from the rows read once.
+    private void LogStreamResponse() => _tracker.LogResponseAtDetail(_opInfo, _reqId, _traceId, detail =>
+        _failure is not null && _options.LogResponseContent && _groups is { } groups ? Committed($"of {groups} mutation group{(groups == 1 ? "" : "s")}") : _rows?.Format(detail),
+        failure: _failure);
 
-        // Each note is made at the detail its own verbosity resolves to, from the rows read once.
-        _tracker.LogResponseAtDetail(_opInfo, _reqId, _traceId,
-            detail => SpannerResponseFormatter.FormatPartialResultSets(_chunks, detail, _options.MaxResponseRows));
-        _chunks.Clear();
-    }
+    // The application can leave the stream at the first group that failed, and what became of those behind it is in no message it has read.
+    private string Committed(string ofAll) => _ended ? $"{_committed} {ofAll} committed" : $"{_answered} {ofAll} answered, {_committed} committed";
 }

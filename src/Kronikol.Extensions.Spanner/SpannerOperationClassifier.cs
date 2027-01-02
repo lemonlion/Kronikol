@@ -1,5 +1,6 @@
 using System.Data;
 using System.Text.RegularExpressions;
+using Google.Cloud.Spanner.V1;
 
 namespace Kronikol.Extensions.Spanner;
 
@@ -84,6 +85,74 @@ public static partial class SpannerOperationClassifier
         };
 
         return new SpannerOperationInfo(operation, tableName, databaseId);
+    }
+
+    /// <summary>
+    /// Classifies a call by its method and the message the client sent: a statement for what it does, which the method does not say, and a commit
+    /// or a batch of writes by its first mutation. <paramref name="withDatabase"/>: whether the database is read from the session too, which the
+    /// server observer has never done.
+    /// </summary>
+    internal static SpannerOperationInfo ClassifyRequest(string methodName, object? request, bool withDatabase)
+    {
+        var call = ClassifyGrpc(methodName);
+        if (withDatabase)
+            call = call with { DatabaseId = DatabaseOf(request) };
+        switch (request)
+        {
+            case ExecuteSqlRequest sql:
+                var statement = ClassifySql(sql.Sql);
+                return call with
+                {
+                    Operation = statement.Operation == SpannerOperation.Other ? call.Operation : statement.Operation, TableName = statement.TableName, SqlText = sql.Sql
+                };
+            case ReadRequest read:
+                return call with { TableName = read.Table };
+            // What is partitioned is run later and under names of its own, so these two keep theirs.
+            case PartitionQueryRequest query:
+                return call with { TableName = ClassifySql(query.Sql).TableName };
+            case PartitionReadRequest read:
+                return call with { TableName = read.Table };
+            case CommitRequest { Mutations: [var first, ..] }:
+                return Named(call, first);
+            case BatchWriteRequest write when write.MutationGroups.SelectMany(group => group.Mutations).FirstOrDefault() is { } first:
+                return Named(call, first);
+            default:
+                return call;
+        }
+    }
+
+    private static SpannerOperationInfo Named(SpannerOperationInfo call, Mutation mutation) => mutation.OperationCase switch
+    {
+        Mutation.OperationOneofCase.Insert => call with { Operation = SpannerOperation.Insert, TableName = mutation.Insert.Table },
+        Mutation.OperationOneofCase.Update => call with { Operation = SpannerOperation.Update, TableName = mutation.Update.Table },
+        Mutation.OperationOneofCase.InsertOrUpdate => call with { Operation = SpannerOperation.InsertOrUpdate, TableName = mutation.InsertOrUpdate.Table },
+        Mutation.OperationOneofCase.Replace => call with { Operation = SpannerOperation.Replace, TableName = mutation.Replace.Table },
+        Mutation.OperationOneofCase.Delete => call with { Operation = SpannerOperation.Delete, TableName = mutation.Delete.Table },
+        _ => call
+    };
+
+    // projects/{project}/instances/{instance}/databases/{database}, and for most calls a session of it.
+    private static string? DatabaseOf(object? request)
+    {
+        var name = request switch
+        {
+            ExecuteSqlRequest sql => sql.Session,
+            ReadRequest read => read.Session,
+            CommitRequest commit => commit.Session,
+            ExecuteBatchDmlRequest batch => batch.Session,
+            BatchWriteRequest write => write.Session,
+            PartitionQueryRequest query => query.Session,
+            PartitionReadRequest read => read.Session,
+            BeginTransactionRequest begin => begin.Session,
+            RollbackRequest rollback => rollback.Session,
+            CreateSessionRequest create => create.Database,
+            BatchCreateSessionsRequest create => create.Database,
+            DeleteSessionRequest delete => delete.Name,
+            _ => null
+        };
+        var parts = name?.Split('/') ?? [];
+        var at = Array.IndexOf(parts, "databases");
+        return at >= 0 && at + 1 < parts.Length ? parts[at + 1] : null;
     }
 
     public static string GetDiagramLabel(SpannerOperationInfo op, SpannerTrackingVerbosity verbosity)

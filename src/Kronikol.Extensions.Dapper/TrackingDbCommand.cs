@@ -288,7 +288,8 @@ public class TrackingDbCommand : DbCommand
 
     private void ResponseLogged(Guid traceId, Guid requestResponseId, int? rowsAffected, Exception? exception, RecordedBefore? before12)
     {
-        var effectiveVerbosity = PhaseConfiguration.GetEffectiveVerbosity(_options.Verbosity, _options.SetupVerbosity, _options.ActionVerbosity);
+        var phase = PhaseConfiguration.PhaseOfAnswer(_open.Find(requestResponseId), _options.TrackDuringSetup, _options.TrackDuringAction);
+        var effectiveVerbosity = PhaseConfiguration.GetEffectiveVerbosity(phase, _options.Verbosity, _options.SetupVerbosity, _options.ActionVerbosity);
 
         var op = DapperOperationClassifier.Classify(CommandText, CommandType);
         if (_options.ExcludedOperations.Contains(op.Operation)) return;
@@ -305,7 +306,7 @@ public class TrackingDbCommand : DbCommand
             ? null
             : exception is not null ? exception.Message : rowsAffected.HasValue ? $"{rowsAffected.Value.ToString(CultureInfo.InvariantCulture)} rows affected" : null;
 
-        Answer(requestResponseId, new RequestResponseLog(
+        var answer = new RequestResponseLog(
             testInfo.Value.Name,
             testInfo.Value.Id,
             method,
@@ -322,10 +323,11 @@ public class TrackingDbCommand : DbCommand
             DependencyCategory: DependencyCategories.SQL)
         {
             AttributionSource = testInfo.Value.Source,
-            Phase = TestPhaseContext.Current,
+            Phase = phase,
             Error = exception is null ? null : FailedSend.Describe(exception),
             RecordedBefore12 = before12
-        }.WithVariants(_options.Verbosity, _options.SetupVerbosity, _options.ActionVerbosity,
+        };
+        answer.AttachVariants(phase, _options.Verbosity, _options.SetupVerbosity, _options.ActionVerbosity,
             v =>
             {
                 OneOf<System.Net.Http.HttpMethod, string> vMethod = v == DapperTrackingVerbosity.Raw
@@ -336,7 +338,8 @@ public class TrackingDbCommand : DbCommand
                     : exception is not null ? exception.Message : rowsAffected.HasValue ? $"{rowsAffected.Value.ToString(CultureInfo.InvariantCulture)} rows affected" : null;
                 return new PhaseVariant(
                     vMethod, BuildUri(op, v), vContent, [], false);
-            }));
+            });
+        Answer(requestResponseId, answer);
     }
 
     private void LogResponseWithContent(Guid traceId, Guid requestResponseId, string? content) =>
@@ -362,7 +365,8 @@ public class TrackingDbCommand : DbCommand
 
     private void ResponseLoggedWithContent(Guid traceId, Guid requestResponseId, Func<DapperTrackingVerbosity, string?> contentAt)
     {
-        var effectiveVerbosity = PhaseConfiguration.GetEffectiveVerbosity(_options.Verbosity, _options.SetupVerbosity, _options.ActionVerbosity);
+        var phase = PhaseConfiguration.PhaseOfAnswer(_open.Find(requestResponseId), _options.TrackDuringSetup, _options.TrackDuringAction);
+        var effectiveVerbosity = PhaseConfiguration.GetEffectiveVerbosity(phase, _options.Verbosity, _options.SetupVerbosity, _options.ActionVerbosity);
 
         var op = DapperOperationClassifier.Classify(CommandText, CommandType);
         if (_options.ExcludedOperations.Contains(op.Operation)) return;
@@ -377,7 +381,7 @@ public class TrackingDbCommand : DbCommand
         var uri = BuildUri(op, effectiveVerbosity);
         var responseContent = effectiveVerbosity == DapperTrackingVerbosity.Summarised && !_options.LogResponseContent ? null : contentAt(effectiveVerbosity);
 
-        Answer(requestResponseId, new RequestResponseLog(
+        var answer = new RequestResponseLog(
             testInfo.Value.Name,
             testInfo.Value.Id,
             method,
@@ -394,8 +398,9 @@ public class TrackingDbCommand : DbCommand
             DependencyCategory: DependencyCategories.SQL)
         {
             AttributionSource = testInfo.Value.Source,
-            Phase = TestPhaseContext.Current
-        }.WithVariants(_options.Verbosity, _options.SetupVerbosity, _options.ActionVerbosity,
+            Phase = phase
+        };
+        answer.AttachVariants(phase, _options.Verbosity, _options.SetupVerbosity, _options.ActionVerbosity,
             v =>
             {
                 OneOf<System.Net.Http.HttpMethod, string> vMethod = v == DapperTrackingVerbosity.Raw
@@ -404,7 +409,8 @@ public class TrackingDbCommand : DbCommand
                 var vContent = v == DapperTrackingVerbosity.Summarised && !_options.LogResponseContent ? null : contentAt(v);
                 return new PhaseVariant(
                     vMethod, BuildUri(op, v), vContent, [], false);
-            }));
+            });
+        Answer(requestResponseId, answer);
     }
 
     // The caller's behavior goes with the reader: under SequentialAccess (Dapper's every query) a row is recorded as

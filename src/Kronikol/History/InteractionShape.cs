@@ -73,23 +73,28 @@ public static partial class InteractionShape
     /// 2,000 characters and wrote what they did not find into the call's line; a fraction is a number like any other, a Redis
     /// value a value, a label the operation and what it is done to; and a user action is no call, where they keyed it by its
     /// label. A run bridged to one of those compares by their fingerprints and does not name such calls, or it would write the
-    /// same text.
+    /// same text. 14: #203 R3 - no rule changed, but what the Spanner trackers record did: a batch of DML whose statement failed is
+    /// answered with the failure, where it had no status, a synchronous call of the low-level client is recorded, and a
+    /// <c>BatchWrite</c> and the calls that partition a query or a read are named for what they write and read
+    /// (<see cref="RequestResponseLog.RecordedBefore14"/> keeps how 13 and earlier read each such call).
     /// <para>From 6 on, a released rule is kept as a function of the raw call (<see cref="KeptVersions"/>): while the
     /// window holds runs fingerprinted under one, each run also fingerprints its own calls under it, its
     /// <see cref="HistoryRun.Bridge"/>, so a move costs no quiet run (plans/CALL_OPERATION_AND_ORIGIN_PLAN.md §4.8, built
     /// for #190). A window holding runs under 5 or earlier compares from the next run, as before.</para>
     /// </summary>
-    public const int Version = 13;
+    public const int Version = 14;
 
     /// <summary>
     /// The released rules a run can fingerprint its own calls under (<see cref="Calls(IEnumerable{RequestResponseLog}, HistoryShapeRules, int)"/>),
     /// the current one last. A rule is kept from 6 on: what each recorded is a function of what the current one records.
     /// </summary>
-    internal static IReadOnlyList<int> KeptVersions { get; } = [6, 7, 8, 9, 10, 11, 12, Version];
+    internal static IReadOnlyList<int> KeptVersions { get; } = [6, 7, 8, 9, 10, 11, 12, 13, Version];
 
     /// <summary>
-    /// The oldest kept rule that makes a call's line of what a data file holds of the call. The rules since record alike and read otherwise;
-    /// what an older one recorded otherwise (<see cref="RequestResponseLog.RecordedBefore12"/>) is in no data file.
+    /// The oldest kept rule that makes a call's line of what a data file holds of the call. The rules since record alike and read otherwise, but
+    /// for the few Spanner calls that 14 records otherwise; what an older one recorded otherwise (<see cref="RequestResponseLog.RecordedBefore12"/>)
+    /// is in no data file. Nor is what 13 did of those few (<see cref="RequestResponseLog.RecordedBefore14"/>), so a merged run that makes one reads
+    /// it as changed, once: the other way round every merged run of every suite would read no verdict until its window had moved on.
     /// </summary>
     internal const int OldestReadFromADataFile = 12;
 
@@ -302,8 +307,13 @@ public static partial class InteractionShape
             throw new ArgumentOutOfRangeException(nameof(version), version, "only a kept rule can be applied to a call");
 
         var shaped = new List<ShapeCall>(calls.Count);
-        foreach (var call in calls)
+        foreach (var made in calls)
         {
+            // Under 13 and every older rule, the call as its tracker recorded it before 14, or none (RequestResponseLog.RecordedBefore14).
+            if (version < 14 && made.Absent13)
+                continue;
+            var call = version < 14 ? made.Before14 ?? made : made;
+
             if (version >= 13)
             {
                 if (!call.UserAction)
@@ -398,14 +408,15 @@ public static partial class InteractionShape
     /// they read alike, and differ in what a tracker recorded.
     /// </summary>
     internal static bool ReadsAsRule12(int version, IEnumerable<IReadOnlyList<HistoryRawCall>> positions) =>
-        version is >= 8 and < 12 && !positions.Any(calls => calls.Any(call => RecordedOtherwise(call, version)));
+        version is >= 8 and < 12 && !positions.Any(calls => calls.Any(call => !call.Absent13 && RecordedOtherwise(call.Before14 ?? call, version)));
 
     private static bool Marked(HistoryRawCall call, int version) =>
+        version < 14 && (call.Absent13 || call.Before14 is not null) ||
         version < 13 && (call.UserAction || call.Head13 is not null || call.Method13 is not null) || RecordedOtherwise(call, version);
 
     private static bool RecordedOtherwise(HistoryRawCall call, int version) => version switch
     {
-        Version or 12 => false,
+        Version or 13 or 12 => false,
         11 => call.Absent11 || call.Unanswered11 || call.Status11 is not null,
         10 => call.Absent10 || call.Unanswered10 || call.Status11 is not null || call.Method10 is not null || call.Path10 is not null,
         9 => call.Absent9 || call.Unanswered9 || call.Status11 is not null || call.Method9 is not null || call.Path9 is not null,
@@ -419,8 +430,9 @@ public static partial class InteractionShape
     /// </summary>
     internal static bool TellsWhatWasSent(HistoryRawCall call, HistoryShapeRules? rules, int version, StatementHeads heads)
     {
-        if (version >= 13)
+        if (version >= 13 || call.Absent13)
             return false;
+        call = call.Before14 ?? call;
         // A label that is only templated leaves nothing out.
         if (call.UserAction || (call.Method13 is not null && StatementReading.Label(call.Method13, null) is var label && TemplateLabel(call.Method).Replace(" (×{n})", "", StringComparison.Ordinal) != label))
             return true;
@@ -478,120 +490,12 @@ public static partial class InteractionShape
         foreach (var request in requests)
         {
             responses.TryGetValue(request.RequestResponseId, out var response);
-            var (code, text) = InteractionStatus.Split(response?.StatusCode);
-            var status = code?.ToString(System.Globalization.CultureInfo.InvariantCulture) ?? text;
-            var method = MethodOf(request);
-            var (path, head, operation, read) = CallOperation.Untemplated(method, request.Uri.ToString(), request.DependencyCategory, request.Content, queryKeys: true, heads);
-            path = WithoutQueryValues(path);
-            var method13 = DependencyCategories.IsStatementShaped(request.DependencyCategory) ? StatementReading.Label(method, request.DependencyCategory) : method;
-            var call = new HistoryRawCall(request.CallerName, request.ServiceName, method, path, operation, head, status)
-            {
-                Head13 = read.Text, Tells12 = read.Tells, Method13 = method13 == method ? null : method13, UserAction = request.IsUserAction
-            };
-
-            // Rule 11 reads no call where the call was not recorded under this test before 12 (RequestResponseLog.RecordedBefore12),
-            // no response where its tracker recorded none or one with no status then, and the status it recorded then where that
-            // differs; the older rules read that status too.
-            if (request.RecordedBefore12 is { Absent: true })
-                call = call with { Absent11 = true };
-            if (response?.RecordedBefore12 is { Absent: true })
-            {
-                call = call with { Unanswered11 = true };
-            }
-            else if (response?.RecordedBefore12 is { Status: { } then })
-            {
-                var (codeThen, textThen) = InteractionStatus.Split(then);
-                var status11 = codeThen?.ToString(System.Globalization.CultureInfo.InvariantCulture) ?? textThen;
-                if (status11 != status)
-                    call = call with { Status11 = status11 };
-            }
-
-            // Rule 10 reads a call as its tracker recorded it before 11 (RequestResponseLog.RecordedBefore11), or no call;
-            // and no response when its tracker recorded none then.
-            if ((request.RecordedBefore11 ?? request.RecordedBefore12) is { Absent: true })
-            {
-                call = call with { Absent10 = true };
-            }
-            else if (request.RecordedBefore11 is { } before11)
-            {
-                var method10 = MethodOf(before11.Method);
-                var path10 = PathThen(before11, request);
-                call = call with
-                {
-                    Method10 = method10 == method ? null : method10,
-                    Path10 = path10 == path ? null : path10
-                };
-            }
-            if ((response?.RecordedBefore11 ?? response?.RecordedBefore12) is { Absent: true })
-                call = call with { Unanswered10 = true };
-
-            // Rule 9 reads a call as its tracker recorded it before 10 (RequestResponseLog.RecordedBefore10), which 10
-            // never left out, or, for a tracker that changed only at 11, as it recorded it before 11; or no call; and no
-            // response when its tracker recorded none then.
-            var before10 = request.RecordedBefore10 ?? request.RecordedBefore11 ?? request.RecordedBefore12;
-            if (before10 is { Absent: true })
-            {
-                call = call with { Absent9 = true };
-            }
-            else if (before10 is not null)
-            {
-                var method9 = MethodOf(before10.Method);
-                var path9 = PathThen(before10, request);
-                call = call with
-                {
-                    Method9 = method9 == method ? null : method9,
-                    Path9 = path9 == path ? null : path9
-                };
-            }
-            if ((response?.RecordedBefore10 ?? response?.RecordedBefore11 ?? response?.RecordedBefore12) is { Absent: true })
-                call = call with { Unanswered9 = true };
-
-            // Rule 8 reads a call as its tracker recorded it before 9 (RequestResponseLog.RecordedBefore9), or, for a
-            // tracker that changed only at 10 or 11, as it recorded it before then; or no call; and no response when its
-            // tracker recorded none then.
-            var before9 = request.RecordedBefore9 ?? request.RecordedBefore10 ?? request.RecordedBefore11 ?? request.RecordedBefore12;
-            if (before9 is { Absent: true })
-            {
-                call = call with { Absent8 = true };
-            }
-            else if (before9 is not null)
-            {
-                var method8 = MethodOf(before9.Method);
-                var path8 = PathThen(before9, request);
-                call = call with
-                {
-                    Method8 = method8 == method ? null : method8,
-                    Path8 = path8 == path ? null : path8
-                };
-            }
-            if ((response?.RecordedBefore9 ?? response?.RecordedBefore10 ?? response?.RecordedBefore11 ?? response?.RecordedBefore12) is { Absent: true })
-                call = call with { Unanswered8 = true };
-
-            // Rules 6 and 7 read a call as its tracker recorded it before 8 (RequestResponseLog.RecordedBefore8), or, for
-            // a tracker that changed only at 9, 10 or 11, as it recorded it before then; or no call, with its escaped path
-            // and its statement's own first line; 6 named a host by its address localhost.
-            var service6 = ServiceNameUnder(request, 6);
-            var before8 = request.RecordedBefore8 ?? request.RecordedBefore9 ?? request.RecordedBefore10 ?? request.RecordedBefore11
-                          ?? request.RecordedBefore12;
-            if (before8 is { Absent: true })
-            {
-                call = call with { Absent7 = true };
-            }
-            else
-            {
-                var uri = before8?.Uri ?? request.Uri;
-                var path7 = WithoutQueryValues(uri.IsAbsoluteUri ? uri.PathAndQuery : uri.OriginalString);
-                var method7 = before8 is { } before ? MethodOf(before.Method) : method;
-                var head7 = head is null ? null : StatementLine(request.Content!);
-                call = call with
-                {
-                    Method7 = method7 == method ? null : method7,
-                    Path7 = path7 == path ? null : path7,
-                    Head7 = head7 == head ? null : head7,
-                    Tells7 = head7 is not null && (head7 == head ? read.Tells : StatementReading.Of(request.Content!, request.DependencyCategory, method, head7, asItStands: true).Tells)
-                };
-            }
-            calls.Add(service6 == request.ServiceName ? call : call with { Service6 = service6 });
+            var call = RawCall(request, response, heads);
+            if (request.RecordedBefore14 is { Absent: true })
+                call = call with { Absent13 = true };
+            else if (Before14(request, response) is var (asked, answered) && RawCall(asked, answered, heads) is var then && then != call)
+                call = call with { Before14 = then };
+            calls.Add(call);
         }
         return calls;
     }
@@ -599,6 +503,136 @@ public static partial class InteractionShape
     /// <summary>The path a rule from 8 on keys a call by, read from the address its tracker recorded it at then.</summary>
     private static string PathThen(RecordedBefore before, RequestResponseLog request) =>
         WithoutQueryValues(CallOperation.PathOf(before.Uri.ToString(), request.DependencyCategory, queryKeys: true));
+
+    /// <summary>A call as its tracker recorded it before 14 (<see cref="RequestResponseLog.RecordedBefore14"/>), when it says it was another.</summary>
+    private static (RequestResponseLog Request, RequestResponseLog? Response)? Before14(RequestResponseLog request, RequestResponseLog? response)
+    {
+        if (request.RecordedBefore14 is null && response?.RecordedBefore14 is null)
+            return null;
+        if (request.RecordedBefore14 is { } then)
+            request = request with { Method = then.Method, Uri = then.Uri, Content = then.WithoutContent ? null : request.Content };
+        if (response?.RecordedBefore14 is { Absent: true })
+            response = response with { StatusCode = null };
+        return (request, response);
+    }
+
+    private static HistoryRawCall RawCall(RequestResponseLog request, RequestResponseLog? response, StatementHeads? heads)
+    {
+        var (code, text) = InteractionStatus.Split(response?.StatusCode);
+        var status = code?.ToString(System.Globalization.CultureInfo.InvariantCulture) ?? text;
+        var method = MethodOf(request);
+        var (path, head, operation, read) = CallOperation.Untemplated(method, request.Uri.ToString(), request.DependencyCategory, request.Content, queryKeys: true, heads);
+        path = WithoutQueryValues(path);
+        var method13 = DependencyCategories.IsStatementShaped(request.DependencyCategory) ? StatementReading.Label(method, request.DependencyCategory) : method;
+        var call = new HistoryRawCall(request.CallerName, request.ServiceName, method, path, operation, head, status)
+        {
+            Head13 = read.Text, Tells12 = read.Tells, Method13 = method13 == method ? null : method13, UserAction = request.IsUserAction
+        };
+
+        // Rule 11 reads no call where the call was not recorded under this test before 12 (RequestResponseLog.RecordedBefore12),
+        // no response where its tracker recorded none or one with no status then, and the status it recorded then where that
+        // differs; the older rules read that status too.
+        if (request.RecordedBefore12 is { Absent: true })
+            call = call with { Absent11 = true };
+        if (response?.RecordedBefore12 is { Absent: true })
+        {
+            call = call with { Unanswered11 = true };
+        }
+        else if (response?.RecordedBefore12 is { Status: { } then })
+        {
+            var (codeThen, textThen) = InteractionStatus.Split(then);
+            var status11 = codeThen?.ToString(System.Globalization.CultureInfo.InvariantCulture) ?? textThen;
+            if (status11 != status)
+                call = call with { Status11 = status11 };
+        }
+
+        // Rule 10 reads a call as its tracker recorded it before 11 (RequestResponseLog.RecordedBefore11), or no call;
+        // and no response when its tracker recorded none then.
+        if ((request.RecordedBefore11 ?? request.RecordedBefore12) is { Absent: true })
+        {
+            call = call with { Absent10 = true };
+        }
+        else if (request.RecordedBefore11 is { } before11)
+        {
+            var method10 = MethodOf(before11.Method);
+            var path10 = PathThen(before11, request);
+            call = call with
+            {
+                Method10 = method10 == method ? null : method10,
+                Path10 = path10 == path ? null : path10
+            };
+        }
+        if ((response?.RecordedBefore11 ?? response?.RecordedBefore12) is { Absent: true })
+            call = call with { Unanswered10 = true };
+
+        // Rule 9 reads a call as its tracker recorded it before 10 (RequestResponseLog.RecordedBefore10), which 10
+        // never left out, or, for a tracker that changed only at 11, as it recorded it before 11; or no call; and no
+        // response when its tracker recorded none then.
+        var before10 = request.RecordedBefore10 ?? request.RecordedBefore11 ?? request.RecordedBefore12;
+        if (before10 is { Absent: true })
+        {
+            call = call with { Absent9 = true };
+        }
+        else if (before10 is not null)
+        {
+            var method9 = MethodOf(before10.Method);
+            var path9 = PathThen(before10, request);
+            call = call with
+            {
+                Method9 = method9 == method ? null : method9,
+                Path9 = path9 == path ? null : path9
+            };
+        }
+        if ((response?.RecordedBefore10 ?? response?.RecordedBefore11 ?? response?.RecordedBefore12) is { Absent: true })
+            call = call with { Unanswered9 = true };
+
+        // Rule 8 reads a call as its tracker recorded it before 9 (RequestResponseLog.RecordedBefore9), or, for a
+        // tracker that changed only at 10 or 11, as it recorded it before then; or no call; and no response when its
+        // tracker recorded none then.
+        var before9 = request.RecordedBefore9 ?? request.RecordedBefore10 ?? request.RecordedBefore11 ?? request.RecordedBefore12;
+        if (before9 is { Absent: true })
+        {
+            call = call with { Absent8 = true };
+        }
+        else if (before9 is not null)
+        {
+            var method8 = MethodOf(before9.Method);
+            var path8 = PathThen(before9, request);
+            call = call with
+            {
+                Method8 = method8 == method ? null : method8,
+                Path8 = path8 == path ? null : path8
+            };
+        }
+        if ((response?.RecordedBefore9 ?? response?.RecordedBefore10 ?? response?.RecordedBefore11 ?? response?.RecordedBefore12) is { Absent: true })
+            call = call with { Unanswered8 = true };
+
+        // Rules 6 and 7 read a call as its tracker recorded it before 8 (RequestResponseLog.RecordedBefore8), or, for
+        // a tracker that changed only at 9, 10 or 11, as it recorded it before then; or no call, with its escaped path
+        // and its statement's own first line; 6 named a host by its address localhost.
+        var service6 = ServiceNameUnder(request, 6);
+        var before8 = request.RecordedBefore8 ?? request.RecordedBefore9 ?? request.RecordedBefore10 ?? request.RecordedBefore11
+                      ?? request.RecordedBefore12;
+        if (before8 is { Absent: true })
+        {
+            call = call with { Absent7 = true };
+        }
+        else
+        {
+            var uri = before8?.Uri ?? request.Uri;
+            var path7 = WithoutQueryValues(uri.IsAbsoluteUri ? uri.PathAndQuery : uri.OriginalString);
+            var method7 = before8 is { } before ? MethodOf(before.Method) : method;
+            var head7 = head is null ? null : StatementLine(request.Content!);
+            call = call with
+            {
+                Method7 = method7 == method ? null : method7,
+                Path7 = path7 == path ? null : path7,
+                Head7 = head7 == head ? null : head7,
+                Tells7 = head7 is not null && (head7 == head ? read.Tells : StatementReading.Of(request.Content!, request.DependencyCategory, method, head7, asItStands: true).Tells)
+            };
+        }
+        return service6 == request.ServiceName ? call : call with { Service6 = service6 };
+    }
 
     /// <summary>The callee's name as <paramref name="version"/> recorded it.</summary>
     private static string ServiceNameUnder(RequestResponseLog log, int version) =>

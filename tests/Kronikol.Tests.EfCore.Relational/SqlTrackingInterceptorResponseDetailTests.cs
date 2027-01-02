@@ -95,6 +95,35 @@ public class SqlTrackingInterceptorResponseDetailTests : IDisposable
         Assert.Equal("2 rows [id, name]", response.SetupVariant!.Content);
         Assert.Contains("\"name\":\"Pancakes\"", response.ActionVariant!.Content);
     }
+
+    // A suite leaves a phase out to keep what its calls carry out of its report. A reader closed in one is its request's answer still, and as full as
+    // the phase it was opened in has its notes: it listed its rows there.
+    [Theory]
+    [InlineData(false, "2 rows [id, name]")]
+    [InlineData(true, "[{\"id\":1,\"name\":\"Pancakes\"},{\"id\":2,\"name\":\"Waffles\"}]")]
+    public void A_reader_opened_in_a_summarised_phase_is_as_full_as_the_one_it_is_closed_in_where_that_is_tracked(bool tracked, string note)
+    {
+        var options = MakeOptions();
+        options.SetupVerbosity = SqlTrackingVerbosity.Summarised;
+        options.TrackDuringAction = tracked;
+        var interceptor = new SqlTrackingInterceptor(options);
+        var command = new StubDbCommand("SELECT [id], [name] FROM [breakfasts]", "MyDb", "localhost");
+        try
+        {
+            TestPhaseContext.Current = TestPhase.Setup;
+            interceptor.LogCommandExecuting(command);
+            var wrapped = interceptor.ReaderExecuted(command, null!, new RowStubDataReader());
+            TestPhaseContext.Current = TestPhase.Action;
+            while (wrapped.Read()) { }
+            wrapped.Close();
+
+            Assert.Equal(note, GetLogsFromThisTest().Last(l => l.Type == RequestResponseType.Response).Content);
+        }
+        finally
+        {
+            TestPhaseContext.Reset();
+        }
+    }
 }
 
 /// <summary>A reader with actual data — two rows of (id, name).</summary>

@@ -38,6 +38,9 @@ public class SpannerTracker : ITrackingComponent
     /// <summary>Says in the run's diagnostics that a call was left out of it, because Kronikol could not record it.</summary>
     internal void NotRecorded(Exception ex) => SqlCaptureFailure.Record(ComponentName, ex);
 
+    /// <summary>Says in the run's diagnostics that a call is in it without what it carried, because Kronikol could not write that.</summary>
+    internal void NotWritten(Exception ex) => SqlCaptureFailure.RecordContent(ComponentName, ex);
+
     public (Guid RequestResponseId, Guid TraceId) LogRequest(
         SpannerOperationInfo operation, string? content, string? rawContent = null)
         => LogRequestAt(operation, verbosity => verbosity == SpannerTrackingVerbosity.Raw ? rawContent ?? content : content);
@@ -46,15 +49,45 @@ public class SpannerTracker : ITrackingComponent
     /// Logs the request of a call from the message the client sent (<see cref="SpannerRequestFormatter"/>). Its note holds what the call
     /// carried as far as <see cref="SpannerTrackingOptions.MaxRequestRows"/> and <see cref="SpannerTrackingOptions.LogSqlText"/> say.
     /// </summary>
-    internal (Guid RequestResponseId, Guid TraceId) LogRequestOf(SpannerOperationInfo operation, object? request, Func<object?, int, string?>? format = null)
+    /// <param name="operation">The call, classified.</param>
+    /// <param name="request">The message.</param>
+    /// <param name="format">Writes the note of a message with at most so many rows, in place of the formatter.</param>
+    /// <param name="unseenBefore14">Whether a call made this way was not recorded before history's rule 14.</param>
+    internal (Guid RequestResponseId, Guid TraceId) LogRequestOf(SpannerOperationInfo operation, object? request, Func<object?, int, string?>? format = null, bool unseenBefore14 = false)
     {
         format ??= SpannerRequestFormatter.Format;
         string? Bare() => format(request, 0);
         return LogRequestAt(operation, verbosity =>
             verbosity == SpannerTrackingVerbosity.Raw || _options.LogSqlText ? Written(() => format(request, _options.MaxRequestRows), Bare)
-            : request is ExecuteSqlRequest or ExecuteBatchDmlRequest ? null
-            : Bare());
+            : request is ExecuteSqlRequest or ExecuteBatchDmlRequest or PartitionQueryRequest ? null
+            : Bare(), verbosity => unseenBefore14 ? RecordedBefore.NotRecorded : Before14(request, verbosity));
     }
+
+    /// <summary>
+    /// What was recorded before 14 of a call that had no name then but its method's: no address and no note, for history's earlier rules
+    /// (<see cref="RequestResponseLog.RecordedBefore14"/>). Null for every other call.
+    /// </summary>
+    private RecordedBefore? Before14(object? request, SpannerTrackingVerbosity verbosity)
+    {
+        SpannerOperation? then = request switch
+        {
+            BatchWriteRequest => SpannerOperation.Other,
+            PartitionQueryRequest => SpannerOperation.PartitionQuery,
+            PartitionReadRequest => SpannerOperation.PartitionRead,
+            _ => null
+        };
+        if (then is not { } operation)
+            return null;
+        if (_options.ExcludedOperations.Contains(operation))
+            return RecordedBefore.NotRecorded;
+        var call = new SpannerOperationInfo(operation);
+        return new RecordedBefore(MethodOf(call, verbosity), BuildUri(call, verbosity)) { WithoutContent = true };
+    }
+
+    private static OneOf<HttpMethod, string> MethodOf(SpannerOperationInfo operation, SpannerTrackingVerbosity verbosity) =>
+        verbosity == SpannerTrackingVerbosity.Raw
+            ? SpannerOperationClassifier.GetRawKeyword(operation) ?? "Spanner"
+            : SpannerOperationClassifier.GetDiagramLabel(operation, verbosity);
 
     /// <summary>A note with what the call carried; where that cannot be written, the note <paramref name="without"/> it, and the run's diagnostics say so.</summary>
     internal string? Written(Func<string?> with, Func<string?>? without = null)
@@ -65,7 +98,7 @@ public class SpannerTracker : ITrackingComponent
         }
         catch (Exception ex)
         {
-            SqlCaptureFailure.RecordContent(ComponentName, ex);
+            NotWritten(ex);
             return without?.Invoke();
         }
     }
@@ -75,11 +108,12 @@ public class SpannerTracker : ITrackingComponent
     /// made, once for each verbosity, and never at Summarised, which shows none. What Kronikol fails on stays here: the call is left unrecorded,
     /// and is made.
     /// </summary>
-    internal (Guid RequestResponseId, Guid TraceId) LogRequestAt(SpannerOperationInfo operation, Func<SpannerTrackingVerbosity, string?> noteAt)
+    internal (Guid RequestResponseId, Guid TraceId) LogRequestAt(SpannerOperationInfo operation, Func<SpannerTrackingVerbosity, string?> noteAt,
+        Func<SpannerTrackingVerbosity, RecordedBefore?>? before14 = null)
     {
         try
         {
-            return RequestLogged(operation, Once(verbosity => verbosity == SpannerTrackingVerbosity.Summarised ? null : noteAt(verbosity)));
+            return RequestLogged(operation, Once(verbosity => verbosity == SpannerTrackingVerbosity.Summarised ? null : noteAt(verbosity)), before14);
         }
         catch (Exception ex)
         {
@@ -95,7 +129,8 @@ public class SpannerTracker : ITrackingComponent
         return verbosity => made.TryGetValue(verbosity, out var note) ? note : made[verbosity] = noteAt(verbosity);
     }
 
-    private (Guid RequestResponseId, Guid TraceId) RequestLogged(SpannerOperationInfo operation, Func<SpannerTrackingVerbosity, string?> noteAt)
+    private (Guid RequestResponseId, Guid TraceId) RequestLogged(SpannerOperationInfo operation, Func<SpannerTrackingVerbosity, string?> noteAt,
+        Func<SpannerTrackingVerbosity, RecordedBefore?>? before14)
     {
         Interlocked.Increment(ref _invocationCount);
 
@@ -112,10 +147,7 @@ public class SpannerTracker : ITrackingComponent
             _options.Verbosity, _options.SetupVerbosity, _options.ActionVerbosity);
 
         var uri = BuildUri(operation, effectiveVerbosity);
-        var label = SpannerOperationClassifier.GetDiagramLabel(operation, effectiveVerbosity);
-        OneOf<HttpMethod, string> method = effectiveVerbosity == SpannerTrackingVerbosity.Raw
-            ? SpannerOperationClassifier.GetRawKeyword(operation) ?? "Spanner"
-            : label;
+        var method = MethodOf(operation, effectiveVerbosity);
         var traceId = Guid.NewGuid();
         var requestResponseId = Guid.NewGuid();
 
@@ -127,13 +159,10 @@ public class SpannerTracker : ITrackingComponent
             DependencyCategory: DependencyCategories.Spanner)
         {
             AttributionSource = testInfo.Value.Source,
-            Phase = TestPhaseContext.Current
+            Phase = TestPhaseContext.Current,
+            RecordedBefore14 = before14?.Invoke(effectiveVerbosity)
         }.WithVariants(_options.Verbosity, _options.SetupVerbosity, _options.ActionVerbosity,
-            v => new PhaseVariant(
-                v == SpannerTrackingVerbosity.Raw
-                    ? SpannerOperationClassifier.GetRawKeyword(operation) ?? "Spanner"
-                    : SpannerOperationClassifier.GetDiagramLabel(operation, v),
-                BuildUri(operation, v), noteAt(v), [], false)));
+            v => new PhaseVariant(MethodOf(operation, v), BuildUri(operation, v), noteAt(v), [], false)));
 
         return (requestResponseId, traceId);
     }
@@ -148,13 +177,15 @@ public class SpannerTracker : ITrackingComponent
     /// Logs a response whose note depends on the detail it is made at, such as the rows a query read: the call's note
     /// and each phase's are made at the detail their own verbosity resolves to. Made once, at the base verbosity, a
     /// Detailed phase of a Summarised tracker had a count where it lists the rows. <paramref name="raw"/>, when it has one,
-    /// is the note at Raw.
+    /// is the note at Raw. <paramref name="failure"/>: why the call failed, where its answer says that it did
+    /// (<see cref="SpannerResponseFormatter.FailureIn"/>); until rule 14 it was answered as a success.
     /// </summary>
     internal void LogResponseAtDetail(
         SpannerOperationInfo operation,
-        Guid requestResponseId, Guid traceId, Func<SpannerResponseDetail, string?> contentAt, Func<string?>? raw = null)
+        Guid requestResponseId, Guid traceId, Func<SpannerResponseDetail, string?> contentAt, Func<string?>? raw = null, string? failure = null)
         => LogResponseCore(operation, requestResponseId, traceId,
-            verbosity => (verbosity == SpannerTrackingVerbosity.Raw ? raw?.Invoke() : null) ?? contentAt(_options.ResolveResponseDetail(verbosity)), status: null);
+            verbosity => (verbosity == SpannerTrackingVerbosity.Raw ? raw?.Invoke() : null) ?? contentAt(_options.ResolveResponseDetail(verbosity)),
+            status: failure is null ? default(OneOf<HttpStatusCode, string>?) : "Error", error: failure, before14: failure is null ? null : RecordedBefore.NotRecorded);
 
     /// <summary>
     /// Logs the response of a call that failed: status <c>Error</c>, with the exception's message as its content and its
@@ -172,13 +203,13 @@ public class SpannerTracker : ITrackingComponent
     private void LogResponseCore(
         SpannerOperationInfo operation,
         Guid requestResponseId, Guid traceId, Func<SpannerTrackingVerbosity, string?> noteAt,
-        OneOf<HttpStatusCode, string>? status, string? error = null, RecordedBefore? before12 = null)
+        OneOf<HttpStatusCode, string>? status, string? error = null, RecordedBefore? before12 = null, RecordedBefore? before14 = null)
     {
         try
         {
             ResponseLogged(operation, requestResponseId, traceId,
                 Once(verbosity => verbosity == SpannerTrackingVerbosity.Summarised && !_options.LogResponseContent ? null : Written(() => noteAt(verbosity))),
-                status, error, before12);
+                status, error, before12, before14);
         }
         catch (Exception ex)
         {
@@ -189,24 +220,29 @@ public class SpannerTracker : ITrackingComponent
     private void ResponseLogged(
         SpannerOperationInfo operation,
         Guid requestResponseId, Guid traceId, Func<SpannerTrackingVerbosity, string?> noteAt,
-        OneOf<HttpStatusCode, string>? status, string? error, RecordedBefore? before12)
+        OneOf<HttpStatusCode, string>? status, string? error, RecordedBefore? before12, RecordedBefore? before14)
     {
-        if (!PhaseConfiguration.ShouldTrack(_options.TrackDuringSetup, _options.TrackDuringAction)) return;
-        if (_options.ExcludedOperations.Contains(operation.Operation)) return;
+        // The call its request opened comes first: an answer is its request's, whatever phase it comes in and whatever flow brings it.
+        var call = _open.Take(requestResponseId);
+        var leftOut = !PhaseConfiguration.ShouldTrack(_options.TrackDuringSetup, _options.TrackDuringAction) || _options.ExcludedOperations.Contains(operation.Operation);
+        if (call is null && leftOut) return;
 
-        var testInfo = TestInfoResolver.ResolveFor(this, _httpContextAccessor, _options.CurrentTestInfoFetcher);
+        var testInfo = IdentityOf(call);
         if (testInfo is null) return;
 
-        var effectiveVerbosity = PhaseConfiguration.GetEffectiveVerbosity(
+        // Until 14 an answer was asked what a request is, and dropped where the phase or the flow it came in was left out. A failure among them is a status where
+        // history's earlier rules have none.
+        if (call is not null && status is not null && (leftOut || !IsOnItsTestsFlow(call)))
+            before14 = RecordedBefore.NotRecorded;
+
+        var phase = PhaseConfiguration.PhaseOfAnswer(call, _options.TrackDuringSetup, _options.TrackDuringAction);
+        var effectiveVerbosity = PhaseConfiguration.GetEffectiveVerbosity(phase,
             _options.Verbosity, _options.SetupVerbosity, _options.ActionVerbosity);
 
         var uri = BuildUri(operation, effectiveVerbosity);
-        var label = SpannerOperationClassifier.GetDiagramLabel(operation, effectiveVerbosity);
-        OneOf<HttpMethod, string> method = effectiveVerbosity == SpannerTrackingVerbosity.Raw
-            ? SpannerOperationClassifier.GetRawKeyword(operation) ?? "Spanner"
-            : label;
+        var method = MethodOf(operation, effectiveVerbosity);
 
-        Answer(requestResponseId, new RequestResponseLog(
+        var answer = new RequestResponseLog(
             testInfo.Value.Name, testInfo.Value.Id,
             method, noteAt(effectiveVerbosity), uri, [],
             _options.ServiceName, _options.CallerName,
@@ -214,21 +250,27 @@ public class SpannerTracker : ITrackingComponent
             DependencyCategory: DependencyCategories.Spanner)
         {
             AttributionSource = testInfo.Value.Source,
-            Phase = TestPhaseContext.Current,
+            Phase = phase,
             Error = error,
-            RecordedBefore12 = before12
-        }.WithVariants(_options.Verbosity, _options.SetupVerbosity, _options.ActionVerbosity,
-            v => new PhaseVariant(
-                v == SpannerTrackingVerbosity.Raw
-                    ? SpannerOperationClassifier.GetRawKeyword(operation) ?? "Spanner"
-                    : SpannerOperationClassifier.GetDiagramLabel(operation, v),
-                BuildUri(operation, v), noteAt(v), [], false)));
+            RecordedBefore12 = before12,
+            RecordedBefore14 = before14
+        };
+        answer.AttachVariants(phase, _options.Verbosity, _options.SetupVerbosity, _options.ActionVerbosity,
+            v => new PhaseVariant(MethodOf(operation, v), BuildUri(operation, v), noteAt(v), [], false));
+        Answer(call, answer);
     }
 
-    // The answer ends the call its request opened (OpenCall); one the tracker did not open, a consumer's own pair, is logged as it is.
-    private void Answer(Guid requestResponseId, RequestResponseLog response)
+    private bool IsOnItsTestsFlow(OpenCall call) => TestInfoResolver.ResolveWithSource(_httpContextAccessor, _options.CurrentTestInfoFetcher)?.Id == call.Request.TestId;
+
+    // The test an answer belongs to: its request's, read once, when the request was logged (OpenCall); read now only for a call this tracker did not open.
+    private TestIdentity? IdentityOf(OpenCall? call) => call is not null
+        ? new TestIdentity(call.Request.TestName, call.Request.TestId, call.Request.AttributionSource ?? AttributionSource.None)
+        : TestInfoResolver.ResolveFor(this, _httpContextAccessor, _options.CurrentTestInfoFetcher);
+
+    // The answer ends the call its request opened; one the tracker did not open, a consumer's own pair, is logged as it is.
+    private static void Answer(OpenCall? call, RequestResponseLog response)
     {
-        if (_open.Take(requestResponseId) is { } call)
+        if (call is not null)
             call.Answer(response);
         else
             RequestResponseLogger.Log(response);
@@ -265,110 +307,74 @@ public class SpannerTracker : ITrackingComponent
         Action<string, IMessage, IMessage?, TimeSpan, StatusCode?, DateTimeOffset> OnResponse
     ) CreateServerObservers(SpannerTracker tracker)
     {
-        // Track request-response ID pairs keyed by a per-call correlation
-        var pendingRequests = new System.Collections.Concurrent.ConcurrentDictionary<string, (Guid ReqId, Guid TraceId, SpannerOperationInfo Op)>();
+        // Every request seen and not answered yet, in the order they came, those with no record among them: the answer of a call that was
+        // left out is then nobody else's. One that is never answered is let go of when this many have come since: a server has few calls in flight, and a
+        // message can be large.
+        const int inFlight = 1_000;
+        var waiting = new LinkedList<(string Method, IMessage Request, DateTimeOffset At, (Guid ReqId, Guid TraceId, SpannerOperationInfo Op)? Record)>();
 
         void OnRequest(string methodName, IMessage request, DateTimeOffset timestamp)
         {
-            var opInfo = ClassifyServerRequest(methodName, request);
+            var opInfo = SpannerOperationClassifier.ClassifyRequest(methodName, request, withDatabase: false);
             var (reqId, traceId) = tracker.LogRequestOf(opInfo, request);
-            if (reqId != Guid.Empty)
+            lock (waiting)
             {
-                // Store for pairing with response using a correlation key
-                var key = $"{methodName}:{timestamp.Ticks}:{request.GetHashCode()}";
-                pendingRequests[key] = (reqId, traceId, opInfo);
+                waiting.AddLast((methodName, request, timestamp, reqId == Guid.Empty ? null : (reqId, traceId, opInfo)));
+                if (waiting.Count > inFlight)
+                    waiting.RemoveFirst();
+            }
+        }
+
+        // A server hands on the request with its answer: the message it was sent, or one of its own that says the same, of the same method, and of several the
+        // one that was sent when the answer says it was. Found by the method's name alone, until 5.47.1, the answer of one of two calls in flight went to
+        // the other (#252).
+        bool Waited(string methodName, IMessage request, DateTimeOffset sent, out (Guid ReqId, Guid TraceId, SpannerOperationInfo Op)? record)
+        {
+            lock (waiting)
+            {
+                var (found, apart) = (default(LinkedListNode<(string Method, IMessage Request, DateTimeOffset At, (Guid, Guid, SpannerOperationInfo)? Record)>), TimeSpan.MaxValue);
+                for (var node = waiting.First; node is not null; node = node.Next)
+                {
+                    if (ReferenceEquals(node.Value.Request, request))
+                    {
+                        found = node;
+                        break;
+                    }
+                    var late = (node.Value.At - sent).Duration();
+                    if (node.Value.Method == methodName && late < apart && node.Value.Request.Equals(request))
+                        (found, apart) = (node, late);
+                }
+
+                record = found?.Value.Record;
+                if (found is null)
+                    return false;
+                waiting.Remove(found);
+                return true;
             }
         }
 
         void OnResponse(string methodName, IMessage request, IMessage? response,
             TimeSpan duration, StatusCode? statusCode, DateTimeOffset timestamp)
         {
-            // Try to find the matching request
-            // Walk backwards through pending requests for this method
-            (Guid ReqId, Guid TraceId, SpannerOperationInfo Op)? matched = null;
-            foreach (var kvp in pendingRequests)
-            {
-                if (kvp.Key.StartsWith($"{methodName}:"))
-                {
-                    if (pendingRequests.TryRemove(kvp.Key, out var value))
-                    {
-                        matched = value;
-                        break;
-                    }
-                }
-            }
+            var waited = Waited(methodName, request, timestamp - duration, out var record);
+            if (waited && record is null)
+                return;
 
-            var (op, reqId, traceId) = matched is { } pending
-                ? (pending.Op, pending.ReqId, pending.TraceId)
-                // Fallback: log as standalone if we can't match
-                : (ClassifyServerRequest(methodName, request), Guid.Empty, Guid.Empty);
+            // One whose request was not seen is logged by itself.
+            var (reqId, traceId, op) = record ?? (Guid.Empty, Guid.Empty, SpannerOperationClassifier.ClassifyRequest(methodName, request, withDatabase: false));
 
             // A call that failed is drawn with its error, as through the ADO.NET command and the interceptor: the
             // status is all the observer has of it, so the status names it.
             if (statusCode is { } code && code != StatusCode.OK)
                 tracker.LogResponseCore(op, reqId, traceId, _ => code.ToString(), status: "Error", error: code.ToString());
+            // One that went well as a call can say in its answer that a part of it failed.
+            else if (SpannerResponseFormatter.FailureIn(response) is { } failure)
+                tracker.LogResponseAtDetail(op, reqId, traceId, detail => !tracker._options.LogResponseContent ? null
+                    : response is ExecuteBatchDmlResponse batch ? SpannerResponseFormatter.FormatBatchDmlResponse(batch, detail, (request as ExecuteBatchDmlRequest)?.Statements.Count) : null, failure: failure);
             else
                 tracker.LogResponse(op, reqId, traceId, null);
         }
 
         return (OnRequest, OnResponse);
-    }
-
-    private static SpannerOperationInfo ClassifyServerRequest(string methodName, IMessage request)
-    {
-        string? tableName = null;
-        string? databaseId = null;
-        string? sqlText = null;
-        var statement = SpannerOperation.Other;
-
-        switch (request)
-        {
-            case ExecuteSqlRequest sql:
-                sqlText = sql.Sql;
-                var sqlClassified = SpannerOperationClassifier.ClassifySql(sql.Sql);
-                tableName = sqlClassified.TableName;
-                statement = sqlClassified.Operation;
-                break;
-            case ReadRequest read:
-                tableName = read.Table;
-                break;
-            case CommitRequest commit when commit.Mutations.Count > 0:
-                var m = commit.Mutations[0];
-                tableName = m.OperationCase switch
-                {
-                    Mutation.OperationOneofCase.Insert => m.Insert.Table,
-                    Mutation.OperationOneofCase.Update => m.Update.Table,
-                    Mutation.OperationOneofCase.InsertOrUpdate => m.InsertOrUpdate.Table,
-                    Mutation.OperationOneofCase.Replace => m.Replace.Table,
-                    Mutation.OperationOneofCase.Delete => m.Delete.Table,
-                    _ => null
-                };
-                break;
-        }
-
-        var op = SpannerOperationClassifier.ClassifyGrpc(methodName, tableName, databaseId);
-        if (sqlText is not null) op = op with { SqlText = sqlText };
-
-        // ExecuteSql carries DML as well as queries, which the method name cannot tell apart (as SpannerTrackingInterceptor).
-        if (statement != SpannerOperation.Other)
-            op = op with { Operation = statement };
-
-        // Reclassify Commit with mutations to specific operation type
-        if (request is CommitRequest commitReq && commitReq.Mutations.Count > 0)
-        {
-            var mutation = commitReq.Mutations[0];
-            var (operation, table) = mutation.OperationCase switch
-            {
-                Mutation.OperationOneofCase.Insert => (SpannerOperation.Insert, mutation.Insert.Table),
-                Mutation.OperationOneofCase.Update => (SpannerOperation.Update, mutation.Update.Table),
-                Mutation.OperationOneofCase.InsertOrUpdate => (SpannerOperation.InsertOrUpdate, mutation.InsertOrUpdate.Table),
-                Mutation.OperationOneofCase.Replace => (SpannerOperation.Replace, mutation.Replace.Table),
-                Mutation.OperationOneofCase.Delete => (SpannerOperation.Delete, mutation.Delete.Table),
-                _ => (SpannerOperation.Commit, op.TableName)
-            };
-            op = op with { Operation = operation, TableName = table };
-        }
-
-        return op;
     }
 }

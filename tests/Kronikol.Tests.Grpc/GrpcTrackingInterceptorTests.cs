@@ -71,7 +71,7 @@ public class GrpcTrackingInterceptorTests
                 () => { }));
         await call.ResponseAsync;
 
-        HistoryGuard.Pin(GetLogsFromThisTest(), 13,
+        HistoryGuard.Pin(GetLogsFromThisTest(), 14,
             "TestCaller>GrpcService SayHello /greet.Greeter/SayHello 200");
     }
 

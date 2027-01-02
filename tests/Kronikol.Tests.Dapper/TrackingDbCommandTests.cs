@@ -46,7 +46,7 @@ public class TrackingDbCommandTests : IDisposable
         using var cmd = CreateCommand("SELECT * FROM Users WHERE Id = 1");
         cmd.ExecuteReader();
 
-        HistoryGuard.Pin(GetLogsForTest(), 13,
+        HistoryGuard.Pin(GetLogsForTest(), 14,
             "TestCaller>TestDB SELECT FROM Users /localhost/TestDb/Users SELECT * FROM Users WHERE Id = {n} -");
     }
 
@@ -126,13 +126,14 @@ public class TrackingDbCommandTests : IDisposable
 
     private string? RunSelectAndGetResponseContent() => RunSelectAndGetResponse().Content;
 
-    private RequestResponseLog RunSelectAndGetResponse()
+    private RequestResponseLog RunSelectAndGetResponse(Action? whileReading = null)
     {
         var fakeCmd = new FakeDbCommand { ReaderResult = new FakeRowDbDataReader() };
         using var cmd = new TrackingDbCommand(fakeCmd, _trackingConnection, _options);
         cmd.CommandText = "SELECT id, name FROM breakfasts";
         using (var reader = cmd.ExecuteReader())
         {
+            whileReading?.Invoke();
             while (reader.Read()) { }
         }
         return GetLogsForTest().Last(l => l.Type == RequestResponseType.Response);
@@ -189,6 +190,31 @@ public class TrackingDbCommandTests : IDisposable
         Assert.Contains("\"name\":\"Pancakes\"", response.Content);
         Assert.Equal("2 rows [id, name]", response.SetupVariant!.Content);
         Assert.Contains("\"name\":\"Pancakes\"", response.ActionVariant!.Content);
+    }
+
+    // A suite leaves a phase out to keep what its calls carry out of its report. A reader closed in one is its request's answer still, and as full as
+    // the phase it was opened in has its notes: it listed its rows there.
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void A_reader_opened_in_a_summarised_phase_lists_its_rows_where_the_one_it_is_closed_in_is_tracked(bool tracked)
+    {
+        _options.SetupVerbosity = DapperTrackingVerbosity.Summarised;
+        _options.TrackDuringAction = tracked;
+        try
+        {
+            TestPhaseContext.Current = TestPhase.Setup;
+            var content = RunSelectAndGetResponse(whileReading: () => TestPhaseContext.Current = TestPhase.Action).Content;
+
+            if (tracked)
+                Assert.Contains("\"name\":\"Pancakes\"", content);
+            else
+                Assert.Equal("2 rows [id, name]", content);
+        }
+        finally
+        {
+            TestPhaseContext.Reset();
+        }
     }
 
     // ─── Logging ────────────────────────────────────────────────

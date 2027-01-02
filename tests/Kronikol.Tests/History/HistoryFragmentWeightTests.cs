@@ -386,9 +386,38 @@ public class HistoryFragmentWeightTests : IDisposable
         // A status another before 12 is read by 11 and earlier; a statement or a label rule 13 reads otherwise, or a user action, by 12 and earlier.
         foreach (var (marked, since) in new[]
                  {
-                     (plain[0][0] with { Status11 = "500" }, 12), (plain[0][0] with { Head13 = "SELECT '{s}'" }, 13), (plain[0][0] with { Method13 = "Find t" }, 13), (plain[0][0] with { UserAction = true }, 13)
+                     (plain[0][0] with { Status11 = "500" }, 12), (plain[0][0] with { Head13 = "SELECT '{s}'" }, 13), (plain[0][0] with { Method13 = "Find t" }, 13), (plain[0][0] with { UserAction = true }, 13),
+                     // What a Spanner call was before 14, by 13 and earlier.
+                     (plain[0][0] with { Absent13 = true }, 14), (plain[0][0] with { Before14 = plain[0][0] with { Status = null } }, 14)
                  })
             Assert.All(InteractionShape.KeptVersions, v => Assert.Equal(v >= since, InteractionShape.ReadsAsTheCurrentRule(v, [plain[0], [marked]])));
+    }
+
+    [Fact]
+    public void A_call_that_was_before_14_what_it_is_now_carries_nothing_of_it()
+    {
+        // A tracker says what a call was without asking whether it still is: an empty batch of writes has the one name it had.
+        var pair = Pair(HttpMethod.Get, "http://cache/a", "Cache");
+
+        var same = InteractionShape.RawCalls([pair[0] with { RecordedBefore14 = new RecordedBefore(pair[0].Method, pair[0].Uri) }, pair[1]]).Single();
+        var other = InteractionShape.RawCalls([pair[0] with { RecordedBefore14 = new RecordedBefore("Other", pair[0].Uri) }, pair[1]]).Single();
+
+        Assert.Null(same.Before14);
+        Assert.Equal("Other", other.Before14!.Method);
+    }
+
+    [Fact]
+    public void The_rules_from_8_to_11_judge_a_call_by_what_it_was_before_14()
+    {
+        // Asked of the marks alone: whatever else is marked on a call that was not there, no rule before 14 reads it, and one that was another has the marks it had then.
+        var call = new HistoryRawCall("Caller", "Spanner", "BatchDml", "/orders-db", null, null, "Error");
+
+        Assert.All([8, 9, 10, 11], version =>
+        {
+            Assert.True(InteractionShape.ReadsAsRule12(version, [[call with { Absent13 = true, Status11 = "500" }]]));
+            Assert.True(InteractionShape.ReadsAsRule12(version, [[call with { Status11 = "500", Before14 = call with { Status = null } }]]));
+            Assert.False(InteractionShape.ReadsAsRule12(version, [[call with { Before14 = call with { Status = null, Status11 = "500" } }]]));
+        });
     }
 
     [Theory]
@@ -400,6 +429,9 @@ public class HistoryFragmentWeightTests : IDisposable
     [InlineData("recorded-before-12")]
     [InlineData("unanswered-before-12")]
     [InlineData("status-before-12")]
+    [InlineData("recorded-before-14")]
+    [InlineData("unanswered-before-14")]
+    [InlineData("named-before-14")]
     public void One_marked_call_is_enough_for_its_rules_to_be_worked_out(string mark)
     {
         var pair = Pair(HttpMethod.Get, "http://cache/a", "Cache");
@@ -412,6 +444,11 @@ public class HistoryFragmentWeightTests : IDisposable
             "unanswered-before-11" => [pair[0], pair[1] with { RecordedBefore11 = RecordedBefore.NotRecorded }],
             "recorded-before-12" => [pair[0] with { RecordedBefore12 = RecordedBefore.NotRecorded }, pair[1]],
             "unanswered-before-12" => [pair[0], pair[1] with { RecordedBefore12 = RecordedBefore.NotRecorded }],
+            "recorded-before-14" => [pair[0] with { RecordedBefore14 = RecordedBefore.NotRecorded }, pair[1]],
+            "unanswered-before-14" => [pair[0], pair[1] with { RecordedBefore14 = RecordedBefore.NotRecorded }],
+            // And one that an older rule read otherwise as well.
+            "named-before-14" => [pair[0] with { RecordedBefore14 = new RecordedBefore("Other", new Uri("http://cache/b")) { WithoutContent = true }, RecordedBefore11 = new RecordedBefore("Older", new Uri("http://cache/c")) },
+                pair[1] with { RecordedBefore12 = RecordedBefore.NotRecorded }],
             _ => [pair[0], pair[1] with { RecordedBefore12 = RecordedBefore.AnsweredWith(HttpStatusCode.InternalServerError) }]
         };
 

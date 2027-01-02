@@ -74,7 +74,7 @@ public class TrackingSqliteResponseCaptureTests : IDisposable
             cmd.ExecuteScalar();
         }
 
-        HistoryGuard.Pin(GetLogsForTest(), 13,
+        HistoryGuard.Pin(GetLogsForTest(), 14,
             "Caller>SQLite SELECT FROM breakfasts /main/breakfasts SELECT COUNT(*) FROM breakfasts OK");
     }
 
