@@ -1,0 +1,28 @@
+linked  ?page=2&key=[REDACTED]             drawn: GET: /x?page=2&key=[REDACTED]                        stray:      link: True
+        source: app -[#438DD5]> svc: [[#iflow-ID GET: /x?page=2&key=<U+005B>REDACTED<U+005D>]]
+plain   ?page=2&key=[REDACTED]             drawn: GET: /x?page=2&key=[REDACTED]                        stray:      link: False
+linked  ?key=[REDACTED]&page=2             drawn: GET: /x?key=[REDACTED]&page=2                        stray:      link: True
+        source: app -[#438DD5]> svc: [[#iflow-ID GET: /x?key=<U+005B>REDACTED<U+005D>&page=2]]
+plain   ?key=[REDACTED]&page=2             drawn: GET: /x?key=[REDACTED]&page=2                        stray:      link: False
+linked  ?key=REDACTED                      drawn: GET: /x?key=REDACTED                                 stray:      link: True
+        source: app -[#438DD5]> svc: [[#iflow-ID GET: /x?key=REDACTED]]
+plain   ?key=REDACTED                      drawn: GET: /x?key=REDACTED                                 stray:      link: False
+linked  ?key=***                           drawn: GET: /x?key=***                                      stray:      link: True
+        source: app -[#438DD5]> svc: [[#iflow-ID GET: /x?key=***]]
+plain   ?key=***                           drawn: GET: /x?key=***                                      stray:      link: False
+linked  ?key=%5BREDACTED%5D                drawn: GET: /x?key=%5BREDACTED%5D                           stray:      link: True
+        source: app -[#438DD5]> svc: [[#iflow-ID GET: /x?key=%5BREDACTED%5D]]
+plain   ?key=%5BREDACTED%5D                drawn: GET: /x?key=%5BREDACTED%5D                           stray:      link: False
+linked  ?a=[REDACTED]&b=[REDACTED]         drawn: GET: /x?a=[REDACTED]&b=[REDACTED]                    stray:      link: True
+        source: app -[#438DD5]> svc: [[#iflow-ID GET: /x?a=<U+005B>REDACTED<U+005D>&b=<U+005B>REDACTED<U+005D>]]
+plain   ?a=[REDACTED]&b=[REDACTED]         drawn: GET: /x?a=[REDACTED]&b=[REDACTED]                    stray:      link: False
+linked  ?filter=[a]                        drawn: GET: /x?filter=[a]                                   stray:      link: True
+        source: app -[#438DD5]> svc: [[#iflow-ID GET: /x?filter=<U+005B>a<U+005D>]]
+plain   ?filter=[a]                        drawn: GET: /x?filter=[a]                                   stray:      link: False
+linked  ?ids=[[1,2],[3]]                   drawn: GET: /x?ids=[[1,2],[3]]                              stray:      link: True
+        source: app -[#438DD5]> svc: [[#iflow-ID GET: /x?ids=<U+005B><U+005B>1,2<U+005D>,<U+005B>3<U+005D><U+005D>]]
+plain   ?ids=[[1,2],[3]]                   drawn: GET: /x?ids=[[1,2],[3]]                              stray:      link: False
+
+real	0m22.326s
+user	0m0.031s
+sys	0m0.031s

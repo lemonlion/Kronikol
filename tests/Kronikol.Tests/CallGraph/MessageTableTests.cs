@@ -334,4 +334,13 @@ public class MessageTableTests
         Assert.Empty(graph.Messages);
         Assert.Empty(graph.Exposes);
     }
+
+    /// <summary>User info says who called, not where, and a service card's hosts are written from this (#221).</summary>
+    [Theory]
+    [InlineData("https://elastic:pw@search.example:9200/_cat", "search.example:9200")]
+    [InlineData("rabbitmq://guest:p@ss@broker/orders", "broker")]
+    [InlineData("mongodb://app:pw@one:27017,two:27017/shop", "one:27017,two:27017")]
+    [InlineData("https://h.example/a@b?c=d@e", "h.example")]
+    public void An_authority_is_read_without_its_user_info(string uri, string authority) =>
+        Assert.Equal(authority, MessageTable.Authority(uri));
 }

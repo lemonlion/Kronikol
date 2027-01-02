@@ -1,0 +1,17 @@
+# A capture ingested with the default redaction on, holding: a connection string .NET cannot split (SECRETPATH), a failure's
+# message as the call's note and as its error (SECRETNOTE, SECRETERROR), and a span named by the URL it calls (SECRETSPAN).
+
+5.35.2, the files that hold each:
+old/history.jsonl              SECRETPATH
+out/Failures.jsonl             SECRETPATH SECRETERROR
+out/Failures.md                SECRETPATH SECRETERROR
+out/History.run.json           SECRETPATH
+out/service.json               SECRETPATH
+out/TestRunReport.html         SECRETPATH SECRETNOTE SECRETERROR SECRETSPAN
+out/TestRunReport.json         SECRETPATH SECRETNOTE SECRETERROR
+5.35.2, the ledger's line:
+"web\u003Edb Find /mongodb://app:SECRETPATH@h1:{n},h2:{n}/shop OK"
+
+prototype, the files that hold any: 0
+prototype, the ledger's line:
+"web\u003Edb Find /mongodb://[REDACTED]@h1:{n},h2:{n}/shop OK"

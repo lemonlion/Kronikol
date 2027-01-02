@@ -1,0 +1,4 @@
+into an NDJSON file: export answered 200, spans mapped 1, query secret kept: True, user info kept: True
+  {"type":"Request","method":"GET","uri":"https://user:USERINFOSECRET@maps.example/v1/x?key=QUERYSECRET\u0026page=2","serviceName":"maps.example","callerName":"App","traceId":"4bf92f35-77b3-4da6-a3ce-929d0e0e4736","requestResponseId":"ad575f3e-c3ac-4f82-9b22-eff7443b5799","timestamp":"2025-12-27T18:40:00+00:00","testId":"4bf92f3577b34da6a3ce929d0e0e4736","testName":"Unknown","activityTraceId":"4bf92f3577b34da6a3ce929d0e0e4736","activitySpanId":"00f067aa0ba902b7","capturedBy":"span"}
+into the process's own store, Secrets() on: export answered 200, spans mapped 1, query secret kept: True, user info kept: True
+  https://user:USERINFOSECRET@maps.example/v1/x?key=QUERYSECRET&page=2

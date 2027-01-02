@@ -168,16 +168,32 @@ public static partial class InteractionShape
         if (query < 0)
             return templated;
 
-        // Keys kept and sorted, values dropped: which parameters were sent is behaviour, what they held
-        // is data.
-        var keys = text[(query + 1)..]
-            .Split('&', StringSplitOptions.RemoveEmptyEntries)
-            .Select(pair => pair.Split('=', 2)[0])
-            .Where(key => key.Length > 0)
-            .Distinct(StringComparer.Ordinal)
-            .OrderBy(key => key, StringComparer.Ordinal)
-            .ToArray();
+        var keys = QueryKeys(text[(query + 1)..]);
         return keys.Length == 0 ? templated : templated + "?" + string.Join("&", keys);
+    }
+
+    // Keys kept and sorted, values dropped: which parameters were sent is behaviour, what they held
+    // is data.
+    private static string[] QueryKeys(string query) => query
+        .Split('&', StringSplitOptions.RemoveEmptyEntries)
+        .Select(pair => pair.Split('=', 2)[0])
+        .Where(key => key.Length > 0)
+        .Distinct(StringComparer.Ordinal)
+        .OrderBy(key => key, StringComparer.Ordinal)
+        .ToArray();
+
+    /// <summary>
+    /// A raw call's path with its query's keys alone, which is all <see cref="Template(string)"/> reads of a query under
+    /// any rule. A value kept here went into the fragment, a file CI hands from job to job, for nothing to read, and it
+    /// could be a credential (#221).
+    /// </summary>
+    private static string WithoutQueryValues(string path)
+    {
+        var query = path.IndexOf('?');
+        if (query < 0)
+            return path;
+        var keys = QueryKeys(path[(query + 1)..]);
+        return keys.Length == 0 ? path[..query] : path[..(query + 1)] + string.Join("&", keys);
     }
 
     /// <summary>
@@ -466,6 +482,7 @@ public static partial class InteractionShape
             var status = code?.ToString(System.Globalization.CultureInfo.InvariantCulture) ?? text;
             var method = MethodOf(request);
             var (path, head, operation, read) = CallOperation.Untemplated(method, request.Uri.ToString(), request.DependencyCategory, request.Content, queryKeys: true, heads);
+            path = WithoutQueryValues(path);
             var method13 = DependencyCategories.IsStatementShaped(request.DependencyCategory) ? StatementReading.Label(method, request.DependencyCategory) : method;
             var call = new HistoryRawCall(request.CallerName, request.ServiceName, method, path, operation, head, status)
             {
@@ -498,7 +515,7 @@ public static partial class InteractionShape
             else if (request.RecordedBefore11 is { } before11)
             {
                 var method10 = MethodOf(before11.Method);
-                var (path10, _, _, _) = CallOperation.Untemplated(method10, before11.Uri.ToString(), request.DependencyCategory, request.Content, queryKeys: true, heads);
+                var path10 = PathThen(before11, request);
                 call = call with
                 {
                     Method10 = method10 == method ? null : method10,
@@ -519,7 +536,7 @@ public static partial class InteractionShape
             else if (before10 is not null)
             {
                 var method9 = MethodOf(before10.Method);
-                var (path9, _, _, _) = CallOperation.Untemplated(method9, before10.Uri.ToString(), request.DependencyCategory, request.Content, queryKeys: true, heads);
+                var path9 = PathThen(before10, request);
                 call = call with
                 {
                     Method9 = method9 == method ? null : method9,
@@ -540,7 +557,7 @@ public static partial class InteractionShape
             else if (before9 is not null)
             {
                 var method8 = MethodOf(before9.Method);
-                var (path8, _, _, _) = CallOperation.Untemplated(method8, before9.Uri.ToString(), request.DependencyCategory, request.Content, queryKeys: true, heads);
+                var path8 = PathThen(before9, request);
                 call = call with
                 {
                     Method8 = method8 == method ? null : method8,
@@ -563,7 +580,7 @@ public static partial class InteractionShape
             else
             {
                 var uri = before8?.Uri ?? request.Uri;
-                var path7 = uri.IsAbsoluteUri ? uri.PathAndQuery : uri.OriginalString;
+                var path7 = WithoutQueryValues(uri.IsAbsoluteUri ? uri.PathAndQuery : uri.OriginalString);
                 var method7 = before8 is { } before ? MethodOf(before.Method) : method;
                 var head7 = head is null ? null : StatementLine(request.Content!);
                 call = call with
@@ -578,6 +595,10 @@ public static partial class InteractionShape
         }
         return calls;
     }
+
+    /// <summary>The path a rule from 8 on keys a call by, read from the address its tracker recorded it at then.</summary>
+    private static string PathThen(RecordedBefore before, RequestResponseLog request) =>
+        WithoutQueryValues(CallOperation.PathOf(before.Uri.ToString(), request.DependencyCategory, queryKeys: true));
 
     /// <summary>The callee's name as <paramref name="version"/> recorded it.</summary>
     private static string ServiceNameUnder(RequestResponseLog log, int version) =>

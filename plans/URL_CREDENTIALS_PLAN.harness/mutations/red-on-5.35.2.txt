@@ -1,0 +1,31 @@
+# The finished test files on 5.35.2's code, less three facts that use members it lacks (A_policy_of_its_own_headers..., Calls_that_differed_only...,
+# No_generated_address...). The rest compile, so what fails here fails on behaviour.
+Kronikol.Tests  Total: 222, Errors: 0, Failed: 78, Skipped: 0, Not Run: 0
+
+      2 CallGraph.MessageTableTests.An_authority_is_read_without_its_user_info
+      1 History.HistoryRawCallsTests.A_fragment_carries_the_runs_untemplated_calls
+      1 Tool.RedactQueryFlagTests.A_diagnostic_about_a_record_names_its_service_and_not_its_address
+      2 Tool.RedactQueryFlagTests.A_flag_without_its_name_is_refused
+      3 Tool.RedactQueryFlagTests.A_torn_line_is_named_and_not_quoted
+      1 Tool.RedactQueryFlagTests.An_export_names_its_destination_without_its_password
+      3 Tool.RedactQueryFlagTests.An_export_sends_the_address_the_flags_leave
+      3 Tool.RedactQueryFlagTests.An_ingest_stores_the_address_the_flags_leave
+      1 Tracking.UrlCredentialFilesTests.An_ingested_spans_name_loses_its_credential
+      4 Tracking.UrlCredentialFilesTests.No_file_of_a_run_holds_a_credential_a_url_carried
+      1 Tracking.UrlCredentialFilesTests.The_fragment_and_the_card_hold_none_even_with_redaction_off
+      1 Tracking.UrlCredentialFilesTests.What_a_run_quotes_of_an_old_ledger_holds_no_credential
+      1 Tracking.UrlCredentialTests.A_fragments_raw_call_holds_a_querys_keys_and_no_values
+      5 Tracking.UrlCredentialTests.A_header_that_carries_a_key_is_matched_however_it_is_spelt
+      1 Tracking.UrlCredentialTests.A_header_that_holds_a_url_keeps_its_url_and_loses_the_credential
+      2 Tracking.UrlCredentialTests.A_password_that_is_part_of_the_path_goes
+     11 Tracking.UrlCredentialTests.A_redacted_address_has_the_history_line_it_had
+      1 Tracking.UrlCredentialTests.A_replacement_that_would_end_the_value_is_escaped
+      1 Tracking.UrlCredentialTests.A_signed_address_a_redirect_leads_to_is_stored_without_its_signature
+      1 Tracking.UrlCredentialTests.A_spans_name_that_quotes_a_url_loses_its_credential
+      1 Tracking.UrlCredentialTests.An_actions_label_and_note_lose_the_credential_of_the_url_they_quote
+      1 Tracking.UrlCredentialTests.An_address_made_without_canonicalization_keeps_its_path
+      1 Tracking.UrlCredentialTests.An_address_that_is_only_a_path_loses_its_credential_on_every_system
+      9 Tracking.UrlCredentialTests.An_error_that_quotes_an_address_loses_its_credential_and_nothing_else
+      2 Tracking.UrlCredentialTests.Every_member_that_can_hold_a_url_is_redacted_or_said_to_hold_none
+      1 Tracking.UrlCredentialTests.The_note_of_a_failed_call_loses_the_credential_its_error_does
+     17 Tracking.UrlCredentialTests.The_preset_replaces_a_credential_in_a_calls_address

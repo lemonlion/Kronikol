@@ -1,0 +1,10 @@
+T1   ProxyTap hands its sink the record as sent               2 of 5 red     ProxyTapUrlCredentialTests.A_credential_in_the_query_is_forwarded_and_not_recorded, ProxyTapUrlCredentialTests.The_taps_own_list_says_which_parameters_are_secret
+T2   ProxyTap's own list of parameters is not read            1 of 5 red     ProxyTapUrlCredentialTests.The_taps_own_list_says_which_parameters_are_secret
+T3   the policy that records everything is redacted           1 of 5 red     ProxyTapUrlCredentialTests.The_policy_that_records_every_header_records_the_url_as_it_came
+T4   registration does not copy ProxyTap's list               1 of 5 red     ProxyTapRegistrationTests.Registering_taps_from_a_list_copies_every_option
+T5   the OTLP receiver hands its sink the span as exported    2 of 46 red    OtlpTapUrlCredentialTests.A_credential_in_a_spans_url_is_replaced_before_the_sink, OtlpTapUrlCredentialTests.A_failed_spans_message_loses_its_credential_wherever_it_is_kept
+T6   the OTLP receiver redacts when told not to               1 of 46 red    OtlpTapUrlCredentialTests.A_tap_with_no_redaction_records_what_was_exported
+T7   registration does not copy the receiver's policy         1 of 46 red    OtlpTapStallTests.Registering_taps_copies_every_option
+T8   --keep-query is ignored                                  2 of 15 red    RedactQueryFlagTests.An_export_sends_the_address_the_flags_leave, RedactQueryFlagTests.An_ingest_stores_the_address_the_flags_leave
+T9   --redact-query is ignored                                2 of 15 red    RedactQueryFlagTests.An_export_sends_the_address_the_flags_leave, RedactQueryFlagTests.An_ingest_stores_the_address_the_flags_leave
+T10  export keeps its old policy                              2 of 15 red    RedactQueryFlagTests.An_export_sends_the_address_the_flags_leave

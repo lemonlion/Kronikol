@@ -1,0 +1,43 @@
+folded name          credential (declared)  other   spellings seen
+apikey                       48         40      5   ApiKey, _apikey, api-key, apiKey, api_key, apikey
+key                          25         10     18   key
+password                     16          0      2   password
+accesstoken                  12          3      0   access-token, accessToken, access_token
+token                        12          6     19   Token, _token, token
+clientid                      5          1     15   ClientID, clientId, client_id
+userkey                       4          4      3   userKey, user_key
+code                          4          0     15   Code, code
+sessionid                     3          0      1   sessionID, sessionId, sessionid
+subscriptionkey               3          3      1   subscription-Key, subscription-key, subscription_key
+secret                        3          0      3   secret
+authtoken                     2          1      0   auth-token, auth_token, authtoken
+signature                     2          0      0   signature
+clientsecret                  2          0      3   client_secret
+apisecret                     1          1      0   api_secret
+apitoken                      1          1      0   api_token
+auth                          1          0      0   auth
+circletoken                   1          1      0   circle-token
+hapikey                       1          1      0   hapikey
+privatetoken                  1          1      0   private_token
+sig                           1          1      0   sig
+sudo                          1          1      0   sudo
+uploadid                      1          0      0   upload_id
+xaiokey                       1          1      0   X-AIO-Key
+privatekey                    1          1      1   PrivateKey, privateKey
+appkey                        1          1      2   appKey, app_key
+license                       1          0      3   license
+appid                         1          1     10   AppId, appID, appId, app_id, appid
+appsecret                     0          0      0   
+authorization                 0          0      0   
+credentials                   0          0      0   
+licensekey                    0          0      0   
+passphrase                    0          0      0   
+passwd                        0          0      0   
+pwd                           0          0      0   
+refreshtoken                  0          0      0   
+securitytoken                 0          0      0   
+sessiontoken                  0          0      0   
+ticket                        0          0      0   
+xamzsignature                 0          0      0   
+idtoken                       0          0      1   id_token
+jwt                           0          0      1   jwt

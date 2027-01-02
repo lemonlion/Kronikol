@@ -1,0 +1,33 @@
+# 5.35.2's code, ingest's default redaction on, a ledger: a browser navigation whose label, page address and note each hold a credential of their own.
+# The files that hold each one (look.py):
+
+ledger/history.jsonl              SECRETLABEL
+out/ComponentDiagram.html      SECRETLABEL
+out/Failures.jsonl             SECRETNOTE
+out/Failures.md                SECRETNOTE
+out/History.run.json           SECRETLABEL SECRETPAGE
+out/service.json               SECRETLABEL
+out/TestRunReport.html         SECRETLABEL SECRETNOTE
+out/TestRunReport.json         SECRETLABEL SECRETPAGE SECRETNOTE
+
+# The ledger's line:
+"User\u003Eweb Navigate to https://app.example/login?access_token=SECRETLABEL\u0026next=1 /login?access_token\u0026next -"
+
+# Three runs whose label holds a different order id (out of scope here, handed to #246): each run's line, and history's verdict on the third
+"User\u003Eweb Navigate to https://app.example/orders/4711 /orders/{n} -"
+"User\u003Eweb Navigate to https://app.example/orders/4712 /orders/{n} -"
+"User\u003Eweb Navigate to https://app.example/orders/4713 /orders/{n} -"
+behaviour-changed
+
+# One suite whose navigation label holds a credential, ingested on five days, the prototype from the third: history's verdict
+# on the scenario. The same credential every day, then a new one every day.
+same, day 21, 5.35.2: quiet
+same, day 22, 5.35.2: quiet
+same, day 23, prototype: behaviour-changed
+same, day 24, prototype: quiet
+same, day 25, prototype: quiet
+varying, day 21, 5.35.2: quiet
+varying, day 22, 5.35.2: behaviour-changed
+varying, day 23, prototype: behaviour-changed
+varying, day 24, prototype: quiet
+varying, day 25, prototype: quiet

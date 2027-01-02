@@ -1,0 +1,47 @@
+AGENTS.md                  all     0 of 27  
+CLAUDE.md                  all     0 of 27  
+ComponentDiagram.html      all     0 of 27  
+Failures.jsonl             all     0 of 27  
+Failures.md                all     0 of 27  
+History.run.json           all     0 of 27  
+Run.json                   all     0 of 27  
+Specifications.html        all     0 of 27  
+Specifications.md          all     0 of 27  
+Specifications.yml         all     0 of 27  
+TestRunReport.html         all     0 of 27  
+TestRunReport.json         all     0 of 27  
+TestRunReport.labs.html    all     0 of 27  
+TestRunReport.xml          all     0 of 27  
+TestRunReport.yml          all     0 of 27  
+ctrf-report.json           all     0 of 27  
+ledger/history.jsonl       all     0 of 27  
+query.cs                   all     0 of 27  
+service.json               all     0 of 27  
+
+row-01  HTTP, x-goog-api-key header (control)         0 files  
+row-02  HTTP, ?key=                                   0 files  
+row-03  HTTP, ?access_token= (SignalR)                0 files  
+row-04  HTTP, user info                               0 files  
+row-05  HTTP, S3 presigned URL (AWSSDK.S3)            0 files  
+row-06  HTTP, Location header answers a SAS URL       0 files  
+row-07  HTTP, an interceptor's exception names the URL  0 files  
+row-08  Blob, copy from a SAS URL (x-ms-copy-source), Raw  0 files  
+row-09  Cloud Storage, a resumable upload's session, Raw  0 files  
+row-10  BigQuery ApiKey, cloud, Raw                   0 files  
+row-11  BigQuery ApiKey, emulator, Raw                0 files  
+row-12  BigQuery ApiKey, cloud, Detailed              0 files  
+row-13  BigQuery ApiKey, emulator, Detailed           0 files  
+row-14  BigQuery ApiKey, cloud, Summarised            0 files  
+row-15  BigQuery ApiKey, emulator, Summarised         0 files  
+row-16  Cloud Storage ApiKey, Raw                     0 files  
+row-17  Cloud Storage ApiKey, Detailed                0 files  
+row-18  Cloud Storage ApiKey, Summarised              0 files  
+row-19  Blob SAS, on a blob, Raw                      0 files  
+row-20  Blob SAS, on the account, Raw                 0 files  
+row-21  Blob SAS, on a blob, Detailed                 0 files  
+row-22  Blob SAS, on the account, Detailed            0 files  
+row-23  Blob SAS, on a blob, Summarised               0 files  
+row-24  Blob SAS, on the account, Summarised          0 files  
+row-25  Queue SAS, on a queue, Raw                    0 files  
+row-26  Queue SAS, on a queue, Detailed               0 files  
+row-27  Queue SAS, on a queue, Summarised             0 files  

@@ -1,0 +1,7 @@
+https://svc.example/x?page=2&key=[REDACTED]
+https://svc.example/x?key=[REDACTED]&page=2
+https://svc.example/x?key=REDACTED
+https://svc.example/x?key=***
+https://svc.example/x?a=[REDACTED]&b=[REDACTED]
+https://svc.example/x?filter=[a]
+https://svc.example/x?ids=[[1,2],[3]]

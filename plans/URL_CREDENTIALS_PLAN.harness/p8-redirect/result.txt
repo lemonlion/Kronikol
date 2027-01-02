@@ -1,0 +1,10 @@
+redirects followed: True, status 200
+  Request  uri      /download?id=7
+           Location (none)
+  Response uri      /store/file.bin?sv=2025-01-05&sig=S3CRETredirect
+           Location (none)
+redirects followed: False, status 302
+  Request  uri      /download?id=7
+           Location (none)
+  Response uri      /download?id=7
+           Location http://127.0.0.1:51296/store/file.bin?sv=2025-01-05&sig=S3CRETredirect

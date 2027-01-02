@@ -748,8 +748,8 @@ public class IngestAttributionTests : IDisposable
         });
 
         Assert.Contains(InteractionsInReport(result), i => i.Service == "redis");
-        // The record's address with the space it ends in, which a diagnostic's line would hide (#233).
-        Assert.Contains(result.Diagnostics, d => d.Message.Contains("threw for redis redis://db0/user:7%20: InvalidOperationException: the host's predicate is broken"));
+        // The service and not the address, which is as it was captured and can hold a credential (#221).
+        Assert.Contains(result.Diagnostics, d => d.Message == "DropUnattributed threw for a call to redis: InvalidOperationException: the host's predicate is broken");
     }
 
     /// <summary>

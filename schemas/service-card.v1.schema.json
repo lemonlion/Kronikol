@@ -71,7 +71,7 @@
             "required": ["name", "hosts", "doubleCalls"],
             "properties": {
               "name": { "type": "string" },
-              "hosts": { "$ref": "#/$defs/strings", "description": "The distinct URI authorities of the calls it received, as written; a delivery's are its broker's." },
+              "hosts": { "$ref": "#/$defs/strings", "description": "The distinct URI authorities of the calls it received, as written but for a user name and password; a delivery's are its broker's." },
               "doubleCalls": { "$ref": "#/$defs/count", "description": "How many of the calls it received carry a test double's mark." }
             }
           }

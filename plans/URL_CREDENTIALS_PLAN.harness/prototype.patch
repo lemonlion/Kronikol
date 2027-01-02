@@ -1,0 +1,1847 @@
+diff --git a/src/Kronikol.Extensions.Otlp/OtlpTap.cs b/src/Kronikol.Extensions.Otlp/OtlpTap.cs
+index 5f04d39e..38ecb785 100644
+--- a/src/Kronikol.Extensions.Otlp/OtlpTap.cs
++++ b/src/Kronikol.Extensions.Otlp/OtlpTap.cs
+@@ -5,6 +5,7 @@
+ using System.Text;
+ using System.Threading.Channels;
+ using Kronikol.Reports;
++using Kronikol.Tracking;
+ 
+ namespace Kronikol.Extensions.Otlp;
+ 
+@@ -743,6 +744,12 @@ private async Task MapLoopAsync(CancellationToken ct)
+             MapPayload(remaining);
+     }
+ 
++    private void Send(RequestResponseLog log)
++    {
++        if ((_options.Redaction is { } redaction ? redaction.Apply(log) : log) is { } kept)
++            _options.Sink.Log(kept);
++    }
++
+     private void MapPayload(Payload payload)
+     {
+         try
+@@ -761,8 +768,8 @@ private void MapPayload(Payload payload)
+                 }
+ 
+                 var (request, response) = mapped.ToLogs(_options.Phase);
+-                _options.Sink.Log(request);
+-                _options.Sink.Log(response);
++                Send(request);
++                Send(response);
+                 Interlocked.Increment(ref _spansMapped);
+             }
+         }
+diff --git a/src/Kronikol.Extensions.Otlp/OtlpTapOptions.cs b/src/Kronikol.Extensions.Otlp/OtlpTapOptions.cs
+index b9af64cd..20c8b211 100644
+--- a/src/Kronikol.Extensions.Otlp/OtlpTapOptions.cs
++++ b/src/Kronikol.Extensions.Otlp/OtlpTapOptions.cs
+@@ -102,6 +102,13 @@ public sealed class OtlpTapOptions
+     /// <summary>Where mapped interactions go. Default: the in-process <see cref="RequestResponseLogger"/> store. Use an <c>NdjsonInteractionWriter</c> (or a <c>CompositeRequestResponseSink</c>) to feed <c>kronikol ingest</c>.</summary>
+     public IRequestResponseSink Sink { get; set; } = RequestResponseLoggerSink.Instance;
+ 
++    /// <summary>
++    /// What the tap replaces in a mapped interaction before it reaches <see cref="Sink"/>, which may be a file the
++    /// process-wide <see cref="RequestResponseLogger.Redaction"/> never sees: by default the credentials in a span's URL,
++    /// which an SDK that follows OpenTelemetry's conventions has removed already. <c>null</c> records what was exported.
++    /// </summary>
++    public CaptureRedaction? Redaction { get; set; } = CaptureRedaction.Secrets();
++
+     /// <summary>Phase stamped on mapped interactions. Default <see cref="TestPhase.Unknown"/>.</summary>
+     public TestPhase Phase { get; set; } = TestPhase.Unknown;
+ 
+diff --git a/src/Kronikol.Extensions.Otlp/OtlpTapServiceCollectionExtensions.cs b/src/Kronikol.Extensions.Otlp/OtlpTapServiceCollectionExtensions.cs
+index 2c856281..eab40e25 100644
+--- a/src/Kronikol.Extensions.Otlp/OtlpTapServiceCollectionExtensions.cs
++++ b/src/Kronikol.Extensions.Otlp/OtlpTapServiceCollectionExtensions.cs
+@@ -52,6 +52,7 @@ private static void Copy(OtlpTapOptions from, OtlpTapOptions to)
+         to.KeepAliveTimeout = from.KeepAliveTimeout;
+         to.QueueCapacity = from.QueueCapacity;
+         to.Sink = from.Sink;
++        to.Redaction = from.Redaction;
+         to.Phase = from.Phase;
+         foreach (var (key, value) in from.ServiceNameMap)
+             to.ServiceNameMap[key] = value;
+diff --git a/src/Kronikol.Extensions.ProxyTap/ProxyTap.cs b/src/Kronikol.Extensions.ProxyTap/ProxyTap.cs
+index 86c9e1fd..9d9f9898 100644
+--- a/src/Kronikol.Extensions.ProxyTap/ProxyTap.cs
++++ b/src/Kronikol.Extensions.ProxyTap/ProxyTap.cs
+@@ -972,7 +972,7 @@ private void Record(
+         var requestContent = _options.CaptureBodies ? CapturedBody(requestBody, requestEncoding) : null;
+         var responseContent = _options.CaptureBodies ? CapturedBody(response.Body, response.Encoding) : null;
+ 
+-        _options.Sink.Log(new RequestResponseLog(
++        Send(new RequestResponseLog(
+             identity.Name, identity.Id, httpMethod, requestContent, uri, capturedRequestHeaders,
+             _options.ServiceName, _options.CallerName, RequestResponseType.Request, traceId, requestResponseId, ignore,
+             DependencyCategory: _options.DependencyCategory, CallerDependencyCategory: _options.CallerDependencyCategory)
+@@ -983,7 +983,7 @@ private void Record(
+             Phase = _options.Phase,
+         });
+ 
+-        _options.Sink.Log(new RequestResponseLog(
++        Send(new RequestResponseLog(
+             identity.Name, identity.Id, httpMethod, responseContent, uri, capturedResponseHeaders,
+             _options.ServiceName, _options.CallerName, RequestResponseType.Response, traceId, requestResponseId, ignore,
+             response.Status,
+@@ -997,6 +997,29 @@ private void Record(
+         });
+     }
+ 
++    // The policy the process-wide store applies, applied here: the sink may be a file it never sees.
++    private CaptureRedaction? _redaction;
++
++    private void Send(RequestResponseLog log)
++    {
++        if (_options.HeaderPolicy == HeaderCapturePolicy.All)
++        {
++            _options.Sink.Log(log);
++            return;
++        }
++
++        if (_redaction is null)
++        {
++            var redaction = new CaptureRedaction(_options.SecretDenylist) { DropHeaders = _options.DropSecretHeaders, Replacement = _options.RedactedValue };
++            redaction.QueryParameters.Clear();
++            redaction.QueryParameters.UnionWith(_options.SecretQueryParameters);
++            _redaction = redaction;
++        }
++
++        if (_redaction.Apply(log) is { } redacted)
++            _options.Sink.Log(redacted);
++    }
++
+     internal (string Key, string? Value)[] FilterHeaders(IEnumerable<(string Key, string? Value)> headers)
+     {
+         if (_options.HeaderPolicy == HeaderCapturePolicy.None)
+diff --git a/src/Kronikol.Extensions.ProxyTap/ProxyTapOptions.cs b/src/Kronikol.Extensions.ProxyTap/ProxyTapOptions.cs
+index 4a7fed82..78b3009d 100644
+--- a/src/Kronikol.Extensions.ProxyTap/ProxyTapOptions.cs
++++ b/src/Kronikol.Extensions.ProxyTap/ProxyTapOptions.cs
+@@ -67,7 +67,15 @@ public sealed class ProxyTapOptions
+     /// <see cref="CaptureRedaction.DefaultSecretHeaders"/>. Applied at capture, before the sink — this is the
+     /// security boundary, independent of any render-time exclusion.
+     /// </summary>
+-    public HashSet<string> SecretDenylist { get; } = new(CaptureRedaction.DefaultSecretHeaders, StringComparer.OrdinalIgnoreCase);
++    public HashSet<string> SecretDenylist { get; } = new CaptureRedaction().Headers;
++
++    /// <summary>
++    /// Query parameters whose values must never be written anywhere, in the recorded address, in a header that carries a
++    /// URL and in a failure's message; names match whatever their case, hyphens and underscores
++    /// (<see cref="CaptureRedaction.QueryParameters"/>). Defaults to <see cref="CaptureRedaction.DefaultSecretQueryParameters"/>.
++    /// The request is forwarded as it came. <see cref="HeaderCapturePolicy.All"/>, which records secrets, records these too.
++    /// </summary>
++    public HashSet<string> SecretQueryParameters { get; } = new CaptureRedaction().QueryParameters;
+ 
+     /// <summary>When true, secret headers are removed from the capture; when false (default) their value is replaced with <see cref="RedactedValue"/>.</summary>
+     public bool DropSecretHeaders { get; set; }
+diff --git a/src/Kronikol.Extensions.ProxyTap/ProxyTapServiceCollectionExtensions.cs b/src/Kronikol.Extensions.ProxyTap/ProxyTapServiceCollectionExtensions.cs
+index 272a8a7b..5c4218ca 100644
+--- a/src/Kronikol.Extensions.ProxyTap/ProxyTapServiceCollectionExtensions.cs
++++ b/src/Kronikol.Extensions.ProxyTap/ProxyTapServiceCollectionExtensions.cs
+@@ -54,6 +54,8 @@ private static void Copy(ProxyTapOptions from, ProxyTapOptions to)
+         to.HeaderWhitelist.UnionWith(from.HeaderWhitelist);
+         to.SecretDenylist.Clear();
+         to.SecretDenylist.UnionWith(from.SecretDenylist);
++        to.SecretQueryParameters.Clear();
++        to.SecretQueryParameters.UnionWith(from.SecretQueryParameters);
+         to.DropSecretHeaders = from.DropSecretHeaders;
+         to.RedactedValue = from.RedactedValue;
+         to.ReinjectCorrelation = from.ReinjectCorrelation;
+diff --git a/src/Kronikol.Tool/ExportCommand.cs b/src/Kronikol.Tool/ExportCommand.cs
+index 9124f306..c26afc39 100644
+--- a/src/Kronikol.Tool/ExportCommand.cs
++++ b/src/Kronikol.Tool/ExportCommand.cs
+@@ -34,6 +34,8 @@ public static int Run(IReadOnlyList<string> args, TextWriter @out, TextWriter er
+         var perPairTraces = false;
+         var redact = true;
+         var redactHeaders = new List<string>();
++        var redactQuery = new List<string>();
++        var keepQuery = new List<string>();
+         var gzip = false;
+         var dryRun = false;
+         string? outFile = null;
+@@ -90,6 +92,14 @@ public static int Run(IReadOnlyList<string> args, TextWriter @out, TextWriter er
+                     if (++i >= args.Count) { error.WriteLine("Missing value for " + arg); return 2; }
+                     redactHeaders.Add(args[i]);
+                     break;
++                case "--redact-query":
++                    if (++i >= args.Count) { error.WriteLine("Missing value for " + arg); return 2; }
++                    redactQuery.Add(args[i]);
++                    break;
++                case "--keep-query":
++                    if (++i >= args.Count) { error.WriteLine("Missing value for " + arg); return 2; }
++                    keepQuery.Add(args[i]);
++                    break;
+                 case "--gzip":
+                     gzip = true;
+                     break;
+@@ -168,7 +178,7 @@ public static int Run(IReadOnlyList<string> args, TextWriter @out, TextWriter er
+ 
+         // The NDJSON path is the one capture path where nothing has redacted yet — apply it here,
+         // before anything is mapped, exactly as ingest-replay would.
+-        var redaction = redact ? new CaptureRedaction(CaptureRedaction.DefaultSecretHeaders.Concat(redactHeaders)) : null;
++        var redaction = redact ? RedactionArgs.Policy(redactHeaders, redactQuery, keepQuery) : null;
+         var logs = new List<RequestResponseLog>(records.Count);
+         foreach (var record in records)
+         {
+@@ -220,14 +230,16 @@ public static int Run(IReadOnlyList<string> args, TextWriter @out, TextWriter er
+             return 0;
+         }
+ 
++        // Named without its credentials: this line goes to a build's log.
++        var destination = new CaptureRedaction().RedactUri(endpoint!);
+         using var exporter = new OtlpExporter(options);
+         var result = exporter.ExportAsync(logs).GetAwaiter().GetResult();
+         @out.WriteLine(Summary("Exported", result.SpansExported, result.TraceCount, result.SkippedRecords, result.OrphanSpans)
+-                       + $" to {endpoint}");
++                       + $" to {destination}");
+         if (result.Success)
+             return 0;
+ 
+-        error.WriteLine($"Export failed: {result.BatchesFailed} batch(es) ({result.SpansFailed} span(s)) could not be delivered to {endpoint}.");
++        error.WriteLine($"Export failed: {result.BatchesFailed} batch(es) ({result.SpansFailed} span(s)) could not be delivered to {destination}.");
+         return 1;
+     }
+ 
+@@ -320,8 +332,10 @@ public static void PrintUsage(TextWriter w)
+         w.WriteLine("  --include-span-sourced   Also export records captured from the backend's own telemetry (an OTLP");
+         w.WriteLine("                           tap); default off — re-exporting them duplicates spans the backend has.");
+         w.WriteLine("  --per-pair-traces        Keep each pair's own trace id instead of grouping one test into one trace.");
+-        w.WriteLine("  --no-redact              Do not redact credential headers before mapping (default: redact).");
++        w.WriteLine("  --no-redact              Do not redact credential headers and query parameters before mapping (default: redact).");
+         w.WriteLine("  --redact-header <name>   Additional header to redact (repeatable).");
++        w.WriteLine("  --redact-query <name>    Additional query parameter to redact in URLs (repeatable).");
++        w.WriteLine("  --keep-query <name>      Default query parameter to leave as sent, such as key (repeatable).");
+         w.WriteLine("  --gzip                   Gzip the POSTed payload (Content-Encoding: gzip).");
+         w.WriteLine("  --dry-run                Write the encoded OTLP/JSON instead of POSTing (to --out, else stdout).");
+         w.WriteLine("  --out <file>             Where --dry-run writes the document.");
+diff --git a/src/Kronikol.Tool/IngestCommand.cs b/src/Kronikol.Tool/IngestCommand.cs
+index 5a1b9335..76b254ac 100644
+--- a/src/Kronikol.Tool/IngestCommand.cs
++++ b/src/Kronikol.Tool/IngestCommand.cs
+@@ -41,6 +41,8 @@ public static int Run(IReadOnlyList<string> args, TextWriter @out, TextWriter er
+         var diagnosticsSection = true;
+         var redact = true;
+         var redactHeaders = new List<string>();
++        var redactQuery = new List<string>();
++        var keepQuery = new List<string>();
+         var featureName = "Ingested";
+         var allowEmpty = false;
+         var pairResponses = true;
+@@ -202,6 +204,14 @@ public static int Run(IReadOnlyList<string> args, TextWriter @out, TextWriter er
+                     if (++i >= args.Count) { error.WriteLine("Missing value for " + arg); return 2; }
+                     redactHeaders.Add(args[i]);
+                     break;
++                case "--redact-query":
++                    if (++i >= args.Count) { error.WriteLine("Missing value for " + arg); return 2; }
++                    redactQuery.Add(args[i]);
++                    break;
++                case "--keep-query":
++                    if (++i >= args.Count) { error.WriteLine("Missing value for " + arg); return 2; }
++                    keepQuery.Add(args[i]);
++                    break;
+                 case "--allow-empty":
+                     allowEmpty = true;
+                     break;
+@@ -501,7 +511,7 @@ public static int Run(IReadOnlyList<string> args, TextWriter @out, TextWriter er
+             }
+ 
+             foreach (var line in spanMalformed ?? [])
+-                hostDiagnostics.Add(new DiagnosticEntry(DiagnosticKind.MalformedLine, line.ToString()));
++                hostDiagnostics.Add(new DiagnosticEntry(DiagnosticKind.MalformedLine, line.Told(redact)));
+             @out.WriteLine($"Spans: {spans.Count} span(s) from {spanFiles.Count} file(s):");
+             foreach (var spanFile in spanFiles)
+                 @out.WriteLine("  " + spanFile);
+@@ -558,7 +568,7 @@ public static int Run(IReadOnlyList<string> args, TextWriter @out, TextWriter er
+ 
+         var previousRedaction = RequestResponseLogger.Redaction;
+         RequestResponseLogger.Redaction = redact
+-            ? new CaptureRedaction(CaptureRedaction.DefaultSecretHeaders.Concat(redactHeaders))
++            ? RedactionArgs.Policy(redactHeaders, redactQuery, keepQuery)
+             : null;
+ 
+         try
+@@ -903,8 +913,10 @@ public static void PrintUsage(TextWriter w)
+         w.WriteLine("  --headers <shown|hidden>  Whether the browserjs report's diagrams start with request and response");
+         w.WriteLine("                           headers in their notes (default: hidden); readers can still switch either way.");
+         w.WriteLine("  --no-component-diagram   Skip ComponentDiagram.html.");
+-        w.WriteLine("  --no-redact              Do not redact credential headers at ingest (default: redact).");
++        w.WriteLine("  --no-redact              Do not redact credential headers and query parameters at ingest (default: redact).");
+         w.WriteLine("  --redact-header <name>   Additional header to redact (repeatable).");
++        w.WriteLine("  --redact-query <name>    Additional query parameter to redact in URLs (repeatable).");
++        w.WriteLine("  --keep-query <name>      Default query parameter to leave as sent, such as key (repeatable).");
+         w.WriteLine("  --allow-empty            Generate even when nothing was ingested.");
+         w.WriteLine("  --chronological          Strict timestamp order (default: call-tree order — each response follows its");
+         w.WriteLine("                           request, calls made while handling a request nest inside it).");
+diff --git a/src/Kronikol.Tool/RedactionArgs.cs b/src/Kronikol.Tool/RedactionArgs.cs
+new file mode 100644
+index 00000000..d42ca821
+--- /dev/null
++++ b/src/Kronikol.Tool/RedactionArgs.cs
+@@ -0,0 +1,15 @@
++using Kronikol.Tracking;
++
++namespace Kronikol.Tool;
++
++/// <summary>The redaction <c>ingest</c> and <c>export</c> apply unless told not to: the defaults, with what the flags add and take away.</summary>
++internal static class RedactionArgs
++{
++    public static CaptureRedaction Policy(IEnumerable<string> headers, IEnumerable<string> query, IEnumerable<string> keptQuery)
++    {
++        var policy = new CaptureRedaction(CaptureRedaction.DefaultSecretHeaders.Concat(headers));
++        policy.QueryParameters.UnionWith(query);
++        policy.QueryParameters.ExceptWith(keptQuery);
++        return policy;
++    }
++}
+diff --git a/src/Kronikol/CallGraph/MessageTable.cs b/src/Kronikol/CallGraph/MessageTable.cs
+index 2dbf8b94..8829ce1e 100644
+--- a/src/Kronikol/CallGraph/MessageTable.cs
++++ b/src/Kronikol/CallGraph/MessageTable.cs
+@@ -236,6 +236,7 @@ private static (string? Scheme, string Authority, string[] Segments) Split(strin
+         var rest = uri[(start + 3)..];
+         var end = rest.IndexOfAny(['/', '?', '#']);
+         var authority = end < 0 ? rest : rest[..end];
++        authority = authority[(authority.LastIndexOf('@') + 1)..];   // user:password@ says who called, not where
+         var path = end < 0 ? "" : rest[end..];
+         return (uri[..start].ToLowerInvariant(), authority, Segments(path));
+     }
+diff --git a/src/Kronikol/History/HistoryRunContext.cs b/src/Kronikol/History/HistoryRunContext.cs
+index cb2a0fa1..09d5d218 100644
+--- a/src/Kronikol/History/HistoryRunContext.cs
++++ b/src/Kronikol/History/HistoryRunContext.cs
+@@ -65,6 +65,25 @@ private HistoryRunContext(HistoryLocation location, HistoryRoster roster, Histor
+     /// </summary>
+     public string Fragment() => HistoryFragment.Write(Roster, Run with { Partial = HostPartial, PartialThreshold = HostThreshold }, Generator, Shapes, _rawCalls);
+ 
++    /// <summary>
++    /// What the verdicts quote of the ledger, through the run's own policy: a line recorded before the policy covered a call's
++    /// label or address holds the credential, and the evidence would write it into this run's files (#221).
++    /// </summary>
++    private static HistoryVerdicts Redacted(HistoryVerdicts verdicts, CaptureRedaction redaction)
++    {
++        IReadOnlyList<string> Lines(IReadOnlyList<string> lines) => lines.Count == 0 ? lines : lines.Select(line => redaction.RedactUrlsIn(line)!).ToArray();
++        return verdicts with
++        {
++            Scenarios = verdicts.Scenarios.Select(s =>
++            {
++                var (added, gone) = (Lines(s.NewCalls), Lines(s.GoneCalls));
++                var alike = added.Count > 0 && added.SequenceEqual(gone, StringComparer.Ordinal) ? "; what differs is redacted" : "";
++                return s with { Evidence = redaction.RedactUrlsIn(s.Evidence) + alike, NewCalls = added, GoneCalls = gone };
++            }).ToArray(),
++            Compare = verdicts.Compare is { } compare ? Redacted(compare, redaction) : null
++        };
++    }
++
+     /// <summary><see cref="ReportConfigurationOptions.HistoryPartialRun"/>: what the host said of this run, null when it said nothing.</summary>
+     private bool? HostPartial { get; init; }
+ 
+@@ -190,6 +209,8 @@ private HistoryRunContext(HistoryLocation location, HistoryRoster roster, Histor
+                         Branch = branch,
+                         CompareBranch = compareBranch
+                     }, quarantine, aliases, shapes: shapes);
++                    if (RequestResponseLogger.Redaction is { } redaction)
++                        verdicts = Redacted(verdicts, redaction);
+ 
+                     if (verdicts.Partial)
+                     {
+diff --git a/src/Kronikol/History/InteractionShape.cs b/src/Kronikol/History/InteractionShape.cs
+index 05573d1e..195965bb 100644
+--- a/src/Kronikol/History/InteractionShape.cs
++++ b/src/Kronikol/History/InteractionShape.cs
+@@ -156,18 +156,34 @@ internal static string Template(string text, HistoryShapeRules? rules, bool rawB
+         if (query < 0)
+             return templated;
+ 
+-        // Keys kept and sorted, values dropped: which parameters were sent is behaviour, what they held
+-        // is data.
+-        var keys = text[(query + 1)..]
+-            .Split('&', StringSplitOptions.RemoveEmptyEntries)
+-            .Select(pair => pair.Split('=', 2)[0])
+-            .Where(key => key.Length > 0)
+-            .Distinct(StringComparer.Ordinal)
+-            .OrderBy(key => key, StringComparer.Ordinal)
+-            .ToArray();
++        var keys = QueryKeys(text[(query + 1)..]);
+         return keys.Length == 0 ? templated : templated + "?" + string.Join("&", keys);
+     }
+ 
++    // Keys kept and sorted, values dropped: which parameters were sent is behaviour, what they held
++    // is data.
++    private static string[] QueryKeys(string query) => query
++        .Split('&', StringSplitOptions.RemoveEmptyEntries)
++        .Select(pair => pair.Split('=', 2)[0])
++        .Where(key => key.Length > 0)
++        .Distinct(StringComparer.Ordinal)
++        .OrderBy(key => key, StringComparer.Ordinal)
++        .ToArray();
++
++    /// <summary>
++    /// A raw call's path with its query's keys alone, which is all <see cref="Template(string)"/> reads of a query under
++    /// any rule. A value kept here went into the fragment, a file CI hands from job to job, for nothing to read, and it
++    /// could be a credential (#221).
++    /// </summary>
++    private static string WithoutQueryValues(string path)
++    {
++        var query = path.IndexOf('?');
++        if (query < 0)
++            return path;
++        var keys = QueryKeys(path[(query + 1)..]);
++        return keys.Length == 0 ? path[..query] : path[..(query + 1)] + string.Join("&", keys);
++    }
++
+     /// <summary>
+     /// A statement head templated: ids, timestamps and numbers as in a path, and what the statement carried
+     /// as data reduced to a marker - the values of a document (<c>{v}</c>), the literals of a query
+@@ -364,6 +380,7 @@ internal static IReadOnlyList<HistoryRawCall> RawCalls(IEnumerable<RequestRespon
+             var status = code?.ToString(System.Globalization.CultureInfo.InvariantCulture) ?? text;
+             var method = MethodOf(request);
+             var (path, head, operation) = CallOperation.Untemplated(method, request.Uri.ToString(), request.DependencyCategory, request.Content, queryKeys: true);
++            path = WithoutQueryValues(path);
+             var call = new HistoryRawCall(request.CallerName, request.ServiceName, method, path, operation, head, status);
+ 
+             // Rule 11 reads no call where the call was not recorded under this test before 12 (RequestResponseLog.RecordedBefore12),
+@@ -392,7 +409,7 @@ internal static IReadOnlyList<HistoryRawCall> RawCalls(IEnumerable<RequestRespon
+             else if (request.RecordedBefore11 is { } before11)
+             {
+                 var method10 = MethodOf(before11.Method);
+-                var (path10, _, _) = CallOperation.Untemplated(method10, before11.Uri.ToString(), request.DependencyCategory, request.Content, queryKeys: true);
++                var path10 = PathThen(method10, before11, request);
+                 call = call with
+                 {
+                     Method10 = method10 == method ? null : method10,
+@@ -413,7 +430,7 @@ internal static IReadOnlyList<HistoryRawCall> RawCalls(IEnumerable<RequestRespon
+             else if (before10 is not null)
+             {
+                 var method9 = MethodOf(before10.Method);
+-                var (path9, _, _) = CallOperation.Untemplated(method9, before10.Uri.ToString(), request.DependencyCategory, request.Content, queryKeys: true);
++                var path9 = PathThen(method9, before10, request);
+                 call = call with
+                 {
+                     Method9 = method9 == method ? null : method9,
+@@ -434,7 +451,7 @@ internal static IReadOnlyList<HistoryRawCall> RawCalls(IEnumerable<RequestRespon
+             else if (before9 is not null)
+             {
+                 var method8 = MethodOf(before9.Method);
+-                var (path8, _, _) = CallOperation.Untemplated(method8, before9.Uri.ToString(), request.DependencyCategory, request.Content, queryKeys: true);
++                var path8 = PathThen(method8, before9, request);
+                 call = call with
+                 {
+                     Method8 = method8 == method ? null : method8,
+@@ -457,7 +474,7 @@ internal static IReadOnlyList<HistoryRawCall> RawCalls(IEnumerable<RequestRespon
+             else
+             {
+                 var uri = before8?.Uri ?? request.Uri;
+-                var path7 = uri.IsAbsoluteUri ? uri.PathAndQuery : uri.OriginalString;
++                var path7 = WithoutQueryValues(uri.IsAbsoluteUri ? uri.PathAndQuery : uri.OriginalString);
+                 var method7 = before8 is { } before ? MethodOf(before.Method) : method;
+                 var head7 = head is null ? null : StatementLine(request.Content!);
+                 call = call with
+@@ -472,6 +489,10 @@ internal static IReadOnlyList<HistoryRawCall> RawCalls(IEnumerable<RequestRespon
+         return calls;
+     }
+ 
++    /// <summary>The path a rule from 8 on keys a call by, read from the address its tracker recorded it at then.</summary>
++    private static string PathThen(string method, RecordedBefore before, RequestResponseLog request) =>
++        WithoutQueryValues(CallOperation.Untemplated(method, before.Uri.ToString(), request.DependencyCategory, request.Content, queryKeys: true).Path);
++
+     /// <summary>The callee's name as <paramref name="version"/> recorded it.</summary>
+     private static string ServiceNameUnder(RequestResponseLog log, int version) =>
+         version < 7 && log.NamedByRemoteHostFallback && log.Uri.IsAbsoluteUri
+diff --git a/src/Kronikol/Ingestion/IngestPipeline.cs b/src/Kronikol/Ingestion/IngestPipeline.cs
+index 598aa3d8..bfefb797 100644
+--- a/src/Kronikol/Ingestion/IngestPipeline.cs
++++ b/src/Kronikol/Ingestion/IngestPipeline.cs
+@@ -767,9 +767,11 @@ private static FeatureSynthesizer.Result SetupFirst(FeatureSynthesizer.Result sy
+             }
+ 
+             var parent = LowerHex(span.ParentSpanId);
+-            distinct.Add(trace == span.TraceId && id == span.SpanId && parent == span.ParentSpanId
++            var name = Kronikol.InternalFlow.FlowSpan.Redacted(span.Name);
++            var source = Kronikol.InternalFlow.FlowSpan.Redacted(span.Source);
++            distinct.Add(trace == span.TraceId && id == span.SpanId && parent == span.ParentSpanId && ReferenceEquals(name, span.Name) && ReferenceEquals(source, span.Source)
+                 ? span
+-                : span with { TraceId = trace, SpanId = id, ParentSpanId = parent });
++                : span with { TraceId = trace, SpanId = id, ParentSpanId = parent, Name = name, Source = source });
+         }
+ 
+         if (repeated > 0)
+@@ -826,7 +828,7 @@ private static List<TestRunRecord> ReadTestRecords(IngestRequest request, Report
+     private static void ReportMalformed(List<MalformedLine>? malformed, ReportDiagnosticsCollector diagnostics)
+     {
+         foreach (var line in malformed ?? [])
+-            diagnostics.Add(DiagnosticKind.MalformedLine, line.ToString());
++            diagnostics.Add(DiagnosticKind.MalformedLine, line.Told(RequestResponseLogger.Redaction is not null));
+     }
+ 
+     /// <summary>
+@@ -1291,7 +1293,7 @@ private static bool Evaluate(Func<InteractionRecord, bool> predicate, Interactio
+         }
+         catch (Exception ex)
+         {
+-            diagnostics.Add(DiagnosticKind.Other, $"DropUnattributed threw for {record.ServiceName} {record.Uri}: {ex.GetType().Name}: {ex.Message}");
++            diagnostics.Add(DiagnosticKind.Other, $"DropUnattributed threw for a call to {record.ServiceName}: {ex.GetType().Name}: {ex.Message}");
+             return false;
+         }
+     }
+diff --git a/src/Kronikol/Ingestion/MalformedLine.cs b/src/Kronikol/Ingestion/MalformedLine.cs
+index 6f0f37dd..35d249b6 100644
+--- a/src/Kronikol/Ingestion/MalformedLine.cs
++++ b/src/Kronikol/Ingestion/MalformedLine.cs
+@@ -23,6 +23,9 @@ public sealed record MalformedLine(string Source, int LineNumber, string Excerpt
+     public static string MakeExcerpt(string line) =>
+         line.Length <= ExcerptLength ? line : line[..ExcerptLength] + "…";
+ 
++    /// <summary>The line as a diagnostic tells of it: named alone under a redaction policy, which cannot clean a record that does not parse, else quoted too.</summary>
++    internal string Told(bool redacting) => redacting ? $"{Source}:{LineNumber}: {Message}" : ToString();
++
+     /// <inheritdoc />
+     public override string ToString() => $"{Source}:{LineNumber}: {Message} — {Excerpt}";
+ }
+diff --git a/src/Kronikol/InternalFlow/FlowSpan.cs b/src/Kronikol/InternalFlow/FlowSpan.cs
+index a59eaacd..71615cb2 100644
+--- a/src/Kronikol/InternalFlow/FlowSpan.cs
++++ b/src/Kronikol/InternalFlow/FlowSpan.cs
+@@ -45,8 +45,8 @@ public static FlowSpan From(Activity activity)
+             activity.TraceId.ToString(),
+             activity.SpanId.ToString(),
+             activity.ParentSpanId.ToString(),
+-            NameOf(activity),
+-            SpanSource.Of(activity),
++            Redacted(NameOf(activity)),
++            Redacted(SpanSource.Of(activity)),   // a span with no source is laned by the start of its name
+             activity.StartTimeUtc,
+             activity.Duration)
+         {
+@@ -54,6 +54,9 @@ public static FlowSpan From(Activity activity)
+         };
+     }
+ 
++    /// <summary>A span's name through the process's redaction policy, when there is one: some instrumentation names a span by the URL it calls (#221).</summary>
++    internal static string Redacted(string name) => Tracking.RequestResponseLogger.Redaction is { } redaction ? redaction.RedactUrlsIn(name)! : name;
++
+     /// <summary>
+     /// What a span is called: its display name, unless nobody named it (the display name is its operation name), in which
+     /// case the method of the call it stands for, when it carries one: grpc-dotnet's <c>grpc.method</c>, or OpenTelemetry's
+diff --git a/src/Kronikol/PlantUml/SequenceCollapser.cs b/src/Kronikol/PlantUml/SequenceCollapser.cs
+index e15d0052..214b0d4b 100644
+--- a/src/Kronikol/PlantUml/SequenceCollapser.cs
++++ b/src/Kronikol/PlantUml/SequenceCollapser.cs
+@@ -128,11 +128,17 @@ public static string KeyFor(RequestResponseLog request, RequestResponseLog? resp
+         // The operation as the arrow names it: two anonymous queries with different root fields are two calls.
+         var graphQl = GraphQlOperationReader.FromBody(request.Content)?.Label;
+         var status = response?.StatusCode?.Value?.ToString();
++        var target = RecordedUri.PathAndQuery(request.Uri);
++        // An address redacted before this process had it, by a tap into its capture file, no longer says which call it was. Its
++        // answer does.
++        var answer = request.SentAs is null && target.Contains("=[REDACTED]", StringComparison.Ordinal) ? response?.Content : null;
+         return string.Join("",
+             request.CallerName,
+             request.ServiceName,
+             request.Method.Value?.ToString(),
+-            RecordedUri.PathAndQuery(request.Uri),
++            target,
++            answer,
++            request.SentAs?.ToString(System.Globalization.CultureInfo.InvariantCulture),
+             graphQl,
+             status,
+             request.MetaType.ToString());
+diff --git a/src/Kronikol/Tracking/CaptureRedaction.cs b/src/Kronikol/Tracking/CaptureRedaction.cs
+index fa62e38b..5f7b8b2d 100644
+--- a/src/Kronikol/Tracking/CaptureRedaction.cs
++++ b/src/Kronikol/Tracking/CaptureRedaction.cs
+@@ -12,11 +12,12 @@ namespace Kronikol.Tracking;
+ /// <remarks>
+ /// Assign an instance to <see cref="RequestResponseLogger.Redaction"/> (e.g. <c>CaptureRedaction.Secrets()</c>)
+ /// to enable it process-wide. The default instance redacts the well-known credential-bearing headers
+-/// (<see cref="DefaultSecretHeaders"/>) and leaves content untouched; add <see cref="ContentPatterns"/> for
+-/// token/connection-string patterns inside bodies, or set <see cref="Custom"/> for anything bespoke.
+-/// Header matching is case-insensitive.
++/// (<see cref="DefaultSecretHeaders"/>), the well-known credential parameters of a URL's query
++/// (<see cref="DefaultSecretQueryParameters"/>) and a URL's user info, wherever the entry holds a URL, and leaves
++/// content untouched; add <see cref="ContentPatterns"/> for token/connection-string patterns inside bodies, or set
++/// <see cref="Custom"/> for anything bespoke.
+ /// </remarks>
+-public sealed class CaptureRedaction
++public sealed partial class CaptureRedaction
+ {
+     /// <summary>Headers that carry credentials and must never be written to disk.</summary>
+     public static readonly string[] DefaultSecretHeaders =
+@@ -30,20 +31,68 @@ public sealed class CaptureRedaction
+         "api-key",
+         "x-amz-security-token",
+         "x-goog-api-key",
++        "ocp-apim-subscription-key",
++        "x-functions-key",
++        "x-api-token",
++        "x-rapidapi-key",
++        "token",
+     ];
+ 
+-    /// <summary>Creates a redaction policy for the given headers (defaults to <see cref="DefaultSecretHeaders"/>).</summary>
++    /// <summary>
++    /// The parameters of a URL's query that carry credentials: the signatures of signed URLs, which the OpenTelemetry
++    /// conventions redact by default too, and the keys, tokens and passwords clients write into an address.
++    /// </summary>
++    public static readonly string[] DefaultSecretQueryParameters =
++    [
++        "sig",
++        "signature",
++        "x-amz-signature",
++        "x-amz-credential",
++        "x-amz-security-token",
++        "awsaccesskeyid",
++        "x-goog-signature",
++        "key",
++        "api_key",
++        "access_token",
++        "refresh_token",
++        "id_token",
++        "client_assertion",
++        "subscription-key",
++        "upload_id",
++        "token",
++        "auth_token",
++        "oauth_token",
++        "client_secret",
++        "secret",
++        "password",
++    ];
++
++    /// <summary>
++    /// Creates a redaction policy for the given headers (defaults to <see cref="DefaultSecretHeaders"/>), and for
++    /// <see cref="DefaultSecretQueryParameters"/> whatever the headers (<see cref="QueryParameters"/>).
++    /// </summary>
+     public CaptureRedaction(IEnumerable<string>? headers = null)
+     {
+-        Headers = new HashSet<string>(headers ?? DefaultSecretHeaders, StringComparer.OrdinalIgnoreCase);
++        Headers = new HashSet<string>(headers ?? DefaultSecretHeaders, SpellingComparer.Instance);
+     }
+ 
+-    /// <summary>The secure preset: <see cref="DefaultSecretHeaders"/> replaced with <see cref="Replacement"/>.</summary>
++    /// <summary>The secure preset: <see cref="DefaultSecretHeaders"/> and <see cref="DefaultSecretQueryParameters"/> replaced with <see cref="Replacement"/>.</summary>
+     public static CaptureRedaction Secrets() => new();
+ 
+-    /// <summary>Header names (case-insensitive) whose values are redacted or dropped.</summary>
++    /// <summary>
++    /// Header names whose values are redacted or dropped. A name matches however it is spelt: case, <c>-</c> and <c>_</c>
++    /// make no difference, so <c>api-key</c> covers <c>apikey</c> and <c>api_key</c>.
++    /// </summary>
+     public HashSet<string> Headers { get; }
+ 
++    /// <summary>
++    /// The query parameters whose values are replaced wherever an entry holds a URL: its address, a header that carries
++    /// one (<c>Location</c>, <c>x-ms-copy-source</c>), and the error of a call that threw. A name matches however it is
++    /// spelt: case, <c>-</c> and <c>_</c> make no difference, so <c>api_key</c> covers <c>apiKey</c> and <c>api-key</c>.
++    /// The name stays in the URL, so a call still reads as the same call. Clear the set to keep every query as sent.
++    /// </summary>
++    public HashSet<string> QueryParameters { get; } = new(DefaultSecretQueryParameters, SpellingComparer.Instance);
++
+     /// <summary>The value written in place of a redacted header value or matched content. Default <c>[REDACTED]</c>.</summary>
+     public string Replacement { get; set; } = "[REDACTED]";
+ 
+@@ -85,38 +134,223 @@ public CaptureRedaction RedactContent(string pattern, string? replacement = null
+     {
+         var result = log;
+ 
++        var uri = RedactUri(log.Uri);
+         var headers = RedactHeaders(log.Headers);
+         var content = RedactContentText(log.Content);
+-        if (!ReferenceEquals(headers, log.Headers) || !ReferenceEquals(content, log.Content))
+-            result = result with { Headers = headers, Content = content };
++        // A user action's content is the action in full ("Navigate to https://…"), and a call that failed is often noted with
++        // the failure's message, the one Error holds. Neither is a body.
++        var quotes = log.IsUserAction || log.Error is not null;
++        if (quotes)
++            content = RedactUrlsIn(content);
++        if (!ReferenceEquals(uri, log.Uri) || !ReferenceEquals(headers, log.Headers) || !ReferenceEquals(content, log.Content))
++            result = result with { Uri = uri, Headers = headers, Content = content };
++        if (!ReferenceEquals(uri, log.Uri))
++            result = result with { SentAs = log.SentAs ?? RecordedUri.PathAndQuery(log.Uri).GetHashCode(StringComparison.Ordinal) };
++        if (RedactLabel(log.Method) is { } label)
++            result = result with { Method = label };
+ 
+         // A capturer that reads a service's failure stores the service's own words as the call's error, and they can
+         // quote what the call carried: a MongoDB duplicate key's errmsg names the key that collided.
+-        var error = RedactContentText(log.Error);
++        // So can an exception's message: an HTTP interceptor's says which URL it had no answer for.
++        var error = RedactUrlsIn(RedactContentText(log.Error));
+         if (!ReferenceEquals(error, log.Error))
+             result = result with { Error = error };
+ 
+         if (log.SetupVariant is { } setup)
+         {
+-            var variant = RedactVariant(setup);
++            var variant = RedactVariant(setup, quotes);
+             if (!ReferenceEquals(variant, setup))
+                 result = result with { SetupVariant = variant };
+         }
+ 
+         if (log.ActionVariant is { } action)
+         {
+-            var variant = RedactVariant(action);
++            var variant = RedactVariant(action, quotes);
+             if (!ReferenceEquals(variant, action))
+                 result = result with { ActionVariant = variant };
+         }
+ 
++        // The address each older history rule reads the call by, which no public member shows.
++        if ((log.RecordedBefore8 ?? log.RecordedBefore9 ?? log.RecordedBefore10 ?? log.RecordedBefore11 ?? log.RecordedBefore12) is not null)
++        {
++            result = result with
++            {
++                RecordedBefore8 = RedactMark(log.RecordedBefore8),
++                RecordedBefore9 = RedactMark(log.RecordedBefore9),
++                RecordedBefore10 = RedactMark(log.RecordedBefore10),
++                RecordedBefore11 = RedactMark(log.RecordedBefore11),
++                RecordedBefore12 = RedactMark(log.RecordedBefore12)
++            };
++        }
++
+         return Custom is null ? result : Custom(result);
+     }
+ 
+-    /// <summary>Redacts a header collection according to this policy (exposed for capturers that build headers themselves).</summary>
++    /// <summary>
++    /// The address with its user info and the values of <see cref="QueryParameters"/> replaced, in its query and in its
++    /// fragment, or the same instance when it holds none (exposed for capturers that build an entry themselves).
++    /// </summary>
++    public Uri RedactUri(Uri uri)
++    {
++        if (uri is null)
++            return uri!;
++
++        // As .NET escaped it, so the copy's path reads as this one's does. An address that is only a path as it was written: on
++        // Linux "/orders?key=a" parses as a file, with its query escaped into the path.
++        var written = uri.IsAbsoluteUri && !uri.OriginalString.StartsWith('/') ? uri.AbsoluteUri : uri.OriginalString;
++        var query = written.AsSpan().IndexOfAny('?', '#');
++        var path = query < 0 ? written : written[..query];
++        var rest = query < 0 ? "" : written[query..];
++
++        // No parameter is looked for in the path, which history compares as it stands. A user name and password are, since
++        // .NET leaves them there when it cannot split the address (mongodb://user:password@one,two/db).
++        var redactedPath = path.Contains('@') ? AddressUserInfo().Replace(path, _ => ReplacementInUrl) : path;
++        var redactedRest = WithoutUserInfo(WithoutSecretValues(rest), inText: false);
++        return ReferenceEquals(redactedPath, path) && ReferenceEquals(redactedRest, rest) ? uri : Rebuilt(uri, redactedPath + redactedRest);
++    }
++
++    /// <summary>
++    /// Text that quotes a URL (a header's value, an error message, an action's label, a line of the history ledger) with the
++    /// credentials in it replaced, or the same instance. Its parameters are those after a <c>?</c> or <c>#</c>, up to the
++    /// first character no URL holds, so a statement's <c>flags&amp;key=1</c> is none.
++    /// </summary>
++    internal string? RedactUrlsIn(string? text)
++    {
++        if (string.IsNullOrEmpty(text))
++            return text;
++        var touched = false;
++        var replaced = QueryInText().Replace(text, match =>
++        {
++            var redacted = WithoutSecretValues(match.Value);
++            touched |= !ReferenceEquals(redacted, match.Value);
++            return redacted;
++        });
++        return WithoutUserInfo(touched ? replaced : text, inText: true);
++    }
++
++    // After the parameters: a value can hold "://" and "@", and a parameter's name between them would go with it.
++    private string WithoutUserInfo(string text, bool inText)
++    {
++        if (text.Contains('@') && text.Contains("://", StringComparison.Ordinal))
++            text = (inText ? UserInfoInText() : UserInfoInQuery()).Replace(text, _ => ReplacementInUrl);
++        return text.Contains("%40", StringComparison.Ordinal) ? EscapedUserInfo().Replace(text, _ => ReplacementInUrl) : text;
++    }
++
++    /// <summary>A query, from its <c>?</c> or <c>#</c> on, with each secret parameter's value replaced, or the same instance.</summary>
++    private string WithoutSecretValues(string query)
++    {
++        if (query.Length == 0 || QueryParameters.Count == 0)
++            return query;
++
++        System.Text.StringBuilder? built = null;
++        var kept = 0;
++        // From a name to the next, and on inside a value that is not secret: it can hold a URL of its own, or a "?" too many.
++        for (var name = ParameterName().Match(query); name.Success;)
++        {
++            var next = name.Index + name.Length;
++            if (IsSecretQueryParameter(name.Groups["name"].Value))
++            {
++                var end = (query[next - 1] == '=' ? ValueEnd() : EscapedValueEnd()).Match(query, next) is { Success: true } found ? found.Index : query.Length;
++                if (end > next)
++                {
++                    built = (built ?? new System.Text.StringBuilder(query.Length)).Append(query, kept, next - kept).Append(ReplacementInUrl);
++                    next = kept = end;
++                }
++            }
++            name = ParameterName().Match(query, next);
++        }
++
++        return built is null ? query : built.Append(query, kept, query.Length - kept).ToString();
++    }
++
++    private bool IsSecretQueryParameter(string name) =>
++        QueryParameters.Contains(name.Contains('%') ? Uri.UnescapeDataString(name) : name);
++
++    // In a URL the replacement must not end the value it stands for, nor open an escape.
++    private string ReplacementInUrl => (Replacement ??= "").All(c => char.IsAsciiLetterOrDigit(c) || "-._~[]*!()".Contains(c)) ? Replacement : Uri.EscapeDataString(Replacement);
++
++    private static readonly Uri Unreadable = new("about:blank");
++
++    private static Uri Rebuilt(Uri from, string address)
++    {
++        // Never thrown from: this runs inside the application's own call. An address that will not parse again is left out whole.
++        if (!from.IsAbsoluteUri)
++            return Uri.TryCreate(address, UriKind.Relative, out var relative) ? relative : Unreadable;
++
++        // An address made without canonicalization keeps its path as written: dot segments, and escapes that ToString would
++        // undo (AWS's SDK makes an S3 key's that way). So does its copy, whose path is the call's history line.
++        var asWritten = Uri.TryCreate(from.OriginalString, UriKind.Absolute, out var again) && (again.AbsoluteUri != from.AbsoluteUri || again.ToString() != from.ToString());
++        return Uri.TryCreate(address, new UriCreationOptions { DangerousDisablePathAndQueryCanonicalization = asWritten }, out var rebuilt)
++            ? rebuilt
++            : Unreadable;
++    }
++
++    private RecordedBefore? RedactMark(RecordedBefore? mark)
++    {
++        if (mark is null || mark.Absent)
++            return mark;
++        var uri = RedactUri(mark.Uri);
++        var label = RedactLabel(mark.Method);
++        return label is null && ReferenceEquals(uri, mark.Uri) ? mark : mark with { Method = label ?? mark.Method, Uri = uri };
++    }
++
++    /// <summary>
++    /// A label that quotes a URL with a credential in it (a browser action's "Navigate to https://…"), redacted; null when it
++    /// is an HTTP method or holds none. A label is part of a call's history line, so this one moves, once.
++    /// </summary>
++    private string? RedactLabel(OneOf<HttpMethod, string> method) =>
++        method.Value is string text && RedactUrlsIn(text) is { } redacted && !ReferenceEquals(redacted, text) ? redacted : null;
++
++    // user:password@ after a scheme, up to the last "@" before the path.
++    [GeneratedRegex(@"(?<=://)[^/?#]+(?=@)", RegexOptions.CultureInvariant)]
++    private static partial Regex AddressUserInfo();
++
++    // The same for a URL that is a parameter's value, where an "&" ends it too: the name after it is part of the history line.
++    [GeneratedRegex(@"(?<=://)[^/?#&]+(?=@)", RegexOptions.CultureInvariant)]
++    private static partial Regex UserInfoInQuery();
++
++    [GeneratedRegex(@"(?<=://)[^/?#\s""'<>\\]+(?=@)", RegexOptions.CultureInvariant)]
++    private static partial Regex UserInfoInText();
++
++    [GeneratedRegex(@"(?<=%3A(?:%2F%2F|//))(?:(?!%2F|%3F|%23)[^/?#&\s""<>\\])+(?=%40)", RegexOptions.CultureInvariant | RegexOptions.IgnoreCase)]
++    private static partial Regex EscapedUserInfo();
++
++    // From a "?" or "#" to the first character no URL holds. A URL can hold a "'", which also closes a quoted one: it is part of
++    // the URL where a parameter follows it. JSON writes "&", "'" and "+" as escapes.
++    [GeneratedRegex(@"(?:[?#]|%3F|%23)(?:[^\s""'<>\\]|'(?=[^\s""<>\\]*(?:&|\\u0026))|\\u(?:0026|0027|002B))+", RegexOptions.CultureInvariant | RegexOptions.IgnoreCase)]
++    private static partial Regex QueryInText();
++
++    // A parameter's name with what opens it and its "=". Either is escaped in a URL that is another's parameter
++    // (?source=https%3A%2F%2Facct%3Fsv%3D1%26sig%3D), and an "&" can be written &amp; (markup) or \u0026 (JSON).
++    [GeneratedRegex(@"(?:[?&#]|%3F|%26|%23|\\u0026)(?:amp;)?(?<name>(?:[^=&?#%\\]|%(?!3D|3F|26|23))+)(?:=|%3D)", RegexOptions.CultureInvariant | RegexOptions.IgnoreCase)]
++    private static partial Regex ParameterName();
++
++    [GeneratedRegex(@"[&#]|\\u0026", RegexOptions.CultureInvariant)]
++    private static partial Regex ValueEnd();
++
++    // An escaped URL can stand inside other escaped text, a GraphQL document for one, where its quote ends it.
++    [GeneratedRegex(@"[&#]|\\u0026|%2[236]", RegexOptions.CultureInvariant)]
++    private static partial Regex EscapedValueEnd();
++
++    /// <summary>Names are one name whatever their case, hyphens and underscores.</summary>
++    private sealed class SpellingComparer : IEqualityComparer<string>
++    {
++        public static SpellingComparer Instance { get; } = new();
++
++        public bool Equals(string? x, string? y) => x is null || y is null ? x is null && y is null : string.Equals(Fold(x), Fold(y), StringComparison.OrdinalIgnoreCase);
++
++        public int GetHashCode(string obj) => StringComparer.OrdinalIgnoreCase.GetHashCode(Fold(obj));
++
++        private static string Fold(string name) => name.AsSpan().IndexOfAny('-', '_') < 0 ? name : name.Replace("-", "").Replace("_", "");
++    }
++
++    /// <summary>
++    /// Redacts a header collection according to this policy: a header on the list, and the credentials in a URL that any
++    /// other carries (exposed for capturers that build headers themselves).
++    /// </summary>
+     public (string Key, string? Value)[] RedactHeaders((string Key, string? Value)[] headers)
+     {
+-        if (headers.Length == 0 || Headers.Count == 0)
++        if (headers.Length == 0)
+             return headers;
+ 
+         var touched = false;
+@@ -131,7 +365,9 @@ public CaptureRedaction RedactContent(string pattern, string? replacement = null
+             }
+             else
+             {
+-                result.Add(header);
++                var value = RedactUrlsIn(header.Value);
++                touched |= !ReferenceEquals(value, header.Value);
++                result.Add((header.Key, value));
+             }
+         }
+ 
+@@ -152,12 +388,14 @@ public CaptureRedaction RedactContent(string pattern, string? replacement = null
+         return result;
+     }
+ 
+-    private PhaseVariant RedactVariant(PhaseVariant variant)
++    private PhaseVariant RedactVariant(PhaseVariant variant, bool quotes)
+     {
++        var uri = RedactUri(variant.Uri);
+         var headers = RedactHeaders(variant.Headers);
+-        var content = RedactContentText(variant.Content);
+-        return ReferenceEquals(headers, variant.Headers) && ReferenceEquals(content, variant.Content)
++        var content = quotes ? RedactUrlsIn(RedactContentText(variant.Content)) : RedactContentText(variant.Content);
++        var label = RedactLabel(variant.Method);
++        return label is null && ReferenceEquals(uri, variant.Uri) && ReferenceEquals(headers, variant.Headers) && ReferenceEquals(content, variant.Content)
+             ? variant
+-            : variant with { Headers = headers, Content = content };
++            : variant with { Method = label ?? variant.Method, Uri = uri, Headers = headers, Content = content };
+     }
+ }
+diff --git a/src/Kronikol/Tracking/RequestResponseLog.cs b/src/Kronikol/Tracking/RequestResponseLog.cs
+index b577f886..0c809f25 100644
+--- a/src/Kronikol/Tracking/RequestResponseLog.cs
++++ b/src/Kronikol/Tracking/RequestResponseLog.cs
+@@ -108,6 +108,13 @@ public record RequestResponseLog(
+     /// </summary>
+     internal bool ReadFromRecord { get; init; }
+ 
++    /// <summary>
++    /// On a call whose address a redaction policy changed: a number for the path and query as they were sent, the same for the
++    /// same address within one process, so calls that differed only in what was replaced are not drawn as one
++    /// (<see cref="Kronikol.PlantUml.SequenceCollapser"/>). Set by <see cref="CaptureRedaction"/> alone and never written out.
++    /// </summary>
++    internal int? SentAs { get; init; }
++
+     public bool NoteOnRight { get; set; }
+     public bool IsOverrideStart { get; set; }
+     public bool IsOverrideEnd { get; set; }
+diff --git a/tests/Kronikol.Tests.Otlp/OtlpTapStallTests.cs b/tests/Kronikol.Tests.Otlp/OtlpTapStallTests.cs
+index d9e2aa98..f4f745c4 100644
+--- a/tests/Kronikol.Tests.Otlp/OtlpTapStallTests.cs
++++ b/tests/Kronikol.Tests.Otlp/OtlpTapStallTests.cs
+@@ -221,6 +221,7 @@ public async Task Disposing_the_tap_is_not_a_time_limit()
+         var t when t.IsEnum => Enum.GetValues(t).Cast<object>().First(v => !v.Equals(fresh)),
+         var t when t == typeof(TimeSpan?) => ((TimeSpan?)fresh ?? TimeSpan.Zero) + TimeSpan.FromSeconds(1),
+         var t when t == typeof(IRequestResponseSink) => new ListSink(),
++        var t when t == typeof(CaptureRedaction) => new CaptureRedaction(["x-other"]),
+         var t when t == typeof(Action<string>) => new Action<string>(_ => { }),
+         var t when t == typeof(Func<string, bool>) => new Func<string, bool>(_ => true),
+         var t => throw new InvalidOperationException(
+diff --git a/tests/Kronikol.Tests.Otlp/OtlpTapUrlCredentialTests.cs b/tests/Kronikol.Tests.Otlp/OtlpTapUrlCredentialTests.cs
+new file mode 100644
+index 00000000..56105d47
+--- /dev/null
++++ b/tests/Kronikol.Tests.Otlp/OtlpTapUrlCredentialTests.cs
+@@ -0,0 +1,65 @@
++using System.Net.Http.Headers;
++using System.Text;
++using Kronikol.Extensions.Otlp;
++using Kronikol.Tracking;
++
++namespace Kronikol.Tests.Otlp;
++
++/// <summary>
++/// A credential in an exported span's URL reaches no sink of the tap's: the sink may be a file the process-wide
++/// <see cref="RequestResponseLogger.Redaction"/> never sees (#221, plans/URL_CREDENTIALS_PLAN.md).
++/// </summary>
++public class OtlpTapUrlCredentialTests
++{
++    private const string Span = """
++        {"resourceSpans":[{"resource":{"attributes":[{"key":"service.name","value":{"stringValue":"App"}}]},"scopeSpans":[{"spans":[{
++        "traceId":"4bf92f3577b34da6a3ce929d0e0e4736","spanId":"00f067aa0ba902b7","name":"GET","kind":3,
++        "startTimeUnixNano":"1766860800000000000","endTimeUnixNano":"1766860800100000000",
++        "attributes":[{"key":"http.request.method","value":{"stringValue":"GET"}},{"key":"http.response.status_code","value":{"intValue":"200"}},
++        {"key":"url.full","value":{"stringValue":"https://user:S3CRETuser@maps.example/v1/x?key=S3CRETkey&page=2"}}]}]}]}]}
++        """;
++
++    private static async Task<RequestResponseLog[]> Recorded(Action<OtlpTapOptions>? configure = null, string span = Span)
++    {
++        var sink = new ListSink();
++        var options = new OtlpTapOptions { ListenPort = 0, Sink = sink };
++        configure?.Invoke(options);
++        await using var tap = new OtlpTap(options);
++        await tap.StartAsync(TestContext.Current.CancellationToken);
++        using var client = new HttpClient();
++        using var body = new StringContent(span, Encoding.UTF8, new MediaTypeHeaderValue("application/json"));
++        using var answer = await client.PostAsync($"http://localhost:{tap.BoundPort}{tap.Options.TracesPath}", body, TestContext.Current.CancellationToken);
++        for (var i = 0; i < 250 && sink.Count < 2; i++)
++            await Task.Delay(20, TestContext.Current.CancellationToken);
++        return sink.Snapshot();
++    }
++
++    [Fact]
++    public async Task A_credential_in_a_spans_url_is_replaced_before_the_sink()
++    {
++        var logs = await Recorded();
++
++        Assert.Equal(2, logs.Length);
++        Assert.All(logs, log => Assert.Equal("https://[REDACTED]@maps.example/v1/x?key=[REDACTED]&page=2", log.Uri.ToString()));
++    }
++
++    [Fact]
++    public async Task A_tap_with_no_redaction_records_what_was_exported()
++    {
++        var logs = await Recorded(options => options.Redaction = null);
++
++        Assert.Equal(2, logs.Length);
++        Assert.All(logs, log => Assert.Contains("key=S3CRETkey", log.Uri.ToString()));
++    }
++
++    /// <summary>A failed span's message is stored as the call's note and as its error.</summary>
++    [Fact]
++    public async Task A_failed_spans_message_loses_its_credential_wherever_it_is_kept()
++    {
++        var logs = await Recorded(span: Span.Replace("\"kind\":3,", "\"kind\":3,\"status\":{\"code\":2,\"message\":\"no route to https://maps.example/v1/x?key=S3CRETkey\"},"));
++
++        var response = Assert.Single(logs, log => log.Type == RequestResponseType.Response);
++        Assert.Equal("no route to https://maps.example/v1/x?key=[REDACTED]", response.Content);
++        Assert.DoesNotContain("S3CRET", response.Content + response.Error);
++    }
++}
+diff --git a/tests/Kronikol.Tests.ProxyTap/ProxyTapUrlCredentialTests.cs b/tests/Kronikol.Tests.ProxyTap/ProxyTapUrlCredentialTests.cs
+new file mode 100644
+index 00000000..116bc8e3
+--- /dev/null
++++ b/tests/Kronikol.Tests.ProxyTap/ProxyTapUrlCredentialTests.cs
+@@ -0,0 +1,68 @@
++using System.Net;
++using System.Text;
++using Kronikol.Constants;
++using Kronikol.Extensions.ProxyTap;
++using Kronikol.Tracking;
++
++namespace Kronikol.Tests.ProxyTap;
++
++/// <summary>
++/// What a tap records of a URL's credential, which it forwards as it came: as a secret header's value, it reaches no sink
++/// (#221, plans/URL_CREDENTIALS_PLAN.md).
++/// </summary>
++public class ProxyTapUrlCredentialTests
++{
++    private static async Task<(string Forwarded, List<RequestResponseLog> Logs)> Through(string path, Action<ProxyTapOptions>? configure = null)
++    {
++        await using var upstream = new StubUpstream((_, _) => (201, Encoding.UTF8.GetBytes("{}"), "application/json", null,
++            new Dictionary<string, string> { ["Location"] = "https://acct.blob.core.windows.net/c/b?sv=1&sig=S3CRETlocation" }));
++        var sink = new ListSink();
++        var options = new ProxyTapOptions { ListenPort = StubUpstream.FreePort(), ForwardBaseUri = upstream.BaseUri, CallerName = "web", ServiceName = "maps", Sink = sink };
++        configure?.Invoke(options);
++        await using (var tap = new Kronikol.Extensions.ProxyTap.ProxyTap(options))
++        {
++            await tap.StartAsync();
++            using var client = new HttpClient();
++            using var request = new HttpRequestMessage(HttpMethod.Get, new Uri(tap.ListenUri, path));
++            request.Headers.TryAddWithoutValidation(TestTrackingHttpHeaders.CurrentTestNameHeader, "t");
++            request.Headers.TryAddWithoutValidation(TestTrackingHttpHeaders.CurrentTestIdHeader, "t1");
++            using var answer = await client.SendAsync(request, TestContext.Current.CancellationToken);
++            Assert.Equal(HttpStatusCode.Created, answer.StatusCode);
++        }
++        return (Assert.Single(upstream.Seen).Path, sink.Logs);
++    }
++
++    private static string? Location(IEnumerable<RequestResponseLog> logs) =>
++        logs.SelectMany(l => l.Headers).FirstOrDefault(h => h.Key.Equals("Location", StringComparison.OrdinalIgnoreCase)).Value;
++
++    [Fact]
++    public async Task A_credential_in_the_query_is_forwarded_and_not_recorded()
++    {
++        var (forwarded, logs) = await Through("/v1/x?key=S3CRETkey&page=2");
++
++        Assert.Equal("/v1/x?key=S3CRETkey&page=2", forwarded);
++        Assert.Equal(2, logs.Count);
++        Assert.All(logs, log => Assert.EndsWith("/v1/x?key=[REDACTED]&page=2", log.Uri.ToString()));
++        Assert.Equal("https://acct.blob.core.windows.net/c/b?sv=1&sig=[REDACTED]", Location(logs));
++    }
++
++    [Fact]
++    public async Task The_taps_own_list_says_which_parameters_are_secret()
++    {
++        var (_, logs) = await Through("/v1/x?key=S3CRETkey&page=2", options =>
++        {
++            options.SecretQueryParameters.Clear();
++            options.SecretQueryParameters.Add("page");
++        });
++
++        Assert.All(logs, log => Assert.EndsWith("/v1/x?key=S3CRETkey&page=[REDACTED]", log.Uri.ToString()));
++    }
++
++    [Fact]
++    public async Task The_policy_that_records_every_header_records_the_url_as_it_came()
++    {
++        var (_, logs) = await Through("/v1/x?key=S3CRETkey", options => options.HeaderPolicy = HeaderCapturePolicy.All);
++
++        Assert.All(logs, log => Assert.EndsWith("/v1/x?key=S3CRETkey", log.Uri.ToString()));
++    }
++}
+diff --git a/tests/Kronikol.Tests/CallGraph/MessageTableTests.cs b/tests/Kronikol.Tests/CallGraph/MessageTableTests.cs
+index f89dbf2a..1f77b0c5 100644
+--- a/tests/Kronikol.Tests/CallGraph/MessageTableTests.cs
++++ b/tests/Kronikol.Tests/CallGraph/MessageTableTests.cs
+@@ -334,4 +334,12 @@ public void A_run_with_no_party_under_test_has_no_messages()
+         Assert.Empty(graph.Messages);
+         Assert.Empty(graph.Exposes);
+     }
++
++    /// <summary>User info says who called, not where, and a service card's hosts are written from this (#221).</summary>
++    [Theory]
++    [InlineData("https://elastic:pw@search.example:9200/_cat", "search.example:9200")]
++    [InlineData("rabbitmq://guest:p@ss@broker/orders", "broker")]
++    [InlineData("https://h.example/a@b?c=d@e", "h.example")]
++    public void An_authority_is_read_without_its_user_info(string uri, string authority) =>
++        Assert.Equal(authority, MessageTable.Authority(uri));
+ }
+diff --git a/tests/Kronikol.Tests/History/HistoryRawCallsTests.cs b/tests/Kronikol.Tests/History/HistoryRawCallsTests.cs
+index ad55e616..196b7850 100644
+--- a/tests/Kronikol.Tests/History/HistoryRawCallsTests.cs
++++ b/tests/Kronikol.Tests/History/HistoryRawCallsTests.cs
+@@ -139,7 +139,7 @@ public void A_fragment_carries_the_runs_untemplated_calls()
+ 
+         var raw = Assert.IsType<HistoryRawCalls>(fragment.RawCalls);
+         Assert.Equal(2, raw.Order.Count);
+-        Assert.Contains(raw.At(0), call => call.Path == "/menu/key-tenant7x?b=1&a=2");
++        Assert.Contains(raw.At(0), call => call.Path == "/menu/key-tenant7x?a&b");
+         Assert.Equal(built.RawCalls!.Calls, raw.Calls);
+         Assert.Equal(built.RawCalls.Order.Select(o => o.ToArray()), raw.Order.Select(o => o.ToArray()));
+     }
+diff --git a/tests/Kronikol.Tests/Tool/RedactQueryFlagTests.cs b/tests/Kronikol.Tests/Tool/RedactQueryFlagTests.cs
+new file mode 100644
+index 00000000..aa69d8a2
+--- /dev/null
++++ b/tests/Kronikol.Tests/Tool/RedactQueryFlagTests.cs
+@@ -0,0 +1,147 @@
++using System.Text.Json;
++using Kronikol.Extensions.Otlp;
++using Kronikol.Ingestion;
++using Kronikol.Tool;
++using Kronikol.Tracking;
++
++namespace Kronikol.Tests.Tool;
++
++/// <summary>
++/// What <c>kronikol ingest</c> and <c>kronikol export</c>, which redact unless told not to, leave of a credential in a URL
++/// (#221, plans/URL_CREDENTIALS_PLAN.md). An export carries no headers, so the address is all its redaction can protect.
++/// </summary>
++[Collection("DiagramsFetcher")]
++public class RedactQueryFlagTests : IDisposable
++{
++    private readonly string _dir = Directory.CreateTempSubdirectory("kronikol-redact-query").FullName;
++
++    public RedactQueryFlagTests() => RequestResponseLogger.Redaction = null;
++
++    public void Dispose()
++    {
++        RequestResponseLogger.Redaction = null;
++        DefaultDiagramsFetcher.Reset();
++        try { Directory.Delete(_dir, recursive: true); } catch (IOException) { }
++        GC.SuppressFinalize(this);
++    }
++
++    public static TheoryData<string, string> Flags() => new()
++    {
++        { "", "https://[REDACTED]@maps.example/v1/x?key=[REDACTED]&page=2" },
++        { "--redact-query page", "https://[REDACTED]@maps.example/v1/x?key=[REDACTED]&page=[REDACTED]" },
++        { "--keep-query KEY", "https://[REDACTED]@maps.example/v1/x?key=S3CRETkey&page=2" },
++        { "--no-redact", "https://user:S3CRETuser@maps.example/v1/x?key=S3CRETkey&page=2" }
++    };
++
++    private string Capture()
++    {
++        var at = new DateTimeOffset(2026, 8, 21, 10, 0, 0, TimeSpan.Zero);
++        var (request, response) = InteractionRecord.Pair("cafe651916cd43dd8448eb211c80319c", "signs in", "GET", "https://user:S3CRETuser@maps.example/v1/x?key=S3CRETkey&page=2",
++            "maps", "web", requestContent: "", responseContent: "{}", statusCode: "200", requestTimestamp: at, responseTimestamp: at.AddMilliseconds(30));
++        var path = Path.Combine(_dir, "web.ndjson");
++        File.WriteAllLines(path, [request.ToJson(), response.ToJson()]);
++        return path;
++    }
++
++    private static string[] Split(string flags) => flags.Split(' ', StringSplitOptions.RemoveEmptyEntries);
++
++    [Theory]
++    [MemberData(nameof(Flags))]
++    public void An_export_sends_the_address_the_flags_leave(string flags, string address)
++    {
++        var file = Path.Combine(_dir, "export.json");
++        Assert.Equal(0, ExportCommand.Run([Capture(), "--dry-run", "--out", file, .. Split(flags)], new StringWriter(), new StringWriter()));
++        Assert.Equal(address, Assert.Single(OtlpTraceReader.ReadJson(File.ReadAllBytes(file))).Attribute("url.full"));
++    }
++
++    [Theory]
++    [MemberData(nameof(Flags))]
++    public void An_ingest_stores_the_address_the_flags_leave(string flags, string address)
++    {
++        var output = Path.Combine(_dir, "Reports");
++        Assert.Equal(0, IngestCommand.Run([Capture(), "-o", output, .. Split(flags)], new StringWriter(), new StringWriter()));
++        using var report = JsonDocument.Parse(ReportFile.ReadAny(Path.Combine(output, "TestRunReport.json")));
++        var stored = report.RootElement.GetProperty("features").EnumerateArray().SelectMany(f => f.GetProperty("scenarios").EnumerateArray())
++            .SelectMany(s => ReportFile.Items(s, "httpInteractions")).Select(i => i.GetProperty("uri").GetString()).ToArray();
++        Assert.Equal([address, address], stored);
++    }
++
++    [Theory]
++    [InlineData("--redact-query")]
++    [InlineData("--keep-query")]
++    public void A_flag_without_its_name_is_refused(string flag)
++    {
++        var errors = new StringWriter();
++        Assert.Equal(2, ExportCommand.Run([Capture(), "--dry-run", flag], new StringWriter(), errors));
++        Assert.Equal(2, IngestCommand.Run([Capture(), flag], new StringWriter(), errors));
++        Assert.Equal(2, errors.ToString().Split("Missing value for " + flag).Length - 1);
++    }
++
++    /// <summary>A diagnostic is written into the report, and this one is made before the redaction that a replay applies.</summary>
++    [Fact]
++    public void A_diagnostic_about_a_record_names_its_service_and_not_its_address()
++    {
++        var options = IngestPipeline.DefaultOptions();
++        options.ReportsFolderPath = Path.Combine(_dir, "Diagnosed");
++        options.GenerateComponentDiagram = false;
++        var result = IngestPipeline.Run(new IngestRequest
++        {
++            Interactions = [new InteractionRecord { Type = "Request", Method = "GET", Uri = "https://user:S3CRETuser@maps.example/v1/x?key=S3CRETkey", ServiceName = "maps", CallerName = "web", TestId = "session",
++                Timestamp = DateTimeOffset.UnixEpoch, RequestResponseId = "r1" }],
++            TestRecords = [new TestRunRecord { Event = "start", TestId = "first", TestName = "first", Timestamp = DateTimeOffset.UnixEpoch }],
++            Options = options, WindowAttributionFallbackId = "session",
++            DropUnattributed = _ => throw new InvalidOperationException("the host's predicate is broken"),
++            FoldUnknownTestsInto = new UnknownTestFold("Traffic outside any test")
++        });
++        var said = Assert.Single(result.Diagnostics, d => d.Message.Contains("the host's predicate is broken"));
++        Assert.Contains("a call to maps:", said.Message);
++        Assert.DoesNotContain("S3CRET", said.Message);
++    }
++
++    /// <summary>
++    /// A crash tears a capture's last line, and a record starts with its address. A policy cannot clean what does not parse, so
++    /// under one the line is named and not quoted; with <c>--no-redact</c> it is quoted, as it was.
++    /// </summary>
++    [Theory]
++    [InlineData("https://u:S3CRETuser@h.io/x?key=S3CRETkey\",\"serv")]
++    [InlineData("https://elastic:S3CRETaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa@search.example/_cat\",\"serv")]
++    [InlineData("https://elastic:S3CRETtornInside")]
++    public void A_torn_line_is_named_and_not_quoted(string rest)
++    {
++        var capture = Capture();
++        File.AppendAllText(capture, "{\"type\":\"Request\",\"method\":\"GET\",\"uri\":\"" + rest);
++        (string Said, string Report) Ingested(params string[] flags)
++        {
++            var output = Path.Combine(_dir, "Torn" + flags.Length);
++            var said = new StringWriter();
++            Assert.Equal(0, IngestCommand.Run([capture, "-o", output, .. flags], said, said));
++            return (said.ToString(), ReportFile.ReadAny(Path.Combine(output, "TestRunReport.json")));
++        }
++
++        var (named, report) = Ingested();
++        Assert.Contains("1 malformed line(s) skipped", named);
++        Assert.Contains("web.ndjson:3: ", named);
++        Assert.Contains("MalformedLine", report);
++        Assert.DoesNotContain("S3CRET", named + report);
++        Assert.Contains("S3CRET", Ingested("--no-redact").Said);
++
++        // A span file's line the same.
++        var spans = Path.Combine(_dir, "spans.jsonl");
++        File.WriteAllText(spans, "{\"resourceSpans\":[{\"scopeSpans\":[{\"spans\":[{\"name\":\"GET https://u:S3CRETuser@h.io/\n");
++        Assert.DoesNotContain("S3CRET", Ingested("--spans", spans).Said);
++
++        var exported = new StringWriter();
++        Assert.Equal(0, ExportCommand.Run([capture, "--dry-run", "--out", Path.Combine(_dir, "torn.json")], exported, exported));
++        Assert.DoesNotContain("S3CRET", exported.ToString());
++    }
++
++    /// <summary>The destination is printed into a build's log.</summary>
++    [Fact]
++    public void An_export_names_its_destination_without_its_password()
++    {
++        var said = new StringWriter();
++        Assert.Equal(1, ExportCommand.Run([Capture(), "--otlp", "http://u:S3CRETuser@127.0.0.1:1/v1/traces?api-key=S3CRETkey"], said, said));
++        Assert.Contains("http://[REDACTED]@127.0.0.1:1/v1/traces?api-key=[REDACTED]", said.ToString());
++        Assert.DoesNotContain("S3CRET", said.ToString());
++    }
++}
+diff --git a/tests/Kronikol.Tests/Tracking/UrlCredentialFilesTests.cs b/tests/Kronikol.Tests/Tracking/UrlCredentialFilesTests.cs
+new file mode 100644
+index 00000000..880c0c63
+--- /dev/null
++++ b/tests/Kronikol.Tests/Tracking/UrlCredentialFilesTests.cs
+@@ -0,0 +1,205 @@
++using System.Net;
++using System.Text;
++using System.Text.RegularExpressions;
++using Kronikol.Reports;
++using Kronikol.Tests.Reports;
++using Kronikol.Tracking;
++
++namespace Kronikol.Tests.Tracking;
++
++/// <summary>
++/// No file a run writes holds a credential a URL carried, wherever a record held the URL (#221,
++/// plans/URL_CREDENTIALS_PLAN.md). Each place has a credential of its own, so a failure names the place and the file; and
++/// the same run with redaction off has to find every one of them, so a place the search cannot see fails too.
++/// </summary>
++[Collection("DiagramsFetcher")]
++public partial class UrlCredentialFilesTests : IDisposable
++{
++    private readonly string _dir = Directory.CreateTempSubdirectory("kronikol-url-credentials").FullName;
++
++    public UrlCredentialFilesTests() => RequestResponseLogger.Redaction = null;
++
++    public void Dispose()
++    {
++        RequestResponseLogger.Redaction = null;
++        try { Directory.Delete(_dir, recursive: true); } catch (IOException) { }
++        GC.SuppressFinalize(this);
++    }
++
++    private const string Plain = "https://api.example/v1/x";
++
++    private static string Signed(string secret) => "https://api.example/v1/x?sig=" + secret;
++
++    private static PhaseVariant Variant(string secret) => new(HttpMethod.Get, new Uri(Signed(secret)), null, [], false);
++
++    /// <summary>Every place a record can hold a URL, and a header and a mark beside them.</summary>
++    private static readonly (string Place, Func<RequestResponseLog, string, RequestResponseLog> Put)[] Places =
++    [
++        ("a secret header", (log, secret) => log with { Headers = [("x-api-key", secret)] }),
++        ("the query", (log, secret) => log with { Uri = new Uri(Signed(secret)) }),
++        ("a request nobody answered", (log, secret) => log with { Uri = new Uri(Signed(secret)) }),
++        ("the fragment", (log, secret) => log with { Uri = new Uri(Plain + "#access_token=" + secret) }),
++        ("the user info", (log, secret) => log with { Uri = new Uri($"https://user:{secret}@api.example/v1/x") }),
++        ("a header that holds a URL", (log, secret) => log with { Headers = [("Location", Signed(secret))] }),
++        ("the error", (log, secret) => log with { Error = "No answer for GET " + Signed(secret) }),
++        ("a failed call's note", (log, secret) => log with { Error = "no answer", Content = "HttpRequestException: no answer for GET " + Signed(secret) }),
++        ("the setup variant", (log, secret) => log with { SetupVariant = Variant(secret) }),
++        ("the action variant", (log, secret) => log with { ActionVariant = Variant(secret) }),
++        ("an action's label", (log, secret) => log with { IsUserAction = true, Method = "Navigate to " + Signed(secret) }),
++        ("an action's note", (log, secret) => log with { IsUserAction = true, Method = "Navigate", Content = $"page.goto({Signed(secret)})" }),
++        ("an older rule's mark", (log, secret) => log with { RecordedBefore9 = new RecordedBefore(HttpMethod.Get, new Uri(Signed(secret))) })
++    ];
++
++    private static string SecretOf(int place) => $"S3CRET{place}q{place}z";
++
++    /// <summary>Which files hold which place's credential, each file read as its reader gets it, everything in it unpacked.</summary>
++    private List<string> Held(DataFormat format, bool compressed, string? ledger = null, string? runId = null)
++    {
++        var folder = Path.Combine(_dir, Guid.NewGuid().ToString("N"));
++        using (RequestResponseLogger.IsolateForTests())
++        {
++            var scenarios = new List<Scenario>();
++            for (var i = 0; i < Places.Length; i++)
++            {
++                var id = $"url-credential-{i}";
++                var pair = Guid.NewGuid();
++                RequestResponseLog Entry(RequestResponseType type) => new(Places[i].Place, id, HttpMethod.Get, null, new Uri(Plain), [],
++                    "Api", "App", type, Guid.NewGuid(), pair, false, type == RequestResponseType.Response ? HttpStatusCode.OK : null);
++                // A setup variant is drawn for a call before the action began, an action variant for one after it.
++                void ActionStarts() => RequestResponseLogger.Log(Entry(RequestResponseType.Request) with { RequestResponseId = Guid.NewGuid(), IsActionStart = true });
++                if (Places[i].Place == "the action variant")
++                    ActionStarts();
++                RequestResponseLogger.Log(Places[i].Put(Entry(RequestResponseType.Request), SecretOf(i)));
++                if (Places[i].Place != "a request nobody answered")   // which the diagnostic report lists
++                    RequestResponseLogger.Log(Places[i].Put(Entry(RequestResponseType.Response), SecretOf(i)));
++                if (Places[i].Place == "the setup variant")
++                    ActionStarts();
++                scenarios.Add(new Scenario { Id = id, DisplayName = Places[i].Place, Result = ExecutionResult.Failed, ErrorMessage = "expected 200", Duration = TimeSpan.FromSeconds(1) });
++            }
++
++            ReportGenerator.CreateStandardReportsWithDiagrams([new Feature { DisplayName = "Credentials", Scenarios = [.. scenarios] }], DateTime.UtcNow.AddMinutes(-1), DateTime.UtcNow,
++                new ReportConfigurationOptions
++                {
++                    ReportsFolderPath = folder, SuiteName = "UrlCredentials", TestRunReportDataFormat = format, CompressTestRunReport = compressed,
++                    GenerateMergeableData = true, GenerateCtrfReport = true, GenerateSpecificationsMarkdown = true, GenerateTestRunReportSchema = true,
++                    DiagnosticMode = true, WriteCiSummary = true, ShowScenarioHistory = true, WriteRunSummaryToConsole = false,
++                    HistoryFilePath = ledger ?? Path.Combine(folder, "ledger", "history.jsonl"), HistoryRunId = runId, HistoryBranch = ""
++                });
++        }
++
++        var held = new List<string>();
++        foreach (var file in Directory.EnumerateFiles(folder, "*", SearchOption.AllDirectories).Order(StringComparer.Ordinal))
++        {
++            var text = Unpacked(Path.GetExtension(file) switch
++            {
++                ".html" => ReportHtml.Read(file),
++                ".krkl" => ReportFile.Read(file),
++                _ => File.ReadAllText(file)
++            });
++            for (var i = 0; i < Places.Length; i++)
++                if (text.Contains(SecretOf(i), StringComparison.Ordinal))
++                    held.Add($"{Places[i].Place} in {Path.GetFileName(file)}");
++        }
++        return held;
++    }
++
++    [Theory]
++    [InlineData(DataFormat.Json, true)]
++    [InlineData(DataFormat.Json, false)]
++    [InlineData(DataFormat.Xml, false)]
++    [InlineData(DataFormat.Yaml, false)]
++    public void No_file_of_a_run_holds_a_credential_a_url_carried(DataFormat format, bool compressed)
++    {
++        RequestResponseLogger.Redaction = CaptureRedaction.Secrets();
++
++        Assert.Empty(Held(format, compressed));
++    }
++
++    /// <summary>
++    /// The search sees each place, and in each file that prints an address: with redaction off every credential is in some
++    /// file. The mark is only in the fragment, whose paths hold no values.
++    /// </summary>
++    [Fact]
++    public void The_search_finds_each_of_them_with_redaction_off()
++    {
++        var held = Held(DataFormat.Json, compressed: true);
++
++        Assert.All(Places.Where(p => p.Place != "an older rule's mark"), p => Assert.Contains(held, h => h.StartsWith(p.Place + " in ", StringComparison.Ordinal)));
++        Assert.All(new[] { "CiSummary.md", "DiagnosticReport.html", "Failures.jsonl", "Failures.md", "TestRunReport.html", "TestRunReport.krkl" },
++            file => Assert.Contains(held, h => h.EndsWith(" in " + file, StringComparison.Ordinal)));
++    }
++
++    /// <summary>
++    /// A ledger written before the policy covered an action's label holds the credential, and a run that reads it says which
++    /// calls are gone, in its report and its digests. It says so through the policy.
++    /// </summary>
++    [Fact]
++    public void What_a_run_quotes_of_an_old_ledger_holds_no_credential()
++    {
++        var ledger = Path.Combine(_dir, "history.jsonl");
++        Held(DataFormat.Json, compressed: true, ledger, "test:1:1");
++        Assert.Contains("S3CRET", File.ReadAllText(ledger));
++
++        RequestResponseLogger.Redaction = CaptureRedaction.Secrets();
++        Assert.Empty(Held(DataFormat.Json, compressed: true, ledger, "test:2:1"));
++        // The two lines read alike once cleaned, and the verdict says why they are two.
++        Assert.Contains("what differs is redacted", File.ReadAllText(Directory.EnumerateFiles(_dir, "Failures.jsonl", SearchOption.AllDirectories).OrderBy(File.GetLastWriteTimeUtc).Last()));
++    }
++
++    /// <summary>
++    /// With no redaction at all: the fragment holds no query value and the service card no user info, since nothing reads
++    /// either there. An action's label is part of the line history compares, so only the policy takes a credential out of it.
++    /// </summary>
++    [Fact]
++    public void The_fragment_and_the_card_hold_none_even_with_redaction_off()
++    {
++        var held = Held(DataFormat.Json, compressed: true);
++
++        Assert.DoesNotContain(held.Where(h => !h.StartsWith("an action's label", StringComparison.Ordinal)),
++            h => h.EndsWith(" in History.run.json", StringComparison.Ordinal) || h.EndsWith(" in service.json", StringComparison.Ordinal));
++    }
++
++    /// <summary>A span an ingest is given can be named by the URL it calls, and the call's popup lists it.</summary>
++    [Theory]
++    [InlineData(true)]
++    [InlineData(false)]
++    public void An_ingested_spans_name_loses_its_credential(bool redact)
++    {
++        const string trace = "4bf92f3577b34da6a3ce929d0e0e4736", span = "00f067aa0ba902b7";
++        var at = new DateTimeOffset(2026, 8, 21, 10, 0, 0, TimeSpan.Zero);
++        var (request, response) = Kronikol.Ingestion.InteractionRecord.Pair("t1", "calls", "GET", "https://maps.example/v1/x", "maps", "web", requestContent: "", responseContent: "{}", statusCode: "200",
++            requestTimestamp: at, responseTimestamp: at.AddMilliseconds(30));
++        var options = Kronikol.Ingestion.IngestPipeline.DefaultOptions();
++        options.ReportsFolderPath = Path.Combine(_dir, "Spans");
++        RequestResponseLogger.Redaction = redact ? CaptureRedaction.Secrets() : null;
++
++        Kronikol.Ingestion.IngestPipeline.Run(new Kronikol.Ingestion.IngestRequest
++        {
++            Interactions = [request with { ActivityTraceId = trace, ActivitySpanId = span }, response with { ActivityTraceId = trace, ActivitySpanId = span }],
++            Spans = [new Kronikol.InternalFlow.FlowSpan(trace, "00f067aa0ba902b8", span, "fetch GET https://maps.example/v1/x?key=S3CRETspan&page=2", "next.js", at.UtcDateTime.AddMilliseconds(1), TimeSpan.FromMilliseconds(20))],
++            Options = options
++        });
++
++        var held = Directory.EnumerateFiles(options.ReportsFolderPath, "*", SearchOption.AllDirectories)
++            .Where(f => Unpacked(Path.GetExtension(f) switch { ".html" => ReportHtml.Read(f), ".krkl" => ReportFile.Read(f), _ => File.ReadAllText(f) }).Contains("S3CRETspan", StringComparison.Ordinal))
++            .Select(Path.GetFileName).ToArray();
++        if (redact) Assert.Empty(held); else Assert.Contains("TestRunReport.html", held);
++    }
++
++    private static string Unpacked(string text, int depth = 0)
++    {
++        text = text.Replace("\\u002B", "+").Replace("\\u002F", "/");
++        if (depth > 3)
++            return text;
++        var all = new StringBuilder(text);
++        foreach (Match packed in Packed().Matches(text))
++        {
++            try { all.Append('\n').Append(Unpacked(PayloadCompressionTests.Inflate(packed.Value), depth + 1)); }
++            catch (Exception ex) when (ex is FormatException or InvalidDataException) { }
++        }
++        return all.ToString();
++    }
++
++    [GeneratedRegex("H4sI[A-Za-z0-9+/]{20,}={0,2}")]
++    private static partial Regex Packed();
++}
+diff --git a/tests/Kronikol.Tests/Tracking/UrlCredentialTests.cs b/tests/Kronikol.Tests/Tracking/UrlCredentialTests.cs
+new file mode 100644
+index 00000000..c91bc6b5
+--- /dev/null
++++ b/tests/Kronikol.Tests/Tracking/UrlCredentialTests.cs
+@@ -0,0 +1,366 @@
++using System.Net;
++using System.Reflection;
++using Kronikol.History;
++using Kronikol.Tracking;
++
++namespace Kronikol.Tests.Tracking;
++
++/// <summary>A credential in a URL reaches no more of a record than one in a header does (#221, plans/URL_CREDENTIALS_PLAN.md).</summary>
++[Collection("DiagramsFetcher")]
++public class UrlCredentialTests
++{
++    private const string Secret = "S3CRETvalue";
++
++    private static RequestResponseLog Call(string uri) => new("Test", "t", HttpMethod.Get, null, new Uri(uri, uri[0] == '/' ? UriKind.Relative : UriKind.Absolute), [],
++        "Api", "App", RequestResponseType.Request, Guid.NewGuid(), Guid.NewGuid(), false);
++
++    private static RequestResponseLog Stored(RequestResponseLog call, CaptureRedaction? policy = null) => (policy ?? CaptureRedaction.Secrets()).Apply(call)!;
++
++    [Theory]
++    [InlineData("https://maps.example/v1/x?key=S3CRETvalue&page=2", "https://maps.example/v1/x?key=[REDACTED]&page=2")]
++    [InlineData("https://acct.blob.core.windows.net/c/b?sv=2025-01-05&sig=S3CRETvalue", "https://acct.blob.core.windows.net/c/b?sv=2025-01-05&sig=[REDACTED]")]
++    [InlineData("https://h.example/p?apiKey=S3CRETvalue&api-key=S3CRETvalue", "https://h.example/p?apiKey=[REDACTED]&api-key=[REDACTED]")]
++    [InlineData("https://h.example/p?api%5Fkey=S3CRETvalue", "https://h.example/p?api%5Fkey=[REDACTED]")]
++    [InlineData("https://h.example/p?token=S3CRETvalue?S3CRETvalue=x&page=2", "https://h.example/p?token=[REDACTED]&page=2")]
++    [InlineData("https://elastic:S3CRETvalue@search.example/_cat", "https://[REDACTED]@search.example/_cat")]
++    [InlineData("https://h.example/cb#access_token=S3CRETvalue&id_token=S3CRETvalue&state=1", "https://h.example/cb#access_token=[REDACTED]&id_token=[REDACTED]&state=1")]
++    [InlineData("/orders?key=S3CRETvalue", "/orders?key=[REDACTED]")]
++    // A quote ends nothing in an address of its own, nor does an escaped "&".
++    [InlineData("https://u:a'S3CRETvalue@h.example/p?key=b'S3CRETvalue%26c&page=2", "https://[REDACTED]@h.example/p?key=[REDACTED]&page=2")]
++    // A credential joined to an address that had a query already, and an address escaped as another's parameter.
++    [InlineData("https://h.example/p?a=1?sig=S3CRETvalue", "https://h.example/p?a=1?sig=[REDACTED]")]
++    [InlineData("https://h.example/copy?from=https%3A%2F%2Facct.example%2Fc%3Fsv%3D1%26sig%3DS3CRETvalue%252Fx%26sp%3Dr&page=2",
++        "https://h.example/copy?from=https%3A%2F%2Facct.example%2Fc%3Fsv%3D1%26sig%3D[REDACTED]%26sp%3Dr&page=2")]
++    [InlineData("https://h.example/p?r=app://h&sig=a@S3CRETvalue", "https://h.example/p?r=app://h&sig=[REDACTED]")]
++    [InlineData("https://h.example/p?back=https%3A%2F%2Fa%3Fpassword%3Dab'S3CRETvalue&page=2", "https://h.example/p?back=https%3A%2F%2Fa%3Fpassword%3D[REDACTED]&page=2")]
++    [InlineData("https://ci.example/import?repo=https%3A%2F%2Fx-access-token%3AS3CRETvalue%40git.example%2Fr.git&branch=main",
++        "https://ci.example/import?repo=https%3A%2F%2F[REDACTED]%40git.example%2Fr.git&branch=main")]
++    [InlineData("https://ci.example/import?repo=https%3A//u%3AS3CRETvalue%40git.example/r.git", "https://ci.example/import?repo=https%3A//[REDACTED]%40git.example/r.git")]
++    // A URL quoted in an escaped document ends at its quote, and the document goes on.
++    [InlineData("https://h.example/graphql?query=query%20Q%7Bf(u%3A%22https%3A%2F%2Fa%3Fkey%3DS3CRETvalue%22)%7Bid%7D%7D", "https://h.example/graphql?query=query Q{f(u%3A\"https%3A%2F%2Fa%3Fkey%3D[REDACTED]\"){id}}")]
++    // An "&" belongs to the user info of the address itself, and ends that of an address in its query.
++    [InlineData("https://u:a&S3CRETvalue@h.example/p?from=app://u:S3CRETvalue@h&mail=a@b", "https://[REDACTED]@h.example/p?from=app://[REDACTED]@h&mail=a@b")]
++    public void The_preset_replaces_a_credential_in_a_calls_address(string sent, string stored) =>
++        Assert.Equal(stored.Replace("%5F", "_"), Stored(Call(sent)).Uri.ToString());
++
++    [Theory]
++    [InlineData("https://h.example/p?page=2&monkey=a&pageToken=b&userKey=c")]
++    [InlineData("https://h.example/p?key")]
++    [InlineData("https://h.example/p?key=")]
++    [InlineData("https://h.example/graphql?query=query%20Q%7Bf(u%3A%22https%3A%2F%2Fa%3Fx%3D1%22)%7D")]
++    // The path is what history compares, so nothing is looked for in it but a user name and password.
++    [InlineData("https://h.example/fetch/https%3A%2F%2Facct.example%2Fc%3Fsv%3D1%26sig%3Da?page=2")]
++    [InlineData("redis://db0/page%3A%2Fsettings%3Fkey%3Dtheme")]
++    public void An_address_with_nothing_to_replace_is_the_same_instance(string sent)
++    {
++        var call = Call(sent);
++        Assert.Same(call.Uri, Stored(call).Uri);
++    }
++
++    [Fact]
++    public void A_header_that_holds_a_url_keeps_its_url_and_loses_the_credential()
++    {
++        var stored = Stored(Call("https://h.example/p") with { Headers = [("Location", "https://acct.example/c/b?sv=1&sig=S3CRETvalue"), ("Accept", "a/b;q=0.9")] },
++            new CaptureRedaction { DropHeaders = true });
++        Assert.Equal([("Location", "https://acct.example/c/b?sv=1&sig=[REDACTED]"), ("Accept", "a/b;q=0.9")], stored.Headers);
++    }
++
++    [Theory]
++    [InlineData("apikey")]
++    [InlineData("api_key")]
++    [InlineData("API-Key")]
++    [InlineData("Ocp-Apim-Subscription-Key")]
++    [InlineData("x-functions-key")]
++    [InlineData("X-Api-Token")]
++    public void A_header_that_carries_a_key_is_matched_however_it_is_spelt(string name) =>
++        Assert.Equal([(name, "[REDACTED]")], Stored(Call("https://h.example/p") with { Headers = [(name, Secret)] }).Headers);
++
++    /// <summary>A browser action's label and note are Playwright's own title, which quotes the page's URL; the label goes into the committed ledger.</summary>
++    [Fact]
++    public void An_actions_label_and_note_lose_the_credential_of_the_url_they_quote()
++    {
++        var stored = Stored(Call("https://app.example/login?access_token=S3CRETvalue") with
++        {
++            Method = "Navigate to \"https://app.example/login?access_token=S3CRETvalue&next=1\"",
++            Content = "page.goto(https://app.example/login?access_token=S3CRETvalue)", IsUserAction = true
++        });
++        Assert.Equal("Navigate to \"https://app.example/login?access_token=[REDACTED]&next=1\"", stored.Method.Value);
++        Assert.Equal("page.goto(https://app.example/login?access_token=[REDACTED]", stored.Content!.TrimEnd(')'));
++        Assert.DoesNotContain(Secret, string.Join("\n", InteractionShape.Calls([stored], null, InteractionShape.Version)));
++    }
++
++    /// <summary>A transport that follows a redirect writes the new address on the request, and the response's record reads it from there.</summary>
++    [Fact]
++    public async Task A_signed_address_a_redirect_leads_to_is_stored_without_its_signature()
++    {
++        RequestResponseLogger.Redaction = CaptureRedaction.Secrets();
++        try
++        {
++            using var isolated = RequestResponseLogger.IsolateForTests();
++            using var client = new HttpClient(new TestTrackingMessageHandler(new TestTrackingMessageHandlerOptions
++            {
++                CallerName = "Test", FixedNameForReceivingService = "Files", CurrentTestInfoFetcher = () => ("t", "t")
++            }) { InnerHandler = new Redirected() });
++            using var answer = await client.GetAsync("https://h.example/download?id=7", TestContext.Current.CancellationToken);
++            Assert.Equal(["https://h.example/download?id=7", "https://acct.example/c/b?sv=1&sig=[REDACTED]"], RequestResponseLogger.RequestAndResponseLogs.Select(l => l.Uri.ToString()));
++        }
++        finally { RequestResponseLogger.Redaction = null; }
++    }
++
++    private sealed class Redirected : HttpMessageHandler
++    {
++        protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
++        {
++            request.RequestUri = new Uri("https://acct.example/c/b?sv=1&sig=S3CRETvalue");
++            return Task.FromResult(new HttpResponseMessage(HttpStatusCode.OK) { RequestMessage = request, Content = new StringContent("{}") });
++        }
++    }
++
++    /// <summary>A tracker that has an exception and no answer keeps the exception's message as the note, beside the error it is in as well.</summary>
++    [Fact]
++    public void The_note_of_a_failed_call_loses_the_credential_its_error_does()
++    {
++        const string said = "No HTTP response is configured for GET https://maps.example/v1/x?key=S3CRETvalue&page=2.";
++        var variant = new PhaseVariant("Get", new Uri("https://h.example/p"), said, [], false);
++        var stored = Stored(Call("https://h.example/p") with { Type = RequestResponseType.Response, Error = said, Content = "HttpRequestException: " + said, SetupVariant = variant });
++        Assert.Equal("HttpRequestException: No HTTP response is configured for GET https://maps.example/v1/x?key=[REDACTED]&page=2.", stored.Content);
++        Assert.DoesNotContain(Secret, stored.Error + stored.SetupVariant!.Content);
++    }
++
++    /// <summary>Some instrumentation names a span by the URL it calls, and internal flow draws the name.</summary>
++    [Fact]
++    public void A_spans_name_that_quotes_a_url_loses_its_credential()
++    {
++        RequestResponseLogger.Redaction = CaptureRedaction.Secrets();
++        try
++        {
++            using var span = new System.Diagnostics.Activity("fetch") { DisplayName = "fetch GET https://maps.example/v1/x?key=S3CRETvalue&page=2" };
++            Assert.Equal("fetch GET https://maps.example/v1/x?key=[REDACTED]&page=2", Kronikol.InternalFlow.FlowSpan.From(span).Name);
++            using var unnamed = new System.Diagnostics.Activity("GET https://maps.example/x?key=S3CRETvalue.part");
++            Assert.DoesNotContain(Secret, Kronikol.InternalFlow.FlowSpan.From(unnamed).Source);
++        }
++        finally { RequestResponseLogger.Redaction = null; }
++    }
++
++    /// <summary>Three lookups by <c>?key=</c> read alike once the value is replaced; drawn as one loop they would show the first one's answer for all.</summary>
++    [Fact]
++    public void Calls_that_differed_only_in_what_was_replaced_are_drawn_apart()
++    {
++        string Key(string uri) => Kronikol.PlantUml.SequenceCollapser.KeyFor(Stored(Call(uri)), null);
++        Assert.NotEqual(Key("https://h.example/settings?key=theme"), Key("https://h.example/settings?key=locale"));
++        Assert.Equal(Key("https://h.example/settings?key=theme"), Key("https://h.example/settings?key=theme"));
++        // Twice, as a tap and then the process does it.
++        Assert.NotEqual(Stored(Stored(Call("https://h.example/settings?key=theme"))).SentAs, Stored(Stored(Call("https://h.example/settings?key=locale"))).SentAs);
++
++        // Redacted by a tap into its capture file, two lookups are told apart by what they were answered.
++        string Read(string answer) => Kronikol.PlantUml.SequenceCollapser.KeyFor(Call("https://h.example/settings?key=[REDACTED]"), Call("https://h.example/") with { Content = answer });
++        Assert.NotEqual(Read("dark"), Read("en-GB"));
++        Assert.Equal(Read("dark"), Read("dark"));
++    }
++
++    [Fact]
++    public void A_body_is_left_to_the_content_patterns()
++    {
++        const string body = """{"url":"https://acct.example/c/b?sig=S3CRETvalue"}""";
++        Assert.Equal(body, Stored(Call("https://h.example/p") with { Content = body }).Content);
++    }
++
++    /// <summary>Every member of a record that can hold a URL is named here or cleaned: a new one fails until someone says which.</summary>
++    [Theory]
++    [InlineData(true)]
++    [InlineData(false)]
++    public void Every_member_that_can_hold_a_url_is_redacted_or_said_to_hold_none(bool action)
++    {
++        const string url = "https://u:S3CRETvalue@h.example/p?sig=S3CRETvalue";
++        // Names, ids and what the report makes of a stored call; PlantUml is a marker's own fragment, no captured call.
++        string[] names = ["TestName", "TestId", "ServiceName", "CallerName", "StatusCode", "DependencyCategory", "CallerDependencyCategory",
++            "PlantUml", "FocusFields", "ExpiredFromTestId", "ActivitySpanId", "ActivityTraceId", "CollapsedSummary", "CapturedBy", "TestDouble"];
++        var variant = new PhaseVariant("Navigate to " + url, new Uri(url), url, [("Location", url)], false);
++        var mark = new RecordedBefore("Navigate to " + url, new Uri(url));
++        // The content of an action, or of a call that failed, is no body, which the content patterns answer for.
++        var call = Call(url) with { IsUserAction = action };
++        foreach (var member in typeof(RequestResponseLog).GetProperties(BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic)
++                     .Where(p => p.CanWrite && !names.Contains(p.Name) && !(action && p.Name == "Error") && p.Name != "IsUserAction"))
++        {
++            object? value = member.PropertyType == typeof(PhaseVariant) ? variant
++                : member.PropertyType == typeof(RecordedBefore) ? mark
++                : member.PropertyType == typeof(string) ? url
++                : member.PropertyType == typeof(OneOf<HttpMethod, string>) ? (OneOf<HttpMethod, string>)("Navigate to " + url)
++                : member.PropertyType == typeof((string, string?)[]) ? new (string, string?)[] { ("Location", url) }
++                : null;
++            if (value is not null)
++                member.SetValue(call, value);
++            else if (member.PropertyType != typeof(Uri))
++                Assert.True(CannotHoldText(member.PropertyType), $"{member.Name} ({member.PropertyType}) may hold a URL: clean it in CaptureRedaction.Apply, or name it here");
++        }
++
++        var kept = new List<string>();
++        void Look(object? value, string path)
++        {
++            if (value?.GetType() is { IsGenericType: true } type && type.GetGenericTypeDefinition() == typeof(OneOf<,>))
++                value = type.GetProperty("Value")!.GetValue(value);
++            switch (value)
++            {
++                case string text when text.Contains(Secret): kept.Add(path); break;
++                case Uri uri when uri.OriginalString.Contains(Secret) || uri.ToString().Contains(Secret): kept.Add(path); break;
++                case (string, string?)[] headers when headers.Any(h => h.Item2?.Contains(Secret) == true): kept.Add(path); break;
++                case RequestResponseLog or PhaseVariant or RecordedBefore:
++                    foreach (var p in value.GetType().GetProperties(BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic).Where(p => p.Name != "EqualityContract"))
++                        Look(p.GetValue(value), path.Length == 0 ? p.Name : path + "." + p.Name);
++                    break;
++            }
++        }
++        Look(Stored(call), "");
++        Assert.Empty(kept);
++    }
++
++    private static bool CannotHoldText(Type type) =>
++        (Nullable.GetUnderlyingType(type) ?? type) is var plain && (plain.IsPrimitive || plain.IsEnum || plain == typeof(Guid) || plain == typeof(DateTimeOffset));
++
++    /// <summary>
++    /// The lines are the ones 5.35.2 wrote for these addresses with no redaction, under rules 6 and 7 and under 8 to 12, so
++    /// this fails if a replacement, or what the fragment leaves out, moves a call against a ledger already written.
++    /// </summary>
++    [Theory]
++    [InlineData("https://maps.example/v1/x?key=S3CRET&page=2", false, "/v1/x?key&page", "/v1/x?key&page")]
++    [InlineData("https://u:S3CRET@search.example/orders/4711/_search?q=a", false, "/orders/{n}/_search?q", "/orders/{n}/_search?q")]
++    [InlineData("https://acct.blob.core.windows.net/c?sv=2025-01-05&sig=S3CRET%2Fx%3D&comp=list", false, "/c?comp&sig&sv", "/c?comp&sig&sv")]
++    [InlineData("https://b.s3.example/reports/my%20file%20%C3%A9.json?partNumber=1&uploadId=S3CRET", true, "/reports/my%20file%{n}%C3%A9.json?partNumber&uploadId", "/reports/my%20file%{n}%C3%A9.json?partNumber&uploadId")]
++    [InlineData("https://b.s3.example/a/../b//c.json?X-Amz-Signature=S3CRET&X-Amz-Expires=60", true, "/a/../b//c.json?X-Amz-Expires&X-Amz-Signature", "/a/../b//c.json?X-Amz-Expires&X-Amz-Signature")]
++    [InlineData("https://h.example/caf%C3%A9/a%2Fb?token=S3CRET", false, "/caf%C3%A9/a%2Fb?token", "/café/a%2Fb?token")]
++    [InlineData("https://h.example/copy?from=https%3A%2F%2Facct.example%2Fc%3Fsv%3D1%26sig%3DS3CRET&page=2", false, "/copy?from&page", "/copy?from&page")]
++    [InlineData("https://h.example/p?a=1?sig=S3CRET", false, "/p?a", "/p?a")]
++    [InlineData("https://h.example/cb?state=1#access_token=S3CRET", false, "/cb?state", "/cb?state")]
++    // The "%" that opens no escape is what makes .NET write the path's escape its own way.
++    [InlineData("https://h.example/a%3cb?password=S3%CRET", false, "/a%3Cb?password", "/a<b?password")]
++    [InlineData("https://h.example/fetch/https%3A%2F%2Facct.example%2Fc%3Fsv%3D1%26sig%3DkeptINpath", false, "/fetch/https%3A%2F%2Facct.example%2Fc%3Fsv%3D1%26sig%3DkeptINpath", "/fetch/https%3A%2F%2Facct.example%2Fc%3Fsv%3D1%26sig%3DkeptINpath")]
++    [InlineData("redis://db0/page%3A%2Fsettings%3Fkey%3Dtheme", false, "/page%3A%2Fsettings%3Fkey%3Dtheme", "/db0/page%3A%2Fsettings%3Fkey%3Dtheme")]
++    [InlineData("http://127.0.0.1:9050/bigquery/v2/projects/p/datasets/0af76519-16cd-43dd-8448-eb211c80319c?key=S3CRET&prettyPrint=false", false, "/bigquery/v2/projects/p/datasets/{id}?key&prettyPrint", "/bigquery/v2/projects/p/datasets/{id}?key&prettyPrint")]
++    public void A_redacted_address_has_the_history_line_it_had(string sent, bool asWritten, string early, string late)
++    {
++        var call = Call("https://h.example/") with { Uri = new Uri(sent, new UriCreationOptions { DangerousDisablePathAndQueryCanonicalization = asWritten }) };
++        var stored = Stored(call);
++        Assert.DoesNotContain("CRET", stored.Uri.OriginalString + stored.Uri);
++        Assert.NotEmpty(InteractionShape.KeptVersions);
++        foreach (var version in InteractionShape.KeptVersions)
++        {
++            var line = version < 8 ? early : late;
++            Assert.Equal($"App>Api GET {line} -", Assert.Single(InteractionShape.Calls([stored], null, version)).ToString());
++            Assert.Equal($"App>Api GET {line} -", Assert.Single(InteractionShape.Calls([call], null, version)).ToString());
++        }
++    }
++
++    /// <summary>.NET cannot split these, so the password is in the path, and in the ledger's line. It goes, and the line moves with it.</summary>
++    [Theory]
++    [InlineData("http://unknown/mongodb://app:S3CRETvalue@h1:27017,h2:27017/shop", "http://unknown/mongodb://[REDACTED]@h1:27017,h2:27017/shop")]
++    [InlineData("jdbc:postgresql://app:S3CRETvalue@db.example/shop", "jdbc:postgresql://[REDACTED]@db.example/shop")]
++    public void A_password_that_is_part_of_the_path_goes(string sent, string stored)
++    {
++        var redacted = Stored(Call(sent));
++        Assert.Equal(stored, redacted.Uri.ToString());
++        Assert.DoesNotContain(Secret, Assert.Single(InteractionShape.Calls([redacted], null, InteractionShape.Version)).ToString());
++    }
++
++    /// <summary>With no redaction at all: no rule reads a query's values, so the fragment, a file CI hands on, holds none.</summary>
++    [Fact]
++    public void A_fragments_raw_call_holds_a_querys_keys_and_no_values()
++    {
++        var call = Call("https://h.example/p?b=S3CRETvalue&a=S3CRETvalue") with
++        {
++            RecordedBefore9 = new RecordedBefore(HttpMethod.Get, new Uri("https://h.example/old%2Fp?key=S3CRETvalue")),
++            RecordedBefore11 = new RecordedBefore(HttpMethod.Get, new Uri("https://h.example/older?key=S3CRETvalue"))
++        };
++        var raw = Assert.Single(InteractionShape.RawCalls([call]));
++        Assert.Equal("/p?a&b", raw.Path);
++        Assert.All(new[] { raw.Path7, raw.Path8, raw.Path9, raw.Path10 }, p => Assert.DoesNotContain(Secret, p ?? ""));
++        Assert.Equal("/old%2Fp?key", raw.Path8);
++    }
++
++    /// <summary>What <c>ingest</c> makes of an address that is only a path: on Linux a file, with the query escaped into its path.</summary>
++    [Fact]
++    public void An_address_that_is_only_a_path_loses_its_credential_on_every_system()
++    {
++        var stored = Stored(Call("https://h.example/") with { Uri = new Uri("/c/b?se=2030-01-01T00:00:00Z&sig=S3CRETvalue", UriKind.RelativeOrAbsolute) });
++        Assert.DoesNotContain(Secret, stored.Uri + stored.Uri.OriginalString);
++        Assert.Contains("se=2030-01-01T00:00:00Z", stored.Uri.OriginalString);
++    }
++
++    [Fact]
++    public void A_replacement_that_would_end_the_value_is_escaped()
++    {
++        var policy = CaptureRedaction.Secrets();
++        policy.Replacement = null!;
++        Assert.Equal("https://h.example/p?key=&page=2", Stored(Call("https://h.example/p?key=S3CRETvalue&page=2"), policy).Uri.ToString());
++        policy.Replacement = "a&b#c";
++        Assert.Equal("https://h.example/p?key=a%26b%23c&page=2", Stored(Call("https://h.example/p?key=S3CRETvalue&page=2"), policy).Uri.ToString());
++    }
++
++    [Fact]
++    public void A_policy_of_its_own_headers_still_covers_addresses_until_its_names_are_cleared()
++    {
++        var policy = new CaptureRedaction(["x-internal"]);
++        Assert.DoesNotContain(Secret, Stored(Call("https://h.example/p?key=S3CRETvalue"), policy).Uri.ToString());
++        policy.QueryParameters.Clear();
++        Assert.Contains(Secret, Stored(Call("https://h.example/p?key=S3CRETvalue"), policy).Uri.ToString());
++        policy.QueryParameters.Add("page");
++        Assert.Equal("https://h.example/p?key=S3CRETvalue&page=[REDACTED]", Stored(Call("https://h.example/p?key=S3CRETvalue&page=2"), policy).Uri.ToString());
++    }
++
++    [Fact]
++    public void An_address_made_without_canonicalization_keeps_its_path()
++    {
++        var sent = new Uri("https://b.s3.example/a/../b?X-Amz-Signature=S3CRETvalue", new UriCreationOptions { DangerousDisablePathAndQueryCanonicalization = true });
++        Assert.Equal("https://b.s3.example/a/../b?X-Amz-Signature=[REDACTED]", Stored(Call("https://h.example/") with { Uri = sent }).Uri.AbsoluteUri);
++        // AWS's SDK makes an address so for any key with a space in it, and ToString then leaves the escapes alone.
++        var part = new Uri("https://b.s3.example/my%20file.json?partNumber=1&uploadId=S3CRETvalue", new UriCreationOptions { DangerousDisablePathAndQueryCanonicalization = true });
++        Assert.Equal("https://b.s3.example/my%20file.json?partNumber=1&uploadId=[REDACTED]", Stored(Call("https://h.example/") with { Uri = part }).Uri.ToString());
++    }
++
++    /// <summary>Text can quote an address in markup or JSON, where its "&" is written another way, and what follows it is no part of it.</summary>
++    [Theory]
++    [InlineData("No answer for 'https://h.example/p?page=2&key=S3CRETvalue', gave up", "No answer for 'https://h.example/p?page=2&key=[REDACTED]', gave up")]
++    [InlineData("<a href=\"https://h.example/p?page=2&amp;sig=S3CRETvalue\">", "<a href=\"https://h.example/p?page=2&amp;sig=[REDACTED]\">")]
++    [InlineData("{\"url\":\"https://h.example/p?page=2\\u0026sig=S3CRETvalue\"}", "{\"url\":\"https://h.example/p?page=2\\u0026sig=[REDACTED]\"}")]
++    // An apostrophe closes a quoted address, and belongs to one where a parameter follows it.
++    [InlineData("Navigate to https://h.example/items?name=O'Brien&access_token=S3CRETvalue", "Navigate to https://h.example/items?name=O'Brien&access_token=[REDACTED]")]
++    [InlineData("{\"u\":\"https://h.example/p?a=x\\u002By\\u0027z\\u0026sig=S3CRETvalue\"}", "{\"u\":\"https://h.example/p?a=x\\u002By\\u0027z\\u0026sig=[REDACTED]\"}")]
++    [InlineData("amqp://guest:S3CRETvalue@broker:5672/orders is closed; a@b", "amqp://[REDACTED]@broker:5672/orders is closed; a@b")]
++    // User info read first would take "h&sig=a" for a name and a password, and leave the rest of the value.
++    [InlineData("GET https://h.example/p?r=app://h&sig=a@S3CRETvalue failed", "GET https://h.example/p?r=app://h&sig=[REDACTED] failed")]
++    [InlineData("Open /login?next=1&access_token=S3CRETvalue", "Open /login?next=1&access_token=[REDACTED]")]
++    [InlineData("GET https://h.example/p?api%5Fkey=S3CRETvalue failed", "GET https://h.example/p?api%5Fkey=[REDACTED] failed")]
++    [InlineData("what is 2 & 3 = 5? key = no address", "what is 2 & 3 = 5? key = no address")]
++    [InlineData("SELECT * FROM t WHERE flags&key=1 AND a&token=2", "SELECT * FROM t WHERE flags&key=1 AND a&token=2")]
++    public void An_error_that_quotes_an_address_loses_its_credential_and_nothing_else(string said, string stored) =>
++        Assert.Equal(stored, Stored(Call("https://h.example/p") with { Error = said }).Error);
++
++    /// <summary>
++    /// Addresses made at random from the pieces that end, open or hide a parameter, some escaped as another address's parameter:
++    /// none keeps a credential, none throws, none loses the parameter's name.
++    /// </summary>
++    [Fact]
++    public void No_generated_address_keeps_a_credential()
++    {
++        var random = new Random(221);
++        string Pick(params string[] of) => of[random.Next(of.Length)];
++        var policy = CaptureRedaction.Secrets();
++        for (var i = 0; i < 20_000; i++)
++        {
++            var secret = "S3CRET" + i + "x";
++            var name = Pick("sig", "key", "api_key", "X-Amz-Signature", "accessToken", "Client-Secret", "%6Bey");
++            var value = Pick("", "a", "://", "?", "=", "%26", "+", "@", "'", "b c ") + secret + Pick("", "=", "%3D", "@h", "?x=1", "/", ":", "://b@c", "%2523");
++            var before = Pick("", "page=2&", "&", "x&", "q=a@b&", "u=https://h/p?z=1&", "r=app://h&", "a=1?");
++            var root = Pick("https://h.example", "https://u:p@h.example", "http://127.0.0.1:81", "blob://acct") + Pick("/", "/a/b", "/a@b", "");
++            var nested = random.Next(4) == 0;
++            var parameter = nested ? "u=https%3A%2F%2Fh%2Fp%3F" + Uri.EscapeDataString(before) + name + "%3D" + Uri.EscapeDataString(value) : before + name + "=" + value;
++            var repository = random.Next(4) == 0 ? "&repo=https%3A%2F%2Fu%3A" + secret + "%40git.example%2Fr" : "";
++            var address = root + Pick("?", "#", "?a=1#") + parameter + repository + Pick("", "&page=3", "&", "#top");
++            if (!Uri.TryCreate(address, UriKind.Absolute, out var sent))
++                continue;
++            var stored = policy.RedactUri(sent);
++            Assert.DoesNotContain(secret, stored.OriginalString + " " + stored);
++            Assert.Contains(name.Replace("%6B", "k") + (nested ? "%3D" : "="), stored.OriginalString.Replace("%6B", "k"));
++            Assert.Equal(sent.OriginalString.Count(c => c == '&'), stored.OriginalString.Count(c => c == '&'));
++        }
++    }
++}

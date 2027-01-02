@@ -1,0 +1,15 @@
+== 5.45.4/out-templates against r1/out-templates
+run members compared: ['attempts', 'branch', 'bridge', 'callSets', 'calls', 'deps', 'errorText', 'partial', 'provider', 'results', 'roster', 'shapeOrdered', 'shapeRules', 'shapeSet', 'shapeTemplates', 'shapeVersion', 'shapes', 'shards', 'suite', 't', 'url']
+run line equal      : True | members that differ: []
+bridge              : {"10+87815da7": {"set": ["d5f3f321", "d12d0f2b", "73d9fea2", "0e61f126", "110ce6ec", "c5011204", "6dcd74b5", "59d76411", "6a5f9e3f", "4d43cbe3", "d8fc874a", "a8 ...
+shapes equal        : True | bridge shapes equal: True (3 kept rules)
+card behaviour equal: True
+hosts that differ   : ['elastic:<SECRET>@search.example', 'search.example']
+
+== 5.45.4/out-none against r1/out-none
+run members compared: ['attempts', 'branch', 'bridge', 'callSets', 'calls', 'deps', 'errorText', 'partial', 'provider', 'results', 'roster', 'shapeOrdered', 'shapeRules', 'shapeSet', 'shapeTemplates', 'shapeVersion', 'shapes', 'shards', 'suite', 't', 'url']
+run line equal      : True | members that differ: []
+bridge              : {"10+87815da7": {"set": ["d5f3f321", "d12d0f2b", "73d9fea2", "0e61f126", "110ce6ec", "c5011204", "6dcd74b5", "59d76411", "6a5f9e3f", "4d43cbe3", "d8fc874a", "a8 ...
+shapes equal        : True | bridge shapes equal: True (3 kept rules)
+card behaviour equal: True
+hosts that differ   : ['elastic:<SECRET>@search.example', 'search.example']

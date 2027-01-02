@@ -142,7 +142,7 @@ public class HistoryRawCallsTests : IDisposable
 
         var raw = Assert.IsType<HistoryRawCalls>(fragment.RawCalls);
         Assert.Equal(2, raw.Order.Count);
-        Assert.Contains(raw.At(0), call => call.Path == "/menu/key-tenant7x?b=1&a=2");
+        Assert.Contains(raw.At(0), call => call.Path == "/menu/key-tenant7x?a&b");
         Assert.Equal(built.RawCalls!.Calls, raw.Calls);
         Assert.Equal(built.RawCalls.Order.Select(o => o.ToArray()), raw.Order.Select(o => o.ToArray()));
     }

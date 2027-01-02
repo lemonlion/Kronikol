@@ -1,0 +1,93 @@
+== 1. replacement text put in as it is
+  replacement '[REDACTED]' parsed=True
+  raw                                ToString=https://h.example/p/a%2Fb/c d?alt=json&key=[REDACTED]&page=2
+                                     Absolute=https://h.example/p/a%2Fb/c%20d?alt=json&key=[REDACTED]&page=2  PathAndQuery=/p/a%2Fb/c%20d?alt=json&key=[REDACTED]&page=2
+  escaped                            ToString=https://h.example/p/a%2Fb/c d?alt=json&key=%5BREDACTED%5D&page=2
+                                     Absolute=https://h.example/p/a%2Fb/c%20d?alt=json&key=%5BREDACTED%5D&page=2  PathAndQuery=/p/a%2Fb/c%20d?alt=json&key=%5BREDACTED%5D&page=2
+  replacement '***' parsed=True
+  raw                                ToString=https://h.example/p/a%2Fb/c d?alt=json&key=***&page=2
+                                     Absolute=https://h.example/p/a%2Fb/c%20d?alt=json&key=***&page=2  PathAndQuery=/p/a%2Fb/c%20d?alt=json&key=***&page=2
+  escaped                            ToString=https://h.example/p/a%2Fb/c d?alt=json&key=%2A%2A%2A&page=2
+                                     Absolute=https://h.example/p/a%2Fb/c%20d?alt=json&key=%2A%2A%2A&page=2  PathAndQuery=/p/a%2Fb/c%20d?alt=json&key=%2A%2A%2A&page=2
+  replacement 'REDACTED' parsed=True
+  raw                                ToString=https://h.example/p/a%2Fb/c d?alt=json&key=REDACTED&page=2
+                                     Absolute=https://h.example/p/a%2Fb/c%20d?alt=json&key=REDACTED&page=2  PathAndQuery=/p/a%2Fb/c%20d?alt=json&key=REDACTED&page=2
+  escaped                            ToString=https://h.example/p/a%2Fb/c d?alt=json&key=REDACTED&page=2
+                                     Absolute=https://h.example/p/a%2Fb/c%20d?alt=json&key=REDACTED&page=2  PathAndQuery=/p/a%2Fb/c%20d?alt=json&key=REDACTED&page=2
+  replacement '<redacted>' parsed=True
+  raw                                ToString=https://h.example/p/a%2Fb/c d?alt=json&key=<redacted>&page=2
+                                     Absolute=https://h.example/p/a%2Fb/c%20d?alt=json&key=%3Credacted%3E&page=2  PathAndQuery=/p/a%2Fb/c%20d?alt=json&key=%3Credacted%3E&page=2
+  escaped                            ToString=https://h.example/p/a%2Fb/c d?alt=json&key=<redacted>&page=2
+                                     Absolute=https://h.example/p/a%2Fb/c%20d?alt=json&key=%3Credacted%3E&page=2  PathAndQuery=/p/a%2Fb/c%20d?alt=json&key=%3Credacted%3E&page=2
+  replacement 'a b' parsed=True
+  raw                                ToString=https://h.example/p/a%2Fb/c d?alt=json&key=a b&page=2
+                                     Absolute=https://h.example/p/a%2Fb/c%20d?alt=json&key=a%20b&page=2  PathAndQuery=/p/a%2Fb/c%20d?alt=json&key=a%20b&page=2
+  escaped                            ToString=https://h.example/p/a%2Fb/c d?alt=json&key=a b&page=2
+                                     Absolute=https://h.example/p/a%2Fb/c%20d?alt=json&key=a%20b&page=2  PathAndQuery=/p/a%2Fb/c%20d?alt=json&key=a%20b&page=2
+  replacement 'x&y' parsed=True
+  raw                                ToString=https://h.example/p/a%2Fb/c d?alt=json&key=x&y&page=2
+                                     Absolute=https://h.example/p/a%2Fb/c%20d?alt=json&key=x&y&page=2  PathAndQuery=/p/a%2Fb/c%20d?alt=json&key=x&y&page=2
+  escaped                            ToString=https://h.example/p/a%2Fb/c d?alt=json&key=x%26y&page=2
+                                     Absolute=https://h.example/p/a%2Fb/c%20d?alt=json&key=x%26y&page=2  PathAndQuery=/p/a%2Fb/c%20d?alt=json&key=x%26y&page=2
+  replacement 'x#y' parsed=True
+  raw                                ToString=https://h.example/p/a%2Fb/c d?alt=json&key=x#y&page=2
+                                     Absolute=https://h.example/p/a%2Fb/c%20d?alt=json&key=x#y&page=2  PathAndQuery=/p/a%2Fb/c%20d?alt=json&key=x
+  escaped                            ToString=https://h.example/p/a%2Fb/c d?alt=json&key=x%23y&page=2
+                                     Absolute=https://h.example/p/a%2Fb/c%20d?alt=json&key=x%23y&page=2  PathAndQuery=/p/a%2Fb/c%20d?alt=json&key=x%23y&page=2
+  replacement '%' parsed=True
+  raw                                ToString=https://h.example/p/a%2Fb/c d?alt=json&key=%25&page=2
+                                     Absolute=https://h.example/p/a%2Fb/c%20d?alt=json&key=%25&page=2  PathAndQuery=/p/a%2Fb/c%20d?alt=json&key=%25&page=2
+  escaped                            ToString=https://h.example/p/a%2Fb/c d?alt=json&key=%25&page=2
+                                     Absolute=https://h.example/p/a%2Fb/c%20d?alt=json&key=%25&page=2  PathAndQuery=/p/a%2Fb/c%20d?alt=json&key=%25&page=2
+  replacement '50%' parsed=True
+  raw                                ToString=https://h.example/p/a%2Fb/c d?alt=json&key=50%25&page=2
+                                     Absolute=https://h.example/p/a%2Fb/c%20d?alt=json&key=50%25&page=2  PathAndQuery=/p/a%2Fb/c%20d?alt=json&key=50%25&page=2
+  escaped                            ToString=https://h.example/p/a%2Fb/c d?alt=json&key=50%25&page=2
+                                     Absolute=https://h.example/p/a%2Fb/c%20d?alt=json&key=50%25&page=2  PathAndQuery=/p/a%2Fb/c%20d?alt=json&key=50%25&page=2
+  replacement 'é' parsed=True
+  raw                                ToString=https://h.example/p/a%2Fb/c d?alt=json&key=é&page=2
+                                     Absolute=https://h.example/p/a%2Fb/c%20d?alt=json&key=%C3%A9&page=2  PathAndQuery=/p/a%2Fb/c%20d?alt=json&key=%C3%A9&page=2
+  escaped                            ToString=https://h.example/p/a%2Fb/c d?alt=json&key=é&page=2
+                                     Absolute=https://h.example/p/a%2Fb/c%20d?alt=json&key=%C3%A9&page=2  PathAndQuery=/p/a%2Fb/c%20d?alt=json&key=%C3%A9&page=2
+  replacement '' parsed=True
+  raw                                ToString=https://h.example/p/a%2Fb/c d?alt=json&key=&page=2
+                                     Absolute=https://h.example/p/a%2Fb/c%20d?alt=json&key=&page=2  PathAndQuery=/p/a%2Fb/c%20d?alt=json&key=&page=2
+  escaped                            ToString=https://h.example/p/a%2Fb/c d?alt=json&key=&page=2
+                                     Absolute=https://h.example/p/a%2Fb/c%20d?alt=json&key=&page=2  PathAndQuery=/p/a%2Fb/c%20d?alt=json&key=&page=2
+== 2. a reparse of OriginalString against the uri it came from
+  plain                  same=True  original=https://h.example/a?b=1  was=https://h.example/a?b=1  now=https://h.example/a?b=1
+  escaped slash          same=True  original=https://h.example/a%2Fb?b=1  was=https://h.example/a%2Fb?b=1  now=https://h.example/a%2Fb?b=1
+  base + relative        same=True  original=https://h.example/base/y%20z?q=a%26b  was=https://h.example/base/y z?q=a%26b  now=https://h.example/base/y z?q=a%26b
+  default port           same=True  original=https://h.example:443/a?b=1  was=https://h.example/a?b=1  now=https://h.example/a?b=1
+  other port             same=True  original=http://127.0.0.1:10000/devstoreaccount1/c?sig=a%2Bb%3D  was=http://127.0.0.1:10000/devstoreaccount1/c?sig=a%2Bb%3D  now=http://127.0.0.1:10000/devstoreaccount1/c?sig=a%2Bb%3D
+  custom scheme          same=True  original=bigquery:///p/d?x=1  was=bigquery:///p/d?x=1  now=bigquery:///p/d?x=1
+  userinfo               same=True  original=https://user:p%40ss@h.example/a?b=1  was=https://user:p%40ss@h.example/a?b=1  now=https://user:p%40ss@h.example/a?b=1
+  idn                    same=True  original=https://bücher.example/ä?b=ü  was=https://bücher.example/ä?b=ü  now=https://bücher.example/ä?b=ü
+  ipv6                   same=True  original=http://[::1]:8080/a?b=1  was=http://[::1]:8080/a?b=1  now=http://[::1]:8080/a?b=1
+  fragment               same=True  original=https://h.example/cb#access_token=abc&x=1  was=https://h.example/cb#access_token=abc&x=1  now=https://h.example/cb#access_token=abc&x=1
+  relative               same=True  original=/orders?key=1  was=/orders?key=1  now=/orders?key=1
+  no canonicalization    same=False original=https://h.example/a/../b//c?b=1  was=https://h.example/a/../b//c?b=1  now=https://h.example/b//c?b=1
+  flagged, reparsed with the flag: https://h.example/a/../b//c?key=[REDACTED]&b=1   (plain reparse: https://h.example/b//c?key=K&b=1)
+== 3. userinfo replacements
+  '[REDACTED]' parsed=True ToString=https://[REDACTED]@h.example/a?b=1 UserInfo=[REDACTED] Host=h.example
+  'REDACTED' parsed=True ToString=https://REDACTED@h.example/a?b=1 UserInfo=REDACTED Host=h.example
+  'REDACTED:REDACTED' parsed=True ToString=https://REDACTED:REDACTED@h.example/a?b=1 UserInfo=REDACTED:REDACTED Host=h.example
+  '***' parsed=True ToString=https://***@h.example/a?b=1 UserInfo=*** Host=h.example
+  '%5BREDACTED%5D' parsed=True ToString=https://%5BREDACTED%5D@h.example/a?b=1 UserInfo=%5BREDACTED%5D Host=h.example
+  '%5BREDACTED%5D:%5BREDACTED%5D' parsed=True ToString=https://%5BREDACTED%5D:%5BREDACTED%5D@h.example/a?b=1 UserInfo=%5BREDACTED%5D:%5BREDACTED%5D Host=h.example
+== 4. names as sent: case, escapes, repeats, no value, separators
+  https://h/p?KEY=1            ToString=https://h/p?KEY=1            Query=?KEY=1
+  https://h/p?%6Bey=1          ToString=https://h/p?key=1            Query=?key=1
+  https://h/p?api%5Fkey=1      ToString=https://h/p?api_key=1        Query=?api_key=1
+  https://h/p?key              ToString=https://h/p?key              Query=?key
+  https://h/p?key=             ToString=https://h/p?key=             Query=?key=
+  https://h/p?key=a=b          ToString=https://h/p?key=a=b          Query=?key=a=b
+  https://h/p?key=1&key=2      ToString=https://h/p?key=1&key=2      Query=?key=1&key=2
+  https://h/p?a=1;key=2        ToString=https://h/p?a=1;key=2        Query=?a=1;key=2
+  https://h/p??key=1           ToString=https://h/p??key=1           Query=??key=1
+  https://h/p?a=1&&key=2       ToString=https://h/p?a=1&&key=2       Query=?a=1&&key=2
+  https://h/p?x[key]=1         ToString=https://h/p?x[key]=1         Query=?x[key]=1
+
+real	0m4.861s
+user	0m0.015s
+sys	0m0.046s

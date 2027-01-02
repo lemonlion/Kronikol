@@ -1,0 +1,14 @@
+# A capture whose last line is torn, ingested with the default redaction on. What the console says, then the files that hold
+# the password of the line's address.
+
+5.35.2
+1 malformed line(s) skipped:
+  cap.ndjson:3: Expected end of string, but instead reached end of data. Path: $ | LineNumber: 0 | BytePositionInLine: 171. — {"type":"Request","method":"GET","uri":"https://u:SECRETUSER@maps.example/v1/x?k…
+TestRunReport.html         SECRETUSER
+TestRunReport.json         SECRETUSER
+TestRunReport.labs.html    SECRETUSER
+
+prototype
+1 malformed line(s) skipped:
+  cap.ndjson:3: Expected end of string, but instead reached end of data. Path: $ | LineNumber: 0 | BytePositionInLine: 171.
+0 files

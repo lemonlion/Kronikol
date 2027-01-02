@@ -1,0 +1,4 @@
+58 fragments, 12754 distinct calls
+  path    written for  12754 calls, holding a query's values in 282
+  names that carry them: {'specialId': 87, 'page': 87, 'pageSize': 87, 'entityType': 58, 'entityId': 50}
+  with the values dropped, 12588 distinct calls (1.3% fewer)
