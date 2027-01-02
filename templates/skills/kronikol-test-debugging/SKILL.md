@@ -304,14 +304,17 @@ matters.
     Calls made concurrently need not keep their order: if the diff reads like two different payloads, try
     the others (`interactions <new> s9 --service Redis` lists them). When nothing pairs at all, `diff`
     exits 2 and lists the calls the new scenario made instead; it never diffs whatever sits at the ordinal.
-  - `! a body was capped at capture time` (`diff`) — the comparison covers only the bytes that were kept,
-    so "identical" means identical as far as the cap.
+  - `! a body was capped at capture time` (`diff`) — the comparison covers only what was kept of each body.
+    `! both bodies were capped at capture time` beside `byte-identical` says the same of two that read alike:
+    what was left out of them was never recorded and can differ.
   - `! this body was capped at capture time` (`http`, `body`) — the rest was never recorded. It is not
     elsewhere in the file.
   - `! N bodies were capped at capture time` (`values`) — the same, aggregated: the distinct values below
     were read from bodies that were cut short, so a value present in the run may be missing from the list.
-  - `! some SQL was captured with placeholders and no values` (`failures`, `steps`) — the statement is
-    real, the arguments are absent. Do not guess them from the surrounding text.
+  - `! some SQL was captured with placeholders and no values` and
+    `! some Spanner statements were captured with placeholders and no values` (`failures`) — the statement is
+    real, the arguments are absent. Do not guess them from the surrounding text. Each says what records them
+    in the next run, and it is not the same thing for the two.
   - `! step "2" spans scenarios` (`interactions --group-by step`) — the same step path is a different step
     in each scenario, so the bucket mixes them. Scope with `s3`.
   - `! … is a span id, not a trace id` (`trace`) — you passed the 16-hex span `http` prints beside the

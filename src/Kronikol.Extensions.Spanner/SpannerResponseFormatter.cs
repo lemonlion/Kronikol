@@ -3,6 +3,7 @@ using System.Text;
 using Google.Cloud.Spanner.V1;
 using Google.Protobuf;
 using Google.Protobuf.WellKnownTypes;
+using Kronikol.Sql;
 
 namespace Kronikol.Extensions.Spanner;
 
@@ -212,11 +213,5 @@ public static class SpannerResponseFormatter
         return value.ToString() ?? "?";
     }
 
-    private static string TruncateValue(string value)
-    {
-        if (value.Length <= MaxCellDisplayLength)
-            return value;
-
-        return $"{value[..MaxCellDisplayLength]}... ({value.Length} chars)";
-    }
+    private static string TruncateValue(string value) => SqlRowFormatter.Printable(SqlRowFormatter.Cut(value, MaxCellDisplayLength));
 }

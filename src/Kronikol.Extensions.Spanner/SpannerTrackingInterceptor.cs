@@ -35,18 +35,7 @@ public class SpannerTrackingInterceptor : Interceptor, ITrackingComponent
     {
         Interlocked.Increment(ref _invocationCount);
 
-        var methodName = ExtractMethodName(context.Method);
-        var opInfo = ClassifyRequest(methodName, request);
-
-        if (!ShouldTrack(opInfo))
-        {
-            _tracker.Saw();
-            return continuation(request, context);
-        }
-
-        var (content, rawContent) = SpannerTracker.RequestContent(request, _options);
-        var (reqId, traceId) = _tracker.LogRequest(opInfo, content, rawContent);
-        if (reqId == Guid.Empty)
+        if (Begin(context.Method, request) is not var (opInfo, reqId, traceId))
             return continuation(request, context);
 
         AsyncUnaryCall<TResponse> call;
@@ -78,18 +67,7 @@ public class SpannerTrackingInterceptor : Interceptor, ITrackingComponent
     {
         Interlocked.Increment(ref _invocationCount);
 
-        var methodName = ExtractMethodName(context.Method);
-        var opInfo = ClassifyRequest(methodName, request);
-
-        if (!ShouldTrack(opInfo))
-        {
-            _tracker.Saw();
-            return continuation(request, context);
-        }
-
-        var (content, rawContent) = SpannerTracker.RequestContent(request, _options);
-        var (reqId, traceId) = _tracker.LogRequest(opInfo, content, rawContent);
-        if (reqId == Guid.Empty)
+        if (Begin(context.Method, request) is not var (opInfo, reqId, traceId))
             return continuation(request, context);
 
         AsyncServerStreamingCall<TResponse> call;
@@ -140,6 +118,29 @@ public class SpannerTrackingInterceptor : Interceptor, ITrackingComponent
     }
 
     // ─── Private helpers ────────────────────────────────────
+
+    // The request's record, or null for a call that is made and not recorded: one left out, one of no test, and one Kronikol fails on.
+    private (SpannerOperationInfo Operation, Guid RequestResponseId, Guid TraceId)? Begin<TRequest, TResponse>(Method<TRequest, TResponse> method, TRequest request)
+        where TRequest : class where TResponse : class
+    {
+        try
+        {
+            var operation = ClassifyRequest(ExtractMethodName(method), request);
+            if (!ShouldTrack(operation))
+            {
+                _tracker.Saw();
+                return null;
+            }
+
+            var (requestResponseId, traceId) = _tracker.LogRequestOf(operation, request);
+            return requestResponseId == Guid.Empty ? null : (operation, requestResponseId, traceId);
+        }
+        catch (Exception ex)
+        {
+            _tracker.NotRecorded(ex);
+            return null;
+        }
+    }
 
     private bool ShouldTrack(SpannerOperationInfo opInfo) =>
         !_options.ExcludedOperations.Contains(opInfo.Operation);
@@ -236,12 +237,10 @@ public class SpannerTrackingInterceptor : Interceptor, ITrackingComponent
         Task<TResponse> responseTask,
         SpannerOperationInfo opInfo, Guid reqId, Guid traceId)
     {
+        TResponse response;
         try
         {
-            var response = await responseTask;
-            var (contentAt, rawContent) = ExtractResponseContent(response);
-            _tracker.LogResponseAtDetail(opInfo, reqId, traceId, contentAt, rawContent);
-            return response;
+            response = await responseTask;
         }
         catch (Exception ex)
         {
@@ -249,30 +248,29 @@ public class SpannerTrackingInterceptor : Interceptor, ITrackingComponent
             _tracker.LogFailure(opInfo, reqId, traceId, ex, answeredSince12: ex is not RpcException);
             throw;
         }
+
+        // Outside the try, so that what Kronikol fails on is never taken for the call's own failure.
+        LogAnswer(response, opInfo, reqId, traceId);
+        return response;
     }
 
-    // The content at each detail, so the tracker makes each note at the detail its own verbosity resolves to.
-    private (Func<SpannerResponseDetail, string?> ContentAt, string? RawContent) ExtractResponseContent<TResponse>(TResponse response)
+    // The content at each detail, so the tracker makes each note at the detail its own verbosity resolves to, and when it needs it.
+    private void LogAnswer<TResponse>(TResponse response, SpannerOperationInfo opInfo, Guid reqId, Guid traceId)
     {
         if (!_options.LogResponseContent)
-            return (_ => null, null);
-
-        Func<SpannerResponseDetail, string?> contentAt = response switch
         {
-            ResultSet rs => detail => SpannerResponseFormatter.FormatResultSet(rs, detail, _options.MaxResponseRows),
-            CommitResponse cr => _ => SpannerResponseFormatter.FormatCommitResponse(cr),
-            ExecuteBatchDmlResponse batch => detail => SpannerResponseFormatter.FormatBatchDmlResponse(batch, detail),
-            Transaction tx => _ => $"Transaction: {tx.Id.ToBase64()}",
-            _ => _ => null
-        };
+            _tracker.LogResponse(opInfo, reqId, traceId, null);
+            return;
+        }
 
-        var rawContent = (_options.Verbosity == SpannerTrackingVerbosity.Raw
-                         || _options.SetupVerbosity == SpannerTrackingVerbosity.Raw
-                         || _options.ActionVerbosity == SpannerTrackingVerbosity.Raw)
-            ? SpannerResponseFormatter.FormatRaw(response)
-            : null;
-
-        return (contentAt, rawContent);
+        _tracker.LogResponseAtDetail(opInfo, reqId, traceId, detail => response switch
+        {
+            ResultSet rs => SpannerResponseFormatter.FormatResultSet(rs, detail, _options.MaxResponseRows),
+            CommitResponse cr => SpannerResponseFormatter.FormatCommitResponse(cr),
+            ExecuteBatchDmlResponse batch => SpannerResponseFormatter.FormatBatchDmlResponse(batch, detail),
+            Transaction tx => $"Transaction: {tx.Id.ToBase64()}",
+            _ => null
+        }, () => SpannerResponseFormatter.FormatRaw(response));
     }
 
     private static string? ExtractMutationTableName(CommitRequest commit)

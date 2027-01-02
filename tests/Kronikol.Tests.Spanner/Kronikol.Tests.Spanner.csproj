@@ -27,6 +27,10 @@
     <Compile Include="..\Kronikol.Tests\CultureRun.cs" Link="CultureRun.cs" />
   </ItemGroup>
   <ItemGroup>
+    <!-- What the real client and the EF Core provider sent (plans/SPANNER_REQUEST_VALUES_PLAN.md), which the facts read from its bytes. -->
+    <EmbeddedResource Include="RealClientRequests.ndjson" LogicalName="RealClientRequests.ndjson" />
+  </ItemGroup>
+  <ItemGroup>
     <Compile Include="..\Kronikol.Tests\Tracking\RequestHeaderAccessor.cs" Link="RequestHeaderAccessor.cs" />
     <Compile Include="..\Kronikol.Tests\History\HistoryGuard.cs" Link="HistoryGuard.cs" />
     <Compile Include="..\Kronikol.Tests\Tracking\FailedCallContract.cs" Link="FailedCallContract.cs" />

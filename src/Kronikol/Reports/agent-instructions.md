@@ -134,7 +134,8 @@ output yourself, it costs about twice the tokens for the same answer.
 - `traceId` is Kronikol's id for one request/response pair. `activityTraceId` is the W3C one that matches
   OpenTelemetry traces and application logs.
 - A body ending `…truncated (N chars total)`, or a JSON document followed by `... (N more documents not shown)`,
-  `... (N more rows not shown)` or `... (N more)`, was capped at capture time. The rest was never recorded.
+  `... (N more rows not shown)` or `... (N more)`, was capped at capture time. So was a value ending `... (N chars)`, and
+  a Spanner note that says `... (N more …)`. The rest was never recorded.
 - Attachments are pointers: read a screenshot by its path, individually. They are never inlined. One marked
   `(not found when the report was drawn)`, `(could not be copied into the report)` or `(not a usable path)` is not in
   the report, and its path is the one it was given: there is no file to read.

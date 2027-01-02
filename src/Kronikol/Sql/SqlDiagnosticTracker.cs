@@ -573,7 +573,7 @@ public abstract class SqlDiagnosticTracker : ITrackingComponent
             return null;
 
         if (verbosity == SqlTrackingVerbosityLevel.Raw && parameters is not null)
-            return $"{commandText}\n-- Parameters: {parameters}";
+            return SqlRowFormatter.WithParameters(commandText, parameters);
 
         return _options.LogSqlText ? commandText : null;
     }

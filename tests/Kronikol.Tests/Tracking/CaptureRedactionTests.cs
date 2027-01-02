@@ -1,4 +1,5 @@
 using System.Net;
+using Kronikol.Sql;
 using Kronikol.Tracking;
 
 namespace Kronikol.Tests.Tracking;
@@ -102,6 +103,42 @@ public class CaptureRedactionTests : IDisposable
         {
             RequestResponseLogger.MaxContentLength = null;
         }
+    }
+
+    /// <summary>
+    /// A long value is cut for its note before the note is redacted, and the beginning of a token is no match for a pattern that describes all of it: 500
+    /// characters of one stood in the report (#203).
+    /// </summary>
+    [Fact]
+    public void A_value_that_is_cut_for_a_note_is_redacted_whole_before()
+    {
+        RequestResponseLogger.Redaction = new CaptureRedaction().RedactContent(@"eyJ[\w-]+\.[\w-]+\.[\w-]+", "[token]");
+        var token = "eyJ" + new string('a', 400) + "." + new string('b', 400) + "." + new string('c', 260);
+
+        // In a row, a scalar and a parameter: nothing is left of it, and nothing to say how long it was.
+        Assert.Equal("[token]", SqlRowFormatter.FormatCellValue(token, 500));
+        Assert.Equal("[token]", SqlRowFormatter.ScalarText(token, 500));
+        Assert.Equal("@t=[token]", SqlRowFormatter.Parameter("@t", token, 500));
+        Assert.Equal("@t=Bearer [token] and on", SqlRowFormatter.Parameter("@t", "Bearer " + token + " and on", 500));
+        // And where there is more of the value than is shown, what is shown is cut as it was.
+        var (before, after) = (new string('x', 299) + " ", " " + new string('y', 400));
+        Assert.Equal(before + "[token]" + after[..193] + $"... ({before.Length + token.Length + after.Length} chars)", SqlRowFormatter.ScalarText(before + token + after, 500));
+        var large = token + " " + new string('z', 1_000_000);
+        Assert.Equal("[token] " + new string('z', 492) + $"... ({large.Length} chars)", SqlRowFormatter.ScalarText(large, 500));
+        // So much of it a secret that nothing is left to show, and still it was longer.
+        RequestResponseLogger.Redaction = new CaptureRedaction().RedactContent("z+", "");
+        Assert.Equal("... (1000000 chars)", SqlRowFormatter.ScalarText(new string('z', 1_000_000), 500));
+    }
+
+    /// <summary>A value of several lines stands in its note as it was sent, so a suite that looks for a key by its text finds it.</summary>
+    [Fact]
+    public void A_key_of_several_lines_is_found_as_it_was_sent()
+    {
+        var key = "-----BEGIN PRIVATE KEY-----\r\nMIIEvQIBADANBg\r\nkqhkiG9w0BAQEF\r\n-----END PRIVATE KEY-----\r\n";
+        var note = SqlRowFormatter.WithParameters("UPDATE T SET K = @key WHERE Id = @id", string.Join(", ", SqlRowFormatter.Parameter("@key", key), SqlRowFormatter.Parameter("@id", 7)));
+        var redaction = new CaptureRedaction().RedactContent(new System.Text.RegularExpressions.Regex(System.Text.RegularExpressions.Regex.Escape(key)), "***");
+
+        Assert.Equal("UPDATE T SET K = @key WHERE Id = @id\n-- Parameters: @key=***, @id=7", redaction.Apply(Entry("t", [], note))!.Content);
     }
 
     [Fact]

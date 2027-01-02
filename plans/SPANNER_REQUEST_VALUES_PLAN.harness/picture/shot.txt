@@ -1,0 +1,226 @@
+diagram boxes: 4
+== diagram 0: 1370 x 476, 0 px past its box
+   Actions APISpanner
+   Y↔
+   1INSERT INTO UserActionsGroups: /UserActionsGroups
+   INSERT UserActionsGroups; INSERT UserActions; INSERT UserActionResources
+   Y↔
+   2 
+   Committed at 2026-10-26T20:11:25.7154160+00:00
+   Y↔
+   3BatchDml: /actions-db
+   UPDATE `UserActionResources` SET `CompletedAt` = @p0
+   WHERE `Id` = @p1
+   UPDATE `UserActions` SET `CompletedAt` = @p2
+   WHERE `Id` = @p3
+   UPDATE `UserActionsGroups` SET `CompletedAt` = @p4
+   WHERE `Id` = @p5
+   Y↔
+   4 
+   3 statements [1 row, 1 row, 1 row]
+   Y↔
+   5SELECT FROM UserActionsGroups: /UserActionsGroups
+   SELECT `u`.`Id`, `u`.`CompletedAt`, `u`.`CreatedAt`, `u`.`CustomerId`, `u`.`SpaceId`
+   FROM `UserActionsGroups` AS `u`
+   WHERE `u`.`CustomerId` = @customerId
+   Y↔
+   6 
+   1 row [Id, CompletedAt, CreatedAt, CustomerId, SpaceId]
+   {Id: 11111111-1111-1111-1111-111111111111, CompletedAt: 2026-10-26T20:16:25Z, CreatedAt: 2026-10-26T20:11:25Z, CustomerId:
+   cust-7, SpaceId: space-3}
+   Actions APISpanner
+== diagram 1: 1334 x 2389, 0 px past its box
+   Actions APISpanner
+   Y↔
+   1INSERT INTO Orders: /Orders
+   INSERT Orders; INSERT Orders; INSERT Orders; INSERT Orders; INSERT Orders; INSERT Orders; INSERT Orders; INSERT Orders; INSERT
+   Orders; INSERT Orders; INSERT Orders; INSERT Orders; INSERT Orders; INSERT Orders; INSERT Orders; INSERT Orders; INSERT Orders;
+   INSERT Orders; INSERT Orders; INSERT Orders; INSERT Orders; INSERT Orders; INSERT Orders; INSERT Orders; INSERT Orders; INSERT
+   Orders; INSERT Orders; INSERT Orders; INSERT Orders; INSERT Orders; INSERT Orders; INSERT Orders; INSERT Orders; INSERT Orders;
+   INSERT Orders; INSERT Orders; INSERT Orders; INSERT Orders; INSERT Orders; INSERT Orders; INSERT Orders; INSERT Orders; INSERT
+   Orders; INSERT Orders; INSERT Orders; INSERT Orders; INSERT Orders; INSERT Orders; INSERT Orders; INSERT Orders; INSERT Orders;
+   INSERT Orders; INSERT Orders; INSERT Orders; INSERT Orders; INSERT Orders; INSERT Orders; INSERT Orders; INSERT Orders; INSERT
+   Orders; INSERT Orders; INSERT Orders; INSERT Orders; INSERT Orders; INSERT Orders; INSERT Orders; INSERT Orders; INSERT Orders;
+   INSERT Orders; INSERT Orders; INSERT Orders; INSERT Orders; INSERT Orders; INSERT Orders; INSERT Orders; INSERT Orders; INSERT
+   Orders; INSERT Orders; INSERT Orders; INSERT Orders; INSERT Orders; INSERT Orders; INSERT Orders; INSERT Orders; INSERT Orders;
+   INSERT Orders; INSERT Orders; INSERT Orders; INSERT Orders; INSERT Orders; INSERT Orders; INSERT Orders; INSERT Orders; INSERT
+   Orders; INSERT Orders; INSERT Orders; INSERT Orders; INSERT Orders; INSERT Orders; INSERT Orders; INSERT Orders; INSERT Orders;
+   INSERT Orders; INSERT Orders; INSERT Orders; INSERT Orders; INSERT Orders; INSERT Orders; INSERT Orders; INSERT Orders; INSERT
+   Orders; INSERT Orders; INSERT Orders; INSERT Orders; INSERT Orders; INSERT Orders; INSERT Orders; INSERT Orders; INSERT Orders;
+   INSERT Orders; INSERT Orders; INSERT Orders; INSERT Orders; INSERT Orders; INSERT Orders; INSERT Orders; INSERT Orders; INSERT
+   Orders; INSERT Orders; INSERT Orders; INSERT Orders; INSERT Orders; INSERT Orders; INSERT Orders; INSERT Orders; INSERT Orders;
+   INSERT Orders; INSERT Orders; INSERT Orders; INSERT Orders; INSERT Orders; INSERT Orders; INSERT Orders; INSERT Orders; INSERT
+   Orders; INSERT Orders; INSERT Orders; INSERT Orders; INSERT Orders; INSERT Orders; INSERT Orders; INSERT Orders; INSERT Orders;
+   INSERT Orders; INSERT Orders; INSERT Orders; INSERT Orders; INSERT Orders; INSERT Orders; INSERT Orders; INSERT Orders; INSERT
+   Orders; INSERT Orders; INSERT Orders; INSERT Orders; INSERT Orders; INSERT Orders; INSERT Orders; INSERT Orders; INSERT Orders;
+   INSERT Orders; INSERT Orders; INSERT Orders; INSERT Orders; INSERT Orders; INSERT Orders; INSERT Orders; INSERT Orders; INSERT
+   Orders; INSERT Orders; INSERT Orders; INSERT Orders; INSERT Orders; INSERT Orders; INSERT Orders; INSERT Orders; INSERT Orders;
+   INSERT Orders; INSERT Orders; INSERT Orders; INSERT Orders; INSERT Orders; INSERT Orders; INSERT Orders; INSERT Orders; INSERT
+   Orders; INSERT Orders; INSERT Orders; INSERT Orders; INSERT Orders; INSERT Orders; INSERT Orders; INSERT Orders; INSERT Orders;
+   INSERT Orders; INSERT Orders; INSERT Orders; INSERT Orders; INSERT Orders; INSERT Orders; INSERT Orders; INSERT Orders; INSERT
+   Orders; INSERT Orders; INSERT Orders; INSERT Orders; INSERT Orders; INSERT Orders; INSERT Orders; INSERT Orders; INSERT Orders;
+   INSERT Orders; INSERT Orders; INSERT Orders; INSERT Orders; INSERT Orders; INSERT Orders; INSERT Orders; INSERT Orders; INSERT
+   Orders; INSERT Orders; INSERT Orders; INSERT Orders; INSERT Orders; INSERT Orders; INSERT Orders; INSERT Orders; INSERT Orders;
+   INSERT Orders; INSERT Orders; INSERT Orders; INSERT Orders; INSERT Orders; INSERT Orders; INSERT Orders; INSERT Orders; INSERT
+   Orders; INSERT Orders; INSERT Orders; INSERT Orders; INSERT Orders; INSERT Orders; INSERT Orders; INSERT Orders; INSERT Orders;
+   INSERT Orders; INSERT Orders; INSERT Orders; INSERT Orders; INSERT Orders; INSERT Orders; INSERT Orders; INSERT Orders; INSERT
+   Orders; INSERT Orders; INSERT Orders; INSERT Orders; INSERT Orders; INSERT Orders; INSERT Orders; INSERT Orders; INSERT Orders;
+   INSERT Orders; INSERT Orders; INSERT Orders; INSERT Orders; INSERT Orders; INSERT Orders; INSERT Orders; INSERT Orders; INSERT
+   Orders; INSERT Orders; INSERT Orders; INSERT Orders; INSERT Orders; INSERT Orders; INSERT Orders; INSERT Orders; INSERT Orders;
+   INSERT Orders; INSERT Orders; INSERT Orders; INSERT Orders; INSERT Orders; INSERT Orders; INSERT Orders; INSERT Orders; INSERT
+   Orders; INSERT Orders; INSERT Orders; INSERT Orders; INSERT Orders; INSERT Orders; INSERT Orders; INSERT Orders; INSERT Orders;
+   INSERT Orders; INSERT Orders; INSERT Orders; INSERT Orders; INSERT Orders; INSERT Orders; INSERT Orders; INSERT Orders; INSERT
+   Orders; INSERT Orders; INSERT Orders; INSERT Orders; INSERT Orders; INSERT Orders; INSERT Orders; INSERT Orders; INSERT Orders;
+   INSERT Orders; INSERT Orders; INSERT Orders; INSERT Orders; INSERT Orders; INSERT Orders; INSERT Orders; INSERT Orders; INSERT
+   Orders; INSERT Orders; INSERT Orders; INSERT Orders; INSERT Orders; INSERT Orders; INSERT Orders; INSERT Orders; INSERT Orders;
+   INSERT Orders; INSERT Orders; INSERT Orders; INSERT Orders; INSERT Orders; INSERT Orders; INSERT Orders; INSERT Orders; INSERT
+   Orders; INSERT Orders; INSERT Orders; INSERT Orders; INSERT Orders; INSERT Orders; INSERT Orders; INSERT Orders; INSERT Orders;
+   INSERT Orders; INSERT Orders; INSERT Orders; INSERT Orders; INSERT Orders; INSERT Orders; INSERT Orders; INSERT Orders; INSERT
+   Orders; INSERT Orders; INSERT Orders; INSERT Orders; INSERT Orders; INSERT Orders; INSERT Orders; INSERT Orders; INSERT Orders;
+   INSERT Orders; INSERT Orders; INSERT Orders; INSERT Orders; INSERT Orders; INSERT Orders; INSERT Orders; INSERT Orders; INSERT
+   Orders; INSERT Orders; INSERT Orders; INSERT Orders; INSERT Orders; INSERT Orders; INSERT Orders; INSERT Orders; INSERT Orders;
+   INSERT Orders; INSERT Orders; INSERT Orders; INSERT Orders; INSERT Orders; INSERT Orders; INSERT Orders; INSERT Orders; INSERT
+   Orders; INSERT Orders; INSERT Orders; INSERT Orders; INSERT Orders; INSERT Orders; INSERT Orders; INSERT Orders; INSERT Orders;
+   INSERT Orders; INSERT Orders; INSERT Orders; INSERT Orders; INSERT Orders; INSERT Orders; INSERT Orders; INSERT Orders; INSERT
+   Orders; INSERT Orders; INSERT Orders; INSERT Orders; INSERT Orders; INSERT Orders; INSERT Orders; INSERT Orders; INSERT Orders;
+   INSERT Orders; INSERT Orders; INSERT Orders; INSERT Orders; INSERT Orders; INSERT Orders; INSERT Orders; INSERT Orders; INSERT
+   Orders; INSERT Orders; INSERT Orders; INSERT Orders; INSERT Orders; INSERT Orders; INSERT Orders; INSERT Orders; INSERT Orders;
+   INSERT Orders; INSERT Orders; INSERT Orders; INSERT Orders; INSERT Orders; INSERT Orders; INSERT Orders; INSERT Orders; INSERT
+   Orders; INSERT Orders; INSERT Orders; INSERT Orders; INSERT Orders; INSERT Orders; INSERT Orders; INSERT Orders; INSERT Orders;
+   INSERT Orders; INSERT Orders; INSERT Orders; INSERT Orders; INSERT Orders; INSERT Orders; INSERT Orders; INSERT Orders; INSERT
+   Orders; INSERT Orders; INSERT Orders; INSERT Orders; INSERT Orders; INSERT Orders; INSERT Orders; INSERT Orders; INSERT Orders;
+   INSERT Orders; INSERT Orders; INSERT Orders; INSERT Orders; INSERT Orders; INSERT Orders; INSERT Orders; INSERT Orders; INSERT
+   Orders; INSERT Orders; INSERT Orders; INSERT Orders; INSERT Orders; INSERT Orders; INSERT Orders; INSERT Orders; INSERT Orders;
+   INSERT Orders; INSERT Orders; INSERT Orders; INSERT Orders; INSERT Orders; INSERT Orders; INSERT Orders; INSERT Orders; INSERT
+   Orders; INSERT Orders; INSERT Orders; INSERT Orders; INSERT Orders; INSERT Orders; INSERT Orders; INSERT Orders; INSERT Orders;
+   INSERT Orders; INSERT Orders; INSERT Orders; INSERT Orders; INSERT Orders; INSERT Orders; INSERT Orders; INSERT Orders; INSERT
+   Orders; INSERT Orders; INSERT Orders; INSERT Orders; INSERT Orders; INSERT Orders; INSERT Orders; INSERT Orders; INSERT Orders;
+   INSERT Orders; INSERT Orders; INSERT Orders; INSERT Orders; INSERT Orders; INSERT Orders; INSERT Orders; INSERT Orders; INSERT
+   Orders; INSERT Orders; INSERT Orders; INSERT Orders; INSERT Orders; INSERT Orders; INSERT Orders; INSERT Orders; INSERT Orders;
+   INSERT Orders; INSERT Orders; INSERT Orders; INSERT Orders; INSERT Orders; INSERT Orders; INSERT Orders; INSERT Orders; INSERT
+   Orders; INSERT Orders; INSERT Orders; INSERT Orders; INSERT Orders; INSERT Orders; INSERT Orders; INSERT Orders; INSERT Orders;
+   INSERT Orders; INSERT Orders; INSERT Orders; INSERT Orders; INSERT Orders; INSERT Orders; INSERT Orders; INSERT Orders; INSERT
+   Orders; INSERT Orders; INSERT Orders; INSERT Orders; INSERT Orders; INSERT Orders; INSERT Orders; INSERT Orders; INSERT Orders;
+   INSERT Orders; INSERT Orders; INSERT Orders; INSERT Orders; INSERT Orders; INSERT Orders; INSERT Orders; INSERT Orders; INSERT
+   Orders; INSERT Orders; INSERT Orders; INSERT Orders; INSERT Orders; INSERT Orders; INSERT Orders; INSERT Orders; INSERT Orders;
+   INSERT Orders; INSERT Orders; INSERT Orders; INSERT Orders; INSERT Orders; INSERT Orders; INSERT Orders; INSERT Orders; INSERT
+   Orders; INSERT Orders; INSERT Orders; INSERT Orders; INSERT Orders; INSERT Orders; INSERT Orders; INSERT Orders; INSERT Orders;
+   INSERT Orders; INSERT Orders; INSERT Orders; INSERT Orders; INSERT Orders; INSERT Orders; INSERT Orders; INSERT Orders; INSERT
+   Orders; INSERT Orders; INSERT Orders; INSERT Orders; INSERT Orders; INSERT Orders; INSERT Orders; INSERT Orders; INSERT Orders;
+   INSERT Orders; INSERT Orders; INSERT Orders; INSERT Orders; INSERT Orders; INSERT Orders; INSERT Orders; INSERT Orders; INSERT
+   Orders; INSERT Orders; INSERT Orders; INSERT Orders; INSERT Orders; INSERT Orders; INSERT Orders; INSERT Orders; INSERT Orders;
+   INSERT Orders; INSERT Orders; INSERT Orders; INSERT Orders; INSERT Orders; INSERT Orders; INSERT Orders; INSERT Orders; INSERT
+   Orders; INSERT Orders; INSERT Orders; INSERT Orders; INSERT Orders; INSERT Orders; INSERT Orders; INSERT Orders; INSERT Orders;
+   INSERT Orders; INSERT Orders; INSERT Orders; INSERT Orders; INSERT Orders; INSERT Orders; INSERT Orders; INSERT Orders; INSERT
+   Orders; INSERT Orders; INSERT Orders; INSERT Orders; INSERT Orders; INSERT Orders; INSERT Orders; INSERT Orders; INSERT Orders;
+   INSERT Orders; INSERT Orders; INSERT Orders; INSERT Orders; INSERT Orders; INSERT Orders; INSERT Orders; INSERT Orders; INSERT
+   Orders; INSERT Orders; INSERT Orders; INSERT Orders; INSERT Orders; INSERT Orders; INSERT Orders; INSERT Orders; INSERT Orders;
+   INSERT Orders; INSERT Orders; INSERT Orders; INSERT Orders; INSERT Orders; INSERT Orders; INSERT Orders; INSERT Orders; INSERT
+   Orders; INSERT Orders; INSERT Orders; INSERT Orders; INSERT Orders; INSERT Orders; INSERT Orders; INSERT Orders; INSERT Orders;
+   INSERT Orders; INSERT Orders; INSERT Orders; INSERT Orders; INSERT Orders; INSERT Orders; INSERT Orders; INSERT Orders; INSERT
+   Orders; INSERT Orders; INSERT Orders; INSERT Orders; INSERT Orders; INSERT Orders; INSERT Orders; INSERT Orders; INSERT Orders;
+   INSERT Orders; INSERT Orders; INSERT Orders; INSERT Orders; INSERT Orders; INSERT Orders; INSERT Orders; INSERT Orders; INSERT
+   Orders; INSERT Orders; INSERT Orders; INSERT Orders; INSERT Orders; INSERT Orders; INSERT Orders; INSERT Orders; INSERT Orders;
+   INSERT Orders; INSERT Orders; INSERT Orders; INSERT Orders; INSERT Orders; INSERT Orders; INSERT Orders; INSERT Orders; INSERT
+   Orders; INSERT Orders; INSERT Orders; INSERT Orders; INSERT Orders; INSERT Orders; INSERT Orders; INSERT Orders; INSERT Orders;
+   INSERT Orders; INSERT Orders; INSERT Orders; INSERT Orders; INSERT Orders; INSERT Orders; INSERT Orders; INSERT Orders; INSERT
+   Orders; INSERT Orders; INSERT Orders; INSERT Orders; INSERT Orders; INSERT Orders; INSERT Orders; INSERT Orders; INSERT Orders;
+   INSERT Orders; INSERT Orders; INSERT Orders; INSERT Orders; INSERT Orders; INSERT Orders; INSERT Orders; INSERT Orders; INSERT
+   Orders; INSERT Orders; INSERT Orders; INSERT Orders; INSERT Orders; INSERT Orders; INSERT Orders; INSERT Orders; INSERT Orders;
+   INSERT Orders; INSERT Orders; INSERT Orders; INSERT Orders; INSERT Orders; INSERT Orders; INSERT Orders; INSERT Orders; INSERT
+   Orders; INSERT Orders; INSERT Orders; INSERT Orders; INSERT Orders; INSERT Orders; INSERT Orders; INSERT Orders; INSERT Orders;
+   INSERT Orders; INSERT Orders; INSERT Orders; INSERT Orders; INSERT Orders; INSERT Orders; INSERT Orders; INSERT Orders; INSERT
+   Orders; INSERT Orders; INSERT Orders; INSERT Orders; INSERT Orders; INSERT Orders; INSERT Orders; INSERT Orders; INSERT Orders;
+   INSERT Orders; INSERT Orders; INSERT Orders; INSERT Orders; INSERT Orders; INSERT Orders; INSERT Orders; INSERT Orders; INSERT
+   Orders; INSERT Orders; INSERT Orders; INSERT Orders; INSERT Orders; INSERT Orders; INSERT Orders; INSERT Orders; INSERT Orders;
+   INSERT Orders; INSERT Orders; INSERT Orders; INSERT Orders; INSERT Orders; INSERT Orders; INSERT Orders; INSERT Orders; INSERT
+   Orders; INSERT Orders; INSERT Orders; INSERT Orders; INSERT Orders; INSERT Orders; INSERT Orders; INSERT Orders; INSERT Orders;
+   INSERT Orders; INSERT Orders; INSERT Orders; INSERT Orders; INSERT Orders; INSERT Orders; INSERT Orders; INSERT Orders; INSERT
+   Orders; INSERT Orders; INSERT Orders; INSERT Orders; INSERT Orders; INSERT Orders; INSERT Orders; INSERT Orders; INSERT Orders;
+   INSERT Orders; INSERT Orders; INSERT Orders; INSERT Orders; INSERT Orders; INSERT Orders; INSERT Orders; INSERT Orders; INSERT
+   Orders; INSERT Orders; INSERT Orders; INSERT Orders; INSERT Orders; INSERT Orders; INSERT Orders; INSERT Orders; INSERT Orders;
+   INSERT Orders; INSERT Orders; INSERT Orders; INSERT Orders; INSERT Orders; INSERT Orders; INSERT Orders; INSERT Orders; INSERT
+   Orders; INSERT Orders; INSERT Orders; INSERT Orders; INSERT Orders; INSERT Orders; INSERT Orders; INSERT Orders; INSERT Orders;
+   INSERT Orders; INSERT Orders; INSERT Orders; INSERT Orders; INSERT Orders; INSERT Orders; INSERT Orders; INSERT Orders; INSERT
+   Orders; INSERT Orders; INSERT Orders; INSERT Orders; INSERT Orders; INSERT Orders; INSERT Orders; INSERT Orders; INSERT Orders;
+   INSERT Orders; INSERT Orders; INSERT Orders; INSERT Orders; INSERT Orders; INSERT Orders; INSERT Orders; INSERT Orders; INSERT
+   Orders; INSERT Orders; INSERT Orders; INSERT Orders; INSERT Orders; INSERT Orders; INSERT Orders; INSERT Orders; INSERT Orders;
+   INSERT Orders; INSERT Orders; INSERT Orders; INSERT Orders; INSERT Orders; INSERT Orders; INSERT Orders; INSERT Orders; INSERT
+   Orders; INSERT Orders; INSERT Orders; INSERT Orders; INSERT Orders; INSERT Orders; INSERT Orders; INSERT Orders; INSERT Orders;
+   INSERT Orders; INSERT Orders; INSERT Orders; INSERT Orders; INSERT Orders; INSERT Orders; INSERT Orders; INSERT Orders; INSERT
+   Orders; INSERT Orders; INSERT Orders; INSERT Orders; INSERT Orders; INSERT Orders; INSERT Orders; INSERT Orders; INSERT Orders;
+   INSERT Orders; INSERT Orders; INSERT Orders; INSERT Orders; INSERT Orders; INSERT Orders; INSERT Orders; INSERT Orders; INSERT
+   Orders; INSERT Orders; INSERT Orders; INSERT Orders; INSERT Orders; INSERT Orders; INSERT Orders; INSERT Orders; INSERT Orders;
+   INSERT Orders; INSERT Orders; INSERT Orders; INSERT Orders; INSERT Orders; INSERT Orders; INSERT Orders; INSERT Orders; INSERT
+   Orders; INSERT Orders; INSERT Orders; INSERT Orders; INSERT Orders; INSERT Orders; INSERT Orders; INSERT Orders; INSERT Orders;
+   INSERT Orders; INSERT Orders; INSERT Orders; INSERT Orders; INSERT Orders; INSERT Orders; INSERT Orders; INSERT Orders; INSERT
+   Orders; INSERT Orders; INSERT Orders; INSERT Orders; INSERT Orders; INSERT Orders; INSERT Orders; INSERT Orders; INSERT Orders;
+   INSERT Orders; INSERT Orders; INSERT Orders; INSERT Orders; INSERT Orders; INSERT Orders; INSERT Orders; INSERT Orders; INSERT
+   Orders; INSERT Orders; INSERT Orders; INSERT Orders; INSERT Orders; INSERT Orders; INSERT Orders; INSERT Orders; INSERT Orders;
+   INSERT Orders; INSERT Orders; INSERT Orders; INSERT Orders; INSERT Orders; INSERT Orders; INSERT Orders; INSERT Orders; INSERT
+   Orders; INSERT Orders; INSERT Orders; INSERT Orders; INSERT Or…
+   Y↔
+   2 
+   Committed at 2026-10-26T20:11:25.7154160+00:00
+   Actions APISpanner
+== diagram 2: 1370 x 523, 0 px past its box
+   Actions APISpanner
+   Y↔
+   1INSERT INTO UserActionsGroups: /UserActionsGroups
+   INSERT UserActionsGroups; INSERT UserActions; INSERT UserActionResources
+   INSERT UserActionsGroups {Id: 11111111-1111-1111-1111-111111111111, CompletedAt: null, CreatedAt: 2026-10-26T20:11:25Z,
+   CustomerId: cust-7, SpaceId: space-3}
+   INSERT UserActions {Id: 22222222-2222-2222-2222-222222222221, CompletedAt: null, GroupId:
+   11111111-1111-1111-1111-111111111111, Kind: verify}
+   INSERT UserActionResources {Id: 33333333-3333-3333-3333-333333333331, ActionId: 22222222-2222-2222-2222-222222222221,
+   CompletedAt: null, Url: https://example.com/r/1}
+   Y↔
+   2 
+   Committed at 2026-10-26T20:11:25.7154160+00:00
+   Y↔
+   3BatchDml: /actions-db
+   UPDATE `UserActionResources` SET `CompletedAt` = @p0
+   WHERE `Id` = @p1
+   -- Parameters: p1=33333333-3333-3333-3333-333333333331, p0=2026-10-26T20:16:25Z
+   UPDATE `UserActions` SET `CompletedAt` = @p2
+   WHERE `Id` = @p3
+   -- Parameters: p3=22222222-2222-2222-2222-222222222221, p2=2026-10-26T20:16:25Z
+   UPDATE `UserActionsGroups` SET `CompletedAt` = @p4
+   WHERE `Id` = @p5
+   -- Parameters: p5=11111111-1111-1111-1111-111111111111, p4=2026-10-26T20:16:25Z
+   Y↔
+   4 
+   3 statements [1 row, 1 row, 1 row]
+   Y↔
+   5SELECT FROM UserActionsGroups: /UserActionsGroups
+   SELECT `u`.`Id`, `u`.`CompletedAt`, `u`.`CreatedAt`, `u`.`CustomerId`, `u`.`SpaceId`
+   FROM `UserActionsGroups` AS `u`
+   WHERE `u`.`CustomerId` = @customerId
+   -- Parameters: customerId=cust-7
+   Y↔
+   6 
+   1 row [Id, CompletedAt, CreatedAt, CustomerId, SpaceId]
+   {Id: 11111111-1111-1111-1111-111111111111, CompletedAt: 2026-10-26T20:16:25Z, CreatedAt: 2026-10-26T20:11:25Z, CustomerId:
+   cust-7, SpaceId: space-3}
+   Actions APISpanner
+== diagram 3: 1333 x 451, 0 px past its box
+   Actions APISpanner
+   Y↔
+   1INSERT INTO Orders: /Orders
+   INSERT Orders; INSERT Orders; INSERT Orders; INSERT Orders; INSERT Orders; INSERT Orders; INSERT Orders; INSERT Orders; INSERT
+   Orders; ... (4991 more: 4991 INSERT Orders)
+   {CustomerId: cust-7, OrderId: 0, Status: new, Note: a line of ordinary text for the order}
+   {CustomerId: cust-7, OrderId: 1, Status: new, Note: a line of ordinary text for the order}
+   {CustomerId: cust-7, OrderId: 2, Status: new, Note: a line of ordinary text for the order}
+   {CustomerId: cust-7, OrderId: 3, Status: new, Note: a line of ordinary text for the order}
+   {CustomerId: cust-7, OrderId: 4, Status: new, Note: a line of ordinary text for the order}
+   {CustomerId: cust-7, OrderId: 5, Status: new, Note: a line of ordinary text for the order}
+   {CustomerId: cust-7, OrderId: 6, Status: new, Note: a line of ordinary text for the order}
+   {CustomerId: cust-7, OrderId: 7, Status: new, Note: a line of ordinary text for the order}
+   {CustomerId: cust-7, OrderId: 8, Status: new, Note: a line of ordinary text for the order}
+   ...
+   Y↔
+   2 
+   Committed at 2026-10-26T20:11:25.7154160+00:00
+   Actions APISpanner
+page errors: 0 

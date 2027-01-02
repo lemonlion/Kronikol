@@ -1,0 +1,3 @@
+<Project>
+  <!-- Stops the repository's own Directory.Build.props applying: the probe takes Kronikol as a consumer does. -->
+</Project>

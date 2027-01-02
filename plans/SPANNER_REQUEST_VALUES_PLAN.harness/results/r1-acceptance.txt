@@ -1,0 +1,530 @@
+# Kronikol.Extensions.Spanner 5.45.4+f1a38a31bea13fbafb5a12b52737a60bcba69c6c, Kronikol 5.45.4+f1a38a31bea13fbafb5a12b52737a60bcba69c6c
+# server: Spanner.InMemoryEmulator, in this process
+# Google.Cloud.Spanner.Data 5.12.0, EF Core provider 4.0.0, .NET 10.0.16
+
+######## Detailed
+
+== mutations: an insert of every type
+  sent     async Commit { "transactionId": "izQFE3wS1EuHHr2MeqAqdg==", "mutations": [ { "insert": { "table": "Everything", "columns": [ "Id", "Name", "Price", "Ratio", "NotNumber", "Active", "Born", "HappenedAt", "Blob", "Doc", "Tags", "Nums", "Missing" ], "values": [ [ "1", "Ann O'Neil, \"A\"\nsecond line", "12.5", 0.25, "NaN", true, "1990-02-03", "2026-12-27T10:11:12Z", "AQIDBA==", "{\"a\": 1, \"b\": [true, null]}", [ "red", "blue" ], [ "1", null, "3" ], null ] ] } } ], }
+  request  [INSERT INTO Everything] spanner:///Everything
+             INSERT Everything
+             {Id: 1, Name: Ann O'Neil, "A"
+             second line, Price: 12.5, Ratio: 0.25, NotNumber: NaN, Active: true, Born: 1990-02-03, HappenedAt: 2026-12-27T10:11:12Z, Blob: AQIDBA==, Doc: {"a": 1, "b": [true, null]}, Tags: [red, blue], Nums: [1, null, 3], Missing: null}
+  response [INSERT INTO Everything] spanner:///Everything
+             Committed at 2027-01-02T14:05:47.8095588+00:00
+
+== mutations: three tables and two rows of one, in one transaction
+  sent     async Commit { "transactionId": "kFTBATCB7E2B9sSlv8UWLQ==", "mutations": [ { "insert": { "table": "Orders", "columns": [ "CustomerId", "OrderId", "Status" ], "values": [ [ "cust-7", "1", "new" ] ] } }, { "insert": { "table": "Orders", "columns": [ "CustomerId", "OrderId", "Status" ], "values": [ [ "cust-7", "2", "new" ] ] } }, { "insertOrUpdate": { "table": "Customers", "columns": [ "CustomerId", "Email" ], "values": [ [ "cust-7", "ann@example.com" ] ] } } ], }
+  request  [INSERT INTO Orders] spanner:///Orders
+             INSERT Orders; INSERT Orders; UPSERT Customers
+             INSERT Orders {CustomerId: cust-7, OrderId: 1, Status: new}
+             INSERT Orders {CustomerId: cust-7, OrderId: 2, Status: new}
+             UPSERT Customers {CustomerId: cust-7, Email: ann@example.com}
+  response [INSERT INTO Orders] spanner:///Orders
+             Committed at 2027-01-02T14:05:47.9336906+00:00
+
+== mutations: an update
+  sent     async Commit { "transactionId": "We1lgwakPUC+jQogtfk0Lw==", "mutations": [ { "update": { "table": "Orders", "columns": [ "CustomerId", "OrderId", "Status" ], "values": [ [ "cust-7", "1", "paid" ] ] } } ], }
+  request  [UPDATE Orders] spanner:///Orders
+             UPDATE Orders
+             {CustomerId: cust-7, OrderId: 1, Status: paid}
+  response [UPDATE Orders] spanner:///Orders
+             Committed at 2027-01-02T14:05:47.9841377+00:00
+
+== mutations: a delete by key
+  sent     async Commit { "transactionId": "L1S+clxId068wC+umjj8MQ==", "mutations": [ { "delete": { "table": "Orders", "keySet": { "keys": [ [ "cust-7", "2" ] ] } } } ], }
+  request  [DELETE FROM Orders] spanner:///Orders
+             DELETE Orders
+             key (cust-7, 2)
+  response [DELETE FROM Orders] spanner:///Orders
+             Committed at 2027-01-02T14:05:48.0491846+00:00
+
+== mutations: a delete by range, and of all
+  sent     async Commit { "transactionId": "FLfhb5VOhkWhAJrsRRxR4A==", "mutations": [ { "delete": { "table": "Orders", "keySet": { "ranges": [ { "startClosed": [ "cust-8", "1" ], "endOpen": [ "cust-8", "9" ] } ] } } } ], }
+  sent     async Commit { "transactionId": "Ha8P5d8h8UaYNktFNfrk7A==", "mutations": [ { "delete": { "table": "Customers", "keySet": { "all": true } } } ], }
+  request  [DELETE FROM Orders] spanner:///Orders
+             DELETE Orders
+             keys >= (cust-8, 1) and < (cust-8, 9)
+  response [DELETE FROM Orders] spanner:///Orders
+             Committed at 2027-01-02T14:05:48.1167218+00:00
+  request  [DELETE FROM Customers] spanner:///Customers
+             DELETE Customers
+             all keys
+  response [DELETE FROM Customers] spanner:///Customers
+             Committed at 2027-01-02T14:05:48.1699380+00:00
+
+== statement: DML with parameters
+  the application was told 1 row(s) changed
+  sent     strm  ExecuteStreamingSql { "sql": "UPDATE Orders SET Status = @status WHERE CustomerId = @customerId AND OrderId = @orderId", "params": { "status": "sent", "customerId": "cust-7", "orderId": "1" }, "paramTypes": { "status": { "code": "STRING" }, "customerId": { "code": "STRING" }, "orderId": { "code": "INT64" } }, "queryOptions": { }, }
+  sent           the server streamed 1 message(s), 0 ending in a split value, 0 column(s), stats { "rowCountExact": "1" }
+  sent     async Commit { "transactionId": "A+KfuTKbjUKBo+h2JhZkSw==", }
+  request  [UPDATE Orders] spanner:///Orders
+             UPDATE Orders SET Status = @status WHERE CustomerId = @customerId AND OrderId = @orderId
+             -- Parameters: status=sent, customerId=cust-7, orderId=1
+  response [UPDATE Orders] spanner:///Orders
+             0 rows
+  request  [Commit] spanner:///test-db
+             Commit (no mutations)
+  response [Commit] spanner:///test-db
+             Committed at 2027-01-02T14:05:48.5126819+00:00
+
+== statement: a query with a parameter, an array and a null
+  sent     strm  ExecuteStreamingSql { "sql": "SELECT OrderId, Status FROM Orders WHERE CustomerId = @customerId AND OrderId IN UNNEST(@ids) AND (@gone IS NULL)", "params": { "customerId": "cust-7", "ids": [ "1", "2", "3" ], "gone": null }, "paramTypes": { "customerId": { "code": "STRING" }, "ids": { "code": "ARRAY", "arrayElementType": { "code": "INT64" } }, "gone": { "code": "STRING" } }, "queryOptions": { }, }
+  sent           the server streamed 1 message(s), 0 ending in a split value, 2 column(s)
+  request  [SELECT FROM Orders] spanner:///Orders
+             SELECT OrderId, Status FROM Orders WHERE CustomerId = @customerId AND OrderId IN UNNEST(@ids) AND (@gone IS NULL)
+             -- Parameters: customerId=cust-7, ids=[1, 2, 3], gone=null
+  response [SELECT FROM Orders] spanner:///Orders
+             1 row [OrderId, Status]
+             {OrderId: 1, Status: sent}
+
+== statement: rows holding an array, a null and bytes, read back
+  sent     strm  ExecuteStreamingSql { "sql": "SELECT Id, Name, Tags, Nums, Blob, Missing, NotNumber FROM Everything WHERE Id = 1", "queryOptions": { }, }
+  sent           the server streamed 1 message(s), 0 ending in a split value, 7 column(s)
+  request  [SELECT FROM Everything] spanner:///Everything
+             SELECT Id, Name, Tags, Nums, Blob, Missing, NotNumber FROM Everything WHERE Id = 1
+  response [SELECT FROM Everything] spanner:///Everything
+             1 row [Id, Name, Tags, Nums, Blob, Missing, NotNumber]
+             {Id: 1, Name: Ann O'Neil, "A"
+             second line, Tags: [2 items], Nums: [3 items], Blob: AQIDBA==, Missing: null, NotNumber: NaN}
+
+== chunk: three rows read back, the first and second with 2 MB of text
+  the application read 3 rows
+  sent     strm  ExecuteStreamingSql { "sql": "SELECT Id, Name, Active FROM Everything WHERE Id \u003e 10 AND Id \u003c 20 ORDER BY Id", "queryOptions": { }, }
+  sent           the server streamed 1 message(s), 0 ending in a split value, 3 column(s)
+  request  [INSERT INTO Everything] spanner:///Everything
+             INSERT Everything
+             {Id: 11, Name: b x 500... (2000000 chars), Active: true}
+  response [INSERT INTO Everything] spanner:///Everything
+             Committed at 2027-01-02T14:05:48.9414275+00:00
+  request  [INSERT INTO Everything] spanner:///Everything
+             INSERT Everything
+             {Id: 12, Name: c x 500... (2000000 chars), Active: true}
+  response [INSERT INTO Everything] spanner:///Everything
+             Committed at 2027-01-02T14:05:49.0775835+00:00
+  request  [INSERT INTO Everything] spanner:///Everything
+             INSERT Everything
+             {Id: 13, Name: ddd, Active: true}
+  response [INSERT INTO Everything] spanner:///Everything
+             Committed at 2027-01-02T14:05:49.1256989+00:00
+  request  [SELECT FROM Everything] spanner:///Everything
+             SELECT Id, Name, Active FROM Everything WHERE Id > 10 AND Id < 20 ORDER BY Id
+  response [SELECT FROM Everything] spanner:///Everything
+             3 rows [Id, Name, Active]
+             {Id: 11, Name: b x 500... (2000000 chars), Active: true}
+             {Id: 12, Name: c x 500... (2000000 chars), Active: true}
+             {Id: 13, Name: ddd, Active: true}
+
+== batch: two DML statements
+  sent     async ExecuteBatchDml { "statements": [ { "sql": "UPDATE Orders SET Status = @p0 WHERE CustomerId = @p1 AND OrderId = @p2", "params": { "p0": "done", "p1": "cust-7", "p2": "1" }, "paramTypes": { "p0": { "code": "STRING" }, "p1": { "code": "STRING" }, "p2": { "code": "INT64" } } }, { "sql": "UPDATE Orders SET Status = @p0 WHERE CustomerId = @p1 AND OrderId = @p2", "params": { "p0": "done", "p1": "cust-7", "p2": "2" }, "paramTypes": { "p0": { "code": "STRING" }, "p1": { "code": "STRING" }, "p2": { "code": "INT64" } } } ], }
+  sent     async Commit { "transactionId": "kWpfncPH90WDkgeoSAp6XQ==", }
+  request  [BatchDml] spanner:///test-db
+             UPDATE Orders SET Status = @p0 WHERE CustomerId = @p1 AND OrderId = @p2
+             -- Parameters: p0=done, p1=cust-7, p2=1
+             UPDATE Orders SET Status = @p0 WHERE CustomerId = @p1 AND OrderId = @p2
+             -- Parameters: p0=done, p1=cust-7, p2=2
+  response [BatchDml] spanner:///test-db
+             2 statements [1 row, 0 rows]
+  request  [Commit] spanner:///test-db
+             Commit (no mutations)
+  response [Commit] spanner:///test-db
+             Committed at 2027-01-02T14:05:49.3727497+00:00
+
+== batch-fails: three statements, the second against a table that is not there
+  the application's call threw SpannerBatchNonQueryException: Table 'Missing' not found.
+  sent     async ExecuteBatchDml { "statements": [ { "sql": "UPDATE Orders SET Status = 'x' WHERE CustomerId = 'cust-7' AND OrderId = 1" }, { "sql": "UPDATE Missing SET Status = 'x' WHERE TRUE" }, { "sql": "UPDATE Orders SET Status = 'z' WHERE TRUE" } ], }
+  sent     async Rollback { "transactionId": "CMiBpnh64kCPnvUG7KayaQ==" }
+  request  [BatchDml] spanner:///test-db
+             UPDATE Orders SET Status = 'x' WHERE CustomerId = 'cust-7' AND OrderId = 1
+             UPDATE Missing SET Status = 'x' WHERE TRUE
+             UPDATE Orders SET Status = 'z' WHERE TRUE
+  response [BatchDml] spanner:///test-db
+             1 statement [1 row]
+  request  [Rollback] spanner:///test-db
+             (none)
+  response [Rollback] spanner:///test-db
+             (none)
+
+== read: by key, with a limit
+  sent     strm  StreamingRead { "table": "Orders", "columns": [ "OrderId", "Status" ], "keySet": { "keys": [ [ "cust-7", "1" ] ] }, "limit": "5", }
+  sent           the server streamed 1 message(s), 0 ending in a split value, 2 column(s)
+  request  [StreamingRead Orders] spanner:///Orders
+             Read table: Orders
+             columns OrderId, Status
+             key (cust-7, 1)
+             limit 5
+  response [StreamingRead Orders] spanner:///Orders
+             1 row [OrderId, Status]
+             {OrderId: 1, Status: x}
+
+== read: by range
+  sent     strm  StreamingRead { "table": "Orders", "columns": [ "OrderId", "Status" ], "keySet": { "ranges": [ { "startClosed": [ "cust-7", "0" ], "endClosed": [ "cust-7", "500" ] } ] }, }
+  sent           the server streamed 1 message(s), 0 ending in a split value, 2 column(s)
+  request  [StreamingRead Orders] spanner:///Orders
+             Read table: Orders
+             columns OrderId, Status
+             keys >= (cust-7, 0) and <= (cust-7, 500)
+  response [StreamingRead Orders] spanner:///Orders
+             1 row [OrderId, Status]
+             {OrderId: 1, Status: x}
+
+== partitions: a partitioned query
+  sent     async PartitionQuery { "sql": "SELECT OrderId FROM Orders WHERE CustomerId = @customerId", "params": { "customerId": "cust-7" }, "paramTypes": { "customerId": { "code": "STRING" } } }
+  request  [PartitionQuery] spanner:///unknown
+             (none)
+  response [PartitionQuery] spanner:///unknown
+             (none)
+
+== low-level: a synchronous ExecuteSql, and a BatchWrite
+  sent     sync  ExecuteSql { "sql": "SELECT Status FROM Orders WHERE OrderId = @orderId", "params": { "orderId": "1" }, "paramTypes": { "orderId": { "code": "INT64" } } }
+  sent     strm  BatchWrite { "mutationGroups": [ { "mutations": [ { "insertOrUpdate": { "table": "Customers", "columns": [ "CustomerId", "Email" ], "values": [ [ "cust-9", "bea@example.com" ] ] } } ] } ] }
+  request  [Other] spanner:///unknown
+             (none)
+  response [Other] spanner:///unknown
+             (none)
+
+== ef: SaveChanges of three related entities, then an update in a transaction, then a query
+  sent     async Commit { "transactionId": "RHfyvCA2akameM/AN+vxoQ==", "mutations": [ { "insert": { "table": "UserActionsGroups", "columns": [ "Id", "CompletedAt", "CreatedAt", "CustomerId", "SpaceId" ], "values": [ [ "11111111-1111-1111-1111-111111111111", null, "2026-10-26T20:11:25Z", "cust-7", "space-3" ] ] } }, { "insert": { "table": "UserActions", "columns": [ "Id", "CompletedAt", "GroupId", "Kind" ], "values": [ [ "22222222-2222-2222-2222-222222222221", null, "11111111-1111-1111-1111-111111111111", "verify" ] ] } }, { "insert": { "table": "UserActionResources", "columns": [ "Id", "ActionId", "CompletedAt", "Url" ], "values": [ [ "33333333-3333-3333-3333-333333333331", "22222222-2222-2222-2222-222222222221", null, "https://example.com/r/1" ] ] } } ], }
+  sent     async ExecuteBatchDml { "statements": [ { "sql": "UPDATE `UserActionResources` SET `CompletedAt` = @p0\r\nWHERE `Id` = @p1", "params": { "p1": "33333333-3333-3333-3333-333333333331", "p0": "2026-10-26T20:16:25Z" }, "paramTypes": { "p1": { "code": "STRING" }, "p0": { "code": "TIMESTAMP" } } }, { "sql": "UPDATE `UserActions` SET `CompletedAt` = @p2\r\nWHERE `Id` = @p3", "params": { "p3": "22222222-2222-2222-2222-222222222221", "p2": "2026-10-26T20:16:25Z" }, "paramTypes": { "p3": { "code": "STRING" }, "p2": { "code": "TIMESTAMP" } } }, { "sql": "UPDATE `UserActionsGroups` SET `CompletedAt` = @p4\r\nWHERE `Id` = @p5", "params": { "p5": "11111111-1111-1111-1111-111111111111", "p4": "2026-10-26T20:16:25Z" }, "paramTypes": { "p5": { "code": "STRING" }, "p4": { "code": "TIMESTAMP" } } } ], }
+  sent     async Commit { "transactionId": "x7YH9I77KEC0VEENrGZPlw==", }
+  sent     strm  ExecuteStreamingSql { "sql": "SELECT `u`.`Id`, `u`.`CompletedAt`, `u`.`CreatedAt`, `u`.`CustomerId`, `u`.`SpaceId`\r\nFROM `UserActionsGroups` AS `u`\r\nWHERE `u`.`CustomerId` = @customerId", "params": { "customerId": "cust-7" }, "paramTypes": { "customerId": { "code": "STRING" } }, "queryOptions": { }, }
+  sent           the server streamed 1 message(s), 0 ending in a split value, 5 column(s)
+  request  [INSERT INTO UserActionsGroups] spanner:///UserActionsGroups
+             INSERT UserActionsGroups; INSERT UserActions; INSERT UserActionResources
+             INSERT UserActionsGroups {Id: 11111111-1111-1111-1111-111111111111, CompletedAt: null, CreatedAt: 2026-10-26T20:11:25Z, CustomerId: cust-7, SpaceId: space-3}
+             INSERT UserActions {Id: 22222222-2222-2222-2222-222222222221, CompletedAt: null, GroupId: 11111111-1111-1111-1111-111111111111, Kind: verify}
+             INSERT UserActionResources {Id: 33333333-3333-3333-3333-333333333331, ActionId: 22222222-2222-2222-2222-222222222221, CompletedAt: null, Url: https://example.com/r/1}
+  response [INSERT INTO UserActionsGroups] spanner:///UserActionsGroups
+             Committed at 2027-01-02T14:05:54.8125442+00:00
+  request  [BatchDml] spanner:///test-db
+             UPDATE `UserActionResources` SET `CompletedAt` = @p0
+             WHERE `Id` = @p1
+             -- Parameters: p1=33333333-3333-3333-3333-333333333331, p0=2026-10-26T20:16:25Z
+             UPDATE `UserActions` SET `CompletedAt` = @p2
+             WHERE `Id` = @p3
+             -- Parameters: p3=22222222-2222-2222-2222-222222222221, p2=2026-10-26T20:16:25Z
+             UPDATE `UserActionsGroups` SET `CompletedAt` = @p4
+             WHERE `Id` = @p5
+             -- Parameters: p5=11111111-1111-1111-1111-111111111111, p4=2026-10-26T20:16:25Z
+  response [BatchDml] spanner:///test-db
+             3 statements [1 row, 1 row, 1 row]
+  request  [Commit] spanner:///test-db
+             Commit (no mutations)
+  response [Commit] spanner:///test-db
+             Committed at 2027-01-02T14:05:54.9413527+00:00
+  request  [SELECT FROM UserActionsGroups] spanner:///UserActionsGroups
+             SELECT `u`.`Id`, `u`.`CompletedAt`, `u`.`CreatedAt`, `u`.`CustomerId`, `u`.`SpaceId`
+             FROM `UserActionsGroups` AS `u`
+             WHERE `u`.`CustomerId` = @customerId
+             -- Parameters: customerId=cust-7
+  response [SELECT FROM UserActionsGroups] spanner:///UserActionsGroups
+             1 row [Id, CompletedAt, CreatedAt, CustomerId, SpaceId]
+             {Id: 11111111-1111-1111-1111-111111111111, CompletedAt: 2026-10-26T20:16:25Z, CreatedAt: 2026-10-26T20:11:25Z, CustomerId: cust-7, SpaceId: space-3}
+
+== sync: ExecuteNonQuery and ExecuteReader without Async, through the ADO.NET client
+  sent     async Commit { "transactionId": "b91rfx8bT0Gqd7A/yBkoUg==", "mutations": [ { "update": { "table": "Orders", "columns": [ "CustomerId", "OrderId", "Status" ], "values": [ [ "cust-7", "1", "closed" ] ] } } ], }
+  sent     strm  ExecuteStreamingSql { "sql": "SELECT Status FROM Orders", "queryOptions": { }, }
+  sent           the server streamed 1 message(s), 0 ending in a split value, 1 column(s)
+  request  [UPDATE Orders] spanner:///Orders
+             UPDATE Orders
+             {CustomerId: cust-7, OrderId: 1, Status: closed}
+  response [UPDATE Orders] spanner:///Orders
+             Committed at 2027-01-02T14:05:55.4622925+00:00
+  request  [SELECT FROM Orders] spanner:///Orders
+             SELECT Status FROM Orders
+  response [SELECT FROM Orders] spanner:///Orders
+             1 row [Status]
+             {Status: closed}
+
+== wrapper: a query with a parameter, an array and a null
+  request  [SELECT FROM Orders] spanner:///Orders
+             SELECT OrderId, Status FROM Orders WHERE CustomerId = @customerId AND OrderId IN UNNEST(@ids) AND (@gone IS NULL)
+             -- Parameters: customerId=cust-7, ids=[1,2,3], gone=null
+  response [SELECT FROM Orders] spanner:///Orders
+             [{"OrderId":1,"Status":"closed"}]
+
+######## Raw
+
+== mutations: an insert of every type
+  sent     async Commit { "transactionId": "KpgnfAz/3EOfKV8dITc/Cw==", "mutations": [ { "insert": { "table": "Everything", "columns": [ "Id", "Name", "Price", "Ratio", "NotNumber", "Active", "Born", "HappenedAt", "Blob", "Doc", "Tags", "Nums", "Missing" ], "values": [ [ "101", "Ann O'Neil, \"A\"\nsecond line", "12.5", 0.25, "NaN", true, "1990-02-03", "2026-12-27T10:11:12Z", "AQIDBA==", "{\"a\": 1, \"b\": [true, null]}", [ "red", "blue" ], [ "1", null, "3" ], null ] ] } } ], }
+  request  [Insert] spanner:///test-db/Everything
+             INSERT Everything
+             {Id: 101, Name: Ann O'Neil, "A"
+             second line, Price: 12.5, Ratio: 0.25, NotNumber: NaN, Active: true, Born: 1990-02-03, HappenedAt: 2026-12-27T10:11:12Z, Blob: AQIDBA==, Doc: {"a": 1, "b": [true, null]}, Tags: [red, blue], Nums: [1, null, 3], Missing: null}
+  response [Insert] spanner:///test-db/Everything
+             { "commitTimestamp": "2027-01-02T14:05:59.839724800Z" }
+
+== mutations: three tables and two rows of one, in one transaction
+  sent     async Commit { "transactionId": "SujA5h24TUqEwldX1D/jNw==", "mutations": [ { "insert": { "table": "Orders", "columns": [ "CustomerId", "OrderId", "Status" ], "values": [ [ "cust-7", "101", "new" ] ] } }, { "insert": { "table": "Orders", "columns": [ "CustomerId", "OrderId", "Status" ], "values": [ [ "cust-7", "102", "new" ] ] } }, { "insertOrUpdate": { "table": "Customers", "columns": [ "CustomerId", "Email" ], "values": [ [ "cust-7", "ann@example.com" ] ] } } ], }
+  request  [Insert] spanner:///test-db/Orders
+             INSERT Orders; INSERT Orders; UPSERT Customers
+             INSERT Orders {CustomerId: cust-7, OrderId: 101, Status: new}
+             INSERT Orders {CustomerId: cust-7, OrderId: 102, Status: new}
+             UPSERT Customers {CustomerId: cust-7, Email: ann@example.com}
+  response [Insert] spanner:///test-db/Orders
+             { "commitTimestamp": "2027-01-02T14:05:59.888770300Z" }
+
+== mutations: an update
+  sent     async Commit { "transactionId": "jzwuwoOgKkmF2MWeHgog+A==", "mutations": [ { "update": { "table": "Orders", "columns": [ "CustomerId", "OrderId", "Status" ], "values": [ [ "cust-7", "101", "paid" ] ] } } ], }
+  request  [Update] spanner:///test-db/Orders
+             UPDATE Orders
+             {CustomerId: cust-7, OrderId: 101, Status: paid}
+  response [Update] spanner:///test-db/Orders
+             { "commitTimestamp": "2027-01-02T14:05:59.925918500Z" }
+
+== mutations: a delete by key
+  sent     async Commit { "transactionId": "GcAhgJQcR0qRA/vguRkU3w==", "mutations": [ { "delete": { "table": "Orders", "keySet": { "keys": [ [ "cust-7", "102" ] ] } } } ], }
+  request  [Delete] spanner:///test-db/Orders
+             DELETE Orders
+             key (cust-7, 102)
+  response [Delete] spanner:///test-db/Orders
+             { "commitTimestamp": "2027-01-02T14:05:59.959057700Z" }
+
+== mutations: a delete by range, and of all
+  sent     async Commit { "transactionId": "lFj7aZGlmEye7BPXLy9puQ==", "mutations": [ { "delete": { "table": "Orders", "keySet": { "ranges": [ { "startClosed": [ "cust-8", "1" ], "endOpen": [ "cust-8", "9" ] } ] } } } ], }
+  sent     async Commit { "transactionId": "5VeU+kXgF0GMtOLDfmKAEA==", "mutations": [ { "delete": { "table": "Customers", "keySet": { "all": true } } } ], }
+  request  [Delete] spanner:///test-db/Orders
+             DELETE Orders
+             keys >= (cust-8, 1) and < (cust-8, 9)
+  response [Delete] spanner:///test-db/Orders
+             { "commitTimestamp": "2027-01-02T14:05:59.989146200Z" }
+  request  [Delete] spanner:///test-db/Customers
+             DELETE Customers
+             all keys
+  response [Delete] spanner:///test-db/Customers
+             { "commitTimestamp": "2027-01-02T14:06:00.006207800Z" }
+
+== statement: DML with parameters
+  the application was told 1 row(s) changed
+  sent     strm  ExecuteStreamingSql { "sql": "UPDATE Orders SET Status = @status WHERE CustomerId = @customerId AND OrderId = @orderId", "params": { "status": "sent", "customerId": "cust-7", "orderId": "101" }, "paramTypes": { "status": { "code": "STRING" }, "customerId": { "code": "STRING" }, "orderId": { "code": "INT64" } }, "queryOptions": { }, }
+  sent           the server streamed 1 message(s), 0 ending in a split value, 0 column(s), stats { "rowCountExact": "1" }
+  sent     async Commit { "transactionId": "nSILc4HdsEy2GyVWx3UYwA==", }
+  request  [Update] spanner:///test-db/Orders
+             UPDATE Orders SET Status = @status WHERE CustomerId = @customerId AND OrderId = @orderId
+             -- Parameters: status=sent, customerId=cust-7, orderId=101
+  response [Update] spanner:///test-db/Orders
+             0 rows
+  request  [Commit] spanner:///test-db
+             Commit (no mutations)
+  response [Commit] spanner:///test-db
+             { "commitTimestamp": "2027-01-02T14:06:00.049746900Z" }
+
+== statement: a query with a parameter, an array and a null
+  sent     strm  ExecuteStreamingSql { "sql": "SELECT OrderId, Status FROM Orders WHERE CustomerId = @customerId AND OrderId IN UNNEST(@ids) AND (@gone IS NULL)", "params": { "customerId": "cust-7", "ids": [ "101", "102", "103" ], "gone": null }, "paramTypes": { "customerId": { "code": "STRING" }, "ids": { "code": "ARRAY", "arrayElementType": { "code": "INT64" } }, "gone": { "code": "STRING" } }, "queryOptions": { }, }
+  sent           the server streamed 1 message(s), 0 ending in a split value, 2 column(s)
+  request  [Select] spanner:///test-db/Orders
+             SELECT OrderId, Status FROM Orders WHERE CustomerId = @customerId AND OrderId IN UNNEST(@ids) AND (@gone IS NULL)
+             -- Parameters: customerId=cust-7, ids=[101, 102, 103], gone=null
+  response [Select] spanner:///test-db/Orders
+             1 row [OrderId, Status]
+             {OrderId: 101, Status: sent}
+
+== statement: rows holding an array, a null and bytes, read back
+  sent     strm  ExecuteStreamingSql { "sql": "SELECT Id, Name, Tags, Nums, Blob, Missing, NotNumber FROM Everything WHERE Id = 101", "queryOptions": { }, }
+  sent           the server streamed 1 message(s), 0 ending in a split value, 7 column(s)
+  request  [Select] spanner:///test-db/Everything
+             SELECT Id, Name, Tags, Nums, Blob, Missing, NotNumber FROM Everything WHERE Id = 101
+  response [Select] spanner:///test-db/Everything
+             1 row [Id, Name, Tags, Nums, Blob, Missing, NotNumber]
+             {Id: 101, Name: Ann O'Neil, "A"
+             second line, Tags: [2 items], Nums: [3 items], Blob: AQIDBA==, Missing: null, NotNumber: NaN}
+
+== chunk: three rows read back, the first and second with 2 MB of text
+  the application read 3 rows
+  sent     strm  ExecuteStreamingSql { "sql": "SELECT Id, Name, Active FROM Everything WHERE Id \u003e 110 AND Id \u003c 120 ORDER BY Id", "queryOptions": { }, }
+  sent           the server streamed 1 message(s), 0 ending in a split value, 3 column(s)
+  request  [Insert] spanner:///test-db/Everything
+             INSERT Everything
+             {Id: 111, Name: b x 500... (2000000 chars), Active: true}
+  response [Insert] spanner:///test-db/Everything
+             { "commitTimestamp": "2027-01-02T14:06:00.187738100Z" }
+  request  [Insert] spanner:///test-db/Everything
+             INSERT Everything
+             {Id: 112, Name: c x 500... (2000000 chars), Active: true}
+  response [Insert] spanner:///test-db/Everything
+             { "commitTimestamp": "2027-01-02T14:06:00.255584300Z" }
+  request  [Insert] spanner:///test-db/Everything
+             INSERT Everything
+             {Id: 113, Name: ddd, Active: true}
+  response [Insert] spanner:///test-db/Everything
+             { "commitTimestamp": "2027-01-02T14:06:00.278262900Z" }
+  request  [Select] spanner:///test-db/Everything
+             SELECT Id, Name, Active FROM Everything WHERE Id > 110 AND Id < 120 ORDER BY Id
+  response [Select] spanner:///test-db/Everything
+             3 rows [Id, Name, Active]
+             {Id: 111, Name: b x 500... (2000000 chars), Active: true}
+             {Id: 112, Name: c x 500... (2000000 chars), Active: true}
+             {Id: 113, Name: ddd, Active: true}
+
+== batch: two DML statements
+  sent     async ExecuteBatchDml { "statements": [ { "sql": "UPDATE Orders SET Status = @p0 WHERE CustomerId = @p1 AND OrderId = @p2", "params": { "p0": "done", "p1": "cust-7", "p2": "101" }, "paramTypes": { "p0": { "code": "STRING" }, "p1": { "code": "STRING" }, "p2": { "code": "INT64" } } }, { "sql": "UPDATE Orders SET Status = @p0 WHERE CustomerId = @p1 AND OrderId = @p2", "params": { "p0": "done", "p1": "cust-7", "p2": "102" }, "paramTypes": { "p0": { "code": "STRING" }, "p1": { "code": "STRING" }, "p2": { "code": "INT64" } } } ], }
+  sent     async Commit { "transactionId": "V6gaLQP+bU611SXr4bqlXg==", }
+  request  [BatchDml] spanner:///test-db
+             UPDATE Orders SET Status = @p0 WHERE CustomerId = @p1 AND OrderId = @p2
+             -- Parameters: p0=done, p1=cust-7, p2=101
+             UPDATE Orders SET Status = @p0 WHERE CustomerId = @p1 AND OrderId = @p2
+             -- Parameters: p0=done, p1=cust-7, p2=102
+  response [BatchDml] spanner:///test-db
+             { "resultSets": [ { "stats": { "rowCountExact": "1" } }, { "stats": { "rowCountExact": "0" } } ], "status": { } }
+  request  [Commit] spanner:///test-db
+             Commit (no mutations)
+  response [Commit] spanner:///test-db
+             { "commitTimestamp": "2027-01-02T14:06:00.388480900Z" }
+
+== batch-fails: three statements, the second against a table that is not there
+  the application's call threw SpannerBatchNonQueryException: Table 'Missing' not found.
+  sent     async ExecuteBatchDml { "statements": [ { "sql": "UPDATE Orders SET Status = 'x' WHERE CustomerId = 'cust-7' AND OrderId = 101" }, { "sql": "UPDATE Missing SET Status = 'x' WHERE TRUE" }, { "sql": "UPDATE Orders SET Status = 'z' WHERE TRUE" } ], }
+  sent     async Rollback { "transactionId": "cyCyaPEzm0+Bt/upxVt7NA==" }
+  request  [BatchDml] spanner:///test-db
+             UPDATE Orders SET Status = 'x' WHERE CustomerId = 'cust-7' AND OrderId = 101
+             UPDATE Missing SET Status = 'x' WHERE TRUE
+             UPDATE Orders SET Status = 'z' WHERE TRUE
+  response [BatchDml] spanner:///test-db
+             { "resultSets": [ { "stats": { "rowCountExact": "1" } } ], "status": { "code": 3, "message": "Table 'Missing' not found." } }
+  request  [Rollback] spanner:///test-db
+             (none)
+  response [Rollback] spanner:///test-db
+             { }
+
+== read: by key, with a limit
+  sent     strm  StreamingRead { "table": "Orders", "columns": [ "OrderId", "Status" ], "keySet": { "keys": [ [ "cust-7", "101" ] ] }, "limit": "5", }
+  sent           the server streamed 1 message(s), 0 ending in a split value, 2 column(s)
+  request  [StreamingRead] spanner:///test-db/Orders
+             Read table: Orders
+             columns OrderId, Status
+             key (cust-7, 101)
+             limit 5
+  response [StreamingRead] spanner:///test-db/Orders
+             1 row [OrderId, Status]
+             {OrderId: 101, Status: x}
+
+== read: by range
+  sent     strm  StreamingRead { "table": "Orders", "columns": [ "OrderId", "Status" ], "keySet": { "ranges": [ { "startClosed": [ "cust-7", "0" ], "endClosed": [ "cust-7", "500" ] } ] }, }
+  sent           the server streamed 1 message(s), 0 ending in a split value, 2 column(s)
+  request  [StreamingRead] spanner:///test-db/Orders
+             Read table: Orders
+             columns OrderId, Status
+             keys >= (cust-7, 0) and <= (cust-7, 500)
+  response [StreamingRead] spanner:///test-db/Orders
+             2 rows [OrderId, Status]
+             {OrderId: 101, Status: x}
+             {OrderId: 1, Status: closed}
+
+== partitions: a partitioned query
+  sent     async PartitionQuery { "sql": "SELECT OrderId FROM Orders WHERE CustomerId = @customerId", "params": { "customerId": "cust-7" }, "paramTypes": { "customerId": { "code": "STRING" } } }
+  request  [PartitionQuery] spanner:///unknown
+             (none)
+  response [PartitionQuery] spanner:///unknown
+             { "partitions": [ { "partitionToken": "cGFydGl0aW9uLTA=" } ], "transaction": { "id": "JvB1dTM6Pk62VZ9Ip7/bng==", "readTimestamp": "2027-01-02T14:06:00.567185100Z" } }
+
+== low-level: a synchronous ExecuteSql, and a BatchWrite
+  sent     sync  ExecuteSql { "sql": "SELECT Status FROM Orders WHERE OrderId = @orderId", "params": { "orderId": "101" }, "paramTypes": { "orderId": { "code": "INT64" } } }
+  sent     strm  BatchWrite { "mutationGroups": [ { "mutations": [ { "insertOrUpdate": { "table": "Customers", "columns": [ "CustomerId", "Email" ], "values": [ [ "cust-9", "bea@example.com" ] ] } } ] } ] }
+  request  [Other] spanner:///unknown
+             (none)
+  response [Other] spanner:///unknown
+             (none)
+
+== ef: SaveChanges of three related entities, then an update in a transaction, then a query
+  sent     async Commit { "transactionId": "uxgmoxfCeUaAqgr4/xq17g==", "mutations": [ { "insert": { "table": "UserActionsGroups", "columns": [ "Id", "CompletedAt", "CreatedAt", "CustomerId", "SpaceId" ], "values": [ [ "11111111-1111-1111-1111-111111111112", null, "2026-10-26T20:11:25Z", "cust-7", "space-3" ] ] } }, { "insert": { "table": "UserActions", "columns": [ "Id", "CompletedAt", "GroupId", "Kind" ], "values": [ [ "22222222-2222-2222-2222-222222222222", null, "11111111-1111-1111-1111-111111111112", "verify" ] ] } }, { "insert": { "table": "UserActionResources", "columns": [ "Id", "ActionId", "CompletedAt", "Url" ], "values": [ [ "33333333-3333-3333-3333-333333333332", "22222222-2222-2222-2222-222222222222", null, "https://example.com/r/1" ] ] } } ], }
+  sent     async ExecuteBatchDml { "statements": [ { "sql": "UPDATE `UserActionResources` SET `CompletedAt` = @p0\r\nWHERE `Id` = @p1", "params": { "p1": "33333333-3333-3333-3333-333333333332", "p0": "2026-10-26T20:16:25Z" }, "paramTypes": { "p1": { "code": "STRING" }, "p0": { "code": "TIMESTAMP" } } }, { "sql": "UPDATE `UserActions` SET `CompletedAt` = @p2\r\nWHERE `Id` = @p3", "params": { "p3": "22222222-2222-2222-2222-222222222222", "p2": "2026-10-26T20:16:25Z" }, "paramTypes": { "p3": { "code": "STRING" }, "p2": { "code": "TIMESTAMP" } } }, { "sql": "UPDATE `UserActionsGroups` SET `CompletedAt` = @p4\r\nWHERE `Id` = @p5", "params": { "p5": "11111111-1111-1111-1111-111111111112", "p4": "2026-10-26T20:16:25Z" }, "paramTypes": { "p5": { "code": "STRING" }, "p4": { "code": "TIMESTAMP" } } } ], }
+  sent     async Commit { "transactionId": "rM3vv7vuXUOJL4XGI9NUYA==", }
+  sent     strm  ExecuteStreamingSql { "sql": "SELECT `u`.`Id`, `u`.`CompletedAt`, `u`.`CreatedAt`, `u`.`CustomerId`, `u`.`SpaceId`\r\nFROM `UserActionsGroups` AS `u`\r\nWHERE `u`.`CustomerId` = @customerId", "params": { "customerId": "cust-7" }, "paramTypes": { "customerId": { "code": "STRING" } }, "queryOptions": { }, }
+  sent           the server streamed 1 message(s), 0 ending in a split value, 5 column(s)
+  request  [Insert] spanner:///test-db/UserActionsGroups
+             INSERT UserActionsGroups; INSERT UserActions; INSERT UserActionResources
+             INSERT UserActionsGroups {Id: 11111111-1111-1111-1111-111111111112, CompletedAt: null, CreatedAt: 2026-10-26T20:11:25Z, CustomerId: cust-7, SpaceId: space-3}
+             INSERT UserActions {Id: 22222222-2222-2222-2222-222222222222, CompletedAt: null, GroupId: 11111111-1111-1111-1111-111111111112, Kind: verify}
+             INSERT UserActionResources {Id: 33333333-3333-3333-3333-333333333332, ActionId: 22222222-2222-2222-2222-222222222222, CompletedAt: null, Url: https://example.com/r/1}
+  response [Insert] spanner:///test-db/UserActionsGroups
+             { "commitTimestamp": "2027-01-02T14:06:03.067940200Z" }
+  request  [BatchDml] spanner:///test-db
+             UPDATE `UserActionResources` SET `CompletedAt` = @p0
+             WHERE `Id` = @p1
+             -- Parameters: p1=33333333-3333-3333-3333-333333333332, p0=2026-10-26T20:16:25Z
+             UPDATE `UserActions` SET `CompletedAt` = @p2
+             WHERE `Id` = @p3
+             -- Parameters: p3=22222222-2222-2222-2222-222222222222, p2=2026-10-26T20:16:25Z
+             UPDATE `UserActionsGroups` SET `CompletedAt` = @p4
+             WHERE `Id` = @p5
+             -- Parameters: p5=11111111-1111-1111-1111-111111111112, p4=2026-10-26T20:16:25Z
+  response [BatchDml] spanner:///test-db
+             { "resultSets": [ { "stats": { "rowCountExact": "1" } }, { "stats": { "rowCountExact": "1" } }, { "stats": { "rowCountExact": "1" } } ], "status": { } }
+  request  [Commit] spanner:///test-db
+             Commit (no mutations)
+  response [Commit] spanner:///test-db
+             { "commitTimestamp": "2027-01-02T14:06:03.182812500Z" }
+  request  [Select] spanner:///test-db/UserActionsGroups
+             SELECT `u`.`Id`, `u`.`CompletedAt`, `u`.`CreatedAt`, `u`.`CustomerId`, `u`.`SpaceId`
+             FROM `UserActionsGroups` AS `u`
+             WHERE `u`.`CustomerId` = @customerId
+             -- Parameters: customerId=cust-7
+  response [Select] spanner:///test-db/UserActionsGroups
+             2 rows [Id, CompletedAt, CreatedAt, CustomerId, SpaceId]
+             {Id: 11111111-1111-1111-1111-111111111111, CompletedAt: 2026-10-26T20:16:25Z, CreatedAt: 2026-10-26T20:11:25Z, CustomerId: cust-7, SpaceId: space-3}
+             {Id: 11111111-1111-1111-1111-111111111112, CompletedAt: 2026-10-26T20:16:25Z, CreatedAt: 2026-10-26T20:11:25Z, CustomerId: cust-7, SpaceId: space-3}
+
+== sync: ExecuteNonQuery and ExecuteReader without Async, through the ADO.NET client
+  sent     async Commit { "transactionId": "9fcBdwqxwUas+XPz9Aeong==", "mutations": [ { "update": { "table": "Orders", "columns": [ "CustomerId", "OrderId", "Status" ], "values": [ [ "cust-7", "101", "closed" ] ] } } ], }
+  sent     strm  ExecuteStreamingSql { "sql": "SELECT Status FROM Orders", "queryOptions": { }, }
+  sent           the server streamed 1 message(s), 0 ending in a split value, 1 column(s)
+  request  [Update] spanner:///test-db/Orders
+             UPDATE Orders
+             {CustomerId: cust-7, OrderId: 101, Status: closed}
+  response [Update] spanner:///test-db/Orders
+             { "commitTimestamp": "2027-01-02T14:06:03.434632400Z" }
+  request  [Select] spanner:///test-db/Orders
+             SELECT Status FROM Orders
+  response [Select] spanner:///test-db/Orders
+             2 rows [Status]
+             {Status: closed}
+             {Status: closed}
+
+== wrapper: a query with a parameter, an array and a null
+  request  [Select] spanner:///unknown/Orders
+             SELECT OrderId, Status FROM Orders WHERE CustomerId = @customerId AND OrderId IN UNNEST(@ids) AND (@gone IS NULL)
+             -- Parameters: customerId=cust-7, ids=[101,102,103], gone=null
+  response [Select] spanner:///unknown/Orders
+             [{"OrderId":101,"Status":"closed"}]
+
+######## Readers
+
+== ParameterCaptureHint.Applies on each statement recorded at Raw, where its advice is already taken
+  a BigQuery body that carries its values (queryParameters): hint False
+
+== the history key of a commit: today's note, with rows after its first line, and under the issue's header
+  3d666aaf  Orders API>Spanner INSERT INTO UserActionsGroups /UserActionsGroups INSERT UserActionsGroups; INSERT UserActions -
+  3d666aaf  Orders API>Spanner INSERT INTO UserActionsGroups /UserActionsGroups INSERT UserActionsGroups; INSERT UserActions -
+  08610fae  Orders API>Spanner INSERT INTO UserActionsGroups /UserActionsGroups INSERT UserActionsGroups (Id, CustomerId) -
+
+== a value split across two messages of a stream (chunked_value): three rows sent, Ann, Bobby and Cy
+  3 rows [Id, Name]
+  {Id: 1, Name: Ann}
+  {Id: 2, Name: Bob}
+  {Id: by, Name: 3}
+
+== what a DML statement's stream answers: a message with no columns, whose stats hold the count
+  streamed: 0 rows
+  unary:    0 rows
+  partitioned DML (a lower bound): 0 rows
+
+== the server observer: two statements in flight, the second answered first and failing, 1,000 times over
+  in 481 of 1,000 the statement that succeeded was drawn Error and the one that failed as answered
+
+== a capture that fails, inside a call the server answered: what the application gets
+  a commit timestamp Kronikol cannot write: the call returned
+  a redaction rule of the suite's that throws, on the request, before the call is sent: the call returned
+  the same rule on the answer, after the server has committed: the call returned
+
+== a call whose answer comes in a phase, or on a flow, the tracker does not record
+  recorded: Request
+
+== Failures.md, for a failing test whose commit's note has its rows after the first line
+  | `s0/i0` | Spanner | `INSERT Customers` | no answer |  |
+  the value is in the file: False
+
+== a protobuf value's own text, what SqlRowFormatter.ValueText would give for it
+  StringValue: "cust-7"
+  NullValue: null
+  NumberValue: 0.25
+  ListValue: [ "1", "2" ]

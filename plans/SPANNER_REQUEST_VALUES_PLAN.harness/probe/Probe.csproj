@@ -1,0 +1,34 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- #203: what the real Spanner client sends, and what Kronikol records of it. The published packages by default;
+       a worktree's build with -p:OnBuild=true. -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net10.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <LangVersion>preview</LangVersion>
+    <KronikolVersion>5.35.2</KronikolVersion>
+    <DefineConstants Condition="'$(OnBuild)' != 'true'">$(DefineConstants);PROTOTYPE</DefineConstants>
+    <NoWarn>$(NoWarn);EF1001;CS0618;NU1903;NU1902</NoWarn>
+  </PropertyGroup>
+  <ItemGroup Condition="'$(OnBuild)' != 'true'">
+    <PackageReference Include="Kronikol.Extensions.Spanner" Version="$(KronikolVersion)" />
+    <PackageReference Include="Kronikol" Version="$(KronikolVersion)" />
+  </ItemGroup>
+  <ItemGroup Condition="'$(OnBuild)' == 'true'">
+    <ProjectReference Include="../../../src/Kronikol.Extensions.Spanner/Kronikol.Extensions.Spanner.csproj" />
+  </ItemGroup>
+  <ItemGroup Condition="'$(OnBuild)' != 'true'">
+    <Compile Include="../prototype/*.cs" LinkBase="prototype" />
+  </ItemGroup>
+  <ItemGroup Condition="'$(OnBuild)' == 'true'">
+    <!-- The prototype's types are the build's own, internal ones by then. -->
+    <Compile Remove="Prototype.cs;Picture.cs" />
+  </ItemGroup>
+  <ItemGroup>
+    <PackageReference Include="Spanner.InMemoryEmulator" Version="1.0.20" />
+    <PackageReference Include="Google.Cloud.Spanner.Data" Version="5.12.0" />
+    <PackageReference Include="Google.Cloud.Spanner.V1" Version="5.12.0" />
+    <PackageReference Include="Google.Cloud.EntityFrameworkCore.Spanner" Version="4.0.0" />
+  </ItemGroup>
+</Project>
