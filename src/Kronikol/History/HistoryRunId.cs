@@ -80,6 +80,15 @@ public static class HistoryRunId
         return head + "-" + hash;
     }
 
+    /// <summary>Whether <paramref name="folder"/> is the name a rotation gives a run of this id: <see cref="DirectoryName"/>, or that with the -2, -3 it adds where one is there.</summary>
+    internal static bool Names(string folder, string id)
+    {
+        var name = DirectoryName(id);
+        return folder.StartsWith(name, StringComparison.OrdinalIgnoreCase)
+               && (folder.Length == name.Length
+                   || folder[name.Length] == '-' && int.TryParse(folder.AsSpan(name.Length + 1), System.Globalization.NumberStyles.None, System.Globalization.CultureInfo.InvariantCulture, out var number) && number > 1);
+    }
+
     private static bool IsKept(char character) =>
         character is (>= 'A' and <= 'Z') or (>= 'a' and <= 'z') or (>= '0' and <= '9') or '.' or '_' or '-';
 

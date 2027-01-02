@@ -1,0 +1,8 @@
+case D3w 5.45.4: outline rows with an empty cell (null), merged by 5.45.4
+run s1 x(n.1;m.)=P,x(n.2;m.)=F,y=P
+ids s1
+merge merged s1
+ids merged Combined
+store s1 $LAB/old/d3s1
+store merged $LAB/old/d3merged
+merge again merged s1 +diag

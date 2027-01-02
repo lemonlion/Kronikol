@@ -1,0 +1,39 @@
+case O1 two jobs of three steps: unit tests, integration tests that skip themselves, and another project's on top of A; B's unit test fails
+run A t1=P,t2=P
+run A i1=S,i2=S minute=1
+run A m=P minute=2 suite=Alpha.Tests
+run B t1=F!boom,t2=P
+run B i1=S,i2=S minute=1
+run B k=P minute=2
+import A B
+ledger
+noledger
+record A B
+ledger
+merge out A B
+case O2 A's fails
+run A t1=F!boom,t2=P
+run A i1=S,i2=S minute=1
+run A m=P minute=2 suite=Alpha.Tests
+run B t1=P,t2=P
+run B i1=S,i2=S minute=1
+run B k=P minute=2
+import A B
+ledger
+noledger
+record A B
+ledger
+merge out A B
+case O3 both jobs end in the other project
+run A t1=F!boom,t2=P
+run A i1=S,i2=S minute=1
+run A m=P minute=2 suite=Alpha.Tests
+run B t1=P,t2=P
+run B i1=S,i2=S minute=1
+run B m=P minute=2 suite=Alpha.Tests
+import A B
+ledger
+noledger
+record A B
+ledger
+merge out A B

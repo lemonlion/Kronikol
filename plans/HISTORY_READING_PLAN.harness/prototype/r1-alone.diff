@@ -1,0 +1,909 @@
+--- a/src/Kronikol.Tool/HistoryCommand.cs
++++ b/src/Kronikol.Tool/HistoryCommand.cs
+@@ -273,11 +273,14 @@
+         var fragments = new List<(string Path, HistoryFragment Fragment)>();
+         var unreadable = 0;
+         var files = FragmentFiles(inputs, error, out var staged);
++        var onTop = new Dictionary<string, (string Directory, string Text)>(StringComparer.Ordinal);
+         foreach (var file in files)
+         {
+             try
+             {
+-                fragments.Add((file, HistoryFragment.Parse(File.ReadAllText(file))));
++                var text = File.ReadAllText(file);
++                fragments.Add((file, HistoryFragment.Parse(text)));
++                if (ReportsDirectoryOf(file) is { Retained: false } its) onTop[file] = (its.Directory, text);
+             }
+             catch (Exception exception) when (exception is FormatException or IOException or UnauthorizedAccessException)
+             {
+@@ -286,6 +289,17 @@
+             }
+         }
+ 
++        // One artifact downloaded into two folders is one shard, as a merge counts it: the same fragment on top of two folders is
++        // the same process's, and of the two the folder that kept more of the run is read. Never one on top for one under runs/:
++        // a job that found another job's folder on its runner holds that job's fragment too.
++        var copies = onTop.GroupBy(f => f.Value.Text, StringComparer.Ordinal).Where(g => g.Select(f => f.Value.Directory).Distinct(StringComparer.Ordinal).Count() > 1)
++            .SelectMany(g => g.Select(f => f.Value.Directory).Distinct(StringComparer.Ordinal).OrderByDescending(d => fragments.Count(f => ReportsDirectoryOf(f.Path).Directory == d)).Skip(1))
++            .ToHashSet(StringComparer.Ordinal);
++        if (copies.Count > 0)
++        {
++            fragments.RemoveAll(f => copies.Contains(ReportsDirectoryOf(f.Path).Directory));
++            @out.WriteLine($"{copies.Count} folder(s) whose fragment is another's, byte for byte, counted once");
++        }
+         if (staged > 0)
+             @out.WriteLine($"{staged} fragment(s) of an unfinished rotation left alone (under {RunsFolderName}/{ReportFolders.IncomingPrefix}*, which kronikol history doctor names)");
+ 
+--- a/src/Kronikol.Tool/MergeCommand.cs
++++ b/src/Kronikol.Tool/MergeCommand.cs
+@@ -124,6 +124,8 @@
+                 error.WriteLine("Could not read a report: " + ex.Message);
+                 return 1;
+             }
++            foreach (var lacking in merged.NotGiven)
++                error.WriteLine("Warning: " + lacking);
+             // The shards' files are carried beside the merged report before anything is written, so the entry saying which
+             // could not be (#148) is on the report itself: its HTML, its data file, its digest, its labs page and kronikol
+             // query all read the one list. Render alone could only add it to the HTML it draws.
+@@ -466,6 +468,12 @@
+                     .ToArray();
+                 // A run's or last-green's are routine, but a shard someone put under attachments/ would be lost without a word.
+                 underAttachments += found.Count(f => ReportFolders.IsAttachment(input, f));
++                // A process that died after it had moved the one before it leaves runs/ and nothing on top: that folder's part of the
++                // run is in no report the sweep finds, and the merge would be missing a shard without a word (#231).
++                foreach (var runs in Directory.EnumerateDirectories(input, ReportFolders.RunsFolderName, SearchOption.AllDirectories))
++                    if (Path.GetDirectoryName(runs) is { } folder && ReportFolders.RetainedRuns(folder) is { Count: > 0 } kept
++                        && !Directory.EnumerateFiles(folder).Any(f => Path.GetExtension(f).ToLowerInvariant() is (".krkl" or ".json") && !f.EndsWith(".schema.json", StringComparison.OrdinalIgnoreCase) && !ReportFolders.IsWrittenBesideAReport(Path.GetFileName(f))))
++                        error.WriteLine($"Warning: {folder} holds {kept.Count} kept run(s) and no report on top of them, so the process that was to write it did not finish, and nothing of that folder is in the merged report. To merge what was kept, name it: {kept[0].Directory}");
+                 foreach (var f in QueryCommand.DistinctReports(found.Where(f => !ReportFolders.IsReserved(input, f)), error))
+                 {
+                     // What Kronikol itself writes beside a report, by name: none of them is a report, and
+--- a/src/Kronikol/History/HistoryLedgerWriter.cs
++++ b/src/Kronikol/History/HistoryLedgerWriter.cs
+@@ -483,6 +483,13 @@
+             var roster = attempt.Roster;
+             var run = attempt.Run;
+             var i = 0;
++            var slots = new int[roster.Count];
++            foreach (var rows in Enumerable.Range(0, roster.Count).GroupBy(n => roster.Ids[n], StringComparer.Ordinal))
++            {
++                var held = new List<char>();
++                while (positions.TryGetValue((rows.Key, held.Count), out var place)) held.Add(cells[place].Result);
++                foreach (var (n, slot) in rows.OrderBy(n => roster.Slots[n]).Zip(RanAgain(held, rows.Count()))) slots[n] = slot;
++            }
+             foreach (var entry in roster.Entries())
+             {
+                 var lines = run.CallSetAt(i) is { } set && attempt.Shapes is { } shapes
+@@ -490,14 +497,15 @@
+                     : null;
+                 var under = foldRule is null || run.ShapeSet is null ? new HistoryBridges.Cell(run.ShapeSetAt(i), run.ShapeOrderedAt(i), lines) : HistoryBridges.CellUnder(run, foldRule, i, lines);
+                 var cell = (run.ResultAt(i), run.AttemptAt(i), run.DurationAt(i), under.Calls ?? run.CallsAt(i), under.Set, under.Ordered, under.Lines, run.ErrorAt(i));
+-                if (positions.TryGetValue((roster.Ids[i], roster.Slots[i]), out var at))
++                if (positions.TryGetValue((roster.Ids[i], slots[i]), out var at))
+                 {
+                     // Run again: the later attempt is the verdict, the count says it took more than one, and
+                     // a pass on retry keeps the failure it recovered from - the evidence is the point.
+                     var earlier = cells[at];
++                    if (IsVerdict(earlier.Result) && !IsVerdict(cell.Item1)) { i++; continue; }
+                     cells[at] = cell with
+                     {
+-                        Item2 = (earlier.Attempt ?? 1) + (cell.Item2 ?? 1),
++                        Item2 = Tries(earlier.Result, earlier.Attempt, cell.Item2),
+                         Item8 = cell.Item8 ?? earlier.Error
+                     };
+                     foreach (var rule in bridgeRules)
+@@ -505,7 +513,7 @@
+                 }
+                 else
+                 {
+-                    positions[(roster.Ids[i], roster.Slots[i])] = entries.Count;
++                    positions[(roster.Ids[i], slots[i])] = entries.Count;
+                     entries.Add(entry);
+                     cells.Add(cell);
+                     foreach (var rule in bridgeRules)
+@@ -581,6 +589,30 @@
+             };
+         return new HistoryFragment(oldestFirst.Max(a => a.Version), combined, line, combinedShapes);
+     }
++
++    /// <summary>A pass or a failure. A skip, and any other result that is no verdict, never takes the place of one: a step whose tests skip themselves has not run them again.</summary>
++    internal static bool IsVerdict(char result) => result is HistoryFormat.Passed or HistoryFormat.Failed;
++
++    /// <summary>
++    /// How many tries a scenario took over two attempts of its run: the earlier one's and the later one's, less the
++    /// earlier's last where it was no failure. A second process that runs the whole suite again runs the passes again too,
++    /// and a pass run again is not a pass on retry (#231). Null where neither attempt said and nothing failed.
++    /// </summary>
++    internal static int? Tries(char earlierResult, int? earlier, int? later)
++    {
++        var failed = earlierResult == HistoryFormat.Failed;
++        if (!failed && earlier is null && later is null)
++            return null;
++        return (earlier ?? 1) + (later ?? 1) - (failed ? 0 : 1);
++    }
++
++    /// <summary>
++    /// Which of a run's rows of one id each row of a later process is, by slot. The k-th is the k-th; where the later process
++    /// ran fewer than the run has, it ran again what failed, so the failed ones are its rows before any that passed.
++    /// </summary>
++    internal static IReadOnlyList<int> RanAgain(IReadOnlyList<char> held, int count) => count >= held.Count
++        ? Enumerable.Range(0, count).ToArray()
++        : Enumerable.Range(0, held.Count).OrderBy(i => held[i] == HistoryFormat.Failed ? 0 : 1).ThenBy(i => i).Take(count).Order().ToArray();
+ 
+     private static HistoryFoldedRun FoldGroup(List<HistoryFragment> shards)
+     {
+--- a/src/Kronikol/History/HistoryRunBuilder.cs
++++ b/src/Kronikol/History/HistoryRunBuilder.cs
+@@ -123,6 +123,7 @@
+                 shapeSet[i] = set;
+                 shapeOrdered[i] = ordered;
+                 calls[i] = count;
++                if (scenario.CallsUnknown) (shapeSet[i], shapeOrdered[i]) = ("", "");
+                 callLines[i] = scenarioCalls.Select(c => c.ToString()).Distinct(StringComparer.Ordinal).ToArray();
+             }
+ 
+--- /dev/null
++++ b/src/Kronikol/Reports/EarlierProcess.cs
+@@ -0,0 +1,191 @@
++using System.Text.Json;
++using System.Text.RegularExpressions;
++using Kronikol.History;
++
++namespace Kronikol.Reports;
++
++/// <summary>
++/// A process of a run that wrote into the same reports directory before a later process of the same run (#231): a runner's
++/// retry extension, or a second step of one CI job. A later process writes the ones before it down, in its <c>Run.json</c> and
++/// its mergeable data file: where each one's files were kept, and what it failed. So nothing a merge has to know depends on
++/// what a rotation kept, or on which files an artifact holds.
++/// </summary>
++internal sealed record EarlierProcess
++{
++    /// <summary>Where its files were kept, relative to the reports directory (<c>runs/gh_7_1</c>); null where they were not.</summary>
++    public string? Directory { get; init; }
++
++    /// <summary>The report it wrote: its file name without the extension. Two reports of one run can share a directory under names of their own.</summary>
++    public required string Report { get; init; }
++
++    public string? Suite { get; init; }
++
++    /// <summary>What it ran on, as <see cref="HostOf"/> names it: another target framework is another leg of the run and no retry.</summary>
++    public string? Host { get; init; }
++
++    public int Scenarios { get; init; }
++    public int Failed { get; init; }
++
++    /// <summary>Whether later processes ran everything it ran, so nothing is missing where its report is.</summary>
++    public bool RanAgain { get; init; }
++
++    public IReadOnlyList<EarlierFailure> Failures { get; init; } = [];
++
++    /// <summary>The ids it ran, where its fragment says; never written.</summary>
++    private IReadOnlyList<string>? Ids { get; init; }
++
++    internal static readonly AsyncLocal<string?> HostForTests = new();
++    public static string CurrentHost => HostForTests.Value ?? HostOf(RunEnvironment.Current);
++
++    /// <summary>The runtime's major and minor version and the system: what tells one leg of a run from another, and a patch of either does not.</summary>
++    public static string HostOf(RunEnvironment? environment)
++    {
++        if (environment is null) return "";
++        var version = Regex.Match(environment.Runtime, @"(\d+)\.(\d+)");
++        var runtime = version.Success ? (environment.Runtime.Contains("Framework", StringComparison.Ordinal) ? "netfx" : "net") + version.Value : environment.Runtime;
++        var os = environment.Os.Contains("Windows", StringComparison.OrdinalIgnoreCase) ? "windows" : environment.Os.Contains("Darwin", StringComparison.OrdinalIgnoreCase) || environment.Os.Contains("macOS", StringComparison.OrdinalIgnoreCase) ? "macos" : "linux";
++        return runtime + " " + os;
++    }
++
++    private static readonly Dictionary<string, IReadOnlyList<EarlierProcess>> FoundByThisProcess = new(StringComparer.OrdinalIgnoreCase);
++
++    internal static void ForgetForTests(string reportsDirectory) { lock (FoundByThisProcess) FoundByThisProcess.Remove(Path.GetFullPath(reportsDirectory)); }
++
++    /// <summary>
++    /// The processes of <paramref name="run"/> that wrote into the directory before this one, oldest first, as the last of them
++    /// left it: read before the rotation moves its files. A second call in one process finds what the first did.
++    /// </summary>
++    public static IReadOnlyList<EarlierProcess> Before(string reportsDirectory, string run)
++    {
++        var key = Path.GetFullPath(reportsDirectory);
++        lock (FoundByThisProcess)
++        {
++            if (FoundByThisProcess.TryGetValue(key, out var known)) return known;
++            IReadOnlyList<EarlierProcess> found = [];
++            if (RunManifest.TryRead(Path.Combine(reportsDirectory, RunManifest.FileName)) is { } top && string.Equals(top.Run, run, StringComparison.Ordinal))
++                found = [.. top.EarlierProcesses, Itself(top, reportsDirectory, kept: null)];
++            // The one before died with its files moved and nothing written: the newest that was kept says.
++            else if (ReportFolders.RetainedRuns(reportsDirectory).FirstOrDefault(r => string.Equals(r.Manifest.Run, run, StringComparison.Ordinal)) is { } last)
++                found = [.. last.Manifest.EarlierProcesses, Itself(last.Manifest, last.Directory, $"{ReportFolders.RunsFolderName}/{Path.GetFileName(last.Directory)}")];
++            return FoundByThisProcess[key] = found;
++        }
++    }
++
++    /// <summary>
++    /// The processes before this one, with what is left of each once this one has run: the last one's files are where the
++    /// rotation put them, and a failure this one ran again is marked, in the processes of its own report, suite and host.
++    /// </summary>
++    public static IReadOnlyList<EarlierProcess> After(IReadOnlyList<EarlierProcess> before, string reportsDirectory, string? keptDirectory, string report, string? suite, Feature[] features)
++    {
++        if (before.Count == 0) return before;
++        var ran = features.SelectMany(f => (f.Scenarios ?? []).Where(s => HistoryFold.IsVerdict(HistoryFormat.ResultChar(s.Result)) && !s.NotATest).Select(s => ScenarioStableId.For(suite, f, s)))
++            .GroupBy(id => id, StringComparer.Ordinal).ToDictionary(g => g.Key, g => g.Count(), StringComparer.Ordinal);
++        var now = keptDirectory is null ? null : $"{ReportFolders.RunsFolderName}/{Path.GetFileName(keptDirectory.TrimEnd('/', '\\'))}";
++        return before.Select((p, i) =>
++        {
++            // Where its files are now: a folder that was pruned is gone, and its name can have been given to a later process.
++            if (i == before.Count - 1 && p.Directory is null) p = p with { Directory = now };
++            else if (p.Directory is { } was && (was == now || !System.IO.Directory.Exists(Path.Combine(reportsDirectory, was)))) p = p with { Directory = null };
++            return p.Report == report && p.Suite == suite && p.Host == CurrentHost ? p.RunAgain(ran) : p;
++        }).ToArray();
++    }
++
++    private EarlierProcess RunAgain(Dictionary<string, int> ran)
++    {
++        var left = new Dictionary<string, int>(ran, StringComparer.Ordinal);
++        return this with
++        {
++            Failures = Failures.Select(f =>
++            {
++                if (f.RanAgain || left.GetValueOrDefault(f.StableId) == 0) return f;
++                left[f.StableId]--;
++                return f with { RanAgain = true };
++            }).ToArray(),
++            RanAgain = RanAgain || Ids is { } ids && ids.GroupBy(id => id, StringComparer.Ordinal).All(g => ran.GetValueOrDefault(g.Key) >= g.Count())
++        };
++    }
++
++    private static EarlierProcess Itself(RunManifest manifest, string folder, string? kept)
++    {
++        bool Wrote(string file) => manifest.Files.Contains(file, StringComparer.OrdinalIgnoreCase) && File.Exists(Path.Combine(folder, file));
++        HistoryFragment? fragment = null;
++        try
++        {
++            if (Wrote(HistoryFormat.FragmentFileName) && HistoryFragment.Parse(File.ReadAllText(Path.Combine(folder, HistoryFormat.FragmentFileName))) is { } its
++                && string.Equals(its.Run.Id, manifest.Run, StringComparison.Ordinal)) fragment = its;
++        }
++        catch (Exception exception) when (exception is FormatException or JsonException or IOException or UnauthorizedAccessException) { }
++        return new EarlierProcess
++        {
++            Directory = kept, Report = manifest.Report ?? ReportNameOf(manifest), Suite = manifest.Suite, Host = manifest.Host, Scenarios = manifest.Scenarios, Failed = manifest.Failed,
++            Failures = manifest.Failed == 0 ? [] : Wrote(ReportGenerator.FailuresDigestJsonlFileName) ? FromDigest(Path.Combine(folder, ReportGenerator.FailuresDigestJsonlFileName)) : FromFragment(fragment),
++            Ids = fragment is null ? null : fragment.Roster.Ids.Where((_, i) => fragment.Run.ResultAt(i) != HistoryFormat.NotATest).ToArray()
++        };
++    }
++
++    private static string ReportNameOf(RunManifest manifest) => manifest.Files.Where(f => !ReportFolders.IsWrittenBesideAReport(f) && !f.EndsWith(".schema.json", StringComparison.OrdinalIgnoreCase)
++        && Path.GetExtension(f).ToLowerInvariant() is (".krkl" or ".json")).Select(f => Path.GetFileNameWithoutExtension(f)).FirstOrDefault() ?? "";
++
++    private static IReadOnlyList<EarlierFailure> FromDigest(string path)
++    {
++        var failures = new List<EarlierFailure>();
++        try
++        {
++            using var reader = new StreamReader(new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete));
++            while (reader.ReadLine() is { } line)
++            {
++                if (line.Length == 0) continue;
++                using var json = JsonDocument.Parse(line);
++                if (Text(json.RootElement, "kind") == "failure" && Text(json.RootElement, "stableId") is { } id)
++                    failures.Add(new EarlierFailure(id, Text(json.RootElement, "feature") ?? "", Text(json.RootElement, "scenario") ?? "", Text(json.RootElement, "errorMessage")));
++            }
++        }
++        catch (Exception exception) when (exception is JsonException or IOException or UnauthorizedAccessException or InvalidOperationException) { }
++        return failures;
++    }
++
++    private static IReadOnlyList<EarlierFailure> FromFragment(HistoryFragment? fragment) => fragment is null ? []
++        : Enumerable.Range(0, fragment.Roster.Count).Where(i => fragment.Run.ResultAt(i) == HistoryFormat.Failed)
++            .Select(i => new EarlierFailure(fragment.Roster.Ids[i], fragment.Roster.Features[i], fragment.Roster.Names[i], fragment.Run.ErrorAt(i) is { } key ? fragment.Run.ErrorText.GetValueOrDefault(key, key) : null)).ToArray();
++
++    // ---- as a file holds them ----
++
++    /// <summary>The processes as JSON members; what the reader of a data file knows from the file itself is left out.</summary>
++    public static object[] Json(IEnumerable<EarlierProcess> processes, string? report = null, string? suite = null, string? host = null) => processes.Select(p =>
++    {
++        var json = new Dictionary<string, object?>();
++        if (p.Directory is not null) json["directory"] = p.Directory;
++        if (p.Report != report) json["report"] = p.Report;
++        if (p.Suite != suite) json["suite"] = p.Suite;
++        if (p.Host is { Length: > 0 } && p.Host != host) json["host"] = p.Host;
++        json["scenarios"] = p.Scenarios;
++        json["failed"] = p.Failed;
++        if (p.RanAgain) json["ranAgain"] = true;
++        if (p.Failures.Count > 0)
++            json["failures"] = p.Failures.Select(f =>
++            {
++                var failure = new Dictionary<string, object?> { ["stableId"] = f.StableId, ["feature"] = f.Feature, ["name"] = f.Name };
++                if (f.Error is not null) failure["error"] = f.Error;
++                if (f.RanAgain) failure["ranAgain"] = true;
++                return (object)failure;
++            }).ToArray();
++        return (object)json;
++    }).ToArray();
++
++    public static IReadOnlyList<EarlierProcess> Parse(JsonElement? value, string report = "", string? suite = null, string? host = null) => value is not { ValueKind: JsonValueKind.Array } list ? []
++        : list.EnumerateArray().Where(e => e.ValueKind == JsonValueKind.Object).Select(e => new EarlierProcess
++        {
++            Directory = Text(e, "directory"), Report = Text(e, "report") ?? report, Suite = e.TryGetProperty("suite", out _) ? Text(e, "suite") : suite, Host = Text(e, "host") ?? host,
++            Scenarios = Number(e, "scenarios"), Failed = Number(e, "failed"), RanAgain = True(e, "ranAgain"),
++            Failures = !e.TryGetProperty("failures", out var failures) || failures.ValueKind != JsonValueKind.Array ? []
++                : failures.EnumerateArray().Where(f => f.ValueKind == JsonValueKind.Object && Text(f, "stableId") is not null)
++                    .Select(f => new EarlierFailure(Text(f, "stableId")!, Text(f, "feature") ?? "", Text(f, "name") ?? "", Text(f, "error"), True(f, "ranAgain"))).ToArray()
++        }).ToArray();
++
++    private static string? Text(JsonElement e, string name) => e.ValueKind == JsonValueKind.Object && e.TryGetProperty(name, out var v) && v.ValueKind == JsonValueKind.String ? v.GetString() : null;
++    private static bool True(JsonElement e, string name) => e.TryGetProperty(name, out var v) && v.ValueKind == JsonValueKind.True;
++    private static int Number(JsonElement e, string name) => e.TryGetProperty(name, out var v) && v.ValueKind == JsonValueKind.Number && v.TryGetInt32(out var n) ? n : 0;
++}
++
++/// <summary>A scenario an earlier process failed, and whether a later one gave it a verdict.</summary>
++internal sealed record EarlierFailure(string StableId, string Feature, string Name, string? Error, bool RanAgain = false);
+--- /dev/null
++++ b/src/Kronikol/Reports/Merge/EarlierAttempts.cs
+@@ -0,0 +1,207 @@
++using Kronikol.History;
++
++namespace Kronikol.Reports.Merge;
++
++/// <summary>
++/// The rest of a run whose report a later process of the same run wrote over (#231): a runner's retry extension, or a second
++/// step of one CI job, writes into the same reports directory under the same run id. The report on top then holds what the last
++/// process ran and nothing else, and a merge of it lost the other scenarios, failures among them, without a word. Here they are
++/// put back: from the report the earlier process wrote, where it was kept and given, and else, as failed rows without steps,
++/// from what the later one wrote down of it (<see cref="EarlierProcess"/>).
++/// </summary>
++internal static class EarlierAttempts
++{
++    /// <summary>A scenario over the run's processes: the place it first ran at, the process that gave its verdict (0 is the report
++    /// on top), what it ended as there, the tries it has taken, and whether more than one process ran it.</summary>
++    private sealed record Row(int Place, int Attempt, char Result, int? Tries, bool Again);
++
++    /// <summary>A process of the run as the merge has it: its report, or what a later one wrote down of it.</summary>
++    private sealed record Process(MergeableReport Report, string From, string? Suite, string Host, bool Whole);
++
++    internal static StringComparer PathComparer { get; } = OperatingSystem.IsWindows() || OperatingSystem.IsMacOS() ? StringComparer.OrdinalIgnoreCase : StringComparer.Ordinal;
++
++    /// <summary>The data files of the earlier processes kept beneath the reports given: read with the report on top of them, and never as reports of their own.</summary>
++    public static HashSet<string> FilesOf(IEnumerable<(string Path, MergeableReport Report)> given) =>
++        given.SelectMany(g => KeptBeneath(g.Path, g.Report).Select(k => k.File)).ToHashSet(PathComparer);
++
++    /// <summary>
++    /// The earlier processes of a report that are kept beneath it, newest first, each with its data file. The report names them
++    /// itself; one an older library wrote does not, and there the folder's <c>Run.json</c>, when it is that report's, says which
++    /// run it is. Only runs of THIS report: two reports can share a folder under names of their own, and each has its own.
++    /// </summary>
++    private static List<(string Directory, string File, EarlierProcess? Named)> KeptBeneath(string path, MergeableReport top)
++    {
++        var full = Path.GetFullPath(path);
++        var directory = Path.GetDirectoryName(full) ?? "";
++        if (IsKept(directory)) return [];
++        var named = top.EarlierProcesses.Where(p => p.Directory is not null).GroupBy(p => Path.GetFileName(p.Directory!), StringComparer.OrdinalIgnoreCase).ToDictionary(g => g.Key, g => g.Last(), StringComparer.OrdinalIgnoreCase);
++        var mine = RunManifest.TryRead(Path.Combine(directory, RunManifest.FileName));
++        if (named.Count == 0 && (top.EarlierProcesses.Count > 0 || mine is not { Run.Length: > 0 } || !mine.Files.Contains(Path.GetFileName(full), StringComparer.OrdinalIgnoreCase)))
++            return [];
++        return ReportFolders.RetainedRuns(directory)
++            .Where(r => named.Count > 0 ? named.ContainsKey(Path.GetFileName(r.Directory)) : r.Manifest.Run == mine!.Run)
++            .Select(r => (r.Directory, File: r.Manifest.Files.FirstOrDefault(f => string.Equals(Path.GetFileNameWithoutExtension(f), Path.GetFileNameWithoutExtension(full), StringComparison.OrdinalIgnoreCase)
++                && Path.GetExtension(f).ToLowerInvariant() is (".krkl" or ".json"))))
++            .Where(k => k.File is not null && File.Exists(Path.Combine(k.Directory, k.File)))
++            .Select(k => (k.Directory, Path.Combine(k.Directory, k.File!), named.GetValueOrDefault(Path.GetFileName(k.Directory)))).ToList();
++    }
++
++    /// <summary>Whether a folder is itself a kept run: <c>runs/&lt;name&gt;</c>. Given by itself it is a report like any other.</summary>
++    private static bool IsKept(string directory) => string.Equals(Path.GetFileName(Path.GetDirectoryName(directory)), ReportFolders.RunsFolderName, StringComparison.OrdinalIgnoreCase);
++
++    /// <summary>
++    /// What a merge reads for a report it was given: that report with the rest of its run put back, and, where a process of the run
++    /// was another suite's or ran on another runtime (projects or target frameworks that write into one folder), that one's as a
++    /// report of its own: a leg is no retry, and laid over the other a test that fails on one alone would read as a pass on a
++    /// second try.
++    /// </summary>
++    public static IReadOnlyList<MergeableReport> Read(MergeableReport top, string path, Func<string, MergeableReport?> alreadyRead, Action<MergeableReport, string> pointAttachments)
++    {
++        var directory = Path.GetDirectoryName(Path.GetFullPath(path)) ?? "";
++        var kept = KeptBeneath(path, top);
++        if (IsKept(directory) || kept.Count == 0 && top.EarlierProcesses.Count == 0) return [top];
++
++        var said = new List<string>();
++        var newestFirst = new List<Process> { new(top, directory, top.Suite, EarlierProcess.HostOf(top.Environment), true) };
++        var read = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
++        var reports = new Dictionary<string, Process>(StringComparer.OrdinalIgnoreCase);
++        foreach (var (folder, file, _) in kept)
++            try
++            {
++                var report = alreadyRead(file);
++                if (report is null)
++                {
++                    report = MergeableReportReader.ReadFile(file);
++                    pointAttachments(report, folder);
++                }
++                reports[Path.GetFileName(folder)] = new Process(report, folder, report.Suite, EarlierProcess.HostOf(report.Environment), true);
++                read.Add(Path.GetFileName(folder));
++            }
++            catch (Exception exception) when (exception is FormatException or System.Text.Json.JsonException or InvalidOperationException or IOException or UnauthorizedAccessException or Compression.ReportDecodeException)
++            {
++                said.Add($"{file} is the report of an earlier process of the run {path} is the last one's, and could not be read: {exception.Message}");
++            }
++
++        // As the report names them; one of an older library names none, and there they are the ones found.
++        if (top.EarlierProcesses.Count == 0) newestFirst.AddRange(kept.Select(k => Path.GetFileName(k.Directory)).Where(reports.ContainsKey).Select(name => reports[name]));
++        foreach (var process in top.EarlierProcesses.Reverse())
++        {
++            if (process.Directory is { } at && reports.TryGetValue(Path.GetFileName(at), out var whole)) { newestFirst.Add(whole); continue; }
++            newestFirst.Add(new Process(FailuresOf(process, top), process.Directory is null ? "a report that was not kept" : process.Directory, process.Suite, process.Host ?? "", false));
++            if (process.RanAgain) continue;
++            var others = process.Scenarios - process.Failures.Count(f => !f.RanAgain);
++            var standing = process.Failures.Count(f => !f.RanAgain);
++            said.Add($"A process of the run ran before the one that wrote {path}, into the same folder ({process.Scenarios} scenario(s), {process.Failed} failed), and "
++                + (process.Directory is null ? "its report was not kept" : $"its report ({process.Directory}) was not given to the merge")
++                + (standing > 0 ? $". The {standing} it failed that no later one ran again are here without their steps" : "")
++                + (process.Failed > process.Failures.Count ? ". What it failed is not known by name" : "")
++                + (others > 0 ? "; what else it alone ran is missing" : "")
++                + (process.Directory is null ? "." : ". Give the merge the folder's Run.json and runs/ with the report."));
++        }
++
++        // A leg of its own per suite and runtime, the report's own first; a leg there is nothing of but failures joins the report.
++        var legs = newestFirst.GroupBy(p => (p.Suite, p.Host)).ToList();
++        var result = new List<MergeableReport> { PutBack(legs[0].ToList()) };
++        foreach (var leg in legs.Skip(1))
++        {
++            var other = PutBack(leg.ToList());
++            if (other.Features.Length == 0) continue;
++            if (leg.Any(p => p.Whole))
++                other = other with { Diagnostics = [.. other.Diagnostics, new DiagnosticEntry(DiagnosticKind.Other, $"{string.Join(" and ", leg.Select(p => p.From))} is another leg's of the run ({leg.Key.Suite ?? "(no suite)"}, {leg.Key.Host}) and not an earlier try of {path}, so it is merged as a report of its own.")] };
++            result.Add(other);
++        }
++        if (said.Count > 0) result[0] = result[0] with { NotGiven = [.. result[0].NotGiven, .. said], Diagnostics = [.. result[0].Diagnostics, .. said.Select(w => new DiagnosticEntry(DiagnosticKind.Other, w))] };
++        return result;
++    }
++
++    /// <summary>What a later process wrote down of one whose report is not here: its failures, as rows. A row a later one ran again counts as a try and is never shown.</summary>
++    private static MergeableReport FailuresOf(EarlierProcess process, MergeableReport top) => new()
++    {
++        KronikolVersion = top.KronikolVersion, Suite = process.Suite, StartTime = top.StartTime, EndTime = top.StartTime, Environment = top.Environment, CiMetadata = top.CiMetadata, ServiceId = top.ServiceId,
++        ShapeTemplates = top.ShapeTemplates, WholeTestVisualization = top.WholeTestVisualization,
++        Features = process.Failures.GroupBy(f => f.Feature, StringComparer.Ordinal).Select(g => new Feature
++        {
++            DisplayName = g.Key,
++            Scenarios = g.Select((f, i) => new Scenario
++            {
++                Id = $"{process.Directory ?? "earlier"}/{f.StableId}/{i}", DisplayName = f.Name, Result = ExecutionResult.Failed, ErrorMessage = f.Error, WrittenStableId = f.StableId, CallsUnknown = true, OnlyIfRunAgain = f.RanAgain,
++                Description = $"An earlier process of this run failed it, and no later one ran it again. Its steps and calls are in the report that process wrote{(process.Directory is null ? ", which was not kept." : $" ({process.Directory}), which the merge was not given.")}"
++            }).ToArray()
++        }).ToArray()
++    };
++
++    /// <summary>The report on top of the processes given, newest first, with what only an earlier one gave a verdict to.</summary>
++    private static MergeableReport PutBack(IReadOnlyList<Process> newestFirst)
++    {
++        if (newestFirst.Count == 1 && newestFirst[0].Whole) return newestFirst[0].Report;
++        var attempts = newestFirst.Select(p => p.Report).ToList();
++        var top = attempts[0];
++
++        // Oldest first, as the run went. A result that is no verdict (a skip) never takes the place of one that is.
++        var rows = new Dictionary<(string Id, int Slot), Row>();
++        var keyed = new ((string Id, int Slot) Key, Scenario Scenario)[attempts.Count][];
++        for (var n = attempts.Count - 1; n >= 0; n--)
++        {
++            keyed[n] = Keyed(attempts[n], rows);
++            foreach (var (key, scenario) in keyed[n])
++            {
++                var result = HistoryFormat.ResultChar(scenario.Result);
++                rows[key] = !rows.TryGetValue(key, out var before) ? new Row(rows.Count, n, result, scenario.Attempt, false)
++                    : HistoryFold.IsVerdict(before.Result) && !HistoryFold.IsVerdict(result) ? before with { Again = true }
++                    : new Row(before.Place, n, result, HistoryFold.Tries(before.Result, before.Tries, scenario.Attempt), true);
++            }
++        }
++
++        // Each process's report without the rows another one gives, and those put together as reports are: ids two processes
++        // both minted are told apart, and everything kept beside a scenario goes with it.
++        var parts = new List<MergeableReport>();
++        for (var n = attempts.Count - 1; n >= 0; n--)
++        {
++            var features = new List<Feature>();
++            var dropped = new HashSet<string>(StringComparer.Ordinal);
++            var next = 0;
++            foreach (var feature in attempts[n].Features)
++            {
++                var scenarios = new List<Scenario>();
++                foreach (var _ in feature.Scenarios)
++                {
++                    var (key, scenario) = keyed[n][next++];
++                    var row = rows[key];
++                    // Known to have been run again, by a process whose report is not here either: what it ended as is not known.
++                    if (row.Attempt != n || scenario.OnlyIfRunAgain) { dropped.Add(scenario.Id); continue; }
++                    scenarios.Add(scenario with { FirstRanAt = row.Place, Attempt = row.Tries is > 1 ? row.Tries : scenario.Attempt });
++                }
++                if (scenarios.Count > 0) features.Add(feature with { Scenarios = scenarios.ToArray() });
++            }
++            if (features.Count == 0) continue;
++            dropped.ExceptWith(features.SelectMany(f => f.Scenarios).Select(s => s.Id));
++            parts.Add(MergeableReportMerger.Without(attempts[n], features.ToArray(), dropped));
++        }
++        if (parts.Count == 0) return top with { Features = [] };
++
++        var whole = parts.Count == 1 ? parts[0] : MergeableReportMerger.OfOneRun(parts);
++        var processes = newestFirst.Where(p => p.Whole).ToList();
++        var said = processes.Count < 2 ? [] : new[] { new DiagnosticEntry(DiagnosticKind.Other,
++            $"One run wrote its report in {processes.Count} processes, and the last one's holds {top.Features.Sum(f => f.Scenarios.Length)} of its {rows.Count} scenarios: {rows.Values.Count(r => r.Attempt > 0)} from {string.Join(" and ", processes.Skip(1).Select(p => p.From))}, and {rows.Values.Count(r => r.Again)} ran in more than one.") };
++        return whole with
++        {
++            Features = whole.Features.Select(f => f with { Scenarios = f.Scenarios.OrderBy(s => s.FirstRanAt).ToArray() }).ToArray(),
++            FileCompressed = top.FileCompressed,
++            Diagnostics = [.. whole.Diagnostics, .. said]
++        };
++    }
++
++    /// <summary>A process's scenarios in its report's order, each with which of the run's rows it is.</summary>
++    private static ((string Id, int Slot) Key, Scenario Scenario)[] Keyed(MergeableReport report, Dictionary<(string Id, int Slot), Row> rows)
++    {
++        var scenarios = report.Features.SelectMany(f => f.Scenarios.Select(s => (Id: ScenarioStableId.For(report.Suite, f, s), Scenario: s))).ToArray();
++        var slots = new Dictionary<string, Queue<int>>(StringComparer.Ordinal);
++        foreach (var alike in scenarios.GroupBy(s => s.Id, StringComparer.Ordinal))
++        {
++            var held = new List<char>();
++            while (rows.TryGetValue((alike.Key, held.Count), out var row)) held.Add(row.Result);
++            slots[alike.Key] = new Queue<int>(HistoryFold.RanAgain(held, alike.Count()));
++        }
++        return scenarios.Select(s => ((s.Id, slots[s.Id].Dequeue()), s.Scenario)).ToArray();
++    }
++}
+--- a/src/Kronikol/Reports/Merge/MergeableReport.cs
++++ b/src/Kronikol/Reports/Merge/MergeableReport.cs
+@@ -74,6 +74,12 @@
+     /// <summary>The run's HistoryShapeTemplates as its file records them (#192), or null when it recorded none.</summary>
+     public IReadOnlyList<History.HistoryShapeTemplate>? ShapeTemplates { get; init; }
+ 
++    /// <summary>The processes of the run that wrote into the same reports directory before the one whose report this is.</summary>
++    internal IReadOnlyList<EarlierProcess> EarlierProcesses { get; init; } = [];
++
++    /// <summary>What the merge knows it was not given, in words: an earlier process of a run whose report is not beside the later one's.</summary>
++    internal IReadOnlyList<string> NotGiven { get; init; } = [];
++
+     /// <summary>
+     /// Every captured interaction in the contained run, keyed to its scenario by
+     /// <see cref="RequestResponseLog.TestId"/>. Empty for a file written before 3.1.0, which carried
+--- a/src/Kronikol/Reports/Merge/MergeableReportMerger.cs
++++ b/src/Kronikol/Reports/Merge/MergeableReportMerger.cs
+@@ -12,13 +12,18 @@
+ public static class MergeableReportMerger
+ {
+     /// <summary>Merges the supplied reports into one. Throws if the sequence is empty.</summary>
+-    public static MergeableReport Merge(IReadOnlyList<MergeableReport> reports)
++    public static MergeableReport Merge(IReadOnlyList<MergeableReport> reports) => Merge(reports, oneRun: false);
++
++    /// <summary>The processes of one run put together, each already without the rows another one gives: nothing in them is a copy or an overlap.</summary>
++    internal static MergeableReport OfOneRun(IReadOnlyList<MergeableReport> processes) => Merge(processes, oneRun: true);
++
++    private static MergeableReport Merge(IReadOnlyList<MergeableReport> reports, bool oneRun)
+     {
+         if (reports is null || reports.Count == 0)
+             throw new ArgumentException("At least one report is required to merge.", nameof(reports));
+ 
+         reports = DisambiguateRuntimeIds(reports);
+-        var (kept, duplicateDiagnostics) = DropWhatWasAlreadySupplied(reports);
++        var (kept, duplicateDiagnostics) = oneRun ? (reports, []) : DropWhatWasAlreadySupplied(reports);
+         reports = kept;
+ 
+         var interactions = reports.SelectMany(r => r.Interactions).ToArray();
+@@ -68,6 +73,7 @@
+             ServiceId = serviceId,
+             Parties = parties,
+             ShapeTemplates = shapeTemplates,
++            NotGiven = reports.SelectMany(r => r.NotGiven).ToArray(),
+             PayloadsCompressed = reports.Any(r => r.PayloadsCompressed),
+             FileCompressed = reports.Any(r => r.FileCompressed),
+             StepPaths = MergeByScenario(reports.Select(r => r.StepPaths)),
+@@ -368,19 +374,7 @@
+             // id (a retry under NUnit), so an id a survivor still uses is left alone - stripping it would
+             // take the survivor's own calls with it.
+             duplicateIds.ExceptWith(survivorIds);
+-            kept.Add(report with
+-            {
+-                Features = features.ToArray(),
+-                // An expired call sits under no scenario and names the one it came from (until 4.16.3 a copy's were kept).
+-                Interactions = report.Interactions
+-                    .Where(i => !duplicateIds.Contains(i.TestId) && !(i.ExpiredFromTestId is { } from && duplicateIds.Contains(from)))
+-                    .ToArray(),
+-                Diagrams = report.Diagrams.Where(d => !duplicateIds.Contains(d.TestRuntimeId)).ToArray(),
+-                StepPaths = report.StepPaths.Where(e => !duplicateIds.Contains(e.Key)).ToDictionary(e => e.Key, e => e.Value, StringComparer.Ordinal),
+-                WarmUp = WithoutScenarios(report.WarmUp, report.Interactions, duplicateIds),
+-                Annotations = report.Annotations.Where(e => !duplicateIds.Contains(e.Key)).ToDictionary(e => e.Key, e => e.Value, StringComparer.Ordinal),
+-                WholeTestFlow = report.WholeTestFlow.Where(e => !duplicateIds.Contains(e.Key)).ToDictionary(e => e.Key, e => e.Value, StringComparer.Ordinal)
+-            });
++            kept.Add(Without(report, features.ToArray(), duplicateIds));
+         }
+ 
+         var diagnostics = new List<DiagnosticEntry>();
+@@ -398,6 +392,40 @@
+                 + "so the merged report holds more scenarios than the suite. Shards of one run should partition it."));
+ 
+         return (kept, diagnostics);
++    }
++
++    /// <summary>A report with the features given and without what is kept beside the scenarios <paramref name="dropped"/> names.</summary>
++    internal static MergeableReport Without(MergeableReport report, Feature[] features, HashSet<string> dropped) => dropped.Count == 0
++        ? report with { Features = features }
++        : report with
++        {
++            Features = features,
++            // An expired call sits under no scenario and names the one it came from (until 4.16.3 a copy's were kept).
++            Interactions = report.Interactions
++                .Where(i => !dropped.Contains(i.TestId) && !(i.ExpiredFromTestId is { } from && dropped.Contains(from)))
++                .ToArray(),
++            Diagrams = report.Diagrams.Where(d => !dropped.Contains(d.TestRuntimeId)).ToArray(),
++            StepPaths = report.StepPaths.Where(e => !dropped.Contains(e.Key)).ToDictionary(e => e.Key, e => e.Value, StringComparer.Ordinal),
++            WarmUp = WithoutScenarios(report.WarmUp, report.Interactions, dropped),
++            Annotations = report.Annotations.Where(e => !dropped.Contains(e.Key)).ToDictionary(e => e.Key, e => e.Value, StringComparer.Ordinal),
++            WholeTestFlow = report.WholeTestFlow.Where(e => !dropped.Contains(e.Key)).ToDictionary(e => e.Key, e => e.Value, StringComparer.Ordinal),
++            // The internal-flow map stays whole: a segment that stays can name one that would leave (InternalFlowHtmlGenerator.StoreFlowsOnce).
++            ComponentRelationships = WithoutCalls(report, dropped)
++        };
++
++    /// <summary>
++    /// The report's relationships less the calls of the scenarios dropped. The counts are the run's own, under a participant
++    /// filter no file records, so they are never made again from the calls: what the dropped scenarios added to an edge the
++    /// report has is taken off it.
++    /// </summary>
++    private static ComponentRelationship[] WithoutCalls(MergeableReport report, HashSet<string> dropped)
++    {
++        var gone = ComponentDiagramGenerator.ExtractRelationships(report.Interactions.Where(i => dropped.Contains(i.TestId)))
++            .ToDictionary(r => (r.Caller, r.Service, r.Protocol));
++        return gone.Count == 0 ? report.ComponentRelationships : report.ComponentRelationships
++            .Select(r => gone.TryGetValue((r.Caller, r.Service, r.Protocol), out var less)
++                ? r with { CallCount = r.CallCount - less.CallCount, TestCount = r.TestCount - less.TestCount } : r)
++            .Where(r => r.CallCount > 0).ToArray();
+     }
+ 
+     /// <summary>
+--- a/src/Kronikol/Reports/Merge/MergeableReportReader.Streaming.cs
++++ b/src/Kronikol/Reports/Merge/MergeableReportReader.Streaming.cs
+@@ -46,7 +46,7 @@
+     private static readonly HashSet<string> RootFields = new(StringComparer.Ordinal)
+     {
+         "kronikolVersion", "suite", "startTime", "endTime", "componentRelationships", "wholeTestVisualization", "ciMetadata",
+-        "environment", "serviceId", "parties", "shapeTemplates", "diagnostics"
++        "environment", "serviceId", "parties", "shapeTemplates", "diagnostics", "earlierProcesses"
+     };
+ 
+     /// <summary>A feature's own keys the model reads; <c>scenarios</c> is walked.</summary>
+@@ -505,6 +505,7 @@
+             ServiceId = GetString(root, "serviceId"),
+             Parties = ReadParties(root),
+             ShapeTemplates = ReadShapeTemplates(root),
++            EarlierProcesses = EarlierProcess.Parse(root.TryGetProperty("earlierProcesses", out var processes) ? processes : null, suite: GetString(root, "suite"), host: EarlierProcess.HostOf(ReadEnvironment(root))),
+             Interactions = all.Interactions.ToArray(),
+             StepPaths = all.StepPaths,
+             WarmUp = all.WarmUpCalls.Count == 0 && all.WarmUpScenarios.Count == 0
+--- a/src/Kronikol/Reports/Merge/MergeableReportReader.cs
++++ b/src/Kronikol/Reports/Merge/MergeableReportReader.cs
+@@ -152,6 +152,7 @@
+     private static Scenario ReadScenario(JsonElement se, ParseNotes notes) => new()
+     {
+         Id = GetString(se, "id") ?? "",
++        WrittenStableId = GetString(se, "stableId"),
+         DisplayName = GetString(se, "name") ?? "",
+         Description = GetString(se, "description"),
+         Result = ReadEnum(GetString(se, "result"), ExecutionResult.Passed),
+--- a/src/Kronikol/Reports/Merge/MergeableReportRenderer.cs
++++ b/src/Kronikol/Reports/Merge/MergeableReportRenderer.cs
+@@ -277,10 +277,12 @@
+     /// </summary>
+     internal static MergeableReport MergeFiles(IEnumerable<string> inputJsonPaths, Action<int>? starting)
+     {
+-        var reports = new List<MergeableReport>();
+-        foreach (var path in inputJsonPaths)
+-        {
+-            starting?.Invoke(reports.Count);
++        var given = inputJsonPaths.ToArray();
++        var read = new List<(string Path, MergeableReport Report)>();
++        for (var n = 0; n < given.Length; n++)
++        {
++            starting?.Invoke(n);
++            var path = given[n];
+             // Per file, so a failure names the file. A merge is handed N shards and the read threw from
+             // whichever one was malformed, several frames away: `Failed to read a report: The format of
+             // the HTTP method is invalid.` out of fifteen artifacts is not a diagnosis, it is a hunt.
+@@ -288,7 +290,7 @@
+             {
+                 var report = MergeableReportReader.ReadFile(path);
+                 PointAttachmentsAtTheirShard(report, Path.GetDirectoryName(Path.GetFullPath(path)) ?? "");
+-                reports.Add(report);
++                read.Add((path, report));
+             }
+             // InvalidOperationException too: a value of the wrong kind where an object belongs (a scenario that is a number)
+             // reaches the element readers as one, and until 5.35.1 it left the merge unhandled.
+@@ -299,9 +301,15 @@
+             }
+         }
+ 
++        // A kept report given by name beside the one on top of it is that run's earlier process, and is read once, as that.
++        var beneath = EarlierAttempts.FilesOf(read);
++        var byFile = read.GroupBy(r => Path.GetFullPath(r.Path), EarlierAttempts.PathComparer).ToDictionary(g => g.Key, g => g.First().Report, EarlierAttempts.PathComparer);
++        var reports = read.Where(r => !beneath.Contains(Path.GetFullPath(r.Path)))
++            .SelectMany(r => EarlierAttempts.Read(r.Report, r.Path, file => byFile.GetValueOrDefault(Path.GetFullPath(file)), PointAttachmentsAtTheirShard)).ToList();
++
+         if (reports.Count == 0)
+             throw new ArgumentException("No input report files were supplied.", nameof(inputJsonPaths));
+-        starting?.Invoke(reports.Count);
++        starting?.Invoke(given.Length);
+         return MergeableReportMerger.Merge(reports);
+     }
+ 
+--- a/src/Kronikol/Reports/ReportGenerator.cs
++++ b/src/Kronikol/Reports/ReportGenerator.cs
+@@ -425,6 +425,8 @@
+         // and before the first byte this run writes, which is the attachment copies just below. It never
+         // throws: whatever stops it is a ReportRotationFailed diagnostic, recorded before the snapshot the
+         // report's own diagnostics are taken from, and the run overwrites as it always has.
++        // The processes of this run that wrote here before it (#231), read while the last one's files are still on top.
++        var earlierProcesses = EarlierProcess.Before(CurrentReportsDirectory, runId);
+         var rotation = RunRotation.Prepare(new RunRotation.Request(
+             CurrentReportsDirectory,
+             runId,
+@@ -433,6 +435,8 @@
+             options.HtmlTestRunReportFileName,
+             testRunDataExtension,
+             PlannedFiles(options, history, specsDataExtension, testRunDataExtension)));
++
++        earlierProcesses = EarlierProcess.After(earlierProcesses, CurrentReportsDirectory, rotation.KeptDirectory, options.HtmlTestRunReportFileName, suite, features);
+ 
+         // Whatever a host does to the directory before a run writes into it happens here, after the
+         // previous run has been moved out of it and not before: `kronikol ingest --clean-attachments`
+@@ -590,7 +594,7 @@
+                 Add($"{options.HtmlTestRunReportFileName}.{testRunDataExtension}", () =>
+                 {
+                     var model = BuildRunMergeableModel(features, startRunTime, endRunTime, diagrams, dataLogs, perBoundarySegments, wholeTestSegments, ciMetadata, options, reportDiagnostics, suite, environment, attribution.Value, suppliedSpans?.Count, warmUp,
+-                        compressPayloads: !compressed && options.CompressTestRunReportPayloads, parties: parties, shapeTemplates: RunsTemplates(options));
++                        compressPayloads: !compressed && options.CompressTestRunReportPayloads, parties: parties, shapeTemplates: RunsTemplates(options), earlierProcesses: earlierProcesses.Where(p => p.Report == options.HtmlTestRunReportFileName).ToArray());
+                     if (compressed)
+                         WriteCompressedReport(model, $"{options.HtmlTestRunReportFileName}.{testRunDataExtension}");
+                     else
+@@ -845,7 +849,10 @@
+             Partial = history?.Run.Partial,
+             KronikolVersion = KronikolVersion,
+             ServiceId = parties.ServiceId,
+-            ServiceCard = serviceCard
++            ServiceCard = serviceCard,
++            Report = options.HtmlTestRunReportFileName,
++            Host = EarlierProcess.CurrentHost,
++            EarlierProcesses = earlierProcesses
+         });
+ 
+         if (options.PublishCiArtifacts)
+@@ -5909,7 +5916,8 @@
+         WarmUpResult? warmUp = null,
+         bool compressPayloads = false,
+         PartyTable? parties = null,
+-        IReadOnlyList<HistoryShapeTemplate>? shapeTemplates = null)
++        IReadOnlyList<HistoryShapeTemplate>? shapeTemplates = null,
++        IReadOnlyList<EarlierProcess>? earlierProcesses = null)
+     {
+         var diagramLookup = diagrams?.ToLookup(d => d.TestRuntimeId, d => d.CodeBehind);
+ 
+@@ -5959,7 +5967,7 @@
+             relationships, internalFlowSegmentData, wholeTestFlow,
+             options.WholeTestFlowVisualization, ciMetadata, diagnostics, trackedLogs,
+             stepPathsOverride: attribution?.StepPaths, annotationsOverride: attribution?.Annotations,
+-            suite: suite, environment: environment, compressPayloads: compressPayloads, warmUp: warmUp, parties: parties, shapeTemplates: shapeTemplates);
++            suite: suite, environment: environment, compressPayloads: compressPayloads, warmUp: warmUp, parties: parties, shapeTemplates: shapeTemplates, earlierProcesses: earlierProcesses);
+     }
+ 
+     /// <summary>
+@@ -6025,7 +6033,8 @@
+         bool compressPayloads = false,
+         WarmUpResult? warmUp = null,
+         PartyTable? parties = null,
+-        IReadOnlyList<HistoryShapeTemplate>? shapeTemplates = null)
++        IReadOnlyList<HistoryShapeTemplate>? shapeTemplates = null,
++        IReadOnlyList<EarlierProcess>? earlierProcesses = null)
+     {
+         var payloads = new ReportPayloads(compressPayloads);
+         // A merge hands in the shards' marks, None included, and never has them recomputed here.
+@@ -6060,7 +6069,12 @@
+             ["mergeableFormatVersion"] = Merge.MergeableReportReader.MergeableFormatVersion,
+             ["suite"] = suite,
+             ["startTime"] = startTime.ToUniversalTime().ToString("yyyy-MM-ddTHH:mm:ssZ", CultureInfo.InvariantCulture),
+-            ["endTime"] = endTime.ToUniversalTime().ToString("yyyy-MM-ddTHH:mm:ssZ", CultureInfo.InvariantCulture),
++            ["endTime"] = endTime.ToUniversalTime().ToString("yyyy-MM-ddTHH:mm:ssZ", CultureInfo.InvariantCulture)
++        };
++        if (earlierProcesses is { Count: > 0 })
++            data["earlierProcesses"] = EarlierProcess.Json(earlierProcesses, earlierProcesses[0].Report, suite, EarlierProcess.CurrentHost);
++        foreach (var (key, value) in new Dictionary<string, object?>
++        {
+             ["features"] = BuildFeaturesJsonModel(features, diagramLookup, logLookup, fullStepDetail: true, durations, stepPaths, annotations, suite, payloads, warmUp),
+             ["wholeTestVisualization"] = wholeTestVisualization.ToString(),
+             ["componentRelationships"] = (componentRelationships ?? []).Select(r => new
+@@ -6086,7 +6100,8 @@
+             ["ciMetadata"] = MapCiMetadataJson(ciMetadata),
+             ["background"] = MapBackgroundJson(BackgroundAttribution.Summarise(logLookup?[TestIdentityScope.UnknownTestId], features), durations, payloads),
+             ["diagnostics"] = MapDiagnosticsJson(diagnostics)
+-        };
++        })
++            data[key] = value;
+         data["formatVersion"] = payloads.FormatVersion;
+ 
+         // Left out rather than written as null: a merged report whose shards disagreed has no
+--- a/src/Kronikol/Reports/RunManifest.cs
++++ b/src/Kronikol/Reports/RunManifest.cs
+@@ -88,6 +88,11 @@
+     /// </summary>
+     public RunManifestServiceCard? ServiceCard { get; init; }
+ 
++    /// <summary>The name of the report the run wrote, what it ran on, and the processes of the same run that wrote here before it (#231).</summary>
++    internal string? Report { get; init; }
++    internal string? Host { get; init; }
++    internal IReadOnlyList<EarlierProcess> EarlierProcesses { get; init; } = [];
++
+     /// <summary>The file's text: the ten members in a fixed order, then <c>serviceId</c> and <c>serviceCard</c> when set, so two runs that wrote the same things write the same bytes.</summary>
+     public string ToJson()
+     {
+@@ -117,6 +122,13 @@
+                 writer.WriteString("behaviourHash", card.BehaviourHash);
+                 writer.WriteEndObject();
+             }
++            if (Report is not null) writer.WriteString("report", Report);
++            if (Host is not null) writer.WriteString("host", Host);
++            if (EarlierProcesses.Count > 0)
++            {
++                writer.WritePropertyName("earlierProcesses");
++                JsonSerializer.Serialize(writer, EarlierProcess.Json(EarlierProcesses));
++            }
+             writer.WriteEndObject();
+         }
+         return Encoding.UTF8.GetString(buffer.WrittenSpan).ReplaceLineEndings("\n") + "\n";
+@@ -207,7 +219,10 @@
+             Files = files,
+             Attachments = attachments,
+             ServiceId = Text(root, "serviceId"),
+-            ServiceCard = Card(root)
++            ServiceCard = Card(root),
++            Report = Text(root, "report"),
++            Host = Text(root, "host"),
++            EarlierProcesses = EarlierProcess.Parse(root.TryGetProperty("earlierProcesses", out var earlier) ? earlier : null)
+         };
+     }
+ 
+--- a/src/Kronikol/Reports/RunRotation.cs
++++ b/src/Kronikol/Reports/RunRotation.cs
+@@ -96,7 +96,8 @@
+     }
+ 
+     /// <summary>Makes this process forget it has written into <paramref name="reportsDirectory"/>, so a test's next run there stands for a new process. That directory only: the suite's other classes are writing theirs in parallel.</summary>
+-    internal static void ForgetForTests(string reportsDirectory)
++    internal static void ForgetForTests(string reportsDirectory) { EarlierProcess.ForgetForTests(reportsDirectory); ForgetClaimForTests(reportsDirectory); }
++    private static void ForgetClaimForTests(string reportsDirectory)
+     {
+         lock (Gate)
+             Claimed.Remove(Normalise(reportsDirectory));
+--- a/src/Kronikol/Reports/Scenario.cs
++++ b/src/Kronikol/Reports/Scenario.cs
+@@ -141,6 +141,18 @@
+     /// </summary>
+     internal ScenarioIdKey? StableIdKey { get; set; }
+ 
++    /// <summary>The stable id the file this scenario was read from holds for it: what its run computed, and what every reader of it knows it by.</summary>
++    internal string? WrittenStableId { get; set; }
++
++    /// <summary>The place a scenario of a run of several processes first ran at, while a merge puts the run back together (#231).</summary>
++    internal int FirstRanAt { get; init; }
++
++    /// <summary>The calls the scenario made are not here: a row put back from what a later process wrote down. It has no fingerprint, and reads no behaviour verdict.</summary>
++    internal bool CallsUnknown { get; init; }
++
++    /// <summary>A failure a later process ran again: it counts as a try of the row that one left, and is no row itself.</summary>
++    internal bool OnlyIfRunAgain { get; init; }
++
+     /// <summary>
+     /// The title the scenario's lane gives the outline it is a row of, for a heading its rows' names do not share: a
+     /// theory's DisplayName or its method's title by the rule, LightBDD's name format as it wrote it, an ingested
+--- a/src/Kronikol/Reports/ScenarioStableId.cs
++++ b/src/Kronikol/Reports/ScenarioStableId.cs
+@@ -72,7 +72,8 @@
+     /// its example values, or over its recorded <see cref="Scenario.StableIdKey"/> where its lane recorded one.
+     /// </summary>
+     internal static string For(string? suite, string featureName, Scenario scenario) =>
+-        scenario.StableIdKey is { } key
++        scenario.WrittenStableId is { Length: > 0 } written ? written
++            : scenario.StableIdKey is { } key
+             ? Compute(suite, featureName, key.Name, key.OutlineId, key.ExampleValues)
+             : Compute(suite, featureName, KeyName(scenario), scenario.OutlineId, scenario.ExampleValues);
+ 

@@ -565,7 +565,8 @@ public class HistoryRewriteTests : IDisposable
         Assert.Equal(HistoryAppendOutcome.Amended, HistoryLedgerWriter.Amend(Ledger, third.Roster, third.Run, Now, shapes: third.Shapes).Outcome);
 
         var run = Assert.Single(Read().Runs("Suite"), r => r.Id == "ado:7:1");
-        Assert.Equal(newestLast ? ("FP", 2, null) : ("PP", 2, "bang"), (run.Results, run.AttemptAt(1), run.ErrorAt(1)));
+        // A pass that ran again is a pass, and no second try (#231).
+        Assert.Equal(newestLast ? ("FP", null, null) : ("PP", 2, "bang"), (run.Results, run.AttemptAt(1), run.ErrorAt(1)));
     }
 
     [Fact]
@@ -1059,7 +1060,8 @@ public class HistoryRewriteTests : IDisposable
         var ledger = Read();
         var run = ledger.LatestRun("Suite")!;
         var names = ledger.Roster(run.RosterHash)!.Names;
-        Assert.Equal(("PPP", '3'), (string.Concat(names.Zip(run.Results).OrderBy(p => p.First).Select(p => p.Second)), run.Attempts[names.ToList().IndexOf("List orders")]));
+        // It failed and passed, and the pass that ran again is no third try (#231).
+        Assert.Equal(("PPP", '2'), (string.Concat(names.Zip(run.Results).OrderBy(p => p.First).Select(p => p.Second)), run.Attempts[names.ToList().IndexOf("List orders")]));
         Assert.All(Enumerable.Range(0, 3), i => Assert.NotNull(run.CallSetAt(i)));
         Assert.Empty(HistoryLedgerReader.Verify(Ledger));
 

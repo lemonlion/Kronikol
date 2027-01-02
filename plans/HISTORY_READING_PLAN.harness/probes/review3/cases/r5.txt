@@ -1,0 +1,36 @@
+case R1 two projects in one folder under one report name; the retry of the first is not in the artifact, the last process says that it ran
+run job t1=F!boom,z=P
+run job t1=P minute=1
+run job m=P minute=2 suite=Alpha.Tests
+copy job art
+delif art/runs/gh_1007_1-2
+merge out art
+record art
+ledger
+noledger
+import art
+ledger
+case R2 the other way round: it passed first, and the process that is missing failed it
+run job t1=P,z=P
+run job t1=F!boom minute=1
+run job m=P minute=2 suite=Alpha.Tests
+copy job art
+delif art/runs/gh_1007_1-2
+merge out art
+record art
+ledger
+noledger
+import art
+ledger
+case R3 pruned by KeepRuns on a run of four processes
+run job t1=F!boom,z=P keep=1
+run job t1=P minute=1 keep=1
+run job m=P minute=2 suite=Alpha.Tests keep=1
+run job m=P minute=3 suite=Alpha.Tests keep=1
+ls job
+merge out job
+record job
+ledger
+noledger
+import job
+ledger

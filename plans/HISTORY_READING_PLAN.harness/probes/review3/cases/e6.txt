@@ -1,0 +1,23 @@
+case E6 two report names, two processes killed before their Run.json: the smallest I found
+run job z=P report=Unit
+run job c=P minute=1 report=Contract
+run job a=F!boom minute=2 report=Unit wrote=data+fragment+other
+run job c=P minute=3 report=Contract wrote=data+fragment+other
+run job z=P minute=4 report=Unit
+before job
+merge out job
+alone job art Unit
+merge out2 art
+record job
+ledger
+noledger
+import job
+ledger
+case E7 one killed (control)
+run job z=P report=Unit
+run job c=P minute=1 report=Contract
+run job a=F!boom minute=2 report=Unit wrote=data+fragment+other
+run job c=P minute=3 report=Contract
+run job z=P minute=4 report=Unit
+before job
+merge out job

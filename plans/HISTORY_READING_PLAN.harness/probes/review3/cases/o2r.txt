@@ -1,0 +1,18 @@
+case O4r read by the branch
+fetch $LAB/old/o4A A
+fetch $LAB/old/o4B B
+import A B
+ledger
+noledger
+record A B
+ledger
+merge out A B
+case O5r read by the branch
+fetch $LAB/old/o5A A
+fetch $LAB/old/o5B B
+import A B
+ledger
+noledger
+record A B
+ledger
+merge out A B

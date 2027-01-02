@@ -421,6 +421,10 @@ public static partial class QueryCommand
         IReadOnlyList<ScenarioEntry> fresh)
     {
         var rows = new List<string>();
+        // What a scenario called that a merge put back without its calls (#231) nobody here knows: it is no loss, and no gain.
+        var unknown = matched.Count(m => m.Then.CallsUnknown || m.Now.CallsUnknown);
+        if (unknown > 0)
+            matched = [.. matched.Where(m => !m.Then.CallsUnknown && !m.Now.CallsUnknown)];
         if (matched.Count == 0)
             return rows;
 
@@ -479,6 +483,8 @@ public static partial class QueryCommand
             var freshCalls = Requests(fresh).Values.Sum();
             if (freshCalls > 0)
                 parts.Add($"{freshCalls} calls in {fresh.Count} new scenario(s)");
+            if (unknown > 0)
+                parts.Add($"{unknown} scenario(s) whose calls are not in one of the two reports");
             if (parts.Count > 0)
                 rows.Add("not compared: " + string.Join(", ", parts));
         }
@@ -757,7 +763,7 @@ public static partial class QueryCommand
             }
 
             // The run diff prints every section at once, cut for the terminal; --json is the uncut list.
-            // Paging rows that render under five headings is a feature, not a fix (plans/DIFF_BODY_CALL_PAIRING_PLAN.md Q9).
+            // Paging rows that render under six headings is a feature, not a fix (plans/DIFF_BODY_CALL_PAIRING_PLAN.md Q9).
             if (options.Given.FirstOrDefault(flag => flag is "--offset" or "--limit") is { } paging)
             {
                 Refuse(error, RefusalKinds.Usage, $"The run diff does not read {paging}, so it is refused rather than ignored: it prints every change at once, and --json lists every row uncut.");
@@ -861,7 +867,7 @@ public static partial class QueryCommand
             note($"! {repeated} scenarios share a stableId (repeated rows or retries) — matched in order");
 
         // Records, not pre-rendered strings. The text below renders them back byte for byte; a
-        // string is the one thing `items` cannot make structure out of, and these six sections are
+        // string is the one thing `items` cannot make structure out of, and these seven sections are
         // the whole content of a run diff.
         var broke = new List<RunChange>();
         var fixedUp = new List<RunChange>();
@@ -917,11 +923,15 @@ public static partial class QueryCommand
             .SelectMany(entry => entry.Value.Skip(after.TryGetValue(entry.Key, out var nowGroup) ? nowGroup.Count : 0))
             .ToArray();
 
-        var goneRows = gone
-            .Select(scenario => new RunChange("gone", scenario.Address, scenario.StableId, scenario.Suite, scenario.Name,
+        // A merge can know that it lacks some of what a run of the suite ran (#231): one that is not in it was not taken out of the suite.
+        List<RunChange> NotThere(string kind, bool isMissing) => gone.Where(scenario => right.LacksSomeOf(scenario.Suite) == isMissing)
+            .Select(scenario => new RunChange(kind, scenario.Address, scenario.StableId, scenario.Suite, scenario.Name,
                 scenario.Result, scenario.ErrorMessage, null, null,
                 $"  {QueryWriter.OneLine(scenario.Name, 80)}{scenario.InSuite}"))
             .ToList();
+        var (goneRows, missingRows) = (NotThere("gone", isMissing: false), NotThere("missing", isMissing: true));
+        if (freshScenarios.Exists(scenario => left.LacksSomeOf(scenario.Suite)))
+            note("! the old report is a merge that lacks some of what its run ran, so a scenario that reads as new may have been in that run");
 
         var leftCarries = ReportScanner.CarriesInteractions(left);
         var rightCarries = ReportScanner.CarriesInteractions(right);
@@ -934,7 +944,7 @@ public static partial class QueryCommand
                 note("! old: a mergeable file written before 3.1.0 carries no interactions — tracked calls not compared");
             if (!rightCarries)
                 note("! new: a mergeable file written before 3.1.0 carries no interactions — tracked calls not compared");
-            writer.Count(broke.Count + fixedUp.Count + fresh.Count + slower.Count + goneRows.Count);
+            writer.Count(broke.Count + fixedUp.Count + fresh.Count + slower.Count + goneRows.Count + missingRows.Count);
             return 0;
         }
 
@@ -942,14 +952,16 @@ public static partial class QueryCommand
         Section("Fixed", fixedUp);
         Section("New", fresh);
         Section("Slower", slower);
-        if (goneRows.Count > 0)
+        foreach (var (title, rows) in new[] { ($"Gone ({goneRows.Count}):", goneRows), ($"Missing ({missingRows.Count}), as the new report is a merge that lacks some of what its run ran:", missingRows) })
         {
-            writer.Line($"Gone ({goneRows.Count}):");
-            foreach (var row in goneRows.Take(10))
+            if (rows.Count == 0)
+                continue;
+            writer.Line(title);
+            foreach (var row in rows.Take(10))
                 writer.Line(row.Text);
             // Cut at ten with nothing said but the count in the heading.
-            if (goneRows.Count > 10)
-                writer.Line($"  … {goneRows.Count - 10} more (--json lists every row)");
+            if (rows.Count > 10)
+                writer.Line($"  … {rows.Count - 10} more (--json lists every row)");
             writer.Line();
         }
 
@@ -974,17 +986,17 @@ public static partial class QueryCommand
             writer.Line();
         }
 
-        if (broke.Count == 0 && fixedUp.Count == 0 && fresh.Count == 0 && slower.Count == 0 && goneRows.Count == 0 && trackingRows.Count == 0)
+        if (broke.Count == 0 && fixedUp.Count == 0 && fresh.Count == 0 && slower.Count == 0 && goneRows.Count == 0 && missingRows.Count == 0 && trackingRows.Count == 0)
             note(leftCarries && rightCarries
                 ? "no change in results, timings or tracked calls"
                 : "no change in results or timings");
 
         // One flat `items`, each row saying which kind of change it is - the text renders the same
-        // rows under five headings, but a heading is a layout, not a field. Uncapped here on purpose:
+        // rows under six headings, but a heading is a layout, not a field. Uncapped here on purpose:
         // the Take(15)/Take(10) above keep the terminal readable, and a script asked for everything.
         writer.Data("left", new { report = left.Path, startTime = left.StartTime, scenarios = left.Scenarios.Count(s => !s.NotATest), failed = left.Scenarios.Count(s => s.Failed && !s.NotATest) });
         writer.Data("right", new { report = right.Path, startTime = right.StartTime, scenarios = right.Scenarios.Count(s => !s.NotATest), failed = right.Scenarios.Count(s => s.Failed && !s.NotATest) });
-        foreach (var change in broke.Concat(fixedUp).Concat(fresh).Concat(slower).Concat(goneRows))
+        foreach (var change in broke.Concat(fixedUp).Concat(fresh).Concat(slower).Concat(goneRows).Concat(missingRows))
             writer.Item(new
             {
                 kind = change.Kind,

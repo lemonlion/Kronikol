@@ -989,6 +989,35 @@ public class RunRotationTests : IDisposable
         Assert.Equal(LocalId(2), Manifest().Run);
     }
 
+    /// <summary>
+    /// A virus scanner reads what a run has just written and holds it for a moment, and the retry extension's next process starts in that moment. Windows then refuses to move the file, or
+    /// lets it be moved and refuses to rename the folder it is in.
+    /// </summary>
+    [Theory]
+    [InlineData(FileShare.Read)]
+    [InlineData(FileShare.ReadWrite | FileShare.Delete)]
+    public void A_report_that_is_held_for_a_moment_is_kept(FileShare shares)
+    {
+        Assert.SkipUnless(OperatingSystem.IsWindows(), "only Windows refuses to move a file that a reader holds (plan §11.1b)");
+        Run(ExecutionResult.Failed);
+        var scanner = new FileStream(Path.Combine(Reports, "TestRunReport.krkl"), FileMode.Open, FileAccess.Read, shares);
+        var refused = 0;
+        RunRotation.RefusedForTests.Value = () => { if (++refused == 3) scanner.Dispose(); };
+        try
+        {
+            var (_, diagnostics) = Run(ExecutionResult.Passed);
+
+            Assert.DoesNotContain(diagnostics, d => d.Kind == DiagnosticKind.ReportRotationFailed);
+            Assert.Equal(3, refused);
+            Assert.True(File.Exists(Path.Combine(Runs, LocalName(1), "TestRunReport.krkl")));
+        }
+        finally
+        {
+            RunRotation.RefusedForTests.Value = null;
+            scanner.Dispose();
+        }
+    }
+
     [Fact]
     public void A_later_file_held_open_puts_the_staged_files_back_where_they_were()
     {

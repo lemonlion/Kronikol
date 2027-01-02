@@ -1,0 +1,45 @@
+case K1 stand-ins: the last process died, another suite's and another name's reports about
+run job a=F!boom,z=P
+run job a=P minute=1 dies
+mergedon 7
+merge out job +diag
+case K2 the same, merged on another machine, beside another shard of the run
+run job a=F!boom,z=P
+run job a=P minute=1 dies
+run other m=P
+merge out job other +diag
+case K3 the same with nothing that says which run
+run job a=F!boom,z=P
+run job a=P minute=1 dies
+trymerge out job
+case K4 two suites in one folder, the last one died
+run job a=F!boom,z=P
+run job m=F!bang suite=Alpha.Tests minute=1
+run job a=P minute=2 dies
+mergedon 7
+merge out job +diag
+record job
+ledger
+noledger
+import job
+ledger
+case K5 the last died after its fragment, which says what it ran
+run job a=F!boom,z=P
+run job a=P,q=F minute=1 wrote=fragment
+mergedon 7
+merge out job +diag
+record job
+ledger
+noledger
+import job
+ledger
+case K6 the last died after its data file: no Run.json, no fragment of its own
+run job a=F!boom,z=P
+run job a=P,q=F minute=1 wrote=data
+mergedon 7
+merge out job +diag
+record job
+ledger
+noledger
+import job
+ledger

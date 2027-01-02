@@ -1,0 +1,26 @@
+case C1 two target frameworks in one folder, then a project that names no suite: which report is "Report N"?
+run one a=P,b=P host=net8.0_linux_x64
+run one a=P,b=P minute=1 host=net10.0_linux_x64
+run two m=P suite=none
+rawmerge one two -o out/Combined.html
+diags out Combined
+case C2 two steps with two titles, then merged
+run job a=P,b=P title=Unit_tests
+run job c=P minute=1 title=Integration_tests
+rawmerge job -o out/Combined.html
+root out Combined
+diags out Combined
+case C3 two folders with two titles (control)
+run one a=P,b=P title=Unit_tests
+run two c=P minute=1 title=Integration_tests
+rawmerge one two -o out/Combined.html
+case C4 step 1 of 10 tests stops at the first failure, which the retry passes, alone, with an expected count of its own
+run job a=F!boom expected=10 specs
+run job a=P minute=1 expected=1 specs
+rawmerge job -o out/Combined.html
+root out Combined
+case C5 the same with one that passed beside it (control)
+run job a=F!boom,b=P expected=10 specs
+run job a=P minute=1 expected=1 specs
+rawmerge job -o out/Combined.html
+root out Combined

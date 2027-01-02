@@ -175,7 +175,8 @@ public static class HistoryJson
     /// A fragment document, indented, with the run's calls before any rule (<see cref="HistoryRawCalls"/>) and the host it
     /// ran on (<see cref="HistoryHost"/>).
     /// </summary>
-    internal static string Fragment(HistoryRoster roster, HistoryRun run, string generator, HistoryShapes? shapes, HistoryRawCalls? rawCalls, string? host = null)
+    internal static string Fragment(HistoryRoster roster, HistoryRun run, string generator, HistoryShapes? shapes, HistoryRawCalls? rawCalls, string? host = null,
+        IReadOnlyList<string?>? testKeys = null, string? report = null, string? resultsHash = null, object[]? earlierProcesses = null, string? processId = null)
     {
         ArgumentNullException.ThrowIfNull(roster);
         ArgumentNullException.ThrowIfNull(run);
@@ -228,6 +229,21 @@ public static class HistoryJson
                     writer.WriteRawValue("[" + string.Join(",", order.Select(i => i.ToString(CultureInfo.InvariantCulture))) + "]", skipInputValidation: true);
                 writer.WriteEndArray();
                 writer.WriteEndObject();
+            }
+            // What the processes of one run are laid over each other by (#231): the id the process gave itself, the report it wrote, what became of its tests, one id a position, a
+            // dash where there is none, and the processes before this one. An older reader passes over them, as it reads a fragment's members by name.
+            if (processId is not null)
+                writer.WriteString("processId", processId);
+            if (report is not null)
+                writer.WriteString("report", report);
+            if (resultsHash is not null)
+                writer.WriteString("resultsHash", resultsHash);
+            if (testKeys is not null)
+                writer.WriteString("testIds", string.Join(' ', testKeys.Select(key => key ?? "-")));
+            if (earlierProcesses is { Length: > 0 })
+            {
+                writer.WritePropertyName("earlierProcesses");
+                Reports.EarlierProcess.Write(writer, earlierProcesses);
             }
             writer.WriteEndObject();
         }
@@ -978,13 +994,27 @@ public static class HistoryJson
             run = run with { PartialThreshold = threshold.GetDouble() };
         if (root.TryGetProperty("reordered", out var reordered) && reordered.ValueKind == JsonValueKind.True)
             run = run with { KeepsOrder = true };
+        var report = OptionalString(root, "report");
+        var earlier = Reports.EarlierProcess.Parse(root, report, run.Suite, OptionalString(root, "host"));
         return new HistoryFragment(version, roster, run, shapes)
         {
             Generator = OptionalString(root, "generator"),
             Host = OptionalString(root, "host"),
-            RawCalls = ParseRawCalls(root, roster.Ids.Count)
+            RawCalls = ParseRawCalls(root, roster.Ids.Count),
+            Report = report,
+            Process = report is null ? null : Reports.EarlierProcess.NumberAfter(earlier),
+            ProcessId = OptionalString(root, "processId"),
+            ResultsHash = OptionalString(root, "resultsHash"),
+            TestKeys = ParseTestKeys(root, roster.Ids.Count),
+            EarlierProcesses = earlier
         };
     }
+
+    /// <summary>The fragment's <c>testIds</c>, null when it has none or they are not one a position.</summary>
+    private static string?[]? ParseTestKeys(JsonElement root, int positions) =>
+        OptionalString(root, "testIds") is { } text && text.Split(' ', StringSplitOptions.RemoveEmptyEntries) is var keys && keys.Length == positions
+            ? [.. keys.Select(key => key == "-" ? null : key)]
+            : null;
 
     private static HistoryLine ParseElement(JsonElement element)
     {

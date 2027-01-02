@@ -1,0 +1,18 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- The reviewer's case language, against a copy of the worktree's build that nothing changes. -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType><TargetFramework>net10.0</TargetFramework><AssemblyName>Kronikol.Tests</AssemblyName><RootNamespace>Kronikol.Tests</RootNamespace>
+    <Nullable>enable</Nullable><ImplicitUsings>enable</ImplicitUsings><LangVersion>latest</LangVersion><NoWarn>$(NoWarn);CS1591;NU1903;CS8632;MSB3277;CS8981;CS0436</NoWarn>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems><ManagePackageVersionsCentrally>false</ManagePackageVersionsCentrally><IsPackable>false</IsPackable>
+    <RunAnalyzers>false</RunAnalyzers><B>$(MSBuildThisFileDirectory)../lib</B>
+  </PropertyGroup>
+  <ItemGroup>
+    <Using Include="Xunit" />
+    <Compile Include="*.cs" />
+    <PackageReference Include="xunit.v3.assert" Version="3.2.2" /><PackageReference Include="AngleSharp" Version="1.5.0" />
+    <Reference Include="Kronikol"><HintPath>$(B)/Kronikol.dll</HintPath></Reference>
+    <Reference Include="Kronikol.Tool"><HintPath>$(B)/Kronikol.Tool.dll</HintPath></Reference>
+    <Reference Include="Kronikol.Extensions.Otlp"><HintPath>$(B)/Kronikol.Extensions.Otlp.dll</HintPath></Reference>
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+  </ItemGroup>
+</Project>

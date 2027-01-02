@@ -1,0 +1,14 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- The proto build of the libraries, referenced as they are: nothing of them is rebuilt here. -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType><TargetFramework>net10.0</TargetFramework><AssemblyName>Kronikol.Tests</AssemblyName><RootNamespace>Probe</RootNamespace>
+    <Nullable>enable</Nullable><ImplicitUsings>enable</ImplicitUsings><LangVersion>latest</LangVersion><NoWarn>$(NoWarn);CS1591;NU1903;CS8632</NoWarn><EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+    <ManagePackageVersionsCentrally>false</ManagePackageVersionsCentrally>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="../src/*.cs" />
+    <Reference Include="Kronikol"><HintPath>../../proto/probe/bin/Release/net10.0/Kronikol.dll</HintPath></Reference>
+    <Reference Include="Kronikol.Tool"><HintPath>../../proto/probe/bin/Release/net10.0/Kronikol.Tool.dll</HintPath></Reference>
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+  </ItemGroup>
+</Project>

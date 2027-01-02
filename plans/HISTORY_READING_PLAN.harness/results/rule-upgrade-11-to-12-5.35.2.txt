@@ -1,0 +1,6 @@
+  own    : 1 behaviour changed (3 runs recorded in the main stream; flakiness and duration verdicts need 5); id gh:2004:1, suite fixture, stream main, rule 12, partial False, absent 0, new deps 0, deps 3, positions 5
+  merged : nothing changed (3 runs recorded in the main stream; flakiness and duration verdicts need 5); id gh:2004:1, suite fixture, stream main, rule 12, partial False, absent 0, new deps 0, deps 3, positions 5
+  A real change in the last run                verdict BehaviourChanged -> Stable
+      evidence   : the calls in gh:2003:1 were fingerprinted by an earlier rule; behaviour is compared from the next run; passed in every one of the last 4 runs with a verdict
+  4 of 5 positions read the same on every field
+  'earlier rule' evidence: own 0, merged 5

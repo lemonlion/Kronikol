@@ -4,6 +4,102 @@ All notable changes to this project will be documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/), and this project adheres to [Semantic Versioning](https://semver.org/).
 
+## [5.47.1] - 2027-01-02
+
+A patch (5.47.0 to 5.47.1): bug fixes, and nothing new to call. A run whose tests ran in several processes, a retry extension's or
+two steps of one job, merges as the run it was (#231, `plans/HISTORY_READING_PLAN.md` R1). What files and verdicts say
+differently is under Changed. The settings a host gives history in code, which #231 also asks for, are the plan's second
+release.
+
+### Fixed
+
+- **A failing run merged green.** A second process of a run writes its report over the first one's, which is kept under
+  `runs/`. `kronikol merge` skips `runs/`, so where one job ran its tests in two steps the merged report held what the last step
+  ran and nothing else, and said nothing: a failure of the first step was nowhere in it. The merge now puts the run
+  together again: each scenario once, from the process that gave its last verdict, in the order the run first ran them, and with
+  the tries it took. Where the earlier process's report is beneath the one on top it is put back whole. Where it is not,
+  which is every merge that is given the data files alone, what that process failed is put back as a row with its name and
+  its error, from what the later process wrote down of it, and a warning says what else is missing. The exit code stays 0. The
+  wiki's
+  [A job that ran its tests more than once](https://github.com/lemonlion/Kronikol/wiki/Merging-Parallel-Reports#a-job-that-ran-its-tests-more-than-once)
+  has the four paths to upload so that nothing is.
+- **A process that was killed while it wrote its report** left none, and what its run had before was not read. The newest report kept
+  beneath it is read in its place if it is of the run being merged, with a warning. The same goes for one of two reports that share a
+  folder. An `-o` that names a kept report the merge reads is refused, as one that names any other input is.
+- **The report before a retry's could be lost on Windows.** A virus scanner or an indexer holds a file it reads for a moment, and a run that started right after another gave up moving that one's files
+  into `runs/` at the first refusal, and wrote over them. It asks again for up to a second.
+- **Two target frameworks, or two test projects, that write into one reports folder** merged as the later one alone. Each is
+  a report of its own in the merge now. `kronikol history record`, and a run that writes the ledger itself, took the second framework for a
+  retry of the first, so a test that failed on .NET 8 alone read as a pass on its second try. Each is a leg of the run there
+  too, and so are two frameworks that write into folders of their own and into one ledger.
+- **A failure and then a skip was recorded as a skip,** by `history record` and by a run that writes the ledger itself. A second
+  step whose tests skip themselves for want of an environment took the place of the first one's failure, or of its pass.
+- **A test that passed both times was recorded as retried,** and read `flaky`, where the suite was run whole again. A try counts
+  where the one before it failed.
+- **A run that recovered was recorded as failed** where two rows of a data-driven test share a `stableId` and the second had
+  failed: a retry's pass was laid over the first row's. The rows are told apart by the id the framework gives each test. Where
+  that does not say which of them ran again, the failure stays.
+- **A clock that was set back between two processes** put the first one's results over the second's. The processes say in which order they
+  ran.
+- **A run that writes the ledger itself left its line as it was** where the line had ended later than the run, by a clock set back or by another
+  framework's process that ran beside it, and said nothing. And a suite that a job ran in two halves stayed a partial run in that line for good.
+- **One artifact downloaded into two folders was two shards to `history record`,** so the line held its scenarios twice and the next
+  run read them as absent. It is counted once, as a merge counts it, and the record says so. So is another job's process that is
+  there by itself and beneath a later one's report as well, on an agent that keeps its workspace.
+- **`kronikol history import` recorded the last process alone** where nothing of the ones before it was kept, as a whole run. It reads what the
+  report says of them, as `record` reads the fragment, and says how many scenarios are not known. A folder that holds a merged report beside
+  its run's own counts the first try once. And where the last process was killed after its fragment and before its report, the import wrote
+  a whole, green line of the ones before it, whatever that one had failed. It reads the fragment.
+- **A report that a step had moved into a folder of its own was said to be missing** by a merge that was given that folder as well, as its run's `Run.json`
+  lists it where it no longer is.
+- **A merged scenario could get another `stableId` than its report has,** and then read `new` against the ledger: a row with a
+  null example value, which a compressed file leaves out, and the scenarios of two features shown under one name. The merge
+  keeps the ids its reports hold.
+- **A row of a table whose values Kronikol reads out of the test's name** (`Adds a line (sku: a)`) had one `stableId` on its run's page and another in the
+  data file, so a link made of the id that `kronikol query`, `Failures.md` or the ledger gives did not find the row. The page has the data file's.
+- **The merged component diagram counted the calls of a scenario the merge had dropped** as a copy: `6 calls across 6 tests` over
+  a file that holds 4 calls of 4 scenarios. So did each suite's own diagram in a merge of several test projects.
+- **A run of two processes was judged partial by the default** and not by its host's `HistoryPartialThreshold`, which `history record` lost
+  where it laid the two over each other.
+- **A run whose processes used different `HistoryShapeTemplates`** claimed the first one's for all of its fingerprints where the two had no ledger to
+  find a rule in common by, which is a suite's first recorded run, and the next run read `behaviour changed` with not one call changed. The line
+  claims the patterns most of its scenarios were recorded under, and the others have no fingerprint in that line.
+
+### Changed
+
+- **A merge that read green can read red** with no change to a workflow, where a run's earlier process failed something. That run was failing
+  before as well.
+- **The history gate over a merged report sees a retry in a second process,** so with `--fail-on flaky`, which is off by default, it can
+  start to fail.
+- **The ledger's next lines differ from the ones before** for a suite that is run twice under one run id: no second try for what passed both
+  times, and a pass or a failure where a later skip stood. The lines it has stay as they are.
+- **Two target frameworks are two legs in the ledger** where they share a suite name and a run id. The first run after the upgrade reads the second
+  framework's scenarios as new, once. A gate or a query over a folder both wrote into reads the last framework's report alone until the plan's second
+  release, and says of the other's scenarios that they are absent. A `SuiteName` for each keeps them apart altogether.
+- **A run under one `HistoryRunId` more than a day after the last one that had it takes that one's line,** in a ledger the run writes itself. It was laid
+  over it as a retry, however many days lay between them.
+- **Two suites that share a reports folder are both in the merge,** each read against its own history.
+- **A merge that knows it lacks tests writes no Specifications,** as one that holds fewer than `ExpectedTestCount` writes none: an earlier process of a
+  run had tests that are in none of the reports it was given. They described the system without those tests.
+- **A test whose name changes from process to process** (a new Guid, or the time in it) has another id each time, so its failure stays red after
+  a retry that passed.
+- **A run's files say more** where another process can follow it under the same run id, which is on CI and wherever the host sets
+  `HistoryRunId`. `Run.json` gains an id that each process makes up for itself, the report's name, the host, which process of the run it is, the result of each
+  scenario by its id, and what failed, with the start of each error; `History.run.json` gains that id, the report's name and its tests' ids, eight digits each; and both,
+  with the mergeable data file, gain `earlierProcesses` where there were any. So two runs that did the same no longer write the same bytes into those two. The data file of a run of one
+  process has the bytes it had. A merged data file marks a failure put back without its steps as `callsUnknown`, and itself as `partial` where it is known to lack scenarios, in `suites`
+  for each suite that is true of: `kronikol query diff` lists those as missing, and not as gone. Older tools read all of them.
+
+### Tests
+
+- `ProcessesToldApartTests`, `ProcessesThatDiedTests`, `RecordOfProcessesTests`, `ImportOfProcessesTests`, `MergePutsProcessesBackTests`, `EarlierProcessTests` and
+  `RunProcessesTests` write each process with the generator itself and ask the commands a person runs; most cases ask all of them, and hold them to one answer.
+- 6,000 runs made at random, each written down process by process and read with some of the files gone, fail exactly what they fail whole.
+- Three independent reviews, each of the one before's fixes as well, found forty-five faults, and the worst of them lost a failure. All but three are fixed, each with a fact that failed first; those
+  three are limits that the plan and the wiki name.
+- 294 deliberate breaks of the rules above: these facts catch 291, and the other three change nothing that can be seen from outside. The facts written for what the first run of them let through found
+  three more faults, which are fixed.
+
 ## [5.47.0] - 2027-01-02
 
 A minor (5.46.2 to 5.47.0): a new option, `SpannerTrackingOptions.MaxRequestRows`, and values in a Spanner call's note that no release recorded before. Closes #203

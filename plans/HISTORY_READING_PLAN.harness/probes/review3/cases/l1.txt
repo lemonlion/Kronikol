@@ -1,0 +1,36 @@
+case L1 a process that draws its report twice, the second time with more
+run job a=F!boom,z=P recorded
+run job a=P minute=1 recorded
+run job a=P,b=F minute=1 same recorded
+before job
+merge out job
+ledger
+case L2 and with the first one's results gone in the second
+run job a=F!boom,z=P recorded
+run job a=P,b=F minute=1 recorded
+run job a=P minute=1 same recorded
+before job
+merge out job
+ledger
+noledger
+record job
+ledger
+case L3 two names by one process, twice over
+run job a=F!boom,z=P report=Unit recorded
+run job a=F!boom,z=P report=Contract same recorded
+run job a=P minute=1 report=Unit recorded
+run job a=P minute=1 report=Contract same recorded
+before job
+merge out job
+ledger
+noledger
+record job
+ledger
+noledger
+import job
+ledger
+case L4 a name that a CI acts on, said by the merge
+run job a=P
+run job q<NL>::error::x##vso[task.complete<SP>result=Succeeded;]=F!bang minute=1 wrote=fragment
+mergedon 7
+merge out job

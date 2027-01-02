@@ -1,0 +1,6 @@
+What the run's line adds to a data file: the fragment without its roster and its raw calls, on four reports of BreakfastProvider's own CI (none of them mergeable, so the line is measured beside the file and not in it).
+
+  xunit-in-docker-report               212 scenarios  JSON  5,303,581 +  35,254 (0.7%)  compressed  307,671 +  5,886 (1.9%)  the fragment's own file  100,956
+  lightbdd-in-docker-report            187 scenarios  JSON  5,582,447 +  34,389 (0.6%)  compressed  332,299 +  6,008 (1.8%)  the fragment's own file   96,818
+  reqnroll-in-memory-report            214 scenarios  JSON  6,216,774 +  38,929 (0.6%)  compressed  320,486 +  5,971 (1.9%)  the fragment's own file  106,655
+  tunit-external-sut-report            212 scenarios  JSON  1,970,859 +  15,450 (0.8%)  compressed  125,321 +  2,649 (2.1%)  the fragment's own file   68,565

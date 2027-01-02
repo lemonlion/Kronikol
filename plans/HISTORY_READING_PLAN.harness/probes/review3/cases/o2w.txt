@@ -1,0 +1,17 @@
+case O4w 5.45.4: A's unit test fails in its first step; each job's second step skips itself; another project's is on top of A
+run A t1=F!boom,t2=P ms=1500
+run A i1=S,i2=S minute=1
+run A m=P minute=2 suite=Alpha.Tests
+run B t1=P,t2=P ms=1700
+run B i1=S,i2=S minute=1
+run B k=P minute=2
+store A $LAB/old/o4A
+store B $LAB/old/o4B
+case O5w A's first step fails and is skipped by the second job's twin: one name, steps of two
+run A t1=F!boom,t2=P ms=1500
+run A i1=S,i2=S minute=1
+run B t1=P,t2=P ms=1700
+run B i1=S,i2=S minute=1
+run B k=P minute=2
+store A $LAB/old/o5A
+store B $LAB/old/o5B

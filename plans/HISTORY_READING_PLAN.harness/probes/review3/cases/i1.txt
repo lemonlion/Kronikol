@@ -1,0 +1,55 @@
+case I1 a job's folder with a merge of it written beside the reports, merged again
+run job a=F!boom,z=P
+run job a=P,c=F minute=1
+merge job job
+ls job
+merge out job +diag
+import job
+ledger
+case I2 the recipe's three paths, two report names: Run.json, runs/*/Run.json and the data files, no fragments
+run job z=P,y=P report=Unit
+run job c=P minute=1 report=Contract
+run job a=F!boom,b=P minute=2 report=Unit
+run job a=P minute=3 report=Unit
+frags job fr
+copy job art
+delif art/History.run.json
+delif art/runs/gh_1007_1/History.run.json
+delif art/runs/gh_1007_1-2/History.run.json
+before art
+ls art
+merge out art
+import art
+ledger
+case I3 the runner's own tries and a process's
+run job a=F@3!boom,b=P@2
+run job a=F@2,b=P minute=1
+run job a=P@2 minute=2
+merge out job
+alone job art
+merge out2 art
+record job
+ledger
+noledger
+import job
+ledger
+case I4 not a test rows: the traffic of each ingest
+run job a=F!boom,traffic=N
+run job a=P,traffic=N minute=1
+run job c=P,traffic=N minute=2
+merge out job
+alone job art
+merge out2 art
+record job
+ledger
+noledger
+import job
+ledger
+case I5 bypassed and skipped after a failure
+run job a=F!boom,b=A,c=P
+run job a=B,b=P,c=S minute=1
+merge out job
+alone job art
+merge out2 art
+record job
+ledger

@@ -127,7 +127,14 @@ public static class HistoryLedgerWriter
     /// still append-only to everybody but the run amending itself. A line whose <c>at</c> is not earlier
     /// than the run's is the same attempt written twice, and stays a duplicate.</para>
     /// </summary>
-    public static HistoryAppendResult Amend(string path, HistoryRoster roster, HistoryRun run, string generator, HistoryLockBudget? budget = null, HistoryShapes? shapes = null)
+    public static HistoryAppendResult Amend(string path, HistoryRoster roster, HistoryRun run, string generator, HistoryLockBudget? budget = null, HistoryShapes? shapes = null) =>
+        Amend(path, roster, run, generator, budget, shapes, knows: null);
+
+    /// <summary>
+    /// The same, for a process that knows which of its run ran before it, whose results the line holds (<see cref="AmendingProcess"/>): the line's time does not say whether the run is in it, its
+    /// rows do.
+    /// </summary>
+    internal static HistoryAppendResult Amend(string path, HistoryRoster roster, HistoryRun run, string generator, HistoryLockBudget? budget, HistoryShapes? shapes, AmendingProcess? knows)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(path);
         ArgumentNullException.ThrowIfNull(roster);
@@ -151,20 +158,21 @@ public static class HistoryLedgerWriter
                     return AppendLocked(stream, path, index, roster, run, generator, attempts, shapes);
 
                 var existing = found.Run;
-                if (existing.At >= run.At || index.RosterLine(existing.RosterHash) is not { } existingRoster)
+                if (knows is null && existing.At >= run.At || index.RosterLine(existing.RosterHash) is not { } existingRoster)
                     return new HistoryAppendResult(HistoryAppendOutcome.Duplicate, $"run {run.Id} of suite {run.Suite ?? "(null)"} is already in the ledger", attempts);
 
                 var (first, firstShapes) = HistorySmallerLines.Spelled(existing, index.Known, index.Shapes);
                 // A line in the larger form can be one for a shard on an older Kronikol, which an older tool's does not name: it stays in that form.
                 if (HistorySmallerLines.MayBe(existing) && !HistorySmallerLines.MayBeWritten(existing))
                     first = first with { OldestGenerator = "" };
-                var combined = HistoryFold.Attempts([
-                    new HistoryFragment(HistoryFormat.Version, index.Known.Name(existingRoster), first, firstShapes),
-                    new HistoryFragment(HistoryFormat.Version, roster, run, shapes)
-                ]);
+                var (line, own) = (new HistoryFragment(HistoryFormat.Version, index.Known.Name(existingRoster), first, firstShapes), new HistoryFragment(HistoryFormat.Version, roster, run, shapes));
+                if (knows?.IsWrittenAgain(line, own) == true)
+                    return new HistoryAppendResult(HistoryAppendOutcome.Duplicate, $"run {run.Id} of suite {run.Suite ?? "(null)"} is already in the ledger", attempts);
+                var combined = knows is null ? HistoryFold.Attempts([line, own]) : knows.Over(line, own);
                 // The earlier attempt judged whether the run was partial against the ledger; the retry is a
-                // handful of scenarios and would be "partial" by any measure. The run is what attempt 1 was.
-                var amended = combined.Run with { Partial = existing.Partial };
+                // handful of scenarios and would be "partial" by any measure. The run is what attempt 1 was, unless
+                // that one was a part of the suite and this is another: then both together are judged.
+                var amended = ReferenceEquals(combined, own) ? run : combined.Run with { Partial = existing.Partial == false ? false : knows?.IsPartial?.Invoke(combined.Roster) ?? existing.Partial };
                 if (combined.Shapes is null)
                     amended = amended with { ShapesHash = null, CallSets = null };
 
@@ -174,8 +182,8 @@ public static class HistoryLedgerWriter
                 var after = found.At + found.Length;
                 var rest = HistoryLines.Bytes(stream, after, checked((int)(stream.Length - after)));
                 var text = new StringBuilder();
-                foreach (var line in LinesOf(combined.Roster, amended, combined.Shapes, index))
-                    text.Append(text.Length > 0 ? "\n" : "").Append(line);
+                foreach (var its in LinesOf(combined.Roster, amended, combined.Shapes, index))
+                    text.Append(text.Length > 0 ? "\n" : "").Append(its);
                 stream.Seek(found.At, SeekOrigin.Begin);
                 // In one write: between two, the new line would run into what is left of the next one's.
                 stream.Write([.. new UTF8Encoding(encoderShouldEmitUTF8Identifier: false).GetBytes(text.ToString()), .. rest.Length > 0 ? rest : "\n"u8]);
@@ -515,69 +523,56 @@ public static class HistoryFold
     /// and in the SAME reports directory. Those are not shards - shards hold different scenarios - and
     /// folding them as shards gives the retried scenario a second slot: a phantom scenario that reads as
     /// new in this run and absent in the next. Here a scenario run again keeps its one position, takes the
-    /// later attempt's result, and counts the attempts, which is what <c>attempts</c> has meant since v1
+    /// last verdict it was given, and counts its tries, which is what <c>attempts</c> has meant since v1
     /// and what the analyzer already reads as "passed on retry". A scenario only one attempt ran is kept
-    /// as it is.
+    /// as it is. What the attempts make of a scenario more than one ran, <see cref="RunProcesses"/> says.
     /// </summary>
     /// <param name="oldestFirst">The attempts, oldest first - by the run's <c>at</c>, never by path.</param>
-    public static HistoryFragment Attempts(IReadOnlyList<HistoryFragment> oldestFirst)
+    public static HistoryFragment Attempts(IReadOnlyList<HistoryFragment> oldestFirst) => Attempts(oldestFirst, idsHold: false);
+
+    /// <summary>The same, where an attempt that is not among these may have shown that a test keeps its framework's id from one to the next (<see cref="RunProcesses.Lay"/>).</summary>
+    internal static HistoryFragment Attempts(IReadOnlyList<HistoryFragment> oldestFirst, bool idsHold)
     {
         ArgumentNullException.ThrowIfNull(oldestFirst);
         if (oldestFirst.Count == 0) throw new ArgumentException("at least one attempt is needed", nameof(oldestFirst));
-        if (oldestFirst.Count == 1) return oldestFirst[0];
+        if (oldestFirst.Count == 1 && oldestFirst[0].RanAgain is null) return oldestFirst[0];
 
-        var positions = new Dictionary<(string Id, int Slot), int>();
-        var entries = new List<HistoryRosterEntry>();
-        var cells = new List<(char Result, int? Attempt, int? Duration, int? Calls, string? ShapeSet, string? ShapeOrdered, IReadOnlyList<string>? CallLines, string? Error)>();
         var deps = new SortedSet<string>(StringComparer.Ordinal);
         var anyDeps = false;
+        var rows = RunProcesses.Lay([.. oldestFirst.Select(attempt => (IReadOnlyList<ProcessRow>)[.. Enumerable.Range(0, attempt.Roster.Count)
+            .Select(i => new ProcessRow(attempt.Roster.Ids[i], attempt.TestKeys?[i], attempt.Run.ResultAt(i), attempt.Run.AttemptAt(i), attempt.RanAgain?[i], attempt.IsAnothers?[i] == true))])], idsHold);
         // The rule the line claims, one every attempt reaches (an attempt on an older package is reached through the
         // newer one's bridge, #192 R1), the rules it bridges besides, and each position as its attempt made it under each.
-        var foldRule = HistoryBridges.FoldRule(oldestFirst.Select(a => a.Run));
-        var bridgeRules = foldRule is null ? [] : HistoryBridges.FoldBridges(oldestFirst.Select(a => a.Run), foldRule);
-        var bridgeCells = bridgeRules.ToDictionary(r => r, _ => new List<HistoryBridges.Cell>(), StringComparer.Ordinal);
+        // Attempts that share none, a step with patterns of its own, say, cannot all have their fingerprints on a line that claims one: it claims the
+        // rule most of its rows can be read under, and a row of an attempt that does not reach that has none (#231).
+        var foldRule = HistoryBridges.FoldRule(oldestFirst.Select(a => a.Run)) ?? HistoryBridges.WidestRule(rows.Select(row => oldestFirst[row.Process].Run));
+        bool Reaches(HistoryRun run) => foldRule is null || run.ShapeSet is null || HistoryBridges.RulesOf(run).Contains(foldRule);
+        var bridgeRules = foldRule is null ? [] : HistoryBridges.FoldBridges(oldestFirst.Select(a => a.Run).Where(Reaches), foldRule);
+        var none = new HistoryBridges.Cell("", "", null, 0);
 
-        foreach (var attempt in oldestFirst)
+        var rosters = oldestFirst.Select(attempt => attempt.Roster.Entries().ToArray()).ToArray();
+        var entries = rows.Select(row => rosters[row.First.Process][row.First.Position]).ToList();
+        string[]? LinesOf(RunRow row) => oldestFirst[row.Process] is { Shapes: { } shapes } attempt && attempt.Run.CallSetAt(row.Position) is { } set
+            ? set.Select(shapes.At).OfType<string>().ToArray()
+            : null;
+        var lines = rows.Select(LinesOf).ToArray();
+        // A pass on a second try keeps the failure it recovered from - the evidence is the point.
+        string? ErrorOf(RunRow row) => oldestFirst[row.Process].Run.ErrorAt(row.Position) ?? (row.Failure is { } failure ? oldestFirst[failure.Process].Run.ErrorAt(failure.Position) : null);
+        var cells = rows.Select((row, n) =>
         {
-            var roster = attempt.Roster;
-            var run = attempt.Run;
-            var i = 0;
-            foreach (var entry in roster.Entries())
-            {
-                var lines = run.CallSetAt(i) is { } set && attempt.Shapes is { } shapes
-                    ? set.Select(shapes.At).Where(line => line is not null).Select(line => line!).ToArray()
-                    : null;
-                var under = foldRule is null || run.ShapeSet is null ? new HistoryBridges.Cell(run.ShapeSetAt(i), run.ShapeOrderedAt(i), lines) : HistoryBridges.CellUnder(run, foldRule, i, lines);
-                var cell = (run.ResultAt(i), run.AttemptAt(i), run.DurationAt(i), under.Calls ?? run.CallsAt(i), under.Set, under.Ordered, under.Lines, run.ErrorAt(i));
-                if (positions.TryGetValue((roster.Ids[i], roster.Slots[i]), out var at))
-                {
-                    // Run again: the later attempt is the verdict, the count says it took more than one, and
-                    // a pass on retry keeps the failure it recovered from - the evidence is the point.
-                    var earlier = cells[at];
-                    cells[at] = cell with
-                    {
-                        Item2 = (earlier.Attempt ?? 1) + (cell.Item2 ?? 1),
-                        Item8 = cell.Item8 ?? earlier.Error
-                    };
-                    foreach (var rule in bridgeRules)
-                        bridgeCells[rule][at] = HistoryBridges.CellUnder(run, rule, i, lines);
-                }
-                else
-                {
-                    positions[(roster.Ids[i], roster.Slots[i])] = entries.Count;
-                    entries.Add(entry);
-                    cells.Add(cell);
-                    foreach (var rule in bridgeRules)
-                        bridgeCells[rule].Add(HistoryBridges.CellUnder(run, rule, i, lines));
-                }
-                i++;
-            }
+            var (run, i) = (oldestFirst[row.Process].Run, row.Position);
+            var under = foldRule is null || run.ShapeSet is null ? new HistoryBridges.Cell(run.ShapeSetAt(i), run.ShapeOrderedAt(i), lines[n])
+                : Reaches(run) ? HistoryBridges.CellUnder(run, foldRule, i, lines[n]) : none;
+            return (Result: run.ResultAt(i), row.Attempt, Duration: run.DurationAt(i), Calls: under.Calls ?? run.CallsAt(i), ShapeSet: under.Set, ShapeOrdered: under.Ordered, CallLines: under.Lines, Error: ErrorOf(row));
+        }).ToList();
+        var bridgeCells = bridgeRules.ToDictionary(rule => rule, rule => rows.Select((row, n) =>
+            Reaches(oldestFirst[row.Process].Run) ? HistoryBridges.CellUnder(oldestFirst[row.Process].Run, rule, row.Position, lines[n]) : none).ToList(), StringComparer.Ordinal);
+        foreach (var run in oldestFirst.Select(a => a.Run))
             if (run.Deps is { } attemptDeps)
             {
                 anyDeps = true;
                 foreach (var dep in attemptDeps) deps.Add(foldRule is null ? dep : HistoryBridges.PairUnder(run, foldRule, dep));
             }
-        }
 
         var first = oldestFirst[0].Run;
         var last = oldestFirst[^1].Run;
@@ -604,6 +599,7 @@ public static class HistoryFold
             Id = first.Id,
             Suite = first.Suite,
             Partial = first.Partial,
+            PartialThreshold = oldestFirst.Select(a => a.Run.PartialThreshold).FirstOrDefault(threshold => threshold is not null),
             At = oldestFirst.Max(a => a.Run.At),
             Branch = first.Branch,
             Commit = first.Commit,

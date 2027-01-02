@@ -26,8 +26,12 @@ internal sealed class MergeInputs
     private readonly SortedDictionary<string, string> _besideAReport = new(Paths);
     private readonly SortedDictionary<string, string> _somethingElse = new(Paths);
     private readonly SortedDictionary<string, string> _noJson = new(Paths);
-    private readonly SortedDictionary<string, (string Folder, string File)> _neverSearched = new(Paths);
+    private readonly SortedDictionary<string, (string Home, string Folder, string File)> _neverSearched = new(Paths);
     private readonly SortedDictionary<string, string> _listedAndNotThere = new(Paths);
+    // Reports kept under runs/ that no report on top has the name of, beside one that has another: two can share a folder (#231).
+    private readonly SortedDictionary<string, string> _keptOfAnotherName = new(Paths);
+    // The folders a sweep found a report in, of which everything was asked for.
+    private readonly SortedSet<string> _swept = new(Paths);
     private readonly List<string> _foldersMatched = [];
     private readonly List<(string Input, bool IsOnStderr)> _withoutAReport = [];
 
@@ -39,15 +43,20 @@ internal sealed class MergeInputs
     /// <summary>What may be missing from the merge, each a sentence that goes on from "The merge".</summary>
     public IReadOnlyList<string> Missing { get; private set; } = [];
 
+    /// <summary>What is to be said of each report that a folder has no last one of, and whose last kept one is read in its place (#231), with the suite of the process that left none.</summary>
+    public IReadOnlyList<(string Said, string? Suite)> StandIns { get; private set; } = [];
+
     /// <summary>Finds the reports, and writes what it left to <paramref name="error"/>.</summary>
     /// <param name="inputs">What the command line named.</param>
     /// <param name="error">Where what was left is said.</param>
+    /// <param name="thisRun">The run the merge is a step of, where its environment says one.</param>
     /// <exception cref="IOException">A folder cannot be listed. It may hold a shard.</exception>
-    public static MergeInputs Resolve(IEnumerable<string> inputs, TextWriter error)
+    public static MergeInputs Resolve(IEnumerable<string> inputs, TextWriter error, string? thisRun = null)
     {
         var resolved = new MergeInputs(error);
         foreach (var input in inputs)
             resolved.Take(input);
+        resolved.StandIns = resolved.StandInsOf(thisRun);
         resolved.SayWhatWasLeft();
         return resolved;
     }
@@ -122,6 +131,8 @@ internal sealed class MergeInputs
         var others = held.Where(f => f.Holds != SweptContent.Report && !ReportFolders.IsASchema(f.File)).ToArray();
 
         var homes = reports.ToLookup(FolderOf, r => Path.GetFileName(r), Paths);
+        if (Directory.Exists(input))
+            _swept.UnionWith(homes.Select(home => home.Key));
         var manifests = new Dictionary<string, RunManifest?>(Paths);
         foreach (var (f, holds) in others)
         {
@@ -154,9 +165,14 @@ internal sealed class MergeInputs
         foreach (var f in files[true])
         {
             var (home, folder) = ReportFolders.ReservedFolderOf(root, f);
-            if (!homes.Contains(home) && QueryCommand.WhatASweepFound(f) is var holds
+            if (homes.Contains(home))
+            {
+                if (IsTheRunsFolder(folder) && !ReportFolders.IsAttachment(root, f) && !homes[home].Any(report => IsOneName(report, f)) && QueryCommand.IsAReport(f))
+                    _keptOfAnotherName.TryAdd(Path.GetFullPath(f), home);
+            }
+            else if (QueryCommand.WhatASweepFound(f) is var holds
                 && (holds == SweptContent.Report || !ReportFolders.IsAttachment(root, f) && MayBeAShard(Path.GetFileName(f), holds)))
-                _neverSearched.TryAdd(Path.GetFullPath(f), (folder, f));
+                _neverSearched.TryAdd(Path.GetFullPath(f), (home, folder, f));
         }
 
         foreach (var f in QueryCommand.DistinctReports(reports, _error))
@@ -170,6 +186,123 @@ internal sealed class MergeInputs
     }
 
     private static string FolderOf(string file) => Path.GetDirectoryName(Path.GetFullPath(file))!;
+
+    private static bool IsTheRunsFolder(string folder) => string.Equals(folder, ReportFolders.RunsFolderName, StringComparison.OrdinalIgnoreCase);
+
+    /// <summary>Whether two files are one report, whichever of a data file's two names each has.</summary>
+    private static bool IsOneName(string file, string other) => string.Equals(Path.GetFileNameWithoutExtension(file), Path.GetFileNameWithoutExtension(other), StringComparison.OrdinalIgnoreCase);
+
+    /// <summary>
+    /// Reads, for each report kept beneath a folder that has none of its name, the last one kept there, and says so (#231): a process that died while it wrote
+    /// its report left none, and what its run had before it is there. Another report's being in the folder does not say that this one's is whole. Of the run that is
+    /// merged, and never of another: a runner that keeps its workspace has the build before this one there, and its results would be given as this one's. What the one that died
+    /// ran is said as far as anything beside it knows, and so is a report of which there is nothing at all but a later process's word that one was to be written.
+    /// </summary>
+    private List<(string Said, string? Suite)> StandInsOf(string? thisRun)
+    {
+        var said = new List<(string, string?)>();
+        var byHome = _neverSearched.Where(left => IsTheRunsFolder(left.Value.Folder)).Select(left => (left.Value.Home, File: left.Key))
+            .Concat(_keptOfAnotherName.Select(left => (Home: left.Value, File: left.Key))).ToLookup(left => left.Home, left => left.File, Paths);
+        if (byHome.Count == 0 && _swept.Count == 0)
+            return said;
+
+        // Which run each report is of, asked of the cheapest that knows: its folder's Run.json, which may be another report's or gone with the process that died, and else the report.
+        var runs = new Dictionary<string, (string Run, DateTimeOffset At)?>(Paths);
+        (string Run, DateTimeOffset At)? RunOf(string file) => runs.TryGetValue(file, out var known) ? known : runs[file] =
+            RunManifest.TryRead(Path.Combine(FolderOf(file), RunManifest.FileName)) is { } manifest && manifest.Files.Contains(Path.GetFileName(file), Paths) ? (manifest.Run, manifest.At) : MergeableReportReader.RunOf(file);
+        bool IsMerged(RunManifest kept, string home) => kept.Run == thisRun
+            || _files.OrderByDescending(file => Paths.Equals(FolderOf(file), home)).Any(file => RunOf(file) is { } run && run.Run == kept.Run && EarlierProcess.IsOneRun(run.Run, run.At, kept.At));
+        // Whether a file is the report a process wrote, whatever it is called by now.
+        bool IsItsReport(string file, string? name, string run, DateTimeOffset at) => name is not null && IsOneName(file, name + ".krkl") || MergeableReportReader.RunOf(file) is { } its && its.Run == run && its.At == at;
+        // Or wherever a step of the job has put it: by all that it says of itself, as another job's report can have ended in that second.
+        bool IsGiven(ProcessMark process) => _files.Exists(file => IsItsReport(file, null, process.Run, process.At) && MarkOf(file, process.Run) is { } its && its.IsOne(process));
+
+        foreach (var home in byHome.ToList())
+        {
+            var onTop = _files.Where(file => Paths.Equals(FolderOf(file), home.Key)).ToList();
+            // The newest first, by what the processes of one run say of their order.
+            var kept = ReportFolders.RetainedRuns(home.Key).Where(run => History.HistoryRunId.Names(Path.GetFileName(run.Directory), run.Manifest.Run))
+                .GroupBy(run => run.Manifest.Run).SelectMany(run => run.OrderByDescending(process => process.Manifest.Process ?? 0)).ToList();
+            var names = home.Select(file => Path.GetFileNameWithoutExtension(file)!).Distinct(StringComparer.OrdinalIgnoreCase).Where(name => !onTop.Exists(file => IsOneName(file, name + ".krkl"))).ToList();
+            var last = LastProcessOf(home.Key);
+            var finished = RunManifest.TryRead(Path.Combine(home.Key, RunManifest.FileName));
+            foreach (var name in names)
+            {
+                // The last process of a report that Run.json lists wrote it: it can stand there under another name.
+                var isListed = finished?.Files.Any(file => QueryCommand.IsReportFile(file) && IsOneName(file, name + ".krkl")) == true;
+                if (isListed && (onTop.Exists(file => IsItsReport(file, null, finished!.Run, finished.At) && !finished.EarlierProcesses.Any(process => IsItsReport(file, process.Report, process.Report ?? "", process.At)))
+                                 || IsGiven(ProcessMark.Of(finished!, null))))
+                    continue;
+                var its = home.Where(file => IsOneName(file, name + ".krkl")).ToList();
+                var standIn = kept.Select(run => (run.Manifest, Reports: its.Where(file => Paths.Equals(Path.GetDirectoryName(file), run.Directory)).ToArray())).FirstOrDefault(run => run.Reports.Length > 0 && IsMerged(run.Manifest, home.Key));
+                if (standIn.Manifest is null || QueryCommand.DistinctReports(standIn.Reports, _error).FirstOrDefault() is not { } report)
+                    continue;
+
+                Give(report);
+                var died = last?.Run == standIn.Manifest.Run ? EarlierProcess.UpTo(last).LastOrDefault(process => string.Equals(process.Report, name, StringComparison.OrdinalIgnoreCase)) : null;
+                said.Add(($"{home.Key} holds no {(names.Count == 1 && onTop.Count == 0 ? "report of its own" : $"{name} report")}, {(isListed ? $"though its {RunManifest.FileName} lists one" : "as a process that died while it wrote one leaves it")}. "
+                         + $"The last one kept there, {report}, is read in its place, and what that process ran is not "
+                         + (died is null || ProcessMark.Of(standIn.Manifest.Run, died, null).IsOne(ProcessMark.Of(standIn.Manifest, null)) ? "known." : $"in the merge: it {WhatItRan(died)}."),
+                    died is null ? standIn.Manifest.Suite : died.Suite));
+                // What is left there is the run's own past, as it is beside a report; and that its Run.json lists a report that is not there has been answered.
+                foreach (var file in its)
+                    _neverSearched.Remove(file);
+                _listedAndNotThere.Remove(home.Key);
+            }
+        }
+
+        // A report of another name of which a later process says that one was written, or was to be, and that is neither there nor kept.
+        foreach (var home in _swept)
+        {
+            if (LastProcessOf(home) is not { } last || !IsMerged(last, home))
+                continue;
+            var there = _files.Where(file => Paths.Equals(FolderOf(file), home) || Paths.Equals(Path.GetDirectoryName(Path.GetDirectoryName(FolderOf(file))), home)).ToList();
+            foreach (var process in last.EarlierProcesses.Where(process => process.Report is not null && !string.Equals(process.Report, last.Report ?? RunManifest.ReportIn(last.Files), StringComparison.OrdinalIgnoreCase))
+                         .GroupBy(process => process.Report, StringComparer.OrdinalIgnoreCase).Select(its => its.Last()).Where(process => !there.Exists(file => IsItsReport(file, process.Report, last.Run, process.At)) && !IsGiven(ProcessMark.Of(last.Run, process, last.Host))))
+                said.Add(($"{home} holds no {process.Report} report, which a process of the run {last.Run} wrote or was writing when it died. What it ran is not in the merge: it {WhatItRan(process)}.", process.Suite));
+        }
+        // Nor is a run without its report one whose report was given from elsewhere.
+        foreach (var home in _listedAndNotThere.Keys.Where(home => RunManifest.TryRead(Path.Combine(home, RunManifest.FileName)) is { } own && IsGiven(ProcessMark.Of(own, null))).ToList())
+            _listedAndNotThere.Remove(home);
+        return said;
+
+        static ProcessMark? MarkOf(string file, string run)
+        {
+            try
+            {
+                return ProcessMark.Of(run, MergeableReportReader.ReadFile(file));
+            }
+            catch (Exception exception) when (exception is FormatException or System.Text.Json.JsonException or ArgumentException or InvalidOperationException or IOException or UnauthorizedAccessException or Compression.ReportDecodeException)
+            {
+                // The merge says what is wrong with it.
+                return null;
+            }
+        }
+
+        // The last process that wrote into a folder, by its Run.json, or its fragment where it was killed before it wrote that.
+        static RunManifest? LastProcessOf(string home)
+        {
+            if (RunManifest.TryRead(Path.Combine(home, RunManifest.FileName)) is { } manifest)
+                return manifest;
+            var fragment = Path.Combine(home, History.HistoryFormat.FragmentFileName);
+            try
+            {
+                return File.Exists(fragment) && RanProcess.Of(History.HistoryFragment.Read(fragment)) is var process ? process.AsItSays(process.Named) : null;
+            }
+            catch (Exception exception) when (exception is FormatException or System.Text.Json.JsonException or IOException or UnauthorizedAccessException)
+            {
+                return null;
+            }
+        }
+
+        static string WhatItRan(EarlierProcess process)
+        {
+            // A name is the run's, and a line of a CI log that holds one can be a command to the runner.
+            var failed = process.Failures.Where(failure => failure.RanAgainBy is null).Select(failure => RunEndOutput.BreakLoggingCommands(failure.Name.ReplaceLineEndings(" "))).ToList();
+            return $"ran {(process.Scenarios == 1 ? "1 scenario" : $"{process.Scenarios} scenarios")}, of which {(process.Failed == 0 ? "none" : process.Failed)} failed"
+                   + (failed.Count == 0 ? "" : $": {string.Join(", ", failed.Take(5))}{(failed.Count > 5 ? $" and {failed.Count - 5} more" : "")}");
+        }
+    }
 
     /// <summary>Whether a file that holds no JSON may be what is left of a shard: any may, but one that has a name of Kronikol's own, a schema's or a page's.</summary>
     private static bool MayBeAShard(string name, SweptContent holds) =>

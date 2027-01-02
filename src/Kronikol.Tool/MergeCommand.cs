@@ -111,7 +111,7 @@ internal static class MergeCommand
         MergeInputs found;
         try
         {
-            found = MergeInputs.Resolve(inputs, error);
+            found = MergeInputs.Resolve(inputs, error, History.HistoryRunBuilder.CiRunId(CiMetadataDetector.Detect(getEnvironmentVariable)));
         }
         catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
         {
@@ -153,7 +153,7 @@ internal static class MergeCommand
         {
             try
             {
-                merged = MergeableReportRenderer.MergeFiles(files, phase.Starting);
+                merged = MergeableReportRenderer.MergeFiles(files, phase.Starting, phase.AlsoReading);
             }
             catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
             {
@@ -161,6 +161,9 @@ internal static class MergeCommand
                 error.WriteLine("Could not read a report: " + ex.Message);
                 return 1;
             }
+            // Nor over a report kept beneath one of them, which has been read with it (#231).
+            if (RefuseAnOutputThatIsAnInput(output, writeJson, schema, phase.Kept, error))
+                return 2;
             // The merge writes over nothing it read, the files the caller named beside the reports among them.
             merged = merged with { ReadFrom = [.. merged.ReadFrom, .. new[] { optionsPath, historyPath }.OfType<string>().Select(Path.GetFullPath)] };
             // What may be missing is said in the report as well: whoever reads it does not see this job's log.
@@ -170,6 +173,20 @@ internal static class MergeCommand
             if (merged.Features.GroupBy(f => f.Suite ?? "", StringComparer.Ordinal).OrderBy(g => g.Key, StringComparer.Ordinal).ToList() is { Count: > 1 } suites)
                 @out.WriteLine($"{suites.Count} suites: " + string.Join(", ", suites.Select(suite =>
                     $"{History.HistorySuites.Name(suite.Key.Length == 0 ? null : suite.Key)} ({suite.Sum(f => f.Scenarios.Length)} scenario{(suite.Sum(f => f.Scenarios.Length) == 1 ? "" : "s")})")));
+            // What the merge did about a run that took several processes (#231): what it put back, and what it knows of and was not given.
+            // What a process ran that left no report nobody knows, so a scenario that is not here was not taken out of the suite.
+            if (found.StandIns.Count > 0)
+                merged = merged with
+                {
+                    NotGiven = [.. found.StandIns.Select(one => one.Said), .. merged.NotGiven],
+                    LacksTestsOf = [.. merged.LacksTestsOf.Concat(found.StandIns.Select(one => one.Suite)).Distinct(StringComparer.Ordinal)],
+                    Diagnostics = [.. merged.Diagnostics, .. found.StandIns.Select(one => new DiagnosticEntry(DiagnosticKind.Other, one.Said))]
+                };
+            foreach (var putBack in merged.PutBack)
+                @out.WriteLine(putBack);
+            foreach (var missing in merged.NotGiven)
+                error.WriteLine("Warning: " + missing);
+
             // The shards' files are carried beside the merged report before anything is written, so the entry saying which
             // could not be (#148) is on the report itself: its HTML, its data file, its digest, its labs page and kronikol
             // query all read the one list. Render alone could only add it to the HTML it draws.
@@ -363,8 +380,9 @@ internal static class MergeCommand
                 its.RunIds.Count > 0 ? its.RunIds[^1] : null);
             var run = built.Run with
             {
-                Ids = its.RunIds.Count > 0 ? its.RunIds : null,
-                CiId = History.HistoryRunBuilder.CiRunId(its.CiMetadata)
+                Ids = its.RunIds.Count > 0 ? its.RunIds : null, CiId = History.HistoryRunBuilder.CiRunId(its.CiMetadata),
+                // A merge that knows of scenarios of the suite's that it does not have (#231) is no whole run of it: they were not taken out of the suite.
+                Partial = merged.LacksSomeOf(its.Suite) ? true : built.Run.Partial
             };
             if (ledger is not null)
                 run = ReportHistory.Bridged(ReportHistory.FoundIn(ledger, built.Roster, run), built.Roster, built.RawCalls, ledger, aliases);
@@ -489,6 +507,16 @@ internal static class MergeCommand
             }
         }
 
+        /// <summary>The reports read with the shards they are kept beneath.</summary>
+        public List<string> Kept { get; } = [];
+
+        /// <summary>An earlier process's report, kept beneath one of the shards and put back with it (#231).</summary>
+        public void AlsoReading(string file)
+        {
+            Kept.Add(file);
+            Enter($"reading {Describe(file)}, which an earlier process of a shard's run wrote", "read kept");
+        }
+
         public void Enter(string doing, string key)
         {
             _shard = -1;
@@ -558,7 +586,9 @@ internal static class MergeCommand
         w.WriteLine("                       last part. A directory or a pattern gives the reports in it, known by their name");
         w.WriteLine("                       or by what they hold, and the merge says which other files it left. A `baseline`,");
         w.WriteLine("                       `runs` or `attachments` folder is not searched: last-green, the runs before this");
-        w.WriteLine("                       one, and files a report attached, none of them a shard.");
+        w.WriteLine("                       one, and files a report attached, none of them a shard. What an earlier process");
+        w.WriteLine("                       of a report's own run left in the `runs` folder beside it, the step before in one");
+        w.WriteLine("                       job or the first try before a retry, is put back into that report.");
         w.WriteLine("Options:");
         w.WriteLine("  -o, --output <path>  Output HTML path (default: TestRunReport.html). The data file takes the same");
         w.WriteLine("                       name with .json (.krkl, compressed, when a shard was or -o names a .krkl),");

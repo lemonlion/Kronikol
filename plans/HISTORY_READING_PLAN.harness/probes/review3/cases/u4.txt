@@ -1,0 +1,22 @@
+case U4 whole folders: every test of the first step failed at once on both legs, as a fixture that throws has it; A's retry passes them, B's second step runs others
+run A a=F!fixture,b=F!fixture ms=0 samezero
+run A a=P,b=P minute=1
+run B a=F!fixture,b=F!fixture ms=0 samezero
+run B c=P minute=1
+record A B
+ledger
+noledger
+import A B
+ledger
+merge out A B
+case U5 B's second step skips them
+run A a=F!fixture,b=F!fixture ms=0 samezero
+run A a=P,b=P minute=1
+run B a=F!fixture,b=F!fixture ms=0 samezero
+run B a=S,b=S minute=1
+record A B
+ledger
+noledger
+import A B
+ledger
+merge out A B

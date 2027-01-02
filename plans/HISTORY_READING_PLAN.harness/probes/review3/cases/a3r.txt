@@ -1,0 +1,9 @@
+case A3 the same folders read by the branch's tool
+fetch $LAB/old/a3A A
+fetch $LAB/old/a3B B
+record A B
+ledger
+noledger
+import A B
+ledger
+merge out A B +diag

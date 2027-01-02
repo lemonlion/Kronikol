@@ -287,6 +287,43 @@ public class ArrowLinkOpensPopupTests : PlaywrightTestBase
         Assert.Equal("", await without.First.EvaluateAsync<string>("t => t.style.pointerEvents"));
     }
 
+    /// <summary>
+    /// A run of two processes, the second a retry of what the first failed, merged as one run (#231). The map stores every diagram of the first process
+    /// under the key of its first segment, which is the failed scenario's; the merge draws that scenario from the retry, and its segments of the first
+    /// process have to stay for the popups of the others.
+    /// </summary>
+    [Fact]
+    public async Task A_popup_opens_though_the_scenario_its_flow_is_stored_with_ran_again_in_another_process()
+    {
+        var reports = Path.Combine(TempDir, "retried-" + Guid.NewGuid().ToString("N"));
+        var began = DateTimeOffset.UtcNow.AddMinutes(-3);
+        ReportTestHelper.GenerateProcessWithAFlowEach(reports, "build:231", began, ("failed-first", ExecutionResult.Failed), ("ran-once", ExecutionResult.Passed));
+        ReportTestHelper.GenerateProcessWithAFlowEach(reports, "build:231", began.AddMinutes(1), ("failed-first", ExecutionResult.Passed));
+        Assert.True(Directory.Exists(Path.Combine(reports, "runs", "build_231")), "the first process's report was kept");
+        var merged = Kronikol.Reports.Merge.MergeableReportRenderer.MergeFiles([DataFile.In(reports)]);
+        Assert.Equal(["failed-first", "ran-once"], merged.Features.SelectMany(f => f.Scenarios).Select(s => s.DisplayName));
+        var written = Kronikol.Reports.Merge.MergeableReportRenderer.Render(merged, Path.Combine(TempDir, "merged-" + Guid.NewGuid().ToString("N"), "TestRunReport.html"));
+        File.Copy(written, Path.Combine(OutputDir, "ArrowLink_Retried.html"), true);
+
+        await Page.GotoReportAsync(new Uri(written).AbsoluteUri);
+        await Page.EvaluateAsync("() => document.querySelectorAll('details').forEach(d => d.open = true)");
+        await Page.EvaluateAsync("() => window._renderDiagramsInContainer(document.body)");
+        await Page.WaitForFunctionAsync(BrowserRenderWorkerTests.AllRenderedJs, null, new() { Timeout = AllDrawnTimeout, PollingInterval = 200 });
+
+        foreach (var name in new[] { "ran-once", "failed-first" })
+        {
+            var scenario = Page.Locator("details.scenario", new() { Has = Page.Locator("summary", new() { HasTextString = name }) });
+            var arrow = scenario.Locator(".plantuml-browser:not(.iflow-diagram) svg text", new() { HasTextString = "/" + name }).First;
+            await Expect(arrow).ToBeVisibleAsync();
+            // SVG rule: a dispatched click, on the arrow's own text.
+            await arrow.EvaluateAsync("t => t.dispatchEvent(new MouseEvent('click', { bubbles: true }))");
+            await Expect(Page.Locator(".iflow-popup h3")).ToHaveTextAsync("Internal Flow (2 spans)");
+            await Page.Locator(".iflow-popup .iflow-diagram svg").First.WaitForAsync(new() { Timeout = PopupFirstDrawTimeout });
+            Assert.Contains("SELECT " + name, await Page.Locator(".iflow-popup .iflow-diagram svg").First.TextContentAsync());
+            await Page.Locator(".iflow-popup-close").ClickAsync();
+        }
+    }
+
     [Theory]
     [InlineData(2, 1, "hidden")]
     [InlineData(1, 2, "has")]

@@ -1,0 +1,7 @@
+case D3r the branch's tool: yesterday's 5.45.4 merge left in the directory, beside its shard
+fetch $LAB/old/d3s1 all/s1
+fetch $LAB/old/d3merged all/merged
+merge again all +diag
+ids again Combined
+import all
+ledger

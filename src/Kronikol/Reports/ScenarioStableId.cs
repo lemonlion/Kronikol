@@ -68,13 +68,23 @@ public static class ScenarioStableId
         ?? (scenario is { KeyedByOutline: true, OutlineId: { } outlineId } ? outlineId : scenario.DisplayName);
 
     /// <summary>
-    /// The stable id of a scenario the report holds: <see cref="Compute"/> over <see cref="KeyName"/>, its outline and
-    /// its example values, or over its recorded <see cref="Scenario.StableIdKey"/> where its lane recorded one.
+    /// The stable id of a scenario the report holds: the one it was read from its data file with
+    /// (<see cref="Scenario.WrittenStableId"/>), else the one it comes to.
     /// </summary>
     internal static string For(string? suite, string featureName, Scenario scenario) =>
+        scenario.WrittenStableId is { Length: > 0 } written ? written : Computed(suite, featureName, scenario);
+
+    /// <summary>
+    /// The id a scenario comes to by what is said of it, whatever it was written with: <see cref="Compute"/> over <see cref="KeyName"/>, its outline and
+    /// its example values, or over its recorded <see cref="Scenario.StableIdKey"/> where its lane recorded one.
+    /// </summary>
+    private static string Computed(string? suite, string featureName, Scenario scenario) =>
         scenario.StableIdKey is { } key
             ? Compute(suite, featureName, key.Name, key.OutlineId, key.ExampleValues)
             : Compute(suite, featureName, KeyName(scenario), scenario.OutlineId, scenario.ExampleValues);
+
+    /// <summary>The id a scenario comes to under <paramref name="suite"/>, or under none: what it is compared by with one that was written under another.</summary>
+    internal static string Under(string? suite, Feature feature, Scenario scenario) => Computed(suite, FeatureKey(feature), scenario);
 
     /// <summary>
     /// The key a lane records for a scenario it names <paramref name="name"/>, with <paramref name="outlineId"/> and
@@ -113,7 +123,11 @@ public static class ScenarioStableId
     /// The id a scenario had in a run whose suite was not found: what <see cref="Compute"/> gives without one. A run whose suite is newly
     /// found (<see cref="RunSuite.IsNewlyFound(string?)"/>, #194) writes these beside its own, as it does those of an earlier rule.
     /// </summary>
-    internal static string WithNoSuite(string? suite, Feature feature, Scenario scenario) => For(null, FeatureKey(feature), scenario);
+    internal static string WithNoSuite(string? suite, Feature feature, Scenario scenario) =>
+        // A data file cannot hold all that some ids were made of. What is left does not come to the id the scenario has, and without a suite it would come to a guess.
+        scenario.WrittenStableId is { Length: > 0 } written && !string.Equals(Under(SuiteOf(suite, feature), feature, scenario), written, StringComparison.Ordinal)
+            ? written
+            : Under(null, feature, scenario);
 
     /// <summary>The earlier ways a run's ids are given by: every kept one, and the one without a suite where the run's was <paramref name="newlyFound"/>. Null for the kept ones alone.</summary>
     internal static IReadOnlyList<Func<string?, Feature, Scenario, string>>? RulesBefore(bool newlyFound) => newlyFound ? [.. EarlierRules, WithNoSuite] : null;

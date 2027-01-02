@@ -53,9 +53,48 @@ internal static class RunRotation
     /// call in one process is the same run writing again — rotating then would move the run's own output
     /// out from under it. "Same id as the current run" cannot be the test: on CI a genuine re-run (a retry
     /// extension, a second workflow step) has the same id. A new process is a new run, whatever its id.
+    /// Each is held with what was there of the run when this process first wrote, and with what it has written since,
+    /// for its second call: by then the <c>Run.json</c> on top is its own.
     /// </summary>
-    private static readonly HashSet<string> Claimed =
+    private static readonly Dictionary<string, Claim> Claimed =
         new(OperatingSystem.IsWindows() || OperatingSystem.IsMacOS() ? StringComparer.OrdinalIgnoreCase : StringComparer.Ordinal);
+
+    /// <summary>A directory this process has written into.</summary>
+    /// <param name="last">The process of its run that wrote there last before it, with those that one names.</param>
+    private sealed class Claim(RunManifest? last)
+    {
+        private readonly List<(string Report, RunManifest Manifest)> _wrote = [];
+
+        /// <summary>The id this process goes by in what it writes here, made up: nothing of what it ran, or when, is sure to tell it from a process of another folder (<see cref="ProcessMark"/>).</summary>
+        public string ProcessId { get; } = Guid.NewGuid().ToString("N")[..8];
+
+        /// <summary>Notes a report this process has written, which takes the place of the one it wrote before under that name.</summary>
+        public void Wrote(string report, RunManifest manifest)
+        {
+            _wrote.RemoveAll(one => one.Report == report);
+            _wrote.Add((report, manifest));
+        }
+
+        /// <summary>
+        /// The processes of a run before the report this process is about to write. What it wrote itself under another name is one of them: <c>Run.json</c> and the
+        /// fragment have one name, so nothing else says that it was written. But one run that is written again is no process before itself.
+        /// </summary>
+        public IReadOnlyList<EarlierProcess> Before(Request request)
+        {
+            var own = _wrote.Where(one => one.Manifest.Run == request.RunId).ToLookup(one => one.Report == request.ReportName, one => one.Manifest);
+            var before = EarlierProcess.Before(own[false].LastOrDefault() ?? last, request.RunId, request.At);
+            return request.Process is not { } process ? before : [.. before.Where(named => ProcessMark.Of(request.RunId, named, process.Host) is var its
+                && !process.Mark.IsWrittenAgain(its)
+                // An id nobody else can have is the second the run ended in on this machine, and then as many tests, with as many failed, are the same ones.
+                && !(!request.IdCanBeShared && process.Mark.IsOne(its) && process.Failed == named.Failed)
+                && !own[true].Any(manifest => ProcessMark.Of(manifest, null).IsOne(its))
+                && !(process.Mark.HasTheResultsOf(its) && own[false].Any(manifest => ProcessMark.Of(manifest, null).IsOne(its))))];
+        }
+
+        /// <summary>The names this process has written the same run under before the report it is about to write: the next process of each of them has this one before it.</summary>
+        public IReadOnlyList<string> DrawnAs(Request request) => request.Process is not { } process ? []
+            : [.. _wrote.Where(one => one.Report != request.ReportName && one.Manifest.Run == request.RunId && process.Mark.HasTheResultsOf(ProcessMark.Of(one.Manifest, null))).Select(one => one.Report)];
+    }
 
     /// <param name="ReportsDirectory">The directory this run is about to write.</param>
     /// <param name="RunId">This run's id — what its own <c>Run.json</c> will say.</param>
@@ -64,7 +103,17 @@ internal static class RunRotation
     /// <param name="ReportName">This run's <see cref="ReportConfigurationOptions.HtmlTestRunReportFileName"/>.</param>
     /// <param name="DataExtension">The extension of this run's data file, without the dot.</param>
     /// <param name="PlannedFiles">The top-level files this run is about to write — what is rotated from a directory that has no manifest.</param>
-    internal sealed record Request(string ReportsDirectory, string RunId, bool OnCi, int KeepRuns, string ReportName, string DataExtension, IReadOnlyList<string> PlannedFiles);
+    internal sealed record Request(string ReportsDirectory, string RunId, bool OnCi, int KeepRuns, string ReportName, string DataExtension, IReadOnlyList<string> PlannedFiles)
+    {
+        /// <summary>When this run ended, which a process of the same run cannot have done a day before.</summary>
+        internal DateTimeOffset At { get; init; } = DateTimeOffset.UtcNow;
+
+        /// <summary>Whether another process can have this run's id: it is the CI run's, or the host's own (<see cref="HistoryRunBuilder.CanBeShared"/>).</summary>
+        internal bool IdCanBeShared { get; init; } = true;
+
+        /// <summary>The process that is about to write, by which it knows itself in what is there; null where its tests could not be read.</summary>
+        internal RanProcess? Process { get; init; }
+    }
 
     /// <param name="KeptDirectory">Where the previous run went, when one was rotated by this call.</param>
     /// <param name="Kept">That run's manifest; null when the directory had none and nothing in it said how the run went.</param>
@@ -75,6 +124,15 @@ internal static class RunRotation
         internal IReadOnlyList<string> LeftOnTop { get; init; } = [];
 
         internal static readonly Outcome Nothing = new(null, null, null);
+
+        /// <summary>The processes of this same run that wrote into the directory before this one, oldest first (#231), whatever was kept of them.</summary>
+        internal IReadOnlyList<EarlierProcess> Before { get; init; } = [];
+
+        /// <summary>The id this process goes by in the files it writes into the directory (<see cref="ProcessMark.Id"/>); null where the directory could not be prepared.</summary>
+        internal string? ProcessId { get; init; }
+
+        /// <summary>The names this process has written the same run under there before (<see cref="EarlierProcess.AlsoReports"/>).</summary>
+        internal IReadOnlyList<string> DrawnAs { get; init; } = [];
     }
 
     /// <summary>
@@ -105,6 +163,17 @@ internal static class RunRotation
             Claimed.Remove(Normalise(reportsDirectory));
     }
 
+    /// <summary>Notes what this process has written into a directory, for the report of another name it may write there next (#231).</summary>
+    /// <param name="reportsDirectory">The directory.</param>
+    /// <param name="report">The report's name.</param>
+    /// <param name="manifest">Its <c>Run.json</c>, with what the next process of the run needs of this one, whether the file says that or not.</param>
+    internal static void Wrote(string reportsDirectory, string report, RunManifest manifest)
+    {
+        lock (Gate)
+            if (Claimed.TryGetValue(Normalise(reportsDirectory), out var claim))
+                claim.Wrote(report, manifest);
+    }
+
     /// <summary>
     /// Everything that happens to a reports directory before a run writes into it. Never throws.
     /// </summary>
@@ -113,6 +182,7 @@ internal static class RunRotation
         ArgumentNullException.ThrowIfNull(request);
 
         var outcome = Outcome.Nothing;
+        var (before, processId, drawnAs) = ((IReadOnlyList<EarlierProcess>)[], (string?)null, (IReadOnlyList<string>)[]);
         try
         {
             request = request with { ReportsDirectory = Normalise(request.ReportsDirectory) };
@@ -123,14 +193,38 @@ internal static class RunRotation
             // Kronikol's own does, by the hundred.
             lock (Gate)
             {
-                // On CI at 0 the earlier attempts of this same run are still kept (F13): retention is
-                // off only when it is 0 off CI.
-                if (Claimed.Add(request.ReportsDirectory) && (request.KeepRuns > 0 || request.OnCi))
+                if (!Claimed.TryGetValue(request.ReportsDirectory, out var claim))
                 {
+                    // On CI at 0 the earlier attempts of this same run are still kept (F13): retention is
+                    // off only when it is 0 off CI.
+                    var keeps = request.KeepRuns > 0 || request.OnCi;
                     var runs = Path.Combine(request.ReportsDirectory, ReportFolders.RunsFolderName);
-                    PublishWhatWasStagedWhole(runs);
-                    outcome = Rotate(request, runs);
-                    Prune(request, runs);
+                    RunManifest? onTop = null;
+                    try
+                    {
+                        // First: a process killed between the last move and the rename left the one before it there, whole, and
+                        // nothing on top that names it.
+                        if (keeps)
+                            PublishWhatWasStagedWhole(runs);
+                    }
+                    finally
+                    {
+                        // Read before anything of the last run moves, whatever is kept and whatever fails: a process says what it
+                        // failed, so that nothing of the run depends on its files still being there (#231).
+                        claim = new Claim(LastProcessOf(request, out onTop));
+                        Claimed[request.ReportsDirectory] = claim;
+                        (before, processId) = (claim.Before(request), claim.ProcessId);
+                    }
+
+                    if (keeps)
+                    {
+                        outcome = Rotate(request, runs, onTop);
+                        Prune(request, runs);
+                    }
+                }
+                else
+                {
+                    (before, processId, drawnAs) = (claim.Before(request), claim.ProcessId, claim.DrawnAs(request));
                 }
             }
 
@@ -143,7 +237,130 @@ internal static class RunRotation
 
         var leftOnTop = RunManifest.TryRead(Path.Combine(request.ReportsDirectory, RunManifest.FileName))?.Files ?? [];
         RemoveThePreviousManifest(request.ReportsDirectory);
-        return outcome with { LeftOnTop = leftOnTop };
+        return outcome with { LeftOnTop = leftOnTop, Before = before, ProcessId = processId, DrawnAs = drawnAs };
+    }
+
+    // ─── The processes before this one (#231) ──────────────────
+
+    /// <summary>
+    /// The process of this run that wrote here last, with those before it as the run left them. The one on top says so itself in its <c>Run.json</c>. Else it is worked out from
+    /// all that is there, one process after the other: those that are kept, and what is on top, whose process was killed before it wrote one, or ran on an older Kronikol, which
+    /// names no other. Each of these ran some of the tests again that one before it had left, and what the next is handed on is what a finished one would have written
+    /// (<see cref="RanProcess.After"/>).
+    /// </summary>
+    /// <param name="request">This process.</param>
+    /// <param name="onTop">Where there is no <c>Run.json</c>, that of the process which wrote the report on top that this one replaces, as it would have had it: for the folder that is moved to.</param>
+    private static RunManifest? LastProcessOf(Request request, out RunManifest? onTop)
+    {
+        var directory = request.ReportsDirectory;
+        bool OfThisRun(RunManifest? manifest) => string.Equals(manifest?.Run, request.RunId, StringComparison.Ordinal);
+
+        onTop = null;
+        var manifest = RunManifest.TryRead(Path.Combine(directory, RunManifest.FileName));
+        if (OfThisRun(manifest) && manifest!.Process is not null)
+            return manifest;
+
+        // Of those kept the newest that says how manieth of the run it was, which no clock says that was set back between two of them; and after it those of an older Kronikol, by theirs.
+        var kept = ReportFolders.RetainedRuns(directory).Where(run => OfThisRun(run.Manifest)).ToList();
+        var last = kept.Select(run => run.Manifest).Where(its => its.Process is not null).MaxBy(its => its.Process);
+        foreach (var older in kept.Where(run => run.Manifest.Process is null).OrderBy(run => run.Manifest.At))
+            if (last is null || older.Manifest.At >= last.At && !Names(last, ProcessMark.Of(older.Manifest, null)))
+                last = OfAnOlderKronikol(last, older.Manifest, older.Directory);
+
+        if (manifest is not null)
+            return OfThisRun(manifest) && (last is null || !Names(last, ProcessMark.Of(manifest, null))) ? OfAnOlderKronikol(last, manifest, directory) : last;
+
+        // Its files are written side by side, so of one that was killed there can be the report and not the fragment, or the fragment alone, and what it had not come to is the
+        // process's before it. A process of another report leaves this one's where it is, and puts its fragment beside it.
+        var (byFragment, byReport) = (ByItsFragment(directory), ByItsReport());
+        if (byFragment is not null && byReport is not null && byFragment.Mark.IsOne(byReport.Mark))
+            byReport = null;
+        var wroteTheReport = byReport ?? (byFragment?.Report == request.ReportName ? byFragment : null);
+        foreach (var process in new[] { byFragment, byReport }.OfType<RanProcess>().OrderBy(process => byFragment is not null && byReport is not null && ReferenceEquals(process, Later(byFragment, byReport))))
+        {
+            // What died on top can have run before the one that is kept last: a process of another report took its Run.json away, and died.
+            var its = last is not null && Names(last, process.Mark) ? null : After(last, process);
+            last = its ?? last;
+            if (ReferenceEquals(process, wroteTheReport))
+                onTop = its ?? process.AsItSays(process.Named);
+        }
+        return last;
+
+        static bool Names(RunManifest manifest, ProcessMark process) => manifest.EarlierProcesses.Any(named => ProcessMark.Of(manifest.Run, named, manifest.Host).IsOne(process));
+
+        // The one that names the other ran after it. A report names those of its own name alone, and one of that name is written over by the next.
+        static RanProcess Later(RanProcess byFragment, RanProcess byReport) =>
+            byFragment.Named.Any(named => ProcessMark.Of(byReport.Run, named, byFragment.Host).IsOne(byReport.Mark)) ? byFragment
+            : byFragment.Report == byReport.Report || byReport.At >= byFragment.At ? byReport : byFragment;
+
+        RunManifest After(RunManifest? before, RanProcess process)
+        {
+            var chain = before is null ? [] : EarlierProcess.UpTo(before);
+            EarlierProcess? Named(EarlierProcess one, IReadOnlyList<EarlierProcess> among) =>
+                among.FirstOrDefault(other => ProcessMark.Of(process.Run, other, null).IsOne(ProcessMark.Of(process.Run, one, null)));
+            if (process.Named.All(named => Named(named, chain) is not null))
+                return process.After(chain);
+            // It names one of which nothing is kept, so what that one ran again of the others nobody else says. What it says itself, of all of them, it had worked out as it began to write.
+            return process.AsItSays([.. chain.Select(one => Named(one, process.Named) ?? one).Concat(process.Named.Where(named => Named(named, chain) is null)).OrderBy(named => named.Number)]);
+        }
+
+        // Its Run.json says how many failed. Its fragment says which, by name.
+        RunManifest OfAnOlderKronikol(RunManifest? before, RunManifest its, string folder)
+        {
+            if (its.Ran is null && its.Files.Contains(HistoryFormat.FragmentFileName, StringComparer.OrdinalIgnoreCase) && ByItsFragment(folder) is { } ran)
+                return After(before, ran with { Report = its.Report ?? RunManifest.ReportIn(its.Files) ?? ran.Report }) with { At = its.At, Suite = its.Suite, Scenarios = its.Scenarios, Failed = its.Failed, KronikolVersion = its.KronikolVersion };
+            var chain = before is null ? [] : EarlierProcess.UpTo(before);
+            return its with { EarlierProcesses = chain, Process = EarlierProcess.NumberAfter(chain) };
+        }
+
+        // Which report a fragment's process wrote it says itself, since 5.47.1; else it is the one this process writes too, or the only one there.
+        RanProcess? ByItsFragment(string folder)
+        {
+            var path = Path.Combine(folder, HistoryFormat.FragmentFileName);
+            try
+            {
+                return File.Exists(path) && HistoryFragment.Read(path) is { } fragment && fragment.Run.Id == request.RunId && RanProcess.Of(fragment) is var process
+                    ? process.Report is not null ? process : process with { Report = ReportIn(folder, request) }
+                    : null;
+            }
+            catch (Exception exception) when (exception is FormatException or JsonException or IOException or UnauthorizedAccessException)
+            {
+                return null;
+            }
+        }
+
+        // One whose history was switched off left no fragment either. Its report says which run it is of before anything of it is held.
+        RanProcess? ByItsReport()
+        {
+            if (!request.IdCanBeShared || new[] { ".krkl", ".json" }.Select(extension => Path.Combine(directory, request.ReportName + extension)).FirstOrDefault(File.Exists) is not { } file
+                || Merge.MergeableReportReader.RunOf(file)?.Run != request.RunId)
+                return null;
+            try
+            {
+                return RanProcess.Of(request.RunId, request.ReportName, Merge.MergeableReportReader.ReadFile(file));
+            }
+            catch (Exception exception) when (exception is FormatException or JsonException or IOException or UnauthorizedAccessException or InvalidOperationException or ArgumentException or Compression.ReportDecodeException)
+            {
+                // What is left of a report it had not finished: nobody knows what that process ran.
+                return null;
+            }
+        }
+    }
+
+    /// <summary>The name of the report in a folder: the one this process writes, where it is there, else the only one there is.</summary>
+    private static string? ReportIn(string directory, Request request)
+    {
+        try
+        {
+            var reports = new[] { "*.krkl", "*.json" }.SelectMany(pattern => Directory.EnumerateFiles(directory, pattern))
+                .Where(file => !ReportFolders.IsWrittenBesideAReport(Path.GetFileName(file)) && !ReportFolders.IsASchema(file))
+                .Select(file => Path.GetFileNameWithoutExtension(file)!).Distinct(StringComparer.OrdinalIgnoreCase).ToList();
+            return reports.Contains(request.ReportName, StringComparer.OrdinalIgnoreCase) || reports.Count != 1 ? request.ReportName : reports[0];
+        }
+        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+        {
+            return request.ReportName;
+        }
     }
 
     // ─── Resume: what a killed process left (§11.4 row 4) ──────
@@ -164,7 +381,8 @@ internal static class RunRotation
 
             try
             {
-                Directory.Move(staged, Path.Combine(runs, FreeName(runs, Path.GetFileName(staged)[ReportFolders.IncomingPrefix.Length..])));
+                var patience = new Patience();
+                patience.Insist(() => Directory.Move(staged, Path.Combine(runs, FreeName(runs, Path.GetFileName(staged)[ReportFolders.IncomingPrefix.Length..]))));
             }
             catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
             {
@@ -175,7 +393,7 @@ internal static class RunRotation
 
     // ─── Rotation ──────────────────────────────────────────────
 
-    private static Outcome Rotate(Request request, string runs)
+    private static Outcome Rotate(Request request, string runs, RunManifest? onTop)
     {
         var directory = request.ReportsDirectory;
         if (!Directory.Exists(directory))
@@ -216,7 +434,12 @@ internal static class RunRotation
             return Outcome.Nothing;
 
         if (previous is null)
+        {
             (previousRunId, written) = Reconstruct(directory, files, request);
+            // A process of this run that died before its manifest is kept with all of what its manifest would have said (#231).
+            if (onTop is not null)
+                (previousRunId, written) = (onTop.Run, onTop with { Files = files.Order(StringComparer.Ordinal).ToArray(), Partial = written?.Partial, KronikolVersion = written?.KronikolVersion ?? onTop.KronikolVersion, ServiceId = written?.ServiceId });
+        }
 
         // On CI at KeepRuns = 0 only an earlier attempt of this same run is worth keeping; any other run
         // is overwritten as it always was.
@@ -236,6 +459,7 @@ internal static class RunRotation
         var createdStaging = !Directory.Exists(staging);
         var moved = new List<(string From, string To)>();
         var copied = new List<string>();
+        var patience = new Patience();
         var current = Relative(directory, staging);
         try
         {
@@ -244,7 +468,7 @@ internal static class RunRotation
             foreach (var file in files)
             {
                 current = file;
-                Move(Path.Combine(directory, file), Path.Combine(staging, file), moved);
+                Move(Path.Combine(directory, file), Path.Combine(staging, file), moved, patience);
             }
 
             // An attachment another report in this folder may link to is copied, not taken: a report on
@@ -266,14 +490,14 @@ internal static class RunRotation
                 }
                 else
                 {
-                    Move(from, to, moved);
+                    Move(from, to, moved, patience);
                 }
             }
 
             // The manifest last, so that a staging directory holding one is a whole run.
             current = RunManifest.FileName;
             if (previous is not null)
-                Move(manifestPath, Path.Combine(staging, RunManifest.FileName), moved);
+                Move(manifestPath, Path.Combine(staging, RunManifest.FileName), moved, patience);
             else
                 written?.Write(staging);
         }
@@ -299,7 +523,7 @@ internal static class RunRotation
         var published = Path.Combine(runs, FreeName(runs, name));
         try
         {
-            Directory.Move(staging, published);
+            patience.Insist(() => Directory.Move(staging, published));
         }
         catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
         {
@@ -322,16 +546,48 @@ internal static class RunRotation
     /// not it was rotated: the mark changes nothing at the top level there, and the file moves like any other.
     /// Stopping for it would only drop the previous run, which is what happened until 3.34.1.
     /// </summary>
-    private static void Move(string from, string to, List<(string From, string To)> moved)
+    private static void Move(string from, string to, List<(string From, string To)> moved, Patience patience)
     {
         if (!File.Exists(from))
             return;
         if ((File.GetAttributes(from) & FileAttributes.ReadOnly) != 0 && !CanWrite(from))
             throw new IOException($"{Path.GetFileName(from)} is read-only");
 
-        File.Move(from, to);
+        patience.Insist(() => File.Move(from, to));
         moved.Add((from, to));
     }
+
+    /// <summary>
+    /// How often one rotation asks again where something holds what it moves: for up to a second altogether. A virus scanner or an indexer reads what was just written and holds it for a
+    /// moment, and Windows then refuses to move the file, or the folder it is in. A run that starts right after another, a retry extension's, meets that moment, and until 5.47.1 gave up the
+    /// report before it at the first refusal.
+    /// </summary>
+    private sealed class Patience
+    {
+        private const int Pause = 50;
+        private int _left = 20;
+
+        public void Insist(Action move)
+        {
+            while (true)
+            {
+                try
+                {
+                    move();
+                    return;
+                }
+                // ERROR_ACCESS_DENIED is what a folder answers in which a file is open, ERROR_SHARING_VIOLATION and ERROR_LOCK_VIOLATION what a file does.
+                catch (Exception exception) when (OperatingSystem.IsWindows() && exception is IOException or UnauthorizedAccessException && (exception.HResult & 0xFFFF) is 5 or 32 or 33 && _left-- > 0)
+                {
+                    RefusedForTests.Value?.Invoke();
+                    Thread.Sleep(Pause);
+                }
+            }
+        }
+    }
+
+    /// <summary>Called each time something held what a rotation moves, for a test to let go of it.</summary>
+    internal static readonly AsyncLocal<Action?> RefusedForTests = new();
 
     /// <summary>
     /// After this run's data file is on disk: removes the one under its other name, the <c>.json</c> beside the <c>.krkl</c>
@@ -523,13 +779,22 @@ internal static class RunRotation
             try
             {
                 var fragment = HistoryFragment.Read(fragmentPath);
+                // Of another report's process it says nothing of this one (#231), which says itself which run it is of; where it does not, they are taken for two of one run.
                 runId = fragment.Run.Id;
-                at = fragment.Run.At;
-                suite = fragment.Run.Suite;
-                partial = fragment.Run.Partial;
-                // the run's tests: a scenario it recorded as not a test (N) is in no count, as its Run.json counted it
-                scenarios = fragment.Run.Results.Count(result => result != HistoryFormat.NotATest);
-                failed = fragment.Run.Results.Count(result => result == HistoryFormat.Failed);
+                if (fragment.Report is not null && fragment.Report != request.ReportName)
+                {
+                    if (IsDataFile(report, request) && Merge.MergeableReportReader.RunOf(Path.Combine(directory, report)) is { } its)
+                        (runId, at) = (its.Run, its.At);
+                }
+                else
+                {
+                    at = fragment.Run.At;
+                    suite = fragment.Run.Suite;
+                    partial = fragment.Run.Partial;
+                    // the run's tests: a scenario it recorded as not a test (N) is in no count, as its Run.json counted it
+                    scenarios = fragment.Run.Results.Count(result => result != HistoryFormat.NotATest);
+                    failed = fragment.Run.Results.Count(result => result == HistoryFormat.Failed);
+                }
                 if (!files.Contains(HistoryFormat.FragmentFileName, StringComparer.OrdinalIgnoreCase))
                     files.Add(HistoryFormat.FragmentFileName);
             }

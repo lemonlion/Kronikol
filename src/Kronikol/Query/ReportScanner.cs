@@ -373,7 +373,7 @@ internal static class ReportScanner
                 "traceId", "stepPath", "phase", "metaType", "dependencyCategory", "activityTraceId",
                 "activitySpanId", "capturedBy", "isUserAction", "durationMs", "content", "keyword", "status",
                 "durationSeconds", "failureMessage", "sourceFile", "sourceLine", "bypassReason", "docString", "assertion",
-                "id", "stableId", "result", "resultDefaulted", "isHappyPath", "notATest", "errorMessage", "errorStackTrace", "rule",
+                "id", "stableId", "result", "resultDefaulted", "isHappyPath", "notATest", "callsUnknown", "errorMessage", "errorStackTrace", "rule",
                 "features", "scenarios", "httpInteractions", "annotations", "attachments", "diagnostics",
                 "steps", "backgroundSteps", "subSteps", "headers", "tags", "labels", "categories", "exampleValues",
                 "diagrams", "comments", "parameters", "attempt", "endedAt",
@@ -391,6 +391,8 @@ internal static class ReportScanner
                 "shapeTemplates", "pattern", "placeholder",
                 // The ids the run is recorded under (#230), whose they are in a merge of several suites (#152), and the release that first found a suite (#194).
                 "runIds", "suites", "suiteFoundSince",
+                // A merge that knows of scenarios it has not (#231).
+                "partial",
                 "background", "interactions",
                 // A compressed payload's keys (#85).
                 "$h", "$n", "$z",
@@ -861,6 +863,7 @@ internal static class ReportScanner
                     case "suiteFoundSince": index.SuiteFoundSince = reader.TokenType == JsonTokenType.String ? reader.GetString() : null; return;
                     case "startTime": index.StartTime = reader.GetString(); return;
                     case "endTime": index.EndTime = reader.GetString(); return;
+                    case "partial": index.Partial = reader.TokenType == JsonTokenType.True; return;
                     case "mergeableFormatVersion":
                         index.Mergeable = true;
                         // Same rule. This used to be `reader.TryGetInt32(out var v) ? v : null`, so a
@@ -897,6 +900,7 @@ internal static class ReportScanner
                         case "endTime": its.EndTime = text; break;
                         case "suiteFoundSince": its.FoundSince = text; break;
                         case "kronikolVersion": its.KronikolVersion = text; break;
+                        case "partial": its.Partial = reader.TokenType == JsonTokenType.True; break;
                     }
                 return;
             }
@@ -1252,6 +1256,7 @@ internal static class ReportScanner
                 case "isHappyPath": scenario.IsHappyPath = reader.TokenType == JsonTokenType.True; break;
                 case "notATest": scenario.NotATest = reader.TokenType == JsonTokenType.True; break;
                 case "resultDefaulted": scenario.ResultDefaulted = reader.TokenType == JsonTokenType.True; break;
+                case "callsUnknown": scenario.CallsUnknown = reader.TokenType == JsonTokenType.True; break;
                 case "errorMessage": scenario.ErrorMessage = reader.GetString(); break;
                 case "errorStackTrace": scenario.ErrorStackTrace = reader.GetString(); break;
                 case "rule": scenario.Rule = reader.GetString(); break;

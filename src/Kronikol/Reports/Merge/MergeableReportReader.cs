@@ -144,6 +144,8 @@ public static partial class MergeableReportReader
     private static Scenario ReadScenario(JsonElement se, ParseNotes notes) => new()
     {
         Id = GetString(se, "id") ?? "",
+        WrittenStableId = GetString(se, "stableId"),
+        CallsUnknown = se.TryGetProperty("callsUnknown", out var callsUnknown) && callsUnknown.ValueKind == JsonValueKind.True,
         DisplayName = GetString(se, "name") ?? "",
         Description = GetString(se, "description"),
         Result = ReadEnum(GetString(se, "result"), ExecutionResult.Passed),

@@ -1,0 +1,28 @@
+case L5 each process draws its run under two names, in the times it took; the retry passes what failed
+run job a=F!boom,z=P report=Full ms=1000 recorded
+run job a=F!boom,z=P report=Short same ms=1000 recorded
+run job a=P minute=1 report=Full ms=2000 recorded
+run job a=P minute=1 report=Short same ms=2000 recorded
+before job
+inthedata job Full
+inthedata job Short
+ledger
+noledger
+record job
+ledger
+noledger
+import job
+ledger
+merge out job
+alone job art Full
+merge out2 art
+case L6 the same, and the second process runs other tests: what the first name's data file says
+run job a=F!boom,z=P report=Full ms=1000
+run job a=F!boom,z=P report=Short same ms=1000
+run job c=P minute=1 report=Full ms=2000
+run job c=P minute=1 report=Short same ms=2000
+merge out job
+alone job art Full
+merge out2 art
+alone job art3 Short
+merge out3 art3

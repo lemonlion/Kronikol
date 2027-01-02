@@ -1,0 +1,16 @@
+case T5 a merge of data files alone, merged again with the whole folder
+run job a=F!boom,z=P calls=2
+run job c=P minute=1 calls=2
+alone job art
+merge m1 art
+merge m2 m1 job +diag
+partialof m2/Combined.krkl
+merge m3 job
+partialof m3/Combined.krkl
+case T6 two data files of one job, the first step's given by itself
+run job a=F!boom,z=P
+alone job art/1
+run job c=P minute=1
+alone job art/2
+merge m1 art +diag
+partialof m1/Combined.krkl

@@ -1,0 +1,36 @@
+case S1 attachments of two processes under one name
+run job a=F!boom,z=P attach
+run job a=P,c=P minute=1 attach
+run job c=P minute=2 attach
+shots job
+merge out job
+shots out Combined
+ls out/attachments
+case S2 the same of another suite, and the merged report merged again with the folder
+run job a=F!boom,z=P attach
+run job a=P,c=P minute=1 attach suite=Alpha.Tests
+merge out job
+shots out Combined
+merge out2 out job
+shots out2 Combined
+case S3 killed after its data file: its attachments
+run job a=F!boom,z=P attach
+run job a=P,c=F!bang minute=1 attach wrote=data+fragment+other
+run job d=P minute=2 attach
+ls job
+merge out job +diag
+shots out Combined
+case S4 error keys hashed
+run job a=F!boom_12345678_secret,z=P noerrorkeys
+run job c=P minute=1 noerrorkeys
+grep job/History.run.json secret
+grep job/Run.json secret
+record job
+ledger
+grep ledger/history.jsonl secret
+noledger
+fragtop job fr
+record fr
+grep ledger/history.jsonl secret
+grep ledger/history.jsonl errorText
+cat ledger/history.jsonl

@@ -275,6 +275,20 @@ public sealed partial class HistoryLedger
     /// </summary>
     internal HistoryRun? WholeAttemptBefore(HistoryRun run) => AttemptsBefore(run).LastOrDefault(attempt => attempt.Partial != true);
 
+    /// <summary>The tests of the last whole run before a run, which it is judged a part of the suite by; null where there is none.</summary>
+    internal HistoryRoster? LastFullRoster(HistoryRun run, int window)
+    {
+        // An earlier attempt of the same CI run is no run before it, and holds what the suite holds.
+        if (WholeAttemptBefore(run) is { } attempt && Roster(attempt.RosterHash) is { } attempted)
+            return HistoryAnalyzer.TestsOf(attempted, attempt);
+        // Its own stream's, as a run in process reads it (HistoryAnalyzer): another branch's scenarios are none this run can be missing.
+        // Its tests: a scenario it recorded as not a test is none this run can be missing (HistoryAnalyzer.TestsOf).
+        foreach (var earlier in NewestBefore(run, run.Stream, window))
+            if (earlier.Partial != true && Roster(earlier.RosterHash) is { } roster)
+                return HistoryAnalyzer.TestsOf(roster, earlier);
+        return null;
+    }
+
     /// <summary>
     /// The earlier attempts of the run's CI run, in the order of their numbers, whichever was recorded first; none for an id Kronikol does
     /// not number the attempts of.

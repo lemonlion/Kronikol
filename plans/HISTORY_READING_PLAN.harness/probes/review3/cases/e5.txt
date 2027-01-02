@@ -1,0 +1,11 @@
+case E5 seed 20307, the manifests
+run job t1/1=P,t2/1=P,t3/1=S,t4/1=P minute=6 suite=Shop.Tests host=net10.0_linux_x64 report=Unit wrote=data+fragment
+run job t2/1=P,t3/1=P,t4/1=P minute=7 suite=Shop.Tests host=net10.0_linux_x64 report=Unit
+run job t1/1=S,t2/1=P,t4/1=P minute=8 suite=Shop.Tests host=net10.0_linux_x64 report=TestRunReport
+run job t1/1=P,t2/1=F,t3/1=F minute=9 suite=Shop.Tests host=net10.0_linux_x64 report=Unit wrote=data+fragment+other
+run job t2/1=F,t3/1=S,t4/1=P minute=10 suite=Shop.Tests host=net10.0_linux_x64 report=TestRunReport wrote=data+fragment+other
+run job t1/1=S,t2/1=S,t3/1=P,t4/1=S minute=11 suite=Shop.Tests host=net8.0_linux_x64 report=Unit
+cat job/runs/gh_1007_1-3/Run.json
+cat job/runs/gh_1007_1-2/Run.json
+cat job/Run.json
+rows job/runs/gh_1007_1-3/Unit.krkl

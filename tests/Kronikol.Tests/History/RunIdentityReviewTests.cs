@@ -46,7 +46,7 @@ public class RunIdentityReviewTests : IDisposable
         {
             written!.AsObject().Remove("suite");
             foreach (var (scenario, read) in written["scenarios"]!.AsArray().Zip(feature.Scenarios))
-                scenario!["stableId"] = ScenarioStableId.For(null, ScenarioStableId.FeatureKey(feature), read);
+                scenario!["stableId"] = ScenarioStableId.For(null, ScenarioStableId.FeatureKey(feature), read with { WrittenStableId = null });
         }
         File.Delete(merged);
         // Uncompressed, so under the one name a sweep of a folder knows such a file by.
@@ -205,7 +205,8 @@ public class RunIdentityReviewTests : IDisposable
 
         Assert.Equal(0, Import(reports, _world.In("b")).Exit);
 
-        Assert.Equal(("PP", "22"), (Assert.Single(_world.Lines()).Results, _world.Lines()[0].Attempts));
+        // The refund passed both times, which is no second try (#231).
+        Assert.Equal(("PP", "2-"), (Assert.Single(_world.Lines()).Results, _world.Lines()[0].Attempts));
     }
 
     /// <summary>Two legs that ran the same scenarios go by where their fragments lie, which is not the order their reports' names give.</summary>
@@ -660,7 +661,7 @@ public class RunIdentityReviewTests : IDisposable
 
         ImportsAsItRecords(_world.In("art"));
 
-        Assert.Equal(("PP", "22", 1), (Assert.Single(_world.Lines()).Results, _world.Lines()[0].Attempts, _world.Lines()[0].Shards));
+        Assert.Equal(("PP", "2-", 1), (Assert.Single(_world.Lines()).Results, _world.Lines()[0].Attempts, _world.Lines()[0].Shards));
     }
 
     /// <summary>A given id names every report that no rotation kept, wherever the folder is that they lie in.</summary>

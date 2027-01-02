@@ -1,0 +1,11 @@
+  reorder                          own [nothing changed (3 runs recorded in the main stream]
+                                   merge [nothing changed (3 runs recorded in the main stream]  1 of 2 positions
+  window                           own [nothing changed (3 runs recorded in the main stream]
+                                   merge [nothing changed (1 run recorded in the main stream]  2 of 2 positions
+  two-suites                       own [nothing changed (3 runs recorded in the main stream]
+                                   merge [nothing changed (0 runs recorded in the main stream]  4 of 8 positions
+  rerun-failed-job                 own [nothing changed (3 runs recorded in the main stream]
+                                   merge [nothing changed (3 runs recorded in the main stream]  2 of 4 positions
+  rerun-failed-job-record-first    own [nothing changed (3 runs recorded in the main stream]
+                                   merge [nothing changed (3 runs recorded in the main stream]  2 of 4 positions
+56 of 61 cases: the merge reads as the run's own line does, on every field

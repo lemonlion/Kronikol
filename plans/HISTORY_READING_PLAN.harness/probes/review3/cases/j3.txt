@@ -1,0 +1,27 @@
+case J3 Alpha is whole and has lost a test of 21; Shop's job had two steps and its data file alone is given
+run al1 20*a=P,gone=P run=1 suite=Alpha.Tests
+record al1 run=1
+run al2 20*a=P,gone=P run=2 suite=Alpha.Tests
+record al2 run=2
+run al3 20*a=P,gone=P run=3 suite=Alpha.Tests
+record al3 run=3
+run alpha 20*a=P suite=Alpha.Tests
+run shop s=P,t=P
+run shop u=P minute=1
+alone alpha art/alpha
+alone shop art/shop
+rawmerge art -o out/Combined.html --history ledger/history.jsonl
+query history out/Combined.krkl
+case J4 control: Shop ran in one process
+run al1 20*a=P,gone=P run=1 suite=Alpha.Tests
+record al1 run=1
+run al2 20*a=P,gone=P run=2 suite=Alpha.Tests
+record al2 run=2
+run al3 20*a=P,gone=P run=3 suite=Alpha.Tests
+record al3 run=3
+run alpha 20*a=P suite=Alpha.Tests
+run shop s=P,t=P,u=P
+alone alpha art/alpha
+alone shop art/shop
+rawmerge art -o out/Combined.html --history ledger/history.jsonl
+query history out/Combined.krkl

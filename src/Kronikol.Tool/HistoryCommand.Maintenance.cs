@@ -582,7 +582,24 @@ internal static partial class HistoryCommand
 
         // Kronikol's own reports are made runs of; a CTRF document or a folder of Allure results is one as it is.
         var severalRuns = new List<ImportedReport>();
-        var runs = args.FromCtrf || args.FromAllure ? [.. reports.Select(r => new RunToImport([[r.Fragment]]))] : RunsOf(reports, held, args, severalRuns, @out);
+        var runs = args.FromCtrf || args.FromAllure ? [.. reports.Select(r => new RunToImport([new ShardToImport(r.Fragment, [], r.Fragment.Run.Suite)]))] : RunsOf(reports, held, args, severalRuns, @out);
+
+        // Each process counts once, as record counts the fragments (#231): where its own report is, and else as what a later one wrote down of it. That can be
+        // another suite's that wrote into the same folder: what it failed is that suite's, and imported under it.
+        var given = GivenBy(runs.SelectMany(run => run.Shards).Select(shard => ((object)shard, shard.Top, shard.Earlier, shard.Suite)));
+        var lacking = new List<(string Id, EarlierProcess Process)>();
+        foreach (var shard in runs.SelectMany(run => run.Shards).Where(shard => shard.Top.EarlierProcesses.Count > 0).ToList())
+        {
+            var legs = RunLegs.Of(shard.Top, shard.Earlier, given, shard);
+            lacking.AddRange(legs.Lacking.Select(process => (shard.Top.Run.Id, process)));
+            foreach (var leg in legs.Legs.Where(leg => !string.Equals(leg.Fragment.Run.Suite, shard.Top.Run.Suite, StringComparison.Ordinal) && !string.Equals(leg.Fragment.Run.Suite, shard.Suite, StringComparison.Ordinal)))
+            {
+                var its = runs.Find(run => run.Is(leg.Fragment.Run)) ?? new RunToImport([]);
+                if (its.IsEmpty)
+                    runs.Add(its);
+                its.Beside.Add(leg);
+            }
+        }
 
         var target = CiMetadataDetector.PullRequestTarget(getEnv);
         // Said once the file has been written: until then none of them is imported.
@@ -593,10 +610,14 @@ internal static partial class HistoryCommand
         {
             // What only the ledger knows, the consumer's earlier patterns, is bridged from each report's raw calls before they are laid
             // together, as record bridges a fragment's (#192 R1): the runs imported before this one are among the ledger's too.
-            var shards = toImport.Shards.Select(attempts => HistoryFold.Attempts([.. attempts.Select(attempt => attempt.RawCalls is null
+            HistoryFragment InItsLedger(HistoryFragment attempt) => attempt.RawCalls is null
                 ? attempt
-                : attempt with { Run = ReportHistory.Bridged(attempt.Run, attempt.Roster, attempt.RawCalls, held, LoadAliasesOrNull(ledgerPath)) })]));
-            var folded = HistoryFold.Fold(shards)[0];
+                : attempt with { Run = ReportHistory.Bridged(attempt.Run, attempt.Roster, attempt.RawCalls, held, LoadAliasesOrNull(ledgerPath)) };
+            // The legs of each folder, as record makes them of its fragments (#231): another target framework's report beneath the one on top is no attempt
+            // before it. Another suite's is its own run, and is imported as one.
+            var legs = toImport.Shards.SelectMany(shard => RunLegs.Of(InItsLedger(shard.Top), shard.Earlier.Select(InItsLedger), given, shard).Legs
+                .Where(leg => string.Equals(leg.Fragment.Run.Suite, shard.Suite, StringComparison.Ordinal))).Concat(toImport.Beside).ToList();
+            var folded = HistoryFold.Fold(legs.Select(leg => leg.Fragment))[0];
             var (roster, run, shapes) = folded;
 
             // As the run reads it: with the runs its project recorded while Kronikol did not find its suite, where it is newly found (#194).
@@ -611,14 +632,16 @@ internal static partial class HistoryCommand
                 line = asRead.LineOf(line, new[] { line.Stream, target }.OfType<string>(), DefaultWindow, LoadAliasesOrNull(ledgerPath));
             var result = session.Add(roster, line, shapes);
             var label = $"{run.Id}  {HistorySuites.Name(run.Suite)}  {Scenarios(line)}"
-                        + (toImport.Shards.Count > 1 ? $" from {toImport.Shards.Count.ToString(CultureInfo.InvariantCulture)} shards" : "")
-                        + (toImport.Shards.Max(attempts => attempts.Count) is var tries and > 1 ? $", {tries.ToString(CultureInfo.InvariantCulture)} attempts" : "")
+                        + (legs.Count > 1 ? $" from {legs.Count.ToString(CultureInfo.InvariantCulture)} shards" : "")
+                        + (legs.Max(leg => leg.Processes) is var tries and > 1 ? $", {tries.ToString(CultureInfo.InvariantCulture)} attempts" : "")
                         + $"  {run.At.ToString("yyyy-MM-dd'T'HH:mm:ss'Z'", CultureInfo.InvariantCulture)}";
             switch (result.Outcome)
             {
                 case HistoryAppendOutcome.Appended:
                     imported++;
                     said.Add($"imported   {label}" + (folded.Note is { } note ? $"{Environment.NewLine}  ! {note}" : ""));
+                    foreach (var lacks in WhatIsLacking(lacking.Where(l => l.Id == run.Id && l.Process.Suite == run.Suite).Select(l => l.Process), "report", hasLine: true))
+                        said.Add(lacks);
                     break;
                 case HistoryAppendOutcome.Duplicate: duplicates++; said.Add($"duplicate  {label}"); break;
                 case HistoryAppendOutcome.Dropped: duplicates++; said.Add($"dropped    {label}  (in the ledger before, and dropped from it since)"); break;
@@ -639,6 +662,8 @@ internal static partial class HistoryCommand
         foreach (var line in said)
             @out.WriteLine(line);
 
+        foreach (var lacks in lacking.Where(l => !runs.Exists(run => run.Is(l.Id, l.Process.Suite))).GroupBy(l => (l.Id, l.Process.Suite)).SelectMany(run => WhatIsLacking(run.Select(l => l.Process), "report", hasLine: false)))
+            @out.WriteLine(lacks);
         @out.WriteLine($"{imported} run(s) imported, {duplicates} already there, {failed} failed{(severalRuns.Count > 0 ? $", {severalRuns.Count} not imported" : "")} → {ledgerPath}");
         @out.WriteLine("Imported runs carry results, attempts and durations; behaviour verdicts need the History.run.json a Kronikol run writes.");
         // A merge of several runs beside the runs themselves is one more copy of them. One whose runs are not there, or that has a shard none of
@@ -683,7 +708,7 @@ internal static partial class HistoryCommand
         catch (Exception exception) when (exception is FormatException or JsonException or IOException or InvalidOperationException) { return [.. lost.Select(entry => entry.Name)]; }
         var suites = rosters.Select(roster => roster.Suite).Distinct(StringComparer.Ordinal).ToList();
         var there = report.Features.SelectMany(feature => feature.Scenarios
-            .Where(scenario => suites.Exists(suite => ids.Contains(ScenarioStableId.For(suite, feature, scenario))))
+            .Where(scenario => suites.Exists(suite => ids.Contains(ScenarioStableId.Under(suite, feature, scenario))))
             .Select(scenario => ScenarioStableId.For(report.Suite, feature, scenario))).ToHashSet(StringComparer.Ordinal);
         return [.. lost.Where(entry => !there.Contains(entry.StableId)).Select(entry => entry.Name)];
     }
@@ -714,8 +739,8 @@ internal static partial class HistoryCommand
             new(path, new HistoryFragment(HistoryFormat.Version, run.Roster, run.Run), [], null, null);
     }
 
-    /// <summary>A scenario as it ran in a report's run: its id and result, how long it took, and the id of one of its calls, null where it made none.</summary>
-    private readonly record struct RanScenario(string Id, string Result, long Ticks, string? Call)
+    /// <summary>A scenario as it ran in a report's run: its id and result, how long it took, the id of one of its calls, null where it made none, and the tries it took.</summary>
+    private readonly record struct RanScenario(string Id, string Result, long Ticks, string? Call, int? Attempt)
     {
         /// <summary>The most a merge by an earlier Kronikol cut off a duration, and more.</summary>
         private const long Cut = 10;
@@ -735,11 +760,27 @@ internal static partial class HistoryCommand
         public const double Enough = 10;
     }
 
-    /// <summary>One run to add: its shards, each the attempts made in one reports directory, the oldest first.</summary>
-    private sealed record RunToImport(IReadOnlyList<IReadOnlyList<HistoryFragment>> Shards)
+    /// <summary>One run to add: its shards, and what the reports of other suites that shared a folder with it write down of its processes (<see cref="Beside"/>).</summary>
+    private sealed record RunToImport(IReadOnlyList<ShardToImport> Shards)
     {
-        public DateTimeOffset At { get; } = Shards.Max(attempts => attempts.Max(attempt => attempt.Run.At));
+        private IEnumerable<HistoryFragment> All => Shards.SelectMany(shard => shard.Earlier.Append(shard.Top)).Concat(Beside.Select(leg => leg.Fragment));
+
+        public List<RunLeg> Beside { get; } = [];
+
+        public bool IsEmpty => !All.Any();
+
+        public DateTimeOffset At => All.Max(attempt => attempt.Run.At);
+
+        public bool Is(HistoryRun run) => Is(run.Id, run.Suite);
+
+        public bool Is(string id, string? suite) => All.FirstOrDefault()?.Run is { } its && string.Equals(its.Id, id, StringComparison.Ordinal) && string.Equals(its.Suite, suite, StringComparison.Ordinal);
     }
+
+    /// <summary>What was written into one reports directory of one suite's tests.</summary>
+    /// <param name="Top">The report on top, which can be another suite's where that wrote there last.</param>
+    /// <param name="Earlier">The attempts made before it that were kept.</param>
+    /// <param name="Suite">The suite they are imported under.</param>
+    private sealed record ShardToImport(HistoryFragment Top, IReadOnlyList<HistoryFragment> Earlier, string? Suite);
 
     /// <summary>
     /// The runs the reports are of, made as <c>history record</c> makes them of fragments (#230, plans/RUN_IDENTITY_PLAN.md 5.5): the
@@ -803,7 +844,7 @@ internal static partial class HistoryCommand
             known = [.. known.Except(otherRuns).Select(r => r.Under(given, null))];
         }
 
-        return [.. known.GroupBy(r => r.Run).Select(run => new RunToImport(ShardsOf([.. run], kept, @out)))];
+        return [.. known.GroupBy(r => r.Run).Select(run => new RunToImport(ShardsOf([.. run], known, kept, @out)))];
 
         // Whatever the two hold, reports whose CI variables give two runs are of two runs; two attempts of one can be in one merge.
         static bool CanBeOneRun(ImportedReport a, ImportedReport b) =>
@@ -879,27 +920,88 @@ internal static partial class HistoryCommand
     {
         public ImportedReport Top { get; } = top;
         public List<ImportedReport> Earlier { get; } = [.. earlier];
-        /// <summary>The attempts, the oldest first by their runs' own clocks, and the one on top last whatever they say.</summary>
-        public IEnumerable<ImportedReport> Reports => Earlier.OrderBy(r => r.Fragment.Run.At).Append(Top);
+
+        /// <summary>
+        /// Another suite's report, on top of the folder that all of these are kept beneath, which names them (#231): the last to write there knows what ran again of each, and the last of these
+        /// does not know what came after it. Null for any other.
+        /// </summary>
+        public ImportedReport? Beneath { get; init; }
+
+        /// <summary>The report on top with what only an attempt before it ran, as a merge from 5.47.1 on puts the two together (#231); null where none was kept.</summary>
+        public ImportedReport? Together()
+        {
+            var attempts = InOrder(Reports).Where(r => HistoryHost.IsOne(r.Fragment.Host, Top.Fragment.Host)).ToList();
+            if (attempts.Count < 2 || attempts.Exists(r => r.Ran.Count != r.Fragment.Roster.Count))
+                return null;
+            var rows = RunProcesses.Lay([.. attempts.Select(r => (IReadOnlyList<ProcessRow>)[.. r.Fragment.Roster.Ids.Select((id, i) =>
+                new ProcessRow(id, r.Fragment.TestKeys?[i], r.Fragment.Run.ResultAt(i), r.Fragment.Run.AttemptAt(i)))])]);
+            return Top with { Ran = [.. rows.Select(row => attempts[row.Process].Ran[row.Position] with { Attempt = row.Attempt })], Started = attempts.Min(r => r.Started), Ended = attempts.Max(r => r.Ended) };
+        }
+
+        /// <summary>The attempts, the oldest first, and the one on top last whatever they say.</summary>
+        public IEnumerable<ImportedReport> Reports => InOrder(Earlier).Append(Top);
+
+        /// <summary>Attempts of one run in the order they ran.</summary>
+        public static IEnumerable<ImportedReport> InOrder(IEnumerable<ImportedReport> attempts) => HistoryCommand.InOrder(attempts, attempt => attempt.Fragment);
     }
 
     /// <summary>One run's reports as its shards, each with the attempts kept below it laid under it.</summary>
-    private static List<IReadOnlyList<HistoryFragment>> ShardsOf(List<ImportedReport> run, HashSet<string> keptFolders, TextWriter @out)
+    /// <param name="run">The reports of one suite and one id.</param>
+    /// <param name="known">All that were given, those of the folders' other suites among them.</param>
+    /// <param name="keptFolders">The folders of those that a rotation moved.</param>
+    /// <param name="out">Where what is left out is said.</param>
+    private static List<ShardToImport> ShardsOf(List<ImportedReport> run, List<ImportedReport> known, HashSet<string> keptFolders, TextWriter @out)
     {
         var shards = run.Where(r => !PlaceOf(r.Path, keptFolders).Kept).Select(top => new ImportedShard(top, [])).ToList();
+        List<ImportedShard> OnTopOf(string? folder) => shards.FindAll(s => PathComparer.Equals(Path.GetDirectoryName(s.Top.Path), folder));
+        // A fragment names the processes of every report that was written into its folder.
+        static bool Names(ImportedReport report, ImportedReport other) => ProcessMark.Of(other.Fragment) is var mark && report.Fragment is var its
+            && its.EarlierProcesses.Any(named => named.IsOf(its.Report, its.Run.Suite, its.Host) && ProcessMark.Of(its.Run.Id, named, its.Host).IsOne(mark));
+        static bool NamesAny(ImportedReport report, ImportedReport other) => ProcessMark.Of(other.Fragment) is var mark && report.Fragment is var its
+            && its.EarlierProcesses.Any(named => ProcessMark.Of(its.Run.Id, named, its.Host).IsOne(mark));
+
+        // One run that its process wrote as two reports is one shard (#231), which the folder's Run.json says of the last of them.
+        static bool IsDrawnAgain(ImportedReport top, ImportedReport other) => RunManifest.TryRead(Path.Combine(Path.GetDirectoryName(top.Path) ?? "", RunManifest.FileName)) is { AlsoReports: { Count: > 0 } names } own
+            && names.Contains(other.Name, StringComparer.OrdinalIgnoreCase) && ProcessMark.Of(top.Fragment) is var mark && ProcessMark.Of(own, mark.Host).IsOne(mark) && mark.HasTheResultsOf(ProcessMark.Of(other.Fragment));
+        foreach (var first in shards.ToList())
+            if (OnTopOf(Path.GetDirectoryName(first.Top.Path)).Find(s => !ReferenceEquals(s, first) && IsDrawnAgain(s.Top, first.Top)) is { } again)
+                LeaveOut(first, again);
+
+        // One that stands beside the one that names it, in the reports folder of that one, a step having given it a name of its own, is that one's earlier attempt, as in a merge (#231): of the
+        // last that names it, which names the most. In a folder that somebody collected reports in it can be another job's.
+        static bool IsItsFolder(ImportedReport top) => RunsOwnProcesses.IsTheFolderOf(ProcessMark.Of(top.Fragment), Path.GetDirectoryName(top.Path) ?? "");
+        foreach (var beside in shards.ToList())
+            if (OnTopOf(Path.GetDirectoryName(beside.Top.Path)).Where(s => !ReferenceEquals(s, beside) && Names(s.Top, beside.Top) && IsItsFolder(s.Top)).MaxBy(s => s.Top.Fragment.EarlierProcesses.Count) is { } last)
+            {
+                last.Earlier.AddRange(beside.Reports);
+                shards.Remove(beside);
+            }
+
         var alone = new List<ImportedReport>();
         foreach (var kept in run.Where(r => PlaceOf(r.Path, keptFolders).Kept))
         {
-            // What a kept report is an earlier attempt of: the one on top of its folder with its name, else whichever is on top.
-            var above = shards.Where(s => PathComparer.Equals(Path.GetDirectoryName(s.Top.Path), PlaceOf(kept.Path, keptFolders).Directory)).ToList();
-            if ((above.Find(s => string.Equals(s.Top.Name, kept.Name, StringComparison.OrdinalIgnoreCase)) ?? above.FirstOrDefault()) is { } shard)
+            // What a kept report is an earlier attempt of: the one on top of its folder that names it, or that has its name. One whose own process says which it was is no attempt of any
+            // other, as a later one of its report would name it; and one that says nothing is of whichever is on top.
+            var above = OnTopOf(PlaceOf(kept.Path, keptFolders).Directory);
+            // A merge written over the job's own report has what is kept beneath it, as a merge reads it again.
+            if (above.Find(s => string.Equals(s.Top.Name, kept.Name, StringComparison.OrdinalIgnoreCase) && HoldsWhatIsKept(s.Top)) is { } merged)
+            {
+                @out.WriteLine($"left out   {kept.Path}: its {Scenarios(kept.Fragment.Run)} are in {merged.Top.Path}");
+                continue;
+            }
+            if ((above.Find(s => Names(s.Top, kept)) ?? above.Find(s => string.Equals(s.Top.Name, kept.Name, StringComparison.OrdinalIgnoreCase))
+                 ?? (RunManifest.TryRead(Path.Combine(Path.GetDirectoryName(kept.Path) ?? "", RunManifest.FileName))?.Process is null ? above.FirstOrDefault() : null)) is { } shard)
                 shard.Earlier.Add(kept);
             else
                 alone.Add(kept);
         }
-        // Kept ones with nothing on top of them, given by name or below another run's report: attempts of one another.
-        shards.AddRange(alone.GroupBy(r => PlaceOf(r.Path, keptFolders).Directory, PathComparer).Select(folder => folder.OrderBy(r => r.Fragment.Run.At).ToList())
-            .Select(attempts => new ImportedShard(attempts[^1], attempts[..^1])));
+        // Kept ones with nothing on top of them, given by name or below another run's or another name's report: attempts of one another, those of one name.
+        shards.AddRange(alone.GroupBy(r => (Folder: PlaceOf(r.Path, keptFolders).Directory.ToUpperInvariant(), Name: r.Name.ToUpperInvariant())).Select(its => ImportedShard.InOrder(its).ToList())
+            .Select(attempts => new ImportedShard(attempts[^1], attempts[..^1])
+            {
+                Beneath = known.Find(r => r.Run.Id == attempts[^1].Run.Id && r.Run.Suite != attempts[^1].Run.Suite && !PlaceOf(r.Path, keptFolders).Kept
+                    && PathComparer.Equals(Path.GetDirectoryName(r.Path), PlaceOf(attempts[^1].Path, keptFolders).Directory) && NamesAny(r, attempts[^1]))
+            }));
 
         // A merged report beside its shards, or a copy. Where the others have everything it has it is what goes, since they have the calls: so
         // the one with the most scenarios is asked about first, and one without its calls before one that has them. Where it has more, a shard's
@@ -909,16 +1011,31 @@ internal static partial class HistoryCommand
         {
             if (!shards.Contains(whole))
                 continue;
-            var parts = PartsOf(whole.Top, shards.Where(s => !ReferenceEquals(s, whole)).SelectMany(s => s.Reports), out var entirely);
-            var theirs = shards.FindAll(s => s.Reports.Any(parts.Contains));
-            if (entirely && (whole.Earlier.Count == 0 || theirs.Count == 1))
+            var together = shards.Where(s => !ReferenceEquals(s, whole)).ToDictionary(s => s, s => s.Together());
+            // Put together before the one on top alone, which has the same scenarios where all of them ran again.
+            var parts = PartsOf(whole.Top, together.SelectMany(s => s.Key.Reports.Prepend(s.Value!).Where(report => report is not null)), out var entirely);
+            var theirs = shards.FindAll(s => s.Reports.Any(parts.Contains) || IsAPart(s));
+            if (entirely && (whole.Earlier.Count == 0 || theirs.Count == 1 && ProcessMark.CanBeOneFolder(MarksOf(whole), MarksOf(theirs[0]))))
                 LeaveOut(whole, theirs[0]);
             else if (!entirely)
-                foreach (var shard in theirs.Where(s => parts.Contains(s.Top)))
+                foreach (var shard in theirs.Where(s => parts.Contains(s.Top) || IsAPart(s)))
+                {
+                    // One that has the shard's attempts put together, tries and all, needs none of them again.
+                    if (IsAPart(shard) && together[shard]!.Ran.All(ran => ran.Attempt is not > 1 || whole.Top.Ran.Any(its => its.Id == ran.Id && its.Is(ran) && its.Attempt == ran.Attempt)))
+                        shard.Earlier.Clear();
                     LeaveOut(shard, whole);
+                }
+
+            bool IsAPart(ImportedShard s) => together.GetValueOrDefault(s) is { } report && parts.Contains(report);
         }
 
-        return [.. shards.Select(s => (IReadOnlyList<HistoryFragment>)[.. s.Reports.Select(r => r.Fragment)])];
+        return [.. shards.Select(s => s.Beneath is { } over ? new ShardToImport(over.Fragment, [.. s.Reports.Select(r => r.Fragment)], s.Top.Run.Suite)
+            : new ShardToImport(s.Top.Fragment, [.. s.Reports.SkipLast(1).Select(r => r.Fragment)], s.Top.Run.Suite))];
+
+        static List<ProcessMark> MarksOf(ImportedShard shard) => [.. shard.Earlier.Select(report => ProcessMark.Of(report.Fragment))];
+
+        static bool HoldsWhatIsKept(ImportedReport top) => RunManifest.TryRead(Path.Combine(Path.GetDirectoryName(top.Path) ?? "", RunManifest.FileName)) is { } own && own.Run == top.Fragment.Run.Id
+            && RunsOwnProcesses.HoldsWhatIsKept(own, top.Path, ProcessMark.Of(top.Fragment), top.Fragment.EarlierProcesses.Count > 0);
 
         void LeaveOut(ImportedShard shard, ImportedShard holder)
         {
@@ -974,13 +1091,60 @@ internal static partial class HistoryCommand
             foreach (var its in runs)
             {
                 var (_, _, started, ended) = ReportHistory.RunOf(index, its.Run.Suite);
-                reports.Add(new ImportedReport(file, its.Fragment with { Run = its.Run with { Branch = args.Branch ?? its.Run.Branch }, Place = place },
+                // Which report it is the file's name says, where no fragment does; and the processes of its run before it the report writes down as the fragment does (#231).
+                var described = its.Fragment with { Report = its.Fragment.Report ?? Path.GetFileNameWithoutExtension(file) };
+                if (described.EarlierProcesses.Count == 0 && !index.SeveralSuites)
+                    described = described with { EarlierProcesses = MergeableReportReader.ProcessesBefore(file, described.Report, described.Run.Suite, described.Host) };
+                if (described.Process is null && described.EarlierProcesses.Count > 0)
+                    described = described with { Process = EarlierProcess.NumberAfter(described.EarlierProcesses) };
+                reports.Add(new ImportedReport(file, described with { Run = described.Run with { Branch = args.Branch ?? described.Run.Branch }, Place = place },
                     [.. its.Rows.Select(row => index.Scenarios[row]).Select(s => new RanScenario(s.StableId, s.Result, (long)Math.Round(s.DurationSeconds * TimeSpan.TicksPerSecond),
-                        s.Interactions.Select(i => i.RequestResponseId).OfType<string>().Min(StringComparer.Ordinal)))], started, ended));
+                        s.Interactions.Select(i => i.RequestResponseId).OfType<string>().Min(StringComparer.Ordinal), s.Attempt))], started, ended));
             }
         }
+        if (!File.Exists(full))
+            reports.AddRange(LeftAFragmentAlone(reports, full, args).ToList());
         return reports;
     }
+
+    /// <summary>
+    /// The processes that left a fragment on top of a folder and no report among the files (#231): one that was killed between the two, or whose report a step has taken away. What each ran is in
+    /// that, and goes into the line as it does when the fragments are recorded.
+    /// </summary>
+    /// <param name="reports">The reports that were found.</param>
+    /// <param name="given">The folder that was searched for them: of a folder kept under <c>runs/</c> that is given by name, what is on top of it is not asked for.</param>
+    /// <param name="args">What the command was told.</param>
+    private static IEnumerable<ImportedReport> LeftAFragmentAlone(List<ImportedReport> reports, string given, Args args)
+    {
+        bool IsGiven(string folder) => PathComparer.Equals(folder, given) || folder.StartsWith(given.TrimEnd(Path.DirectorySeparatorChar) + Path.DirectorySeparatorChar, AttachmentPlacement.PathComparison);
+        foreach (var path in reports.SelectMany(r => new[] { Path.GetDirectoryName(r.Path), AboveRuns(r.Path) }).OfType<string>().Distinct(PathComparer).Where(IsGiven)
+                     .Select(folder => Path.Combine(folder, HistoryFormat.FragmentFileName)).Where(File.Exists))
+        {
+            var folder = Path.GetDirectoryName(path)!;
+            HistoryFragment fragment;
+            try { fragment = HistoryFragment.Read(path); }
+            catch (Exception exception) when (IsAReadFailure(exception)) { continue; }
+            var (run, mark) = (fragment.Run, ProcessMark.Of(fragment));
+            if (args.Suite is { } asked && !string.Equals(HistorySuites.Asked(asked), run.Suite, StringComparison.Ordinal))
+                continue;
+            var rows = Enumerable.Range(0, fragment.Roster.Count).Select(i => new RanScenario(fragment.Roster.Ids[i], InAReport(run.ResultAt(i)),
+                (run.DurationAt(i) ?? 0) * TimeSpan.TicksPerMillisecond, null, run.AttemptAt(i))).ToList();
+            var its = reports.Where(r => r.Fragment.Run.Id == run.Id).ToList();
+            bool IsHere(ImportedReport r) => PathComparer.Equals(Path.GetDirectoryName(r.Path), folder);
+
+            bool IsBefore(ImportedReport r) => fragment.EarlierProcesses.Any(named => ProcessMark.Of(run.Id, named, fragment.Host).IsOne(ProcessMark.Of(r.Fragment)));
+            // By the millisecond, which is all that a fragment has. In this folder: another leg's can have the same tests to the same end.
+            bool HasAllOfIt(ImportedReport r) => IsHere(r) && rows.TrueForAll(row => r.Ran.Any(ran => ran.Id == row.Id && ran.Result == row.Result && Math.Abs(ran.Ticks - row.Ticks) <= TimeSpan.TicksPerMillisecond));
+            // A report of its name on top, and not of a process before it, took its own one's place, a merge or what a step put there: what stands there is what is imported.
+            bool TookItsPlace(ImportedReport r) => IsHere(r) && (fragment.Report is null || string.Equals(r.Name, fragment.Report, StringComparison.OrdinalIgnoreCase)) && !IsBefore(r);
+            // Of the run that has a report there, whichever project's: one that kept another run's is no folder of this one's.
+            if (its.Exists(r => IsHere(r) || PathComparer.Equals(AboveRuns(r.Path), folder)) && !its.Exists(r => ProcessMark.Of(r.Fragment).IsOne(mark) || HasAllOfIt(r) || TookItsPlace(r)))
+                yield return new ImportedReport(path, fragment with { Run = run with { Ids = [run.Id], Branch = args.Branch ?? run.Branch }, Place = HistoryFragment.PlaceOf(path) }, rows, null, null);
+        }
+    }
+
+    /// <summary>The result of a ledger's character as a report writes it: a test whose end nobody knows passed there.</summary>
+    private static string InAReport(char result) => Enum.GetValues<ExecutionResult>().FirstOrDefault(one => HistoryFormat.ResultChar(one) == result, ExecutionResult.Passed).ToString();
 
     /// <summary>What reading a file somebody else wrote may throw: it is not there, or not JSON, or a value in it is of another kind or no time at all.</summary>
     private static bool IsAReadFailure(Exception exception) =>

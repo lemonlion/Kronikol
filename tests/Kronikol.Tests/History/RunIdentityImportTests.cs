@@ -265,7 +265,8 @@ public class RunIdentityImportTests : IDisposable
 
             Assert.True(said.Exit == 0, said.ToString());
             var line = Assert.Single(_world.Lines());
-            Assert.Equal((scenarios, new string('P', scenarios), 7), (line.Results.Length, line.Results, line.Attempts.Count(a => a == '2')));
+            // The one that failed first took two tries. The six that passed both times took one: until 5.47.1 each of them read as a pass on a retry (#231).
+            Assert.Equal((scenarios, new string('P', scenarios), 1), (line.Results.Length, line.Results, line.Attempts.Count(a => a == '2')));
             Assert.Single(said.Lines("left out"));
         }
     }
@@ -286,7 +287,8 @@ public class RunIdentityImportTests : IDisposable
 
         Assert.True(said.Exit == 0, said.ToString());
         Assert.Equal(recorded, _world.RunLines());
-        Assert.Equal([$"left out   {merged}: its 1 scenarios are in the other reports of {IdOf("gitlab", 7)}"], said.Lines("left out"));
+        // It holds the run, what the first attempt alone ran included (#231), and so nothing the two attempts do not.
+        Assert.Equal([$"left out   {merged}: its 7 scenarios are in the other reports of {IdOf("gitlab", 7)}"], said.Lines("left out"));
     }
 
     /// <summary>The legs of a matrix run the same tests: neither is a copy of the other, though every result is the same.</summary>

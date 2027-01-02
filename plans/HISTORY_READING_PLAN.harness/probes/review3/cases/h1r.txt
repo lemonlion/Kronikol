@@ -1,0 +1,25 @@
+case H1r the same folders under the branch's tool: an older Kronikol's job of two steps
+fetch $LAB/old/h1s1 s1
+fetch $LAB/old/h1s2 s2
+fetch $LAB/old/h1s3 s3
+fetch $LAB/old/h1merged merged
+merge out s1 s2 s3
+record s1 s2 s3
+ledger
+noledger
+import s1 s2 s3
+ledger
+noledger
+say the older merge beside its shards
+merge again merged s1 s2 s3 +diag
+import merged s1 s2 s3
+ledger
+noledger
+say a third process by the new library on top of an older Kronikol's two
+run s3 m=P minute=2 calls=1
+merge out3 s3
+record s3
+ledger
+noledger
+import s3
+ledger

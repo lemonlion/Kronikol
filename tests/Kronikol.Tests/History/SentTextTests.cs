@@ -219,7 +219,7 @@ public class SentTextTests : IDisposable
 
     /// <summary>The bridge to rule 12 of a scenario that made a call and one the rules read apart.</summary>
     private static HistoryBridge To12(string statement, string category, HistoryShapeRules? patterns) =>
-        HistoryBridges.Under(12, patterns, [[.. InteractionShape.RawCalls(Call(statement, category)), .. InteractionShape.RawCalls(Call("SELECT 1.5"))]], null, [""], [""], null, new StatementHeads());
+        HistoryBridges.Under(12, patterns, [[.. InteractionShape.RawCalls(Call(statement, category)), .. InteractionShape.RawCalls(Call("SELECT 1.5"))]], null, ["own"], ["own"], null, new StatementHeads());
 
     [Fact]
     public void A_value_behind_the_cut_costs_a_bridge_no_names_whatever_the_patterns()

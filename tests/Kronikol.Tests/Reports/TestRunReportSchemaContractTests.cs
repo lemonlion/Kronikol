@@ -59,7 +59,8 @@ public class TestRunReportSchemaContractTests
         var schemaPath = ReportGenerator.GenerateTestRunReportSchema($"SchemaAttempt_{Guid.NewGuid():N}.schema.json", DataFormat.Json);
         using var schema = JsonDocument.Parse(ReportHtml.Read(schemaPath));
 
-        var attempt = Assert.Single(Descriptions(schema.RootElement, "attempt"));
+        // The scenario's own, and not that of a failure an earlier process of the run had.
+        var attempt = Assert.Single(Descriptions(schema.RootElement, "attempt"), description => description.StartsWith("Which run of this scenario", StringComparison.Ordinal));
 
         Assert.Contains("the report's retry badge reads retry 1 for a second attempt", attempt);
         Assert.DoesNotContain("label", attempt);

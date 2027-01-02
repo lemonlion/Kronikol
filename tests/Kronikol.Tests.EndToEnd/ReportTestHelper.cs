@@ -5124,6 +5124,62 @@ public static class ReportTestHelper
     }
 
     /// <summary>
+    /// One process of the run <paramref name="runId"/>, written into <paramref name="reportsDir"/> as a mergeable report by the whole pipeline: each scenario
+    /// makes one call, to <c>/&lt;its name&gt;</c>, with spans of its own beneath it. A second process in the same folder is a retry of the first (#231).
+    /// </summary>
+    public static void GenerateProcessWithAFlowEach(string reportsDir, string runId, DateTimeOffset at, params (string Name, ExecutionResult Result)[] scenarios)
+    {
+        var sourceName = "Kronikol.Tests.FlowEach.E2E." + Guid.NewGuid().ToString("N");
+        using var source = new System.Diagnostics.ActivitySource(sourceName);
+        using var listener = new System.Diagnostics.ActivityListener
+        {
+            ShouldListenTo = s => s.Name == sourceName,
+            Sample = (ref System.Diagnostics.ActivityCreationOptions<System.Diagnostics.ActivityContext> _) => System.Diagnostics.ActivitySamplingResult.AllDataAndRecorded
+        };
+        System.Diagnostics.ActivitySource.AddActivityListener(listener);
+        var spans = new List<System.Diagnostics.Activity>();
+
+        lock (WholePipeline)
+        {
+            DefaultDiagramsFetcher.Reset();
+            // What this process remembers of the folder is another process's.
+            RunRotation.ForgetForTests(reportsDir);
+            var ran = scenarios.Select((scenario, n) =>
+            {
+                var (testId, id, start) = ("flow-each-" + Guid.NewGuid().ToString("N"), Guid.NewGuid(), at.AddMilliseconds(n * 200));
+                var trace = System.Diagnostics.ActivityTraceId.CreateRandom();
+                RequestResponseLog Side(RequestResponseType type, string? content, DateTimeOffset when, System.Net.HttpStatusCode? status) =>
+                    new(scenario.Name, testId, HttpMethod.Get, content, new Uri("http://orders/" + scenario.Name), [], "Orders", "Caller", type, Guid.NewGuid(), id, false, status)
+                        { Timestamp = when, ActivityTraceId = trace.ToString() };
+                RequestResponseLogger.Log(Side(RequestResponseType.Request, null, start, null));
+                RequestResponseLogger.Log(Side(RequestResponseType.Response, "{}", start.AddMilliseconds(100), System.Net.HttpStatusCode.OK));
+                foreach (var (name, after, ms) in new[] { ("GET /" + scenario.Name, 1, 60), ("SELECT " + scenario.Name, 10, 20) })
+                {
+                    System.Diagnostics.Activity.Current = null;
+                    var span = source.StartActivity(name, System.Diagnostics.ActivityKind.Internal,
+                        new System.Diagnostics.ActivityContext(trace, System.Diagnostics.ActivitySpanId.CreateRandom(), System.Diagnostics.ActivityTraceFlags.Recorded))!;
+                    span.SetStartTime(start.UtcDateTime.AddMilliseconds(after));
+                    span.SetEndTime(start.UtcDateTime.AddMilliseconds(after + ms));
+                    spans.Add(span);
+                }
+                return new Scenario { Id = testId, DisplayName = scenario.Name, Result = scenario.Result, ErrorMessage = scenario.Result == ExecutionResult.Failed ? "boom" : null };
+            }).ToArray();
+            foreach (var span in spans)
+                Kronikol.InternalFlow.InternalFlowSpanStore.Add(span);
+
+            ReportGenerator.CreateStandardReportsWithDiagrams([new Feature { DisplayName = "Flows", Scenarios = ran }], at.UtcDateTime.AddSeconds(-1), at.UtcDateTime.AddSeconds(5),
+                new ReportConfigurationOptions
+                {
+                    ReportsFolderPath = reportsDir, HistoryRunId = runId, GenerateMergeableData = true, CapitaliseTitles = false, PlantUmlRendering = PlantUmlRendering.BrowserJs,
+                    InternalFlowTracking = true, InternalFlowSpanGranularity = InternalFlowSpanGranularity.Full,
+                    GenerateComponentDiagram = false, GenerateSpecificationsReport = false, GenerateSpecificationsData = false
+                });
+            DefaultDiagramsFetcher.Reset();
+        }
+        foreach (var span in spans) span.Dispose();
+    }
+
+    /// <summary>
     /// A run report written by the whole pipeline (<see cref="ReportGenerator.CreateStandardReportsWithDiagrams"/>) with
     /// internal-flow tracking on and its defaults (HideLink, ShowLinkOnHover): one scenario whose calls to
     /// <c>/with-flow-N</c> have spans of their own trace, so they get a segment, and whose calls to <c>/without-flow-N</c>

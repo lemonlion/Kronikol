@@ -1,0 +1,26 @@
+case N1 each step's data file is moved to a folder of its own; two report names; the whole workspace is the artifact
+run job a=F!boom,b=P report=Unit
+movefile job/Unit.krkl collected/Unit.krkl
+run job c=P,d=P minute=1 report=Contract
+merge out job collected
+gate out/Combined.krkl
+case N2 the same, every step moved away
+run job a=F!boom,b=P report=Unit
+movefile job/Unit.krkl collected/Unit.krkl
+run job c=P,d=P minute=1 report=Contract
+movefile job/Contract.krkl collected/Contract.krkl
+merge out collected
+merge out2 .
+case N3 one name, the first step's file moved away, the second names it
+run job a=F!boom,b=P
+movefile job/TestRunReport.krkl collected/step1/TestRunReport.krkl
+run job c=P,d=P minute=1
+movefile job/TestRunReport.krkl collected/step2/TestRunReport.krkl
+merge out collected
+merge out2 job collected
+case N4 one name, a retry, each moved away: the limit of a folder of its own
+run job a=F!boom,b=P
+movefile job/TestRunReport.krkl collected/step1/TestRunReport.krkl
+run job a=P minute=1
+movefile job/TestRunReport.krkl collected/step2/TestRunReport.krkl
+merge out collected

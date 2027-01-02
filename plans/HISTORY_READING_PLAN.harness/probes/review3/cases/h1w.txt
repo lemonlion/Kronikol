@@ -1,0 +1,17 @@
+case H1w 5.45.4 writes a run of several suites, and a job of two steps
+run s1 a=F!boom,b=P calls=1
+run s1 a=P minute=1 calls=1
+run s2 a=P,b=F suite=Alpha.Tests calls=1
+run s2 b=P suite=Alpha.Tests minute=1 calls=1
+run s3 m=F!bang,n=P calls=1
+run s3 n=P minute=1 calls=1
+merge merged s1 s2 s3
+store s1 $LAB/old/h1s1
+store s2 $LAB/old/h1s2
+store s3 $LAB/old/h1s3
+store merged $LAB/old/h1merged
+record s1 s2 s3
+ledger
+noledger
+import s1 s2 s3
+ledger

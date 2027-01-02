@@ -107,6 +107,9 @@ internal sealed class ReportIndex : IDisposable
     /// <summary>The release that was the first to find the report's suite (<c>suiteFoundSince</c>, #194), or null: its scenarios' ids were computed without one until then.</summary>
     public string? SuiteFoundSince { get; set; }
 
+    /// <summary>The file is a merge that is known not to hold all its runs ran (<c>partial</c>, #231): what is not in it was not taken out of the suite.</summary>
+    internal bool Partial { get; set; }
+
     /// <summary>The report carries the parties block (#190): the run declared something. Its rows are <see cref="Parties"/>.</summary>
     public bool HasParties { get; set; }
 
@@ -179,6 +182,10 @@ internal sealed class ReportIndex : IDisposable
     /// <summary>The file's <c>suites</c> (#152): for each suite of a merged report that holds several, which runs its part is from. Empty in any other.</summary>
     internal List<ReportSuiteEntry> SuiteParts { get; } = [];
 
+    /// <summary>Whether the file is known not to hold all that the suite's runs ran (<see cref="Partial"/>), which of several suites their own parts say.</summary>
+    internal bool LacksSomeOf(string? suite) =>
+        SeveralSuites ? SuiteParts.Exists(part => part.Partial && string.Equals(part.Suite, suite, StringComparison.Ordinal)) : Partial;
+
     /// <summary>Settles, once every scenario is read, whether the report holds several suites': one that names none among some that do is a suite of its own.</summary>
     internal void SettleSuites()
     {
@@ -249,6 +256,9 @@ internal sealed class ReportSuiteEntry
     /// <summary>The oldest Kronikol its reports were written by; null where the file does not say.</summary>
     public string? KronikolVersion { get; set; }
 
+    /// <summary>Whether the file is known not to hold all that its runs ran, as <see cref="ReportIndex.Partial"/> says it of a report of one suite.</summary>
+    public bool Partial { get; set; }
+
     /// <summary>The members of its <c>ciMetadata</c>, by their names in the file.</summary>
     public Dictionary<string, string?> Ci { get; } = new(StringComparer.Ordinal);
 }
@@ -317,6 +327,12 @@ internal sealed class ScenarioEntry
 
     /// <summary>The result is a default and no verdict (the data file's <c>resultDefaulted</c>), so history reads it as unknown, as the run's own line has it.</summary>
     internal bool ResultDefaulted { get; set; }
+
+    /// <summary>
+    /// A failure a merge put back without its steps and calls, whose own report it was not given (the data file's <c>callsUnknown</c>, #231): how many calls it made nobody
+    /// knows here, which is not that it made none.
+    /// </summary>
+    internal bool CallsUnknown { get; set; }
 
     public string? ErrorMessage { get; set; }
     public string? ErrorStackTrace { get; set; }

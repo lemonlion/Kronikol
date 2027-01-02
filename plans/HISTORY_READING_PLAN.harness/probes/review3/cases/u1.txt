@@ -1,0 +1,39 @@
+case U1 two legs fail one quick test in one second; A's retry passes it, B's second step runs another; the data files alone
+run A a=F!boom ms=0
+run A a=P minute=1
+run B a=F!boom ms=0
+run B c=P minute=1
+alone A art/A
+alone B art/B
+merge out art
+fragtop A fr/A
+fragtop B fr/B
+record fr
+ledger
+case U2 control: the tests take a few milliseconds
+run A a=F!boom ms=3
+run A a=P minute=1
+run B a=F!boom ms=4
+run B c=P minute=1
+alone A art/A
+alone B art/B
+merge out art
+case U3 three tests, of which the slowest takes one millisecond on either leg
+run A a=F!boom,b=P ms=0
+run A a=P minute=1
+run B a=F!boom,b=P ms=0
+run B c=P minute=1
+alone A art/A
+alone B art/B
+merge out art
+case U4 the whole folders
+run A a=F!boom ms=0
+run A a=P minute=1
+run B a=F!boom ms=0
+run B c=P minute=1
+merge out A B
+record A B
+ledger
+noledger
+import A B
+ledger

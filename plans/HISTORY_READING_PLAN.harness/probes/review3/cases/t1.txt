@@ -1,0 +1,33 @@
+case T1 a job of three steps given twice: whole, and its data file alone, in either order
+run job a=F!boom,z=P calls=2
+run job c=P,a=F minute=1 calls=2
+run job c=P minute=2 calls=2
+copy job art/1whole
+alone job art/2alone
+merge out art
+merge out2 art/2alone art/1whole
+say one artifact after each step, the steps one after another (the plan's limit): the last with the others
+case T2 the merged report of data files alone, then merged with the whole folder, then with another shard that has the same tests
+run job a=F!boom,z=P calls=2
+run job c=P minute=1 calls=2
+run other a=P,z=F calls=2
+alone job art
+merge m1 art
+merge m2 m1 job
+merge m3 m1 other
+merge m4 m3 job
+merge m5 m2 m4
+case T3 a shard whose only process is another suite's twin in one second
+run A a=F!boom suite=Shop.Tests
+run B a=F!boom suite=Alpha.Tests
+run A a=P minute=1 suite=Shop.Tests
+run B a=P minute=1 suite=Alpha.Tests
+merge out A B
+record A B
+ledger
+case T4 a retry on another machine: two folders, the same run
+run A a=F!boom,z=P
+run B a=P minute=1
+merge out A B
+record A B
+ledger

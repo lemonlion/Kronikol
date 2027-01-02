@@ -1,0 +1,22 @@
+case L3a one process, two names, the same results: no retry
+run job a=F!boom,z=P report=Unit recorded
+run job a=F!boom,z=P report=Contract same recorded
+ledger
+case L3b a retry that draws both again
+run job a=F!boom,z=P report=Unit recorded
+run job a=F!boom,z=P report=Contract same recorded
+run job a=P minute=1 report=Unit recorded
+run job a=P minute=1 report=Contract same recorded
+ledger
+case L3c each name by a process with equal times
+run job a=F!boom,z=P report=Unit recorded samems
+run job a=F!boom,z=P report=Contract same recorded samems
+run job a=P minute=1 report=Unit recorded samems
+run job a=P minute=1 report=Contract same recorded samems
+ledger
+case L3d two names, tests of their own each, a retry of one
+run job a=F!boom,z=P report=Unit recorded
+run job c=F,d=P report=Contract same recorded
+run job a=P minute=1 report=Unit recorded
+run job c=P minute=1 report=Contract same recorded
+ledger

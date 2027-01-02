@@ -81,6 +81,13 @@ public static partial class QueryCommand
             return 0;
         }
 
+        if (matches.Count == 0 && only is { CallsUnknown: true })
+        {
+            writer.Note(NotHere);
+            writer.Footer($"steps {only.Address}");
+            return 0;
+        }
+
         if (matches.Count == 0)
         {
             writer.Note("nothing matched");
@@ -729,8 +736,8 @@ public static partial class QueryCommand
     {
         if (scenario.Diagrams.Count == 0)
         {
-            writer.Line($"{scenario.Address} has no diagrams (a scenario that made no calls draws none)");
-            writer.Footer($"flow {scenario.Address} lists its calls");
+            writer.Line(scenario.CallsUnknown ? $"{scenario.Address} has no diagrams: {NotHere}" : $"{scenario.Address} has no diagrams (a scenario that made no calls draws none)");
+            writer.Footer(scenario.CallsUnknown ? $"steps {scenario.Address}" : $"flow {scenario.Address} lists its calls");
             return 0;
         }
 

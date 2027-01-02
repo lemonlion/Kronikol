@@ -63,7 +63,49 @@ public sealed class HistoryRunContext
     /// the fold keeps any shard's <c>true</c>, so the whole run's line was marked partial, nothing was then reported absent, and
     /// a merge read past that line. Whether a whole run is partial is judged when its line is appended.
     /// </summary>
-    public string Fragment() => HistoryFragment.Write(Roster, Run with { Partial = HostPartial, PartialThreshold = HostThreshold }, Generator, Shapes, _rawCalls, HistoryHost.Current);
+    public string Fragment()
+    {
+        // What tells the process from the others of its run (#231), where there can be one or is.
+        var says = IdCanBeShared || EarlierProcesses.Count > 0;
+        return HistoryFragment.Write(Roster, Run with { Partial = HostPartial, PartialThreshold = HostThreshold }, Generator, Shapes, _rawCalls, Host,
+            says ? TestKeys : null, EarlierProcesses, says ? ReportName : null, says ? ResultsHash : null, HostErrorKeys ? null : HistoryRunBuilder.HashedErrorKey, says ? ProcessId : null);
+    }
+
+    /// <summary>
+    /// The processes of this same run that wrote into the reports folder before this one (#231), which the fragment hands on to whoever records the
+    /// run; set by the generator once it has seen what they left there.
+    /// </summary>
+    internal IReadOnlyList<EarlierProcess> EarlierProcesses { get; set; } = [];
+
+    /// <summary>The same as they were when this one began, with every scenario they left: what the line of this run holds, where they wrote it (<see cref="HistoryLedgerWriter"/>).</summary>
+    internal IReadOnlyList<EarlierProcess>? Before { get; set; }
+
+    /// <summary>The report the run writes, whose name an earlier process's is said beside where the two differ.</summary>
+    internal string? ReportName { get; private init; }
+
+    /// <summary>What the run's tests ran on, which an ingest says of its suite (<see cref="HistoryHost.OfTheRun"/>); set by the generator.</summary>
+    internal string Host { get; set; } = HistoryHost.Current;
+
+    /// <summary>What the run ran and which of it its report has as failed, hashed (<see cref="HistoryFragment.ResultsHash"/>); set by the generator.</summary>
+    internal string? ResultsHash { get; set; }
+
+    /// <summary>The id this process gave itself (<see cref="HistoryFragment.ProcessId"/>); set by the generator.</summary>
+    internal string? ProcessId { get; set; }
+
+    /// <summary>Whether this process has written the same run already, as a report of another name: its line then has all of it. Set by the generator.</summary>
+    internal bool IsDrawnAgain { get; set; }
+
+    /// <summary>Whether another process can have this run's id: it is the CI run's, or the host's own.</summary>
+    internal bool IdCanBeShared { get; private init; }
+
+    /// <summary>The framework's own id of each position's test (<see cref="HistoryFragment.TestKeys"/>).</summary>
+    private IReadOnlyList<string?> TestKeys { get; init; } = [];
+
+    /// <summary><see cref="ReportConfigurationOptions.HistoryErrorKeys"/>: whether an error's text may reach the fragment.</summary>
+    private bool HostErrorKeys { get; init; } = true;
+
+    /// <summary><see cref="ReportConfigurationOptions.HistoryWindow"/>: how many runs back the ledger is read.</summary>
+    private int Window { get; init; }
 
     /// <summary><see cref="ReportConfigurationOptions.HistoryPartialRun"/>: what the host said of this run, null when it said nothing.</summary>
     private bool? HostPartial { get; init; }
@@ -237,7 +279,11 @@ public sealed class HistoryRunContext
             var rawCalls = readItsLedger || shapeRules is null ? null : built.RawCalls;
             return new HistoryRunContext(location, roster, run, shapes, verdicts, ledger, writeLedger && location.Path is not null && ledger is not null, generator, quarantine, aliases, ledgerRun,
                 rawCalls)
-                { HostPartial = options.HistoryPartialRun, HostThreshold = options.HistoryPartialThreshold is 0.10 ? null : options.HistoryPartialThreshold };
+                {
+                    HostPartial = options.HistoryPartialRun, HostThreshold = options.HistoryPartialThreshold is 0.10 ? null : options.HistoryPartialThreshold,
+                    IdCanBeShared = HistoryRunBuilder.CanBeShared(options.HistoryRunId, ci), TestKeys = built.TestKeys, HostErrorKeys = options.HistoryErrorKeys,
+                    ReportName = options.HtmlTestRunReportFileName, Window = window
+                };
         }
         catch (Exception exception)
         {
@@ -266,12 +312,13 @@ public sealed class HistoryRunContext
     }
 
     /// <summary>
-    /// The lines this process appended, by ledger, suite and run id. A line with this run's id that is NOT
+    /// The lines this process appended, by ledger, suite, run id and report. A line with this run's id that is NOT
     /// here was written by another process - an earlier attempt of the same CI run, which a retry
     /// extension or a second workflow step starts - and is amended; one that is here is this same run
-    /// writing twice (LightBDD's formatter and the adapter both reach the generator), and stays a duplicate.
+    /// writing twice (LightBDD's formatter and the adapter both reach the generator), and stays a duplicate. A second
+    /// report of another name is amended too: it goes beside the first one's, or is the same run drawn twice (#231).
     /// </summary>
-    private static readonly System.Collections.Concurrent.ConcurrentDictionary<(string Path, string? Suite, string Id), bool> AppendedHere = new();
+    private static readonly System.Collections.Concurrent.ConcurrentDictionary<(string Path, string? Suite, string Id, string? Report), bool> AppendedHere = new();
 
     /// <summary>
     /// Forgets what this process appended to <paramref name="ledger"/>, so a test can stand in for a new process; to any when null, which
@@ -295,12 +342,17 @@ public sealed class HistoryRunContext
 
         try
         {
-            var key = (Path.GetFullPath(path), Run.Suite, Run.Id);
+            var key = (Path: Path.GetFullPath(path), Run.Suite, Run.Id, Report: ReportName);
+            var wroteTheLine = AppendedHere.Keys.Any(one => (one.Path, one.Suite, one.Id) == (key.Path, key.Suite, key.Id));
             var result = HistoryLedgerWriter.Append(path, Roster, _ledgerRun, Generator, shapes: Shapes);
             // Somebody else's line under this run's id: an earlier attempt of this run, and this one goes
             // over it. The writer still refuses when that line is not older than this run.
-            if (result.Outcome == HistoryAppendOutcome.Duplicate && !AppendedHere.ContainsKey(key))
-                result = HistoryLedgerWriter.Amend(path, Roster, _ledgerRun, Generator, shapes: Shapes);
+            if (result.Outcome == HistoryAppendOutcome.Duplicate && !AppendedHere.ContainsKey(key) && !(wroteTheLine && IsDrawnAgain))
+                result = HistoryLedgerWriter.Amend(path, Roster, _ledgerRun, Generator, budget: null, Shapes,
+                    Before is null ? null : new AmendingProcess(TestKeys, Before, ReportName, Host, IsPartial)
+                    {
+                        WroteTheLine = wroteTheLine
+                    });
             switch (result.Outcome)
             {
                 case HistoryAppendOutcome.Appended:
@@ -326,6 +378,14 @@ public sealed class HistoryRunContext
             ReportDiagnosticsScope.Record(DiagnosticKind.HistoryUnavailable, $"the run could not be appended to the ledger at {path}", exception);
             return null;
         }
+    }
+
+    /// <summary>Whether scenarios are a part of the suite's, by what the host said of the run, else by the last whole run before it; null where there is none to say.</summary>
+    private bool? IsPartial(HistoryRoster roster)
+    {
+        if (HostPartial is not null || Ledger?.LastFullRoster(Run, Window) is not { } previous)
+            return HostPartial;
+        return HistoryAnalyzer.IsPartial(roster, HistoryAliases.With(Aliases, [Run])?.Apply(previous) ?? previous, HostThreshold ?? 0.10);
     }
 
     /// <summary>
