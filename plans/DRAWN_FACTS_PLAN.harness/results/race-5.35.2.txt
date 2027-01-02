@@ -1,0 +1,18 @@
+Assertions at once                           assertions made 400 drawn 358 | requests   0 drawn   0 | answers   0 drawn   0
+Calls and assertions at once [round: 1]      assertions made  80 drawn  80 | requests  80 drawn  80 | answers  80 drawn  80
+Calls and assertions at once [round: 2]      assertions made  80 drawn  77 | requests  80 drawn  80 | answers  80 drawn  80
+Calls and assertions at once [round: 3]      assertions made  80 drawn  79 | requests  80 drawn  80 | answers  80 drawn  80
+Calls and assertions at once [round: 4]      assertions made  80 drawn  78 | requests  80 drawn  80 | answers  80 drawn  80
+Calls and assertions at once [round: 5]      assertions made  80 drawn  80 | requests  80 drawn  80 | answers  80 drawn  80
+Assertions at once                           assertions made 400 drawn 365 | requests   0 drawn   0 | answers   0 drawn   0
+Calls and assertions at once [round: 1]      assertions made  80 drawn  77 | requests  80 drawn  80 | answers  80 drawn  80
+Calls and assertions at once [round: 2]      assertions made  80 drawn  76 | requests  80 drawn  80 | answers  80 drawn  80
+Calls and assertions at once [round: 3]      assertions made  80 drawn  79 | requests  80 drawn  80 | answers  80 drawn  80
+Calls and assertions at once [round: 4]      assertions made  80 drawn  79 | requests  80 drawn  80 | answers  80 drawn  80
+Calls and assertions at once [round: 5]      assertions made  80 drawn  79 | requests  80 drawn  80 | answers  80 drawn  80
+Assertions at once                           assertions made 400 drawn 345 | requests   0 drawn   0 | answers   0 drawn   0
+Calls and assertions at once [round: 1]      assertions made  80 drawn  77 | requests  80 drawn  80 | answers  80 drawn  80
+Calls and assertions at once [round: 2]      assertions made  80 drawn  79 | requests  80 drawn  80 | answers  80 drawn  80
+Calls and assertions at once [round: 3]      assertions made  80 drawn  80 | requests  80 drawn  80 | answers  80 drawn  80
+Calls and assertions at once [round: 4]      assertions made  80 drawn  77 | requests  80 drawn  80 | answers  80 drawn  80
+Calls and assertions at once [round: 5]      assertions made  80 drawn  80 | requests  80 drawn  80 | answers  80 drawn  80

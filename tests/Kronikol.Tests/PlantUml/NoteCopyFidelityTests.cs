@@ -114,6 +114,109 @@ public class NoteCopyFidelityTests
         Assert.Equal(body, DiagramWidth.RejoinMarkedLines(wrapped));
     }
 
+    /// <summary>
+    /// An assertion's label and its message are captured text: each line is broken as it was captured and escaped after that. Escaped first, a token
+    /// that holds one character of markup was never broken, as the wrap cuts no word with a tag in it, and a cut between an escape's tilde and its
+    /// character read back as text (#206).
+    /// </summary>
+    [Theory]
+    [InlineData("a url with a tilde")]
+    [InlineData("minified JSON with references")]
+    [InlineData("minified JSON with arrays")]
+    [InlineData("XML")]
+    [InlineData("a path")]
+    [InlineData("pairs")]
+    [InlineData("emoji")]
+    public void A_captured_line_is_broken_to_the_width_whatever_it_holds(string what)
+    {
+        var token = what switch
+        {
+            "a url with a tilde" => "https://files.example.com/~ann/" + string.Join("/", Enumerable.Range(0, 70).Select(i => $"part{i:000}")),
+            "minified JSON with references" => "{" + string.Join(",", Enumerable.Range(0, 60).Select(i => $"\"name{i}\":\"O&#39;Brien\"")) + "}",
+            "minified JSON with arrays" => "[" + string.Join(",", Enumerable.Range(0, 60).Select(i => $"{{\"id\":{i},\"tags\":[[1,2],[3]]}}")) + "]",
+            "XML" => "<orders>" + string.Concat(Enumerable.Range(0, 60).Select(i => $"<order><id>{i}</id></order>")) + "</orders>",
+            "a path" => @"C:\temp\" + string.Join("\\", Enumerable.Range(0, 60).Select(i => $"folder{i:00}")) + "\\",
+            "pairs" => string.Concat(Enumerable.Repeat("a__b//c**d\"\"e[[f]]g~h", 30)),
+            _ => string.Concat(Enumerable.Repeat("\U0001F4A5", 300)),
+        };
+        foreach (var text in new[] { token, "Expected **it** to be <b>x</b>, but found " + token + " __here__", token + "\nand\n" + token })
+        {
+            var wrapped = DiagramWidth.WrapCapturedNoteText("✗ ", text);
+
+            Assert.All(wrapped.Split('\n'), line => Assert.True(NoteSourceText.Decode(line).Length <= DiagramWidth.MaxNoteTextLineChars, line));
+            Assert.Equal("✗ " + text, NoteSourceText.Decode(wrapped));
+        }
+    }
+
+    /// <summary>
+    /// Text that keeps its author's markup is cut short of an escape of theirs, whose <c>~</c> says what the character after it is. The marker after
+    /// one was text, so the line never joined again.
+    /// </summary>
+    [Theory]
+    [InlineData("~_rest")]
+    [InlineData("~~~_rest")]
+    [InlineData("~~rest")]
+    [InlineData("rest~_")]
+    public void An_authors_escape_is_not_cut_in_two(string tail)
+    {
+        // So many characters before it that the last of its tildes falls on the line's last place.
+        var before = DiagramWidth.MaxNoteTextLineChars - tail.TakeWhile(c => c == '~').Count();
+        var text = new string('a', before) + tail;
+
+        var lines = DiagramWidth.WrapBlockNoteBody(text).Split('\n');
+
+        Assert.Equal(text[..before] + Join, lines[0]);
+        Assert.Equal(text, DiagramWidth.RejoinMarkedLines(string.Join("\n", lines)));
+        // A line of nothing else is still broken to the width.
+        Assert.All(DiagramWidth.WrapBlockNoteBody(new string('~', 400)).Split('\n'), line => Assert.InRange(NoteSourceText.Decode(line).Length, 30, DiagramWidth.MaxNoteTextLineChars + Join.Length));
+    }
+
+    [Theory]
+    [InlineData("== \"Processed\")")]
+    [InlineData("* 4 is twelve")]
+    [InlineData("# 4 of them")]
+    [InlineData("| a | b |")]
+    [InlineData("..x..")]
+    [InlineData("' quoted")]
+    public void A_line_the_wrap_starts_is_text_and_not_what_creole_reads_there(string tail)
+    {
+        // The engine drew the rest of the assertion large and bold, without its ==. The author's own line starts stay as they were: a heading is theirs.
+        var head = string.Join(" ", Enumerable.Repeat("word", 21)) + " xxxxx";
+        Assert.Equal(DiagramWidth.MaxNoteTextLineChars, head.Length);
+
+        var captured = DiagramWidth.WrapCapturedNoteText("", head + " " + tail).Split('\n');
+        var authored = DiagramWidth.WrapBlockNoteBody("= mine\n" + head + " " + tail).Split('\n');
+
+        Assert.Equal(PlantUmlCreator.EscapeContinuationStart(tail), captured[1]);
+        Assert.NotEqual(tail, captured[1]);
+        Assert.Equal(["= mine", captured[0], captured[1]], authored);
+        Assert.Equal(head + " " + tail, NoteSourceText.Decode(string.Join("\n", captured)));
+    }
+
+    /// <summary>Bold an author opens a wrapped line with is theirs and is no bullet, which a <c>**</c> that nothing closes is (measured on the page's engine).</summary>
+    [Theory]
+    [InlineData("**quite empty**", "**quite empty**")]
+    [InlineData("**quite** empty", "**quite** empty")]
+    [InlineData("**quite empty", "~**quite empty")]
+    [InlineData("** quite empty**", "~** quite empty**")]
+    public void Bold_that_opens_a_line_the_wrap_starts_is_the_authors(string tail, string drawn)
+    {
+        var head = string.Join(" ", Enumerable.Repeat("word", 21)) + " xxxxx";
+
+        Assert.Equal(drawn, DiagramWidth.WrapBlockNoteBody(head + " " + tail).Split('\n')[1]);
+        Assert.EndsWith(@"\n" + drawn, StepBarPlantUml.Build(head + " " + tail));
+    }
+
+    [Fact]
+    public void A_font_tag_of_the_texts_own_is_read_back_and_a_form_bodys_divider_is_not()
+    {
+        // The divider is Kronikol's, and a captured tag is escaped: the tag went with the divider's, and its tilde stayed.
+        const string html = "<p><font color=\"red\">late</font></p>";
+
+        Assert.Equal(html, NoteSourceText.Decode(PlantUmlCreator.EscapeCreoleMarkup(html)));
+        Assert.Equal("a=1&\nb=2", NoteSourceText.Decode("a=1<font color=\"lightgray\">&\nb=2"));
+    }
+
     // ── Sites 3, 4, 5: the 80-character chunkers ───────────────────────────
 
     [Fact]

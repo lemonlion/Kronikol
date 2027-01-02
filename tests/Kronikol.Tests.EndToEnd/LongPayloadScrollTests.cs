@@ -1219,6 +1219,32 @@ public class LongPayloadScrollTests : PlaywrightTestBase
     }
 
     /// <summary>
+    /// A font tag of the payload's own is text, as every other tag of it is. It was taken for the divider of a form body, so the box showed the
+    /// <c>~</c> of its escape in its place and the rest of the line in its colour, and the copy had the <c>~</c> and not the tag (#206).
+    /// </summary>
+    [Fact]
+    public async Task T39b_A_payload_with_font_tags_of_its_own_reads_in_the_box_and_copies_as_it_was_captured()
+    {
+        var html = Enumerable.Range(1, 60).Select(i => i % 3 == 0 ? $"<td><font color=\"red\">late {i}</font> & <font size=2>more</font></td>" : $"<td>row {i}</td>").ToArray();
+        await OpenOneCallAsync("scroll-t39b.html", "scroll-html", LongPayloadReports.Call("scroll-html", 0, string.Join("\n", html), responseHeaders: [("Content-Type", "text/html")]));
+        var idx = await Page.EvaluateAsync<int>("""
+            () => {
+                var c = window.__scroll.container();
+                return window._parseNoteBlocks(c._noteOriginalSource || c.getAttribute('data-plantuml'))
+                    .findIndex(b => b.contentLines.some(l => l.indexOf('row 1') >= 0));
+            }
+            """);
+        Assert.True(idx >= 0, "premise: a note holds the page");
+        await Page.EvaluateAsync($"() => window.__scroll.group({idx}).paths[0].scrollIntoView({{ block: 'center' }})");
+        await Page.WaitForFunctionAsync($"() => !!window.__scroll.box({idx})", null, new() { Timeout = 15000, PollingInterval = 200 });
+        await TwoAnimationFramesAsync(Page);
+
+        Assert.Equal(html, await LinesAsync(idx));
+        Assert.EndsWith("\n" + string.Join("\n", html), await CopyBoxTextAsync(idx));
+        Assert.Equal(0, await Page.EvaluateAsync<int>($"() => Array.from(window.__scroll.box({idx}).querySelectorAll('span')).filter(s => s.style.color === 'red').length"));
+    }
+
+    /// <summary>
     /// A first drawing records the source before the cap it was composed with, beside the records it installs: it read
     /// the slot when the drawing ended, so a compose in between (the queue's reset after 15 s composes the same diagram
     /// again) gave the picture another compose's source, and a later pass with that compose's state was passed over with

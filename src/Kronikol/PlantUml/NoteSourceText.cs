@@ -57,8 +57,8 @@ internal static partial class NoteSourceText
     [GeneratedRegex(@"^(\s*)<b>Key</b> ")]
     private static partial Regex KeyLabel();
 
-    /// <summary>The scripts' <c>NOTE_FONT_TAG</c>: a form body's divider.</summary>
-    [GeneratedRegex(@"</?font\b[^>]*>")]
+    /// <summary>The scripts' <c>NOTE_FONT_TAG</c>: a form body's divider. One with a <c>~</c> before it is the text's own, escaped.</summary>
+    [GeneratedRegex(@"(?<!~)</?font\b[^>]*>")]
     private static partial Regex FontTag();
 
     /// <summary>The header tag, as the report's scripts read it (<c>NOTE_HEADER_TAG_INDENTED</c>).</summary>

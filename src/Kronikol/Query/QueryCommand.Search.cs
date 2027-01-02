@@ -91,6 +91,13 @@ public static partial class QueryCommand
                 }
             }
 
+            // An assertion no step holds is an assertion all the same, and this target is in the default set (#206).
+            if (targets.Contains("assertions"))
+                foreach (var drawn in DrawnAssertions.OutsideSteps(scenario, cache.ReadSlice))
+                    if (drawn.Text.Contains(needle, StringComparison.OrdinalIgnoreCase)
+                        || (drawn.Message?.Contains(needle, StringComparison.OrdinalIgnoreCase) ?? false))
+                        hits.Add($"{drawn.Address,-9} assertion  {QueryWriter.OneLine(drawn.Message ?? drawn.Text, 110)}");
+
             if (targets.Contains("names")
                 && (scenario.Name.Contains(needle, StringComparison.OrdinalIgnoreCase)
                     || scenario.FeatureName.Contains(needle, StringComparison.OrdinalIgnoreCase)))

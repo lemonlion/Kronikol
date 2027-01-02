@@ -161,7 +161,8 @@ public class MergedSuitesQueryTests : IDisposable
 
         Assert.Equal([Orders, Payments], Items("assertions", merged).Select(row => row.GetProperty("suite").GetString()));
         Assert.Equal([Payments], Items("assertions", merged, "--suite", Payments).Select(row => row.GetProperty("suite").GetString()));
-        Assert.Contains("nothing failed", Query("assertions", merged, "--suite", Payments, "--failed").Out, StringComparison.Ordinal);
+        // It said "nothing failed", of a run whose other suite did (#206).
+        Assert.Contains($"nothing of {Payments} failed, and 1 scenario of the other suites did", Query("assertions", merged, "--suite", Payments, "--failed").Out, StringComparison.Ordinal);
     }
 
     [Theory]

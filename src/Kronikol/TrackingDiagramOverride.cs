@@ -7,30 +7,13 @@ namespace Kronikol;
 /// </summary>
 public static class DefaultTrackingDiagramOverride
 {
-    public static void StartOverride(string testId, string? plantUml = null, DiagramMarkerKind kind = DiagramMarkerKind.Custom)
-    {
-        var log = new RequestResponseLog(
-            testId,
-            testId,
-            "",
-            "",
-            new Uri("http://override.com"),
-            [],
-            "",
-            "",
-            RequestResponseType.Request,
-            Guid.NewGuid(),
-            Guid.NewGuid(),
-            false)
-        {
-            IsOverrideStart = true,
-            MarkerKind = kind,
-            PlantUml = ToBufferedPlantUml(plantUml)
-        };
-        RequestResponseLogger.Log(log);
-    }
+    public static void StartOverride(string testId, string? plantUml = null, DiagramMarkerKind kind = DiagramMarkerKind.Custom) =>
+        LogHalf(testId, plantUml, kind, isEnd: false, isWhole: false);
 
-    public static void EndOverride(string testId, string? plantUml = null, DiagramMarkerKind kind = DiagramMarkerKind.Custom)
+    public static void EndOverride(string testId, string? plantUml = null, DiagramMarkerKind kind = DiagramMarkerKind.Custom) =>
+        LogHalf(testId, plantUml, kind, isEnd: true, isWhole: false);
+
+    private static void LogHalf(string testId, string? plantUml, DiagramMarkerKind kind, bool isEnd, bool isWhole)
     {
         var log = new RequestResponseLog(
             testId,
@@ -46,7 +29,9 @@ public static class DefaultTrackingDiagramOverride
             Guid.NewGuid(),
             false)
         {
-            IsOverrideEnd = true,
+            IsOverrideStart = !isEnd,
+            IsOverrideEnd = isEnd,
+            IsWhole = isWhole,
             MarkerKind = kind,
             PlantUml = ToBufferedPlantUml(plantUml)
         };
@@ -69,15 +54,12 @@ public static class DefaultTrackingDiagramOverride
     /// </summary>
     public static void InsertPlantUml(string testId, string plantUml, DiagramMarkerKind kind = DiagramMarkerKind.Custom)
     {
-        StartOverride(testId, plantUml, kind);
-        EndOverride(testId, kind: kind);
+        LogHalf(testId, plantUml, kind, isEnd: false, isWhole: true);
+        LogHalf(testId, null, kind, isEnd: true, isWhole: true);
     }
 
-    public static void InsertTestDelimiter(string testRuntimeId, string testIdentifier)
-    {
-        StartOverride(testRuntimeId, TestDelimiterStatement(testIdentifier));
-        EndOverride(testRuntimeId);
-    }
+    public static void InsertTestDelimiter(string testRuntimeId, string testIdentifier) =>
+        InsertPlantUml(testRuntimeId, TestDelimiterStatement(testIdentifier));
 
     /// <summary>The statement <see cref="InsertTestDelimiter(string, string)"/> draws for a test's name.</summary>
     internal static string TestDelimiterStatement(string? testIdentifier)

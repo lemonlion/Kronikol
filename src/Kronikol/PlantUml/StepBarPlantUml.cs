@@ -163,9 +163,13 @@ internal static class StepBarPlantUml
             content, PlantUmlStatementLimits.MaxNoteLineChars - RichPrefix.Length);
     }
 
-    /// <summary>A label's first line as a bar writes it: escaped, then wrapped.</summary>
-    private static string LabelLine(string line) =>
-        string.Join(@"\n", DiagramWidth.WrapLines(PlantUmlCreator.EscapeOneLineMarkup(line), DiagramWidth.MaxNoteTextLineChars));
+    /// <summary>
+    /// A label's first line as a bar writes it: escaped, then wrapped, and a line the wrap starts is text (#206), where a bar of a release
+    /// before this one, <paramref name="asBefore"/>, left creole's line markup live: a heading, a bullet, a table.
+    /// </summary>
+    private static string LabelLine(string line, bool asBefore = false) =>
+        string.Join(@"\n", DiagramWidth.WrapLines(PlantUmlCreator.EscapeOneLineMarkup(line, asBefore), DiagramWidth.MaxNoteTextLineChars)
+            .Select((piece, i) => i == 0 || asBefore ? piece : PlantUmlCreator.EscapeAuthoredContinuationStart(piece)));
 
     /// <summary>How far short of its budget <see cref="PlantUmlStatementLimits.TruncateLabel"/> can stop, as it will not halve an escape.</summary>
     private const int MostACutFallsShort = 16;
@@ -235,7 +239,14 @@ internal static class StepBarPlantUml
     private static bool DrawsLabel(string content, int budget, string label)
     {
         var lines = label.Replace("\r", "").Trim().Split('\n');
-        var drawn = string.Join(@"\n", lines.Skip(1).SelectMany(EscapeWrappedBodyLine).Prepend(LabelLine(lines[0])));
+        var first = LabelLine(lines[0]);
+        // A bar read back from a capture can be an earlier release's.
+        return DrawsLabel(content, budget, first, lines) || (LabelLine(lines[0], asBefore: true) is var before && before != first && DrawsLabel(content, budget, before, lines));
+    }
+
+    private static bool DrawsLabel(string content, int budget, string labelLine, string[] lines)
+    {
+        var drawn = string.Join(@"\n", lines.Skip(1).SelectMany(EscapeWrappedBodyLine).Prepend(labelLine));
 
         var cut = content.Length > budget - MostACutFallsShort && content.EndsWith(PlantUmlStatementLimits.TruncationMarker, StringComparison.Ordinal);
         var kept = cut ? content[..^PlantUmlStatementLimits.TruncationMarker.Length] : content;

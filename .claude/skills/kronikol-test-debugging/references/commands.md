@@ -219,6 +219,8 @@ lists them all, the scenario's own with them. Since 4.31.0 the tree cuts two lis
 the view that prints the rest: a step's parameters past eight (`… N more parameter(s): steps s3/2`; a step's
 own tree prints them all), and a step's attachments, cut as `failures` cuts them
 (`… N more attachment(s) (names): attachments s3/2`). A row's mark says how it ended: `✗` failed, `~` bypassed, `-` reads skipped (it did not run, or it skipped itself), `·` an assertion, `?` no result.
+The tree holds the assertions Kronikol had a step open for; `3 assertions in its diagram alone, 1 of them failed · assertions s3`
+under it says there are others.
 
 ### `attachments <report> s3`
 Every attachment of one scenario, in `Failures.jsonl`'s order: the scenario's own, then each step's (background
@@ -230,12 +232,17 @@ item per attachment, `{name, path, step}`, `step` null for the scenario's own. E
 
 ### `assertions <report> [s3] [--failed]`
 Every tracked assertion, flat: expression with resolved values, pass/fail, failure message, source
-location. Omit the address for the whole run. From 4.14.0 the data file marks each tracked assertion
-(`"assertion": true`) and the verb lists the marked steps; a report from an earlier version is read as
-before, taking every step without a keyword.
+location. Omit the address for the whole run. Per scenario, first the ones its steps hold, at their step's
+address (`s3/2.1`), then, from 5.46.3, the ones no step lists and only the diagram draws, at the address of the
+note that draws them (`s3/d0/n4`; `path` is null in `--json`): made in a test with no steps, or before its first
+step or after its last. Both are addresses this verb takes, and `note s3/d0/n4` prints such a one's message whole.
+`assertions s3/2` answers for the rows of that step alone.
 
-Assertions reach the data file only when `IncludeTrackedAssertionsInStepList` is on. When it is off they
-exist only in the diagram — `note` finds them there.
+Any report is read so, whichever version wrote it. An earlier tool lists the first kind alone: on a suite of
+plain tests it says the report tracks none, or that none failed when one did, and `grep "✗" --in notes` finds
+those. From 4.14.0 the data file marks an assertion's step (`"assertion": true`); in a report from before, every
+step without a keyword is taken for one. An assertion made between a test's own `StartOverride` and
+`EndOverride`, with no step open, is drawn nowhere, so nothing lists it.
 
 ### `flow <report> s3 [--step 2] [--service X] [--errors-only]`
 The scenario as an interleaved sequence: step bars, annotations, and one line per call with its status,
@@ -256,7 +263,7 @@ ran and waited for it, `waited for s88/i1, the run's first POST /graphql: later 
 ### `annotations <report> s3`
 The example-row markers (`Row 3`) and any fragment the test author injected with
 `DefaultTrackingDiagramOverride.InsertPlantUml`, each with the interaction index it sat before. Step and
-assertion markers are excluded — those are already in `steps`.
+assertion markers are excluded: `steps` and `assertions` have those.
 
 ## Aggregation
 

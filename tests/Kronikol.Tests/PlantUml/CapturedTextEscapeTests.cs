@@ -157,6 +157,24 @@ public class CapturedTextEscapeTests
         Assert.Equal(escapedTail, lines[1]);
     }
 
+    /// <summary>
+    /// What is between a <c>/'</c> and a <c>'/</c> that ends its line is a comment to the engine, wherever the <c>/'</c> stands, and was not drawn: of
+    /// <c>a /' b '/</c> only the a was (measured). Text after the <c>'/</c> makes it text.
+    /// </summary>
+    [Theory]
+    [InlineData("a /' b '/", "a /' b <U+0027>/")]
+    [InlineData("a /' b '/  ", "a /' b <U+0027>/  ")]
+    [InlineData("a /' b '/ c", "a /' b '/ c")]
+    [InlineData("a '/", "a '/")]
+    [InlineData("a /'/", "a /'/")]
+    public void A_block_comment_a_line_closes_is_text(string line, string drawn)
+    {
+        Assert.Equal(drawn, PlantUmlCreator.EscapeCreoleMarkup(line));
+        Assert.Equal("x\n" + drawn, DiagramWidth.WrapBlockNoteBody("x\n" + line));
+        Assert.Equal("x " + drawn, PlantUmlCreator.EscapeOneLineMarkup("x " + line));
+        Assert.Equal(line.TrimEnd(), NoteSourceText.Decode(PlantUmlCreator.EscapeCreoleMarkup(line)).TrimEnd());
+    }
+
     [Fact]
     public void An_assertion_line_the_width_bound_starts_with_a_quote_is_not_a_comment()
     {

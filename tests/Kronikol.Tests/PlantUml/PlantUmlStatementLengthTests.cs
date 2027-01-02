@@ -341,6 +341,43 @@ public class PlantUmlStatementLengthTests
             $"display line of {line.Length} chars"));
     }
 
+    /// <summary>
+    /// A line the width bound starts is the middle of the step's sentence, so what creole reads at a line's start is text there: a step naming
+    /// <c>((m.Status == "Open"))</c> lost its second <c>==</c> and the rest of it was drawn large and bold (#206).
+    /// </summary>
+    [Theory]
+    [InlineData("== \"Processed\")", "<U+003D>= \"Processed\")")]
+    [InlineData("* 4 is twelve", "~* 4 is twelve")]
+    [InlineData("# 4 of them", "~# 4 of them")]
+    [InlineData("| a | b |", "<U+007C> a | b |")]
+    [InlineData("of four", "of four")]
+    public void A_line_the_width_bound_starts_in_a_step_bar_is_text(string tail, string drawn)
+    {
+        var head = "the step " + string.Join(" ", Enumerable.Repeat("word", 18)) + " xxxxx";
+        Assert.Equal(Kronikol.PlantUml.DiagramWidth.MaxNoteTextLineChars, $"Given {head}".Length);
+
+        var bar = Kronikol.PlantUml.StepBarPlantUml.Build($"Given {head} {tail}");
+
+        Assert.Equal($@"{Kronikol.PlantUml.StepBarPlantUml.RichPrefix}Given {head}\n{drawn}", bar);
+        // The step's calls are found by its bar, this one and the one a capture of an earlier release holds.
+        Assert.True(Kronikol.PlantUml.StepBarPlantUml.DrawsStep(bar, "Given", $"{head} {tail}"));
+        Assert.True(Kronikol.PlantUml.StepBarPlantUml.DrawsStep($@"{Kronikol.PlantUml.StepBarPlantUml.RichPrefix}Given {head}\n{tail}", "Given", $"{head} {tail}"));
+        Assert.False(Kronikol.PlantUml.StepBarPlantUml.DrawsStep(bar, "Given", $"{head} {tail} and more"));
+    }
+
+    [Fact]
+    public void A_bar_of_an_earlier_release_is_its_steps_wherever_its_long_word_was_cut()
+    {
+        // The bars 5.46.2 and before drew of a word with a tilde at each place near the cut, which a report of theirs still holds.
+        for (var before = 100; before < 116; before++)
+        {
+            var word = new string('x', before) + "~_y_~" + new string('z', 20);
+            var label = "Given " + word;
+            var cut = label.Length > 110 ? "Given" + @"\n" + word[..110] + @"\n" + word[110..] : label;
+            Assert.True(Kronikol.PlantUml.StepBarPlantUml.DrawsStep(Kronikol.PlantUml.StepBarPlantUml.RichPrefix + cut, "Given", word), $"{before}");
+        }
+    }
+
     [Fact]
     public void A_step_bar_that_already_fits_keeps_the_legacy_coloured_form()
     {

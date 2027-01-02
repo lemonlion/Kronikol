@@ -785,7 +785,7 @@ public static class FailuresDigestGenerator
         {
             markdown.Append($"{(step.Status is null ? "**Still running when the report was written**" : "**Failing step**")} — `{entry.Address}/{step.Path}` {Escape(Truncate(step.Text, 160))}");
             if (step.SourceFile is { Length: > 0 } file)
-                markdown.Append($" ({Escape(file)}:{step.SourceLine})");
+                markdown.Append($" ({Escape(file)}{(step.SourceLine is { } line ? $":{line}" : "")})");
             markdown.Append("\n\n");
             if (step.Message is { Length: > 0 } stepMessage)
                 markdown.Append($"{Block(Truncate(stepMessage, 400))}\n\n");

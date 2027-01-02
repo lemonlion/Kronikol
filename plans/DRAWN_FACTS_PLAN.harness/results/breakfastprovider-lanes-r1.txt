@@ -1,0 +1,12 @@
+Eight reports of BreakfastProvider's CI run 53280119057 (2027-01-02, Kronikol 5.14.0), read by 5.45.4's engine and by R1's. 'drawn' and 'red' are the assertion
+notes and the failed ones counted in the decoded JSON without Kronikol; 'rows' the step list's assertions. probes/lanes.py.
+
+lane                 version   scen  drawn  red  rows old lists new lists old failed new failed
+reqnroll-in-memory   5.14.0     214    888    0   888       888       888          0          0
+lightbdd-in-memory   5.14.0     187    836    0   836       836       836          0          0
+bddfy-in-memory      5.14.0     212    903    0   637       637       903          0          0
+xunit-in-memory      5.14.0     212    896    0    13        13       896          0          0
+nunit-in-memory      5.14.0     212    896    0    13        13       896          0          0
+tunit-in-memory      5.14.0     212    895    0    13        13       895          0          0
+xunit-in-docker      5.14.0     212    890    3    13        13       890          0          3
+xunit-external-sut   5.14.0     212    775    0    11        11       775          0          0

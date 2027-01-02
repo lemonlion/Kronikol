@@ -1,0 +1,1 @@
+<Project><PropertyGroup><KV Condition="'$(KV)' == ''">5.35.2</KV><TreatWarningsAsErrors>false</TreatWarningsAsErrors></PropertyGroup></Project>

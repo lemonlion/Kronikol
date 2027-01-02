@@ -148,7 +148,7 @@ public static partial class QueryCommand
                 if (step.FailureMessage is { } stepMessage)
                     writer.Line($"  {indent}  {CutMessage(stepMessage, 200, scenario.Address)}");
                 if (step.SourceFile is { } file)
-                    writer.Line($"  {indent}  at {file}:{step.SourceLine}");
+                    writer.Line($"  {indent}  at {SourceLocation(file, step.SourceLine)}");
                 // What the step attached, as `steps` prints it (the scenario's own list below never held it, #175), capped so
                 // one step's long list cannot push every other failure past the byte budget.
                 WriteAttachments(writer, index, step.Attachments, $"  {indent}  ", $"attachments {scenario.Address}/{path}");
@@ -475,7 +475,7 @@ public static partial class QueryCommand
             if (step.FailureMessage is { } message)
                 // The detail view: the message whole, as history sN prints its error (#82's rule).
                 writer.Line($"{indent}      {QueryWriter.Flat(message)}"
-                            + (step.SourceFile is { } file ? $"   at {file}:{step.SourceLine}" : ""));
+                            + (step.SourceFile is { } file ? $"   at {SourceLocation(file, step.SourceLine)}" : ""));
             if (step.BypassReason is { } bypass)
                 writer.Line($"{indent}      bypassed: {QueryWriter.OneLine(bypass, 120)}");
             // The whole tree cuts a long parameter list, and names the tree scoped to the step, which prints it whole (#161).
@@ -496,6 +496,17 @@ public static partial class QueryCommand
         if (unattributed > 0)
             writer.Line($"\n  {unattributed} calls belong to no step"
                         + (index.Enriched ? " (before the first step, in a step the report does not list, while several steps ran that share none, or attribution was not trusted)" : " (this report has no step attribution)"));
+
+        // The tree holds the assertions Kronikol had a step open for; the rest are in the diagram alone (#206).
+        if (scope is null)
+        {
+            using var diagrams = new DiagramReader(index);
+            if (DrawnAssertions.OutsideSteps(scenario, diagrams.Read) is { Count: > 0 } outside)
+            {
+                var failures = outside.Count(a => a.Failed);
+                writer.Line($"\n  {outside.Count} assertion{(outside.Count == 1 ? "" : "s")} in its diagram alone{(failures > 0 ? $", {failures} of them failed" : "")} · assertions {scenario.Address}");
+            }
+        }
 
         writer.Footer($"{scenario.Interactions.Count(i => i.Type == "Request")} calls · interactions {scenario.Address} · flow {scenario.Address}");
         return 0;
@@ -547,28 +558,63 @@ public static partial class QueryCommand
         return 0;
     }
 
+    /// <summary>
+    /// <c>assertions &lt;report&gt; [sN | sN/P | sN/dK/nJ]</c>: every tracked assertion, a scenario's step rows first, in the tree's order,
+    /// then the ones no step holds, in the order its diagrams draw them (#206).
+    /// </summary>
+    /// <remarks>
+    /// An assertion is a step row only when Kronikol had a step open as it ran, and is drawn as a note always. The verb counted the rows, so a
+    /// run of plain tests read "this report tracks no assertions" with every one drawn, and <c>--failed</c> said that none had failed
+    /// over five red notes.
+    /// </remarks>
     private static int Assertions(ReportIndex index, QueryOptions options, QueryWriter writer, TextWriter error)
     {
         if (!TryOfSuite(index, options, error, out var whole))
             return 2;
-        var scope = whole.AsEnumerable();
-        string? stepScope = null;
+
+        // `assertions` prints one address per assertion, under a JSON field literally named `address`.
+        // Feeding one back used to return every assertion in the scenario: the verb that printed the
+        // address could not use it, and answered with a strictly wider set at exit 0. A note's address is one of them.
+        IReadOnlyList<ScenarioEntry> scope = whole;
+        string? stepScope = null, noteScope = null;
         if (options.Positional.Count > 0)
         {
-            if (!TryScenario(index, options, error, out var one, out stepScope) || !TryAmong(whole, one, options, error))
+            ScenarioEntry one;
+            if (Address.TryParse(options.Positional[0], out var address) && address.Kind == AddressKind.Note)
+            {
+                if (!TryDiagram(index, address, error, out one, out var diagram))
+                    return 2;
+                if (PayloadReader.NoteBlocks(diagram, wanted: null, out _).Count is var notes && address.Note >= notes)
+                {
+                    Refuse(error, RefusalKinds.NotFound, $"No note n{address.Note} — that diagram has {notes}.");
+                    return 2;
+                }
+
+                noteScope = $"{one.Address}/d{address.Diagram}/n{address.Note}";
+            }
+            else if (!TryScenario(index, options, error, out one, out stepScope))
+            {
+                return 2;
+            }
+
+            if (!TryAmong(whole, one, options, error))
                 return 2;
             scope = [one];
         }
 
-        // `assertions` prints one address per assertion, under a JSON field literally named `address`.
-        // Feeding one back used to return every assertion in the scenario: the verb that printed the
-        // address could not use it, and answered with a strictly wider set at exit 0.
-        var rows = new List<(ScenarioEntry Scenario, string Path, StepEntry Step)>();
-        foreach (var scenario in scope)
-        foreach (var (path, _, step) in scenario.AllSteps())
-            if (step.IsAssertion && (!options.Failed || step.Failed)
-                && (stepScope is null || Address.PathCoveredBy(path, stepScope)))
-                rows.Add((scenario, path, step));
+        using var diagrams = new DiagramReader(index);
+        var tracked = scope.SelectMany(scenario => AssertionsOf(scenario, stepScope, diagrams)).ToList();
+        if (noteScope is not null)
+        {
+            tracked.RemoveAll(row => row.Address != noteScope);
+            if (tracked.Count == 0)
+            {
+                Refuse(error, RefusalKinds.NotFound, $"No assertion is listed at {noteScope}. `assertions {scope[0].Address}` lists the scenario's: one a step holds has its step's address. `note {noteScope}` reads the note.");
+                return 2;
+            }
+        }
+
+        var rows = options.Failed ? tracked.Where(row => row.Failed).ToList() : tracked;
 
         if (options.Count)
         {
@@ -578,72 +624,112 @@ public static partial class QueryCommand
 
         if (rows.Count == 0)
         {
-            // "no assertions failed" was printed over a run with fifteen failures, and the remedy named an
-            // option that was already on. Two different states were being answered with one sentence, and
-            // the one the reader is in decides what to do next: a report that tracks no assertions at all
-            // (the option), against a report that tracks them and had none fail (the failure was not at an
-            // assertion - the test threw first, which is a per-failure fact, not a per-project one).
-            // Either way, if the report says scenarios failed, the answer must not read as "nothing did".
-            var tracked = scope.Sum(s => s.AllSteps().Count(row => row.Step.IsAssertion
-                                                                   && (stepScope is null || Address.PathCoveredBy(row.Path, stepScope))));
-            var failedScenarios = whole.Count(s => s.Failed);
-            var still = failedScenarios > 0
-                ? $" · {failedScenarios} scenario{(failedScenarios == 1 ? "" : "s")} failed — `failures` has the message and the failing step"
-                : "";
-
-            if (tracked == 0)
-            {
-                writer.Note("this report tracks no assertions");
-                writer.Footer("assertions reach the data file only when IncludeTrackedAssertionsInStepList is on" + still);
-            }
-            else if (options.Failed)
-            {
-                writer.Note($"no assertion failed — {tracked} tracked, all passed");
-                writer.Footer(failedScenarios > 0
-                    ? $"{failedScenarios} scenario{(failedScenarios == 1 ? "" : "s")} failed without reaching a tracked assertion — `failures` has the message"
-                    : "nothing failed");
-            }
-            else
-            {
-                writer.Note("no tracked assertions in this scope");
-                writer.Footer($"the report holds {tracked}{still}");
-            }
-
+            NoAssertion(index, whole, scope, stepScope, noteScope, tracked.Count, options, writer, diagrams);
             return 0;
         }
 
-        var noticed = false;
+        // A list: both ends of a message kept, and the footer names the view that prints it whole, which is another for a note's than for a row's.
+        string? rowsWhole = null, notesWhole = null;
         writer.Page(rows, options.Offset, options.PageSize(200, writer, "assertions"), "assertions", row =>
         {
-            var mark = row.Step.Failed ? "✗" : "✓";
-            writer.Line($"{mark} {row.Scenario.Address}/{row.Path,-5} {QueryWriter.OneLine(row.Step.Text, 100)}");
-            if (row.Step.FailureMessage is { } message)
+            var mark = row.Failed ? "✗" : "✓";
+            writer.Line($"{mark} {row.Address,-8} {QueryWriter.OneLine(row.Text, 100)}");
+            if (row.Message is { } message)
             {
-                // A list: both ends kept, and the footer names the view that prints the message whole.
                 var cut = writer.Cut(message, 180);
-                if (!noticed && cut.Length != QueryWriter.Flat(message).Length)
+                if (cut.Length != QueryWriter.Flat(message).Length)
                 {
-                    noticed = true;
-                    writer.CutNotice($"… marks cut text — steps {row.Scenario.Address} prints the message whole");
+                    if (row.Path is null)
+                        notesWhole ??= $"note {row.Address}";
+                    else
+                        rowsWhole ??= $"steps {row.Scenario.Address}";
+                    writer.CutNotice($"… marks cut text — {(rowsWhole is null || notesWhole is null ? $"{rowsWhole ?? notesWhole} prints the message" : $"{rowsWhole} and {notesWhole} print the messages")} whole");
                 }
                 writer.Line($"     {cut}");
             }
-            if (row.Step.SourceFile is { } file)
-                writer.Line($"     at {file}:{row.Step.SourceLine}");
+            if (row.SourceFile is { } file)
+                writer.Line($"     at {SourceLocation(file, row.SourceLine)}");
         }, options.RerunArgs(), row => new
         {
-            address = $"{row.Scenario.Address}/{row.Path}",
+            address = row.Address,
             suite = row.Scenario.Suite,
             scenario = row.Scenario.Name,
             path = row.Path,
-            text = row.Step.Text,
-            passed = !row.Step.Failed,
-            message = row.Step.FailureMessage,
-            sourceFile = row.Step.SourceFile,
-            sourceLine = row.Step.SourceLine
+            text = row.Text,
+            passed = !row.Failed,
+            message = row.Message,
+            sourceFile = row.SourceFile,
+            sourceLine = row.SourceLine
         });
 
         return 0;
+    }
+
+    /// <summary>
+    /// One tracked assertion as <c>assertions</c> lists it: a step's, at its step address, or one no step holds, at the address of
+    /// the note that draws it, which has no <paramref name="Path"/> (#206).
+    /// </summary>
+    private sealed record AssertionRow(ScenarioEntry Scenario, string Address, string? Path, string Text, bool Failed, string? Message, string? SourceFile, int? SourceLine);
+
+    /// <summary>A file and a line, or the file alone where its tracker knew no line.</summary>
+    private static string SourceLocation(string file, int? line) => line is { } at ? $"{file}:{at}" : file;
+
+    /// <summary>
+    /// A scenario's assertions, or the rows of a step and what is under it. A note no step holds can be drawn below a step's bar, as every one of a
+    /// BDDfy run is, and the file does not say that it is the step's: it is the scenario's.
+    /// </summary>
+    private static IEnumerable<AssertionRow> AssertionsOf(ScenarioEntry scenario, string? stepScope, DiagramReader diagrams) =>
+        scenario.AllSteps()
+            .Where(row => row.Step.IsAssertion && (stepScope is null || Address.PathCoveredBy(row.Path, stepScope)))
+            .Select(row => new AssertionRow(scenario, $"{scenario.Address}/{row.Path}", row.Path, row.Step.Text, row.Step.Failed, row.Step.FailureMessage, row.Step.SourceFile, row.Step.SourceLine))
+            .Concat((stepScope is null ? DrawnAssertions.OutsideSteps(scenario, diagrams.Read) : [])
+                .Select(drawn => new AssertionRow(scenario, drawn.Address, null, drawn.Text, drawn.Failed, drawn.Message, drawn.SourceFile, drawn.SourceLine)));
+
+    /// <summary>
+    /// What is said where no assertion is listed. "No assertions failed" was printed over a run with fifteen failures, and later a
+    /// remedy that named an option which was already on and decides nothing of the kind. So: what was looked at and holds none, or
+    /// holds some and no failed one; and where a scenario failed all the same, that it did and who has the message. What was not looked
+    /// at, the rest of a scenario, the rest of a run or its other suites, is never said to have failed without one, or not to have failed.
+    /// </summary>
+    private static void NoAssertion(ReportIndex index, IReadOnlyList<ScenarioEntry> whole, IReadOnlyList<ScenarioEntry> scope, string? stepScope, string? noteScope,
+        int tracked, QueryOptions options, QueryWriter writer, DiagramReader diagrams)
+    {
+        static string Scenarios(int count) => $"{count} scenario{(count == 1 ? "" : "s")}";
+        var failed = whole.Count(s => s.Failed);
+        var failedInOtherSuites = index.Scenarios.Count(s => s.Failed) - failed;
+        var failedInScope = scope.Count(s => s.Failed);
+        var isWhole = options.Positional.Count == 0;
+        var where = scope is [var one] ? one.Address : "";
+        var theRun = options.SuiteOverride is { } suite ? HistorySuites.Name(HistorySuites.Asked(suite)) : null;
+
+        if (tracked > 0)
+        {
+            writer.Note($"no assertion failed — {tracked} tracked{(isWhole ? "" : $" in {options.Positional[0]}")}, all passed");
+            writer.Footer(
+                (stepScope ?? noteScope) is not null && failedInScope > 0 ? $"{Scenarios(1)} failed, this one — `assertions {where} --failed` looks at all of it, and `failures {where}` has the message"
+                // One made with no step open inside a block its test opened is recorded nowhere, so what is known is what the report has.
+                : failedInScope > 0 ? $"{Scenarios(failedInScope)} failed, and no failed tracked assertion of {(failedInScope == 1 ? "it" : "theirs")} is in the report — `failures{(isWhole ? OfTheSuite(options) : " " + where)}` has the message"
+                : failed > 0 ? $"{Scenarios(failed)} of {theRun ?? "the run"} failed — `failures{OfTheSuite(options)}` has the message and the failing step"
+                : failedInOtherSuites > 0 ? $"nothing of {theRun} failed, and {Scenarios(failedInOtherSuites)} of the other suites did — `failures` has the message and the failing step"
+                : "nothing failed");
+            return;
+        }
+
+        var still = failed > 0 ? $" · {Scenarios(failed)} failed — `failures{OfTheSuite(options)}` has the message and the failing step" : "";
+        if (stepScope is not null)
+        {
+            var ofTheScenario = AssertionsOf(scope[0], null, diagrams).Count();
+            writer.Note($"no tracked assertion is a row of {where}/{stepScope}");
+            writer.Footer((ofTheScenario > 0 ? $"`assertions {where}` lists the scenario's {ofTheScenario}" : $"{where} has none at all") + still);
+            return;
+        }
+
+        writer.Note($"no tracked assertions: no step of {(isWhole ? theRun ?? "this report" : where)} holds one, and none of its diagrams draws one");
+        // Where others have some, how to get them is known already.
+        var others = !isWhole && index.Scenarios.Except(scope).Any(s => AssertionsOf(s, null, diagrams).Any());
+        writer.Footer((others
+            ? "other scenarios have some · assertions"
+            : "the Kronikol.AssertionTracking package tracks the assertions of a test project ([assembly: TrackAssertions]), and Track.That one at a time") + still);
     }
 
     private static int Annotations(ReportIndex index, QueryOptions options, QueryWriter writer, TextWriter error)
