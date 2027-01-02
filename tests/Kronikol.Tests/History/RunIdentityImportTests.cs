@@ -265,7 +265,7 @@ public class RunIdentityImportTests : IDisposable
 
             Assert.True(said.Exit == 0, said.ToString());
             var line = Assert.Single(_world.Lines());
-            // The one that failed first took two tries. The six that passed both times took one: until 5.39.1 each of them read as a pass on a retry (#231).
+            // The one that failed first took two tries. The six that passed both times took one: until 5.47.1 each of them read as a pass on a retry (#231).
             Assert.Equal((scenarios, new string('P', scenarios), 1), (line.Results.Length, line.Results, line.Attempts.Count(a => a == '2')));
             Assert.Single(said.Lines("left out"));
         }

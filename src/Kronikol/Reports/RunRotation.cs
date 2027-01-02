@@ -313,7 +313,7 @@ internal static class RunRotation
             return its with { EarlierProcesses = chain, Process = EarlierProcess.NumberAfter(chain) };
         }
 
-        // Which report a fragment's process wrote it says itself, since 5.39.1; else it is the one this process writes too, or the only one there.
+        // Which report a fragment's process wrote it says itself, since 5.47.1; else it is the one this process writes too, or the only one there.
         RanProcess? ByItsFragment(string folder)
         {
             var path = Path.Combine(folder, HistoryFormat.FragmentFileName);
@@ -559,7 +559,7 @@ internal static class RunRotation
 
     /// <summary>
     /// How often one rotation asks again where something holds what it moves: for up to a second altogether. A virus scanner or an indexer reads what was just written and holds it for a
-    /// moment, and Windows then refuses to move the file, or the folder it is in. A run that starts right after another, a retry extension's, meets that moment, and until 5.39.1 gave up the
+    /// moment, and Windows then refuses to move the file, or the folder it is in. A run that starts right after another, a retry extension's, meets that moment, and until 5.47.1 gave up the
     /// report before it at the first refusal.
     /// </summary>
     private sealed class Patience

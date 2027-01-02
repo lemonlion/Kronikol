@@ -116,7 +116,7 @@ public class RunProcessesTests : IDisposable
 
     /// <summary>
     /// A line claims one rule for its fingerprints. Two processes with patterns of their own reach one in common where they read a ledger that knows it, and
-    /// none on a suite's first recorded run. Until 5.39.1 the line claimed the first one's for every row, so the next run read a change in what the other
+    /// none on a suite's first recorded run. Until 5.47.1 the line claimed the first one's for every row, so the next run read a change in what the other
     /// had run, with not one call changed. It claims the patterns most of its rows were made under, and the others have no fingerprint.
     /// </summary>
     [Theory]
@@ -382,7 +382,7 @@ public class RunProcessesTests : IDisposable
                 last = RanProcess.Of(run, at, report, suite, host, features).After(before);
                 Assert.Equal((processes[k].Length, processes[k].Count(r => r.Result == 'F'), k + 1), (last.Scenarios, last.Failed, last.Process));
                 var built = HistoryRunBuilder.Build(features, [], suite, null, at, new HistoryBuildOptions(), run);
-                fragments.Add(HistoryFragment.Parse(HistoryFragment.Write(built.Roster, built.Run, "5.39.1", built.Shapes, null, host, built.TestKeys, last.EarlierProcesses, report, last.ResultsHash, null)));
+                fragments.Add(HistoryFragment.Parse(HistoryFragment.Write(built.Roster, built.Run, "5.47.1", built.Shapes, null, host, built.TestKeys, last.EarlierProcesses, report, last.ResultsHash, null)));
                 // One that died before its Run.json hands on by its fragment what it would have by that. The first of an error is the same where that is short.
                 Assert.Equal(last.ToJson(), (RanProcess.Of(fragments[^1]) with { KronikolVersion = null }).After(before).ToJson());
             }

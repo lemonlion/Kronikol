@@ -28,7 +28,7 @@ public static class ParameterGrouper
         {
             ExampleValues = s.ExampleValues is not null ? new Dictionary<string, string>(s.ExampleValues) : null,
             // What the id is made of as the scenario has it: the values read out of its name below are the page's, and with them its row had
-            // another id than the data file and the ledger have, so no link to it landed (until 5.39.1).
+            // another id than the data file and the ledger have, so no link to it landed (until 5.47.1).
             StableIdKey = s.StableIdKey ?? new ScenarioIdKey(ScenarioStableId.KeyName(s), s.OutlineId, s.ExampleValues),
             ExampleRawValues = s.ExampleRawValues is not null ? new Dictionary<string, object?>(s.ExampleRawValues) : null,
             ExampleFlatValues = s.ExampleFlatValues is not null ? new Dictionary<string, string>(s.ExampleFlatValues) : null

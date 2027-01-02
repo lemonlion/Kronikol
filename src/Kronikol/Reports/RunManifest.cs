@@ -91,7 +91,7 @@ public sealed record RunManifest
     // What the next process of the same run needs of this one (#231, EarlierProcess), and only a run whose id another process can have
     // writes: its report and what it ran on, which process of the run it is, every scenario with its result and those it failed; and the processes before it.
 
-    /// <summary>The id the process that wrote it gave itself (<see cref="ProcessMark.Id"/>); null where the file does not say, as no Kronikol before 5.39.1 does.</summary>
+    /// <summary>The id the process that wrote it gave itself (<see cref="ProcessMark.Id"/>); null where the file does not say, as no Kronikol before 5.47.1 does.</summary>
     internal string? ProcessId { get; init; }
 
     /// <summary>The name of the report the run wrote, without its extension.</summary>
@@ -103,7 +103,7 @@ public sealed record RunManifest
     /// <summary>What it ran on (<see cref="Kronikol.History.HistoryHost"/>).</summary>
     internal string? Host { get; init; }
 
-    /// <summary>Its place among the processes of the run that wrote into the folder, the first 1 (<see cref="EarlierProcess.Number"/>); null where the file does not say, as no Kronikol before 5.39.1 does.</summary>
+    /// <summary>Its place among the processes of the run that wrote into the folder, the first 1 (<see cref="EarlierProcess.Number"/>); null where the file does not say, as no Kronikol before 5.47.1 does.</summary>
     internal int? Process { get; init; }
 
     /// <summary>What it ran and which of it failed, hashed (<see cref="ProcessMark.HashOf"/>); null where the file does not say.</summary>

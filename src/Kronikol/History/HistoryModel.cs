@@ -665,7 +665,7 @@ public sealed partial record HistoryFragment(int Version, HistoryRoster Roster, 
     internal string? Report { get; init; }
 
     /// <summary>
-    /// How manieth process of its run it was that wrote the fragment, by how many it names before it (#231); null where that says nothing, a Kronikol before 5.39.1 having written it. It is the
+    /// How manieth process of its run it was that wrote the fragment, by how many it names before it (#231); null where that says nothing, a Kronikol before 5.47.1 having written it. It is the
     /// order the processes ran in, which no clock says that was set back between two of them. Never written.
     /// </summary>
     internal int? Process { get; init; }

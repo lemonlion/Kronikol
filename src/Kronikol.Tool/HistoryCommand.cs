@@ -720,7 +720,7 @@ internal static partial class HistoryCommand
 
     /// <summary>
     /// The fragments on top of a folder that are, byte for byte, the one on top of another: an artifact downloaded twice, or a capture that was ingested into two folders, by two processes, each
-    /// with an id of its own. Until 5.39.1 it was a shard more (#231). Of the two the one that kept more of its run is read, and of two that kept as much the first in path order, which a merge reads. Never
+    /// with an id of its own. Until 5.47.1 it was a shard more (#231). Of the two the one that kept more of its run is read, and of two that kept as much the first in path order, which a merge reads. Never
     /// one on top for one that lies under <c>runs/</c>: a job that found another job's folder on its runner holds that job's fragment as well, and
     /// there it is the other job's only one.
     /// </summary>

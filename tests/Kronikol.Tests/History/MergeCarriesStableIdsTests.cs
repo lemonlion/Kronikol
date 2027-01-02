@@ -56,7 +56,7 @@ public class MergeCarriesStableIdsTests : IDisposable
         Assert.Equal("1 broke, 1 new", merged.Said.Verdicts);
     }
 
-    /// <summary>A row whose values the page reads out of its name: a link to it is made of the id that the data file, the ledger and a query have. Until 5.39.1 the page gave it another.</summary>
+    /// <summary>A row whose values the page reads out of its name: a link to it is made of the id that the data file, the ledger and a query have. Until 5.47.1 the page gave it another.</summary>
     [Fact]
     public void A_rows_id_on_its_runs_page_is_the_one_in_the_data_file()
     {
@@ -182,7 +182,7 @@ public class MergeCarriesStableIdsTests : IDisposable
     // ─── What leaves with a scenario ───────────────────────────
 
     /// <summary>
-    /// The diagram's counts are the run's own, and until 5.39.1 a scenario the merge dropped left its calls in them: "6 calls across 6 tests" over a file
+    /// The diagram's counts are the run's own, and until 5.47.1 a scenario the merge dropped left its calls in them: "6 calls across 6 tests" over a file
     /// that held 4 calls of 4 scenarios.
     /// </summary>
     [Fact]

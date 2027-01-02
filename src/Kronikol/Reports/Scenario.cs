@@ -151,7 +151,7 @@ public record Scenario
 
     /// <summary>
     /// The stable id the data file the scenario was read from holds for it: the one its run gave it, and the one every reader of that file, the
-    /// ledger and a link to the scenario know it by. A merge computed another until 5.39.1 where the file cannot hold all an id is made of
+    /// ledger and a link to the scenario know it by. A merge computed another until 5.47.1 where the file cannot hold all an id is made of
     /// (#231): a compressed one leaves out a null example value, and two features of one name come back as one. Null for a scenario of this run.
     /// </summary>
     internal string? WrittenStableId { get; set; }

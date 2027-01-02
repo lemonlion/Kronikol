@@ -8,7 +8,7 @@ namespace Kronikol.Tests.History;
 /// <summary>
 /// A run whose tests ran in several processes merges as one run (#231, plans/HISTORY_READING_PLAN.md R1). A retry extension, or a second
 /// step of one CI job, writes into the same reports folder under the same run id, and the report on top then holds what the last process
-/// ran and nothing else: until 5.39.1 <c>kronikol merge</c> read that report alone, so a job whose first step had a failing test merged
+/// ran and nothing else: until 5.47.1 <c>kronikol merge</c> read that report alone, so a job whose first step had a failing test merged
 /// green, and said nothing.
 /// </summary>
 [Collection("DiagramsFetcher")]

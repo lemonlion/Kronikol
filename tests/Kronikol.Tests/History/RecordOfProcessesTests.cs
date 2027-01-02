@@ -58,7 +58,7 @@ public class RecordOfProcessesTests : IDisposable
         Assert.Equal("a one=F, b one=P@2, d one=P", _w.Merge("out", job).Rows);
     }
 
-    /// <summary>The host's own threshold is in each fragment, and until 5.39.1 a run of two processes lost it: it was judged by the default, a tenth.</summary>
+    /// <summary>The host's own threshold is in each fragment, and until 5.47.1 a run of two processes lost it: it was judged by the default, a tenth.</summary>
     [Fact]
     public void A_retried_run_is_judged_by_the_hosts_threshold()
     {
@@ -71,7 +71,7 @@ public class RecordOfProcessesTests : IDisposable
         Assert.False(_w.RunOf("gh:1007:1").Partial);
     }
 
-    /// <summary>With the fragments of a Kronikol before 5.39.1 as well, which name their host and no process before them.</summary>
+    /// <summary>With the fragments of a Kronikol before 5.47.1 as well, which name their host and no process before them.</summary>
     [Theory]
     [InlineData(false)]
     [InlineData(true)]

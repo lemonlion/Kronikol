@@ -714,7 +714,7 @@ public static class MergeableReportMerger
 
     /// <summary>
     /// The report's relationships less what the calls that leave it had added to them. The counts are the run's own, made under a
-    /// participant filter no file records, so they are reduced and never made again: an edge the filter left out is not there to reduce. Until 5.39.1 a
+    /// participant filter no file records, so they are reduced and never made again: an edge the filter left out is not there to reduce. Until 5.47.1 a
     /// scenario the merge dropped as a copy left its calls in the counts, and the diagram said "6 calls across 6 tests" over a file of 4 (#231).
     /// </summary>
     /// <param name="report">The report.</param>

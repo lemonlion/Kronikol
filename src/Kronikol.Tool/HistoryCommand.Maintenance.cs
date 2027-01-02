@@ -927,7 +927,7 @@ internal static partial class HistoryCommand
         /// </summary>
         public ImportedReport? Beneath { get; init; }
 
-        /// <summary>The report on top with what only an attempt before it ran, as a merge from 5.39.1 on puts the two together (#231); null where none was kept.</summary>
+        /// <summary>The report on top with what only an attempt before it ran, as a merge from 5.47.1 on puts the two together (#231); null where none was kept.</summary>
         public ImportedReport? Together()
         {
             var attempts = InOrder(Reports).Where(r => HistoryHost.IsOne(r.Fragment.Host, Top.Fragment.Host)).ToList();
