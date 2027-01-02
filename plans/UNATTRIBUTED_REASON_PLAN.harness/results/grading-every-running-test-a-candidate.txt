@@ -1,0 +1,42 @@
+lightbdd-in-memory: 187 tests, 451 own calls, 811 downstream calls (0 background); test windows holding a call: {'1': 32, '2-4': 779}
+   only one window                      right   32  wrong    0  left  779
+   latest window                        right  475  wrong  336  left    0
+   latest request in flight             right  606  wrong  197  left    8
+   only one test's request in flight    right   94  wrong    9  left  708
+   of the calls inside two or more windows, the last rule: {'left': 704, 'right': 66, 'wrong': 9}
+lightbdd-in-docker: 187 tests, 451 own calls, 829 downstream calls (0 background); test windows holding a call: {'1': 163, '2-4': 666}
+   only one window                      right  163  wrong    0  left  666
+   latest window                        right  460  wrong  369  left    0
+   latest request in flight             right  509  wrong  198  left  122
+   only one test's request in flight    right  208  wrong   18  left  603
+   of the calls inside two or more windows, the last rule: {'left': 496, 'right': 152, 'wrong': 18}
+reqnroll-in-memory: 214 tests, 443 own calls, 799 downstream calls (0 background); test windows holding a call: {'2-4': 799}
+   only one window                      right    0  wrong    0  left  799
+   latest window                        right  366  wrong  433  left    0
+   latest request in flight             right  534  wrong  260  left    5
+   only one test's request in flight    right   41  wrong   11  left  747
+   of the calls inside two or more windows, the last rule: {'left': 747, 'right': 41, 'wrong': 11}
+xunit-in-memory: 212 tests, 451 own calls, 841 downstream calls (0 background); test windows holding a call: {'0': 3, '1': 838}
+   only one window                      right  838  wrong    0  left    3
+   latest window                        right  838  wrong    0  left    3
+   latest request in flight             right  755  wrong    0  left   86
+   only one test's request in flight    right  755  wrong    0  left   86
+   of the calls inside two or more windows, the last rule: {}
+xunit-in-docker: 212 tests, 451 own calls, 845 downstream calls (0 background); test windows holding a call: {'0': 175, '1': 668, '2-4': 2}
+   only one window                      right  667  wrong    1  left  177
+   latest window                        right  669  wrong    1  left  175
+   latest request in flight             right  686  wrong    0  left  159
+   only one test's request in flight    right  686  wrong    0  left  159
+   of the calls inside two or more windows, the last rule: {'right': 2}
+tunit-in-memory: 212 tests, 451 own calls, 845 downstream calls (0 background); test windows holding a call: {'0': 34, '1': 808, '2-4': 3}
+   only one window                      right  806  wrong    2  left   37
+   latest window                        right  808  wrong    3  left   34
+   latest request in flight             right  753  wrong    2  left   90
+   only one test's request in flight    right  752  wrong    0  left   93
+   of the calls inside two or more windows, the last rule: {'right': 2, 'left': 1}
+nunit-in-memory: 212 tests, 451 own calls, 841 downstream calls (0 background); test windows holding a call: {'0': 30, '1': 811}
+   only one window                      right  810  wrong    1  left   30
+   latest window                        right  810  wrong    1  left   30
+   latest request in flight             right  754  wrong    1  left   86
+   only one test's request in flight    right  754  wrong    0  left   87
+   of the calls inside two or more windows, the last rule: {}

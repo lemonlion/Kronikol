@@ -1,0 +1,5 @@
+# 2026-12-28: the test classes under tests/Kronikol.Tests/Ingestion that need no other project, each run's total checked.
+on 5.37.4 with R1, R2 and R3's history half applied: 924 run, 0 failed (34 classes, in four runs of 99, 146, 573 and 106)
+  #179's are among them: AttributionCountsTests, IngestAttributionTests and IngestAttemptTests. The random fact of the first reads the
+  rule of a contested answer the new way (the test hunk of prototype/r1-lines.patch).
+Not run: the five test files there that need the CLI, the OTLP extension or another folder's helpers; the rest of the core suite; the end-to-end suite.

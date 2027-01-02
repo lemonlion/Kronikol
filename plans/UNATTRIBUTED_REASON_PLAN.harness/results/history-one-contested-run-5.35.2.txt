@@ -1,0 +1,27 @@
+run 0 (the sweep after it): 
+run 1 (the sweep after it): 
+run 2 (the sweep after it): 
+run 3 (the sweep after it): 
+run 4 (the sweep after it): 
+run 5 (the sweep after it): 
+run 6 (the sweep beside it): DroppedUnattributed: 2 unattributed interaction record(s) dropped by DropUnattributed.
+! 2 interaction record(s) matched the claims of more than one in-flight test and were left for window attribution; most contested: t1 × t2 on "cust-1" (2). (×2; summary --json lists all 2)
+! 2 unattributed interaction record(s) dropped by DropUnattributed.
+history: 1 behaviour changed (against 6 earlier runs on local)
+ledger: <folder>\h1\ledger\history.jsonl · stream local · run run-6
+
+s0  Orders › Lists orders
+  behaviour-changed  PPPPPPP    same status, different calls: calls 2 in run-5 to 1 now; gone: orders-api>redis GET /orders:cust-{n} OK
+1 scenario(s) with a verdict · history s3 for one in full
+--- scenarios
+! 2 interaction record(s) matched the claims of more than one in-flight test and were left for window attribution; most contested: t1 × t2 on "cust-1" (2). (×2; summary --json lists all 2)
+! 2 unattributed interaction record(s) dropped by DropUnattributed.
+s0    pass      1s     1 calls  Lists orders
+s1    pass      1s     0 calls  Every customer's orders list
+2 scenarios
+! 2 interaction record(s) matched the claims of more than one in-flight test and were left for window attribution; most contested: t1 × t2 on "cust-1" (2). (×2; summary --json lists all 2)
+! 2 unattributed interaction record(s) dropped by DropUnattributed.
+s1  Every customer's orders list  [Passed]
+
+  (no tracked calls in this scenario)
+0 calls shown · http s1/iN --keys for a payload

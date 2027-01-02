@@ -1,0 +1,100 @@
+diff --git a/src/Kronikol/Ingestion/IngestPipeline.cs b/src/Kronikol/Ingestion/IngestPipeline.cs
+index b00bd22..b32ac5e 100644
+--- a/src/Kronikol/Ingestion/IngestPipeline.cs
++++ b/src/Kronikol/Ingestion/IngestPipeline.cs
+@@ -166,6 +166,20 @@ public sealed class IngestRequest
+     /// </remarks>
+     public Func<InteractionRecord, bool>? DropUnattributed { get; init; }
+ 
++    /// <summary>
++    /// As <see cref="DropUnattributed"/>, and told why no test was given the interaction, so a rule about a tap's noise can leave
++    /// alone a call a test made: start-up traffic is <see cref="UnattributedReason.OutsideAnyTest"/>, and a call two running
++    /// tests claimed is <see cref="UnattributedReason.Contested"/>. Default null.
++    /// </summary>
++    /// <remarks>
++    /// Asked about the same records, with the reason of the record's call: a response gets its request's, so a call answered after
++    /// its test ended is not taken for traffic outside any test. With both options set, a record goes when either says so.
++    /// <code>
++    /// DropUnattributedWhen = (record, reason) => record.ServiceName == "redis" &amp;&amp; reason == UnattributedReason.OutsideAnyTest,
++    /// </code>
++    /// </remarks>
++    public Func<InteractionRecord, UnattributedReason, bool>? DropUnattributedWhen { get; init; }
++
+     /// <summary>
+     /// Keep only the traffic of <em>this</em> run: every interaction whose request happened before the run
+     /// began, or after it ended, is dropped before attribution (with its paired response), and counted as
+@@ -1298,7 +1312,7 @@ public static class IngestPipeline
+         List<InteractionRecord> records, List<TestRunRecord> testRecords, IngestRequest request, UnknownTestFold? fold, string? setupScenarioId,
+         Func<InteractionRecord, UnattributedReason> reasonOf, ReportDiagnosticsCollector diagnostics)
+     {
+-        if (request.DropUnattributed is not { } predicate)
++        if (request.DropUnattributed is null && request.DropUnattributedWhen is null)
+             return records;
+ 
+         var knownTestIds = fold is null
+@@ -1322,7 +1336,7 @@ public static class IngestPipeline
+ 
+         foreach (var record in records)
+         {
+-            if (IsUnattributed(record) && reasonOf(record) is var reason && Evaluate(predicate, record, diagnostics))
++            if (IsUnattributed(record) && reasonOf(record) is var reason && Evaluate(request, record, reason, diagnostics))
+             {
+                 dropped.Add(reason);
+                 if (record.RequestResponseId is { Length: > 0 } id)
+@@ -1350,23 +1364,34 @@ public static class IngestPipeline
+             kept = survivors;
+         }
+ 
++        var by = string.Join(" and ", new[]
++        {
++            request.DropUnattributed is null ? null : nameof(IngestRequest.DropUnattributed),
++            request.DropUnattributedWhen is null ? null : nameof(IngestRequest.DropUnattributedWhen),
++        }.Where(option => option is not null));
+         if (dropped.Count > 0)
+-            diagnostics.Add(DiagnosticKind.DroppedUnattributed, $"{dropped.Count} unattributed interaction record(s) dropped by DropUnattributed{MadeDuringTests(dropped)}.");
++            diagnostics.Add(DiagnosticKind.DroppedUnattributed, $"{dropped.Count} unattributed interaction record(s) dropped by {by}{MadeDuringTests(dropped)}.");
+ 
+         return kept;
+     }
+ 
+     /// <summary>A host predicate must never break an ingest: a throwing predicate keeps the record and is reported.</summary>
+-    private static bool Evaluate(Func<InteractionRecord, bool> predicate, InteractionRecord record, ReportDiagnosticsCollector diagnostics)
++    private static bool Evaluate(IngestRequest request, InteractionRecord record, UnattributedReason reason, ReportDiagnosticsCollector diagnostics)
+     {
+-        try
+-        {
+-            return predicate(record);
+-        }
+-        catch (Exception ex)
++        return Says(nameof(IngestRequest.DropUnattributed), request.DropUnattributed is { } plain ? () => plain(record) : null)
++            || Says(nameof(IngestRequest.DropUnattributedWhen), request.DropUnattributedWhen is { } told ? () => told(record, reason) : null);
++
++        bool Says(string option, Func<bool>? predicate)
+         {
+-            diagnostics.Add(DiagnosticKind.Other, $"DropUnattributed threw for {record.ServiceName} {RecordedUri.Visible(record.Uri)}: {ex.GetType().Name}: {ex.Message}");
+-            return false;
++            try
++            {
++                return predicate?.Invoke() ?? false;
++            }
++            catch (Exception ex)
++            {
++                diagnostics.Add(DiagnosticKind.Other, $"{option} threw for {record.ServiceName} {RecordedUri.Visible(record.Uri)}: {ex.GetType().Name}: {ex.Message}");
++                return false;
++            }
+         }
+     }
+ 
+diff --git a/src/Kronikol/Ingestion/UnattributedReason.cs b/src/Kronikol/Ingestion/UnattributedReason.cs
+index 2712fda..bfd356c 100644
+--- a/src/Kronikol/Ingestion/UnattributedReason.cs
++++ b/src/Kronikol/Ingestion/UnattributedReason.cs
+@@ -4,7 +4,7 @@ namespace Kronikol.Ingestion;
+ /// Why the ingest could not give an interaction to one test. The reason is its call's: a response has its request's, however
+ /// late it came, and only a response whose request is not in the capture is judged by its own time.
+ /// </summary>
+-internal enum UnattributedReason
++public enum UnattributedReason
+ {
+     /// <summary>
+     /// No test was running when the call was made: before the first test began, between two tests or two attempts of one, or after

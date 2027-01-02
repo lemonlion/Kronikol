@@ -1,0 +1,70 @@
+== a. the issue's shape: start-up, contested, and a call in two windows no test claims; the wiki's predicate
+  asked: Req warm -> drop | Res warm -> drop | Req contested -> drop | Res contested -> drop | Req overlap -> drop | Res overlap -> drop
+  Other: 2 interaction record(s) matched the claims of more than one in-flight test and were left for window attribution; most contested: t1 x t2 on "cust-1" (2).
+  Other: WindowAttribution ExclusiveOnly: 2 interaction record(s) fell inside more than one test window and stayed unattributed.
+  DroppedUnattributed: 6 unattributed interaction record(s) dropped by DropUnattributed.
+  [t1] no calls
+  [t2] no calls
+== b. the same, nothing dropped: where a contested call goes when the host keeps it
+  Other: 2 interaction record(s) matched the claims of more than one in-flight test and were left for window attribution; most contested: t1 x t2 on "cust-1" (2).
+  Other: WindowAttribution ExclusiveOnly: 2 interaction record(s) fell inside more than one test window and stayed unattributed.
+  UnattributedInteractions: 6 interaction record(s) could not be attributed to a test.
+  [outside-any-test] Req db://orders/?warm-up | Res db://orders/?warm-up | Req db://orders/?customer=cust-1 | Res db://orders/?customer=cust-1 | Req db://orders/?health | Res db://orders/?health
+  [t1] no calls
+  [t2] no calls
+== c. the same with no fold
+  Other: 2 interaction record(s) matched the claims of more than one in-flight test and were left for window attribution; most contested: t1 x t2 on "cust-1" (2).
+  Other: WindowAttribution ExclusiveOnly: 2 interaction record(s) fell inside more than one test window and stayed unattributed.
+  UnattributedInteractions: 6 interaction record(s) could not be attributed to a test.
+  [wire] Req db://orders/?warm-up | Res db://orders/?warm-up | Req db://orders/?customer=cust-1 | Res db://orders/?customer=cust-1 | Req db://orders/?health | Res db://orders/?health
+  [t1] no calls
+  [t2] no calls
+== d. the workaround, one record at a time: a contested call answered after both tests ended
+  asked: Req slow | Res slow -> drop
+  Other: 1 interaction record(s) matched the claims of more than one in-flight test and were left for window attribution; most contested: t1 x t2 on "cust-1" (1).
+  Other: WindowAttribution ExclusiveOnly: 1 interaction record(s) fell inside more than one test window and stayed unattributed.
+  DroppedUnattributed: 2 unattributed interaction record(s) dropped by DropUnattributed.
+  [t1] no calls
+  [t2] no calls
+== e. claims on, window pass off: a call inside one window that no claim matches
+  asked: Req one -> drop | Res one -> drop
+  DroppedUnattributed: 2 unattributed interaction record(s) dropped by DropUnattributed.
+  [t1] no calls
+  [t2] no calls
+== f. a test that never reported its end: its call after the last record seen of it
+  asked: Req late -> drop | Res late -> drop
+  DroppedUnattributed: 2 unattributed interaction record(s) dropped by DropUnattributed.
+  [t1] no calls
+== g. one worker: a call made just after its test ended
+  asked: Req after -> drop | Res after -> drop
+  DroppedUnattributed: 2 unattributed interaction record(s) dropped by DropUnattributed.
+  [t1] no calls
+  [t2] no calls
+== h. a call naming a test the tests file does not hold, inside two windows
+  asked: Req stranger -> drop | Res stranger -> drop
+  DroppedUnattributed: 2 unattributed interaction record(s) dropped by DropUnattributed.
+  [t1] no calls
+  [t2] no calls
+== i. wire and span views of one contested call, neither naming its test, merged
+  asked: Req w -> drop | Res w -> drop
+  Other: 1 interaction record(s) matched the claims of more than one in-flight test and were left for window attribution; most contested: t1 x t2 on "cust-1" (1).
+  Other: WindowAttribution ExclusiveOnly: 2 interaction record(s) fell inside more than one test window and stayed unattributed.
+  DroppedUnattributed: 2 unattributed interaction record(s) dropped by DropUnattributed.
+  [t1] no calls
+  [t2] no calls
+== j. a predicate that says yes to the response alone: the request goes too
+  asked: Req contested | Res contested -> drop
+  Other: 2 interaction record(s) matched the claims of more than one in-flight test and were left for window attribution; most contested: t1 x t2 on "cust-1" (2).
+  Other: WindowAttribution ExclusiveOnly: 1 interaction record(s) fell inside more than one test window and stayed unattributed.
+  DroppedUnattributed: 2 unattributed interaction record(s) dropped by DropUnattributed.
+  [t1] no calls
+  [t2] no calls
+== k. no tests records at all
+  asked: Req contested -> drop | Res contested -> drop
+  DroppedUnattributed: 2 unattributed interaction record(s) dropped by DropUnattributed.
+  no report was written (IngestResult.Generated = True, scenarios = 0)
+== l. InnermostWins: the contested call is placed, so nothing is asked
+  asked: nothing
+  Other: 2 interaction record(s) matched the claims of more than one in-flight test and were left for window attribution; most contested: t1 x t2 on "cust-1" (2).
+  [t1] no calls
+  [t2] Req db://orders/?customer=cust-1 | Res db://orders/?customer=cust-1

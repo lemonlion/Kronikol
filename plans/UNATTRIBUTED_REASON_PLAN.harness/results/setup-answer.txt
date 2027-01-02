@@ -1,0 +1,67 @@
+# probes/setup-answer.cs, 2026-12-28
+
+== the published 5.37.0
+== InnermostWins, claimed by 1; the start-up's id is "stack-start-up"
+  Request under stack-start-up | Response under stack-start-up
+== InnermostWins, claimed by 1; the start-up's id is "session", the tap's fallback id
+  Request under session | Response under t1
+  UnattributedInteractions: 1 interaction record(s) could not be attributed to a test.
+== InnermostWins, claimed by 2; the start-up's id is "stack-start-up"
+  Request under stack-start-up | Response under stack-start-up
+== InnermostWins, claimed by 2; the start-up's id is "session", the tap's fallback id
+  Request under session | Response under session
+  Other: 1 interaction record(s) matched the claims of more than one in-flight test and were left for window attribution; most contested: t1 × t2 on "cust-1" (1).
+  UnattributedInteractions: 2 interaction record(s) could not be attributed to a test.
+== ExclusiveOnly, claimed by 1; the start-up's id is "stack-start-up"
+  Request under stack-start-up | Response under stack-start-up
+== ExclusiveOnly, claimed by 1; the start-up's id is "session", the tap's fallback id
+  Request under session | Response under t1
+  UnattributedInteractions: 1 interaction record(s) could not be attributed to a test.
+== ExclusiveOnly, claimed by 2; the start-up's id is "stack-start-up"
+  Request under stack-start-up | Response under stack-start-up
+== ExclusiveOnly, claimed by 2; the start-up's id is "session", the tap's fallback id
+  Request under session | Response under session
+  Other: 1 interaction record(s) matched the claims of more than one in-flight test and were left for window attribution; most contested: t1 × t2 on "cust-1" (1).
+  UnattributedInteractions: 2 interaction record(s) could not be attributed to a test.
+
+== the published 5.37.4
+== InnermostWins, claimed by 1; the start-up's id is "stack-start-up"
+  Request under stack-start-up | Response under stack-start-up
+== InnermostWins, claimed by 1; the start-up's id is "session", the tap's fallback id
+  Request under session | Response under t1
+  UnattributedInteractions: 1 interaction record(s) could not be attributed to a test.
+== InnermostWins, claimed by 2; the start-up's id is "stack-start-up"
+  Request under stack-start-up | Response under stack-start-up
+== InnermostWins, claimed by 2; the start-up's id is "session", the tap's fallback id
+  Request under session | Response under session
+  Other: 1 interaction record(s) matched the claims of more than one in-flight test and were left for window attribution; most contested: t1 × t2 on "cust-1" (1).
+  UnattributedInteractions: 2 interaction record(s) could not be attributed to a test.
+== ExclusiveOnly, claimed by 1; the start-up's id is "stack-start-up"
+  Request under stack-start-up | Response under stack-start-up
+== ExclusiveOnly, claimed by 1; the start-up's id is "session", the tap's fallback id
+  Request under session | Response under t1
+  UnattributedInteractions: 1 interaction record(s) could not be attributed to a test.
+== ExclusiveOnly, claimed by 2; the start-up's id is "stack-start-up"
+  Request under stack-start-up | Response under stack-start-up
+== ExclusiveOnly, claimed by 2; the start-up's id is "session", the tap's fallback id
+  Request under session | Response under session
+  Other: 1 interaction record(s) matched the claims of more than one in-flight test and were left for window attribution; most contested: t1 × t2 on "cust-1" (1).
+  UnattributedInteractions: 2 interaction record(s) could not be attributed to a test.
+
+== the same with this plan's patches
+== InnermostWins, claimed by 1; the start-up's id is "stack-start-up"
+  Request under stack-start-up | Response under stack-start-up
+== InnermostWins, claimed by 1; the start-up's id is "session", the tap's fallback id
+  Request under session | Response under session
+== InnermostWins, claimed by 2; the start-up's id is "stack-start-up"
+  Request under stack-start-up | Response under stack-start-up
+== InnermostWins, claimed by 2; the start-up's id is "session", the tap's fallback id
+  Request under session | Response under session
+== ExclusiveOnly, claimed by 1; the start-up's id is "stack-start-up"
+  Request under stack-start-up | Response under stack-start-up
+== ExclusiveOnly, claimed by 1; the start-up's id is "session", the tap's fallback id
+  Request under session | Response under session
+== ExclusiveOnly, claimed by 2; the start-up's id is "stack-start-up"
+  Request under stack-start-up | Response under stack-start-up
+== ExclusiveOnly, claimed by 2; the start-up's id is "session", the tap's fallback id
+  Request under session | Response under session

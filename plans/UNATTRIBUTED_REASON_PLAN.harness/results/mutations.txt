@@ -1,0 +1,25 @@
+# 2026-12-28, on 5.37.4's code with R1, R2 and R3's history half applied (facts/mutate.py)
+control, no mutation on: Failed: 0 of Total: 56
+M1: Failed: 8 of Total: 56 | R1 facts 3, R2 facts 5
+M2: Failed: 20 of Total: 56 | R1 facts 13, R2 facts 7
+M3: Failed: 4 of Total: 56 | R1 facts 1, R2 facts 3
+M4: Failed: 4 of Total: 56 | R1 facts 1, R2 facts 3
+M5: Failed: 2 of Total: 56 | R1 facts 1, R2 facts 1
+M6: Failed: 2 of Total: 56 | R1 facts 2, R2 facts 0
+M7: Failed: 8 of Total: 56 | R1 facts 6, R2 facts 2
+M8: Failed: 6 of Total: 56 | R1 facts 6, R2 facts 0
+M9: Failed: 2 of Total: 56 | R1 facts 0, R2 facts 2
+M10: Failed: 1 of Total: 56 | R1 facts 0, R2 facts 1
+M11: Failed: 1 of Total: 56 | R1 facts 0, R2 facts 1
+M12: Failed: 2 of Total: 56 | R1 facts 1, R2 facts 1
+M13: Failed: 17 of Total: 56 | R1 facts 11, R2 facts 6
+M14: Failed: 2 of Total: 56 | R1 facts 1, R2 facts 1
+M16: Failed: 1 of Total: 56 | R1 facts 0, R2 facts 1
+M17: Failed: 5 of Total: 56 | R1 facts 5, R2 facts 0
+M18: Failed: 4 of Total: 56 | R1 facts 4, R2 facts 0
+M19: Failed: 1 of Total: 56 | R1 facts 1, R2 facts 0
+M21: Failed: 4 of Total: 56 | R1 facts 1, R2 facts 3
+M23: Failed: 1 of Total: 56 | R1 facts 1, R2 facts 0
+M24: Failed: 3 of Total: 56 | R1 facts 1, R2 facts 2
+M25: Failed: 3 of Total: 56 | R1 facts 1, R2 facts 2
+M26: Failed: 1 of Total: 56 | R1 facts 1, R2 facts 0

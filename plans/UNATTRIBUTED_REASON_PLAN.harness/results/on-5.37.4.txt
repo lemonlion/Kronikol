@@ -1,0 +1,123 @@
+# 2026-12-28: this plan on #179's release, 5.37.4 (6d0f51be). Its files under src/Kronikol/Ingestion and src/Kronikol/History are those of
+# the commit this plan was tried on before it shipped. The scripts ran on the published package, and on a build of the tag, which printed
+# the same. The facts and the patches ran on the tag.
+
+== what the plan's scripts print on it, where they printed something else on 5.35.2
+repro/drop-unattributed.cs: the ExclusiveOnly line says 2 where it said 1. t1 and t2 still show 0 records, and 4 records are dropped.
+probes/probes.cs, a to l:
+  a  ExclusiveOnly line: 2, now 4
+  b  ExclusiveOnly line: 2, now 4
+  c  ExclusiveOnly line: 2, now 4
+  d  line that names a contest: 1, now 2
+  d  ExclusiveOnly line: 1, now 2
+  i  line that names a contest: 1, now 2
+  j  ExclusiveOnly line: 1, now 2
+probes/setup-id.cs: 0 lines differ
+probes/page.js, probes a and b: the ExclusiveOnly line in the page's diagnostics says 4 where it said 2; every scenario reads as it did
+kronikol query flow, probe a, t1: "(no tracked calls in this scenario)", as before (read by the published 5.37.0 CLI)
+kronikol query diff run5 run6, of history.cs ------S: "redis  1 -> 0 calls  - no longer tracked", as before
+history/history.cs, its last runs (------S- run 6 and run 7, then -S-S-S-S run 7):
+  behaviour-changed  PPPPPPP    same status, different calls: calls 2 in run-5 to 1 now; gone: orders-api>redis GET /orders:cust-{n} OK
+  alternating        PPPPPPPP   alternating between 2 sets of calls over the last 7 runs: this set in 6 of them; new: orders-api>redis GET /orders:cust-{n} OK
+  alternating        PPPPPPPP   alternating between 2 sets of calls over the last 7 runs: this set in 3 of them; gone: orders-api>redis GET /orders:cust-{n} OK
+
+== facts/UnattributedLinesTests.cs without the patches: 32 run, 22 failed
+A_call_with_no_time_is_counted_where_two_tests_claim_its_answer
+A_response_with_no_request_in_the_capture_is_counted_by_its_own_time
+A_call_whose_answer_alone_two_tests_claim_is_counted_whole
+The_unattributed_line_says_it_of_a_lone_record_under_an_id_of_white_space
+The_unattributed_line_says_it_too
+A_start_up_answered_during_tests_stays_whole_whatever_id_it_is_kept_under(startUpId: "wire", answer: "cust-2")
+A_start_up_answered_during_tests_stays_whole_whatever_id_it_is_kept_under(startUpId: "wire", answer: "cust-1")
+With_a_fold_a_call_made_during_the_run_does_not_join_the_start_up(startUpId: "wire")
+The_line_that_names_a_contest_counts_both_halves_whichever_two_tests_claim(byItsAnswer: False)
+The_line_that_names_a_contest_counts_both_halves_whichever_two_tests_claim(byItsAnswer: True)
+The_Setup_partition_ends_with_the_start_up_whatever_id_it_is_kept_under(startUpId: "wire")
+A_call_answered_after_its_tests_ended_is_counted_by_its_request(about: "customer=cust-1", contest: " (2 claimed by more than one test)")
+A_call_answered_after_its_tests_ended_is_counted_by_its_request(about: "health", contest: "")
+A_query_answer_keeps_the_figures
+The_start_up_is_not_asked_about_or_counted_whatever_id_it_is_kept_under(startUpId: "stack-start-up")
+The_start_up_is_not_asked_about_or_counted_whatever_id_it_is_kept_under(startUpId: "wire")
+The_half_that_goes_with_its_partner_is_counted_with_its_call(half: "Request")
+The_half_that_goes_with_its_partner_is_counted_with_its_call(half: "Response")
+The_dropped_line_says_how_many_records_were_made_while_a_test_ran
+A_call_captured_from_both_sides_is_counted_once_after_the_merge
+A_call_two_tests_were_running_for_and_neither_claimed_is_counted_without_a_contest
+A_call_inside_one_test_that_no_pass_could_place_was_made_while_a_test_ran
+
+== both fact classes with the patches: 56 run, 0 failed; the mutations are in mutations.txt
+
+== probes/setup-id.cs with the patches: under either id the start-up is left alone
+== a filter that takes the tap's calls, no fold; the start-up's id is "stack-start-up"
+  asked: Req beside | Res beside
+  SetupRecords = 2
+  DroppedUnattributed: 2 unattributed interaction record(s) dropped by DropUnattributed, 2 made during tests.
+  [t1] no calls
+  [t2] no calls
+  [stack-start-up] warm-up
+== a filter that takes the tap's calls, no fold; the start-up's id is "session", the tap's fallback id
+  asked: Req beside | Res beside
+  SetupRecords = 2
+  DroppedUnattributed: 2 unattributed interaction record(s) dropped by DropUnattributed, 2 made during tests.
+  [t1] no calls
+  [t2] no calls
+  [session] warm-up
+== a filter that takes the tap's calls, and a fold; the start-up's id is "stack-start-up"
+  asked: Req beside | Res beside
+  SetupRecords = 2
+  DroppedUnattributed: 2 unattributed interaction record(s) dropped by DropUnattributed, 2 made during tests.
+  [t1] no calls
+  [t2] no calls
+  [stack-start-up] warm-up
+== a filter that takes the tap's calls, and a fold; the start-up's id is "session", the tap's fallback id
+  asked: Req beside | Res beside
+  SetupRecords = 2
+  DroppedUnattributed: 2 unattributed interaction record(s) dropped by DropUnattributed, 2 made during tests.
+  [t1] no calls
+  [t2] no calls
+  [session] warm-up
+== no filter, no fold; the start-up's id is "stack-start-up"
+  SetupRecords = 2
+  UnattributedInteractions: 2 interaction record(s) could not be attributed to a test, 2 made during tests.
+  [t1] no calls
+  [t2] no calls
+  [session] health
+  [stack-start-up] warm-up
+== no filter, no fold; the start-up's id is "session", the tap's fallback id
+  SetupRecords = 2
+  UnattributedInteractions: 2 interaction record(s) could not be attributed to a test, 2 made during tests.
+  [t1] no calls
+  [t2] no calls
+  [session] warm-up, health
+== no filter, a fold; the start-up's id is "stack-start-up"
+  SetupRecords = 2
+  UnattributedInteractions: 2 interaction record(s) could not be attributed to a test, 2 made during tests.
+  [t1] no calls
+  [t2] no calls
+  [outside-any-test] health
+  [stack-start-up] warm-up
+== no filter, a fold; the start-up's id is "session", the tap's fallback id
+  SetupRecords = 2
+  UnattributedInteractions: 2 interaction record(s) could not be attributed to a test, 2 made during tests.
+  [t1] no calls
+  [t2] no calls
+  [outside-any-test] health
+  [session] warm-up
+
+== whether the patches merge with what the open branches change in the same files (three-way, a file at a time)
+177 364915a0 IngestPipeline.cs: conflicts with 5.37.4 0, with this plan's 0
+177b 86b66b96 IngestPipeline.cs: conflicts with 5.37.4 0, with this plan's 0
+177m 86b66b96 IngestPipeline.cs: conflicts with 5.37.4 0, with this plan's 0
+194 097be8ae HistoryBridges.cs: conflicts with 5.37.4 0, with this plan's 0
+194 097be8ae HistoryRunBuilder.cs: conflicts with 5.37.4 0, with this plan's 0
+194 097be8ae IngestPipeline.cs: conflicts with 5.37.4 0, with this plan's 0
+196 5288f80f IngestPipeline.cs: conflicts with 5.37.4 0, with this plan's 0
+231 29797d36 HistoryBridges.cs: conflicts with 5.37.4 0, with this plan's 0
+231 29797d36 HistoryRunBuilder.cs: conflicts with 5.37.4 0, with this plan's 0
+231 29797d36 Scenario.cs: conflicts with 5.37.4 0, with this plan's 0
+231b 4221d330 HistoryBridges.cs: conflicts with 5.37.4 0, with this plan's 0
+231b 4221d330 HistoryRunBuilder.cs: conflicts with 5.37.4 0, with this plan's 0
+231b 4221d330 Scenario.cs: conflicts with 5.37.4 0, with this plan's 0
+246 437bab08 HistoryBridges.cs: conflicts with 5.37.4 0, with this plan's 1
+246r a0c3bd57 HistoryBridges.cs: conflicts with 5.37.4 0, with this plan's 0
+246s 216dbe2a HistoryBridges.cs: conflicts with 5.37.4 0, with this plan's 0

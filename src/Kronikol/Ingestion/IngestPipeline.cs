@@ -139,7 +139,8 @@ public sealed class IngestRequest
     /// <see cref="IngestAttribution.AttributeByClaims"/>). Exact even under fully overlapping
     /// windows, provided concurrent tests touch disjoint data. Records no claim matches fall
     /// through to <see cref="AttributeByTestWindow"/> untouched, and so does a call that two such tests
-    /// claim, its response with it. Default <c>false</c>.
+    /// claim, its response with it: under <see cref="WindowAttributionMode.ExclusiveOnly"/> it then ends with no
+    /// test, <see cref="UnattributedReason.Contested"/>, unless a span twin names one. Default <c>false</c>.
     /// </summary>
     public bool AttributeByClaims { get; init; }
 
@@ -161,10 +162,33 @@ public sealed class IngestRequest
     /// The use case is a capturer that runs for the whole session and cannot be switched off per test —
     /// a database tee that also sees the seeder's traffic, a sidecar that sees health probes. Dropping
     /// them at ingest keeps "Traffic outside any test" about the traffic a reader actually cares about.
+    /// With tests that run side by side it is asked about their own calls too, where two of them claimed a call
+    /// (<see cref="AttributeByClaims"/>) or several were running and nothing said whose it was, and the record does not
+    /// say so: use <see cref="DropUnattributedWhen"/> there, which is told.
     /// Drops are counted in <see cref="IngestResult.Diagnostics"/> as
-    /// <see cref="DiagnosticKind.DroppedUnattributed"/>. Default null — nothing is dropped.
+    /// <see cref="DiagnosticKind.DroppedUnattributed"/>, which says how many of them were made during tests.
+    /// Default null — nothing is dropped.
     /// </remarks>
     public Func<InteractionRecord, bool>? DropUnattributed { get; init; }
+
+    /// <summary>
+    /// As <see cref="DropUnattributed"/>, and told why no test was given the interaction, so that a rule about a
+    /// capturer's noise can leave the tests' own calls alone: start-up traffic is
+    /// <see cref="UnattributedReason.OutsideAnyTest"/>, and a call two running tests claimed is
+    /// <see cref="UnattributedReason.Contested"/>. Default null.
+    /// </summary>
+    /// <remarks>
+    /// <para>It is asked about the same records, and its answer does the same. When a call was made is its request's time,
+    /// so one answered after its test ended is not taken for traffic outside any test. With both options set a record
+    /// goes when either says so, and <see cref="DropUnattributed"/> is asked first.</para>
+    /// <para>What it keeps stays unattributed, and is drawn where such traffic is: with
+    /// <see cref="FoldUnknownTestsInto"/>, in that one scenario, which then holds calls the tests made as well, so give
+    /// it a name that is true of them ("Traffic no test was given").</para>
+    /// <code>
+    /// DropUnattributedWhen = (record, reason) => record.ServiceName == "redis" &amp;&amp; reason == UnattributedReason.OutsideAnyTest,
+    /// </code>
+    /// </remarks>
+    public Func<InteractionRecord, UnattributedReason, bool>? DropUnattributedWhen { get; init; }
 
     /// <summary>
     /// Keep only the traffic of <em>this</em> run: every interaction whose request happened before the run
@@ -218,9 +242,13 @@ public sealed class IngestRequest
     /// <para>Take the window from the clock the capturers use, and end it where the start-up ends: whatever falls in it
     /// that no run claims is kept in the scenario, another run's late calls among them unless that run is declared as
     /// running up to its last call. Write the <c>testrun</c> start marker when the runner starts, not before the stack
-    /// starts: a run window that begins before the start-up leaves this window nothing to take. A window that ends before it starts, or has a blank name or id, or whose id is the fold's
-    /// or a test's in the tests records (whose scenario it would join), is not applied, and a diagnostic says so.
-    /// <see cref="IngestResult.SetupRecords"/> counts what it kept.</para>
+    /// starts: a run window that begins before the start-up leaves this window nothing to take. Give the scenario an id no
+    /// capturer writes: a record of the run that carries it is the start-up's. Under the capturer's own word for a call it
+    /// cannot name, where the host declares that (<see cref="WindowAttributionFallbackId"/>), the start-up is kept whole all the
+    /// same, and with no fold the run's own unattributed calls are drawn beside it, as both have one id. A window that ends before it
+    /// starts, or has a blank name or id, or whose id is the fold's or a test's in the tests records (whose scenario it
+    /// would join), is not applied, and a diagnostic says so. <see cref="IngestResult.SetupRecords"/> counts what it
+    /// kept.</para>
     /// </remarks>
     public SetupWindow? SetupWindow { get; init; }
 
@@ -336,7 +364,7 @@ public sealed record UnknownTestFold(string ScenarioName, string ScenarioId = "o
 /// <param name="Start">The window's first instant.</param>
 /// <param name="End">The window's last instant.</param>
 /// <param name="ScenarioName">Display name of the scenario, and of the feature it is drawn in. Default "Stack start-up".</param>
-/// <param name="ScenarioId">Scenario id (also the <c>testId</c> its interactions take). Default "stack-start-up".</param>
+/// <param name="ScenarioId">Scenario id (also the <c>testId</c> its interactions take), one that no capturer writes. Default "stack-start-up".</param>
 public sealed record SetupWindow(
     DateTimeOffset Start, DateTimeOffset End, string ScenarioName = "Stack start-up", string ScenarioId = "stack-start-up");
 
@@ -612,9 +640,12 @@ public static class IngestPipeline
             RequestResponseLogger.Clear();
 
         var ordered = Order(records, current, request, fold, setup?.ScenarioId);
+        // The start-up takes back the id its host gave it (DropOutsideRunWindow).
+        if (setup is not null && setup.ScenarioId != request.SetupWindow!.ScenarioId)
+            ordered = ordered.ConvertAll(r => r.TestId == setup.ScenarioId ? r with { TestId = request.SetupWindow.ScenarioId } : r);
         var logs = Replay(ordered, current);
 
-        var setupKept = setupRecords > 0 ? setup : null;
+        var setupKept = setupRecords > 0 ? request.SetupWindow : null;
         var synthesised = FeatureSynthesizer.Build(
             testRecords, logs, request.DefaultFeatureName, request.ResultWhenUnknown, attachmentsBase, attempts, setupKept, barsInCapture, trees);
         // What the copier cannot see of the capture's attachments, for its one entry: read before the messages are merged in,
@@ -1016,6 +1047,11 @@ public static class IngestPipeline
             return records;
 
         var setupWindow = AppliedSetupWindow(request, fold, testRecords, diagnostics);
+        // Under the id a capturer writes on a call it cannot name, every step after this one would read the start-up as such calls: the
+        // claims pass gave its late answer to a test, a host's rule was asked about it, it was counted, and a fold left the run's own
+        // calls in it. So it goes by an id of its own until the replay (#181).
+        if (setupWindow is not null && setupWindow.ScenarioId == request.WindowAttributionFallbackId)
+            setupWindow = setupWindow with { ScenarioId = setupWindow.ScenarioId + "\0start-up" };
         var others = AppliedOtherRuns(declaredRuns, diagnostics);
         var notApplied = NotApplied(setupWindow, others);
 
@@ -1126,27 +1162,31 @@ public static class IngestPipeline
         // reach kronikol ingest's console through IngestResult; what a pass could not do is recorded below.
         windowAttributedRecords = 0;
         phasedRecords = 0;
+
+        // Read whichever passes are on: when a call was made is what is said of one that no test was given (#181).
+        var windows = IngestAttribution.BuildWindows(testRecords);
+        var inFlight = new TestsInFlight(records, windows);
+        var contested = new ContestedCalls();
         if (request.AttributeByClaims)
         {
             var claimWindows = IngestAttribution.BuildClaimWindows(testRecords);
-            var (claimedRecords, _, contested, contests) = IngestAttribution.AttributeByClaimsNamingContests(records, claimWindows, request.WindowAttributionFallbackId);
-            records = claimedRecords;
-            if (contested > 0)
+            (records, _, contested) = IngestAttribution.AttributeByClaimsKeepingContests(records, claimWindows, request.WindowAttributionFallbackId);
+            // Not a call made before any test began, whose answer came while two that claim it ran: it is no test's (ReasonOf).
+            var contests = contested.Among(records.Where(r => IngestAttribution.NeedsAttribution(r, request.WindowAttributionFallbackId) && inFlight.WhenMade(r) != InFlight.None));
+            var contestedRecords = contests.Sum(c => c.Records);
+            if (contestedRecords > 0)
             {
                 // Named, because the cause is nearly always one test: a sweep that claims every seeded
                 // customer contests every record of every other test for as long as it runs.
                 const int shown = 3;
                 var most = string.Join(", ", contests.Take(shown).Select(c => $"{c.Contest} ({c.Records})"));
                 var more = contests.Count > shown ? $" and {contests.Count - shown} more" : "";
-                diagnostics.Add(DiagnosticKind.Other, $"{contested} interaction record(s) matched the claims of more than one in-flight test and were left for window attribution; most contested: {most}{more}.");
+                diagnostics.Add(DiagnosticKind.Other, $"{contestedRecords} interaction record(s) matched the claims of more than one in-flight test and were left for window attribution; most contested: {most}{more}.");
             }
         }
 
-        TestsInFlight? inFlight = null;
         if (request.AttributeByTestWindow)
         {
-            var windows = IngestAttribution.BuildWindows(testRecords);
-            inFlight = new TestsInFlight(records, windows);
             (records, windowAttributedRecords, _) = IngestAttribution.AttributeByWindow(
                 records, windows, inFlight, request.WindowAttribution, request.WindowAttributionFallbackId);
         }
@@ -1160,13 +1200,13 @@ public static class IngestPipeline
         }
 
         if (request.MergeDuplicateInteractions)
-            records = InteractionMerger.Merge(ByTimestamp(records), request.MergeOverlapThreshold, request.WindowAttributionFallbackId);
+            records = InteractionMerger.Merge(ByTimestamp(records), request.MergeOverlapThreshold, request.WindowAttributionFallbackId, contested.Fold);
 
         // Counted from the list as it now is, as the unattributed line below is: the merge is the last step that names a
         // call, so a number taken before it said "stayed unattributed" of calls a span twin then named. Before the drop, so
         // the line accounts for the records dropped too. Only when there are any: zero is the mode working as asked (its
         // caller chose it, so needs no proof that it ran), and a record two windows held is a real loss.
-        if (inFlight is not null && request.WindowAttribution == WindowAttributionMode.ExclusiveOnly)
+        if (request.AttributeByTestWindow && request.WindowAttribution == WindowAttributionMode.ExclusiveOnly)
         {
             var ambiguous = records.Count(r =>
                 IngestAttribution.NeedsAttribution(r, request.WindowAttributionFallbackId) && inFlight.WhenMade(r) == InFlight.Several);
@@ -1175,24 +1215,51 @@ public static class IngestPipeline
                     $"WindowAttribution ExclusiveOnly: {ambiguous} interaction record(s) fell inside more than one test window and stayed unattributed.");
         }
 
-        records = DropUnattributed(records, testRecords, request, fold, setupScenarioId, diagnostics);
+        records = DropUnattributed(records, testRecords, request, fold, setupScenarioId, ReasonOf, diagnostics);
 
-        var stillUnattributed = 0;
+        var stillUnattributed = new List<UnattributedReason>();
         for (var i = 0; i < records.Count; i++)
         {
             if (!IngestAttribution.NeedsAttribution(records[i], request.WindowAttributionFallbackId))
                 continue;
-            stillUnattributed++;
+            // Before the copy below: a contested record with no pair id is known by itself alone.
+            stillUnattributed.Add(ReasonOf(records[i]));
             // The report's own check counts the calls under an id no scenario has, and would count these again under an id of
             // white space. Not before here: a host's rule is asked about the id as its capturer wrote it.
             if (records[i].TestId is { Length: > 0 } id && string.IsNullOrWhiteSpace(id))
                 records[i] = records[i] with { TestId = "" };
         }
 
-        if (stillUnattributed > 0)
-            diagnostics.Add(DiagnosticKind.UnattributedInteractions, $"{stillUnattributed} interaction record(s) could not be attributed to a test.");
+        if (stillUnattributed.Count > 0)
+            diagnostics.Add(DiagnosticKind.UnattributedInteractions, $"{stillUnattributed.Count} interaction record(s) could not be attributed to a test{MadeDuringTests(stillUnattributed)}.");
 
         return records;
+
+        // Asked only about a record with no test, or one naming a test the tests records do not hold. When the call was made comes
+        // first. A span tap gives a span its trace id for a test id, so start-up traffic it saw names a test nobody knows; and two tests can
+        // claim the answer to a call that was made before either began, as the claims pass reads an answer by itself where nobody claimed
+        // its request.
+        UnattributedReason ReasonOf(InteractionRecord record) => inFlight.WhenMade(record) switch
+        {
+            InFlight.None => UnattributedReason.OutsideAnyTest,
+            _ when !IngestAttribution.NeedsAttribution(record, request.WindowAttributionFallbackId) => UnattributedReason.UnknownTest,
+            _ when contested.Of(record) is not null => UnattributedReason.Contested,
+            InFlight.Untimed => UnattributedReason.NoTimestamp,
+            _ => UnattributedReason.DuringTests,
+        };
+    }
+
+    /// <summary>
+    /// What a count of records with no test leaves out: how many of them were made while a test was running, so may be a
+    /// test's own, and how many of those more than one test claimed. Nothing when none was, so a line about start-up traffic
+    /// alone reads as it always has. Short, and the figures first: a query answer keeps 160 characters of an entry, and
+    /// <c>summary</c> 90.
+    /// </summary>
+    private static string MadeDuringTests(IReadOnlyCollection<UnattributedReason> records)
+    {
+        var contested = records.Count(r => r == UnattributedReason.Contested);
+        var during = contested + records.Count(r => r == UnattributedReason.DuringTests);
+        return during == 0 ? "" : $", {during} made during tests{(contested > 0 ? $" ({contested} claimed by more than one test)" : "")}";
     }
 
     /// <summary>
@@ -1267,9 +1334,9 @@ public static class IngestPipeline
     /// </summary>
     private static List<InteractionRecord> DropUnattributed(
         List<InteractionRecord> records, List<TestRunRecord> testRecords, IngestRequest request, UnknownTestFold? fold, string? setupScenarioId,
-        ReportDiagnosticsCollector diagnostics)
+        Func<InteractionRecord, UnattributedReason> reasonOf, ReportDiagnosticsCollector diagnostics)
     {
-        if (request.DropUnattributed is not { } predicate)
+        if (request.DropUnattributed is null && request.DropUnattributedWhen is null)
             return records;
 
         var knownTestIds = fold is null
@@ -1287,17 +1354,18 @@ public static class IngestPipeline
 
         // First pass decides on the records that carry the identity; the second removes their partners,
         // so a dropped request never leaves an orphaned response arrow behind.
-        var droppedPairs = new HashSet<string>(StringComparer.Ordinal);
+        var droppedPairs = new Dictionary<string, UnattributedReason>(StringComparer.Ordinal);
         var kept = new List<InteractionRecord>(records.Count);
-        var dropped = 0;
+        var dropped = new List<UnattributedReason>();
 
         foreach (var record in records)
         {
-            if (IsUnattributed(record) && Evaluate(predicate, record, diagnostics))
+            UnattributedReason? reason = IsUnattributed(record) ? reasonOf(record) : null;
+            if (reason is { } why && SaysDrop(request, record, why, diagnostics))
             {
-                dropped++;
+                dropped.Add(why);
                 if (record.RequestResponseId is { Length: > 0 } id)
-                    droppedPairs.Add(id);
+                    droppedPairs.TryAdd(id, why);
                 continue;
             }
 
@@ -1309,9 +1377,10 @@ public static class IngestPipeline
             var survivors = new List<InteractionRecord>(kept.Count);
             foreach (var record in kept)
             {
-                if (record.RequestResponseId is { Length: > 0 } id && droppedPairs.Contains(id))
+                // Counted with its call, whatever its own time or id would say of it.
+                if (record.RequestResponseId is { Length: > 0 } id && droppedPairs.TryGetValue(id, out var why))
                 {
-                    dropped++;
+                    dropped.Add(why);
                     continue;
                 }
 
@@ -1321,23 +1390,37 @@ public static class IngestPipeline
             kept = survivors;
         }
 
-        if (dropped > 0)
-            diagnostics.Add(DiagnosticKind.DroppedUnattributed, $"{dropped} unattributed interaction record(s) dropped by DropUnattributed.");
+        if (dropped.Count > 0)
+        {
+            var options = request.DropUnattributedWhen is null ? nameof(IngestRequest.DropUnattributed)
+                : request.DropUnattributed is null ? nameof(IngestRequest.DropUnattributedWhen)
+                : $"{nameof(IngestRequest.DropUnattributed)} and {nameof(IngestRequest.DropUnattributedWhen)}";
+            diagnostics.Add(DiagnosticKind.DroppedUnattributed, $"{dropped.Count} unattributed interaction record(s) dropped by {options}{MadeDuringTests(dropped)}.");
+        }
 
         return kept;
     }
 
-    /// <summary>A host predicate must never break an ingest: a throwing predicate keeps the record and is reported.</summary>
-    private static bool Evaluate(Func<InteractionRecord, bool> predicate, InteractionRecord record, ReportDiagnosticsCollector diagnostics)
+    /// <summary>
+    /// Whether either of the host's rules drops <paramref name="record"/>. A host predicate must never break an ingest: one that
+    /// throws keeps the record and is reported, and leaves the other its say.
+    /// </summary>
+    private static bool SaysDrop(IngestRequest request, InteractionRecord record, UnattributedReason reason, ReportDiagnosticsCollector diagnostics)
     {
-        try
+        return Says(nameof(IngestRequest.DropUnattributed), () => request.DropUnattributed?.Invoke(record))
+            || Says(nameof(IngestRequest.DropUnattributedWhen), () => request.DropUnattributedWhen?.Invoke(record, reason));
+
+        bool Says(string option, Func<bool?> rule)
         {
-            return predicate(record);
-        }
-        catch (Exception ex)
-        {
-            diagnostics.Add(DiagnosticKind.Other, $"DropUnattributed threw for {record.ServiceName} {RecordedUri.Visible(record.Uri)}: {ex.GetType().Name}: {ex.Message}");
-            return false;
+            try
+            {
+                return rule() == true;
+            }
+            catch (Exception ex)
+            {
+                diagnostics.Add(DiagnosticKind.Other, $"{option} threw for {record.ServiceName} {RecordedUri.Visible(record.Uri)}: {ex.GetType().Name}: {ex.Message}");
+                return false;
+            }
         }
     }
 

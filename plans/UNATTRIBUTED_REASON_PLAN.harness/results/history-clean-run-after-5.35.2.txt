@@ -1,0 +1,6 @@
+# 5.35.2, ------S-: the clean run after the contested one (run 7)
+history: nothing changed (against 7 earlier runs on local)
+
+s0  Orders › Lists orders
+  alternating        PPPPPPPP   alternating between 2 sets of calls over the last 7 runs: this set in 6 of them; new: orders-api>redis GET /orders:cust-{n} OK
+1 scenario(s) with a verdict · history s3 for one in full

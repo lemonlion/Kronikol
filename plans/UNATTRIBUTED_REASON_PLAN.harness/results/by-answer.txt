@@ -1,0 +1,49 @@
+# probes/by-answer.cs, 2026-12-28
+
+== the published 5.37.0
+-- beside them: the request names cust-1
+   asked about: Request, Response
+   Other: 1 interaction record(s) matched the claims of more than one in-flight test and were left for window attribution; most contested: t1 × t2 on "cust-1" (1).
+   Other: WindowAttribution ExclusiveOnly: 1 interaction record(s) fell inside more than one test window and stayed unattributed.
+   UnattributedInteractions: 2 interaction record(s) could not be attributed to a test.
+-- m: every order, asked for while both ran; the answer holds cust-1
+   asked about: Request, Response
+   Other: 1 interaction record(s) matched the claims of more than one in-flight test and were left for window attribution; most contested: t1 × t2 on "cust-1" (1).
+   Other: WindowAttribution ExclusiveOnly: 1 interaction record(s) fell inside more than one test window and stayed unattributed.
+   UnattributedInteractions: 2 interaction record(s) could not be attributed to a test.
+-- n: every order, asked for before either began; the answer holds cust-1
+   asked about: Request, Response
+   Other: 1 interaction record(s) matched the claims of more than one in-flight test and were left for window attribution; most contested: t1 × t2 on "cust-1" (1).
+   UnattributedInteractions: 2 interaction record(s) could not be attributed to a test.
+
+== the published 5.37.4
+-- beside them: the request names cust-1
+   asked about: Request, Response
+   Other: 2 interaction record(s) matched the claims of more than one in-flight test and were left for window attribution; most contested: t1 × t2 on "cust-1" (2).
+   Other: WindowAttribution ExclusiveOnly: 2 interaction record(s) fell inside more than one test window and stayed unattributed.
+   UnattributedInteractions: 2 interaction record(s) could not be attributed to a test.
+-- m: every order, asked for while both ran; the answer holds cust-1
+   asked about: Request, Response
+   Other: 1 interaction record(s) matched the claims of more than one in-flight test and were left for window attribution; most contested: t1 × t2 on "cust-1" (1).
+   Other: WindowAttribution ExclusiveOnly: 2 interaction record(s) fell inside more than one test window and stayed unattributed.
+   UnattributedInteractions: 2 interaction record(s) could not be attributed to a test.
+-- n: every order, asked for before either began; the answer holds cust-1
+   asked about: Request, Response
+   Other: 1 interaction record(s) matched the claims of more than one in-flight test and were left for window attribution; most contested: t1 × t2 on "cust-1" (1).
+   UnattributedInteractions: 2 interaction record(s) could not be attributed to a test.
+
+== the same with this plan's patches
+-- beside them: the request names cust-1
+   asked about: Request, Response
+   Other: 2 interaction record(s) matched the claims of more than one in-flight test and were left for window attribution; most contested: t1 × t2 on "cust-1" (2).
+   Other: WindowAttribution ExclusiveOnly: 2 interaction record(s) fell inside more than one test window and stayed unattributed.
+   UnattributedInteractions: 2 interaction record(s) could not be attributed to a test, 2 made during tests (2 claimed by more than one test).
+-- m: every order, asked for while both ran; the answer holds cust-1
+   asked about: Request, Response
+   Other: 2 interaction record(s) matched the claims of more than one in-flight test and were left for window attribution; most contested: t1 × t2 on "cust-1" (2).
+   Other: WindowAttribution ExclusiveOnly: 2 interaction record(s) fell inside more than one test window and stayed unattributed.
+   UnattributedInteractions: 2 interaction record(s) could not be attributed to a test, 2 made during tests (2 claimed by more than one test).
+-- n: every order, asked for before either began; the answer holds cust-1
+   asked about: Request, Response
+   Other: 2 interaction record(s) matched the claims of more than one in-flight test and were left for window attribution; most contested: t1 × t2 on "cust-1" (2).
+   UnattributedInteractions: 2 interaction record(s) could not be attributed to a test.

@@ -420,6 +420,10 @@ public class AttributionCountsTests : IDisposable
         }
 
         var claiming = Claiming(record, tests);
+        // A request nobody claimed is counted with an answer that two tests claim.
+        if (claiming.Length == 0 && record.Type == "Request" && record.RequestResponseId is not null
+            && records.Any(r => r.Type == "Response" && r.RequestResponseId == record.RequestResponseId && Claiming(r, tests).Length > 1))
+            return (null, false, true);
         return claiming.Length switch { 0 => (null, false, false), 1 => (claiming[0], true, false), _ => (null, false, true) };
     }
 

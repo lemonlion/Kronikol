@@ -1,0 +1,53 @@
+# R3's history half on 5.37.0 (870e20dd), with #179's both.patch and R1 to R3 applied. Two shards of the same eight runs:
+# shard-old.cs on the published 5.16.0, whose history rule is 7, and shard-r3.cs on the prototype. Run 6 is contested. Each run is
+# folded by the published 5.37.0's 'kronikol history record', and its verdict read before it is recorded.
+
+== the first prototype, which blanked the scenario under today's rule alone
+run 6 S: rule 12, suite orders, 2128 bytes; sets [none, none]; bridges 10: as the run's own; 11: as the run's own; 6: 2 spelled out, [1ddab3bb, e3b0c442]; 7: 2 spelled out, [1ddab3bb, e3b0c442]; 8: as the run's own; 9: as the run's own
+run 7 -: rule 12, suite orders, 1610 bytes; sets [35af6b95, e3b0c442]; bridges 10: as the run's own; 11: as the run's own; 6: as the run's own; 7: as the run's own; 8: as the run's own; 9: as the run's own
+-- run 6 against the folded runs before it
+history: nothing changed (against 6 earlier runs on local)
+this run is partial: 2 scenarios, the last full run had 3 — a filter answers for these 2 only
+
+no scenario in this run has a verdict other than stable · 2 scenarios read against 6 earlier run(s)
+-- run 7 against the folded runs before it
+history: nothing changed (against 7 earlier runs on local)
+this run is partial: 2 scenarios, the last full run had 3 — a filter answers for these 2 only
+
+s0  Orders › Lists orders
+  alternating        PPPPPPPP   alternating between 2 sets of calls over the last 7 runs: this set in 6 of them; new: orders-api>redis GET /orders:cust-{n} OK
+1 scenario(s) with a verdict · history s3 for one in full
+  line run-5 shards 2 rule 7 sets ['6b2c2d90', 'e3b0c442', '35af6b95']
+  line run-6 shards 2 rule 7 sets ['6b2c2d90', 'e3b0c442', '1ddab3bb']
+  line run-7 shards 2 rule 7 sets ['6b2c2d90', 'e3b0c442', '35af6b95']
+
+== with the three lines in HistoryBridges.Under
+run 6 S: rule 12, suite orders, 1411 bytes; sets [none, none]; bridges 10: as the run's own; 11: as the run's own; 6: as the run's own; 7: as the run's own; 8: as the run's own; 9: as the run's own
+run 7 -: rule 12, suite orders, 1610 bytes; sets [35af6b95, e3b0c442]; bridges 10: as the run's own; 11: as the run's own; 6: as the run's own; 7: as the run's own; 8: as the run's own; 9: as the run's own
+-- run 6 against the folded runs before it
+history: nothing changed (against 6 earlier runs on local)
+this run is partial: 2 scenarios, the last full run had 3 — a filter answers for these 2 only
+
+no scenario in this run has a verdict other than stable · 2 scenarios read against 6 earlier run(s)
+-- run 7 against the folded runs before it
+history: nothing changed (against 7 earlier runs on local)
+this run is partial: 2 scenarios, the last full run had 3 — a filter answers for these 2 only
+
+no scenario in this run has a verdict other than stable · 2 scenarios read against 7 earlier run(s)
+  line run-5 shards 2 rule 7 sets ['6b2c2d90', 'e3b0c442', '35af6b95']
+  line run-6 shards 2 rule 7 sets ['6b2c2d90', '', '']
+  line run-7 shards 2 rule 7 sets ['6b2c2d90', 'e3b0c442', '35af6b95']
+
+== one shard of 1,002 scenarios, two of them contested in run 1: its fragment (shard-r3.cs <folder> -S 1000)
+the first prototype:
+run 0 -: rule 12, suite orders, 188632 bytes; sets [35af6b95, e3b0c442, d9c771ae]; bridges 10: as the run's own; 11: as the run's own; 6: as the run's own; 7: as the run's own; 8: as the run's own; 9: as the run's own
+run 1 S: rule 12, suite orders, 357946 bytes; sets [none, none, d9c771ae]; bridges 10: as the run's own; 11: as the run's own; 6: 1002 spelled out, [1ddab3bb, e3b0c442, d9c771ae]; 7: 1002 spelled out, [1ddab3bb, e3b0c442, d9c771ae]; 8: as the run's own; 9: as the run's own
+with the three lines:
+run 0 -: rule 12, suite orders, 188632 bytes; sets [35af6b95, e3b0c442, d9c771ae]; bridges 10: as the run's own; 11: as the run's own; 6: as the run's own; 7: as the run's own; 8: as the run's own; 9: as the run's own
+run 1 S: rule 12, suite orders, 188397 bytes; sets [none, none, d9c771ae]; bridges 10: as the run's own; 11: as the run's own; 6: as the run's own; 7: as the run's own; 8: as the run's own; 9: as the run's own
+
+== the same three lines at 895980fe, where every earlier rule was worked out for every run
+run 6 S: rule 12, suite orders, 1538 bytes; sets [none, none]; bridges 10: as the run's own; 11: as the run's own; 6: as the run's own; 7: as the run's own; 8: as the run's own; 9: as the run's own
+run 7 -: rule 12, suite orders, 1834 bytes; sets [35af6b95, e3b0c442]; bridges 10: as the run's own; 11: as the run's own; 6: as the run's own; 7: as the run's own; 8: as the run's own; 9: as the run's own
+
+== the same with the final patches on 5.37.4's code, 2026-12-28: every line above of the two "three lines" sections is the same, sizes and verdicts too

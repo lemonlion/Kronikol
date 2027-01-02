@@ -1,0 +1,33 @@
+== probe a (dropped)
+{
+ "markers": [
+  "T1 1.0s -> No interactions captured for this scenario.",
+  "T2 1.0s -> No interactions captured for this scenario."
+ ],
+ "diagnostics": [
+  "Other 2 interaction record(s) matched the claims of more than one in-flight test and were left for window attribution; most contested: t1 × t2 on \"cust-1\" (2).",
+  "Other WindowAttribution ExclusiveOnly: 2 interaction record(s) fell inside more than one test window and stayed unattributed.",
+  "DroppedUnattributed 6 unattributed interaction record(s) dropped by DropUnattributed."
+ ],
+ "scenarios": [
+  "T1 1.0s",
+  "T2 1.0s"
+ ]
+}
+== probe b (kept)
+{
+ "markers": [
+  "T1 1.0s -> No interactions captured for this scenario.",
+  "T2 1.0s -> No interactions captured for this scenario."
+ ],
+ "diagnostics": [
+  "Other 2 interaction record(s) matched the claims of more than one in-flight test and were left for window attribution; most contested: t1 × t2 on \"cust-1\" (2).",
+  "Other WindowAttribution ExclusiveOnly: 2 interaction record(s) fell inside more than one test window and stayed unattributed.",
+  "UnattributedInteractions 6 interaction record(s) could not be attributed to a test."
+ ],
+ "scenarios": [
+  "T1 1.0s",
+  "T2 1.0s",
+  "Traffic outside any test not a test 1.6s"
+ ]
+}

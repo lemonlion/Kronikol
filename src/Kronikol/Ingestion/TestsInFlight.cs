@@ -18,8 +18,8 @@ internal enum InFlight
 
 /// <summary>
 /// How many tests were in flight when each call of a capture was made: the one reading behind
-/// <see cref="WindowAttributionMode.ExclusiveOnly"/>, for which calls the window pass gives a test, how many it counts, and
-/// what the ingest says of those left without one.
+/// <see cref="WindowAttributionMode.ExclusiveOnly"/>, for which calls the window pass gives a test and how many it counts, and
+/// behind what the ingest says of those left without one (<see cref="UnattributedReason"/>).
 /// </summary>
 /// <remarks>
 /// <para>
@@ -37,18 +37,51 @@ internal enum InFlight
 /// </remarks>
 internal sealed class TestsInFlight
 {
-    private readonly IReadOnlyList<IngestAttribution.TestWindow> _windows;
     private readonly Dictionary<string, DateTimeOffset?> _requestedAt = new(StringComparer.Ordinal);
-    private readonly Dictionary<DateTimeOffset, (InFlight Count, string? Only)> _judged = [];
+
+    // The instants at which a window opens or closes, in order, and who runs at each of them and from it until the next.
+    private readonly DateTimeOffset[] _edges;
+    private readonly (InFlight Count, string? Only)[] _at, _after;
 
     public TestsInFlight(IReadOnlyList<InteractionRecord> records, IReadOnlyList<IngestAttribution.TestWindow> windows)
     {
-        _windows = windows;
         foreach (var record in records)
         {
             if (record.RequestResponseId is { Length: > 0 } id && !IngestAttribution.IsResponse(record))
                 _requestedAt.TryAdd(id, record.Timestamp);
         }
+
+        // A window that ends before it starts, which only a caller's own can, holds nothing.
+        var held = windows.Where(w => w.Start <= w.End).ToList();
+        var opens = held.ToLookup(w => w.Start, w => w.TestId);
+        var closes = held.ToLookup(w => w.End, w => w.TestId);
+        _edges = [.. held.SelectMany(w => new[] { w.Start, w.End }).Distinct().Order()];
+        _at = new (InFlight, string?)[_edges.Length];
+        _after = new (InFlight, string?)[_edges.Length];
+
+        // By test, how many of its windows are open: tests are counted, not windows, as a retried test has one for each attempt and one
+        // can end as the next begins.
+        var running = new Dictionary<string, int>(StringComparer.Ordinal);
+        for (var i = 0; i < _edges.Length; i++)
+        {
+            foreach (var test in opens[_edges[i]])
+                running[test] = running.GetValueOrDefault(test) + 1;
+            _at[i] = Read(running);
+            foreach (var test in closes[_edges[i]])
+            {
+                if (--running[test] == 0)
+                    running.Remove(test);
+            }
+
+            _after[i] = Read(running);
+        }
+
+        static (InFlight, string?) Read(Dictionary<string, int> running) => running.Count switch
+        {
+            0 => (InFlight.None, null),
+            1 => (InFlight.One, running.Keys.First()),
+            _ => (InFlight.Several, null),
+        };
     }
 
     /// <summary>How many tests were in flight when <paramref name="record"/>'s call was made.</summary>
@@ -62,30 +95,15 @@ internal sealed class TestsInFlight
             ? requestedAt
             : record.Timestamp;
 
-    /// <summary>The windows that hold <paramref name="at"/>, both their ends included; each instant is judged once.</summary>
+    /// <summary>The tests whose windows hold <paramref name="at"/>, both their ends included.</summary>
     private (InFlight Count, string? Only) Judge(DateTimeOffset? at)
     {
         if (at is not { } when)
             return (InFlight.Untimed, null);
-        if (_judged.TryGetValue(when, out var known))
-            return known;
-
-        string? only = null;
-        var several = false;
-        foreach (var window in _windows)
-        {
-            // Tests are counted, not windows: a retried test has two, and one can end as the other begins.
-            if (when < window.Start || when > window.End || window.TestId == only)
-                continue;
-            if (only is not null)
-            {
-                several = true;
-                break;
-            }
-
-            only = window.TestId;
-        }
-
-        return _judged[when] = several ? (InFlight.Several, null) : only is null ? (InFlight.None, null) : (InFlight.One, only);
+        var edge = Array.BinarySearch(_edges, when);
+        if (edge >= 0)
+            return _at[edge];
+        // ~edge is the first edge after it: what ran from the one before it is what runs, and before the first nothing does.
+        return ~edge == 0 ? (InFlight.None, null) : _after[~edge - 1];
     }
 }

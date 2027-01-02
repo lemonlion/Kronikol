@@ -279,7 +279,7 @@ public static class IngestAttribution
     /// files, as in <see cref="AttributeByWindow(IReadOnlyList{InteractionRecord}, IReadOnlyList{TestWindow}, string?)"/>.
     /// A response whose request matched no claim is judged on its own content, since a claim names its owner
     /// where a timestamp does not. One whose request two or more tests claimed stays with it, for the window pass to judge
-    /// the call as one, and is counted with it.
+    /// the call as one. A call is counted whole, whichever half two or more tests claimed.
     /// </summary>
     /// <remarks>
     /// This is what makes parallel workers exact for capturers that see no test identity on the wire
@@ -288,26 +288,28 @@ public static class IngestAttribution
     /// A test that roams over shared data should claim everything it touches, which turns its shared
     /// records ambiguous (honest) instead of exclusively someone else's (wrong). The cost is the other
     /// tests': for as long as such a test runs, every record of every test sharing data with it is
-    /// contested, so it belongs in a serial pass rather than beside the workers.
+    /// contested, so it belongs in a serial pass rather than beside the workers. A contested call is a test's own
+    /// that nothing can give to one: a host that drops its capturer's unattributed traffic keeps it with
+    /// <see cref="IngestRequest.DropUnattributedWhen"/>, which is told <see cref="UnattributedReason.Contested"/>.
     /// </remarks>
     public static (List<InteractionRecord> Records, int Attributed, int Ambiguous) AttributeByClaims(
         IReadOnlyList<InteractionRecord> records,
         IReadOnlyList<ClaimWindow> claimWindows,
         string? fallbackTestId = null)
     {
-        var (result, attributed, ambiguous, _) = AttributeByClaimsNamingContests(records, claimWindows, fallbackTestId);
-        return (result, attributed, ambiguous);
+        var (result, attributed, contested) = AttributeByClaimsKeepingContests(records, claimWindows, fallbackTestId);
+        // Counted from the records as they end and not while judging, so a request counts with an answer that alone was claimed.
+        return (result, attributed, result.Count(r => NeedsAttribution(r, fallbackTestId) && contested.Of(r) is not null));
     }
 
     /// <summary>
-    /// <see cref="AttributeByClaims"/>, also saying who contested what: for every record two or more
-    /// in-flight tests claimed, the claimants (sorted) and the first claim of theirs the record held,
-    /// counted, most contested first; a response counts with its contested request, whatever it holds
-    /// itself. Finding a contest by hand means correlating test windows with
+    /// <see cref="AttributeByClaims"/>, also saying who contested what: for every call two or more
+    /// in-flight tests claimed, the claimants (sorted) and the first claim of theirs its record held.
+    /// Finding a contest by hand means correlating test windows with
     /// cache keys; one test that claims every seeded customer contests every record of every other
     /// test for as long as it runs, and this names it.
     /// </summary>
-    internal static (List<InteractionRecord> Records, int Attributed, int Ambiguous, IReadOnlyList<(string Contest, int Records)> Contests) AttributeByClaimsNamingContests(
+    internal static (List<InteractionRecord> Records, int Attributed, ContestedCalls Contested) AttributeByClaimsKeepingContests(
         IReadOnlyList<InteractionRecord> records,
         IReadOnlyList<ClaimWindow> claimWindows,
         string? fallbackTestId = null)
@@ -315,17 +317,16 @@ public static class IngestAttribution
         ArgumentNullException.ThrowIfNull(records);
         ArgumentNullException.ThrowIfNull(claimWindows);
 
+        var contested = new ContestedCalls();
         if (claimWindows.Count == 0)
-            return (records.ToList(), 0, 0, []);
+            return (records.ToList(), 0, contested);
 
-        var contests = new Dictionary<string, int>(StringComparer.Ordinal);
         // Requests first, as in the window pass, so a response read before its request still inherits.
         var decided = new InteractionRecord[records.Count];
         var byRequestResponseId = new Dictionary<string, string>(StringComparer.Ordinal);
-        // The requests two or more tests claimed, by pair id, each with its contest.
-        var contestedRequests = new Dictionary<string, string>(StringComparer.Ordinal);
+        // The requests two or more tests claimed, by pair id.
+        var contestedRequests = new HashSet<string>(StringComparer.Ordinal);
         var attributed = 0;
-        var ambiguous = 0;
 
         foreach (var index in RequestsFirst(records))
         {
@@ -341,12 +342,10 @@ public static class IngestAttribution
             string? testId = null;
             if (IsResponse(record) && record.RequestResponseId is { Length: > 0 } id
                 && !byRequestResponseId.TryGetValue(id, out testId)
-                && contestedRequests.TryGetValue(id, out var requestsContest))
+                && contestedRequests.Contains(id))
             {
                 // Not judged on its own content: a reply holding one claimant's data was filed under that test, and its
                 // request could be filed under another, or none.
-                ambiguous++;
-                contests[requestsContest]++;
                 decided[index] = record;
                 continue;
             }
@@ -377,11 +376,9 @@ public static class IngestAttribution
                 }
                 else if (claimants > 1)
                 {
-                    ambiguous++;
-                    var contest = string.Join(" × ", contestants!.Distinct(StringComparer.Ordinal).OrderBy(t => t, StringComparer.Ordinal)) + $" on \"{matchedClaim}\"";
-                    contests[contest] = contests.GetValueOrDefault(contest) + 1;
-                    if (record.RequestResponseId is { Length: > 0 } contested && !IsResponse(record))
-                        contestedRequests.TryAdd(contested, contest);
+                    contested.Add(record, string.Join(" × ", contestants!.Distinct(StringComparer.Ordinal).OrderBy(t => t, StringComparer.Ordinal)) + $" on \"{matchedClaim}\"");
+                    if (record.RequestResponseId is { Length: > 0 } claimedId && !IsResponse(record))
+                        contestedRequests.Add(claimedId);
                 }
             }
 
@@ -398,12 +395,7 @@ public static class IngestAttribution
             decided[index] = record with { TestId = testId };
         }
 
-        var named = contests
-            .OrderByDescending(c => c.Value)
-            .ThenBy(c => c.Key, StringComparer.Ordinal)
-            .Select(c => (c.Key, c.Value))
-            .ToList();
-        return (decided.ToList(), attributed, ambiguous, named);
+        return (decided.ToList(), attributed, contested);
     }
 
     /// <summary>The first claim that literally appears in the record's URI or captured body, or null. Case-sensitive: claims are ids and key fragments, not prose.</summary>
