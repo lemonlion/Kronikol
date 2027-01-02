@@ -32,7 +32,7 @@ public sealed record RunManifest
     /// <summary>The <c>runManifestVersion</c> this build writes.</summary>
     public const int CurrentVersion = 1;
 
-    private const string DateFormat = "yyyy-MM-dd'T'HH:mm:ss'Z'";
+    internal const string DateFormat = "yyyy-MM-dd'T'HH:mm:ss'Z'";
 
     private static readonly JsonWriterOptions WriterOptions = new() { Indented = true };
 
@@ -88,7 +88,52 @@ public sealed record RunManifest
     /// </summary>
     public RunManifestServiceCard? ServiceCard { get; init; }
 
-    /// <summary>The file's text: the ten members in a fixed order, then <c>serviceId</c> and <c>serviceCard</c> when set, so two runs that wrote the same things write the same bytes.</summary>
+    // What the next process of the same run needs of this one (#231, EarlierProcess), and only a run whose id another process can have
+    // writes: its report and what it ran on, which process of the run it is, every scenario with its result and those it failed; and the processes before it.
+
+    /// <summary>The id the process that wrote it gave itself (<see cref="ProcessMark.Id"/>); null where the file does not say, as no Kronikol before 5.39.1 does.</summary>
+    internal string? ProcessId { get; init; }
+
+    /// <summary>The name of the report the run wrote, without its extension.</summary>
+    internal string? Report { get; init; }
+
+    /// <summary>The names the process had drawn the same run under before that one (<see cref="EarlierProcess.AlsoReports"/>).</summary>
+    internal IReadOnlyList<string> AlsoReports { get; init; } = [];
+
+    /// <summary>What it ran on (<see cref="Kronikol.History.HistoryHost"/>).</summary>
+    internal string? Host { get; init; }
+
+    /// <summary>Its place among the processes of the run that wrote into the folder, the first 1 (<see cref="EarlierProcess.Number"/>); null where the file does not say, as no Kronikol before 5.39.1 does.</summary>
+    internal int? Process { get; init; }
+
+    /// <summary>What it ran and which of it failed, hashed (<see cref="ProcessMark.HashOf"/>); null where the file does not say.</summary>
+    internal string? ResultsHash { get; init; }
+
+    /// <summary>How long its tests took, hashed (<see cref="ProcessMark.TookOf"/>); null where the file does not say.</summary>
+    internal string? TimesHash { get; init; }
+
+    /// <summary>Its scenarios whose result is its own, each with it (<see cref="EarlierProcess.Handover"/>); null where the file does not say.</summary>
+    internal IReadOnlyList<EarlierProcess.RanScenario>? Ran { get; init; }
+
+    /// <summary>What it failed, by name.</summary>
+    internal IReadOnlyList<EarlierFailure> Failures { get; init; } = [];
+
+    /// <summary>The processes of the same run that wrote into the folder before it, oldest first.</summary>
+    internal IReadOnlyList<EarlierProcess> EarlierProcesses { get; init; } = [];
+
+    /// <summary>The run as the next process of it writes it down.</summary>
+    internal EarlierProcess Itself() => new EarlierProcess
+    {
+        Number = Process ?? 0, Id = ProcessId, At = At, Report = Report ?? ReportIn(Files), AlsoReports = AlsoReports, Suite = Suite, Host = Host, Scenarios = Scenarios, Failed = Failed, ResultsHash = ResultsHash, TimesHash = TimesHash, Left = Ran, Failures = Failures
+    }.Counted();
+
+    /// <summary>The name of the report a manifest that does not say lists: its data file's, else its page's.</summary>
+    internal static string? ReportIn(IReadOnlyList<string> files) =>
+        (files.FirstOrDefault(f => Path.GetExtension(f).ToLowerInvariant() is ".krkl" or ".json" && !ReportFolders.IsWrittenBesideAReport(f) && !f.EndsWith(".schema.json", StringComparison.OrdinalIgnoreCase))
+         ?? files.FirstOrDefault(f => f.EndsWith(".html", StringComparison.OrdinalIgnoreCase))) is { } file ? Path.GetFileNameWithoutExtension(file) : null;
+
+    /// <summary>The file's text: the ten members in a fixed order, then <c>serviceId</c> and <c>serviceCard</c> when set, then what the next process of the run needs. Two runs that wrote the same things write the same bytes, but for the id
+    /// that a run others can follow gives itself.</summary>
     public string ToJson()
     {
         var buffer = new ArrayBufferWriter<byte>();
@@ -116,6 +161,32 @@ public sealed record RunManifest
                 writer.WriteString("file", card.File);
                 writer.WriteString("behaviourHash", card.BehaviourHash);
                 writer.WriteEndObject();
+            }
+            if (ProcessId is { } processId)
+                writer.WriteString("processId", processId);
+            if (Report is { } report)
+                writer.WriteString("report", report);
+            if (AlsoReports.Count > 0)
+                WriteNames(writer, "alsoReports", AlsoReports);
+            if (Host is { } host)
+                writer.WriteString("host", host);
+            if (Process is { } process)
+                writer.WriteNumber("process", process);
+            if (ResultsHash is { } hash)
+                writer.WriteString("resultsHash", hash);
+            if (TimesHash is { } times)
+                writer.WriteString("timesHash", times);
+            if (Ran is { } ran)
+                writer.WriteString("scenarioResults", EarlierProcess.Text(ran));
+            if (Failures.Count > 0)
+            {
+                writer.WritePropertyName("failures");
+                EarlierProcess.Write(writer, EarlierProcess.Json(Failures));
+            }
+            if (EarlierProcesses.Count > 0)
+            {
+                writer.WritePropertyName("earlierProcesses");
+                EarlierProcess.Write(writer, EarlierProcess.Json(EarlierProcesses, Report, Suite, Host, ids: true));
             }
             writer.WriteEndObject();
         }
@@ -202,7 +273,7 @@ public sealed record RunManifest
                 && !DateTimeOffset.TryParse(at.GetString(), CultureInfo.InvariantCulture, DateTimeStyles.AssumeUniversal | DateTimeStyles.AdjustToUniversal, out parsedAt)))
             return null;
 
-        if (!TryNames(root, "files", out var files) || !TryNames(root, "attachments", out var attachments))
+        if (!TryNames(root, "files", out var files) || !TryNames(root, "attachments", out var attachments) || !TryNames(root, "alsoReports", out var alsoReports))
             return null;
 
         return new RunManifest
@@ -218,7 +289,17 @@ public sealed record RunManifest
             Files = files,
             Attachments = attachments,
             ServiceId = Text(root, "serviceId"),
-            ServiceCard = Card(root)
+            ServiceCard = Card(root),
+            ProcessId = Text(root, "processId"),
+            Report = Text(root, "report"),
+            AlsoReports = alsoReports,
+            Host = Text(root, "host"),
+            Process = Number(root, "process"),
+            ResultsHash = Text(root, "resultsHash"),
+            TimesHash = Text(root, "timesHash"),
+            Ran = EarlierProcess.ParseScenarios(Text(root, "scenarioResults")),
+            Failures = EarlierProcess.ParseFailures(root),
+            EarlierProcesses = EarlierProcess.Parse(root, Text(root, "report"), Text(root, "suite"), Text(root, "host"))
         };
     }
 

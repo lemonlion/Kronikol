@@ -1,0 +1,35 @@
+case G1 two features of one display name, one with a null value; the page, the data file and the digest name one id
+run job x(n.1;m.)=F,x(n.2;m.)=P,y=P page
+run job x(n.1;m.)=P minute=1 page
+merge out job
+pageids out
+say the put-back row: outline row from a list
+alone job art
+merge out2 art
+case G2 a failing outline row from a list
+run job x(n.1;m.)=F,x(n.2;m.)=F,y=P calls=2
+run job x(n.2;m.)=P minute=1 calls=2
+alone job art
+merge out art
+ids out Combined
+pageids out
+digest out
+query failures out/Combined.krkl
+query scenarios out/Combined.krkl
+case G3 a newly found suite: earlier runs recorded without one; then a job of two steps, its report alone merged and read against them
+run r1 a=P,b=P run=1 found=-  suite=none
+record r1 run=1
+run r2 a=P,b=P run=2 found=- suite=none
+record r2 run=2
+run r3 a=P,b=P run=3 found=- suite=none
+record r3 run=3
+run job a=F!boom,b=P run=4 found=Shop.Tests suite=none
+run job b=P run=4 minute=1 found=Shop.Tests suite=none
+ledger
+root job
+merge whole job
+alone job art
+merge fromlist art
+gate fromlist/Combined.krkl
+query history fromlist/Combined.krkl
+query history whole/Combined.krkl

@@ -150,6 +150,26 @@ public record Scenario
     internal ScenarioIdKey? StableIdKey { get; set; }
 
     /// <summary>
+    /// The stable id the data file the scenario was read from holds for it: the one its run gave it, and the one every reader of that file, the
+    /// ledger and a link to the scenario know it by. A merge computed another until 5.39.1 where the file cannot hold all an id is made of
+    /// (#231): a compressed one leaves out a null example value, and two features of one name come back as one. Null for a scenario of this run.
+    /// </summary>
+    internal string? WrittenStableId { get; set; }
+
+    /// <summary>
+    /// True for a failure put back in a merged report from what a later process of its run wrote down of the one that had it, whose own report the
+    /// merge was not given (#231): its steps and its calls are not here. It has no fingerprint in history, so it reads no behaviour verdict. The
+    /// data files write it as <c>callsUnknown</c> (only where it is true), so a further merge knows.
+    /// </summary>
+    internal bool CallsUnknown { get; init; }
+
+    /// <summary>The place among its run's scenarios it first ran at, while a merge lays the run's processes over each other.</summary>
+    internal int FirstRanAt { get; init; }
+
+    /// <summary>Whether only its result is here, while a merge reads the processes of a run: a later one ran it again, and the report was let go of the rest.</summary>
+    internal bool IsLightened { get; init; }
+
+    /// <summary>
     /// The title the scenario's lane gives the outline it is a row of, for a heading its rows' names do not share: a
     /// theory's DisplayName or its method's title by the rule, LightBDD's name format as it wrote it, an ingested
     /// outline as the input wrote it (plans/TITLES_AS_WRITTEN_PLAN.md 4.3). Null where the lane gives none. The data

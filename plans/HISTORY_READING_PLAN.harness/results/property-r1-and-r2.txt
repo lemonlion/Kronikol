@@ -1,0 +1,23 @@
+The prototype, seeds 1-12, 100-125, 200-225 and 300-325:
+12 of 12 random layouts: the merged report's line is the one record writes, holder by holder, and its rows are the line's
+26 of 26 random layouts: the merged report's line is the one record writes, holder by holder, and its rows are the line's
+26 of 26 random layouts: the merged report's line is the one record writes, holder by holder, and its rows are the line's
+26 of 26 random layouts: the merged report's line is the one record writes, holder by holder, and its rows are the line's
+
+The control: the same prototype, but its merge folds without the place and the host of each report (HistoryFold.Rows), seeds 100-111:
+  seed 101: s0p0:2 s1p0:3 s1p1:2 copied; recorded FPFPF/-2-2- shards 2, carried FPFPF/-2-2- shards 2, rows FPFPF
+      (ab19f3d31a262117, 0): recorded F tries  1730 ms 1 calls d5725ecb [Caller>Svc GET /{n} 200] boom  carried P tries 2 1906 ms 2 calls 5b0bfddd [Caller>Svc GET /a 200;Caller>Svc GET /b 200] boom
+      (ab19f3d31a262117, 1): recorded P tries 2 1906 ms 2 calls 5b0bfddd [Caller>Svc GET /a 200;Caller>Svc GET /b 200] boom  carried F tries  1730 ms 1 calls d5725ecb [Caller>Svc GET /{n} 200] boom
+      (50e4d6ab1118d493, 0): recorded F tries  1754 ms 2 calls 5b0bfddd [Caller>Svc GET /a 200;Caller>Svc GET /b 200] boom  carried P tries 2 578 ms 2 calls 5b0bfddd [Caller>Svc GET /a 200;Caller>Svc GET /b 200] boom
+  seed 107: s0l0p0:1 s0l0p1:1 s0l0p2:1 s0l1p0:1 s1l0p0:1 s1l1p0:1 s2l0p0:1 copied s2l1p0:1 s2l1p1:1 s2l1p2:1 copied; recorded PSPFPP/2---2- shards 6, carried SPFPPP/-2--2- shards 6, rows SPFPPP
+      (50e4d6ab1118d493, 0): recorded P tries  1797 ms 1 calls d5725ecb [Caller>Svc GET /{n} 200]   carried P tries  775 ms 2 calls 5b0bfddd [Caller>Svc GET /a 200;Caller>Svc GET /b 200] 
+      (50e4d6ab1118d493, 1): recorded F tries  1700 ms 1 calls d5725ecb [Caller>Svc GET /{n} 200] boom  carried P tries  1797 ms 1 calls d5725ecb [Caller>Svc GET /{n} 200] 
+      (50e4d6ab1118d493, 3): recorded P tries  775 ms 2 calls 5b0bfddd [Caller>Svc GET /a 200;Caller>Svc GET /b 200]   carried F tries  1700 ms 1 calls d5725ecb [Caller>Svc GET /{n} 200] boom
+  seed 108: s0l0p0:1 s0l0p1:1 s0l1p0:1 s0l1p1:1 s0l1p2:1 s1l0p0:1 s1l0p1:1 s1l0p2:1 s1l1p0:1 s2l0p0:1 s2l1p0:1 s2l1p1:1 s2l1p2:1; recorded PFFFPP/-----3 shards 6, carried FPFFPP/-----3 shards 6, rows FPFFPP
+      (35cea9fdec9cfdb1, 0): recorded P tries  1998 ms 1 calls d5725ecb [Caller>Svc GET /{n} 200]   carried P tries 3 1449 ms 1 calls d5725ecb [Caller>Svc GET /{n} 200] boom
+      (35cea9fdec9cfdb1, 1): recorded P tries 3 1449 ms 1 calls d5725ecb [Caller>Svc GET /{n} 200] boom  carried P tries  1998 ms 1 calls d5725ecb [Caller>Svc GET /{n} 200] 
+  seed 109: s0l0p0:10 s0l0p1:6 s0l1p0:10 s0l1p1:6; recorded PPPFFFPPSPPPPFPPFPSP/--2---2--------22--- shards 2, carried PPFPPFFPSPPPPFPSPFPP/-2-2------------22-- shards 2, rows PPFPPFFPSPPPPFPSPFPP
+      (ab19f3d31a262117, 0): recorded P tries  1099 ms 1 calls d5725ecb [Caller>Svc GET /{n} 200]   carried P tries  1804 ms 2 calls 5b0bfddd [Caller>Svc GET /a 200;Caller>Svc GET /b 200] 
+      (ab19f3d31a262117, 1): recorded P tries  1804 ms 2 calls 5b0bfddd [Caller>Svc GET /a 200;Caller>Svc GET /b 200]   carried P tries  1099 ms 1 calls d5725ecb [Caller>Svc GET /{n} 200] 
+      (35cea9fdec9cfdb1, 0): recorded F tries  1808 ms 1 calls d5725ecb [Caller>Svc GET /{n} 200] boom  carried F tries  1058 ms 2 calls 5b0bfddd [Caller>Svc GET /a 200;Caller>Svc GET /b 200] boom
+8 of 12 random layouts: the merged report's line is the one record writes, holder by holder, and its rows are the line's

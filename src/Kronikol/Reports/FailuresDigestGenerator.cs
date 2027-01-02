@@ -230,7 +230,8 @@ public static class FailuresDigestGenerator
         string? SourceFile,
         int? SourceLine,
         (string Method, string File, int Line)? ThrownAt,
-        ScenarioHistory? History);
+        ScenarioHistory? History,
+        string? StepsElsewhere = null);
 
     /// <summary>
     /// Scenarios in the order <c>kronikol query</c> numbers them: features by display name, scenarios in
@@ -321,7 +322,9 @@ public static class FailuresDigestGenerator
             scenario.SourceFile,
             scenario.SourceLine,
             FailureText.ThrownAt(scenario.ErrorStackTrace, scenario.SourceFile),
-            scenarioHistory);
+            scenarioHistory,
+            // A failure a merge put back from what a later process of its run wrote down (#231): its description says where the rest of it is.
+            scenario.CallsUnknown ? scenario.Description ?? "Its steps and calls are not in this report." : null);
     }
 
     /// <summary>
@@ -764,6 +767,9 @@ public static class FailuresDigestGenerator
             markdown.Append(Block(Truncate(message, 600)));
             markdown.Append("\n\n");
         }
+
+        if (entry.StepsElsewhere is { } elsewhere)
+            markdown.Append(Escape(elsewhere) + "\n\n");
 
         if (entry.Expected is not null && entry.Actual is not null)
         {

@@ -1,0 +1,11 @@
+case H2w 5.45.4 writes the first two steps
+run s3 m=F!bang,n=P calls=1 host=net10.0_windows_x64
+run s3 n=P minute=1 calls=1 host=net10.0_windows_x64
+store s3 $LAB/old/h2s3
+case H2w2 one step
+run s4 m=F!bang,n=P,k=F calls=1 host=net10.0_windows_x64
+store s4 $LAB/old/h2s4
+case H2w3 two suites in one folder
+run s5 m=F!bang,n=P suite=Alpha.Tests calls=1 host=net10.0_windows_x64
+run s5 a=F,b=P minute=1 calls=1 host=net10.0_windows_x64
+store s5 $LAB/old/h2s5

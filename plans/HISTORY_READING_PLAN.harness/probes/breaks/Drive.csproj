@@ -1,0 +1,4 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Runs the deliberate breaks inside one warm process: each against the fact that should catch it, and what that lets through against its classes. -->
+  <PropertyGroup><OutputType>Exe</OutputType><TargetFramework>net10.0</TargetFramework><AssemblyName>Drive</AssemblyName><Nullable>enable</Nullable><ImplicitUsings>enable</ImplicitUsings><LangVersion>latest</LangVersion><RunAnalyzers>false</RunAnalyzers></PropertyGroup>
+</Project>

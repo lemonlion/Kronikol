@@ -1,0 +1,474 @@
+
+=== uri (one shard, 4 runs)
+  run 4, its own console: (no history line)
+-- merge exit 0: (no history line)
+  own    : nothing changed (3 runs recorded in the main stream; flakiness and duration verdicts need 5); id gh:1004:1, suite fixture, stream main, rule 12, partial False, absent 0, new deps 0, deps 1, positions 33
+  merged : nothing changed (3 runs recorded in the main stream; flakiness and duration verdicts need 5); id gh:1004:1, suite fixture, stream main, rule 12, partial False, absent 0, new deps 0, deps 1, positions 33
+  33 of 33 positions read the same on every field
+
+=== uri-relative (one shard, 4 runs)
+  run 4, its own console: (no history line)
+-- merge exit 0: (no history line)
+  own    : nothing changed (3 runs recorded in the main stream; flakiness and duration verdicts need 5); id gh:1004:1, suite fixture, stream main, rule 12, partial False, absent 0, new deps 0, deps 1, positions 10
+  merged : nothing changed (3 runs recorded in the main stream; flakiness and duration verdicts need 5); id gh:1004:1, suite fixture, stream main, rule 12, partial False, absent 0, new deps 0, deps 1, positions 10
+  10 of 10 positions read the same on every field
+
+=== method (one shard, 4 runs)
+  run 4, its own console: (no history line)
+-- merge exit 0: (no history line)
+  own    : nothing changed (3 runs recorded in the main stream; flakiness and duration verdicts need 5); id gh:1004:1, suite fixture, stream main, rule 12, partial False, absent 0, new deps 0, deps 1, positions 15
+  merged : nothing changed (3 runs recorded in the main stream; flakiness and duration verdicts need 5); id gh:1004:1, suite fixture, stream main, rule 12, partial False, absent 0, new deps 0, deps 1, positions 15
+  15 of 15 positions read the same on every field
+
+=== status (one shard, 4 runs)
+  run 4, its own console: (no history line)
+-- merge exit 0: (no history line)
+  own    : nothing changed (3 runs recorded in the main stream; flakiness and duration verdicts need 5); id gh:1004:1, suite fixture, stream main, rule 12, partial False, absent 0, new deps 0, deps 1, positions 21
+  merged : nothing changed (3 runs recorded in the main stream; flakiness and duration verdicts need 5); id gh:1004:1, suite fixture, stream main, rule 12, partial False, absent 0, new deps 0, deps 1, positions 21
+  21 of 21 positions read the same on every field
+
+=== content (one shard, 4 runs)
+  run 4, its own console: (no history line)
+-- merge exit 0: (no history line)
+  own    : nothing changed (3 runs recorded in the main stream; flakiness and duration verdicts need 5); id gh:1004:1, suite fixture, stream main, rule 12, partial False, absent 0, new deps 0, deps 1, positions 18
+  merged : nothing changed (3 runs recorded in the main stream; flakiness and duration verdicts need 5); id gh:1004:1, suite fixture, stream main, rule 12, partial False, absent 0, new deps 0, deps 1, positions 18
+  18 of 18 positions read the same on every field
+
+=== content-json (one shard, 4 runs)
+  run 4, its own console: (no history line)
+-- merge exit 0: (no history line)
+  own    : nothing changed (3 runs recorded in the main stream; flakiness and duration verdicts need 5); id gh:1004:1, suite fixture, stream main, rule 12, partial False, absent 0, new deps 0, deps 1, positions 18
+  merged : nothing changed (3 runs recorded in the main stream; flakiness and duration verdicts need 5); id gh:1004:1, suite fixture, stream main, rule 12, partial False, absent 0, new deps 0, deps 1, positions 18
+  18 of 18 positions read the same on every field
+
+=== ignored (one shard, 4 runs)
+  run 4, its own console: (no history line)
+-- merge exit 0: (no history line)
+  own    : nothing changed (3 runs recorded in the main stream; flakiness and duration verdicts need 5); id gh:1004:1, suite fixture, stream main, rule 12, partial False, absent 0, new deps 0, deps 2, positions 5
+  merged : nothing changed (3 runs recorded in the main stream; flakiness and duration verdicts need 5); id gh:1004:1, suite fixture, stream main, rule 12, partial False, absent 0, new deps 0, deps 2, positions 5
+  5 of 5 positions read the same on every field
+
+=== retry-one-id (one shard, 4 runs)
+  run 4, its own console: history: 1 flaky, 1 always failing (3 runs recorded in the main stream; flakiness and duration verdicts need 5)
+-- merge exit 0: history: 1 flaky, 1 always failing (3 runs recorded in the main stream; flakiness and duration verdicts need 5)
+  own    : 1 flaky, 1 always failing (3 runs recorded in the main stream; flakiness and duration verdicts need 5); id gh:1004:1, suite fixture, stream main, rule 12, partial False, absent 0, new deps 0, deps 1, positions 3
+  merged : 1 flaky, 1 always failing (3 runs recorded in the main stream; flakiness and duration verdicts need 5); id gh:1004:1, suite fixture, stream main, rule 12, partial False, absent 0, new deps 0, deps 1, positions 3
+  3 of 3 positions read the same on every field
+
+=== shared-id-two-tests (one shard, 4 runs)
+  run 4, its own console: (no history line)
+-- merge exit 0: (no history line)
+  own    : nothing changed (3 runs recorded in the main stream; flakiness and duration verdicts need 5); id gh:1004:1, suite fixture, stream main, rule 12, partial False, absent 0, new deps 0, deps 1, positions 3
+  merged : nothing changed (3 runs recorded in the main stream; flakiness and duration verdicts need 5); id gh:1004:1, suite fixture, stream main, rule 12, partial False, absent 0, new deps 0, deps 1, positions 3
+  3 of 3 positions read the same on every field
+
+=== repeat (one shard, 4 runs)
+  run 4, its own console: (no history line)
+-- merge exit 0: (no history line)
+  own    : nothing changed (3 runs recorded in the main stream; flakiness and duration verdicts need 5); id gh:1004:1, suite fixture, stream main, rule 12, partial False, absent 0, new deps 0, deps 1, positions 8
+  merged : nothing changed (3 runs recorded in the main stream; flakiness and duration verdicts need 5); id gh:1004:1, suite fixture, stream main, rule 12, partial False, absent 0, new deps 0, deps 1, positions 8
+  8 of 8 positions read the same on every field
+
+=== defaulted (one shard, 4 runs)
+  run 4, its own console: history: nothing changed (3 runs recorded in the main stream; flakiness and duration verdicts need 5)
+-- merge exit 0: history: nothing changed (3 runs recorded in the main stream; flakiness and duration verdicts need 5)
+  own    : nothing changed (3 runs recorded in the main stream; flakiness and duration verdicts need 5); id gh:1004:1, suite fixture, stream main, rule 12, partial False, absent 0, new deps 0, deps 1, positions 3
+  merged : nothing changed (3 runs recorded in the main stream; flakiness and duration verdicts need 5); id gh:1004:1, suite fixture, stream main, rule 12, partial False, absent 0, new deps 0, deps 1, positions 3
+  3 of 3 positions read the same on every field
+
+=== examples (one shard, 4 runs)
+  run 4, its own console: (no history line)
+-- merge exit 0: (no history line)
+  own    : nothing changed (3 runs recorded in the main stream; flakiness and duration verdicts need 5); id gh:1004:1, suite fixture, stream main, rule 12, partial False, absent 0, new deps 0, deps 1, positions 4
+  merged : nothing changed (3 runs recorded in the main stream; flakiness and duration verdicts need 5); id gh:1004:1, suite fixture, stream main, rule 12, partial False, absent 0, new deps 0, deps 1, positions 4
+  4 of 4 positions read the same on every field
+
+=== examples-json (one shard, 4 runs)
+  run 4, its own console: (no history line)
+-- merge exit 0: (no history line)
+  own    : nothing changed (3 runs recorded in the main stream; flakiness and duration verdicts need 5); id gh:1004:1, suite fixture, stream main, rule 12, partial False, absent 0, new deps 0, deps 1, positions 4
+  merged : nothing changed (3 runs recorded in the main stream; flakiness and duration verdicts need 5); id gh:1004:1, suite fixture, stream main, rule 12, partial False, absent 0, new deps 0, deps 1, positions 4
+  4 of 4 positions read the same on every field
+
+=== partial (one shard, 4 runs)
+  run 4, its own console: (no history line)
+-- merge exit 0: (no history line)
+  own    : nothing changed (3 runs recorded in the main stream; flakiness and duration verdicts need 5); id gh:1004:1, suite fixture, stream main, rule 12, partial True, absent 0, new deps 0, deps 1, positions 19
+  merged : nothing changed (3 runs recorded in the main stream; flakiness and duration verdicts need 5); id gh:1004:1, suite fixture, stream main, rule 12, partial True, absent 0, new deps 0, deps 1, positions 19
+  19 of 19 positions read the same on every field
+
+=== partial-false (one shard, 4 runs)
+  run 4, its own console: history: 10 absent (3 runs recorded in the main stream; flakiness and duration verdicts need 5)
+-- merge exit 0: history: 10 absent (3 runs recorded in the main stream; flakiness and duration verdicts need 5)
+  own    : 10 absent (3 runs recorded in the main stream; flakiness and duration verdicts need 5); id gh:1004:1, suite fixture, stream main, rule 12, partial False, absent 10, new deps 0, deps 1, positions 10
+  merged : 10 absent (3 runs recorded in the main stream; flakiness and duration verdicts need 5); id gh:1004:1, suite fixture, stream main, rule 12, partial False, absent 10, new deps 0, deps 1, positions 10
+    merged says absent: Scenario 10
+    merged says absent: Scenario 11
+    merged says absent: Scenario 12
+    merged says absent: Scenario 13
+    merged says absent: Scenario 14
+    merged says absent: Scenario 15
+    merged says absent: Scenario 16
+    merged says absent: Scenario 17
+    merged says absent: Scenario 18
+    merged says absent: Scenario 19
+  10 of 10 positions read the same on every field
+
+=== reorder (one shard, 4 runs)
+  run 4, its own console: history: nothing changed (3 runs recorded in the main stream; flakiness and duration verdicts need 5)
+-- merge exit 0: history: nothing changed (3 runs recorded in the main stream; flakiness and duration verdicts need 5)
+  own    : nothing changed (3 runs recorded in the main stream; flakiness and duration verdicts need 5); id gh:1004:1, suite fixture, stream main, rule 12, partial False, absent 0, new deps 0, deps 1, positions 2
+  merged : nothing changed (3 runs recorded in the main stream; flakiness and duration verdicts need 5); id gh:1004:1, suite fixture, stream main, rule 12, partial False, absent 0, new deps 0, deps 1, positions 2
+  Two calls                                    verdict Stable -> Reordered
+      evidence   : the same calls as gh:1003:1 in a different order
+  1 of 2 positions read the same on every field
+
+=== count (one shard, 4 runs)
+  run 4, its own console: (no history line)
+-- merge exit 0: (no history line)
+  own    : nothing changed (3 runs recorded in the main stream; flakiness and duration verdicts need 5); id gh:1004:1, suite fixture, stream main, rule 12, partial False, absent 0, new deps 0, deps 1, positions 2
+  merged : nothing changed (3 runs recorded in the main stream; flakiness and duration verdicts need 5); id gh:1004:1, suite fixture, stream main, rule 12, partial False, absent 0, new deps 0, deps 1, positions 2
+  2 of 2 positions read the same on every field
+
+=== window (one shard, 4 runs)
+  run 4, its own console: (no history line)
+-- merge exit 0: (no history line)
+  own    : nothing changed (3 runs recorded in the main stream; flakiness and duration verdicts need 5); id gh:1004:1, suite fixture, stream main, rule 12, partial False, absent 0, new deps 0, deps 1, positions 2
+  merged : nothing changed (1 run recorded in the main stream; flakiness and duration verdicts need 5); id gh:1004:1, suite fixture, stream main, rule 12, partial False, absent 0, new deps 0, deps 1, positions 2
+  2 of 2 positions read the same on every field
+
+=== rules (one shard, 4 runs)
+  run 4, its own console: (no history line)
+-- merge exit 0: (no history line)
+  own    : nothing changed (3 runs recorded in the main stream; flakiness and duration verdicts need 5); id gh:1004:1, suite fixture, stream main, rule 12+ab5b13c5, partial False, absent 0, new deps 0, deps 1, positions 3
+  merged : nothing changed (3 runs recorded in the main stream; flakiness and duration verdicts need 5); id gh:1004:1, suite fixture, stream main, rule 12+ab5b13c5, partial False, absent 0, new deps 0, deps 1, positions 3
+  3 of 3 positions read the same on every field
+
+=== rules-two-shards-same (shards a,b, 4 runs)
+  run 4 shard a, its own console: (no history line)
+  run 4 shard b, its own console: (no history line)
+-- merge exit 0: (no history line)
+  own    : nothing changed (3 runs recorded in the main stream; flakiness and duration verdicts need 5); id gh:1004:1, suite fixture, stream main, rule 12+ab5b13c5, partial False, absent 0, new deps 0, deps 1, positions 4
+  merged : nothing changed (3 runs recorded in the main stream; flakiness and duration verdicts need 5); id gh:1004:1, suite fixture, stream main, rule 12+ab5b13c5, partial False, absent 0, new deps 0, deps 1, positions 4
+  4 of 4 positions read the same on every field
+
+=== rules-two-shards-differ (shards a,b, 4 runs)
+  run 4 shard a, its own console: (no history line)
+  run 4 shard b, its own console: (no history line)
+-- merge exit 0: (no history line)
+  own    : nothing changed (3 runs recorded in the main stream; flakiness and duration verdicts need 5); id gh:1004:1, suite fixture, stream main, rule 1, partial False, absent 0, new deps 0, deps 1, positions 4
+  merged : nothing changed (3 runs recorded in the main stream; flakiness and duration verdicts need 5); id gh:1004:1, suite fixture, stream main, rule 1, partial False, absent 0, new deps 0, deps 1, positions 4
+  4 of 4 positions read the same on every field
+
+=== error-keys (one shard, 4 runs)
+  run 4, its own console: history: 1 always failing (3 runs recorded in the main stream; flakiness and duration verdicts need 5)
+-- merge exit 0: history: 1 always failing (3 runs recorded in the main stream; flakiness and duration verdicts need 5)
+  own    : 1 always failing (3 runs recorded in the main stream; flakiness and duration verdicts need 5); id gh:1004:1, suite fixture, stream main, rule 12, partial False, absent 0, new deps 0, deps 1, positions 2
+  merged : 1 always failing (3 runs recorded in the main stream; flakiness and duration verdicts need 5); id gh:1004:1, suite fixture, stream main, rule 12, partial False, absent 0, new deps 0, deps 1, positions 2
+  2 of 2 positions read the same on every field
+
+=== expired (one shard, 4 runs)
+  run 4, its own console: (no history line)
+-- merge exit 0: (no history line)
+  own    : nothing changed (3 runs recorded in the main stream; flakiness and duration verdicts need 5); id gh:1004:1, suite fixture, stream main, rule 12, partial False, absent 0, new deps 0, deps 4, positions 2
+  merged : nothing changed (3 runs recorded in the main stream; flakiness and duration verdicts need 5); id gh:1004:1, suite fixture, stream main, rule 12, partial False, absent 0, new deps 0, deps 4, positions 2
+  2 of 2 positions read the same on every field
+
+=== features-one-name (one shard, 4 runs)
+  run 4, its own console: (no history line)
+-- merge exit 0: (no history line)
+  own    : nothing changed (3 runs recorded in the main stream; flakiness and duration verdicts need 5); id gh:1004:1, suite fixture, stream main, rule 12, partial False, absent 0, new deps 0, deps 1, positions 3
+  merged : nothing changed (3 runs recorded in the main stream; flakiness and duration verdicts need 5); id gh:1004:1, suite fixture, stream main, rule 12, partial False, absent 0, new deps 0, deps 1, positions 3
+  3 of 3 positions read the same on every field
+
+=== two-shards (shards a,b, 4 runs)
+  run 4 shard a, its own console: (no history line)
+  run 4 shard b, its own console: (no history line)
+-- merge exit 0: (no history line)
+  own    : nothing changed (3 runs recorded in the main stream; flakiness and duration verdicts need 5); id gh:1004:1, suite fixture, stream main, rule 12, partial False, absent 0, new deps 0, deps 5, positions 8
+  merged : nothing changed (3 runs recorded in the main stream; flakiness and duration verdicts need 5); id gh:1004:1, suite fixture, stream main, rule 12, partial False, absent 0, new deps 0, deps 5, positions 8
+  8 of 8 positions read the same on every field
+
+=== two-suites (shards a,b, 4 runs)
+  run 4 shard a, its own console: (no history line)
+  run 4 shard b, its own console: (no history line)
+-- merge exit 0: (no history line)
+  ! the fragments fold into 2 lines (suites suite-a, suite-b): the first is read as the run's own
+  own    : nothing changed (3 runs recorded in the main stream; flakiness and duration verdicts need 5); id gh:1004:1, suite suite-a, stream main, rule 12, partial False, absent 0, new deps 0, deps 3, positions 4
+  merged : nothing changed (0 runs recorded in the main stream; flakiness and duration verdicts need 5); id gh:1004:1, suite (none), stream main, rule 12, partial False, absent 0, new deps 0, deps 5, positions 8
+    a dep only the merged line has: Caller>Backgroundb
+    a dep only the merged line has: Caller>Orphanb
+    only in the merged roster: Row 1 of b (slot 0, ed73d24f7dfdee99)
+    only in the merged roster: Row 2 of b (slot 0, 9387c98e18477875)
+    only in the merged roster: Row 3 of b (slot 0, 69ca6f7dfb7dfa88)
+    only in the merged roster: Row 4 of b (slot 0, b8f6785435c89c4e)
+  Row 1 of b                                   merged only: Stable
+  Row 2 of b                                   merged only: Stable
+  Row 3 of b                                   merged only: Stable
+  Row 4 of b                                   merged only: Stable
+  4 of 8 positions read the same on every field
+
+=== overlap (shards a,b, 4 runs)
+  run 4 shard a, its own console: history: 1 always failing (3 runs recorded in the main stream; flakiness and duration verdicts need 5)
+  run 4 shard b, its own console: history: 1 fixed (3 runs recorded in the main stream; flakiness and duration verdicts need 5)
+-- merge exit 0: history: 1 always failing (3 runs recorded in the main stream; flakiness and duration verdicts need 5)
+  own    : 1 always failing (3 runs recorded in the main stream; flakiness and duration verdicts need 5); id gh:1004:1, suite fixture, stream main, rule 12, partial False, absent 0, new deps 0, deps 1, positions 4
+  merged : 1 always failing (3 runs recorded in the main stream; flakiness and duration verdicts need 5); id gh:1004:1, suite fixture, stream main, rule 12, partial False, absent 0, new deps 0, deps 1, positions 4
+  4 of 4 positions read the same on every field
+
+=== overlap-reversed (shards a,b, 4 runs)
+  run 4 shard a, its own console: history: 1 always failing (3 runs recorded in the main stream; flakiness and duration verdicts need 5)
+  run 4 shard b, its own console: history: 1 fixed (3 runs recorded in the main stream; flakiness and duration verdicts need 5)
+-- merge exit 0: history: 1 always failing (3 runs recorded in the main stream; flakiness and duration verdicts need 5)
+  own    : 1 always failing (3 runs recorded in the main stream; flakiness and duration verdicts need 5); id gh:1004:1, suite fixture, stream main, rule 12, partial False, absent 0, new deps 0, deps 1, positions 4
+  merged : 1 always failing (3 runs recorded in the main stream; flakiness and duration verdicts need 5); id gh:1004:1, suite fixture, stream main, rule 12, partial False, absent 0, new deps 0, deps 1, positions 4
+  4 of 4 positions read the same on every field
+
+=== run-id (one shard, 4 runs)
+  run 4, its own console: history: 1 broke (3 runs recorded in the main stream; flakiness and duration verdicts need 5)
+-- merge exit 0: history: 1 broke (3 runs recorded in the main stream; flakiness and duration verdicts need 5)
+  own    : 1 broke (3 runs recorded in the main stream; flakiness and duration verdicts need 5); id custom-4, suite fixture, stream main, rule 12, partial False, absent 0, new deps 0, deps 1, positions 1
+  merged : 1 broke (3 runs recorded in the main stream; flakiness and duration verdicts need 5); id custom-4, suite fixture, stream main, rule 12, partial False, absent 0, new deps 0, deps 1, positions 1
+  1 of 1 positions read the same on every field
+
+=== real-change (one shard, 4 runs)
+  run 4, its own console: history: 1 behaviour changed (3 runs recorded in the main stream; flakiness and duration verdicts need 5)
+-- merge exit 0: history: 1 behaviour changed (3 runs recorded in the main stream; flakiness and duration verdicts need 5)
+  own    : 1 behaviour changed (3 runs recorded in the main stream; flakiness and duration verdicts need 5); id gh:1004:1, suite fixture, stream main, rule 12, partial False, absent 0, new deps 0, deps 1, positions 2
+  merged : 1 behaviour changed (3 runs recorded in the main stream; flakiness and duration verdicts need 5); id gh:1004:1, suite fixture, stream main, rule 12, partial False, absent 0, new deps 0, deps 1, positions 2
+  2 of 2 positions read the same on every field
+
+=== two-shards-change (shards a,b, 7 runs)
+  run 4 shard a, its own console: (no history line)
+  run 4 shard b, its own console: (no history line)
+-- merge exit 0: (no history line)
+  own    : nothing changed (against 6 earlier runs on main); id gh:1007:1, suite fixture, stream main, rule 12, partial False, absent 0, new deps 0, deps 1, positions 4
+  merged : nothing changed (against 6 earlier runs on main); id gh:1007:1, suite fixture, stream main, rule 12, partial False, absent 0, new deps 0, deps 1, positions 4
+  4 of 4 positions read the same on every field
+
+=== two-shards-change-no-ledger (shards a,b, 7 runs)
+  run 4 shard a, its own console: (no history line)
+  run 4 shard b, its own console: (no history line)
+-- merge exit 0: (no history line)
+  own    : nothing changed (against 6 earlier runs on main); id gh:1007:1, suite fixture, stream main, rule 12, partial False, absent 0, new deps 0, deps 1, positions 4
+  merged : nothing changed (against 6 earlier runs on main); id gh:1007:1, suite fixture, stream main, rule 12, partial False, absent 0, new deps 0, deps 1, positions 4
+  4 of 4 positions read the same on every field
+
+=== flaky-min-runs (one shard, 7 runs)
+  run 4, its own console: history: 1 broke, 1 flaky (against 6 earlier runs on main)
+-- merge exit 0: history: 1 broke, 1 flaky (against 6 earlier runs on main)
+  own    : 1 broke, 1 flaky (against 6 earlier runs on main); id gh:1007:1, suite fixture, stream main, rule 12, partial False, absent 0, new deps 0, deps 1, positions 2
+  merged : 1 broke, 1 flaky (against 6 earlier runs on main); id gh:1007:1, suite fixture, stream main, rule 12, partial False, absent 0, new deps 0, deps 1, positions 2
+  2 of 2 positions read the same on every field
+
+=== retry-one-id-7 (one shard, 7 runs)
+  run 4, its own console: history: 1 flaky, 1 always failing (against 6 earlier runs on main)
+-- merge exit 0: history: 1 flaky, 1 always failing (against 6 earlier runs on main)
+  own    : 1 flaky, 1 always failing (against 6 earlier runs on main); id gh:1007:1, suite fixture, stream main, rule 12, partial False, absent 0, new deps 0, deps 1, positions 3
+  merged : 1 flaky, 1 always failing (against 6 earlier runs on main); id gh:1007:1, suite fixture, stream main, rule 12, partial False, absent 0, new deps 0, deps 1, positions 3
+  3 of 3 positions read the same on every field
+
+=== count-7 (one shard, 7 runs)
+  run 4, its own console: history: 1 behaviour changed (against 6 earlier runs on main)
+-- merge exit 0: history: 1 behaviour changed (against 6 earlier runs on main)
+  own    : 1 behaviour changed (against 6 earlier runs on main); id gh:1007:1, suite fixture, stream main, rule 12, partial False, absent 0, new deps 0, deps 1, positions 2
+  merged : 1 behaviour changed (against 6 earlier runs on main); id gh:1007:1, suite fixture, stream main, rule 12, partial False, absent 0, new deps 0, deps 1, positions 2
+  2 of 2 positions read the same on every field
+
+=== reorder-7 (one shard, 7 runs)
+  run 4, its own console: history: nothing changed (against 6 earlier runs on main)
+-- merge exit 0: history: nothing changed (against 6 earlier runs on main)
+  own    : nothing changed (against 6 earlier runs on main); id gh:1007:1, suite fixture, stream main, rule 12, partial False, absent 0, new deps 0, deps 1, positions 2
+  merged : nothing changed (against 6 earlier runs on main); id gh:1007:1, suite fixture, stream main, rule 12, partial False, absent 0, new deps 0, deps 1, positions 2
+  2 of 2 positions read the same on every field
+
+=== gh-record-first (one shard, 4 runs)
+  run 4, its own console: history: 1 broke (3 runs recorded in the main stream; flakiness and duration verdicts need 5)
+-- merge exit 0: history: 1 broke (3 runs recorded in the main stream; flakiness and duration verdicts need 5)
+  own    : 1 broke (3 runs recorded in the main stream; flakiness and duration verdicts need 5); id gh:1004:1, suite fixture, stream main, rule 12, partial False, absent 0, new deps 0, deps 1, positions 1
+  merged : 1 broke (3 runs recorded in the main stream; flakiness and duration verdicts need 5); id gh:1004:1, suite fixture, stream main, rule 12, partial False, absent 0, new deps 0, deps 1, positions 1
+  1 of 1 positions read the same on every field
+
+=== run-id-record-first (one shard, 4 runs)
+  run 4, its own console: history: 1 broke (3 runs recorded in the main stream; flakiness and duration verdicts need 5)
+-- merge exit 0: history: 1 broke (3 runs recorded in the main stream; flakiness and duration verdicts need 5)
+  own    : 1 broke (3 runs recorded in the main stream; flakiness and duration verdicts need 5); id custom-4, suite fixture, stream main, rule 12, partial False, absent 0, new deps 0, deps 1, positions 1
+  merged : 1 broke (3 runs recorded in the main stream; flakiness and duration verdicts need 5); id custom-4, suite fixture, stream main, rule 12, partial False, absent 0, new deps 0, deps 1, positions 1
+  1 of 1 positions read the same on every field
+
+=== rules-edit (one shard, 4 runs)
+  run 4, its own console: (no history line)
+-- merge exit 0: (no history line)
+  own    : nothing changed (3 runs recorded in the main stream; flakiness and duration verdicts need 5); id gh:1004:1, suite fixture, stream main, rule 12+e4e503cb, partial False, absent 0, new deps 0, deps 1, positions 2
+  merged : nothing changed (3 runs recorded in the main stream; flakiness and duration verdicts need 5); id gh:1004:1, suite fixture, stream main, rule 12+e4e503cb, partial False, absent 0, new deps 0, deps 1, positions 2
+  2 of 2 positions read the same on every field
+
+=== rules-last-shard-diverges (shards a,b, 4 runs)
+  run 4 shard a, its own console: (no history line)
+  run 4 shard b, its own console: (no history line)
+-- merge exit 0: (no history line)
+  own    : nothing changed (3 runs recorded in the main stream; flakiness and duration verdicts need 5); id gh:1004:1, suite fixture, stream main, rule 12+ab5b13c5, partial False, absent 0, new deps 0, deps 1, positions 4
+  merged : nothing changed (3 runs recorded in the main stream; flakiness and duration verdicts need 5); id gh:1004:1, suite fixture, stream main, rule 12+ab5b13c5, partial False, absent 0, new deps 0, deps 1, positions 4
+  4 of 4 positions read the same on every field
+
+=== pr-branch (one shard, 4 runs)
+  run 4, its own console: history: 1 behaviour changed (3 runs recorded in the main stream; flakiness and duration verdicts need 5)
+-- merge exit 0: history: 1 behaviour changed (3 runs recorded in the main stream; flakiness and duration verdicts need 5)
+  own    : 1 behaviour changed (3 runs recorded in the main stream; flakiness and duration verdicts need 5); id gh:1004:1, suite fixture, stream 7/merge, rule 12, partial False, absent 0, new deps 0, deps 1, positions 2
+  merged : 1 behaviour changed (3 runs recorded in the main stream; flakiness and duration verdicts need 5); id gh:1004:1, suite fixture, stream 7/merge, rule 12, partial False, absent 0, new deps 0, deps 1, positions 2
+  2 of 2 positions read the same on every field
+
+=== history-branch (one shard, 4 runs)
+  run 4, its own console: history: 1 behaviour changed (3 runs recorded in the main stream; flakiness and duration verdicts need 5)
+-- merge exit 0: history: 1 behaviour changed (3 runs recorded in the main stream; flakiness and duration verdicts need 5)
+  own    : 1 behaviour changed (3 runs recorded in the main stream; flakiness and duration verdicts need 5); id gh:1004:1, suite fixture, stream topic, rule 12, partial False, absent 0, new deps 0, deps 1, positions 2
+  merged : 1 behaviour changed (3 runs recorded in the main stream; flakiness and duration verdicts need 5); id gh:1004:1, suite fixture, stream topic, rule 12, partial False, absent 0, new deps 0, deps 1, positions 2
+  2 of 2 positions read the same on every field
+
+=== history-compare-branch (one shard, 4 runs)
+  run 4, its own console: (no history line)
+-- merge exit 0: (no history line)
+  own    : nothing changed (0 runs recorded in the topic stream; flakiness and duration verdicts need 5); id gh:1004:1, suite fixture, stream topic, rule 12, partial False, absent 0, new deps 0, deps 1, positions 2
+  merged : nothing changed (0 runs recorded in the topic stream; flakiness and duration verdicts need 5); id gh:1004:1, suite fixture, stream topic, rule 12, partial False, absent 0, new deps 0, deps 1, positions 2
+  2 of 2 positions read the same on every field
+
+=== two-shards-same-ids (shards a,b, 4 runs)
+  run 4 shard a, its own console: (no history line)
+  run 4 shard b, its own console: (no history line)
+-- merge exit 0: (no history line)
+  own    : nothing changed (3 runs recorded in the main stream; flakiness and duration verdicts need 5); id gh:1004:1, suite fixture, stream main, rule 12, partial False, absent 0, new deps 0, deps 1, positions 4
+  merged : nothing changed (3 runs recorded in the main stream; flakiness and duration verdicts need 5); id gh:1004:1, suite fixture, stream main, rule 12, partial False, absent 0, new deps 0, deps 1, positions 4
+  4 of 4 positions read the same on every field
+
+=== error-text (one shard, 4 runs)
+  run 4, its own console: history: 11 always failing (3 runs recorded in the main stream; flakiness and duration verdicts need 5)
+-- merge exit 0: history: 11 always failing (3 runs recorded in the main stream; flakiness and duration verdicts need 5)
+  own    : 11 always failing (3 runs recorded in the main stream; flakiness and duration verdicts need 5); id gh:1004:1, suite fixture, stream main, rule 12, partial False, absent 0, new deps 0, deps 1, positions 12
+  merged : 11 always failing (3 runs recorded in the main stream; flakiness and duration verdicts need 5); id gh:1004:1, suite fixture, stream main, rule 12, partial False, absent 0, new deps 0, deps 1, positions 12
+  12 of 12 positions read the same on every field
+
+=== names (one shard, 4 runs)
+  run 4, its own console: (no history line)
+-- merge exit 0: (no history line)
+  own    : nothing changed (3 runs recorded in the main stream; flakiness and duration verdicts need 5); id gh:1004:1, suite fixture, stream main, rule 12, partial False, absent 0, new deps 0, deps 4, positions 8
+  merged : nothing changed (3 runs recorded in the main stream; flakiness and duration verdicts need 5); id gh:1004:1, suite fixture, stream main, rule 12, partial False, absent 0, new deps 0, deps 4, positions 8
+  8 of 8 positions read the same on every field
+
+=== method-real-handler (one shard, 4 runs)
+  run 4, its own console: (no history line)
+-- merge exit 0: (no history line)
+  own    : nothing changed (3 runs recorded in the main stream; flakiness and duration verdicts need 5); id gh:1004:1, suite fixture, stream main, rule 12, partial False, absent 0, new deps 0, deps 1, positions 7
+  merged : nothing changed (3 runs recorded in the main stream; flakiness and duration verdicts need 5); id gh:1004:1, suite fixture, stream main, rule 12, partial False, absent 0, new deps 0, deps 1, positions 7
+  7 of 7 positions read the same on every field
+
+=== attempts (one shard, 4 runs)
+  run 4, its own console: history: 3 flaky (3 runs recorded in the main stream; flakiness and duration verdicts need 5)
+-- merge exit 0: history: 3 flaky (3 runs recorded in the main stream; flakiness and duration verdicts need 5)
+  own    : 3 flaky (3 runs recorded in the main stream; flakiness and duration verdicts need 5); id gh:1004:1, suite fixture, stream main, rule 12, partial False, absent 0, new deps 0, deps 1, positions 5
+  merged : 3 flaky (3 runs recorded in the main stream; flakiness and duration verdicts need 5); id gh:1004:1, suite fixture, stream main, rule 12, partial False, absent 0, new deps 0, deps 1, positions 5
+  5 of 5 positions read the same on every field
+
+=== not-a-test (one shard, 4 runs)
+  run 4, its own console: (no history line)
+-- merge exit 0: (no history line)
+  own    : nothing changed (3 runs recorded in the main stream; flakiness and duration verdicts need 5); id gh:1004:1, suite fixture, stream main, rule 12, partial False, absent 0, new deps 0, deps 1, positions 2
+  merged : nothing changed (3 runs recorded in the main stream; flakiness and duration verdicts need 5); id gh:1004:1, suite fixture, stream main, rule 12, partial False, absent 0, new deps 0, deps 1, positions 2
+  2 of 2 positions read the same on every field
+
+=== retry-process (one shard, 4 runs)
+  run 4, its own console: (no history line)
+-- merge exit 0: history: 1 flaky (3 runs recorded in the main stream; flakiness and duration verdicts need 5)
+  own    : 1 flaky (3 runs recorded in the main stream; flakiness and duration verdicts need 5); id gh:1004:1, suite fixture, stream main, rule 12, partial False, absent 0, new deps 0, deps 1, positions 2
+  merged : 1 flaky (3 runs recorded in the main stream; flakiness and duration verdicts need 5); id gh:1004:1, suite fixture, stream main, rule 12, partial False, absent 0, new deps 0, deps 1, positions 2
+  2 of 2 positions read the same on every field
+
+=== retry-process-failed-only (one shard, 4 runs)
+  run 4, its own console: (no history line)
+-- merge exit 0: history: 1 flaky (3 runs recorded in the main stream; flakiness and duration verdicts need 5)
+  own    : 1 flaky (3 runs recorded in the main stream; flakiness and duration verdicts need 5); id gh:1004:1, suite fixture, stream main, rule 12, partial False, absent 0, new deps 0, deps 1, positions 2
+  merged : 1 flaky (3 runs recorded in the main stream; flakiness and duration verdicts need 5); id gh:1004:1, suite fixture, stream main, rule 12, partial False, absent 0, new deps 0, deps 1, positions 2
+  2 of 2 positions read the same on every field
+
+=== two-shards-late-change (shards a,b, 7 runs)
+  run 4 shard a, its own console: history: 1 behaviour changed (against 6 earlier runs on main)
+  run 4 shard b, its own console: history: 1 behaviour changed (against 6 earlier runs on main)
+-- merge exit 0: history: 2 behaviour changed (against 6 earlier runs on main)
+  own    : 2 behaviour changed (against 6 earlier runs on main); id gh:1007:1, suite fixture, stream main, rule 12, partial False, absent 0, new deps 0, deps 1, positions 4
+  merged : 2 behaviour changed (against 6 earlier runs on main); id gh:1007:1, suite fixture, stream main, rule 12, partial False, absent 0, new deps 0, deps 1, positions 4
+  4 of 4 positions read the same on every field
+
+=== two-shards-late-change-pruned (shards a,b, 7 runs)
+  run 4 shard a, its own console: history: 1 behaviour changed (against 6 earlier runs on main)
+  run 4 shard b, its own console: history: 1 behaviour changed (against 6 earlier runs on main)
+-- merge exit 0: history: 2 behaviour changed (3 runs recorded in the main stream; flakiness and duration verdicts need 5)
+  own    : 2 behaviour changed (3 runs recorded in the main stream; flakiness and duration verdicts need 5); id gh:1007:1, suite fixture, stream main, rule 12, partial False, absent 0, new deps 0, deps 1, positions 4
+  merged : 2 behaviour changed (3 runs recorded in the main stream; flakiness and duration verdicts need 5); id gh:1007:1, suite fixture, stream main, rule 12, partial False, absent 0, new deps 0, deps 1, positions 4
+  4 of 4 positions read the same on every field
+
+=== rerun-failed-job (shards a,b, 4 runs)
+  run 4 shard a, its own console: (no history line)
+  run 4 shard b, its own console: (no history line)
+-- merge exit 0: (no history line)
+  ! the fragments fold into 2 lines (suites fixture, fixture): the first is read as the run's own
+  own    : nothing changed (3 runs recorded in the main stream; flakiness and duration verdicts need 5); id gh:1004:1, suite fixture, stream main, rule 12, partial True, absent 0, new deps 0, deps 1, positions 2
+  merged : nothing changed (3 runs recorded in the main stream; flakiness and duration verdicts need 5); id gh:1004:1, suite fixture, stream main, rule 12, partial False, absent 0, new deps 0, deps 1, positions 4
+    only in the merged roster: Row 1 of b (slot 0, 58be1147f08b3103)
+    only in the merged roster: Row 2 of b (slot 0, 93ada88658f32a79)
+  Row 1 of b                                   merged only: Stable
+  Row 2 of b                                   merged only: Stable
+  2 of 4 positions read the same on every field
+
+=== rerun-failed-job-record-first (shards a,b, 4 runs)
+  run 4 shard a, its own console: (no history line)
+  run 4 shard b, its own console: (no history line)
+-- merge exit 0: (no history line)
+  ! the fragments fold into 2 lines (suites fixture, fixture): the first is read as the run's own
+  own    : nothing changed (3 runs recorded in the main stream; flakiness and duration verdicts need 5); id gh:1004:1, suite fixture, stream main, rule 12, partial True, absent 0, new deps 0, deps 1, positions 2
+  merged : nothing changed (3 runs recorded in the main stream; flakiness and duration verdicts need 5); id gh:1004:1, suite fixture, stream main, rule 12, partial False, absent 0, new deps 0, deps 1, positions 4
+    only in the merged roster: Row 1 of b (slot 0, 58be1147f08b3103)
+    only in the merged roster: Row 2 of b (slot 0, 93ada88658f32a79)
+  Row 1 of b                                   merged only: Stable
+  Row 2 of b                                   merged only: Stable
+  2 of 4 positions read the same on every field
+
+=== pr-branch-no-base (one shard, 4 runs)
+  run 4, its own console: history: 1 behaviour changed (3 runs recorded in the main stream; flakiness and duration verdicts need 5)
+-- merge exit 0: history: 1 behaviour changed (3 runs recorded in the main stream; flakiness and duration verdicts need 5)
+  own    : 1 behaviour changed (3 runs recorded in the main stream; flakiness and duration verdicts need 5); id gh:1004:1, suite fixture, stream 7/merge, rule 12, partial False, absent 0, new deps 0, deps 1, positions 2
+  merged : 1 behaviour changed (3 runs recorded in the main stream; flakiness and duration verdicts need 5); id gh:1004:1, suite fixture, stream 7/merge, rule 12, partial False, absent 0, new deps 0, deps 1, positions 2
+  2 of 2 positions read the same on every field
+
+=== flaky-min-runs-4 (one shard, 4 runs)
+  run 4, its own console: history: 1 fixed, 1 flaky (against 3 earlier runs on main)
+-- merge exit 0: history: 1 fixed, 1 flaky (against 3 earlier runs on main)
+  own    : 1 fixed, 1 flaky (against 3 earlier runs on main); id gh:1004:1, suite fixture, stream main, rule 12, partial False, absent 0, new deps 0, deps 1, positions 2
+  merged : 1 fixed, 1 flaky (against 3 earlier runs on main); id gh:1004:1, suite fixture, stream main, rule 12, partial False, absent 0, new deps 0, deps 1, positions 2
+  2 of 2 positions read the same on every field
+
+=== history-shapes-off (one shard, 4 runs)
+  run 4, its own console: (no history line)
+-- merge exit 0: (no history line)
+  own    : nothing changed (3 runs recorded in the main stream; flakiness and duration verdicts need 5); id gh:1004:1, suite fixture, stream main, rule 1, partial False, absent 0, new deps 0, deps 1, positions 2
+  merged : nothing changed (3 runs recorded in the main stream; flakiness and duration verdicts need 5); id gh:1004:1, suite fixture, stream main, rule 1, partial False, absent 0, new deps 0, deps 1, positions 2
+  2 of 2 positions read the same on every field
+
+=== history-durations-off (one shard, 4 runs)
+  run 4, its own console: (no history line)
+-- merge exit 0: (no history line)
+  own    : nothing changed (3 runs recorded in the main stream; flakiness and duration verdicts need 5); id gh:1004:1, suite fixture, stream main, rule 12, partial False, absent 0, new deps 0, deps 1, positions 2
+  merged : nothing changed (3 runs recorded in the main stream; flakiness and duration verdicts need 5); id gh:1004:1, suite fixture, stream main, rule 12, partial False, absent 0, new deps 0, deps 1, positions 2
+  2 of 2 positions read the same on every field
+
+=== slower (one shard, 4 runs)
+  run 4, its own console: (no history line)
+-- merge exit 0: (no history line)
+  own    : nothing changed (against 3 earlier runs on main); id gh:1004:1, suite fixture, stream main, rule 12, partial False, absent 0, new deps 0, deps 1, positions 2
+  merged : nothing changed (against 3 earlier runs on main); id gh:1004:1, suite fixture, stream main, rule 12, partial False, absent 0, new deps 0, deps 1, positions 2
+  2 of 2 positions read the same on every field
+
+=== ado-record-first (one shard, 4 runs)
+  run 4, its own console: history: 1 broke (3 runs recorded in the refs/heads/main stream; flakiness and duration verdicts need 5)
+-- merge exit 0: history: 1 broke (3 runs recorded in the refs/heads/main stream; flakiness and duration verdicts need 5)
+  own    : 1 broke (3 runs recorded in the refs/heads/main stream; flakiness and duration verdicts need 5); id ado:1004:1, suite fixture, stream refs/heads/main, rule 12, partial False, absent 0, new deps 0, deps 1, positions 1
+  merged : 1 broke (3 runs recorded in the refs/heads/main stream; flakiness and duration verdicts need 5); id ado:1004:1, suite fixture, stream refs/heads/main, rule 12, partial False, absent 0, new deps 0, deps 1, positions 1
+  1 of 1 positions read the same on every field

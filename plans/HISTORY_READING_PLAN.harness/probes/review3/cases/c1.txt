@@ -1,0 +1,24 @@
+case A1 F1a with an older library: the second steps skip all, both end in one second
+run A/Reports x=F!boom,y=P,z=P
+run A/Reports x=S,y=S,z=S minute=1
+run B/Reports x=P,y=F!bang,z=P
+run B/Reports x=S,y=S,z=S minute=1
+older A/Reports
+older B/Reports
+merge out A/Reports B/Reports
+record A/Reports B/Reports
+ledger
+noledger
+import A/Reports B/Reports
+ledger
+case A2 the same by the new library, record and import
+run A/Reports x=F!boom,y=P,z=P
+run A/Reports x=S,y=S,z=S minute=1
+run B/Reports x=P,y=F!bang,z=P
+run B/Reports x=S,y=S,z=S minute=1
+merge out A/Reports B/Reports
+record A/Reports B/Reports
+ledger
+noledger
+import A/Reports B/Reports
+ledger

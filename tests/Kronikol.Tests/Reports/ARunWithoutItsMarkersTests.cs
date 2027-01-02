@@ -37,9 +37,13 @@ public class ARunWithoutItsMarkersTests : IDisposable
         ["TestRunReport.html"] = TextBesideTheDiagrams,
         ["Specifications.html"] = TextBesideTheDiagrams,
         ["TestRunReport.json"] = WithoutDrawings,
+        ["Run.json"] = WithoutItsId, ["History.run.json"] = WithoutItsId,
         ["service.json"] = text => Regex.Replace(text, "\"[0-9a-f]{64}\"", "\"\""), // carries the data file's hash
         ["DiagnosticReport.html"] = text => Regex.Replace(text, "<p>Not counted: [^<]*diagram markers[^<]*</p>\\r?\\n", ""), // says how many there are
     };
+
+    /// <summary>Each process gives itself an id by chance (#231).</summary>
+    private static string WithoutItsId(string text) => Regex.Replace(text, "\"processId\": \"[0-9a-f]{8}\",?", "");
 
     /// <param name="allPassed">A run with a failure writes no specifications, and one without writes no failures.</param>
     /// <param name="mergeable">Whether the data file is the one a merge reads, which a writer of its own lists the calls in.</param>

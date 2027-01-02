@@ -203,11 +203,13 @@ public static partial class MergeableReportRenderer
     /// <summary>
     /// The scenarios that made a call, for the line a scenario without one has. The file's calls say it, and where it holds none for a
     /// scenario, a diagram that draws one does: a shard written before 3.1.0, or before 3.29.0 with internal-flow tracking off, has the
-    /// diagram and not the calls, and its merged report must not say that nothing was called.
+    /// diagram and not the calls, and its merged report must not say that nothing was called. Nor must it of a failure put back without its
+    /// report (<see cref="Scenario.CallsUnknown"/>), whose own words say where its calls are.
     /// </summary>
     private static HashSet<string> TestsWithCalls(MergeableReport report)
     {
         var tests = report.Interactions.Where(i => i is { TrackingIgnore: false, IsDiagramMarker: false }).Select(i => i.TestId).ToHashSet(StringComparer.Ordinal);
+        tests.UnionWith(report.Features.SelectMany(f => f.Scenarios).Where(s => s.CallsUnknown).Select(s => s.Id));
         foreach (var diagram in report.Diagrams)
             if (!tests.Contains(diagram.TestRuntimeId) && DrawsACall(diagram.CodeBehind))
                 tests.Add(diagram.TestRuntimeId);
@@ -346,35 +348,38 @@ public static partial class MergeableReportRenderer
             // What the ids of its one suite's scenarios were before it was found (#194).
             suiteFoundSince: report.SuiteFoundSince,
             // What the shards agree on, so that a merge of this merge draws the same and asks the same server.
-            reportOptions: ReportOptionsData.ToData(report.OptionsSet, report.PlantUmlServer, ReportGenerator.RecordingVersion));
+            reportOptions: ReportOptionsData.ToData(report.OptionsSet, report.PlantUmlServer, ReportGenerator.RecordingVersion),
+            // And whose scenarios the merge knows of and has not (#231): the gate and the next merge of the file read none of theirs as gone.
+            lacksTestsOf: report.LacksTestsOf);
     }
 
     /// <summary>
     /// Reads several mergeable report JSON files and merges them into one in-memory report, ready to
     /// <see cref="Render"/> and to <see cref="Serialize"/>. A shard names its attachment files relative to its own folder;
     /// each that is there is read as the absolute path of that file, which <see cref="Render"/> copies beside the report.
+    /// A report whose run ran in several processes (a retry extension, a second step of a job) is merged with what the
+    /// earlier ones ran: from their reports under <c>runs/</c> beside it, else with what the report says they failed.
     /// </summary>
     public static MergeableReport MergeFiles(IEnumerable<string> inputJsonPaths) => MergeFiles(inputJsonPaths, starting: null);
 
     /// <summary>
     /// <see cref="MergeFiles(IEnumerable{string})"/>, calling <paramref name="starting"/> with each file's index before it is
-    /// read and with the count of files before they are merged, so <c>kronikol merge</c> can say which phase ran out of memory
-    /// and over which shard (plans/LARGE_SHARDS_MERGE_PLAN.md 5.7).
+    /// read and with the count of files before they are merged, and <paramref name="alsoReading"/> with each report kept beneath one of
+    /// them, so <c>kronikol merge</c> can say which phase ran out of memory and over which shard
+    /// (plans/LARGE_SHARDS_MERGE_PLAN.md 5.7).
     /// </summary>
-    internal static MergeableReport MergeFiles(IEnumerable<string> inputJsonPaths, Action<int>? starting)
+    internal static MergeableReport MergeFiles(IEnumerable<string> inputJsonPaths, Action<int>? starting, Action<string>? alsoReading = null)
     {
-        var reports = new List<MergeableReport>();
+        var (given, readFrom) = (new List<GivenReport>(), new List<string>());
         foreach (var path in inputJsonPaths)
         {
-            starting?.Invoke(reports.Count);
+            starting?.Invoke(given.Count);
             // Per file, so a failure names the file. A merge is handed N shards and the read threw from
             // whichever one was malformed, several frames away: `Failed to read a report: The format of
             // the HTTP method is invalid.` out of fifteen artifacts is not a diagnosis, it is a hunt.
             try
             {
-                var report = MergeableReportReader.ReadFile(path);
-                PointAttachmentsAtTheirShard(report, Path.GetDirectoryName(Path.GetFullPath(path)) ?? "");
-                reports.Add(report);
+                given.Add(new GivenReport(path, ReadShard(path)));
             }
             // InvalidOperationException too: a value of the wrong kind where an object belongs (a scenario that is a number)
             // reaches the element readers as one, and until 5.35.1 it left the merge unhandled.
@@ -385,10 +390,24 @@ public static partial class MergeableReportRenderer
             }
         }
 
-        if (reports.Count == 0)
+        if (given.Count == 0)
             throw new ArgumentException("No input report files were supplied.", nameof(inputJsonPaths));
-        starting?.Invoke(reports.Count);
-        return MergeableReportMerger.Merge(reports);
+        var reports = RunsOwnProcesses.PutTogether(given, file =>
+        {
+            alsoReading?.Invoke(file);
+            return ReadShard(file);
+        });
+        starting?.Invoke(given.Count);
+        // Every file it read, whatever came of it: a copy, or a report of whose scenarios each ran again.
+        return MergeableReportMerger.Merge(reports) with { ReadFrom = [.. readFrom.Distinct(StringComparer.Ordinal)] };
+
+        MergeableReport ReadShard(string path)
+        {
+            var report = MergeableReportReader.ReadFile(path);
+            readFrom.AddRange(report.ReadFrom);
+            PointAttachmentsAtTheirShard(report, Path.GetDirectoryName(Path.GetFullPath(path)) ?? "");
+            return report;
+        }
     }
 
     /// <summary>

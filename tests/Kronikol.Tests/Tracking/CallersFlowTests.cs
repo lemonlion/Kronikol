@@ -83,6 +83,7 @@ public class CallersFlowTests
         {
             ["CallersFlow.Given"] = "is what the others are given by",
             ["CompressedPage.PieceBytesOverride"] = forTests,
+            ["HistoryHost.ForTests"] = forTests,
             ["HistoryLedger.ReadCounter"] = forTests,
             ["HistoryLedger.ReloadCounter"] = forTests,
             ["HistoryLedgerWriter.BeforeWritingOver"] = forTests,
@@ -96,6 +97,7 @@ public class CallersFlowTests
             ["ReportSnapshot.MemoryLimitForTests"] = forTests,
             ["RunEndOutput.Active"] = writing,
             ["RunFileCollector.Active"] = writing,
+            ["RunRotation.RefusedForTests"] = forTests,
             ["RunSuite.AnswerForTests"] = forTests
         };
 

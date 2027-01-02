@@ -603,8 +603,9 @@ own time, the first-call warm-up left out, when both runs carry warm-up marks, a
 that cannot be matched — only one side has `stableId`s, or none agree while the scenario names do — is refused
 with exit 2 naming the side or the suites, never "matched by position" into a page of new-and-gone. Two merges of
 several test projects are matched project by project, and one that is in one of them alone is named in a `!` line
-above the sections, since all of it is listed as `Gone` or `New`. Sections
-are cut for the terminal (15 rows, `Gone` 10) with `… N more (--json lists every row)`; `--json` is the
+above the sections, since all of it is listed as `Gone` or `New`. Of a merge that is known to lack some of what its run
+ran (`partial`), what is not in it is listed as `Missing` and not as `Gone`, and a scenario whose calls it does not have is left out of `Tracking`. Sections
+are cut for the terminal (15 rows, `Gone` and `Missing` 10) with `… N more (--json lists every row)`; `--json` is the
 uncut list, `--count` the number of rows it holds, and `--offset`/`--limit` are refused here.
 
 **`--body s3/i47`** resolves the address in the *old* report, matches the scenario into the new run by

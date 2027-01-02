@@ -1,0 +1,31 @@
+history  parts  3  total   474  errors 0  failed   2  skipped 0
+merge    parts  3  total   288  errors 0  failed   0  skipped 0
+reports  parts 12  total  3103  errors 0  failed   7  skipped 1
+rest     parts 24  total  4521  errors 0  failed  14  skipped 0
+tool     parts  8  total  1432  errors 0  failed   2  skipped 1
+no total (still running, timed out or crashed): rest-20, rest-26, rest-27
+   history-2 Kronikol.Tests.History.HistoryBridgeTests.A_fold_of_shards_carries_the_bridge_position_by_position [FAIL]
+   history-3 Kronikol.Tests.History.HistoryLedgerTests.Fold_of_eight_shard_fragments_produces_one_run [FAIL]
+   reports-1 Kronikol.Tests.Reports.OptionDocsTests.A_member_that_calls_itself_the_default_is_the_option_s_default [FAIL]
+   reports-1 Kronikol.Tests.Reports.OptionDocsTests.NotePayloadFormat_calls_the_option_s_default_the_default [FAIL]
+   reports-2 Kronikol.Tests.Reports.SearchIndexVectorTests.Fnv_constants_match_vectors [FAIL]
+   reports-2 Kronikol.Tests.Reports.SearchIndexVectorTests.Normalization_matches_every_vector [FAIL]
+   reports-2 Kronikol.Tests.Reports.SearchIndexVectorTests.Serialization_matches_vector_bytes(caseName: "serialization") [FAIL]
+   reports-2 Kronikol.Tests.Reports.SearchIndexVectorTests.Serialization_matches_vector_bytes(caseName: "serializationSparse") [FAIL]
+   reports-2 Kronikol.Tests.Reports.SearchIndexVectorTests.Trigram_buckets_match_every_vector [FAIL]
+   rest-14 Kronikol.Tests.DocCommentPlacementTests.A_component_diagram_option_nothing_reads_says_so(option: "LowCoverageThreshold") [FAIL]
+   rest-14 Kronikol.Tests.DocCommentPlacementTests.A_component_diagram_option_nothing_reads_says_so(option: "MaxFlameChartTests") [FAIL]
+   rest-14 Kronikol.Tests.DocCommentPlacementTests.A_component_diagram_option_nothing_reads_says_so(option: "RelationshipFlowStyle") [FAIL]
+   rest-14 Kronikol.Tests.DocCommentPlacementTests.A_component_diagram_option_nothing_reads_says_so(option: "ShowRelationshipFlows") [FAIL]
+   rest-14 Kronikol.Tests.DocCommentPlacementTests.A_component_diagram_option_nothing_reads_says_so(option: "ShowSystemFlameChart") [FAIL]
+   rest-14 Kronikol.Tests.DocCommentPlacementTests.ArrowColorMode_Performance_says_it_needs_stats_a_report_never_passes [FAIL]
+   rest-14 Kronikol.Tests.DocCommentPlacementTests.DiagnosticMode_names_the_page_it_writes [FAIL]
+   rest-14 Kronikol.Tests.DocCommentPlacementTests.HistoryRunContext_Append_carries_its_own_summary [FAIL]
+   rest-14 Kronikol.Tests.DocCommentPlacementTests.No_member_carries_two_summaries(assembly: "Kronikol") [FAIL]
+   rest-14 Kronikol.Tests.DocCommentPlacementTests.No_member_carries_two_summaries(assembly: "Kronikol.Tool") [FAIL]
+   rest-23 Kronikol.Tests.Packaging.FloorRunTests.A_project_that_names_the_switch_drops_a_reference_under_it [FAIL]
+   rest-23 Kronikol.Tests.Packaging.FloorRunTests.The_floor_run_installs_the_Chromium_its_Playwright_floor_drives_before_it_tests [FAIL]
+   rest-24 Kronikol.Tests.Packaging.KronikolPackageTests.The_packed_project_asks_for_its_measured_floors [FAIL]
+   rest-6 Kronikol.Tests.Tracking.FailedCallGuardTests.Every_extension_that_logs_a_request_has_a_contract_fact [FAIL]
+   tool-1 Kronikol.Tests.Tool.SkillDriftTests.Every_banner_the_tool_can_print_is_explained_in_the_skill [FAIL]
+   tool-4 Kronikol.Tests.Tool.ListCapSourceTests.Every_cap_in_the_query_tool_and_the_digest_is_in_the_registry [FAIL]

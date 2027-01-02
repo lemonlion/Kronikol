@@ -1,0 +1,35 @@
+case H2r a third process by the new library on top of an older Kronikol's two
+fetch $LAB/old/h2s3 s3
+run s3 m=P minute=2 calls=1 host=net10.0_windows_x64
+before s3
+merge out3 s3
+record s3
+ledger
+noledger
+import s3
+ledger
+alone s3 art
+merge out4 art
+case H2r2 one step by the older, then two by the new
+fetch $LAB/old/h2s4 s4
+run s4 m=P,k=F minute=2 calls=1 host=net10.0_windows_x64
+run s4 k=P minute=3 calls=1 host=net10.0_windows_x64
+before s4
+merge out3 s4
+record s4
+ledger
+noledger
+import s4
+ledger
+case H2r3 two suites by the older, then one of them by the new
+fetch $LAB/old/h2s5 s5
+run s5 a=P minute=2 calls=1 host=net10.0_windows_x64
+before s5
+merge out3 s5
+record s5
+ledger
+noledger
+import s5
+ledger
+alone s5 art
+merge out4 art

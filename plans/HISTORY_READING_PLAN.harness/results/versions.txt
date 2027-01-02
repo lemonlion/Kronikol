@@ -1,0 +1,56 @@
+--- read with 5.35.2.0
+    written with 5.35.2.0 + R1 + R2
+  merge                              (no history line)   rows A one=P, A two=P, B one=P
+  gate on the merged report          exit 0 history: nothing changed (against 6 earlier runs on main) | gate: passed | behaviour verdicts off
+  gate on shard a                    exit 0 history: nothing changed (against 6 earlier runs on main) | gate: passed
+  gate on shard b                    exit 0 history: nothing changed (against 6 earlier runs on main) | gate: passed
+  query history on shard a           history: nothing changed (against 6 earlier runs on main)
+  query summary on shard a           exit 0, 16 lines
+  record                             exit 0: recorded   gh:1007:1  suite  4 scenarios from 2 shards, 2 attempts
+      gh:1007:1      suite    PPPP       attempts --2-       shards 2 partial False
+
+--- read with 5.35.2.0
+    written with 5.35.2.0 + R1
+  merge                              (no history line)   rows A one=P, A two=P, B one=P
+  gate on the merged report          exit 0 history: nothing changed (against 6 earlier runs on main) | gate: passed | behaviour verdicts off
+  gate on shard a                    exit 0 history: nothing changed (against 6 earlier runs on main) | gate: passed
+  gate on shard b                    exit 0 history: nothing changed (against 6 earlier runs on main) | gate: passed
+  query history on shard a           history: nothing changed (against 6 earlier runs on main)
+  query summary on shard a           exit 0, 16 lines
+  record                             exit 0: recorded   gh:1007:1  suite  4 scenarios from 2 shards, 2 attempts
+      gh:1007:1      suite    PPPP       attempts --2-       shards 2 partial False
+
+--- read with 5.35.2.0 + R1 + R2
+    written with 5.35.2.0
+  merge                              history: 1 flaky (against 6 earlier runs on main)   rows A one=P, A two=P, B one=P@2, B two=P
+    the merge says                   history: 2 of 2 reports carry no line of history (written before 5.36.0, or with history off), so theirs is worked out from the calls in the report, and the options their runs set are not known.
+  gate on the merged report          exit 1 history: 1 flaky (against 6 earlier runs on main) | gate: FAILED (flaky 1) | behaviour verdicts off
+  gate on shard a                    exit 0 history: nothing changed (against 6 earlier runs on main) | gate: passed
+  gate on shard b                    exit 1 history: 1 flaky (against 6 earlier runs on main) | gate: FAILED (flaky 1)
+  query history on shard a           history: nothing changed (against 6 earlier runs on main)
+  query summary on shard a           exit 0, 16 lines
+  record                             exit 0: recorded   gh:1007:1  suite  4 scenarios from 2 shards, 2 attempts
+      gh:1007:1      suite    PPPP       attempts --2-       shards 2 partial False
+
+--- read with 5.35.2.0 + R1 + R2
+    written with 5.35.2.0 + R1
+  merge                              history: 1 flaky (against 6 earlier runs on main)   rows A one=P, A two=P, B one=P@2, B two=P
+    the merge says                   history: 2 of 2 reports carry no line of history (written before 5.36.0, or with history off), so theirs is worked out from the calls in the report, and the options their runs set are not known.
+  gate on the merged report          exit 1 history: 1 flaky (against 6 earlier runs on main) | gate: FAILED (flaky 1) | behaviour verdicts off
+  gate on shard a                    exit 0 history: nothing changed (against 6 earlier runs on main) | gate: passed
+  gate on shard b                    exit 1 history: 1 flaky (against 6 earlier runs on main) | gate: FAILED (flaky 1)
+  query history on shard a           history: nothing changed (against 6 earlier runs on main)
+  query summary on shard a           exit 0, 16 lines
+  record                             exit 0: recorded   gh:1007:1  suite  4 scenarios from 2 shards, 2 attempts
+      gh:1007:1      suite    PPPP       attempts --2-       shards 2 partial False
+
+--- read with 5.35.2.0 + R1
+    written with 5.35.2.0
+  merge                              history: 1 flaky (against 6 earlier runs on main)   rows A one=P, A two=P, B one=P@2, B two=P
+  gate on the merged report          exit 1 history: 1 flaky (against 6 earlier runs on main) | gate: FAILED (flaky 1) | behaviour verdicts off
+  gate on shard a                    exit 0 history: nothing changed (against 6 earlier runs on main) | gate: passed
+  gate on shard b                    exit 0 history: nothing changed (against 6 earlier runs on main) | gate: passed
+  query history on shard a           history: nothing changed (against 6 earlier runs on main)
+  query summary on shard a           exit 0, 16 lines
+  record                             exit 0: recorded   gh:1007:1  suite  4 scenarios from 2 shards, 2 attempts
+      gh:1007:1      suite    PPPP       attempts --2-       shards 2 partial False

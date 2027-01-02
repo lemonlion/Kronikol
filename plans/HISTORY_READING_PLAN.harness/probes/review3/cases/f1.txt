@@ -1,0 +1,19 @@
+case F1 processes that end within a second, not on one
+run job a=F!boom,z=P sec=12.3456
+run job c=P minute=1 sec=7.9999
+run job a=P minute=2 sec=59.5001
+before job
+merge out job
+alone job art
+merge out2 art
+record job
+ledger
+noledger
+import job
+ledger
+case F2 the merge of it again, with the folder
+run job a=F!boom,z=P sec=12.3456
+run job c=P minute=1 sec=7.9999
+alone job art
+merge out art
+merge out2 out job

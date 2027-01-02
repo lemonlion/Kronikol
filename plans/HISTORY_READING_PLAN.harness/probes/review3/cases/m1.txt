@@ -1,0 +1,35 @@
+case M1 two legs; B's first step passes the integration tests, and it has a second step; on C they skip themselves; both steps end in one second
+run B t1=P,t2=P,t3=P
+run B u=P minute=1
+run C t1=S,t2=S,t3=S
+record B C
+ledger
+noledger
+import B C
+ledger
+merge out B C
+alone B art/B
+alone C art/C
+merge out2 art
+case M2 the tests that recovered in B's second step
+run B t1=F!boom,t2=P
+run B t1=P,t2=P minute=1
+run B u=P minute=2
+run C t1=P,t2=P
+run C t1=S,t2=S minute=1
+run C v=P minute=2
+record B C
+ledger
+noledger
+record C B
+ledger
+noledger
+import B C
+ledger
+merge out B C
+case M3 control for M1: the steps a second apart
+run B t1=P,t2=P,t3=P
+run B u=P minute=1
+run C t1=S,t2=S,t3=S sec=1
+record B C
+ledger

@@ -1,0 +1,18 @@
+case B1 step 1 fails one, step 2 runs others; the data file alone, merged with a CI summary
+run job a=F!boom,z=P calls=2
+run job c=P minute=1 calls=2
+alone job art
+rawmerge art -o out/Combined.html --ci-summary
+grep out/CiSummary.md plantuml 6
+grep out/CiSummary.md server 6
+case B2 control: the whole folder
+run job a=F!boom,z=P calls=2
+run job c=P minute=1 calls=2
+rawmerge job -o out/Combined.html --ci-summary
+grep out/CiSummary.md plantuml 6
+case B3 control: the last process's report when nothing failed before
+run job z=P calls=2
+run job c=F minute=1 calls=2
+alone job art
+rawmerge art -o out/Combined.html --ci-summary
+grep out/CiSummary.md plantuml 6

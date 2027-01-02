@@ -497,9 +497,14 @@ public static partial class QueryCommand
             writer.Line($"\n  {unattributed} calls belong to no step"
                         + (index.Enriched ? " (before the first step, in a step the report does not list, while several steps ran that share none, or attribution was not trusted)" : " (this report has no step attribution)"));
 
-        writer.Footer($"{scenario.Interactions.Count(i => i.Type == "Request")} calls · interactions {scenario.Address} · flow {scenario.Address}");
+        if (scenario.CallsUnknown)
+            writer.Line($"  ({NotHere})");
+        writer.Footer(scenario.CallsUnknown ? "failures · scenarios" : $"{scenario.Interactions.Count(i => i.Type == "Request")} calls · interactions {scenario.Address} · flow {scenario.Address}");
         return 0;
     }
+
+    /// <summary>What is said of a failure a merge put back from what a later process of its run wrote down of it (#231).</summary>
+    private const string NotHere = "its steps and its calls are not in this report: an earlier process of its run failed it, and only the report that process wrote has them";
 
     /// <summary>
     /// <c>attachments &lt;report&gt; sN[/P]</c>: every attachment of one scenario, or of one step and its sub-steps, with the
@@ -812,12 +817,13 @@ public static partial class QueryCommand
         {
             // Blaming a filter for a scenario that had nothing to filter names a cause that is not there, and
             // a file of the format that could not carry calls says nothing about what the run made.
-            writer.Line(ReportScanner.CarriesInteractions(index)
+            writer.Line(scenario.CallsUnknown ? $"  ({NotHere})"
+                : ReportScanner.CarriesInteractions(index)
                 ? "  (no tracked calls in this scenario)"
                 : "  (no calls: a mergeable file written before 3.1.0 carries none)");
         }
 
-        writer.Footer($"{shown.Count} calls shown · http {scenario.Address}/iN --keys for a payload"
+        writer.Footer((scenario.CallsUnknown ? $"steps {scenario.Address}" : $"{shown.Count} calls shown · http {scenario.Address}/iN --keys for a payload")
                       + (indented ? " · indented calls ran inside the call above them" : ""));
         return 0;
     }

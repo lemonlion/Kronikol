@@ -1,0 +1,47 @@
+case V1 import under a run id and a suite given
+run job a=F!boom,z=P
+run job c=F!bang minute=1
+run job a=P minute=2
+import job --run-id mine
+ledger
+noledger
+import job --suite Renamed.Tests
+ledger
+noledger
+alone job art
+import art --run-id mine
+ledger
+noledger
+import art --suite Renamed.Tests
+ledger
+case V2 plain JSON data files, and a suite that is not found before one that is
+run job a=F!boom,z=P json suite=none found=-
+run job a=P minute=1 json
+run job c=P minute=2 json suite=none found=-
+merge out job
+alone job art
+merge out2 art
+record job
+ledger
+noledger
+import job
+ledger
+noledger
+import art
+ledger
+case V3 compressed
+run job a=F!boom,z=P suite=none found=-
+run job a=P minute=1
+run job c=P minute=2 suite=none found=-
+merge out job
+alone job art
+merge out2 art
+record job
+ledger
+case V4 a run that off CI goes by an id of the host's with letters a folder cannot have
+run job a=F!boom,z=P id=feature/x:12+b
+run job a=P minute=1 id=feature/x:12+b
+run job c=P minute=2 id=feature/x:12+b
+merge out job
+reports job art
+merge out2 art

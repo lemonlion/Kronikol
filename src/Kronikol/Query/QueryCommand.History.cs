@@ -597,8 +597,7 @@ internal static class ReportHistory
         foreach (var name in suite is null ? index.Suites : [asked])
         {
             var its = index.Scenarios.Where(s => string.Equals(s.Suite, name, StringComparison.Ordinal)).ToList();
-            var (roster, run) = Rebuilt(index, its, name);
-            each.Add(new SuiteRun(new HistoryFragment(HistoryFormat.Version, roster, run), [.. its.Select(s => s.Ordinal)]));
+            each.Add(new SuiteRun(Rebuilt(index, its, name), [.. its.Select(s => s.Ordinal)]));
         }
         runs = each;
         return true;
@@ -708,8 +707,7 @@ internal static class ReportHistory
             }
         }
 
-        var (rebuiltRoster, rebuiltRun) = Rebuilt(index, index.Scenarios, suite);
-        described = new HistoryFragment(HistoryFormat.Version, rebuiltRoster, rebuiltRun);
+        described = Rebuilt(index, index.Scenarios, suite);
         return true;
     }
 
@@ -724,7 +722,7 @@ internal static class ReportHistory
             : ([], null, index.Started, index.Ended);
 
     /// <summary>The run of <paramref name="scenarios"/>, the report's or one suite's of them, worked out from the report itself.</summary>
-    private static (HistoryRoster Roster, HistoryRun Run) Rebuilt(ReportIndex index, IReadOnlyList<ScenarioEntry> scenarios, string? suite)
+    private static HistoryFragment Rebuilt(ReportIndex index, IReadOnlyList<ScenarioEntry> scenarios, string? suite)
     {
         var entries = scenarios.Select(s => new HistoryRosterEntry(s.StableId, s.Name, s.FeatureName,
             string.IsNullOrEmpty(s.SourceFile) ? null : s.SourceLine is { } line ? $"{s.SourceFile}:{line.ToString(CultureInfo.InvariantCulture)}" : s.SourceFile)).ToArray();
@@ -743,7 +741,8 @@ internal static class ReportHistory
             var scenario = scenarios[i];
             results[i] = ResultOf(scenario);
             attempts[i] = HistoryFormat.AttemptChar(scenario.Attempt);
-            durations[i] = scenario.DurationSeconds > 0 ? (int)Math.Round(scenario.DurationSeconds * 1000, MidpointRounding.AwayFromZero) : null;
+            // As the run itself rounds it: half a millisecond in seconds is not quite that, and by its times a process is known (#231).
+            durations[i] = scenario.DurationSeconds > 0 ? HistoryRunBuilder.Milliseconds(TimeSpan.FromTicks((long)Math.Round(scenario.DurationSeconds * TimeSpan.TicksPerSecond))) : null;
             if (results[i] == HistoryFormat.Failed)
             {
                 var text = FailureText.Truncate(FailureText.ClusterKey(scenario.ErrorMessage), HistoryFormat.ErrorKeyLimit - 1);
@@ -762,7 +761,8 @@ internal static class ReportHistory
 
         var (ids, ci, _, ended) = RunOf(index, suite);
         var at = ended ?? DateTimeOffset.UtcNow;
-        return (roster, new HistoryRun
+        var part = index.SeveralSuites ? index.SuiteParts.Find(part => string.Equals(part.Suite, suite, StringComparison.Ordinal)) : null;
+        return new HistoryFragment(HistoryFormat.Version, roster, new HistoryRun
         {
             // The report says which run it is, or which ones a merge put together (#230). One an older Kronikol wrote does not, and
             // then the id its CI variables give is the best guess there is until the ledger is looked in (FindInLedger).
@@ -771,9 +771,9 @@ internal static class ReportHistory
             CiId = HistoryRunBuilder.CiRunId(ci),
             Suite = suite,
             // Its own part's: by the version of another project's report, a project's on an earlier package read as one this version found none for (#194).
-            Generator = (index.SeveralSuites ? index.SuiteParts.Find(part => string.Equals(part.Suite, suite, StringComparison.Ordinal))?.KronikolVersion : null) ?? index.KronikolVersion,
+            Generator = part?.KronikolVersion ?? index.KronikolVersion,
             Aliases = EarlierIds(index, scenarios, suite),
-            Partial = null,
+            Partial = index.LacksSomeOf(suite) ? true : null,
             At = at,
             Branch = ci?.Branch,
             Commit = ci?.CommitSha,
@@ -791,7 +791,13 @@ internal static class ReportHistory
             ErrorText = errorText,
             Deps = deps.ToArray(),
             ServiceId = index.ServiceId
-        });
+        })
+        {
+            Host = HistoryHost.Of(index.EnvironmentOs, index.EnvironmentRuntime),
+            // A line has one word for a test that never ended, and the process is known by what its report has it as (#231).
+            ResultsHash = ProcessMark.HashOf(scenarios.Where(s => !s.NotATest).Select(s => (s.StableId, s.Failed))),
+            TestKeys = [.. scenarios.Select(s => RunProcesses.TestKey(s.Id))]
+        };
     }
 
     /// <summary>

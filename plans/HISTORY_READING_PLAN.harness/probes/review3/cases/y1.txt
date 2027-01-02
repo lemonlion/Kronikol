@@ -1,0 +1,9 @@
+case Y1 NOT RUN: all data files in one folder; B's only step looks like A's first one (finding O's shape), and A's retry passed
+run A a=F!fixture,b=F!fixture ms=0 samezero
+run A a=P,b=P minute=1
+run B a=F!fixture,b=F!fixture ms=0 samezero
+file A/TestRunReport.krkl flat/A.krkl
+file B/TestRunReport.krkl flat/B.krkl
+merge out flat
+import flat
+ledger

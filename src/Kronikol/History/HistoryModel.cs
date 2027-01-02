@@ -450,8 +450,11 @@ public sealed record HistoryRun
     /// <summary>The duration at a roster position, or null.</summary>
     public int? DurationAt(int position) => Durations is not null && position >= 0 && position < Durations.Count ? Durations[position] : null;
 
-    /// <summary>The call count at a roster position, or null.</summary>
-    public int? CallsAt(int position) => Calls is not null && position >= 0 && position < Calls.Count ? Calls[position] : null;
+    /// <summary>
+    /// The call count at a roster position, or null: also where the line has fingerprints and none for this position, whose calls nobody knows. The line
+    /// holds a number for every position, and a 0 there would say that it made none.
+    /// </summary>
+    public int? CallsAt(int position) => Calls is not null && position >= 0 && position < Calls.Count && ShapeSetAt(position) is not "" ? Calls[position] : null;
 
     /// <summary>The set fingerprint at a roster position, or null.</summary>
     public string? ShapeSetAt(int position) => ShapeSet is not null && position >= 0 && position < ShapeSet.Count ? ShapeSet[position] : null;
@@ -611,6 +614,15 @@ public sealed partial record HistoryFragment(int Version, HistoryRoster Roster, 
     internal static string Write(HistoryRoster roster, HistoryRun run, string generator, HistoryShapes? shapes, HistoryRawCalls? rawCalls, string? host = null) =>
         HistoryJson.Fragment(roster, run, generator, shapes, rawCalls, host);
 
+    /// <summary>
+    /// The same with what the processes of one run are laid over each other by: the report the run wrote (<see cref="Report"/>), its tests' own ids
+    /// (<see cref="TestKeys"/>), the id its process gave itself (<see cref="ProcessId"/>), what became of its tests (<see cref="ResultsHash"/>), and the processes before it
+    /// (<see cref="EarlierProcesses"/>) with what they failed, their errors by <paramref name="error"/>.
+    /// </summary>
+    internal static string Write(HistoryRoster roster, HistoryRun run, string generator, HistoryShapes? shapes, HistoryRawCalls? rawCalls, string? host,
+        IReadOnlyList<string?>? testKeys, IReadOnlyList<Reports.EarlierProcess> earlier, string? report, string? resultsHash, Func<string, string>? error, string? processId = null) =>
+        HistoryJson.Fragment(roster, run, generator, shapes, rawCalls, host, testKeys, report, resultsHash, Reports.EarlierProcess.Json(earlier, report, run.Suite, host, error: error), processId);
+
     /// <summary>Parses a fragment; throws <see cref="FormatException"/> when it is not one.</summary>
     public static HistoryFragment Parse(string json) => HistoryJson.ParseFragment(json);
 
@@ -645,6 +657,48 @@ public sealed partial record HistoryFragment(int Version, HistoryRoster Roster, 
     /// the ledger. <see cref="HistoryFold"/> orders the shards of one run by it after <see cref="Place"/>.
     /// </summary>
     internal string? Host { get; init; }
+
+    /// <summary>
+    /// The report the run wrote, its file name without the extension (#231): two can share a folder and the one fragment in it, and a retry is of its own. Null
+    /// where the fragment does not say, and never written to the ledger.
+    /// </summary>
+    internal string? Report { get; init; }
+
+    /// <summary>
+    /// How manieth process of its run it was that wrote the fragment, by how many it names before it (#231); null where that says nothing, a Kronikol before 5.39.1 having written it. It is the
+    /// order the processes ran in, which no clock says that was set back between two of them. Never written.
+    /// </summary>
+    internal int? Process { get; init; }
+
+    /// <summary>The id the process that wrote it gave itself (<see cref="Reports.ProcessMark.Id"/>); null where the fragment does not say, and never written to the ledger.</summary>
+    internal string? ProcessId { get; init; }
+
+    /// <summary>
+    /// What the run ran and which of it its report has as failed, hashed (<see cref="Reports.ProcessMark.HashOf"/>), by which the process is known in each of its files (#231); null
+    /// where the fragment does not say, and never written to the ledger.
+    /// </summary>
+    internal string? ResultsHash { get; init; }
+
+    /// <summary>
+    /// The id the framework gave each position's test (<see cref="RunProcesses.TestKey"/>), which tells two rows of one stable id apart where a
+    /// later process of the run ran one of them again (#231); null where the fragment does not say, and never written to the ledger.
+    /// </summary>
+    internal IReadOnlyList<string?>? TestKeys { get; init; }
+
+    /// <summary>
+    /// The processes of the same run that wrote into the reports folder before this one, oldest first (#231): what <c>history record</c> knows of
+    /// one whose own fragment was not kept. Never written to the ledger.
+    /// </summary>
+    internal IReadOnlyList<Reports.EarlierProcess> EarlierProcesses { get; init; } = [];
+
+    /// <summary>
+    /// Per position, whether a later process of the run gave it a verdict too, where one wrote that down (<see cref="ProcessRow.RanAgain"/>); set by
+    /// whoever lays a run's processes over each other, and written nowhere.
+    /// </summary>
+    internal IReadOnlyList<bool?>? RanAgain { get; init; }
+
+    /// <summary>Per position, whether it is another leg's than the one that is laid over it (<see cref="ProcessRow.IsAnothers"/>); set and written as <see cref="RanAgain"/> is.</summary>
+    internal IReadOnlyList<bool>? IsAnothers { get; init; }
 
     /// <summary>
     /// Where the fragment was found (<see cref="PlaceOf"/>), set by whoever read it from a file; null when nobody did.

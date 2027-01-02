@@ -1,0 +1,20 @@
+case Q1 a failure put back from the list, asked with every verb
+run green a=P,z=P,c=P run=6 calls=2
+run job a=F!boom,z=P calls=2
+run job c=P minute=1 calls=2
+alone job art
+merge out art
+query diff out/Combined.krkl --baseline C:/nowhere
+query summary out/Combined.krkl
+query steps out/Combined.krkl s0
+query flow out/Combined.krkl s0
+query repro out/Combined.krkl
+query repro out/Combined.krkl s0
+query card out/Combined.krkl
+query deps out/Combined.krkl
+query slow out/Combined.krkl
+query calls out/Combined.krkl
+query assertions out/Combined.krkl s0
+query services out/Combined.krkl
+query attachments out/Combined.krkl s0
+query scenarios out/Combined.krkl --json

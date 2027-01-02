@@ -35,6 +35,7 @@ internal static class ListCapRegistry
     private const string Payloads = "Query/QueryCommand.Payloads.cs";
     private const string Diff = "Query/QueryCommand.Diff.cs";
     private const string Digest = "Reports/FailuresDigestGenerator.cs";
+    private const string Merged = "../Kronikol.Tool/MergeInputs.cs";
 
     /// <summary>The tool's folder, from <c>src/Kronikol</c>.</summary>
     internal const string Tool = "../Kronikol.Tool/";
@@ -108,7 +109,7 @@ internal static class ListCapRegistry
             HeldBy = "QueryHistoryLedgerOnlyTests.A_run_not_found_lists_the_newest_ten_and_counts_them_all",
             Reason = "history --run not found: the newest ten, under a line that counts every run"
         },
-        new(Search, "goneRows.Take(10)")
+        new(Search, "rows.Take(10)")
         {
             HeldBy = "DiffFormsTests.A_cut_section_of_the_run_diff_says_where_the_rest_is",
             Reason = "diff of two runs: \"… N more (--json lists every row)\""
@@ -117,6 +118,11 @@ internal static class ListCapRegistry
         {
             HeldBy = "DiffFormsTests.A_cut_section_of_the_run_diff_says_where_the_rest_is",
             Reason = "diff of two runs: \"… N more (--json lists every row)\""
+        },
+        new(Merged, "failed.Take(5)")
+        {
+            HeldBy = "MergePutsProcessesBackTests.Of_what_a_dead_process_failed_five_are_named",
+            Reason = "merge, over a process that left no report: \"… and N more\" behind the names, which the process's fragment has all of"
         },
         new(Search, "trackingRows.Take(10)")
         {

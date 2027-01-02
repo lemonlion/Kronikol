@@ -1,0 +1,11 @@
+case Z1 finding O with real times that are equal to the millisecond, two quick tests
+run A a=F!boom,b=P ms=5
+run A a=P minute=1
+run B a=F!boom,b=P ms=5
+run B c=P minute=1
+record A B
+ledger
+noledger
+import A B
+ledger
+merge out A B

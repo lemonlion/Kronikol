@@ -1,0 +1,8 @@
+case Q2 diff and compare against a run that has the calls
+run green a=P,z=P,c=P run=6 calls=2
+run job a=F!boom,z=P calls=2
+run job c=P minute=1 calls=2
+alone job art
+merge out art
+query diff green/TestRunReport.krkl out/Combined.krkl
+query diff out/Combined.krkl green/TestRunReport.krkl

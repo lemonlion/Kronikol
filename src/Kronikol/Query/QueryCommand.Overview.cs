@@ -307,11 +307,11 @@ public static partial class QueryCommand
             var calls = Calls(scenario);
             // The row's time is wall time; what of it was the run's first-call warm-up follows, as --slower-than leaves it out.
             var warmUp = scenario.WarmUpSeconds is > 0 and var seconds ? $"  {seconds:0.##}s warm-up" : "";
-            writer.Line($"{scenario.Address,-5} {flags,-4} {scenario.DurationSeconds,6:0.##}s  {calls,4} calls  "
+            writer.Line($"{scenario.Address,-5} {flags,-4} {scenario.DurationSeconds,6:0.##}s  {(scenario.CallsUnknown ? "?" : calls.ToString(System.Globalization.CultureInfo.InvariantCulture)),4} calls  "
                         + QueryWriter.OneLine(scenario.Name, 80) + scenario.InSuite + notATest + repeats + attempt + warmUp);
             if (scenario.Failed && scenario.ErrorMessage is { } message)
                 writer.Line($"        {QueryWriter.OneLine(message, 100)}");
-        }, options.RerunArgs(), scenario => WithNotATest(scenario, WithWarmUp(scenario, new
+        }, options.RerunArgs(), scenario => WithNotATest(scenario, WithWarmUp(scenario, WithCallsUnknown(scenario, new
         {
             address = scenario.Address,
             // The id its producer gave it, which id: takes (#184); null only where the report holds an empty one.
@@ -340,7 +340,7 @@ public static partial class QueryCommand
             rule = scenario.Rule,
             isHappyPath = scenario.IsHappyPath,
             featureSourceFile = scenario.FeatureSourceFile
-        })));
+        }))));
         NoteWarmedOut();
 
         return 0;
@@ -350,6 +350,10 @@ public static partial class QueryCommand
     /// writes it, and as it was otherwise.</summary>
     private static object WithWarmUp(ScenarioEntry scenario, object item) =>
         scenario.WarmUpSeconds is { } seconds ? QueryWriter.WithMember(item, "warmUpSeconds", seconds) : item;
+
+    /// <summary>A scenario's item with <c>callsUnknown</c> when its steps and calls are in a report this one was not merged with, as the report writes it, and as it was otherwise.</summary>
+    private static object WithCallsUnknown(ScenarioEntry scenario, object item) =>
+        scenario.CallsUnknown ? QueryWriter.WithMember(item, "callsUnknown", true) : item;
 
     /// <summary>A scenario's item with <c>notATest</c> when it is not a test, as the report writes it, and as it was otherwise.</summary>
     private static object WithNotATest(ScenarioEntry scenario, object item) =>
@@ -425,6 +429,8 @@ public static partial class QueryCommand
             scope = [scenario];
         }
 
+        // What a failure that a merge put back without its calls had called (#231) nobody here knows.
+        var unknown = scope.Count(scenario => scenario.CallsUnknown);
         var stats = new Dictionary<string, ServiceStats>(StringComparer.OrdinalIgnoreCase);
         foreach (var scenario in scope)
         foreach (var interaction in scenario.Interactions)
@@ -445,7 +451,7 @@ public static partial class QueryCommand
             // Absence is the answer this command exists to give, so say it plainly rather than printing
             // nothing - and as a note rather than a row, or `--json` would answer the negative question
             // with an empty array and no explanation of it.
-            writer.Note("no services were called");
+            writer.Note(unknown == 0 ? "no services were called" : $"no services were called, as far as this report says: the calls of {unknown} of its scenarios are not in it");
             writer.Footer("nothing was captured for this scope — check the capture is attached, not that the test skipped the call");
             return 0;
         }
@@ -498,7 +504,7 @@ public static partial class QueryCommand
                 partyOf.TryGetValue(entry.Name, out var party);
                 return QueryWriter.WithMember(QueryWriter.WithMember(item, "id", party?.Id), "kind", party?.Kind ?? "unknown");
             },
-            $"{ordered.Count} services · a service missing here was never called");
+            $"{ordered.Count} services · a service missing here was never called{(unknown == 0 ? "" : $", as far as this report says: the calls of {unknown} of its scenarios are not in it")}");
 
         // The column names a service's four commonest statuses; a "+N more" in it has an address, as every cut does.
         if (statusesCut && !writer.Json)

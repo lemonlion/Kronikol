@@ -271,6 +271,10 @@ matters.
     between: `! (no suite) of the old report and Payments.Tests of the new one have 48 test names
     in common: if that is one project whose SuiteName changed, a test of it that broke is listed under New as [Failed],
     not as BROKE`. Read those rows as regressions then, and compare the names yourself.
+  - `! the old report is a merge that lacks some of what its run ran, so a scenario that reads as new may have been in that run`
+    (`diff`) — the merge was not given the report of an earlier process of that run, which its `diagnostics` name, and its data
+    file says `partial`. The other way round the scenarios the new report lacks are listed as `Missing`, not as `Gone`: nobody took them
+    out of the suite. Merge again with `Run.json` and `runs/` beside the report to compare them.
   - `! this report has no stableIds` (`diff`) — both runs were written before 3.0.47, so they are
     **matched by position**. A scenario added or removed anywhere shifts everything after it and the
     diff is noise. When only ONE side lacks ids, or both have ids and none agree while the scenario

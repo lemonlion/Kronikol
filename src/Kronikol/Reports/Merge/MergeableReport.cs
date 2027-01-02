@@ -137,6 +137,34 @@ public sealed record MergeableReport
     }
 
     /// <summary>
+    /// The processes of the run that wrote this report into the same folder before the one whose report it is, oldest first, as the file names them
+    /// (#231). A merge puts them back (<see cref="RunsOwnProcesses"/>), and writes none of its own: the merged report is the run.
+    /// </summary>
+    internal IReadOnlyList<EarlierProcess> EarlierProcesses { get; init; } = [];
+
+    /// <summary>
+    /// The place of the file the report is of among those a merge was given, the first 1, by which the merge names it: one file can be several reports to it, as the legs of a run that wrote into one
+    /// folder are. Null where nobody split one, and a report's place is its own.
+    /// </summary>
+    internal int? GivenAs { get; init; }
+
+    /// <summary>What a merge put back from the reports kept beneath the ones it was given, in words, for whoever ran it.</summary>
+    internal IReadOnlyList<string> PutBack { get; init; } = [];
+
+    /// <summary>What a merge knows of the runs it was given and does not have, in words: an earlier process whose report was not kept, or not given.</summary>
+    internal IReadOnlyList<string> NotGiven { get; init; } = [];
+
+    /// <summary>
+    /// The suites whose runs ran scenarios that <see cref="NotGiven"/> says the merge has not, by name, null for one that names none. Such a suite's part is then known not to be
+    /// whole, and what is missing was not removed from the suite, where the other suites' are as whole as ever. The file says it as <c>partial</c>, of each suite it holds, to whoever
+    /// reads the merged report later. One can be among them that the merge has nothing of.
+    /// </summary>
+    internal IReadOnlyList<string?> LacksTestsOf { get; init; } = [];
+
+    /// <summary>Whether the merge is known not to hold all that the suite's runs ran.</summary>
+    internal bool LacksSomeOf(string? suite) => LacksTestsOf.Contains(string.IsNullOrEmpty(suite) ? null : suite, StringComparer.Ordinal);
+
+    /// <summary>
     /// Every captured interaction in the contained run, keyed to its scenario by
     /// <see cref="RequestResponseLog.TestId"/>. Empty for a file written before 3.1.0, which carried
     /// no traffic at all - the merged report could then be read but not debugged, and every

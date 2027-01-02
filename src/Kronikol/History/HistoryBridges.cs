@@ -226,12 +226,25 @@ internal static class HistoryBridges
         Reached(runs.Where(r => r.ShapeSet is not null)).Where(r => !string.Equals(r, foldRule, StringComparison.Ordinal))
             .OrderBy(r => r, StringComparer.Ordinal).ToArray();
 
+    /// <summary>
+    /// The rule to claim for rows whose runs share none: the one most of the rows can be read under, the newest such; null when none of them has a
+    /// fingerprint.
+    /// </summary>
+    /// <param name="runOfEachRow">The run each row is from.</param>
+    public static string? WidestRule(IEnumerable<HistoryRun> runOfEachRow) =>
+        runOfEachRow.Where(r => r.ShapeSet is not null).SelectMany(RulesOf).GroupBy(rule => rule, StringComparer.Ordinal)
+            .OrderByDescending(rows => rows.Count()).ThenByDescending(rows => VersionOf(rows.Key) ?? 0).FirstOrDefault()?.Key;
+
+    /// <summary>The rules a run's fingerprints can be read under: its own, and those it bridges.</summary>
+    public static HashSet<string> RulesOf(HistoryRun run) =>
+        new(run.Bridge?.Keys ?? (IEnumerable<string>)[], StringComparer.Ordinal) { HistoryBridge.RuleOf(run) };
+
     private static HashSet<string> Reached(IEnumerable<HistoryRun> runs)
     {
         HashSet<string>? common = null;
         foreach (var run in runs)
         {
-            var reached = new HashSet<string>(run.Bridge?.Keys ?? (IEnumerable<string>)[], StringComparer.Ordinal) { HistoryBridge.RuleOf(run) };
+            var reached = RulesOf(run);
             if (common is null) common = reached;
             else common.IntersectWith(reached);
         }
@@ -314,6 +327,12 @@ internal static class HistoryBridges
         var differs = false;
         for (var i = 0; i < positions.Count; i++)
         {
+            // A position with no fingerprint, a failure whose calls are in a report that is not here (#231), has none under any rule.
+            if (ownSet[i].Length == 0)
+            {
+                (set[i], ordered[i], lines[i]) = ("", "", []);
+                continue;
+            }
             var calls = InteractionShape.Calls(positions[i], rules, version, heads);
             (set[i], ordered[i], counts[i]) = InteractionShape.Fingerprint(calls);
             if (!tells)

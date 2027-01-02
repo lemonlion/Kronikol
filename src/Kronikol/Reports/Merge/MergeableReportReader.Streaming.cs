@@ -46,7 +46,7 @@ public static partial class MergeableReportReader
     private static readonly HashSet<string> RootFields = new(StringComparer.Ordinal)
     {
         "kronikolVersion", "suite", "startTime", "endTime", "componentRelationships", "wholeTestVisualization", "ciMetadata",
-        "environment", "runIds", "suiteFoundSince", "suites", "serviceId", "parties", "shapeTemplates", ReportOptionsData.Key, "diagnostics"
+        "environment", "runIds", "suiteFoundSince", "suites", "serviceId", "parties", "shapeTemplates", ReportOptionsData.Key, "diagnostics", "earlierProcesses", "partial"
     };
 
     /// <summary>A feature's own keys the model reads; <c>scenarios</c> is walked.</summary>
@@ -517,6 +517,10 @@ public static partial class MergeableReportReader
             Suites = [.. EnumerateArray(root, "suites").Where(part => part.ValueKind == JsonValueKind.Object)
                 .Select(part => new SuitePart(GetString(part, "suite") is { Length: > 0 } suite ? suite : null, ReadDate(part, "startTime"), ReadDate(part, "endTime"), ReadCiMetadata(part), ReadRunIds(part), ReadInt(part, ReportOptionsData.ExpectedTests),
                     GetString(part, "suiteFoundSince"), GetString(part, "kronikolVersion")))],
+            EarlierProcesses = EarlierProcess.Parse(root, report: null, GetString(root, "suite"), host: null),
+            LacksTestsOf = EnumerateArray(root, "suites").Any()
+                ? [.. EnumerateArray(root, "suites").Where(part => part.ValueKind == JsonValueKind.Object && IsPartial(part)).Select(part => GetString(part, "suite") is { Length: > 0 } suite ? suite : null)]
+                : IsPartial(root) ? [GetString(root, "suite") is { Length: > 0 } its ? its : null] : [],
             Interactions = all.Interactions.ToArray(),
             StepPaths = all.StepPaths,
             WarmUp = all.WarmUpCalls.Count == 0 && all.WarmUpScenarios.Count == 0
@@ -528,6 +532,8 @@ public static partial class MergeableReportReader
             Diagnostics = [.. said, .. DefaultedResultDiagnostics(all.DefaultedResults), .. all.Notes.Diagnostics()]
         };
     }
+
+    private static bool IsPartial(JsonElement of) => of.TryGetProperty("partial", out var partial) && partial.ValueKind == JsonValueKind.True;
 
     private static string[] ReadRunIds(JsonElement of) =>
         [.. EnumerateArray(of, "runIds").Where(id => id.ValueKind == JsonValueKind.String).Select(id => id.GetString()!).Where(id => id.Length > 0)];

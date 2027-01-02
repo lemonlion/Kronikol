@@ -1,0 +1,11 @@
+case A1 on f1a38a31b
+run A/Reports x=F!boom,y=P,z=P
+run A/Reports x=S,y=S,z=S minute=1
+run B/Reports x=P,y=F!bang,z=P
+run B/Reports x=S,y=S,z=S minute=1
+merge out A/Reports B/Reports
+record A/Reports B/Reports
+ledger
+noledger
+import A/Reports B/Reports
+ledger

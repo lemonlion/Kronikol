@@ -113,14 +113,15 @@ public static class HistoryRunBuilder
                 : scenario.ResultDefaulted ? HistoryFormat.Unknown
                 : HistoryFormat.ResultChar(scenario.Result);
             attempts[i] = HistoryFormat.AttemptChar(scenario.Attempt);
-            durations[i] = scenario.Duration is { } duration ? (int)Math.Round(duration.TotalMilliseconds, MidpointRounding.AwayFromZero) : null;
+            durations[i] = Milliseconds(scenario.Duration);
 
             if (logsByTest is not null)
             {
                 var own = logsByTest.TryGetValue(scenario.Id, out var list) ? list : [];
                 rawCalls[i] = InteractionShape.RawCalls(own, heads);
                 var scenarioCalls = InteractionShape.Calls(rawCalls[i], options.ShapeRules, InteractionShape.Version, heads);
-                var (set, ordered, count) = InteractionShape.Fingerprint(scenarioCalls);
+                // A failure whose calls are in a report that is not here (#231) has no fingerprint: one of no calls would read as a change.
+                var (set, ordered, count) = scenario.CallsUnknown ? ("", "", 0) : InteractionShape.Fingerprint(scenarioCalls);
                 shapeSet[i] = set;
                 shapeOrdered[i] = ordered;
                 calls[i] = count;
@@ -129,10 +130,7 @@ public static class HistoryRunBuilder
 
             if (scenario.Result == ExecutionResult.Failed && !scenario.ResultDefaulted && !scenario.NotATest)
             {
-                // Truncate marks the cut with an ellipsis, so the cap leaves room for it: the key is never
-                // longer than the limit.
-                var line = FailureText.Truncate(FailureText.ClusterKey(scenario.ErrorMessage), HistoryFormat.ErrorKeyLimit - 1);
-                var text = options.ErrorKeys ? line : "#" + InteractionShape.Hash8(line);
+                var text = options.ErrorKeys ? ErrorKey(scenario.ErrorMessage) : HashedErrorKey(scenario.ErrorMessage);
                 if (!errorKeys.TryGetValue(text, out var key))
                 {
                     key = "e" + (errorKeys.Count + 1).ToString(CultureInfo.InvariantCulture);
@@ -206,8 +204,31 @@ public static class HistoryRunBuilder
         };
         // For whoever has read a ledger to bridge the consumer's earlier patterns from: this process, or a reader of the
         // fragment, which carries them only where one can need them (HistoryFragment.RawCalls).
-        return new HistoryBuildResult(roster, run, shapes) { RawCalls = logsByTest is null ? null : HistoryRawCalls.Create(rawCalls) };
+        return new HistoryBuildResult(roster, run, shapes)
+        {
+            RawCalls = logsByTest is null ? null : HistoryRawCalls.Create(rawCalls),
+            TestKeys = [.. scenarios.Select(pair => RunProcesses.TestKey(pair.Scenario.Id))]
+        };
     }
+
+    /// <summary>How long a test took, as a line holds it.</summary>
+    internal static int? Milliseconds(TimeSpan? duration) => duration is { } took ? (int)Math.Round(took.TotalMilliseconds, MidpointRounding.AwayFromZero) : null;
+
+    /// <summary>
+    /// What a line keeps of a failure's error: its cluster key. <see cref="FailureText.Truncate"/> marks the cut with an ellipsis, so the cap
+    /// leaves room for it, and the key is never longer than the limit.
+    /// </summary>
+    internal static string ErrorKey(string? message) => FailureText.Truncate(FailureText.ClusterKey(message), HistoryFormat.ErrorKeyLimit - 1);
+
+    /// <summary>The same as a hash, where the host lets no message text into the ledger (<see cref="HistoryBuildOptions.ErrorKeys"/>). One that is a hash already stays it.</summary>
+    internal static string HashedErrorKey(string? message) =>
+        message is ['#', .. { Length: 8 } digits] && digits.All(char.IsAsciiHexDigitLower) ? message : "#" + InteractionShape.Hash8(ErrorKey(message));
+
+    /// <summary>
+    /// Whether another process can have the id a run is recorded under: it is the CI run's, or one the host set. The one minted off CI is the
+    /// moment the run ended.
+    /// </summary>
+    internal static bool CanBeShared(string? hostRunId, CiMetadata? ci) => !string.IsNullOrWhiteSpace(hostRunId) || CiRunId(ci) is not null;
 
     private static string? Source(Scenario scenario) =>
         string.IsNullOrEmpty(scenario.SourceFile) ? null
@@ -261,6 +282,13 @@ public static class HistoryRunBuilder
         id.StartsWith("gh:", StringComparison.Ordinal) || id.StartsWith("ado:", StringComparison.Ordinal);
 
     /// <summary>
+    /// Whether an id can only be one a CI provider gave, and so one run's for good: with the provider's number in it. One a host built in that form of a variable that is empty,
+    /// or that nobody replaced, is not.
+    /// </summary>
+    internal static bool IsAProvidersRunId(string id) =>
+        id.Split(':') is ["gh" or "ado", { Length: > 0 } number, { Length: > 0 } attempt] && number.All(char.IsAsciiDigit) && attempt.All(char.IsAsciiDigit);
+
+    /// <summary>
     /// Whether <paramref name="id"/> is an earlier attempt of the GitHub Actions run <paramref name="of"/> is an attempt of. No other
     /// provider numbers its attempts: a build run again on Azure DevOps has the id it had.
     /// </summary>
@@ -298,6 +326,9 @@ public sealed record HistoryBuildResult(HistoryRoster Roster, HistoryRun Run, Hi
 {
     /// <summary>The run's calls before any rule, by roster position (<see cref="HistoryRawCalls"/>); null when no fingerprints were recorded.</summary>
     internal HistoryRawCalls? RawCalls { get; init; }
+
+    /// <summary>The framework's own id of each position's test (<see cref="HistoryFragment.TestKeys"/>).</summary>
+    internal IReadOnlyList<string?> TestKeys { get; init; } = [];
 
     /// <summary>The pair a caller that has no use for the shapes takes.</summary>
     public void Deconstruct(out HistoryRoster roster, out HistoryRun run)

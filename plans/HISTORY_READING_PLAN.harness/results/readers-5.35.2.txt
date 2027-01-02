@@ -1,0 +1,209 @@
+=== two-steps-readers: the two-step job as each reader sees it: the whole folder, the report alone, the report with Run.json and runs/
+  the second step's own console                  (no history line)
+  gate on the job's reports folder               exit 0 history: nothing changed (against 6 earlier runs on main) | gate: passed
+  query history on it                            history: nothing changed (against 6 earlier runs on main)
+  merge, the reports alone                       (no history line)   rows A one=P, A two=P, B two=P
+  merge, with Run.json and runs/                 (no history line)   rows A one=P, A two=P, B two=P
+  kept under runs/                               gh_1007_1 holding Failures.jsonl Failures.md History.run.json Run.json service.json TestRunReport.krkl TestRunReport.labs.html
+
+=== two-steps: one CI job runs its tests in two filtered steps, one reports folder and one run id
+  merge of the folders                           (no history line)
+  rows of the merged report                      A one=P, A two=P, B two=P
+  record                                         exit 0: recorded   gh:1007:1  suite  4 scenarios from 2 shards, 2 attempts
+
+=== two-features: the two steps of one job run different features; the first step's fails, and sorts after the second's
+  merge of the folders                           history: 1 new (against 6 earlier runs on main)
+  rows of the merged report                      O one=P, A one=P, A two=P, B two=P
+  which scenario broke                           s0  Feature 0 > O one / 1 scenario(s) with a verdict · history s3 for one in full
+  record                                         exit 0: recorded   gh:1007:1  suite  7 scenarios from 2 shards, 2 attempts
+      gh:1007:1      suite    PPFPPPP    attempts -------    shards 2 partial False
+
+=== two-names: the two steps of one job name their reports differently
+  merge of the folders                           history: 1 broke (against 6 earlier runs on main)   rows A one=P, A two=P, B two=P, B one=F
+
+=== two-names-retry: the same, and the first step is retried before the second runs: the retry's first process belongs beneath the retried report alone
+  merge of the folders                           (no history line)   rows A one=P, A two=P, B two=P, B one=P
+
+=== two-frameworks: two target frameworks of one project write into one folder; one test fails on the first and passes on the second
+  merge of the folder                            (no history line)   rows Culture sensitive=P, Plain=P
+  record                                         exit 0: recorded   gh:1007:1  suite  2 scenarios, 2 attempts
+      gh:1007:1      suite    PP         attempts 22         shards 1 partial False
+
+=== retry-all: a second process runs the whole suite again under one run id: one scenario failed, the other passed both times
+  the second process's own console               (no history line)
+  merge of the folder                            (no history line)
+  gate on the folder                             exit 0 history: nothing changed (against 6 earlier runs on main) | gate: passed
+  record of the folder                           exit 0: recorded   gh:1007:1  suite  2 scenarios, 2 attempts
+      gh:1001:1      suite    PP         attempts --         shards 1 partial False
+      gh:1002:1      suite    PP         attempts --         shards 1 partial False
+      gh:1003:1      suite    PP         attempts --         shards 1 partial False
+      gh:1004:1      suite    PP         attempts --         shards 1 partial False
+      gh:1005:1      suite    PP         attempts --         shards 1 partial False
+      gh:1006:1      suite    PP         attempts --         shards 1 partial False
+      gh:1007:1      suite    PP         attempts 22         shards 1 partial False
+  query history, recorded                        history: nothing changed (against 6 earlier runs on main)
+
+=== retry-failed: a second process runs the failed test alone, in a sharded run
+  merge of the folders                           (no history line)
+  scenarios in the merged report                 3 of 4
+  record of the folders                          exit 0: recorded   gh:1007:1  suite  4 scenarios from 2 shards, 2 attempts
+      gh:1001:1      suite    PPPP       attempts ----       shards 2 partial False
+      gh:1002:1      suite    PPPP       attempts ----       shards 2 partial False
+      gh:1003:1      suite    PPPP       attempts ----       shards 2 partial False
+      gh:1004:1      suite    PPPP       attempts ----       shards 2 partial False
+      gh:1005:1      suite    PPPP       attempts ----       shards 2 partial False
+      gh:1006:1      suite    PPPP       attempts ----       shards 2 partial False
+      gh:1007:1      suite    PPPP       attempts --2-       shards 2 partial False
+
+=== three-attempts: a scenario fails twice and passes in the third process; another passes in the first and is run again in the second
+  merge of the folders                           (no history line)
+  rows of the merged report                      A one=P, A two=P, B one=P
+  record                                         exit 0: recorded   gh:1007:1  suite  4 scenarios from 2 shards, 3 attempts
+      gh:1007:1      suite    PPPP       attempts --32       shards 2 partial False
+
+=== own-retry: a scenario fails in the first process, and takes two tries in the second
+  merge of the folders                           history: 1 flaky (against 6 earlier runs on main)
+  rows of the merged report                      A one=P, A two=P, B one=P@2
+  record                                         exit 0: recorded   gh:1007:1  suite  4 scenarios from 2 shards, 2 attempts
+      gh:1007:1      suite    PPPP       attempts --3-       shards 2 partial False
+
+=== look-alikes: two rows of one id: the second fails, and the second process runs that one alone
+  merge, the second row failed                   history: 1 behaviour changed, 1 absent (against 6 earlier runs on main)   rows Alike=P
+  record, the second row failed                  gh:1007:1      suite    PF         attempts 2-         shards 1 partial False
+  merge, the first row failed                    history: 1 absent (against 6 earlier runs on main)   rows Alike=P
+  record, the first row failed                   gh:1007:1      suite    PP         attempts 2-         shards 1 partial False
+
+=== given-by-name: a consumer that already gives the merge both processes' reports
+  merge of a, runs/<run> and b                   history: 1 broke, 1 new (against 6 earlier runs on main)   rows A one=P, A two=P, B one=F, B two=P, B one=P
+  merge of runs/<run> alone                      history: 1 broke (against 6 earlier runs on main)   rows B one=F, B two=P
+
+=== shared-folder: two test projects of one CI run write into one reports folder; the first one's test fails
+  merge of the folder                            (no history line)   rows Count stock=P
+
+=== counts: the component diagram's counts and the internal-flow map after a second process ran the whole suite again, and with yesterday's merged file in the folder
+  the first process's report                     Caller>Svc 3 calls across 2 tests; the file holds 3 calls of 2 scenarios, and 3 internal-flow segments
+  the second process's report                    Caller>Svc 3 calls across 2 tests; the file holds 3 calls of 2 scenarios, and 3 internal-flow segments
+  the merged report                              Caller>Svc 3 calls across 2 tests; the file holds 3 calls of 2 scenarios, and 3 internal-flow segments
+  with yesterday's merged file left there        Caller>Svc 6 calls across 6 tests; the file holds 4 calls of 4 scenarios, and 0 internal-flow segments
+
+=== copy: one fragment in two folders: the same artifact downloaded twice
+  merge of the folder                            (no history line)
+  record of the folder                           exit 0: recorded   gh:1007:1  suite  6 scenarios from 3 shards
+      gh:1001:1      suite    PPPP       attempts ----       shards 2 partial False
+      gh:1002:1      suite    PPPP       attempts ----       shards 2 partial False
+      gh:1003:1      suite    PPPP       attempts ----       shards 2 partial False
+      gh:1004:1      suite    PPPP       attempts ----       shards 2 partial False
+      gh:1005:1      suite    PPPP       attempts ----       shards 2 partial False
+      gh:1006:1      suite    PPPP       attempts ----       shards 2 partial False
+      gh:1007:1      suite    PPPPPP     attempts ------     shards 3 partial False
+  the next run, merged                           history: 2 absent (against 7 earlier runs on main)
+
+=== recipe: the wiki's recipe: the report files alone reach the merge, the fragments are an artifact of their own
+  merge of the whole folders                     (no history line)
+  merge of the report files alone                (no history line)
+  gate on the merged report                      exit 0 history: nothing changed (against 6 earlier runs on main) | gate: passed | behaviour verdicts off
+  gate on shard a's folder                       exit 0 history: nothing changed (against 6 earlier runs on main) | gate: passed
+  gate on shard a's folder, --count-runs 1       exit 1 history: 1 behaviour changed (against 6 earlier runs on main) | gate: FAILED (behaviour-change 1)
+  query history on the merged report             history: nothing changed (against 6 earlier runs on main)
+
+=== pull-request: a pull request against main: the run, and each reader outside it
+  the run's own console                          history: 1 broke (against 6 earlier runs on main)
+  query history, on the pull request             history: 1 broke (against 6 earlier runs on main)
+  query failures, on the pull request            history: unknown - no earlier run in this stream to compare against · F
+  gate, on the pull request                      exit 1 history: 1 broke (against 6 earlier runs on main) | gate: FAILED (new-failures 1 > 0)
+  merge, on the pull request                     history: 1 broke (against 6 earlier runs on main)
+  query history, on a developer's machine        history: nothing changed (0 runs recorded in the 7/merge stream; flakiness and duration verdicts need 5)
+  query failures, on a developer's machine       history: unknown - no earlier run in this stream to compare against · F
+  gate, on a developer's machine                 exit 1 history: nothing changed (0 runs recorded in the 7/merge stream; flakiness and duration verdicts need 5) | gate: FAILED (new-failures 1 > 0)
+  merge, on a developer's machine                history: nothing changed (0 runs recorded in the 7/merge stream; flakiness and duration verdicts need 5)
+
+=== partial-copied: HistoryPartialRun set, and the data file alone read by the gate, mergeable and not
+  mergeable: the run's console, the gate on its folder, the gate on the file alone history: 10 absent (against 6 earlier runs on main) / exit 0 history: 10 absent (against 6 earlier runs on main) | gate: passed / exit 0 history: nothing changed (against 6 earlier runs on main) | gate: passed | behaviour verdicts off
+  standard: the run's console, the gate on its folder, the gate on the file alone history: 10 absent (against 6 earlier runs on main) / exit 0 history: 10 absent (against 6 earlier runs on main) | gate: passed / exit 0 history: nothing changed (against 6 earlier runs on main) | gate: passed | behaviour verdicts off
+
+=== suites: reports of two suites that share a feature and a scenario name
+  merge                                          history: nothing changed (0 runs recorded in the main stream; flakiness and duration verdicts need 5)
+  ids in the two reports                         65b3fd54e2449bc0 b46d8cf418edc62a
+  ids in the merged report                       abcf2076ff4b2260 abcf2076ff4b2260
+
+=== matrix-hosts: an OS matrix with folders in random order, each leg saying its host; one scenario starts to fail on windows, and another swaps
+  merge, linux first                             history: 2 broke, 1 fixed, 2 flaky (against 7 earlier runs on main)
+  merge, windows first                           history: 1 broke, 2 flaky, 1 still failing (against 7 earlier runs on main)
+  gate on the merge, windows first               exit 1 history: 1 broke, 2 flaky, 1 still failing (against 7 earlier runs on main) | gate: FAILED (new-failures 1 > 0; flaky 2) | behaviour verdicts off
+  record                                         exit 0: recorded   gh:1008:1  suite  6 scenarios from 2 shards
+      gh:1001:1      suite    PPPFPP     attempts ------     shards 2 partial False
+      gh:1002:1      suite    PPPFPP     attempts ------     shards 2 partial False
+      gh:1003:1      suite    FPPPPP     attempts ------     shards 2 partial False
+      gh:1004:1      suite    PPPFPP     attempts ------     shards 2 partial False
+      gh:1005:1      suite    PPPFPP     attempts ------     shards 2 partial False
+      gh:1006:1      suite    FPPPPP     attempts ------     shards 2 partial False
+      gh:1007:1      suite    PPPFPP     attempts ------     shards 2 partial False
+      gh:1008:1      suite    PFPFPP     attempts ------     shards 2 partial False
+
+=== matrix-index: an OS matrix, windows first, each artifact named by its place in the matrix, as the wiki's recipe names them
+  merge, linux given first                       history: 2 broke, 1 fixed (against 7 earlier runs on main)
+  merge, windows given first                     history: 1 broke, 1 always failing (against 7 earlier runs on main)
+  merge of the folder                            history: 1 broke, 1 always failing (against 7 earlier runs on main)
+
+=== matrix: one suite run whole by two jobs (an OS matrix): a scenario always fails on one, and the folders sort at random
+  merge, linux first                             history: 2 flaky, 1 still failing (against 6 earlier runs on main)
+  merge, windows first                           history: 1 broke, 1 fixed, 2 flaky (against 6 earlier runs on main)
+      gh:1001:1      suite    PPFP       attempts ----       shards 2 partial False
+      gh:1002:1      suite    FPPP       attempts ----       shards 2 partial False
+      gh:1003:1      suite    PPFP       attempts ----       shards 2 partial False
+      gh:1004:1      suite    FPPP       attempts ----       shards 2 partial False
+      gh:1005:1      suite    PPFP       attempts ----       shards 2 partial False
+      gh:1006:1      suite    FPPP       attempts ----       shards 2 partial False
+
+=== rerun: GitHub's re-run failed jobs: shard b fails in attempt 1 and passes in attempt 2
+  merge a + b(2), not recorded                   (no history line)
+  merge b(2) + a, not recorded                   (no history line)
+  merge a + b(1) + b(2), not recorded            history: 1 broke, 2 new (against 6 earlier runs on main)
+  merge b(2) + b(1) + a, not recorded            history: 2 new (against 6 earlier runs on main)
+  record of attempt 1 (a, b(1))                  exit 0: recorded   gh:1007:1  suite  4 scenarios from 2 shards
+  record of attempt 2 (all three)                exit 0: duplicate  gh:1007:1  suite  4 scenarios from 2 shards  (already in the ledger) | recorded   gh:1007:2  suite  2 scenarios  partial
+      gh:1001:1      suite    PPPP       attempts ----       shards 2 partial False
+      gh:1002:1      suite    PPPP       attempts ----       shards 2 partial False
+      gh:1003:1      suite    PPPP       attempts ----       shards 2 partial False
+      gh:1004:1      suite    PPPP       attempts ----       shards 2 partial False
+      gh:1005:1      suite    PPPP       attempts ----       shards 2 partial False
+      gh:1006:1      suite    PPPP       attempts ----       shards 2 partial False
+      gh:1007:1      suite    PPFP       attempts ----       shards 2 partial False
+      gh:1007:2      suite    PP         attempts --         shards 1 partial True
+
+=== local-shards: two shards off CI, each with an id of its own
+      local-a-1      suite    PP         attempts --         shards 1 partial False
+      local-b-1      suite    PP         attempts --         shards 1 partial True
+      local-a-2      suite    PP         attempts --         shards 1 partial False
+      local-b-2      suite    PP         attempts --         shards 1 partial True
+      local-a-3      suite    PP         attempts --         shards 1 partial False
+      local-b-3      suite    PP         attempts --         shards 1 partial True
+      local-a-4      suite    PP         attempts --         shards 1 partial False
+      local-b-4      suite    PP         attempts --         shards 1 partial True
+      local-a-5      suite    PP         attempts --         shards 1 partial False
+      local-b-5      suite    PP         attempts --         shards 1 partial True
+      local-a-6      suite    PP         attempts --         shards 1 partial False
+      local-b-6      suite    PP         attempts --         shards 1 partial True
+  merge, not recorded                            history: 1 broke (against 12 earlier runs on local)
+  record                                         exit 0: recorded   local-a-7  suite  2 scenarios | recorded   local-b-7  suite  2 scenarios  partial
+  merge, recorded                                history: 1 still failing (against 14 earlier runs on local)
+
+=== re-merge: a merge of a merge and a third shard, against a merge of the three; and the last merge's output left in the folder
+  merge of the three                             (no history line)
+  merge of the merge of two, and the third       (no history line)
+  merge of the folder that holds the last merge  (no history line)
+    its rows                                     A one=P, A two=P, B one=P, B two=P, C one=P, C two=P
+  gate on the merge of a merge                   exit 0 history: nothing changed (against 6 earlier runs on main) | gate: passed | behaviour verdicts off
+
+=== disagree: two shards that set HistoryCountRuns and HistoryMinRuns differently
+  merge                                          (no history line)
+
+=== history-off: one shard ran with KRONIKOL_HISTORY=off
+  merge                                          history: 2 behaviour changed (against 6 earlier runs on main)
+
+=== keys: the root keys of the data file, in order: mergeable and not, options set and not, a first process and a second
+  mergeable, nothing set                         5765 bytes: formatVersion kronikolVersion mergeableFormatVersion suite startTime endTime features wholeTestVisualization componentRelationships internalFlowSegments wholeTestFlow ciMetadata background diagnostics environment
+    a second process of it                       5767 bytes: formatVersion kronikolVersion mergeableFormatVersion suite startTime endTime features wholeTestVisualization componentRelationships internalFlowSegments wholeTestFlow ciMetadata background diagnostics environment
+  mergeable, two options set                     5763 bytes: formatVersion kronikolVersion mergeableFormatVersion suite startTime endTime features wholeTestVisualization componentRelationships internalFlowSegments wholeTestFlow ciMetadata background diagnostics environment
+  standard, nothing set                          5388 bytes: formatVersion kronikolVersion suite startTime endTime ciMetadata environment features background diagnostics
+  standard, two options set                      5386 bytes: formatVersion kronikolVersion suite startTime endTime ciMetadata environment features background diagnostics

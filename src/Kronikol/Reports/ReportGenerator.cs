@@ -453,6 +453,19 @@ public static class ReportGenerator
         var runId = history?.Run.Id
                     ?? (string.IsNullOrWhiteSpace(options.HistoryRunId) ? HistoryRunBuilder.RunId(ciMetadata, runEndedAt) : options.HistoryRunId.Trim());
 
+        // What this process is among the processes of its run, by its tests and what became of them (#231). An ingest says what the tests ran on.
+        var host = HistoryHost.OfTheRun(environment);
+        var canBeShared = HistoryRunBuilder.CanBeShared(options.HistoryRunId, ciMetadata);
+        RanProcess? process = null;
+        try
+        {
+            process = RanProcess.Of(runId, runEndedAt, options.HtmlTestRunReportFileName, suite, host, features);
+        }
+        catch (Exception exception)
+        {
+            ReportDiagnosticsScope.Record(DiagnosticKind.Other, "this process's scenarios could not be told from those of an earlier process of its run", exception);
+        }
+
         // The last N runs are kept (RunRotation): the previous run's files move to runs/<run>/ before this
         // run writes any of its own. Here and nowhere earlier or later — after the zero-scenario guard, so
         // a discovery pass never rotates a real run away; after history, which is where the id comes from;
@@ -466,7 +479,25 @@ public static class ReportGenerator
             RunRotation.ResolveKeepRuns(options.KeepRuns, getEnv, onCi: ciMetadata is not null),
             options.HtmlTestRunReportFileName,
             testRunDataExtension,
-            PlannedFiles(options, history, specsDataExtension, testRunDataExtension, ciEnvironment)));
+            PlannedFiles(options, history, specsDataExtension, testRunDataExtension, ciEnvironment)) { At = runEndedAt, IdCanBeShared = canBeShared, Process = process });
+
+        // The processes of this run that wrote here before it (#231): a retry extension's first try, an earlier step of the job. This
+        // one's files take the place of theirs, so it says of each where it was kept and what it failed, for whoever reads the run
+        // from what this process leaves; and of itself what the next one needs, where one can follow it under the same id. A run does not fail over what it says of another.
+        RunManifest? handedOn = null;
+        try
+        {
+            handedOn = process?.After(EarlierProcess.WhereTheyAre(rotation.Before, CurrentReportsDirectory, runId));
+        }
+        catch (Exception exception)
+        {
+            ReportDiagnosticsScope.Record(DiagnosticKind.Other, "the processes of this run before this one could not be read against it, and are handed on as they were", exception);
+        }
+        var earlierProcesses = handedOn?.EarlierProcesses ?? rotation.Before;
+        var saysWhichItIs = canBeShared || rotation.Before.Count > 0;
+        if (history is not null)
+            (history.EarlierProcesses, history.Before, history.Host, history.ResultsHash, history.ProcessId, history.IsDrawnAgain) =
+                (earlierProcesses, rotation.Before, host, process?.Mark.ResultsHash, rotation.ProcessId, rotation.DrawnAs.Count > 0);
 
         // Whatever a host does to the directory before a run writes into it happens here, after the
         // previous run has been moved out of it and not before: `kronikol ingest --clean-attachments`
@@ -657,6 +688,9 @@ public static class ReportGenerator
 #pragma warning disable CS0618 // CompressTestRunReportPayloads: obsolete from 5.0.0 for the code that sets it, honoured by the JSON file until v6
         if (options.GenerateTestRunReportData)
         {
+            // Another report's processes have a file of their own.
+            var ofThisReport = EarlierProcess.Json(earlierProcesses.Where(p => p.Wrote(options.HtmlTestRunReportFileName)).Select(p => p with { Report = options.HtmlTestRunReportFileName, AlsoReports = [] }),
+                options.HtmlTestRunReportFileName, suite, host);
             if (options.GenerateMergeableData && options.TestRunReportDataFormat == DataFormat.Json)
             {
                 // dataLogs, not trackedLogs: the latter is null with internal-flow tracking off, and a
@@ -667,7 +701,7 @@ public static class ReportGenerator
                 {
                     var model = BuildRunMergeableModel(features, startRunTime, endRunTime, diagrams, dataLogs, perBoundarySegments, wholeTestSegments, ciMetadata, options, reportDiagnostics, suite, environment, attribution.Value, suppliedSpans?.Count, warmUp,
                         compressPayloads: !compressed && options.CompressTestRunReportPayloads, parties: parties, shapeTemplates: RunsTemplates(options), runIds: [runId], suiteFoundSince: RunSuite.FoundSince(options, suite),
-                        given: given with { ExpectedTestCount = options.ExpectedTestCount });
+                        given: given with { ExpectedTestCount = options.ExpectedTestCount }, earlierProcesses: ofThisReport);
                     if (compressed)
                         WriteCompressedReport(model, $"{options.HtmlTestRunReportFileName}.{testRunDataExtension}");
                     else
@@ -679,7 +713,7 @@ public static class ReportGenerator
             else
             {
                 Add($"{options.HtmlTestRunReportFileName}.{testRunDataExtension}", () => GenerateTestRunReportData(features, startRunTime, endRunTime, $"{options.HtmlTestRunReportFileName}.{testRunDataExtension}", options.TestRunReportDataFormat, diagrams, dataLogs, reportDiagnostics, options.TestRunReportFullStepDetail, ciMetadata, suite, environment, attribution.Value, options.CompressTestRunReportPayloads, warmUp,
-                    compressedFile: WritesCompressedReport(options), parties: parties, shapeTemplates: RunsTemplates(options), runIds: [runId], suiteFoundSince: RunSuite.FoundSince(options, suite)));
+                    compressedFile: WritesCompressedReport(options), parties: parties, shapeTemplates: RunsTemplates(options), runIds: [runId], suiteFoundSince: RunSuite.FoundSince(options, suite), earlierProcesses: ofThisReport));
             }
         }
 #pragma warning restore CS0618
@@ -932,7 +966,7 @@ public static class ReportGenerator
         // reached disk. Its presence therefore means "every output named here is in this directory", and
         // its absence — the previous one was removed before this run's first write — means the run did not
         // finish. Before the artifact publisher, which globs the directory and should find it.
-        WriteRunManifest(reportsDir, new RunManifest
+        var manifest = WriteRunManifest(reportsDir, new RunManifest
         {
             Run = runId,
             At = runEndedAt,
@@ -943,8 +977,21 @@ public static class ReportGenerator
             Partial = history?.Run.Partial,
             KronikolVersion = KronikolVersion,
             ServiceId = parties.ServiceId,
-            ServiceCard = serviceCard
-        });
+            ServiceCard = serviceCard,
+            // What the next process of this run needs of this one (#231).
+            ProcessId = rotation.ProcessId,
+            Report = options.HtmlTestRunReportFileName,
+            AlsoReports = rotation.DrawnAs,
+            Host = host,
+            Process = EarlierProcess.NumberAfter(earlierProcesses),
+            ResultsHash = handedOn?.ResultsHash,
+            TimesHash = handedOn?.TimesHash,
+            Ran = handedOn?.Ran,
+            Failures = handedOn?.Failures ?? [],
+            EarlierProcesses = earlierProcesses
+        }, saysWhichItIs);
+        // For the report of another name this process may write here next, whose Run.json takes this one's place.
+        RunRotation.Wrote(reportsDir, options.HtmlTestRunReportFileName, manifest);
 
         if (options.PublishCiArtifacts)
         {
@@ -1051,18 +1098,24 @@ public static class ReportGenerator
     /// every other output it costs a diagnostic when it cannot be written, never the run — and a run whose
     /// manifest is missing reads, correctly, as one that did not finish writing.
     /// </summary>
-    private static void WriteRunManifest(string reportsDirectory, RunManifest manifest)
+    /// <param name="reportsDirectory">The reports directory.</param>
+    /// <param name="manifest">The run, with what the next process of it needs of this one.</param>
+    /// <param name="saysWhichItIs">Whether the file has that: a run whose id no other process can have, and that no process was before, says nothing of the kind.</param>
+    /// <returns>The run with the files it wrote.</returns>
+    private static RunManifest WriteRunManifest(string reportsDirectory, RunManifest manifest, bool saysWhichItIs)
     {
         try
         {
             var (files, attachments) = RunFileCollector.Current?.Snapshot() ?? ([], []);
-            (manifest with { Files = files, Attachments = attachments }).Write(reportsDirectory);
+            manifest = manifest with { Files = files, Attachments = attachments };
+            (saysWhichItIs ? manifest : manifest with { ProcessId = null, Report = null, AlsoReports = [], Host = null, Process = null, ResultsHash = null, TimesHash = null, Ran = null, Failures = [], EarlierProcesses = [] }).Write(reportsDirectory);
         }
         catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or NotSupportedException)
         {
             ReportDiagnosticsScope.Record(DiagnosticKind.OutputFailure, $"Could not write {RunManifest.FileName}", exception);
             RunEndOutput.Current.Say($"⚠ WARNING: could not write {RunManifest.FileName}: {exception.GetType().Name}: {exception.Message}");
         }
+        return manifest;
     }
 
     /// <summary>The failure digest's two file names — the markdown an agent reads and its machine-readable twin.</summary>
@@ -5613,7 +5666,7 @@ public static class ReportGenerator
     internal static string GenerateTestRunReportData(Feature[] features, DateTime startTime, DateTime endTime, string fileName, DataFormat format, DefaultDiagramsFetcher.DiagramAsCode[]? diagrams, RequestResponseLog[]? trackedLogs, IReadOnlyList<DiagnosticEntry>? diagnostics, bool fullStepDetail, CiMetadata? ciMetadata, string? suite, RunEnvironment? environment,
         (Dictionary<string, List<string?>> StepPaths, Dictionary<string, List<ScenarioAnnotation>> Annotations)? attribution,
         bool compressPayloads = false, WarmUpResult? warmUp = null, bool compressedFile = false, PartyTable? parties = null,
-        IReadOnlyList<HistoryShapeTemplate>? shapeTemplates = null, IReadOnlyList<string>? runIds = null, string? suiteFoundSince = null)
+        IReadOnlyList<HistoryShapeTemplate>? shapeTemplates = null, IReadOnlyList<string>? runIds = null, string? suiteFoundSince = null, object[]? earlierProcesses = null)
     {
         var diagramLookup = diagrams?.ToLookup(d => d.TestRuntimeId, d => d.CodeBehind);
         // Diagram markers belong to the diagram, not the interaction list: exported as-is they read as
@@ -5627,9 +5680,9 @@ public static class ReportGenerator
         return format switch
         {
             // Every payload as text: the file is compressed whole (plans/REPORT_FORMAT_PLAN.md 4.2, Q14).
-            DataFormat.Json when compressedFile => WriteCompressedReport(BuildTestRunReportModel(features, startTime, endTime, diagramLookup, logLookup, diagnostics, fullStepDetail, durations, stepPaths, annotations, ciMetadata, suite, environment, compressPayloads: false, warmUp, parties, shapeTemplates, runIds, suiteFoundSince), fileName),
+            DataFormat.Json when compressedFile => WriteCompressedReport(BuildTestRunReportModel(features, startTime, endTime, diagramLookup, logLookup, diagnostics, fullStepDetail, durations, stepPaths, annotations, ciMetadata, suite, environment, compressPayloads: false, warmUp, parties, shapeTemplates, runIds, suiteFoundSince, earlierProcesses), fileName),
             // Streamed for the reason the mergeable file is (plans/LARGE_SHARDS_MERGE_PLAN.md 5.6).
-            DataFormat.Json => WriteFile(stream => SerializeReportJson(BuildTestRunReportModel(features, startTime, endTime, diagramLookup, logLookup, diagnostics, fullStepDetail, durations, stepPaths, annotations, ciMetadata, suite, environment, compressPayloads, warmUp, parties, shapeTemplates, runIds, suiteFoundSince), stream), fileName),
+            DataFormat.Json => WriteFile(stream => SerializeReportJson(BuildTestRunReportModel(features, startTime, endTime, diagramLookup, logLookup, diagnostics, fullStepDetail, durations, stepPaths, annotations, ciMetadata, suite, environment, compressPayloads, warmUp, parties, shapeTemplates, runIds, suiteFoundSince, earlierProcesses), stream), fileName),
             DataFormat.Xml => WriteFile(GenerateTestRunReportXml(features, startTime, endTime, diagramLookup, logLookup, diagnostics, durations, stepPaths, annotations, ciMetadata, suite, environment, warmUp, parties, shapeTemplates, runIds), fileName),
             DataFormat.Yaml => WriteFile(GenerateTestRunReportYaml(features, startTime, endTime, diagramLookup, logLookup, diagnostics, durations, stepPaths, annotations, ciMetadata, suite, environment, warmUp, parties, shapeTemplates, runIds), fileName),
             _ => throw new ArgumentOutOfRangeException(nameof(format))
@@ -5982,7 +6035,7 @@ public static class ReportGenerator
     /// The standard data file's model: what <see cref="SerializeReportJson(Dictionary{string, object}, Stream)"/> writes as JSON, and a compressed report
     /// streams into its file (plans/REPORT_FORMAT_PLAN.md 4.5).
     /// </summary>
-    private static Dictionary<string, object?> BuildTestRunReportModel(Feature[] features, DateTime startTime, DateTime endTime, ILookup<string, string>? diagramLookup, ILookup<string, RequestResponseLog>? logLookup, IReadOnlyList<DiagnosticEntry>? diagnostics = null, bool fullStepDetail = true, IReadOnlyDictionary<Guid, double>? durations = null, IReadOnlyDictionary<string, List<string?>>? stepPaths = null, IReadOnlyDictionary<string, List<ScenarioAnnotation>>? annotations = null, CiMetadata? ciMetadata = null, string? suite = null, RunEnvironment? environment = null, bool compressPayloads = false, WarmUpResult? warmUp = null, PartyTable? parties = null, IReadOnlyList<HistoryShapeTemplate>? shapeTemplates = null, IReadOnlyList<string>? runIds = null, string? suiteFoundSince = null)
+    private static Dictionary<string, object?> BuildTestRunReportModel(Feature[] features, DateTime startTime, DateTime endTime, ILookup<string, string>? diagramLookup, ILookup<string, RequestResponseLog>? logLookup, IReadOnlyList<DiagnosticEntry>? diagnostics = null, bool fullStepDetail = true, IReadOnlyDictionary<Guid, double>? durations = null, IReadOnlyDictionary<string, List<string?>>? stepPaths = null, IReadOnlyDictionary<string, List<ScenarioAnnotation>>? annotations = null, CiMetadata? ciMetadata = null, string? suite = null, RunEnvironment? environment = null, bool compressPayloads = false, WarmUpResult? warmUp = null, PartyTable? parties = null, IReadOnlyList<HistoryShapeTemplate>? shapeTemplates = null, IReadOnlyList<string>? runIds = null, string? suiteFoundSince = null, object[]? earlierProcesses = null)
     {
         var payloads = new ReportPayloads(compressPayloads);
         // Resolved ONCE and used for both the key and the ids under it. Writing `suite ?? RunSuite.Current`
@@ -6014,6 +6067,7 @@ public static class ReportGenerator
         AddSuiteFoundSinceJson(data, suiteFoundSince);
         AddPartiesJson(data, parties);
         AddShapeTemplatesJson(data, shapeTemplates);
+        data = NamingTheProcessesBefore(data, earlierProcesses);
 
         data["features"] = BuildFeaturesJsonModel(features, diagramLookup, logLookup, fullStepDetail, durations, stepPaths, annotations, resolvedSuite, payloads, warmUp);
         data["background"] = MapBackgroundJson(BackgroundAttribution.Summarise(logLookup?[TestIdentityScope.UnknownTestId], features), durations, payloads);
@@ -6091,6 +6145,11 @@ public static class ReportGenerator
                 // Beside stableId, which it shares with the run before it, and only in a merge of reports that ran one scenario twice.
                 if (s.RanAgain)
                     scenario = InsertAfter(scenario, "stableId", "ranAgain", true);
+
+                // Beside its error, and only on a failure a merge put back from what a later process of the run wrote down of it
+                // (#231), so a further merge knows that it made calls and which report holds them.
+                if (s.CallsUnknown)
+                    scenario = InsertAfter(scenario, "failureCause", "callsUnknown", true);
 
                 // Beside name, and only on a scenario whose name is shown as written (5.9.1, plans/REPORT_UI_FIXES_PLAN.md N4,
                 // N5), so every other scenario's bytes stay as they were; a merge reads it back and groups as this run did.
@@ -6184,7 +6243,8 @@ public static class ReportGenerator
         IReadOnlyList<HistoryShapeTemplate>? shapeTemplates = null,
         IReadOnlyList<string>? runIds = null,
         ReportConfigurationOptions? given = null,
-        string? suiteFoundSince = null)
+        string? suiteFoundSince = null,
+        object[]? earlierProcesses = null)
     {
         var diagramLookup = diagrams?.ToLookup(d => d.TestRuntimeId, d => d.CodeBehind);
 
@@ -6236,7 +6296,7 @@ public static class ReportGenerator
             stepPathsOverride: attribution?.StepPaths, annotationsOverride: attribution?.Annotations,
             suite: suite, environment: environment, compressPayloads: compressPayloads, warmUp: warmUp, parties: parties, shapeTemplates: shapeTemplates, runIds: runIds,
             reportOptions: ReportOptionsData.ToData(ReportOptionsData.NotAtDefault(given ?? options), options.PlantUmlServerBaseUrl ?? "", RecordingVersion),
-            suiteFoundSince: suiteFoundSince);
+            suiteFoundSince: suiteFoundSince, earlierProcesses: earlierProcesses);
     }
 
     /// <summary>The version a mergeable file names as the one that recorded its options: the number, without the commit.</summary>
@@ -6310,7 +6370,9 @@ public static class ReportGenerator
         IReadOnlyList<string>? runIds = null,
         IReadOnlyList<Merge.SuitePart>? suites = null,
         Dictionary<string, object?>? reportOptions = null,
-        string? suiteFoundSince = null)
+        string? suiteFoundSince = null,
+        object[]? earlierProcesses = null,
+        IReadOnlyList<string?>? lacksTestsOf = null)
     {
         var payloads = new ReportPayloads(compressPayloads);
         // A merge hands in the shards' marks, None included, and never has them recomputed here.
@@ -6370,16 +6432,29 @@ public static class ReportGenerator
 
         AddRunIdsJson(data, runIds);
         AddSuiteFoundSinceJson(data, suiteFoundSince);
-        AddSuitesJson(data, suites);
+        AddSuitesJson(data, suites, lacksTestsOf);
         AddPartiesJson(data, parties);
         AddShapeTemplatesJson(data, shapeTemplates);
+        data = NamingTheProcessesBefore(data, earlierProcesses);
+        // Of what the file holds: a suite that is not in it makes none that is there any less whole.
+        if (suites is { Count: > 0 } ? suites.Any(part => Lacks(part.Suite)) : Lacks(suite))
+            data = InsertAfter(data, "endTime", "partial", true);
 
         // What a merge cannot otherwise know: what the run was told its report looks like (plans/MERGE_AS_ONE_RUN_PLAN.md 6.1).
         if (reportOptions is not null)
             data[ReportOptionsData.Key] = reportOptions;
 
         return data;
+
+        bool Lacks(string? named) => lacksTestsOf?.Contains(string.IsNullOrEmpty(named) ? null : named, StringComparer.Ordinal) == true;
     }
+
+    /// <summary>
+    /// The processes of the file's run before its own (#231), as <see cref="EarlierProcess.Json(IEnumerable{EarlierProcess}, string?, string?, string?, bool, Func{string, string}?)"/>
+    /// gives them, before the features, so that whoever wants them alone need not read past those. A first process writes no key.
+    /// </summary>
+    private static Dictionary<string, object?> NamingTheProcessesBefore(Dictionary<string, object?> data, object[]? earlierProcesses) =>
+        earlierProcesses is { Length: > 0 } ? InsertAfter(data, "endTime", "earlierProcesses", earlierProcesses) : data;
 
     /// <summary>
     /// <c>runIds</c> (#230): the ids the file's run is recorded under in the history ledger, so that whoever has the file alone knows
@@ -6425,7 +6500,7 @@ public static class ReportGenerator
     /// <c>suites</c> (#152), only in a merged report that holds several suites: for each, under the names the root has them by, the runs its
     /// part is from. The root's own say it of all of them together, which is no suite's run.
     /// </summary>
-    private static void AddSuitesJson(Dictionary<string, object?> data, IReadOnlyList<Merge.SuitePart>? suites)
+    private static void AddSuitesJson(Dictionary<string, object?> data, IReadOnlyList<Merge.SuitePart>? suites, IReadOnlyList<string?>? lacksTestsOf)
     {
         if (suites is not { Count: > 0 })
             return;
@@ -6445,6 +6520,8 @@ public static class ReportGenerator
             AddSuiteFoundSinceJson(row, part.FoundSince);
             if (part.KronikolVersion is { Length: > 0 } version)
                 row["kronikolVersion"] = version;
+            if (lacksTestsOf?.Contains(part.Suite, StringComparer.Ordinal) == true)
+                row["partial"] = true;
             return row;
         }).ToArray();
     }
@@ -8278,7 +8355,56 @@ public static class ReportGenerator
                             ["runIds"] = new Dictionary<string, object?> { ["type"] = "array", ["description"] = "The ids its runs are recorded under in the history ledger, the newest last; empty where its reports do not say", ["items"] = new Dictionary<string, object?> { ["type"] = "string" } },
                             [ReportOptionsData.ExpectedTests] = new Dictionary<string, object?> { ["type"] = "integer", ["description"] = "How many tests the suite has, where its runs said (ReportConfigurationOptions.ExpectedTestCount). A merge that holds fewer writes no specifications" },
                             ["suiteFoundSince"] = new Dictionary<string, object?> { ["type"] = "string", ["description"] = "As at the root, for the suites it is true of" },
-                            ["kronikolVersion"] = new Dictionary<string, object?> { ["type"] = "string", ["description"] = "The oldest Kronikol that wrote one of its reports; absent where one does not say. The root's is that of the first report merged." }
+                            ["kronikolVersion"] = new Dictionary<string, object?> { ["type"] = "string", ["description"] = "The oldest Kronikol that wrote one of its reports; absent where one does not say. The root's is that of the first report merged." },
+                            ["partial"] = new Dictionary<string, object?> { ["type"] = "boolean", ["description"] = "As at the root, for the suites it is true of: what another one lacks makes this one no less whole" }
+                        }
+                    }
+                },
+                ["partial"] = new Dictionary<string, object?> { ["type"] = "boolean", ["description"] = "Present, and true, only in a merged report that is known not to hold all its runs ran: an earlier process of one ran scenarios that its own report alone has, and the merge was not given that. The report's diagnostics say which. A scenario that is not in the file was then not taken out of the suite, and its history reads none as absent. Where the file holds several suites, suites says which of them it is true of" },
+                ["earlierProcesses"] = new Dictionary<string, object?>
+                {
+                    ["type"] = "array",
+                    ["description"] = "The processes of the same run that wrote this report into the same folder before the one whose report this is, oldest first: a runner's retry extension, or an earlier step of the job. This report took the place of theirs, so each is written down with what it failed, and kronikol merge puts them back: from their own reports where those are kept beneath this one, else from this. Present only where there were any.",
+                    ["items"] = new Dictionary<string, object?>
+                    {
+                        ["type"] = "object",
+                        ["required"] = new[] { "process", "at", "scenarios", "failed" },
+                        ["properties"] = new Dictionary<string, object?>
+                        {
+                            ["process"] = new Dictionary<string, object?> { ["type"] = "integer", ["description"] = "Its number among the processes of the run that wrote into the folder, in the order they ran, the first 1. Those that wrote another report have numbers too" },
+                            ["id"] = new Dictionary<string, object?> { ["type"] = "string", ["description"] = "An id the process made up for itself, which tells it from one of another shard that ran the same tests to the same end in the same second. Absent where an older Kronikol wrote it" },
+                            ["directory"] = new Dictionary<string, object?> { ["type"] = "string", ["description"] = "Where the process's own files are kept, relative to the folder this report was written into. Absent where they are not", ["examples"] = new[] { "runs/gh_36540907767_1" } },
+                            ["at"] = new Dictionary<string, object?> { ["type"] = "string", ["format"] = "date-time", ["description"] = "When the process ended" },
+                            ["suite"] = new Dictionary<string, object?> { ["type"] = "string", ["description"] = "Its suite, where that is not this report's: a leg of the run of its own, and no earlier try of this one. Empty where it resolved none" },
+                            ["host"] = new Dictionary<string, object?> { ["type"] = "string", ["description"] = "What it ran on (the runtime's version, the system and the architecture), where that is not what this report's tests ran on: another target framework is a leg of its own too", ["examples"] = new[] { "net8.0 linux x64" } },
+                            ["scenarios"] = new Dictionary<string, object?> { ["type"] = "integer", ["description"] = "How many scenarios it ran" },
+                            ["failed"] = new Dictionary<string, object?> { ["type"] = "integer", ["description"] = "How many of them failed" },
+                            ["resultsHash"] = new Dictionary<string, object?> { ["type"] = "string", ["description"] = "A hash of its scenarios' ids and of which of them failed, which tells it from a process of another shard that ended in the same second. Absent where nothing says" },
+                            ["timesHash"] = new Dictionary<string, object?> { ["type"] = "string", ["description"] = "A hash of how long each of them took, for the same. Absent where nothing says" },
+                            ["passedAlone"] = new Dictionary<string, object?> { ["type"] = "integer", ["description"] = "How many of the scenarios it passed no later process of the run, this one included, has passed or failed since. Absent where nothing says" },
+                            ["skippedAlone"] = new Dictionary<string, object?> { ["type"] = "integer", ["description"] = "How many of those it skipped no later one has run since. Absent where there are none" },
+                            ["testIdsHold"] = new Dictionary<string, object?> { ["type"] = "boolean", ["description"] = "Present, and true, only where a test of its suite was seen to keep the id its framework gave it from one process to the next: another testId is then another test" },
+                            ["failures"] = new Dictionary<string, object?>
+                            {
+                                ["type"] = "array",
+                                ["description"] = "What it failed, by feature and name. Absent where it failed nothing",
+                                ["items"] = new Dictionary<string, object?>
+                                {
+                                    ["type"] = "object",
+                                    ["required"] = new[] { "stableId", "feature", "name" },
+                                    ["properties"] = new Dictionary<string, object?>
+                                    {
+                                        ["stableId"] = new Dictionary<string, object?> { ["type"] = "string", ["description"] = "The scenario's stableId" },
+                                        ["testId"] = new Dictionary<string, object?> { ["type"] = "string", ["description"] = "A hash of the id the framework gave its test, which tells two rows that share a stableId apart" },
+                                        ["feature"] = new Dictionary<string, object?> { ["type"] = "string", ["description"] = "Its feature's name" },
+                                        ["name"] = new Dictionary<string, object?> { ["type"] = "string", ["description"] = "Its name" },
+                                        ["error"] = new Dictionary<string, object?> { ["type"] = "string", ["description"] = "The first 200 characters of its error, for the first 1,000 of them" },
+                                        ["attempt"] = new Dictionary<string, object?> { ["type"] = "integer", ["description"] = "The tries it took in that process, where the runner made more than one" },
+                                        ["neverEnded"] = new Dictionary<string, object?> { ["type"] = "boolean", ["description"] = "Present, and true, only for a test the runner never gave a result, on a host that has such reported as failed" },
+                                        ["ranAgainBy"] = new Dictionary<string, object?> { ["type"] = "integer", ["description"] = "The number of the first later process of the run that passed or failed it since, this report's own where no entry has it. Absent where none did" }
+                                    }
+                                }
+                            }
                         }
                     }
                 },
@@ -8462,6 +8588,7 @@ public static class ReportGenerator
                                         ["errorMessage"] = new Dictionary<string, object?> { ["type"] = new[] { "string", "null" }, ["description"] = "The failure message the framework reported, when the scenario failed" },
                                         ["errorStackTrace"] = new Dictionary<string, object?> { ["type"] = new[] { "string", "null" }, ["description"] = "The stack trace the framework reported, when the scenario failed" },
                                         ["failureCause"] = new Dictionary<string, object?> { ["type"] = new[] { "string", "null" }, ["description"] = "The framework's CLASSIFICATION of the failure (xUnit v3: Assertion, Exception, Timeout, Other; MSTest: the exception type name), null where the framework does not classify. A category, not a cause - it says an assertion failed, never which one - so it is never a grouping key" },
+                                        ["callsUnknown"] = new Dictionary<string, object?> { ["type"] = "boolean", ["description"] = "Present, and true, only on a failure of a merged report that an earlier process of its run had, and whose own report the merge was not given: its steps and calls are not in this file, and description says which report holds them. Its history reads no behaviour verdict" },
                                         ["tags"] = new Dictionary<string, object?> { ["type"] = "array", ["description"] = "The scenario's own tags (in Gherkin its own, its rule's and its Examples block's); its effective tags are its feature's, then these. A file written before 5.0.0 holds labels and categories here instead", ["items"] = new Dictionary<string, object?> { ["type"] = "string" } },
                                         ["rule"] = new Dictionary<string, object?> { ["type"] = new[] { "string", "null" }, ["description"] = "Gherkin Rule grouping this scenario belongs to" },
                                         ["attempt"] = new Dictionary<string, object?> { ["type"] = new[] { "integer", "null" }, ["description"] = "Which run of this scenario produced the result, when the runner retries: 1 for the first, 2 for the first retry. 1-based, so the report's retry badge reads retry 1 for a second attempt (Cucumber's own wire value is 0-based). Null where the runner reports nothing about attempts." },

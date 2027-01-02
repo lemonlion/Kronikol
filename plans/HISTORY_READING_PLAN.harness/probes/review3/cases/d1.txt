@@ -1,0 +1,13 @@
+case D1 two target frameworks in one folder, then two projects, one of which names no suite
+run one a=P,b=P host=net8.0_linux_x64
+run one a=P,b=P minute=1 host=net10.0_linux_x64
+run two m=P suite=Alpha.Tests
+run three m=P suite=none found=-
+rawmerge one two three -o out/Combined.html
+diags out Combined
+case D2 control: one target framework
+run one a=P,b=P minute=1 host=net10.0_linux_x64
+run two m=P suite=Alpha.Tests
+run three m=P suite=none found=-
+rawmerge one two three -o out/Combined.html
+diags out Combined

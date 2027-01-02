@@ -1,0 +1,19 @@
+case J5 the merged file of two suites is imported; Alpha is whole, Shop's first step is not there
+run alpha 20*a=P suite=Alpha.Tests
+run shop s=P,t=P
+run shop u=P minute=1
+alone alpha art/alpha
+alone shop art/shop
+rawmerge art -o out/Combined.html
+import out/Combined.krkl
+ledger
+case J6 a process that left its fragment alone, after a green one
+run job a=P,z=P
+run job q=F!bang minute=1 wrote=fragment
+import job
+ledger
+noledger
+record job
+ledger
+mergedon 7
+merge out job

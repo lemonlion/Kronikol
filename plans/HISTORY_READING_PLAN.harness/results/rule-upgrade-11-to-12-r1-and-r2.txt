@@ -1,0 +1,6 @@
+Three runs by 5.34.2 (rule 11), recorded by 5.35.2, and a fourth with a real change (rule 12).
+
+5.35.2's library, 5.35.2's merge:         (no history line: nothing changed)
+the prototype's library and its merge:    history: 1 behaviour changed (3 runs recorded in the main stream; flakiness and duration verdicts need 5)
+the run's own line, by the prototype's gate on its folder:
+                                          history: 1 behaviour changed (3 runs recorded in the main stream; flakiness and duration verdicts need 5)

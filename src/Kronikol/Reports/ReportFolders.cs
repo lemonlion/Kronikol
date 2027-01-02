@@ -127,6 +127,13 @@ public static class ReportFolders
     }
 
     /// <summary>
+    /// The folders under <c>runs/</c> of a reports directory, those a rotation has not finished left out, whether or not they say which run
+    /// they hold: an artifact of the reports alone has no <c>Run.json</c> in them. Never throws.
+    /// </summary>
+    internal static IReadOnlyList<string> KeptFolders(string reportsDirectory) =>
+        [.. RunDirectories(reportsDirectory).Where(directory => !IsIncoming(directory)).Order(StringComparer.Ordinal)];
+
+    /// <summary>
     /// What an interrupted rotation left under <c>runs/</c>, as full paths: staging directories
     /// (<see cref="IncomingPrefix"/>), and directories with no readable <c>Run.json</c>. Nothing prunes
     /// these and nothing offers them to <c>--run</c>; <c>kronikol history doctor</c> names them so that a

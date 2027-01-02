@@ -1,0 +1,43 @@
+case E8 two report names, one process killed while it wrote
+run job c=P report=Contract
+run job a=F!boom,b=P minute=1 report=Unit
+run job c=P minute=2 report=Contract wrote=data+fragment+other
+run job z=P minute=3 report=Unit
+before job
+merge out job
+alone job art Unit
+merge out2 art
+record job
+ledger
+noledger
+import job
+ledger
+case E8b the killed one had written its fragment alone
+run job c=P report=Contract
+run job a=F!boom,b=P minute=1 report=Unit
+run job c=P minute=2 report=Contract wrote=fragment
+run job z=P minute=3 report=Unit
+merge out job
+case E8c the last one runs a again and passes it
+run job c=P report=Contract
+run job a=F!boom,b=P minute=1 report=Unit
+run job c=P minute=2 report=Contract wrote=data+fragment+other
+run job a=P minute=3 report=Unit
+merge out job
+record job
+ledger
+case E8d the last one fails it again
+run job c=P report=Contract
+run job a=F!boom,b=P minute=1 report=Unit
+run job c=P minute=2 report=Contract wrote=data+fragment+other
+run job a=F minute=3 report=Unit
+merge out job
+case E9 import, a step's report beside, other report names between
+run job z=P,y=P report=Unit
+run job c=P minute=1 report=Contract
+run job a=F!boom,b=P minute=2 report=Unit
+movefile job/Unit.krkl job/step1.krkl
+run job a=P minute=3 report=Unit
+merge out job
+import job
+ledger

@@ -1,0 +1,47 @@
+  retry-one-id                     own [1 flaky, 1 always failing (3 runs recorded in the main stream]
+                                   merge [1 flaky, 1 always failing (3 runs recorded in the main stream]  1 of 3 positions
+  shared-id-two-tests              own [nothing changed (3 runs recorded in the main stream]
+                                   merge [nothing changed (3 runs recorded in the main stream]  1 of 3 positions
+  defaulted                        own [nothing changed (3 runs recorded in the main stream]
+                                   merge [1 fixed (3 runs recorded in the main stream]  1 of 3 positions
+  partial                          own [nothing changed (3 runs recorded in the main stream]
+                                   merge [1 absent (3 runs recorded in the main stream]  19 of 19 positions
+  partial-false                    own [10 absent (3 runs recorded in the main stream]
+                                   merge [nothing changed (3 runs recorded in the main stream]  10 of 10 positions
+  rules-two-shards-differ          own [nothing changed (3 runs recorded in the main stream]
+                                   merge [nothing changed (3 runs recorded in the main stream]  0 of 4 positions
+  error-keys                       own [1 always failing (3 runs recorded in the main stream]
+                                   merge [1 always failing (3 runs recorded in the main stream]  1 of 2 positions
+  two-suites                       own [nothing changed (3 runs recorded in the main stream]
+                                   merge [nothing changed (0 runs recorded in the main stream]  4 of 8 positions
+  retry-one-id-7                   own [1 flaky, 1 always failing (against 6 earlier runs on main)]
+                                   merge [1 flaky, 1 always failing (against 6 earlier runs on main)]  1 of 3 positions
+  count-7                          own [1 behaviour changed (against 6 earlier runs on main)]
+                                   merge [nothing changed (against 6 earlier runs on main)]  1 of 2 positions
+  reorder-7                        own [nothing changed (against 6 earlier runs on main)]
+                                   merge [nothing changed (against 6 earlier runs on main)]  1 of 2 positions
+  run-id-record-first              own [1 broke (3 runs recorded in the main stream]
+                                   merge [1 still failing (4 runs recorded in the main stream]  0 of 1 positions
+  rules-last-shard-diverges        own [nothing changed (3 runs recorded in the main stream]
+                                   merge [nothing changed (3 runs recorded in the main stream]  2 of 4 positions
+  history-branch                   own [1 behaviour changed (3 runs recorded in the main stream]
+                                   merge [nothing changed (0 runs recorded in the topic stream]  1 of 2 positions
+  retry-process                    own [1 flaky (3 runs recorded in the main stream]
+                                   merge [1 flaky (3 runs recorded in the main stream]  1 of 2 positions
+  retry-process-failed-only        own [1 flaky (3 runs recorded in the main stream]
+                                   merge [1 flaky (3 runs recorded in the main stream]  1 of 2 positions
+  rerun-failed-job                 own [nothing changed (3 runs recorded in the main stream]
+                                   merge [nothing changed (3 runs recorded in the main stream]  2 of 4 positions
+  rerun-failed-job-record-first    own [nothing changed (3 runs recorded in the main stream]
+                                   merge [nothing changed (3 runs recorded in the main stream]  2 of 4 positions
+  pr-branch-no-base                own [1 behaviour changed (3 runs recorded in the main stream]
+                                   merge [nothing changed (0 runs recorded in the 7/merge stream]  1 of 2 positions
+  flaky-min-runs-4                 own [1 fixed, 1 flaky (against 3 earlier runs on main)]
+                                   merge [1 fixed (3 runs recorded in the main stream]  1 of 2 positions
+  history-shapes-off               own [nothing changed (3 runs recorded in the main stream]
+                                   merge [nothing changed (3 runs recorded in the main stream]  0 of 2 positions
+  history-durations-off            own [nothing changed (3 runs recorded in the main stream]
+                                   merge [nothing changed (3 runs recorded in the main stream]  0 of 2 positions
+  slower                           own [nothing changed (against 3 earlier runs on main)]
+                                   merge [nothing changed (3 runs recorded in the main stream]  2 of 2 positions
+38 of 61 cases: the merge reads as the run's own line does, on every field

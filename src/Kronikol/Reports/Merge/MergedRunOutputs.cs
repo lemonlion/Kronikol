@@ -267,7 +267,7 @@ public static class MergedRunOutputs
         {
             // A suite's name is a report's word, so it is said as text is, with nothing in it a CI would act on.
             if (Lacking(report, options) is { } lacking)
-                said.Say($"Specifications not written: {lacking}. A shard's report is missing, or its run held a part of the suite.");
+                said.Say($"Specifications not written: {lacking}.");
             else
                 WriteSpecifications();
         }
@@ -337,16 +337,20 @@ public static class MergedRunOutputs
     }
 
     /// <summary>
-    /// What the merge holds too little of to describe, as a clause, or null: each suite that its reports have a part of, or the whole, where the caller
-    /// says how many tests it has and the reports' own numbers do not come to that.
+    /// What the merge holds too little of to describe, and why, or null: each suite that its reports have a part of, or the whole, where the caller
+    /// says how many tests it has and the reports' own numbers do not come to that. And whatever number they give, as a retry can give that of the tests it
+    /// was to run alone, a merge can know that a run it was given had tests that are in none of its reports (<see cref="MergeableReport.LacksTestsOf"/>).
     /// </summary>
     private static string? Lacking(MergeableReport report, ReportConfigurationOptions options)
     {
+        const string why = ". A shard's report is missing, or its run held a part of the suite";
         if (options.ExpectedTestCount?.Invoke() is not { } asked || asked == report.TestsOfItsSuites)
-            return report.Incomplete.Count == 0 ? null : string.Join("; ", report.Incomplete.Select(suite => $"{(suite.Suite is null ? "the merged reports hold" : $"{suite.Suite}:")} {suite.Held} of {suite.Expected} tests"));
+            return report.Incomplete.Count > 0
+                ? string.Join("; ", report.Incomplete.Select(suite => $"{(suite.Suite is null ? "the merged reports hold" : $"{suite.Suite}:")} {suite.Held} of {suite.Expected} tests")) + why
+                : report.LacksTestsOf.Count > 0 ? "the merged reports lack tests that an earlier process of their run had" : null;
 
         var held = report.Features.Sum(f => f.Scenarios.Count(s => s is { NotATest: false, RanAgain: false }));
-        return held < asked ? $"the merged reports hold {held} of {asked} tests" : null;
+        return held < asked ? $"the merged reports hold {held} of {asked} tests{why}" : null;
     }
 
     /// <summary>
