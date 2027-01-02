@@ -1,0 +1,257 @@
+# Kronikol.Extensions.Spanner 5.35.2+ba664232d3e7669d41d96dfd4a2cd86e60c65b71, Kronikol 5.35.2+ba664232d3e7669d41d96dfd4a2cd86e60c65b71
+# server: Google's Cloud Spanner emulator at 127.0.0.1:19310
+# Google.Cloud.Spanner.Data 5.12.0, EF Core provider 4.0.0, .NET 10.0.16
+
+######## Detailed
+
+== mutations: an insert of every type
+  sent     async Commit { "transactionId": "MTc5ODQxMDA3NzEwODk0Nw==", "mutations": [ { "insert": { "table": "Everything", "columns": [ "Id", "Name", "Price", "Ratio", "NotNumber", "Active", "Born", "HappenedAt", "Blob", "Doc", "Tags", "Nums", "Missing" ], "values": [ [ "1", "Ann O'Neil, \"A\"\nsecond line", "12.5", 0.25, "NaN", true, "1990-02-03", "2026-12-27T10:11:12Z", "AQIDBA==", "{\"a\": 1, \"b\": [true, null]}", [ "red", "blue" ], [ "1", null, "3" ], null ] ] } } ], }
+  request  [INSERT INTO Everything] spanner:///Everything
+             INSERT Everything
+  response [INSERT INTO Everything] spanner:///Everything
+             Committed at 2026-12-27T22:21:19.2320960+00:00
+
+== mutations: three tables and two rows of one, in one transaction
+  sent     async Commit { "transactionId": "MTc5ODQxMDA3NzEwODk0OA==", "mutations": [ { "insert": { "table": "Orders", "columns": [ "CustomerId", "OrderId", "Status" ], "values": [ [ "cust-7", "1", "new" ] ] } }, { "insert": { "table": "Orders", "columns": [ "CustomerId", "OrderId", "Status" ], "values": [ [ "cust-7", "2", "new" ] ] } }, { "insertOrUpdate": { "table": "Customers", "columns": [ "CustomerId", "Email" ], "values": [ [ "cust-7", "ann@example.com" ] ] } } ], }
+  request  [INSERT INTO Orders] spanner:///Orders
+             INSERT Orders; INSERT Orders; UPSERT Customers
+  response [INSERT INTO Orders] spanner:///Orders
+             Committed at 2026-12-27T22:21:19.3220650+00:00
+
+== mutations: an update
+  sent     async Commit { "transactionId": "MTc5ODQxMDA3NzEwODk0OQ==", "mutations": [ { "update": { "table": "Orders", "columns": [ "CustomerId", "OrderId", "Status" ], "values": [ [ "cust-7", "1", "paid" ] ] } } ], }
+  request  [UPDATE Orders] spanner:///Orders
+             UPDATE Orders
+  response [UPDATE Orders] spanner:///Orders
+             Committed at 2026-12-27T22:21:19.3727020+00:00
+
+== mutations: a delete by key
+  sent     async Commit { "transactionId": "MTc5ODQxMDA3NzEwODk1MA==", "mutations": [ { "delete": { "table": "Orders", "keySet": { "keys": [ [ "cust-7", "2" ] ] } } } ], }
+  request  [DELETE FROM Orders] spanner:///Orders
+             DELETE Orders
+  response [DELETE FROM Orders] spanner:///Orders
+             Committed at 2026-12-27T22:21:19.4338770+00:00
+
+== mutations: a delete by range, and of all
+  sent     async Commit { "transactionId": "MTc5ODQxMDA3NzEwODk1MQ==", "mutations": [ { "delete": { "table": "Orders", "keySet": { "ranges": [ { "startClosed": [ "cust-8", "1" ], "endOpen": [ "cust-8", "9" ] } ] } } } ], }
+  sent     async Commit { "transactionId": "MTc5ODQxMDA3NzEwODk1Mg==", "mutations": [ { "delete": { "table": "Customers", "keySet": { "all": true } } } ], }
+  request  [DELETE FROM Orders] spanner:///Orders
+             DELETE Orders
+  response [DELETE FROM Orders] spanner:///Orders
+             Committed at 2026-12-27T22:21:19.5216260+00:00
+  request  [DELETE FROM Customers] spanner:///Customers
+             DELETE Customers
+  response [DELETE FROM Customers] spanner:///Customers
+             Committed at 2026-12-27T22:21:19.5692250+00:00
+
+== statement: DML with parameters
+  the application was told 1 row(s) changed
+  sent     strm  ExecuteStreamingSql { "sql": "UPDATE Orders SET Status = @status WHERE CustomerId = @customerId AND OrderId = @orderId", "params": { "status": "sent", "customerId": "cust-7", "orderId": "1" }, "paramTypes": { "status": { "code": "STRING" }, "customerId": { "code": "STRING" }, "orderId": { "code": "INT64" } }, "queryOptions": { }, }
+  sent           the server streamed 1 message(s), 0 ending in a split value, 0 column(s), stats { "rowCountExact": "1" }
+  proposed   1 rows affected
+  sent     async Commit { "transactionId": "MTc5ODQxMDA3NzEwODk1Mw==", }
+  request  [UPDATE Orders] spanner:///Orders
+             UPDATE Orders SET Status = @status WHERE CustomerId = @customerId AND OrderId = @orderId
+  response [UPDATE Orders] spanner:///Orders
+             0 rows
+  request  [Commit] spanner:///p222113218
+             Commit (no mutations)
+  response [Commit] spanner:///p222113218
+             Committed at 2026-12-27T22:21:19.9724740+00:00
+
+== statement: a query with a parameter, an array and a null
+  sent     strm  ExecuteStreamingSql { "sql": "SELECT OrderId, Status FROM Orders WHERE CustomerId = @customerId AND OrderId IN UNNEST(@ids) AND (@gone IS NULL)", "params": { "customerId": "cust-7", "ids": [ "1", "2", "3" ], "gone": null }, "paramTypes": { "customerId": { "code": "STRING" }, "ids": { "code": "ARRAY", "arrayElementType": { "code": "INT64" } }, "gone": { "code": "STRING" } }, "queryOptions": { }, }
+  sent           the server streamed 1 message(s), 0 ending in a split value, 2 column(s)
+  proposed   1 row [OrderId, Status]
+             {OrderId: 1, Status: sent}
+  request  [SELECT FROM Orders] spanner:///Orders
+             SELECT OrderId, Status FROM Orders WHERE CustomerId = @customerId AND OrderId IN UNNEST(@ids) AND (@gone IS NULL)
+  response [SELECT FROM Orders] spanner:///Orders
+             1 row [OrderId, Status]
+             {OrderId: 1, Status: sent}
+
+== statement: rows holding an array, a null and bytes, read back
+  sent     strm  ExecuteStreamingSql { "sql": "SELECT Id, Name, Tags, Nums, Blob, Missing, NotNumber FROM Everything WHERE Id = 1", "queryOptions": { }, }
+  sent           the server streamed 1 message(s), 0 ending in a split value, 7 column(s)
+  proposed   1 row [Id, Name, Tags, Nums, Blob, Missing, NotNumber]
+             {Id: 1, Name: Ann O'Neil, "A"
+             second line, Tags: [red, blue], Nums: [1, null, 3], Blob: AQIDBA==, Missing: null, NotNumber: NaN}
+  request  [SELECT FROM Everything] spanner:///Everything
+             SELECT Id, Name, Tags, Nums, Blob, Missing, NotNumber FROM Everything WHERE Id = 1
+  response [SELECT FROM Everything] spanner:///Everything
+             1 row [Id, Name, Tags, Nums, Blob, Missing, NotNumber]
+             {Id: 1, Name: Ann O'Neil, "A"
+             second line, Tags: [2 items], Nums: [3 items], Blob: AQIDBA==, Missing: null, NotNumber: NaN}
+
+== chunk: three rows read back, the first and second with 2 MB of text
+  the application read 3 rows
+  sent     strm  ExecuteStreamingSql { "sql": "SELECT Id, Name, Active FROM Everything WHERE Id \u003e 10 AND Id \u003c 20 ORDER BY Id", "queryOptions": { }, }
+  sent           the server streamed 4 message(s), 3 ending in a split value, 3 column(s)
+  proposed   3 rows [Id, Name, Active]
+             {Id: 11, Name: b x 500... (2000000 chars), Active: true}
+             {Id: 12, Name: c x 500... (2000000 chars), Active: true}
+             {Id: 13, Name: ddd, Active: true}
+  the trap   the first text now holds 1,048,532 characters in the client's own message; joined from the messages kept: 3 rows [Id, Name, Active]
+             {Id: 11, Name: b x 500... (2000000 chars), Active: true}
+             {Id: 12, Name: c x 500... (2000000 chars), Active: true}
+             {Id: 13, Name: ddd, Active: true}
+  request  [INSERT INTO Everything] spanner:///Everything
+             INSERT Everything
+  response [INSERT INTO Everything] spanner:///Everything
+             Committed at 2026-12-27T22:21:20.5645170+00:00
+  request  [INSERT INTO Everything] spanner:///Everything
+             INSERT Everything
+  response [INSERT INTO Everything] spanner:///Everything
+             Committed at 2026-12-27T22:21:20.7692790+00:00
+  request  [INSERT INTO Everything] spanner:///Everything
+             INSERT Everything
+  response [INSERT INTO Everything] spanner:///Everything
+             Committed at 2026-12-27T22:21:20.8732320+00:00
+  request  [SELECT FROM Everything] spanner:///Everything
+             SELECT Id, Name, Active FROM Everything WHERE Id > 10 AND Id < 20 ORDER BY Id
+  response [SELECT FROM Everything] spanner:///Everything
+             4 rows [Id, Name, Active]
+             {Id: 11, Name: bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb... (1048532 chars), Active: bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb... (951468 chars)}
+             {Id: true, Name: 12, Active: cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc... (97098 chars)}
+             {Id: cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc... (1048576 chars), Name: cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc... (854326 chars), Active: true}
+             {Id: 13, Name: ddd, Active: true}
+
+== batch: two DML statements
+  sent     async ExecuteBatchDml { "statements": [ { "sql": "UPDATE Orders SET Status = @p0 WHERE CustomerId = @p1 AND OrderId = @p2", "params": { "p0": "done", "p1": "cust-7", "p2": "1" }, "paramTypes": { "p0": { "code": "STRING" }, "p1": { "code": "STRING" }, "p2": { "code": "INT64" } } }, { "sql": "UPDATE Orders SET Status = @p0 WHERE CustomerId = @p1 AND OrderId = @p2", "params": { "p0": "done", "p1": "cust-7", "p2": "2" }, "paramTypes": { "p0": { "code": "STRING" }, "p1": { "code": "STRING" }, "p2": { "code": "INT64" } } } ], }
+  sent     async Commit { "transactionId": "MTc5ODQxMDA3NzEwODk2MA==", }
+  request  [BatchDml] spanner:///p222113218
+             UPDATE Orders SET Status = @p0 WHERE CustomerId = @p1 AND OrderId = @p2
+             UPDATE Orders SET Status = @p0 WHERE CustomerId = @p1 AND OrderId = @p2
+  response [BatchDml] spanner:///p222113218
+             2 statements [1 row, 0 rows]
+  request  [Commit] spanner:///p222113218
+             Commit (no mutations)
+  response [Commit] spanner:///p222113218
+             Committed at 2026-12-27T22:21:21.2345830+00:00
+
+######## Raw
+
+== mutations: an insert of every type
+  sent     async Commit { "transactionId": "MTc5ODQxMDA3NzEwODk2MQ==", "mutations": [ { "insert": { "table": "Everything", "columns": [ "Id", "Name", "Price", "Ratio", "NotNumber", "Active", "Born", "HappenedAt", "Blob", "Doc", "Tags", "Nums", "Missing" ], "values": [ [ "101", "Ann O'Neil, \"A\"\nsecond line", "12.5", 0.25, "NaN", true, "1990-02-03", "2026-12-27T10:11:12Z", "AQIDBA==", "{\"a\": 1, \"b\": [true, null]}", [ "red", "blue" ], [ "1", null, "3" ], null ] ] } } ], }
+  request  [Insert] spanner:///p222113218/Everything
+             INSERT Everything
+  response [Insert] spanner:///p222113218/Everything
+             { "commitTimestamp": "2026-12-27T22:21:21.358752Z" }
+
+== mutations: three tables and two rows of one, in one transaction
+  sent     async Commit { "transactionId": "MTc5ODQxMDA3NzEwODk2Mg==", "mutations": [ { "insert": { "table": "Orders", "columns": [ "CustomerId", "OrderId", "Status" ], "values": [ [ "cust-7", "101", "new" ] ] } }, { "insert": { "table": "Orders", "columns": [ "CustomerId", "OrderId", "Status" ], "values": [ [ "cust-7", "102", "new" ] ] } }, { "insertOrUpdate": { "table": "Customers", "columns": [ "CustomerId", "Email" ], "values": [ [ "cust-7", "ann@example.com" ] ] } } ], }
+  request  [Insert] spanner:///p222113218/Orders
+             INSERT Orders; INSERT Orders; UPSERT Customers
+  response [Insert] spanner:///p222113218/Orders
+             { "commitTimestamp": "2026-12-27T22:21:21.478662Z" }
+
+== mutations: an update
+  sent     async Commit { "transactionId": "MTc5ODQxMDA3NzEwODk2Mw==", "mutations": [ { "update": { "table": "Orders", "columns": [ "CustomerId", "OrderId", "Status" ], "values": [ [ "cust-7", "101", "paid" ] ] } } ], }
+  request  [Update] spanner:///p222113218/Orders
+             UPDATE Orders
+  response [Update] spanner:///p222113218/Orders
+             { "commitTimestamp": "2026-12-27T22:21:21.547935Z" }
+
+== mutations: a delete by key
+  sent     async Commit { "transactionId": "MTc5ODQxMDA3NzEwODk2NA==", "mutations": [ { "delete": { "table": "Orders", "keySet": { "keys": [ [ "cust-7", "102" ] ] } } } ], }
+  request  [Delete] spanner:///p222113218/Orders
+             DELETE Orders
+  response [Delete] spanner:///p222113218/Orders
+             { "commitTimestamp": "2026-12-27T22:21:21.662635Z" }
+
+== mutations: a delete by range, and of all
+  sent     async Commit { "transactionId": "MTc5ODQxMDA3NzEwODk2NQ==", "mutations": [ { "delete": { "table": "Orders", "keySet": { "ranges": [ { "startClosed": [ "cust-8", "1" ], "endOpen": [ "cust-8", "9" ] } ] } } } ], }
+  sent     async Commit { "transactionId": "MTc5ODQxMDA3NzEwODk2Ng==", "mutations": [ { "delete": { "table": "Customers", "keySet": { "all": true } } } ], }
+  request  [Delete] spanner:///p222113218/Orders
+             DELETE Orders
+  response [Delete] spanner:///p222113218/Orders
+             { "commitTimestamp": "2026-12-27T22:21:21.789969Z" }
+  request  [Delete] spanner:///p222113218/Customers
+             DELETE Customers
+  response [Delete] spanner:///p222113218/Customers
+             { "commitTimestamp": "2026-12-27T22:21:21.890652Z" }
+
+== statement: DML with parameters
+  the application was told 1 row(s) changed
+  sent     strm  ExecuteStreamingSql { "sql": "UPDATE Orders SET Status = @status WHERE CustomerId = @customerId AND OrderId = @orderId", "params": { "status": "sent", "customerId": "cust-7", "orderId": "101" }, "paramTypes": { "status": { "code": "STRING" }, "customerId": { "code": "STRING" }, "orderId": { "code": "INT64" } }, "queryOptions": { }, }
+  sent           the server streamed 1 message(s), 0 ending in a split value, 0 column(s), stats { "rowCountExact": "1" }
+  proposed   1 rows affected
+  sent     async Commit { "transactionId": "MTc5ODQxMDA3NzEwODk2Nw==", }
+  request  [Update] spanner:///p222113218/Orders
+             UPDATE Orders SET Status = @status WHERE CustomerId = @customerId AND OrderId = @orderId
+  response [Update] spanner:///p222113218/Orders
+             0 rows
+  request  [Commit] spanner:///p222113218
+             Commit (no mutations)
+  response [Commit] spanner:///p222113218
+             { "commitTimestamp": "2026-12-27T22:21:22.002608Z" }
+
+== statement: a query with a parameter, an array and a null
+  sent     strm  ExecuteStreamingSql { "sql": "SELECT OrderId, Status FROM Orders WHERE CustomerId = @customerId AND OrderId IN UNNEST(@ids) AND (@gone IS NULL)", "params": { "customerId": "cust-7", "ids": [ "101", "102", "103" ], "gone": null }, "paramTypes": { "customerId": { "code": "STRING" }, "ids": { "code": "ARRAY", "arrayElementType": { "code": "INT64" } }, "gone": { "code": "STRING" } }, "queryOptions": { }, }
+  sent           the server streamed 1 message(s), 0 ending in a split value, 2 column(s)
+  proposed   1 row [OrderId, Status]
+             {OrderId: 101, Status: sent}
+  request  [Select] spanner:///p222113218/Orders
+             SELECT OrderId, Status FROM Orders WHERE CustomerId = @customerId AND OrderId IN UNNEST(@ids) AND (@gone IS NULL)
+  response [Select] spanner:///p222113218/Orders
+             1 row [OrderId, Status]
+             {OrderId: 101, Status: sent}
+
+== statement: rows holding an array, a null and bytes, read back
+  sent     strm  ExecuteStreamingSql { "sql": "SELECT Id, Name, Tags, Nums, Blob, Missing, NotNumber FROM Everything WHERE Id = 101", "queryOptions": { }, }
+  sent           the server streamed 1 message(s), 0 ending in a split value, 7 column(s)
+  proposed   1 row [Id, Name, Tags, Nums, Blob, Missing, NotNumber]
+             {Id: 101, Name: Ann O'Neil, "A"
+             second line, Tags: [red, blue], Nums: [1, null, 3], Blob: AQIDBA==, Missing: null, NotNumber: NaN}
+  request  [Select] spanner:///p222113218/Everything
+             SELECT Id, Name, Tags, Nums, Blob, Missing, NotNumber FROM Everything WHERE Id = 101
+  response [Select] spanner:///p222113218/Everything
+             1 row [Id, Name, Tags, Nums, Blob, Missing, NotNumber]
+             {Id: 101, Name: Ann O'Neil, "A"
+             second line, Tags: [2 items], Nums: [3 items], Blob: AQIDBA==, Missing: null, NotNumber: NaN}
+
+== chunk: three rows read back, the first and second with 2 MB of text
+  the application read 3 rows
+  sent     strm  ExecuteStreamingSql { "sql": "SELECT Id, Name, Active FROM Everything WHERE Id \u003e 110 AND Id \u003c 120 ORDER BY Id", "queryOptions": { }, }
+  sent           the server streamed 4 message(s), 3 ending in a split value, 3 column(s)
+  proposed   3 rows [Id, Name, Active]
+             {Id: 111, Name: b x 500... (2000000 chars), Active: true}
+             {Id: 112, Name: c x 500... (2000000 chars), Active: true}
+             {Id: 113, Name: ddd, Active: true}
+  the trap   the first text now holds 1,048,531 characters in the client's own message; joined from the messages kept: 3 rows [Id, Name, Active]
+             {Id: 111, Name: b x 500... (2000000 chars), Active: true}
+             {Id: 112, Name: c x 500... (2000000 chars), Active: true}
+             {Id: 113, Name: ddd, Active: true}
+  request  [Insert] spanner:///p222113218/Everything
+             INSERT Everything
+  response [Insert] spanner:///p222113218/Everything
+             { "commitTimestamp": "2026-12-27T22:21:22.375429Z" }
+  request  [Insert] spanner:///p222113218/Everything
+             INSERT Everything
+  response [Insert] spanner:///p222113218/Everything
+             { "commitTimestamp": "2026-12-27T22:21:22.562500Z" }
+  request  [Insert] spanner:///p222113218/Everything
+             INSERT Everything
+  response [Insert] spanner:///p222113218/Everything
+             { "commitTimestamp": "2026-12-27T22:21:22.648055Z" }
+  request  [Select] spanner:///p222113218/Everything
+             SELECT Id, Name, Active FROM Everything WHERE Id > 110 AND Id < 120 ORDER BY Id
+  response [Select] spanner:///p222113218/Everything
+             4 rows [Id, Name, Active]
+             {Id: 111, Name: bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb... (1048531 chars), Active: bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb... (951469 chars)}
+             {Id: true, Name: 112, Active: cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc... (97096 chars)}
+             {Id: cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc... (1048576 chars), Name: cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc... (854328 chars), Active: true}
+             {Id: 113, Name: ddd, Active: true}
+
+== batch: two DML statements
+  sent     async ExecuteBatchDml { "statements": [ { "sql": "UPDATE Orders SET Status = @p0 WHERE CustomerId = @p1 AND OrderId = @p2", "params": { "p0": "done", "p1": "cust-7", "p2": "101" }, "paramTypes": { "p0": { "code": "STRING" }, "p1": { "code": "STRING" }, "p2": { "code": "INT64" } } }, { "sql": "UPDATE Orders SET Status = @p0 WHERE CustomerId = @p1 AND OrderId = @p2", "params": { "p0": "done", "p1": "cust-7", "p2": "102" }, "paramTypes": { "p0": { "code": "STRING" }, "p1": { "code": "STRING" }, "p2": { "code": "INT64" } } } ], }
+  sent     async Commit { "transactionId": "MTc5ODQxMDA3NzEwODk3NA==", }
+  request  [BatchDml] spanner:///p222113218
+             UPDATE Orders SET Status = @p0 WHERE CustomerId = @p1 AND OrderId = @p2
+             UPDATE Orders SET Status = @p0 WHERE CustomerId = @p1 AND OrderId = @p2
+  response [BatchDml] spanner:///p222113218
+             { "resultSets": [ { "metadata": { "rowType": { }, "transaction": { "id": "MTc5ODQxMDA3NzEwODk3NA==" } }, "stats": { "rowCountExact": "1" } }, { "stats": { "rowCountExact": "0" } } ], "status": { } }
+  request  [Commit] spanner:///p222113218
+             Commit (no mutations)
+  response [Commit] spanner:///p222113218
+             { "commitTimestamp": "2026-12-27T22:21:23.246445Z" }

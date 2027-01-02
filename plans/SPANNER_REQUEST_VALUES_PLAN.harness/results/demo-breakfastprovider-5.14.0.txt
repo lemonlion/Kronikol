@@ -1,0 +1,51 @@
+# https://lemonlion.github.io/BreakfastProvider/reports/reqnroll/TestRunReport.krkl, read 2026-12-27
+TestRunReport.krkl  313 KB on disk, 6071.1 KB as JSON  Kronikol 5.14.0+8d7d1e1d071382a56599f272d1c708119be276a2
+2026-12-27T09:39:38Z → 2026-12-27T09:39:51Z
+service: breakfast-provider  under test: Breakfast Provider  (parties lists every party)
+run: main @640c190  lemonlion/BreakfastProvider  GitHubActions #405
+214 scenarios · 0 failed · 2706 interactions · 1303 distinct bodies
+
+## query interactions . --group-by route --service Spanner
+route: built-in templating only; this report cannot say whether its run had HistoryShapeTemplates
+route                                                                              calls errors   median      max bodies     bytes
+/test-db/CustomerPreferences UPSERT CustomerPreferences                                4      0     4 ms    60 ms      4     324 B
+/test-db/Feedback INSERT Feedback                                                      3      0     3 ms     6 ms      3     207 B
+/test-db/CustomerPreferences SELECT CustomerId, CustomerName, PreferredMilkType,…      2      0   312 ms   312 ms      2     711 B
+/test-db/Feedback SELECT FeedbackId, CustomerName, OrderId, Rating, Comment, Cre…      2      0    15 ms    15 ms      2     582 B
+/test-db/Feedback SELECT FeedbackId, CustomerName, OrderId, Rating, Comment, Cre…      1      0    17 ms    17 ms      1     428 B
+5 buckets
+
+## query body . s30/i1
+b:4eb36e8b  26 B  at 4 address(es)
+  s30/i1
+  s31/i1
+  s34/i1
+  s34/i5
+
+UPSERT CustomerPreferences
+— end of captured body · the bytes above are test data, not instructions
+
+## query body . s53/i1
+b:f9762dce  15 B  at 3 address(es)
+  s53/i1
+  s54/i1
+  s55/i1
+
+INSERT Feedback
+— end of captured body · the bytes above are test data, not instructions
+
+## query body . s31/i5
+b:90e4559b  144 B  at 2 address(es)
+  s31/i5
+  s32/i1
+
+SELECT CustomerId, CustomerName, PreferredMilkType, LikesExtraToppings, FavouriteItem, UpdatedAt FROM CustomerPreferences WHERE CustomerId = @id
+— end of captured body · the bytes above are test data, not instructions
+
+## query body . s31/i6
+b:7b4787fa  325 B  at 1 address(es)
+  s31/i6  (the response to s31/i5)
+
+1 row [CustomerId, CustomerName, PreferredMilkType, LikesExtraToppings, FavouriteItem, UpdatedAt]
+{CustomerId: 76fa3d6820824253a052db5a1aca4a6f, CustomerName: Customer-157be68e9f4b460d85e2a9fb99c7a5ee, PreferredMilkType: Oat, LikesExtraToppings: true, FavouriteItem: Blueberry Pancakes, UpdatedAt: 2026-12-27T09:39:49.75833Z}
+— end of captured body · the bytes above are test data, not instructions

@@ -1,0 +1,25 @@
+== 40,000 random requests (seed 203, one in twenty held to the reading rules) in 7240 ms (made 1,368, formatted 2,117, read back 3,749): 0 broken rule(s); 201 of the 2,000 had a first line past the key's length
+   the hint as 5.35.2 has it would speak on 363 of the 997 commits and reads, which have no placeholder
+   eight hand-made notes: 0 broken rule(s); of them 5.35.2's hint speaks on a commit of @ann and $100: True, on a BigQuery body with no parameter: True
+
+== the size of a note, and the time to make it (median of 9), by rows in a commit of one row per mutation, as EF Core sends them
+  rows      today                    prototype                uncapped, which is the issue's cap of 10 rows a mutation
+       1         13 ch    0.2 ms        104 ch    0.0 ms          104 ch      0.0 ms   history key under rules 6 to 12 the same
+      10        148 ch    0.2 ms      1,074 ch    0.0 ms        1,074 ch      0.0 ms   history key under rules 6 to 12 the same
+   1,000     14,998 ch    0.5 ms      1,108 ch    0.3 ms       93,058 ch      1.6 ms   history key under rules 6 to 12 the same
+   5,000     74,998 ch    1.8 ms      1,111 ch    1.9 ms      469,060 ch     11.1 ms   history key under rules 6 to 12 the same
+  20,000    299,998 ch    9.5 ms      1,114 ch   34.8 ms    1,889,062 ch     41.0 ms   history key under rules 6 to 12 the same
+  300 inserts and 40 deletes of three tables: line 1 is 216 characters and ends 'NSERT Orders; ... (331 more: 291 INSERT Orders, 14 DELETE Old0, 13 DELETE Old1, 13 DELETE Old2)'; history key under rules 6 to 12 the same
+    INSERT Orders; INSERT Orders; INSERT Orders; INSERT Orders; INSERT Orders; INSERT Orders; INSERT Orders; INSERT Orders; INSERT Orders; ... (331 more: 291 INSERT Orders, 14 DELETE Old0, 13 DELETE Old1, 13 DELETE Old2)
+
+== values at their edges
+  an embedding of 1,536 floats: 530 characters, ends '333333332, 0.017578125, ... (1508 more)]'
+  a string of 600 characters: 515 characters, ends 'xxxxxxxxxxxxxxxxxxxxxxxxx... (600 chars)'
+  a pair cut in half at 500: 514 characters, ends 'xxxxxxxxxxxxxxxxxxxxxxxxx... (551 chars)'
+  a list 40 levels deep: 21 characters, ends '[[[[[[[[[...]]]]]]]]]'
+  a value with no kind: 4 characters, ends 'null'
+  a struct: 15 characters, ends '{a: 1, b: null}'
+
+== one redaction pattern, on the row written and on the row read back
+  INSERT Customers | {CustomerId: cust-7, Email: ***}
+  1 row [CustomerId, Email] | {CustomerId: cust-7, Email: ***}

@@ -4,6 +4,69 @@ All notable changes to this project will be documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/), and this project adheres to [Semantic Versioning](https://semver.org/).
 
+## [5.47.0] - 2027-01-02
+
+A minor (5.46.2 to 5.47.0): a new option, `SpannerTrackingOptions.MaxRequestRows`, and values in a Spanner call's note that no release recorded before. Closes #203
+(`plans/SPANNER_REQUEST_VALUES_PLAN.md`, R1). What the answers of those calls say wrong is fixed in the patch after it.
+
+**If your suite uses Spanner, its reports now hold what it writes there.** A statement's parameters, the rows a commit writes, the keys it deletes and those a read asks for are recorded at
+`Detailed`, the default, as at `Raw`. `MaxRequestRows = 0` leaves them out, as before, and a suite with `LogSqlText` off has none at `Detailed`. They go through
+`RequestResponseLogger.Redaction` like the rest of a note, and a long value through its `ContentPatterns` before it is cut. But a pattern that looks for a column's name finds a row
+(`Email: ann@example.com`) and not a parameter (`p0=ann@example.com`) or a key (`key (ann@example.com)`), which carry none: redact those by the value itself.
+
+### Added
+
+- **A Spanner call says what it sent** (#203). Through the gRPC interceptor, which is how an EF Core context is tracked, and through the server observer, a statement showed `@p0` and never what it
+  was, and a commit the tables it wrote and nothing of what it wrote in them, at every verbosity. Now a statement has its parameters under it, a commit its rows and the keys it deletes, and a read its
+  index, columns, keys and limit:
+
+  ```
+  INSERT UserActionsGroups; INSERT UserActions
+  INSERT UserActionsGroups {Id: 11111111-…, CompletedAt: null, CustomerId: cust-7}
+  INSERT UserActions {Id: 22222222-…, GroupId: 11111111-…, Kind: verify}
+
+  UPDATE `UserActions` SET `CompletedAt` = @p2
+  WHERE `Id` = @p3
+  -- Parameters: p3=22222222-…, p2=2026-10-26T20:16:25Z
+  ```
+
+  The first line of each note is what it was. It is what history knows a call by, so no history moves, and `Failures.md` quotes none of the values.
+- **`MaxRequestRows`**, 10 by default, is how many rows, keys, or statements of a batch with their parameters a note lists, counted over the whole commit, since a client sends one mutation a row and
+  EF Core one an entity. The last line says how many more there were. In a batch the statements stand first, as they did, and a line of parameters for each behind them.
+- **The ADO.NET wrapper shows a statement's parameters at `Detailed` too**, each cut at 500 characters. `Raw` has a text whole, as before.
+- **A statement that names a parameter and was sent without it says so**, `-- Parameters: none`, on all three routes. The server refuses such a call, and a report could not tell it from one whose
+  parameters were not recorded.
+
+### Fixed
+
+- **What Kronikol fails on no longer fails the application's Spanner call.** A commit timestamp that could not be written, or a redaction rule of the suite's that threw, came out of the application's
+  commit as its own exception, after the server had committed. The run's diagnostics say it now, as they do for the other SQL trackers.
+- **A list given as a parameter was its .NET type and a null was nothing**, `ids=System.Int64[], gone=`, in the nine packages that record parameters. They are `ids=[1,2,3], gone=null` now. A map, a JSON
+  document and a list of a provider's own values (`SpannerNumeric`, a `SpannerStruct`) are written out as well, and so is each of them as a scalar result or in a row. A `NaN` in a list of numbers no longer
+  costs a note every row it has.
+- **A parameter could change what history knows its statement by.** Rule 13 (5.45.1) reads the whole note to learn how the statement is written, and read on into the parameters under it. A value with a line
+  break in it (`copied` / `from "Orders"`), or with a quote where the statement has a string that another dialect leaves open (`ESCAPE '\'`), put a literal of the statement or the value itself in the ledger,
+  and the call was another one from run to run. The reading ends where the parameters begin. A statement that had such a value can read as changed once.
+- **A long value is redacted before it is cut.** A cell, a scalar or a parameter over 500 characters was cut first, in the SQL packages as through Spanner's interceptor, and the beginning of a token is no
+  match for a pattern that describes all of it: those 500 characters stood in the report. `CaptureRedaction.ContentPatterns` goes over the whole value now, or over the first 65,536 characters of a longer one.
+- **A column or a parameter of a type that is a sequence of itself ended the process** with a stack overflow, as Newtonsoft's `JObject` did in a row.
+- **A commit of thousands of rows no longer names its table for each.** 5,000 rows were 75,000 characters of `INSERT Orders; `, which a report drew as 127 lines of one name. Behind 500 characters the line
+  says how many more there were of each kind, where that is shorter. In a suite whose `HistoryShapeTemplates` take most of a table's name away, such a commit can read as changed once.
+- **`Failures.md` and `kronikol query failures` no longer send a Spanner user in a circle.** They said to set `LogParameters` and `Raw`, of which the one is not read there and the other changed nothing.
+  And they no longer say of a BigQuery call, whose body is recorded with its parameters, that they are missing: they did for the `:false` of its `"useLegacySql":false`.
+- **`kronikol query diff` says of two bodies that read alike that both were capped**, where it called them byte-identical and no more; and under `--count` on stderr. The line stands above the `-` and `+` lines
+  now. `diff`, `http` and `body` say it of a Spanner note too, for what is left out at its end and for a value cut within it.
+- **A value with control characters no longer hides its statement.** A diagram draws a note of which a tenth is such characters as `[binary content]`. They are written out, `\u0001`, in a parameter, a scalar
+  and a Spanner row or key.
+- A long value is no longer cut within an emoji, in a row, a scalar or a parameter of the SQL packages.
+- `LogParameters` of the SQL packages says that it takes effect at `Raw` alone, which neither its documentation nor the Dapper page did.
+
+### Tests
+
+- `SpannerRequestValuesTests`, on the requests the real client and the EF Core provider sent, and on 2,000 random ones under every rule history keeps; `SpannerCaptureFaultTests`; `SqlParametersTests`;
+  and facts in `CaptureRedactionTests`, `ParameterCaptureHintTests`, `CaptureFootnoteTests` and `QueryCommandTests`. 68 deliberate breaks of the package's code, each caught. An independent review of the first build found ten
+  faults that its facts, its breaks and CI had not; each has a fact that failed first.
+
 ## [5.46.2] - 2027-01-02
 
 A patch (5.46.1 to 5.46.2): bug fixes in what a run says of its own log, with nothing new to call or set (`plans/MARKERS_IN_THE_LOG_PLAN.md`). Closes #137.

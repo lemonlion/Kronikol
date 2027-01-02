@@ -80,10 +80,18 @@ internal sealed class BodyCache(ReportIndex index) : IDisposable
     }
 
     /// <summary>
-    /// Whether a capture capped this body: cut short (<c>…truncated</c>, or the RESP decoder's <c>…[bulk string
+    /// Whether a capture capped this body, which a call of <paramref name="category"/> carried: as <see cref="CappedDocument"/> has it, or a
+    /// Spanner note, which is text, that says what was left out of it (#203): two that differ there read alike. Any other text is what was sent,
+    /// whatever it looks like.
+    /// </summary>
+    public static bool CappedAtCapture(string body, string? category) => CappedDocument(body)
+        || (string.Equals(category, Constants.DependencyCategories.Spanner, StringComparison.OrdinalIgnoreCase) && Tracking.CaptureFootnote.IsInText(body));
+
+    /// <summary>
+    /// Whether a body that is read for its values was capped: cut short (<c>…truncated</c>, or the RESP decoder's <c>…[bulk string
     /// truncated: …]</c>), or a document followed by its footnote. The markers the page's note formatter takes off.
     /// </summary>
-    public static bool CappedAtCapture(string body) =>
+    public static bool CappedDocument(string body) =>
         body.Contains("…truncated (", StringComparison.Ordinal)
         || body.Contains("…[bulk string truncated: ", StringComparison.Ordinal)
         || Tracking.CaptureFootnote.DocumentBefore(body) is not null;

@@ -180,14 +180,15 @@ public static class FailuresDigestGenerator
         // Judged over every interaction of every failing scenario, not only the calls the digest lists:
         // the values are missing from the report whether or not the statement ran inside the step that
         // failed. Judged over the full content too - the parameter block is on the statement's SECOND
-        // line, and `Summarise` keeps only the first.
-        var unparameterisedSql = failures.Any(f =>
-            interactions.TryGetValue(f.Scenario.Id, out var logs)
-            && logs.Any(l => l.Type == RequestResponseType.Request
-                             && ParameterCaptureHint.Applies(l.DependencyCategory, l.Content)));
+        // line, and `Summarise` keeps only the first. Each advice is given once.
+        var parameterHints = failures
+            .SelectMany(f => interactions.TryGetValue(f.Scenario.Id, out var logs) ? logs : [])
+            .Where(l => l.Type == RequestResponseType.Request && ParameterCaptureHint.Applies(l.DependencyCategory, l.Content))
+            .Select(l => ParameterCaptureHint.MessageFor(l.DependencyCategory))
+            .Distinct(StringComparer.Ordinal).Order(StringComparer.Ordinal).ToArray();
 
         return new FailuresDigest(
-            BuildMarkdown(entries, tests.Length, tests.Count(x => x.Scenario.Result == ExecutionResult.Passed), kronikolVersion, diagnostics, unparameterisedSql, history, earlierAttempt, queryScript, dataFileName),
+            BuildMarkdown(entries, tests.Length, tests.Count(x => x.Scenario.Result == ExecutionResult.Passed), kronikolVersion, diagnostics, parameterHints, history, earlierAttempt, queryScript, dataFileName),
             BuildJsonl(entries, tests.Length, kronikolVersion, suite, serviceId));
     }
 
@@ -539,7 +540,7 @@ public static class FailuresDigestGenerator
     // ─── Markdown ──────────────────────────────────────────────
 
     private static string BuildMarkdown(IReadOnlyList<Entry> entries, int scenarioCount, int passedCount, string kronikolVersion,
-        IReadOnlyList<DiagnosticEntry>? diagnostics, bool unparameterisedSql, HistoryVerdicts? history, FailuresDigestEarlierAttempt? earlierAttempt, bool queryScript,
+        IReadOnlyList<DiagnosticEntry>? diagnostics, IReadOnlyList<string> parameterHints, HistoryVerdicts? history, FailuresDigestEarlierAttempt? earlierAttempt, bool queryScript,
         string? dataFileName)
     {
         var markdown = new StringBuilder();
@@ -640,8 +641,8 @@ public static class FailuresDigestGenerator
 
         // The one dead end the report cannot answer its way out of. Once, not per call: a run with this
         // configuration has it on every statement, and repeating it would bury the failures.
-        if (unparameterisedSql)
-            markdown.Append($"> **Parameters were not captured:** {Escape(ParameterCaptureHint.Message)}\n\n");
+        foreach (var hint in parameterHints)
+            markdown.Append($"> **Parameters were not captured:** {Escape(hint)}\n\n");
 
         // Clustered first: twenty scenarios failing on one connection refusal is one fact, and reading it
         // twenty times is how a reader misses the nineteen that are something else.

@@ -37,22 +37,10 @@ internal sealed class TrackingAsyncStreamReader<TResponse> : IAsyncStreamReader<
 
     public async Task<bool> MoveNext(CancellationToken cancellationToken)
     {
+        bool hasNext;
         try
         {
-            var hasNext = await _inner.MoveNext(cancellationToken);
-
-            if (hasNext)
-            {
-                if (_inner.Current is PartialResultSet prs && _options.LogResponseContent)
-                    _chunks.Add(prs);
-            }
-            else if (!_logged)
-            {
-                _logged = true;
-                LogStreamResponse();
-            }
-
-            return hasNext;
+            hasNext = await _inner.MoveNext(cancellationToken);
         }
         catch (Exception ex)
         {
@@ -66,6 +54,13 @@ internal sealed class TrackingAsyncStreamReader<TResponse> : IAsyncStreamReader<
             }
             throw;
         }
+
+        // Outside the try, so that what Kronikol fails on is never taken for the read's own failure.
+        if (!hasNext)
+            LogIfNotAlreadyLogged();
+        else if (_options.LogResponseContent && _inner.Current is PartialResultSet message)
+            _chunks.Add(message);
+        return hasNext;
     }
 
     /// <summary>

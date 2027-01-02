@@ -16,6 +16,17 @@ internal static partial class CaptureFootnote
     [GeneratedRegex(Pattern + @"\s*$", RegexOptions.CultureInvariant)]
     private static partial Regex AtTheEnd();
 
+    // At its end the rows, the keys and the statements' parameters a Spanner request's note leaves out, the rows of a streamed answer's, and what a read says
+    // behind its keys; and wherever it stands, a text, a list or a statement's parameters that go on.
+    [GeneratedRegex(@"\n\.\.\. \(\d+ more(?: (?:rows|keys|statements' parameters) not shown)?\)(?:\r?\nlimit \d+)?\s*\z|\.\.\. \(\d+ chars\)|, \.\.\. \(\d+ more\)", RegexOptions.CultureInvariant)]
+    private static partial Regex InText();
+
+    /// <summary>
+    /// Whether <paramref name="content"/>, a Spanner note, says that something was left out of it. For a warning alone: a note is text, and nothing reads
+    /// past the line.
+    /// </summary>
+    internal static bool IsInText(string content) => InText().IsMatch(content);
+
     /// <summary>The document before the footnote that ends <paramref name="content"/>, or null when none ends it.</summary>
     internal static string? DocumentBefore(string content) => Split(content)?.Document;
 

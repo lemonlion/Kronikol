@@ -53,6 +53,91 @@ public class ParameterCaptureHintTests
         Assert.False(ParameterCaptureHint.Applies(category, content));
     }
 
+    // ─── A note that is more than its statement (#203) ────────
+
+    /// <summary>
+    /// A Spanner commit's and a read's note name what they write and read and list it, so nothing in them is a placeholder, whatever a value says.
+    /// The scan took values for placeholders: @ann, $100, ?id=1 and the :true of a JSON text.
+    /// </summary>
+    [Theory]
+    [InlineData("INSERT Users; UPDATE Users")]
+    [InlineData("INSERT Users@n{Handle: @ann, Price: $100 off, Link: https://example.com/?id=1, Doc: {~active~:true}}")]
+    [InlineData("INSERT Users; UPDATE `Order Lines`@nINSERT Users {Handle: @ann}@nUPDATE `Order Lines` {Handle: :handle}")]
+    [InlineData("DELETE Users@nkey (@ann)")]
+    [InlineData("DELETE Users@nkeys >= (@ann) and < (@bob)")]
+    [InlineData("DELETE Users; UPSERT Users@nDELETE Users all keys@nUPSERT Users {Handle: @ann}")]
+    [InlineData("INSERT Users; ... (4991 more: 4991 INSERT Users)@n{Handle: @ann}@n... (4990 more rows not shown)")]
+    [InlineData("Unknown mutation; INSERT Users@nINSERT Users {Handle: @ann}")]
+    [InlineData("Read table: Users@nindex ByHandle@ncolumns Handle@nkey (@ann)@nlimit 5")]
+    [InlineData("Commit (no mutations)")]
+    public void A_spanner_note_that_holds_no_statement_has_no_placeholder(string note) =>
+        Assert.False(ParameterCaptureHint.Applies(DependencyCategories.Spanner, Written(note)));
+
+    [Theory]
+    [InlineData("UPDATE Orders@nSET Status = @p0 WHERE OrderId = @p1")]
+    [InlineData("UPDATE Orders SET Status = @p0")]
+    [InlineData("INSERT Orders (Id) VALUES (@id)")]
+    [InlineData("DELETE Orders WHERE Id = @id")]
+    [InlineData("DELETE Orders@r@nWHERE Id = $1")]
+    [InlineData("SELECT * FROM Orders WHERE Id = @id")]
+    [InlineData("UPDATE A SET B = @p0@nUPDATE A SET B = @p0")]
+    public void A_spanner_statement_as_5_45_4_recorded_it_still_earns_the_hint(string note)
+    {
+        Assert.True(ParameterCaptureHint.Applies(DependencyCategories.Spanner, Written(note)));
+        Assert.False(ParameterCaptureHint.Applies(DependencyCategories.Spanner, Written(note + "@n-- Parameters: p0=1")));
+        // Sent without them, and the note says so: there is nothing to turn on, and what is missing is the fault.
+        Assert.False(ParameterCaptureHint.Applies(DependencyCategories.Spanner, Written(note + "@n-- Parameters: none")));
+    }
+
+    /// <summary>Neither of Spanner's dialects has a parameter of another form, and its graph queries have labels that look like one.</summary>
+    [Theory]
+    [InlineData("GRAPH G MATCH (a:Person)-[:KNOWS]->(b:Person) RETURN a.name")]
+    [InlineData("SELECT Doc ? 'a' FROM T")]
+    [InlineData("SELECT * FROM T WHERE a = 1::bigint AND b = 'x:y'")]
+    public void What_looks_like_another_databases_parameter_is_none_of_spanners(string statement)
+    {
+        Assert.False(ParameterCaptureHint.Applies(DependencyCategories.Spanner, statement));
+        Assert.True(ParameterCaptureHint.Applies(DependencyCategories.Spanner, statement + " -- @id"));
+    }
+
+    /// <summary>
+    /// A BigQuery call's note is its body as it was sent, its parameters with it, so nothing that was sent is missing and there is nothing to turn on.
+    /// Every body earned the hint, for the <c>:false</c> of useLegacySql. And one that is no whole text, with half a character in it, is a body like any other:
+    /// it cost the run its <c>Failures.md</c>.
+    /// </summary>
+    [Theory]
+    [InlineData("{~query~:~SELECT * FROM t WHERE id = @id~,~useLegacySql~:false}", false)]
+    [InlineData("{~configuration~:{~query~:{~query~:~SELECT * FROM t WHERE id = ?~,~useLegacySql~:false}}}", false)]
+    [InlineData("{~query~:~SELECT * FROM t WHERE id = @id~,~queryParameters~:[]}", false)]
+    [InlineData("{~query~:~SELECT * FROM t WHERE a = 'x\\uD83D' AND id = @id~}", false)]
+    [InlineData("{~query~:~SELECT * FROM t WHERE a = 'x\uD83D' AND id = @id~}", false)]
+    [InlineData("{~query~:~SELECT * FROM t~,~useLegacySql~:false}", false)]
+    [InlineData("{~query~:~SELECT * FROM t WHERE id = @id~,~parameterMode~:~NAMED~,~queryParameters~:[{~name~:~id~,~parameterValue~:{~value~:~5~}}]}", false)]
+    [InlineData("{~configuration~:{~query~:{~query~:~SELECT @id~,~queryParameters~:[{~name~:~id~}]}}}", false)]
+    [InlineData("{~rows~:[{~json~:{~handle~:~@ann~,~price~:~$100~,~query~:~@x~}}]}", false)]
+    [InlineData("[{~query~:~SELECT @id~}]", false)]
+    [InlineData("{~query~:5,~a~:~@x~}", false)]
+    [InlineData("{~query~:~SELECT * FROM t WHERE id = @id~,~truncat", false)]
+    [InlineData("SELECT * FROM t WHERE id = @id", true)]
+    public void A_bigquery_body_has_all_that_was_sent(string body, bool applies) =>
+        Assert.Equal(applies, ParameterCaptureHint.Applies(DependencyCategories.BigQuery, Written(body)));
+
+    // ~ is a quote, @n and @r a line's end.
+    private static string Written(string text) => text.Replace('~', '"').Replace("@n", "\n").Replace("@r", "\r");
+
+    [Fact]
+    public void The_advice_for_spanner_is_what_helps_there()
+    {
+        // LogParameters is obsolete on its options and Raw changed nothing on the routes that left the values out.
+        var advice = ParameterCaptureHint.MessageFor(DependencyCategories.Spanner);
+
+        Assert.DoesNotContain("LogParameters", advice, StringComparison.Ordinal);
+        Assert.Contains("MaxRequestRows", advice, StringComparison.Ordinal);
+        Assert.Contains("5.47.0", advice, StringComparison.Ordinal);
+        foreach (var category in (string?[])[DependencyCategories.PostgreSQL, DependencyCategories.BigQuery, null])
+            Assert.Equal(ParameterCaptureHint.Message, ParameterCaptureHint.MessageFor(category));
+    }
+
     [Fact]
     public void The_hint_names_both_settings_and_is_honest_about_ef_core()
     {
@@ -115,6 +200,68 @@ public class ParameterCaptureHintTests
         var digest = FailuresDigestGenerator.Generate(FailingWithSql("h2"), logs, "TestRunReport", "3.1.0");
 
         Assert.DoesNotContain("Parameters were not captured", digest.Markdown);
+    }
+
+    private static RequestResponseLog[] SpannerCall(string testId, string label, string note) =>
+        [.. SqlCall(testId, note).Select(log => log with { Method = label, DependencyCategory = DependencyCategories.Spanner, Uri = new Uri("spanner:///Users") })];
+
+    /// <summary>
+    /// A commit's note holds what it wrote from 5.47.0 on. The digest quotes its first line and gives an address for the rest, as it does for any
+    /// body, and the values in it, which look like placeholders here, are no reason to say that they are missing.
+    /// </summary>
+    [Fact]
+    public void The_digest_of_a_spanner_write_holds_none_of_its_values_and_no_hint()
+    {
+        const string values = "{Id: cust-7, Handle: @ann, Price: $100 off, Link: https://example.com/?id=1, Doc: {\"active\":true}}";
+        var logs = SpannerCall("h5", "INSERT INTO Users", "INSERT Users; UPDATE Users\nINSERT Users " + values + "\nUPDATE Users " + values);
+
+        var digest = FailuresDigestGenerator.Generate(FailingWithSql("h5"), logs, "TestRunReport", "5.47.0");
+
+        Assert.Contains("INSERT Users; UPDATE Users", digest.Markdown, StringComparison.Ordinal);
+        foreach (var file in (string[])[digest.Markdown, digest.Jsonl])
+            foreach (var value in (string[])["cust-7", "@ann", "$100", "example.com", "active", "Parameters were not captured"])
+                Assert.DoesNotContain(value, file, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void The_digest_gives_each_kind_of_call_the_advice_that_helps_it_once()
+    {
+        var spanner = SpannerCall("h6", "UPDATE Users", "UPDATE Users SET Handle = @p0");
+        var both = spanner.Concat(SqlCall("h6", "SELECT * FROM orders WHERE id = @p0")).Concat(SpannerCall("h6", "UPDATE Users", "UPDATE Users SET Name = @p0")).ToArray();
+
+        var (alone, together) = (FailuresDigestGenerator.Generate(FailingWithSql("h6"), spanner, "TestRunReport", "5.47.0").Markdown, FailuresDigestGenerator.Generate(FailingWithSql("h6"), both, "TestRunReport", "5.47.0").Markdown);
+
+        Assert.Contains("MaxRequestRows", alone, StringComparison.Ordinal);
+        Assert.DoesNotContain("LogParameters", alone, StringComparison.Ordinal);
+        Assert.Equal(2, together.Split("Parameters were not captured").Length - 1);
+        Assert.Contains("MaxRequestRows", together, StringComparison.Ordinal);
+        Assert.Contains("LogParameters", together, StringComparison.Ordinal);
+    }
+
+    [Theory]
+    [InlineData("UPDATE Users SET Handle = @p0", "MaxRequestRows")]
+    [InlineData("INSERT Users@n{Handle: @ann}", null)]
+    public void Query_failures_says_of_a_spanner_call_what_the_digest_does(string note, string? says)
+    {
+        var directory = Directory.CreateTempSubdirectory("kronikol-paramhint").FullName;
+        try
+        {
+            var report = Path.Combine(directory, "TestRunReport.json");
+            File.Move(ReportGenerator.GenerateTestRunReportData(FailingWithSql("h7"), DateTime.UtcNow, DateTime.UtcNow, $"Hint_{Guid.NewGuid():N}.json", DataFormat.Json,
+                trackedLogs: SpannerCall("h7", "UPDATE Users", Written(note))), report, overwrite: true);
+            var output = new StringWriter();
+
+            Assert.Equal(0, Kronikol.Query.QueryCommand.Run(["failures", report], output, new StringWriter()));
+
+            Assert.DoesNotContain("LogParameters", output.ToString(), StringComparison.Ordinal);
+            Assert.Equal(says is not null, output.ToString().Contains("were captured with placeholders and no values", StringComparison.Ordinal));
+            if (says is not null)
+                Assert.Contains(says, output.ToString(), StringComparison.Ordinal);
+        }
+        finally
+        {
+            try { Directory.Delete(directory, true); } catch (IOException) { }
+        }
     }
 
     [Fact]

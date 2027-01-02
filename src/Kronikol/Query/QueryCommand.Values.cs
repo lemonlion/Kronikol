@@ -136,7 +136,7 @@ public static partial class QueryCommand
                 bodiless++;
                 return;
             }
-            if (cache.Raw(hash) is { } raw && BodyCache.CappedAtCapture(raw))
+            if (cache.Raw(hash) is { } raw && BodyCache.CappedDocument(raw))
                 truncated++;
             var document = cache.Json(hash);
             if (document is null)
