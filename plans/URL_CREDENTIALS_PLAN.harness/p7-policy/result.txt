@@ -1,0 +1,7 @@
+exact cases: 0 wrong
+  MOVED https://u:MARK@h.example/%%31'12#sig=MARKMARK&q=-`D&filter[a]=+YXa`é$2  ->  https://[REDACTED]@h.example/%25%31'12#sig=[REDACTED]&q=-%60D&filter[a]=+YXa%60%C3%A9$2
+  MOVED https://u:MARK@h.example/漢%%32X?from=https%3A%2F%2Fh%2Fp%3Fpage%3D2%26upload_id%3DMARK%2C%2C.-%28%5BMARK%26z%3D1&é=)&q=漢!é30_&monkey=3;Y]] c  ->  https://[REDACTED]@h.example/%E6%BC%A2%25%32X?from=https%3A%2F%2Fh%2Fp%3Fpage%3D2%26upload_id%3D[REDACTED]%26z%3D1&%C3%A9=)&q=%E6%BC%A2!%C3%A930_&monkey=3;Y]]%20c
+generated: 200000 addresses, 0 leaks, 0 threw, 2 with a parameter gained or lost
+
+# Apply, ns a record, both builds in Release on a machine at full load: the lowest and highest of several runs.
+prototype  no query 797 to 1389, an ordinary query 1834 to 3279, a SAS URL 4459 to 7571

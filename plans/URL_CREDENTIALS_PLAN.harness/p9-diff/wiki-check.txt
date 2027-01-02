@@ -1,0 +1,4 @@
+# The wiki's check (Capture-Time-Redaction, Verifying) on p1's 5.35.2 run, Secrets() on: the count it prints, and the files that hold the credential.
+row-02  the check counts 2; plain-text files that hold it: History.run.json TestRunReport.json Failures.jsonl Failures.md 
+row-13  the check counts 0; plain-text files that hold it: History.run.json 
+row-04  the check counts 2; plain-text files that hold it: TestRunReport.json service.json 

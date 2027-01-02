@@ -1,0 +1,62 @@
+671 providers. credential = declared as an apiKey security scheme in the query, or described as one; ordinary = any other query parameter of that name.
+providers that take a credential in the query: 73
+
+every name a security scheme declares, by providers:
+  api_key 24, apikey 14, key 10, token 6, user_key 4, subscription-key 3, access_token 2, _apikey 1, access-token 1, api-key 1, api_secret 1, api_token 1, app_id 1, app_key 1, auth-token 1, circle-token 1, client_id 1, hapikey 1, private_token 1, privatekey 1, sig 1, sudo 1, x-aio-key 1
+
+name                     credential  ordinary   ordinary examples
+key                              25        18   api2cart.com: 'Defines condition entity attribute key' | atlassian.com: 'The key of the application property.' | corrently.io: 'Any valid Stromkonto account (address).' | dweet.io: 'A valid key for a locked thing. If the thing is 
+sig                               1         0   
+signature                         2         0   
+token                            12        18   apache.org: 'A token that allows you to continue fetching logs.\nIf passed, it will specify the location' | api.video: 'The unique identifier for the token you want to use to upload a video.' | apidapp.com: '' | bigoven.com: '' | 
+code                              4        15   6-dot-authentiqio.appspot.com: 'verification code sent by email' | api2cart.com: 'Entity code' | chompthis.com: '#### UPC/EAN barcode\n\n**Example**\n> ```&code=0842234000988```' | clever-cloud.com: '' | covid19-api.com: 'Country 
+auth                              1         0   
+secret                            3         3   contract-p.fit: '' | flickr.com: '' | netbox.dev: ''
+password                         16         2   clever-cloud.com: '' | passwordutility.net: ''
+api_key                          28         3   abstractapi.com: '' | flickr.com: '' | ideal-postcodes.co.uk: ''
+apikey                           17         2   autodealerdata.com: '' | openstates.org: ''
+api-key                           2         0   
+access_token                     11         0   
+accesstoken                       1         0   
+oauth_token                       4         2   clever-cloud.com: '' | flickr.com: ''
+client_secret                     2         3   sinao.app: '' | slack.com: 'Issued when you created your application.' | smart-me.com: ''
+refresh_token                     0         0
+id_token                          0         1   dracoon.team: 'Identity token'
+subscription-key                  3         0   
+subscription_key                  0         1   anchore.io: 'filter only subscriptions matching key'
+app_key                           1         1   kumpeapps.com: 'compromised app key'
+appkey                            0         1   schooldigger.com: 'Your API app key'
+appid                             0         6   clearblade.com: 'System Key that identifies the system the collections belong to.' | clever-cloud.com: '' | here.com: 'Application identifier. Used together with an external ID to identify a virtual device.' | openchannel.io: 'The
+app_id                            1         4   bandsintown.com: 'The application ID assigned to you by Bandsintown' | braze.com: '(Optional) String\n\nApp API identifier retrieved from the Developer Console to limit analyt' | github.com: '' | slack.com: 'Filter logs to this Sl
+apitoken                          0         0
+api_token                         1         0   
+auth_token                        1         0   
+authtoken                         1         0   
+session                           2         1   parliament.uk: ''
+sessionid                         3         1   etherpad.local: ''
+session_id                        0         0
+hash                              0         5   hhs.gov: 'Find all media items which match the provided hash, case insensitive.' | intellifi.nl: 'Filter based on the hash of the blob.' | openchannel.io: 'A comma separated list of hashes to return in order to verify file integri
+sign                              0         0
+jwt                               0         1   autodealerdata.com: ''
+user_key                          4         0   
+x-api-key                         0         0
+x-amz-signature                   0         0
+x-amz-security-token              0         0
+x-amz-credential                  0         0
+awsaccesskeyid                    0         0
+x-goog-signature                  0         0
+x-goog-credential                 0         0
+sas                               0         0
+ticket                            0         0
+nonce                             1         1   google.home: ''
+state                             3        49   agco-ats.com: '' | anchore.io: 'Filter accounts by state' | apache.org: 'The value can be repeated to retrieve multiple matching values (OR condition).' | apigee.net: 'To filter listing on State in which they are listed' | authent
+username                          2        32   agco-ats.com: 'Optional. Search by username. Supports beginning and ending wildcards (*).' | atlassian.com: 'This parameter is no longer available. See the [deprecation notice](https://developer.atla' | beezup.com: 'Sometimes the 
+user                              2        19   afterbanks.com: 'Usuario' | asana.com: 'A string identifying a user. This can either be the string "me", an email, or the gid of a' | atlassian.com: 'The user account ID of the user to remove from the project role.' | autotask.net
+email                             1        53   6-dot-authentiqio.appspot.com: 'primary email associated to Key (ID)' | agco-ats.com: 'Optional. Filter vouchers by Email. Wildcard supported (*).' | agco-ats.com: 'Optional. Search by email. Supports beginning and ending wildcard
+access_key                        0         0
+private_key                       0         0
+credentials                       0         0
+authorization                     0         0
+pwd                               0         0
+pass                              1         2   afterbanks.com: 'Contraseña' | clever-cloud.com: ''
+passwd                            0         0

@@ -1336,7 +1336,9 @@ public static class IngestPipeline
         }
         catch (Exception ex)
         {
-            diagnostics.Add(DiagnosticKind.Other, $"DropUnattributed threw for {record.ServiceName} {RecordedUri.Visible(record.Uri)}: {ex.GetType().Name}: {ex.Message}");
+            // The service and not the address, which can hold a credential: this is said of the record as it was captured, before any redaction.
+            var call = string.IsNullOrEmpty(record.ServiceName) ? "a call" : $"a call to {record.ServiceName}";
+            diagnostics.Add(DiagnosticKind.Other, $"DropUnattributed threw for {call}: {ex.GetType().Name}: {ex.Message}");
             return false;
         }
     }

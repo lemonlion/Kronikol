@@ -1,0 +1,53 @@
+# R1's code: which file holds which of the 27 cases' credentials (row 01 is the control, a key in a header)
+
+## Secrets() on: 16 of 27 cases in at least one file
+Failures.jsonl             all    13 of 27  02 03 05 07 09 10 11 16 19 20 22 24 25
+Failures.md                all     2 of 27  02 03
+TestRunReport.html         all    15 of 27  02 03 05 06 07 08 09 10 11 16 19 20 22 24 25
+TestRunReport.json         all    16 of 27  02 03 04 05 06 07 08 09 10 11 16 19 20 22 24 25
+TestRunReport.xml          all    16 of 27  02 03 04 05 06 07 08 09 10 11 16 19 20 22 24 25
+TestRunReport.yml          all    16 of 27  02 03 04 05 06 07 08 09 10 11 16 19 20 22 24 25
+
+row-01  HTTP, x-goog-api-key header (control)         0 files
+row-02  HTTP, ?key=                                   6 files  Failures.jsonl, Failures.md, TestRunReport.html, TestRunReport.json, TestRunReport.xml, TestRunReport.yml
+row-03  HTTP, ?access_token= (SignalR)                6 files  Failures.jsonl, Failures.md, TestRunReport.html, TestRunReport.json, TestRunReport.xml, TestRunReport.yml
+row-04  HTTP, user info                               3 files  TestRunReport.json, TestRunReport.xml, TestRunReport.yml
+row-05  HTTP, S3 presigned URL (AWSSDK.S3)            5 files  Failures.jsonl, TestRunReport.html, TestRunReport.json, TestRunReport.xml, TestRunReport.yml
+row-06  HTTP, Location header answers a SAS URL       4 files  TestRunReport.html, TestRunReport.json, TestRunReport.xml, TestRunReport.yml
+row-07  HTTP, an interceptor's exception names the URL  5 files  Failures.jsonl, TestRunReport.html, TestRunReport.json, TestRunReport.xml, TestRunReport.yml
+row-08  Blob, copy from a SAS URL (x-ms-copy-source), Raw  4 files  TestRunReport.html, TestRunReport.json, TestRunReport.xml, TestRunReport.yml
+row-09  Cloud Storage, a resumable upload's session, Raw  5 files  Failures.jsonl, TestRunReport.html, TestRunReport.json, TestRunReport.xml, TestRunReport.yml
+row-10  BigQuery ApiKey, cloud, Raw                   5 files  Failures.jsonl, TestRunReport.html, TestRunReport.json, TestRunReport.xml, TestRunReport.yml
+row-11  BigQuery ApiKey, emulator, Raw                5 files  Failures.jsonl, TestRunReport.html, TestRunReport.json, TestRunReport.xml, TestRunReport.yml
+row-12  BigQuery ApiKey, cloud, Detailed              0 files
+row-13  BigQuery ApiKey, emulator, Detailed           0 files
+row-14  BigQuery ApiKey, cloud, Summarised            0 files
+row-15  BigQuery ApiKey, emulator, Summarised         0 files
+row-16  Cloud Storage ApiKey, Raw                     5 files  Failures.jsonl, TestRunReport.html, TestRunReport.json, TestRunReport.xml, TestRunReport.yml
+row-17  Cloud Storage ApiKey, Detailed                0 files
+row-18  Cloud Storage ApiKey, Summarised              0 files
+row-19  Blob SAS, on a blob, Raw                      5 files  Failures.jsonl, TestRunReport.html, TestRunReport.json, TestRunReport.xml, TestRunReport.yml
+row-20  Blob SAS, on the account, Raw                 5 files  Failures.jsonl, TestRunReport.html, TestRunReport.json, TestRunReport.xml, TestRunReport.yml
+row-21  Blob SAS, on a blob, Detailed                 0 files
+row-22  Blob SAS, on the account, Detailed            5 files  Failures.jsonl, TestRunReport.html, TestRunReport.json, TestRunReport.xml, TestRunReport.yml
+row-23  Blob SAS, on a blob, Summarised               0 files
+row-24  Blob SAS, on the account, Summarised          5 files  Failures.jsonl, TestRunReport.html, TestRunReport.json, TestRunReport.xml, TestRunReport.yml
+row-25  Queue SAS, on a queue, Raw                    5 files  Failures.jsonl, TestRunReport.html, TestRunReport.json, TestRunReport.xml, TestRunReport.yml
+row-26  Queue SAS, on a queue, Detailed               0 files
+row-27  Queue SAS, on a queue, Summarised             0 files
+
+## Secrets() on, the suite has HistoryShapeTemplates: 16 of 27 cases in at least one file
+Failures.jsonl             all    13 of 27  02 03 05 07 09 10 11 16 19 20 22 24 25
+Failures.md                all     2 of 27  02 03
+TestRunReport.html         all    15 of 27  02 03 05 06 07 08 09 10 11 16 19 20 22 24 25
+TestRunReport.json         all    16 of 27  02 03 04 05 06 07 08 09 10 11 16 19 20 22 24 25
+TestRunReport.xml          all    16 of 27  02 03 04 05 06 07 08 09 10 11 16 19 20 22 24 25
+TestRunReport.yml          all    16 of 27  02 03 04 05 06 07 08 09 10 11 16 19 20 22 24 25
+
+## no redaction, the suite has HistoryShapeTemplates: 17 of 27 cases in at least one file
+Failures.jsonl             all    13 of 27  02 03 05 07 09 10 11 16 19 20 22 24 25
+Failures.md                all     2 of 27  02 03
+TestRunReport.html         all    16 of 27  01 02 03 05 06 07 08 09 10 11 16 19 20 22 24 25
+TestRunReport.json         all    17 of 27  01 02 03 04 05 06 07 08 09 10 11 16 19 20 22 24 25
+TestRunReport.xml          all    17 of 27  01 02 03 04 05 06 07 08 09 10 11 16 19 20 22 24 25
+TestRunReport.yml          all    17 of 27  01 02 03 04 05 06 07 08 09 10 11 16 19 20 22 24 25

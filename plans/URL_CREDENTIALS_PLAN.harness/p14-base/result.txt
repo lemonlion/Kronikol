@@ -1,0 +1,12 @@
+clean same  base + relative              https://h.example/api/v1/items?key=[REDACTED]&page=2
+clean same  base + rooted                https://h.example/items?key=[REDACTED]&page=2
+clean same  base + dot segments          https://h.example/api/items?key=[REDACTED]&page=2
+clean same  base + query alone           https://h.example/api/v1/?key=[REDACTED]&page=2
+clean same  UriBuilder                   https://h.example:8443/items?key=[REDACTED]&q=a b
+clean same  UriBuilder, user info        https://[REDACTED]@h.example/items
+clean same  escapes kept                 https://h.example/a%2Fb c?q=é%26x&sig=[REDACTED]
+clean same  non-ASCII                    https://münchen.example/café?q=naïve&token=[REDACTED]
+clean same  default port written         https://h.example/items?key=[REDACTED]
+clean same  upper-case scheme and host   https://h.example/Items?KEY=[REDACTED]
+clean same  IPv6                         http://[REDACTED]@[::1]:9200/_cat?pretty
+0 wrong of 11

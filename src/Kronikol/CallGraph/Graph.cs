@@ -92,7 +92,7 @@ internal sealed record GraphParty(string Name, string? Id, PartyKind Kind, Party
 {
     public IReadOnlyList<string> Categories { get; init; } = [];
 
-    /// <summary>The distinct URI authorities of the calls it received, as written.</summary>
+    /// <summary>The distinct URI authorities of the calls it received, as written but for a user name and password.</summary>
     public IReadOnlyList<string> Hosts { get; init; } = [];
 
     /// <summary>How many of the calls it received carry a test double's mark.</summary>

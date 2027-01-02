@@ -1,0 +1,64 @@
+# kronikol query diff between p1's two runs: the published 5.35.2's report (raw values) and the prototype's (redacted).
+# diff <old> <new>, then diff <old> <new> --body on calls whose stored address differs. s6/i1 is a call that threw: no body.
+
+! old: mergeable-format report
+! new: mergeable-format report
+- probes\p1-lands\out\Json\TestRunReport.json  2026-12-27T18:21:49Z  27 scenarios, 27 failed
++ p1-final2\out\Json\TestRunReport.json  2026-12-27T21:18:05Z  27 scenarios, 27 failed
+
+no change in results, timings or tracked calls
+matched on stableId · compare s3 s7 for two scenarios in one run
+
+== s1/i1
+! old: mergeable-format report
+! new: mergeable-format report
+! no call in p1-final2\out\Json\TestRunReport.json s1 has that URI; matched on its shape /v1/x?key&page (the URIs differ in what looks like an id)
+- probes\p1-lands\out\Json\TestRunReport.json s1/i1  b:bf21a9e8
++ p1-final2\out\Json\TestRunReport.json s1/i1  b:bf21a9e8
+call: maps.example:443 GET /v1/x?key=SECRET02x4833113c7d754943bbb&page=2 → /v1/x?key=[REDACTED]&page=2  (response)
+
+byte-identical
+
+
+== s4/i1
+! old: mergeable-format report
+! new: mergeable-format report
+! no call in p1-final2\out\Json\TestRunReport.json s4 has that URI; matched on its shape /a.json?X-Amz-Algorithm&X-Amz-Credential&X-Amz-Date&X-Amz-Expires&X-Amz-Security-Token&X-Amz-Signature&X-Amz-SignedHeaders (the URIs differ in what looks like an id)
+- probes\p1-lands\out\Json\TestRunReport.json s4/i1  b:bf21a9e8
++ p1-final2\out\Json\TestRunReport.json s4/i1  b:bf21a9e8
+call: orders.s3.eu-west-1.amazonaws.com:443 GET /a.json?X-Amz-Expires=3600&X-Amz-Security-Token=SECRET05x67034f52380b45a5b57&X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Credential=AKIDEXAMPLE%2F20261227%2Feu-west-1%2Fs3%2Faws4_request&X-Amz-Date=20261227T182247Z&X-
+
+byte-identical
+
+
+== s9/i1
+! old: mergeable-format report
+! new: mergeable-format report
+! no call in p1-final2\out\Json\TestRunReport.json s9 has that URI; matched on its shape /bigquery/v2/projects/p/datasets/d?key&prettyPrint (the URIs differ in what looks like an id)
+- probes\p1-lands\out\Json\TestRunReport.json s9/i1  b:bf21a9e8
++ p1-final2\out\Json\TestRunReport.json s9/i1  b:bf21a9e8
+call: BigQuery GET /bigquery/v2/projects/p/datasets/d?key=SECRET10x4314ef84fb2b400f9cd&prettyPrint=false → /bigquery/v2/projects/p/datasets/d?key=[REDACTED]&prettyPrint=false  (response)
+
+byte-identical
+
+
+== s18/i1
+! old: mergeable-format report
+! new: mergeable-format report
+! no call in p1-final2\out\Json\TestRunReport.json s18 has that URI; matched on its shape /c/b.json?se&sig&sp&srt&ss&sv (the URIs differ in what looks like an id)
+- probes\p1-lands\out\Json\TestRunReport.json s18/i1  b:bf21a9e8
++ p1-final2\out\Json\TestRunReport.json s18/i1  b:bf21a9e8
+call: BlobStorage GET /c/b.json?sv=2025-01-05&ss=bq&srt=sco&se=2030-01-01T00%3A00%3A00Z&sp=rwl&sig=SECRET19x85da7e2b3cee46fc989 → /c/b.json?sv=2025-01-05&ss=bq&srt=sco&se=2030-01-01T00%3A00%3A00Z&sp=rwl&sig=[REDACTED]  (response)
+
+byte-identical
+
+
+== s3/i1
+! old: mergeable-format report
+! new: mergeable-format report
+- probes\p1-lands\out\Json\TestRunReport.json s3/i1  b:bf21a9e8
++ p1-final2\out\Json\TestRunReport.json s3/i1  b:bf21a9e8
+call: search.example:443 GET /_cat  (response)
+
+byte-identical
+

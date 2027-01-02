@@ -1,0 +1,7 @@
+200
+header secret in the file: False   query secret in the file: True
+{"type":"Request","method":"GET","uri":"http://127.0.0.1:56108/v1/places?key=QUERYSECRET\u0026page=2","serviceName":"Maps","callerName":"App","headers":[{"key":"x-goog-api-key","value":"[REDACTED]"},{"key":"test-tracking-current-test-name","value":"t"},{"key":"test-tracking-current-test-id","value":"t1"},{"key":"Host","value":"localhost:56109"}],"traceId":"d7f2bf08-ddad-4719-9b0b-63a9e2af9b10","requestResponseId":"de778791-8e08-4af2-8ec5-da709bb1abf8","timestamp":"2026-12-27T18:08:15.3437225+00:00","testId":"t1","testName":"t","activityTraceId":"5fa4617f442e572325ea333b8e636b71","activitySpanId":"6a0d7106e0573a66"}
+
+real	0m5.532s
+user	0m0.000s
+sys	0m0.031s

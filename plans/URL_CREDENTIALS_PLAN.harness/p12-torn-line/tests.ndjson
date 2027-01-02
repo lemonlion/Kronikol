@@ -1,0 +1,2 @@
+{"event":"start","testId":"t1","name":"Signs in","feature":"Login","timestamp":"2026-12-27T10:00:00Z"}
+{"event":"end","testId":"t1","status":"failed","error":"expected 200","durationMs":2000,"timestamp":"2026-12-27T10:00:02Z"}

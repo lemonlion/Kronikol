@@ -1,0 +1,29 @@
+806 definitions, 671 providers, 7 failed; 189 providers declare a header key
+  63  on the list  authorization
+  34  on the list  x-api-key
+  12  -            apikey
+   6  -            ocp-apim-subscription-key
+   6  -            api_key
+   5  on the list  api-key
+   3  -            x-api-token
+   3  -            token
+   3  -            x-rapidapi-key
+   2  -            user_key
+   2  on the list  cookie
+   1  -            x-aio-key
+   1  -            x-aio-signature
+   1  on the list  x-auth-token
+   1  -            x-store-key
+   1  -            x-apisetu-apikey
+   1  -            x-apisetu-clientid
+   1  -            x-ibm-client-id
+   1  -            x-appwrite-locale
+   1  -            x-appwrite-project
+   1  -            x-appwrite-jwt
+   1  -            x-appwrite-key
+   1  -            x-bigoven-api-key
+   1  -            x-billbee-api-key
+   1  -            x-functions-key
+   1  -            x-user-access-key
+   1  -            x-user-access-token
+   1  -            x-clickmeter-authkey

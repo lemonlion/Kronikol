@@ -4,6 +4,32 @@ All notable changes to this project will be documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/), and this project adheres to [Semantic Versioning](https://semver.org/).
 
+## [5.45.5] - 2027-01-02
+
+A patch (5.45.4 to 5.45.5): two files of a run and one line of `kronikol ingest` no longer hold what nothing reads in them, with nothing new
+to call or set. The first of the two releases of `plans/URL_CREDENTIALS_PLAN.md` (#221). It makes no difference to them whether
+redaction is on.
+
+### Fixed
+
+- **A run's history fragment holds the names of a query's parameters and not their values.** CI hands `History.run.json` from job to job.
+  Where it carries the run's calls (a suite with `HistoryShapeTemplates`, in a run that read no ledger) it held each call's address as it was sent, so an API
+  key sent as `?key=` was in it, for a call the report shows without its query as well. No history rule Kronikol keeps reads a value: every line,
+  bridge and verdict is what it was, and a fragment written before reads as it did.
+- **The hosts in a service card are hosts.** `service.json` wrote the user name and password of an address beside them
+  (`elastic:password@search.example:9200`).
+- **What `kronikol ingest` says of a `DropUnattributed` rule that threw names the service that was called, and not its address.** That line went into
+  the report before any redaction was applied.
+
+This is not yet all of #221: with `CaptureRedaction.Secrets()` on, a credential in an address still reaches the report and its data file. That is the next
+release's. Fragments and cards that exist keep what they hold, so replace a key that was in one.
+
+### Tests
+
+- `UrlCredentialTests`, `UrlCredentialFilesTests` and `RedactQueryFlagTests`, new, and `MessageTableTests`. Thirteen addresses are held to the history lines
+  that 5.35.2 and 5.45.4 wrote for them under every rule kept, as a run compared with its own fragment could not show that a line has moved. Eleven deliberate
+  breaks, each caught.
+
 ## [5.45.4] - 2026-12-29
 
 A patch (5.45.3 to 5.45.4): bug fixes in the height of a report's closed and opened scenarios and in where the expand and collapse

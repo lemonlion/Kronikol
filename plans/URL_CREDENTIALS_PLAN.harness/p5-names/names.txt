@@ -1,0 +1,1 @@
+1000 definitions read of the 2529 in the index, at most 10 for a provider, from 671 providers; 8 could not be read {'InvalidURL': 7, 'too large': 1}

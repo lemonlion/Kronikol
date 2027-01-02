@@ -1,0 +1,32 @@
+kept rules: 6, 7, 8, 9, 10, 11, 12
+BigQuery Raw                     same under every rule: True   rule 6: App>Svc GET /bigquery/v2/projects/p/datasets?key&prettyPrint -   rule 12: App>Svc GET /bigquery/v2/projects/p/datasets?key&prettyPrint -
+Blob account, SAS                same under every rule: True   rule 6: App>Svc GET /?comp&se&sig&sp&srt&ss&sv -   rule 12: App>Svc GET /?comp&se&sig&sp&srt&ss&sv -
+HTTP, control bytes in value     same under every rule: True   rule 6: App>Svc GET /x?key&page -   rule 12: App>Svc GET /x?key&page -
+HTTP, value holds '='            same under every rule: True   rule 6: App>Svc GET /x?key&page -   rule 12: App>Svc GET /x?key&page -
+HTTP, value holds a space        same under every rule: True   rule 6: App>Svc GET /x?key&page -   rule 12: App>Svc GET /x?key&page -
+user info                        same under every rule: True   rule 6: App>Svc GET /x?page -   rule 12: App>Svc GET /x?page -
+user info, service bus           same under every rule: True   rule 6: App>Svc GET /x -   rule 12: App>Svc GET /x -
+relative                         same under every rule: True   rule 6: App>Svc GET /x?key&page -   rule 12: App>Svc GET /x?key&page -
+
+dropping the parameter instead of its value:
+  rule 6  same=False  App>Svc GET /bigquery/v2/projects/p/datasets?key&prettyPrint -  ->  App>Svc GET /bigquery/v2/projects/p/datasets?prettyPrint -
+  rule 7  same=False  App>Svc GET /bigquery/v2/projects/p/datasets?key&prettyPrint -  ->  App>Svc GET /bigquery/v2/projects/p/datasets?prettyPrint -
+  rule 8  same=False  App>Svc GET /bigquery/v2/projects/p/datasets?key&prettyPrint -  ->  App>Svc GET /bigquery/v2/projects/p/datasets?prettyPrint -
+  rule 9  same=False  App>Svc GET /bigquery/v2/projects/p/datasets?key&prettyPrint -  ->  App>Svc GET /bigquery/v2/projects/p/datasets?prettyPrint -
+  rule 10 same=False  App>Svc GET /bigquery/v2/projects/p/datasets?key&prettyPrint -  ->  App>Svc GET /bigquery/v2/projects/p/datasets?prettyPrint -
+  rule 11 same=False  App>Svc GET /bigquery/v2/projects/p/datasets?key&prettyPrint -  ->  App>Svc GET /bigquery/v2/projects/p/datasets?prettyPrint -
+  rule 12 same=False  App>Svc GET /bigquery/v2/projects/p/datasets?key&prettyPrint -  ->  App>Svc GET /bigquery/v2/projects/p/datasets?prettyPrint -
+
+what the fragment's raw call holds (HistoryRawCall), and the values it holds that no rule reads:
+  BigQuery Raw                   Path   /bigquery/v2/projects/p/datasets?key=AIzaSECRET&prettyPrint=false
+  Blob account, SAS              Path   /?sv=2025-01-05&ss=b&srt=sco&sp=rl&se=2026-12-28T00%3A00%3A00Z&sig=Ab%2BC%2Fd%3D&comp=list
+  HTTP, control bytes in value   Path   /x?key=%0C%EF%BF%BDzz&page=2
+
+a marked call, after Secrets() and a Custom hook that strips every query (all a consumer can do today):
+  Path   /projects/p/queries
+  Path7  /projects/p/queries?key=AIzaSECRET
+  Path8  /projects/p/queries?key=AIzaSECRET
+
+real	0m6.770s
+user	0m0.015s
+sys	0m0.000s
