@@ -1,0 +1,134 @@
+diff --git a/src/Kronikol/History/HistoryBridges.cs b/src/Kronikol/History/HistoryBridges.cs
+index e1003ce..fe39608 100644
+--- a/src/Kronikol/History/HistoryBridges.cs
++++ b/src/Kronikol/History/HistoryBridges.cs
+@@ -241,6 +241,9 @@ internal static class HistoryBridges
+             var calls = InteractionShape.Calls(positions[i], rules, version, heads);
+             (set[i], ordered[i], counts[i]) = InteractionShape.Fingerprint(calls);
+             lines[i] = calls.Select(c => c.ToString()).Distinct(StringComparer.Ordinal).ToArray();
++            // A position the run took no fingerprint of has none under any rule: its calls are known to be short (#181).
++            if (ownSet[i].Length == 0)
++                (set[i], ordered[i], lines[i]) = ("", "", []);
+             differs |= !string.Equals(set[i], ownSet[i], StringComparison.Ordinal) || !string.Equals(ordered[i], ownOrdered[i], StringComparison.Ordinal);
+         }
+ 
+diff --git a/src/Kronikol/History/HistoryRunBuilder.cs b/src/Kronikol/History/HistoryRunBuilder.cs
+index 82a08fa..b54c3d5 100644
+--- a/src/Kronikol/History/HistoryRunBuilder.cs
++++ b/src/Kronikol/History/HistoryRunBuilder.cs
+@@ -119,6 +119,10 @@ public static class HistoryRunBuilder
+                 shapeOrdered[i] = ordered;
+                 calls[i] = count;
+                 callLines[i] = scenarioCalls.Select(c => c.ToString()).Distinct(StringComparer.Ordinal).ToArray();
++                // Some of its calls are not under it, and which ones depends on what else ran: no fingerprint, so neither this
++                // run nor a later one is compared with a set known to be short.
++                if (scenario.ContestedCalls > 0)
++                    (shapeSet[i], shapeOrdered[i], callLines[i]) = ("", "", []);
+             }
+ 
+             if (scenario.Result == ExecutionResult.Failed && !scenario.ResultDefaulted && !scenario.NotATest)
+diff --git a/src/Kronikol/Ingestion/ContestedCalls.cs b/src/Kronikol/Ingestion/ContestedCalls.cs
+index 7f29c42..19d6ffa 100644
+--- a/src/Kronikol/Ingestion/ContestedCalls.cs
++++ b/src/Kronikol/Ingestion/ContestedCalls.cs
+@@ -11,19 +11,24 @@ namespace Kronikol.Ingestion;
+ /// </remarks>
+ internal sealed class ContestedCalls
+ {
+-    private readonly Dictionary<string, string> _byPairId = new(StringComparer.Ordinal);
+-    private readonly Dictionary<InteractionRecord, string> _alone = new(ReferenceEqualityComparer.Instance);
++    private readonly Dictionary<string, (string Contest, IReadOnlyList<string> Tests)> _byPairId = new(StringComparer.Ordinal);
++    private readonly Dictionary<InteractionRecord, (string Contest, IReadOnlyList<string> Tests)> _alone = new(ReferenceEqualityComparer.Instance);
+ 
+     /// <summary>Two or more tests claimed <paramref name="record"/>. The first of a call's records to be claimed so names its contest.</summary>
+-    public void Add(InteractionRecord record, string contest)
++    public void Add(InteractionRecord record, string contest, IReadOnlyList<string> tests)
+     {
+         if (record.RequestResponseId is { Length: > 0 } id)
+-            _byPairId.TryAdd(id, contest);
++            _byPairId.TryAdd(id, (contest, tests));
+         else
+-            _alone[record] = contest;
++            _alone[record] = (contest, tests);
+     }
+ 
+     /// <summary>The contest over <paramref name="record"/>'s call, or null where there is none.</summary>
+-    public string? ContestOf(InteractionRecord record) =>
++    public string? ContestOf(InteractionRecord record) => Find(record).Contest;
++
++    /// <summary>The tests that claim <paramref name="record"/>'s call, each once; none where it is not contested.</summary>
++    public IReadOnlyList<string> TestsOf(InteractionRecord record) => Find(record).Tests ?? [];
++
++    private (string? Contest, IReadOnlyList<string>? Tests) Find(InteractionRecord record) =>
+         record.RequestResponseId is { Length: > 0 } id ? _byPairId.GetValueOrDefault(id) : _alone.GetValueOrDefault(record);
+ }
+diff --git a/src/Kronikol/Ingestion/IngestAttribution.cs b/src/Kronikol/Ingestion/IngestAttribution.cs
+index 61fb486..9d0289e 100644
+--- a/src/Kronikol/Ingestion/IngestAttribution.cs
++++ b/src/Kronikol/Ingestion/IngestAttribution.cs
+@@ -374,7 +374,8 @@ public static class IngestAttribution
+                 }
+                 else if (claimants > 1)
+                 {
+-                    contested.Add(record, string.Join(" × ", contestants!.Distinct(StringComparer.Ordinal).OrderBy(t => t, StringComparer.Ordinal)) + $" on \"{matchedClaim}\"");
++                    var tests = contestants!.Distinct(StringComparer.Ordinal).Order(StringComparer.Ordinal).ToList();
++                    contested.Add(record, $"{string.Join(" × ", tests)} on \"{matchedClaim}\"", tests);
+                     if (record.RequestResponseId is { Length: > 0 } claimedId && !IsResponse(record))
+                         contestedRequests.Add(claimedId);
+                 }
+diff --git a/src/Kronikol/Ingestion/IngestPipeline.cs b/src/Kronikol/Ingestion/IngestPipeline.cs
+index b32ac5e..92e41c6 100644
+--- a/src/Kronikol/Ingestion/IngestPipeline.cs
++++ b/src/Kronikol/Ingestion/IngestPipeline.cs
+@@ -594,7 +594,7 @@ public static class IngestPipeline
+ 
+         var fold = AppliedFold(request, testRecords, diagnostics);
+         records = DropOutsideRunWindow(records, testRecords, request, fold, diagnostics, out var setup, out var setupRecords, out var otherRunRecords);
+-        records = Attribute(records, testRecords, current, request, fold, setup?.ScenarioId, diagnostics, out var windowAttributedRecords, out var phasedRecords);
++        records = Attribute(records, testRecords, current, request, fold, setup?.ScenarioId, diagnostics, out var windowAttributedRecords, out var phasedRecords, out var contestedOf);
+         records = DropEarlierAttempts(records, attempts, ref earlierAttemptRecords);
+         if (earlierAttemptRecords > 0)
+             diagnostics.Add(DiagnosticKind.Other,
+@@ -656,6 +656,8 @@ public static class IngestPipeline
+                     + "twice: the reporter's file and the messages' copy have different bytes, so neither was taken for the other.");
+         }
+ 
++        foreach (var scenario in synthesised.Features.SelectMany(f => f.Scenarios))
++            scenario.ContestedCalls = contestedOf.GetValueOrDefault(scenario.Id);
+         var defaultedResultCount = synthesised.DefaultedResultCount;
+         if (setupKept is not null)
+             synthesised = SetupFirst(synthesised, setupKept, ref defaultedResultCount);
+@@ -1135,7 +1137,7 @@ public static class IngestPipeline
+     private static List<InteractionRecord> Attribute(
+         List<InteractionRecord> records, List<TestRunRecord> testRecords, List<TestRunRecord> currentAttempts,
+         IngestRequest request, UnknownTestFold? fold, string? setupScenarioId, ReportDiagnosticsCollector diagnostics, out int windowAttributedRecords,
+-        out int phasedRecords)
++        out int phasedRecords, out IReadOnlyDictionary<string, int> contestedOf)
+     {
+         // What a pass did is the run working as asked, never a diagnostic: the list is "what went wrong", every kronikol
+         // query answer carries it, and UnattributedInteractions means "could not be attributed" (#130). The counts
+@@ -1191,6 +1193,10 @@ public static class IngestPipeline
+                     $"WindowAttribution ExclusiveOnly: {ambiguous} interaction record(s) fell inside more than one test window and stayed unattributed.");
+         }
+ 
++        // By the call and not the record: once for a pair, and once for each record that has no pair id.
++        var contestedLeft = records.Where(r => ReasonOf(r) == UnattributedReason.Contested).ToLookup(r => r.RequestResponseId is { Length: > 0 });
++        contestedOf = contestedLeft[true].DistinctBy(r => r.RequestResponseId).Concat(contestedLeft[false]).SelectMany(contested.TestsOf)
++            .GroupBy(test => test, StringComparer.Ordinal).ToDictionary(g => g.Key, g => g.Count(), StringComparer.Ordinal);
+         records = DropUnattributed(records, testRecords, request, fold, setupScenarioId, ReasonOf, diagnostics);
+ 
+         var stillUnattributed = new List<UnattributedReason>();
+diff --git a/src/Kronikol/Reports/Scenario.cs b/src/Kronikol/Reports/Scenario.cs
+index ed996dd..e3988a0 100644
+--- a/src/Kronikol/Reports/Scenario.cs
++++ b/src/Kronikol/Reports/Scenario.cs
+@@ -112,6 +112,9 @@ public record Scenario
+     /// </summary>
+     public bool NotATest { get; set; }
+ 
++    /// <summary>How many calls named this test's data while another test that claims it ran too, and so are not under it (#181).</summary>
++    public int ContestedCalls { get; set; }
++
+     /// <summary>
+     /// True for a scenario whose name a person wrote and the report shows as written: a Gherkin scenario (the Reqnroll
+     /// lanes and the Cucumber ingest), and since 5.16.5 a DisplayName, a TestName or an MSTest DisplayName

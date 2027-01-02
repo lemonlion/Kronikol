@@ -1,0 +1,84 @@
+# generated/run.sh, 2027-01-02: 5.45.4, and 5.46.0's code (what the release holds)
+
+== seeds 1 to 8, 600 captures each
+   4800  captures
+   2433  captures filed by the reading
+    299  captures that change as a start-up under the tap's own id is left alone
+     52  captures where the contested line no longer counts the answer to a call made before any test
+    253  captures where the contested line now counts the request of a contested answer
+     27  captures whose dropped line the reading only bounds
+   4681  captures whose two lines were checked
+   1614  captures with a start-up window
+    696  captures with a start-up window under the tap's own id
+  14730  records dropped
+   2458  records dropped that were made during tests
+  17023  records left
+   3579  records left that were made during tests
+   1777  records of a start-up
+  asked about, by reason: Contested 572, DuringTests 2629, NoTimestamp 1445, OutsideAnyTest 12823, UnknownTest 2118
+      0  UNEXPLAINED differences
+      0  places where the prototype and the reading disagree: {}
+
+# What follows is the prototype's, on 5.37.4.
+
+# generated/run.sh, 2026-12-28: 5.37.4, built from its tag (6d0f51be), and the same with this plan's patches
+
+== seeds 1 to 8, 600 captures each (compare.py was corrected while it was read)
+   4800  captures
+   2433  captures filed by the reading
+    299  captures that change as a start-up under the tap's own id is left alone
+    272  captures where the contested line now counts the request of a contested answer
+     27  captures whose dropped line the reading only bounds
+   4681  captures whose two lines were checked
+   1614  captures with a start-up window
+    696  captures with a start-up window under the tap's own id
+  14730  records dropped
+   2458  records dropped that were made during tests
+  17023  records left
+   3579  records left that were made during tests
+   1777  records of a start-up
+  asked about, by reason: Contested 572, DuringTests 2629, NoTimestamp 1445, OutsideAnyTest 10854, UnknownTest 4087
+      0  UNEXPLAINED differences
+      0  places where the prototype and the reading disagree: {}
+
+== seeds 9 to 16, 600 captures each, after the last correction
+   4800  captures
+   2389  captures filed by the reading
+    300  captures that change as a start-up under the tap's own id is left alone
+    270  captures where the contested line now counts the request of a contested answer
+     22  captures whose dropped line the reading only bounds
+   4647  captures whose two lines were checked
+   1637  captures with a start-up window
+    669  captures with a start-up window under the tap's own id
+  14543  records dropped
+   2770  records dropped that were made during tests
+  16650  records left
+   3707  records left that were made during tests
+   1604  records of a start-up
+  asked about, by reason: Contested 591, DuringTests 2909, NoTimestamp 1334, OutsideAnyTest 10619, UnknownTest 3675
+      0  UNEXPLAINED differences
+      0  places where the prototype and the reading disagree: {}
+
+== seed 1 again, on the patched build with one mutation of facts/mutate.py switched on
+M1: 60 unexplained, 345 disagreements
+M2: 0 unexplained, 107 disagreements
+M3: 0 unexplained, 580 disagreements
+M4: 0 unexplained, 181 disagreements
+M5: 0 unexplained, 101 disagreements
+M6: 0 unexplained, 12 disagreements
+M7: 308 unexplained, 428 disagreements
+M8: 0 unexplained, 129 disagreements
+M9: 0 unexplained, 0 disagreements   (not noticed)
+M12: 0 unexplained, 181 disagreements
+M13: 47 unexplained, 131 disagreements
+M14: 7 unexplained, 21 disagreements
+M16: 0 unexplained, 99 disagreements
+M17: 0 unexplained, 104 disagreements
+M18: 0 unexplained, 141 disagreements
+M19: 7 unexplained, 19 disagreements
+M21: 0 unexplained, 24 disagreements
+M23: 0 unexplained, 0 disagreements   (not noticed)
+M24: 33 unexplained, 119 disagreements
+M25: 0 unexplained, 22 disagreements
+M26: 0 unexplained, 30 disagreements
+M10 and M11 need a rule that throws, which the generator does not write.

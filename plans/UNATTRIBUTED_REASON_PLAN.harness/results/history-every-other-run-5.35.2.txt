@@ -1,0 +1,16 @@
+run 0 (the sweep after it): 
+run 1 (the sweep beside it): DroppedUnattributed: 2 unattributed interaction record(s) dropped by DropUnattributed.
+run 2 (the sweep after it): 
+run 3 (the sweep beside it): DroppedUnattributed: 2 unattributed interaction record(s) dropped by DropUnattributed.
+run 4 (the sweep after it): 
+run 5 (the sweep beside it): DroppedUnattributed: 2 unattributed interaction record(s) dropped by DropUnattributed.
+run 6 (the sweep after it): 
+run 7 (the sweep beside it): DroppedUnattributed: 2 unattributed interaction record(s) dropped by DropUnattributed.
+! 2 interaction record(s) matched the claims of more than one in-flight test and were left for window attribution; most contested: t1 × t2 on "cust-1" (2). (×2; summary --json lists all 2)
+! 2 unattributed interaction record(s) dropped by DropUnattributed.
+history: nothing changed (against 7 earlier runs on local)
+ledger: <folder>\h2\ledger\history.jsonl · stream local · run run-7
+
+s0  Orders › Lists orders
+  alternating        PPPPPPPP   alternating between 2 sets of calls over the last 7 runs: this set in 3 of them; gone: orders-api>redis GET /orders:cust-{n} OK
+1 scenario(s) with a verdict · history s3 for one in full

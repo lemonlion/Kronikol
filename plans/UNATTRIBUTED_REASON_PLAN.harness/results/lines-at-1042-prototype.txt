@@ -1,0 +1,9 @@
+# 521 contested calls (1,042 records) on the R3 prototype, dropped and kept
+dropped: Other: WindowAttribution ExclusiveOnly: 1042 interaction record(s) fell inside more than one test window and stayed unattributed.
+dropped: DroppedUnattributed: 1042 unattributed interaction record(s) dropped by DropUnattributed, 1042 made during tests (1042 claimed by more than one test).
+kept: Other: WindowAttribution ExclusiveOnly: 1042 interaction record(s) fell inside more than one test window and stayed unattributed.
+kept: UnattributedInteractions: 1042 interaction record(s) could not be attributed to a test, 1042 made during tests (1042 claimed by more than one test).
+-- kronikol query summary
+! 1042 unattributed interaction record(s) dropped by DropUnattributed, 1042 made during tests (1042 claimed by more than one test).
+  DroppedUnattributed ×1  1042 unattributed interaction record(s) dropped by DropUnattributed, 1042 made during test…
+  UnattributedInteractions ×1  1042 interaction record(s) could not be attributed to a test, 1042 made during tests (1042…

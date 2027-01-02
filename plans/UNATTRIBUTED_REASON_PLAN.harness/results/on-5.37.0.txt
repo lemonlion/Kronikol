@@ -1,0 +1,31 @@
+# 2026-12-28: the same scripts on the published 5.37.0 (870e20dd), each compared with its saved output from 5.35.2, paths apart.
+repro/drop-unattributed.cs      same diagnostics, t1 and t2 still at 0 records (the data file is 3.3 KB for 3.2)
+probes/probes.cs, a to l        same
+probes/page.js, probes a and b  same
+probes/setup-id.cs              same
+history/history.cs, all three   same verdicts:
+  ------S   run6  behaviour-changed PPPPPPP same status, different calls: calls 2 in run-5 to 1 now; gone: orders-api>redis GET /orders:cust-{n} OK
+  ------S-  run7  alternating PPPPPPPP alternating between 2 sets of calls over the last 7 runs: this set in 6 of them; new: orders-api>redis GET /orders:cust-{n} OK
+  -S-S-S-S  run7  alternating PPPPPPPP alternating between 2 sets of calls over the last 7 runs: this set in 3 of them; gone: orders-api>redis GET /orders:cust-{n} OK
+history/history-r3.cs           same, on the prototype applied to 5.37.0
+
+== kronikol query flow, probe a, t1
+s0  T1  [Passed]
+
+  (no tracked calls in this scenario)
+0 calls shown · http s0/iN --keys for a payload
+
+== kronikol query diff run5 run6, of history.cs ------S: the test made the same calls in both runs
+! new: 2 interaction record(s) matched the claims of more than one in-flight test and were left for window attribution; most contested: t1 × t2 on "cust-1" (2). (×2; summary --json lists all 2)
+! new: 2 unattributed interaction record(s) dropped by DropUnattributed.
+- run5/TestRunReport.json  2026-01-01T15:00:00Z  2 scenarios, 0 failed
++ run6/TestRunReport.json  2026-01-01T16:00:00Z  2 scenarios, 0 failed
+
+Tracking (2):
+  total  2 → 1 calls  (-1)
+  redis  1 → 0 calls  — no longer tracked
+
+matched on stableId · compare s3 s7 for two scenarios in one run
+
+== the patches
+Cut on 5.37.4: on-5.37.4.txt.

@@ -63,7 +63,9 @@ public static class InteractionMerger
     /// <param name="records">The records to merge, in any order.</param>
     /// <param name="overlapThreshold">Fraction (0–1] of the shorter interval the two calls must share.</param>
     /// <param name="fallbackTestId">The id a capturer writes when it does not know the test; a record carrying it is unattributed.</param>
-    internal static List<InteractionRecord> Merge(IReadOnlyList<InteractionRecord> records, double overlapThreshold, string? fallbackTestId)
+    /// <param name="folded">Told of each two requests found to be one call: the span's, which goes, and the wire's, whose pair id the call keeps.</param>
+    internal static List<InteractionRecord> Merge(IReadOnlyList<InteractionRecord> records, double overlapThreshold, string? fallbackTestId,
+        Action<InteractionRecord, InteractionRecord>? folded = null)
     {
         ArgumentNullException.ThrowIfNull(records);
         if (records.Count == 0)
@@ -84,6 +86,7 @@ public static class InteractionMerger
         {
             replacements[wire.RequestIndex] = MergeRequest(wire.Request, span.Request, fallbackTestId);
             removed.Add(span.RequestIndex);
+            folded?.Invoke(span.Request, wire.Request);
 
             if (span.ResponseIndex >= 0)
                 removed.Add(span.ResponseIndex);

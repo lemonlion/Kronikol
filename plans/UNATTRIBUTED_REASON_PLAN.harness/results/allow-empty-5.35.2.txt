@@ -1,0 +1,6 @@
+$ kronikol ingest none.ndjson --allow-empty -o out   (none.ndjson is empty; Kronikol.Tool 5.35.2)
+Replayed 0 interaction record(s) into 0 scenario(s).
+Kronikol: reports written to <folder>\out
+exit 0
+$ ls out
+ls: cannot access 'out': No such file or directory

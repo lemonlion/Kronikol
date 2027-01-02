@@ -20,10 +20,17 @@ public enum DiagnosticKind
     /// <summary>Step or assertion labels that still do not start with a capital letter after <see cref="StepText"/> ran.</summary>
     StepsNotStartingWithCapital,
 
-    /// <summary>Interactions that could not be attributed to a scenario, or that were made for a scenario and are missing from it.</summary>
+    /// <summary>
+    /// Interactions that could not be attributed to a scenario, or that were made for a scenario and are missing from it. An
+    /// ingest's entry says how many of its records were made during tests, and how many of those more than one test claimed.
+    /// </summary>
     UnattributedInteractions,
 
-    /// <summary>Unattributed interactions that <see cref="Kronikol.Ingestion.IngestRequest.DropUnattributed"/> discarded.</summary>
+    /// <summary>
+    /// Unattributed interactions that <see cref="Kronikol.Ingestion.IngestRequest.DropUnattributed"/> or
+    /// <see cref="Kronikol.Ingestion.IngestRequest.DropUnattributedWhen"/> discarded, and how many of them were made during
+    /// tests, so may be the tests' own.
+    /// </summary>
     DroppedUnattributed,
 
     /// <summary>

@@ -4,6 +4,55 @@ All notable changes to this project will be documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/), and this project adheres to [Semantic Versioning](https://semver.org/).
 
+## [5.46.0] - 2027-01-02
+
+A minor (5.45.5 to 5.46.0): a new option and a new public type, with the bug fixes that go with them. R1 and R2 of
+`plans/UNATTRIBUTED_REASON_PLAN.md`, for #181. All of it is `IngestPipeline`, which `kronikol ingest` runs too; an in-process run
+sees no change.
+
+### Added
+
+- **`IngestRequest.DropUnattributedWhen`, a rule that is told why a call has no test.** `DropUnattributed` is how a host keeps
+  the noise of a tap that runs all session out of its report: a seeder's calls, a health probe's. It was given the record and
+  nothing else, and a call that two running tests both claimed looks just like one made before any test began, so a rule that
+  dropped the noise dropped the tests' own calls with it. The new option is asked about the same records and is given an
+  `UnattributedReason` as well: `OutsideAnyTest`, `Contested`, `DuringTests`, `UnknownTest` or `NoTimestamp`. With
+  `(record, reason) => record.ServiceName == "redis" && reason == UnattributedReason.OutsideAnyTest` the seeder's calls go and
+  the tests' stay. When a call was made is its request's time, so one answered after its test had ended is not taken for
+  noise. With both options set a record goes when either says so, and `DropUnattributed` does what it did.
+
+### Fixed
+
+- **The two lines that count calls with no test say how many of them were made during tests.** One number covered start-up
+  traffic and the tests' own calls, so a run that dropped 1,042 of its tests' database records read like one that had dropped
+  noise. `4 unattributed interaction record(s) dropped by DropUnattributed` is now followed by `, 2 made during tests (2 claimed
+  by more than one test).`, and so is `N interaction record(s) could not be attributed to a test`. Where none was made during
+  tests both lines are what they were, word for word. A script that compares one of them whole sees new text on the other runs.
+- **A start-up kept by `SetupWindow` under `WindowAttributionFallbackId`, the id a tap writes on a call it cannot name, is left
+  alone**, as it is under an id of its own. Every step after the run window took it for the run's own unattributed calls: a
+  `DropUnattributed` rule could take it, and the report then held no start-up; the count included it; with a fold, the run's
+  calls were drawn in it; and an answer that came during a test that claims its data was filed under that test.
+- **The line that names a contest speaks of the same calls as the lines beside it.** Where two tests claim a call by its answer
+  alone it left out the request, and said 1 record of a call that has 2. And it counted the answer to a call made before any
+  test began, which is start-up traffic. `IngestAttribution.AttributeByClaims`, which is not told when tests ran, counts
+  both halves of every call it leaves contested, as `Ambiguous`.
+- **A contest is not lost where a call was captured from both sides** and the span alone holds the data the tests claim.
+
+### Performance
+
+- How many tests were running when a call was made is read off the instants at which tests begin and end, and no longer test by
+  test for every call. 200,000 records beside 2,000 tests took 1 second of processor time under `ExclusiveOnly`, and take half.
+
+Nothing for Kronikol4J, which has no ingest: its ledger says so.
+
+### Tests
+
+- `UnattributedLinesTests`, `DropUnattributedWhenTests` and `TestsInFlightTests`, 69 cases, among them two that compare the code
+  with a second reading of its rule over random captures and windows. Thirty-two deliberate breaks, each caught.
+- 4,800 generated ingests run on 5.45.4 and on this release: every difference is one of those above, and every figure and reason
+  agrees with a reading of the rules written apart from the code.
+- An outside review of the first build found the start-up call that a span tap saw too, which was told to a rule as an unknown
+  test's, and three breaks that no fact noticed.
 ## [5.45.5] - 2027-01-02
 
 A patch (5.45.4 to 5.45.5): two files of a run and one line of `kronikol ingest` no longer hold what nothing reads in them, with nothing new

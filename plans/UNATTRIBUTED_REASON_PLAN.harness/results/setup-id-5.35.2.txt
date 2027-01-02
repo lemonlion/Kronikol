@@ -1,0 +1,52 @@
+== a filter that takes the tap's calls, no fold; the start-up's id is "stack-start-up"
+  asked: Req beside | Res beside
+  SetupRecords = 2
+  DroppedUnattributed: 2 unattributed interaction record(s) dropped by DropUnattributed.
+  [t1] no calls
+  [t2] no calls
+  [stack-start-up] warm-up
+== a filter that takes the tap's calls, no fold; the start-up's id is "session", the tap's fallback id
+  asked: Req start-up | Res start-up | Req beside | Res beside
+  SetupRecords = 2
+  DroppedUnattributed: 4 unattributed interaction record(s) dropped by DropUnattributed.
+  [t1] no calls
+  [t2] no calls
+== a filter that takes the tap's calls, and a fold; the start-up's id is "stack-start-up"
+  asked: Req beside | Res beside
+  SetupRecords = 2
+  DroppedUnattributed: 2 unattributed interaction record(s) dropped by DropUnattributed.
+  [t1] no calls
+  [t2] no calls
+  [stack-start-up] warm-up
+== a filter that takes the tap's calls, and a fold; the start-up's id is "session", the tap's fallback id
+  asked: Req start-up | Res start-up | Req beside | Res beside
+  SetupRecords = 2
+  DroppedUnattributed: 4 unattributed interaction record(s) dropped by DropUnattributed.
+  [t1] no calls
+  [t2] no calls
+== no filter, no fold; the start-up's id is "stack-start-up"
+  SetupRecords = 2
+  UnattributedInteractions: 2 interaction record(s) could not be attributed to a test.
+  [t1] no calls
+  [t2] no calls
+  [session] health
+  [stack-start-up] warm-up
+== no filter, no fold; the start-up's id is "session", the tap's fallback id
+  SetupRecords = 2
+  UnattributedInteractions: 4 interaction record(s) could not be attributed to a test.
+  [t1] no calls
+  [t2] no calls
+  [session] warm-up, health
+== no filter, a fold; the start-up's id is "stack-start-up"
+  SetupRecords = 2
+  UnattributedInteractions: 2 interaction record(s) could not be attributed to a test.
+  [t1] no calls
+  [t2] no calls
+  [outside-any-test] health
+  [stack-start-up] warm-up
+== no filter, a fold; the start-up's id is "session", the tap's fallback id
+  SetupRecords = 2
+  UnattributedInteractions: 4 interaction record(s) could not be attributed to a test.
+  [t1] no calls
+  [t2] no calls
+  [session] warm-up, health

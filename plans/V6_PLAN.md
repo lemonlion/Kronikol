@@ -270,3 +270,7 @@ flip, a CLI flag and an end-to-end proof. The text as it stood is `git show a8ab
     with a space or a non-ASCII character, and with it history's keys (a rule and a bridge), `--group-by route`, the service card's operations and
     every `HistoryShapeTemplates` rule written against the documented unescaped path, and files already written would need the reader there is all
     the same. Recommendation: only together with another change that moves history's keys.
+13. **`IngestRequest.DropUnattributed` is asked about the calls two tests contested** (from `UNATTRIBUTED_REASON_PLAN.md` Q2, #181). A rule
+    that drops a tap's noise drops the tests' own calls with it, unless it is a `DropUnattributedWhen` (5.46.0), which is told why a
+    call has no test. Not asking the older option about a contested call would put every host right at once, and changes what an
+    existing option does (breaking, so only here). Recommendation: do it, or retire the older option.

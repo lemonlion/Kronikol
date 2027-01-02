@@ -1,0 +1,41 @@
+# history/history-r3.cs on 5.37.4's code with this plan's patches, 2026-12-28, read by the published 5.37.0 CLI.
+# S = the sweep runs beside the test; - = after it; X = after it, and the test really makes another call.
+
+== ------S-
+run 0 -: contested calls per test: t1 0, t2 0; 
+run 1 -: contested calls per test: t1 0, t2 0; 
+run 2 -: contested calls per test: t1 0, t2 0; 
+run 3 -: contested calls per test: t1 0, t2 0; 
+run 4 -: contested calls per test: t1 0, t2 0; 
+run 5 -: contested calls per test: t1 0, t2 0; 
+run 6 S: contested calls per test: t1 1, t2 1; DroppedUnattributed: 2 unattributed interaction record(s) dropped by DropUnattributed, 2 made during tests (2 claimed by more than one test).
+run 7 -: contested calls per test: t1 0, t2 0; 
+-- kronikol query history, run 6
+! 2 interaction record(s) matched the claims of more than one in-flight test and were left for window attribution; most contested: t1 × t2 on "cust-1" (2). (×2; summary --json lists all 2)
+! 2 unattributed interaction record(s) dropped by DropUnattributed, 2 made during tests (2 claimed by more than one test).
+history: nothing changed (against 6 earlier runs on local)
+no scenario in this run has a verdict other than stable · 2 scenarios read against 6 earlier run(s)
+-- kronikol query history, run 7
+history: nothing changed (against 7 earlier runs on local)
+no scenario in this run has a verdict other than stable · 2 scenarios read against 7 earlier run(s)
+
+== -S-S-S-SX
+run 0 -: contested calls per test: t1 0, t2 0; 
+run 1 S: contested calls per test: t1 1, t2 1; DroppedUnattributed: 2 unattributed interaction record(s) dropped by DropUnattributed, 2 made during tests (2 claimed by more than one test).
+run 2 -: contested calls per test: t1 0, t2 0; 
+run 3 S: contested calls per test: t1 1, t2 1; DroppedUnattributed: 2 unattributed interaction record(s) dropped by DropUnattributed, 2 made during tests (2 claimed by more than one test).
+run 4 -: contested calls per test: t1 0, t2 0; 
+run 5 S: contested calls per test: t1 1, t2 1; DroppedUnattributed: 2 unattributed interaction record(s) dropped by DropUnattributed, 2 made during tests (2 claimed by more than one test).
+run 6 -: contested calls per test: t1 0, t2 0; 
+run 7 S: contested calls per test: t1 1, t2 1; DroppedUnattributed: 2 unattributed interaction record(s) dropped by DropUnattributed, 2 made during tests (2 claimed by more than one test).
+run 8 X: contested calls per test: t1 0, t2 0; 
+-- kronikol query history, run 7
+! 2 interaction record(s) matched the claims of more than one in-flight test and were left for window attribution; most contested: t1 × t2 on "cust-1" (2). (×2; summary --json lists all 2)
+! 2 unattributed interaction record(s) dropped by DropUnattributed, 2 made during tests (2 claimed by more than one test).
+history: nothing changed (against 7 earlier runs on local)
+no scenario in this run has a verdict other than stable · 2 scenarios read against 7 earlier run(s)
+-- kronikol query history, run 8
+history: 1 behaviour changed (against 8 earlier runs on local)
+s0  Orders › Lists orders
+  behaviour-changed  PPPPPPPPP  same status, different calls: the same number of calls as run-6 (2), a different set; new: orders-api>redi … T /invoices:cust-{n} OK; gone: orders-api>redis GET /orders:cust-{n} OK
+1 scenario(s) with a verdict · history s3 for one in full · … marks cut text — history s0 prints it whole
